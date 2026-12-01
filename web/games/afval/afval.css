@@ -64,9 +64,8 @@
 .af-thing.held { cursor: grabbing; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
 .af-thing.back { transition: transform 0.25s ease; }
 .af-thing.bounce { animation: af-bounce 0.45s ease 1; }
-.af-thing.in { animation: af-in 0.5s ease-in 1 forwards; }
+.af-thing.in { transition: transform 0.5s ease-in, opacity 0.5s ease-in; opacity: 0; }
 @keyframes af-bounce { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px) rotate(-4deg); } 75% { transform: translateX(10px) rotate(4deg); } }
-@keyframes af-in { to { transform: translateY(40%) scale(0.3); opacity: 0; } }
 
 .af-bins {
   flex: none;
@@ -119,7 +118,7 @@
   .af-bin-art { width: 44px; height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .af-thing.bounce, .af-thing.in, .af-bin.gulp .af-lid, .af-bin.help { animation: none; }
-  .af-thing.in { opacity: 0.3; }
+  .af-thing.bounce, .af-bin.gulp .af-lid, .af-bin.help { animation: none; }
+  .af-thing.in { transition: none; }
   .af-thing.back { transition: none; }
 }

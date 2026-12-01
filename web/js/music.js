@@ -27,6 +27,7 @@ export const VOLUME = 0.5;
 export const LIMIT = Object.freeze({ threshold: -16, knee: 4, ratio: 12, attack: 0.002, release: 0.2 });
 export const AHEAD = 0.15; // s: how far ahead notes are put on the audio clock
 export const TICK_MS = 25;
+export const LATE = 0.02; // s: a note more than this late is not played
 
 /** Make (or wake) the audio context. Call it in a touch or click handler. */
 export function unlock() {
@@ -306,9 +307,12 @@ export function createPlayer({ events, onBeat = () => {}, onTick = () => {} }) {
       if (to <= upTo) return;
       const from = upTo;
       upTo = to;
+      const late = ac.currentTime - LATE;
       for (const e of events(from, to)) {
+        const at = timeAt(clock, e.beat);
+        if (at < late) continue; // the page stalled (a slow phone, a GC): a late note is dropped, never piled up at once
         const secs = ((e.len || 0.25) * 60) / clock.bpm;
-        play(e, timeAt(clock, e.beat), { secs, ch: e.ch || 'main' });
+        play(e, at, { secs, ch: e.ch || 'main' });
       }
       for (const b of beatsIn(from, to)) onBeat(b, timeAt(clock, b));
       onTick(from, to);

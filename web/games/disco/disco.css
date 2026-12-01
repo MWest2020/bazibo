@@ -107,7 +107,7 @@
 #dc-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #dc-confetti i { position: absolute; width: 10px; height: 6px; border-radius: 2px; animation: dc-fall var(--dc-fall-ms, 1800ms) ease-in 1 forwards; }
 #dc-confetti i.still { animation: dc-fade 2s ease 1 forwards; }
-@keyframes dc-fall { to { transform: translateY(560px) rotate(var(--dc-turn, 180deg)); opacity: 0.2; } }
+@keyframes dc-fall { to { top: 108%; transform: rotate(var(--dc-turn, 180deg)); opacity: 0.4; } }
 @keyframes dc-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* the controls */

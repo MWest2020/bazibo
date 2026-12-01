@@ -12318,6 +12318,11 @@ def afval_flow(browser, base, problems):
         problems.append(f"afval: after two the right bin does not glow ({st2})")
     page.screenshot(path=str(SHOTS / "afval-help-390x844.png"))
     af_drag(page, st["bin"])
+    page.wait_for_timeout(250)
+    a = page.locator("#af-thing").bounding_box()
+    b = page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").bounding_box()
+    if abs((a["y"] + a["height"] / 2) - (b["y"] + b["height"] / 2)) > b["height"] * 1.5:
+        problems.append(f"afval: the thing does not go into the bin it was dropped on ({a} vs {b})")
     say = page.evaluate("async (k) => (await import('./js/i18n.js')).t(k)", f"afval.why.{st['item']}")
     if page.inner_text("#af-say").strip() != say:
         problems.append(f"afval: the right bin by a drag says {page.inner_text('#af-say')!r}, want {say!r}")
@@ -12452,6 +12457,8 @@ def schenken_flow(browser, base, problems):
         s2 = page.evaluate("window.__bubbels.schenken.state()")
         if s2["glasses"] != st["glasses"] or s2["pours"] or page.inner_text("#sk-status").strip() != "Daar zit een andere limonade bovenop.":
             problems.append(f"schenken: a pour onto another colour {s2['glasses']}, says {page.inner_text('#sk-status')!r}")
+        if not page.locator(f"#sk-glasses .sk-glass.nope[data-i='{bad[1]}']").count():
+            problems.append("schenken: the glass that cannot take it does not shake")
         sk_glass_tap(page, bad[1])  # put the glass down again
     moves = page.evaluate(SK_SOLVE_JS)
     a, b = moves[0]

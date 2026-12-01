@@ -50,6 +50,9 @@
 .sk-glass.picked svg { filter: drop-shadow(0 6px 0 var(--bz-group-acc)); }
 .sk-glass:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 3px; }
 .sk-glass.tilt { animation: sk-tilt 0.4s ease 1; }
+/* a pour that cannot happen: the glass it would go into shakes (no shake with reduced motion) */
+.sk-glass.nope { animation: sk-nope 0.4s ease 1; }
+@keyframes sk-nope { 0%, 100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 @keyframes sk-tilt { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-14deg) translateY(-8px); } }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -59,5 +62,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sk-glass { transition: none; }
-  .sk-glass.tilt { animation: none; }
+  .sk-glass.tilt, .sk-glass.nope { animation: none; }
 }

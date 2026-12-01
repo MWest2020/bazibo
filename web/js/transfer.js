@@ -469,8 +469,8 @@ export function sanitizePayload(doc) {
       else if (k === 'art') out[k] = cleanArt(v);
       else if (k === 'drawings') {
         if (id === DRAWINGS_GAME) out[k] = cleanDrawings(v); // nowhere else
-      } else if (k === 'set' && id === DJ_GAME) {
-        if (isSetText(v)) out[k] = v; // DJ-set's recorded set: only the exact shape mix.js makes
+      } else if (k === 'set') {
+        if (id === DJ_GAME && isSetText(v)) out[k] = v; // DJ-set's recorded set: only the exact shape mix.js makes, nowhere else
       }
       else {
         const o = cleanOption(v);

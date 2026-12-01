@@ -169,6 +169,23 @@ test('the player: every note once, on its time, through a tempo change; a stop s
   });
 });
 
+test('a stalled page never piles up late notes: they are dropped, the music goes on in time', () => {
+  withFakeAudio((made) => {
+    const p = music.createPlayer({ events: (from, to) => { const out = []; for (let b = Math.ceil(from * 4) / 4; b < to; b += 0.25) out.push({ beat: b, inst: 'hat', len: 0.25, vol: 1 }); return out; } });
+    p.start(120, 0);
+    const ctx = made.ctx;
+    ctx.currentTime += 0.025;
+    p.tick();
+    const before = made.sources.length;
+    ctx.currentTime += 1.5; // the page froze for a second and a half
+    p.tick();
+    const late = made.sources.slice(before).filter((s) => s.startAt !== null && s.startAt < ctx.currentTime - music.LATE);
+    assert.equal(late.length, 0, 'no note is put in the past');
+    assert.ok(made.sources.length > before, 'the notes ahead still play');
+    p.stop();
+  });
+});
+
 test('the instruments: every one makes a sound that ends; the sound off keeps the master at zero', () => {
   withFakeAudio((made) => {
     music.unlock();

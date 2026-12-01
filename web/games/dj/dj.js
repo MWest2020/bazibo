@@ -21,7 +21,7 @@ const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H
 const OFF = '<path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>';
 
 /** A slider of our own (role slider): big thumb, any direction (it lies along its longer side). */
-function makeSlider({ cls, min, max, value, onInput }) {
+function makeSlider({ cls, min, max, value, onInput, onEnd = () => {} }) {
   const el = document.createElement('div');
   el.className = `dj-slider ${cls}`;
   el.tabIndex = 0;
@@ -64,6 +64,7 @@ function makeSlider({ cls, min, max, value, onInput }) {
     if (held !== e.pointerId) return;
     held = null;
     el.classList.remove('held');
+    onEnd(v);
   };
   el.addEventListener('pointerup', lift);
   el.addEventListener('pointercancel', lift);
@@ -73,9 +74,11 @@ function makeSlider({ cls, min, max, value, onInput }) {
     if (d) {
       e.preventDefault();
       set(v + d);
+      onEnd(v);
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       set(e.key === 'Home' ? min : max);
+      onEnd(v);
     }
   });
   show();
@@ -166,7 +169,7 @@ export function createDj(shell) {
     row.appendChild(s.el);
     deck.appendChild(row);
   }
-  const tempo = makeSlider({ cls: 'dj-tempo', min: MIN_BPM, max: MAX_BPM, value: bpm, onInput: (v) => tempoTo(v) });
+  const tempo = makeSlider({ cls: 'dj-tempo', min: MIN_BPM, max: MAX_BPM, value: bpm, onInput: (v) => tempoTo(v), onEnd: () => saveBpm() });
   $('#dj-tempo-box').append(tempo.el);
   $('#dj-slow').innerHTML = turtleSvg();
   $('#dj-fast').innerHTML = hareSvg();
@@ -331,7 +334,11 @@ export function createDj(shell) {
     if (mode === 'set') stopSet(false);
     if (player.playing) player.setBpm(bpm);
     if (rec && player.playing) record(rec.set, player.frontier() - rec.at, 'bpm', null, bpm);
-    store.saveGameOption(meta.id, 'bpm', bpm);
+  }
+
+  /** The tempo is kept once the finger lets go (not on every step of a drag). */
+  function saveBpm() {
+    if (store.loadGameOption(meta.id, 'bpm', null) !== bpm) store.saveGameOption(meta.id, 'bpm', bpm);
   }
 
   function allOff() {
@@ -367,9 +374,18 @@ export function createDj(shell) {
     restIfQuiet();
   }
 
+  /** A set made with the full version (it can come in through Voortgang overzetten) plays on a free
+   *  device without the locked loops: those are off there. */
+  function playable(set) {
+    if (shell.unlock.owned) return set;
+    const free = (n) => (locked(n) ? 0 : n);
+    return { ...set, start: { ...set.start, loops: set.start.loops.map(free) }, events: set.events.map((e) => (e.kind === 'loop' ? { ...e, value: free(e.value) } : e)) };
+  }
+
   function playMySet() {
-    const set = savedSet();
-    if (!set) return;
+    const kept = savedSet();
+    if (!kept) return;
+    const set = playable(kept);
     if (rec) stopRecording();
     player.stop();
     clearTimers();
@@ -485,6 +501,7 @@ export function createDj(shell) {
         tempo: (v) => {
           tempo.set(v);
           tempoTo(v);
+          saveBpm();
         },
         record: () => (rec ? stopRecording() : startRecording()),
         playSet: () => playMySet(),

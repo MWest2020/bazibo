@@ -35,6 +35,7 @@ export function createAfval(shell) {
   let plays = 0;
   let timer = null;
   let drag = null; // { id (pointer), x0, y0, moved }
+  let shift = { x: 0, y: 0 }; // how far the thing is dragged from its place (px)
 
   shell.unlock.onChange(() => {
     if (onScreen('afval-menu')) renderMenu();
@@ -207,6 +208,7 @@ export function createAfval(shell) {
       thing.hidden = false;
       thing.dataset.id = id;
       thing.className = 'af-thing';
+      thing.style.removeProperty('transform');
       thing.innerHTML = `<span class="af-thing-art">${itemSvg(id)}</span><span class="af-thing-name"></span>`;
     }
     if (id && !game.done) {
@@ -259,8 +261,17 @@ export function createAfval(shell) {
       sfx.plink();
       const thing = $('#af-thing');
       thing.classList.remove('bounce');
-      thing.classList.add('in');
-      thing.style.removeProperty('transform');
+      // into the bin: from where it is (where the finger dropped it) to the bin's opening, shrinking
+      if (binEl) {
+        const r = thing.getBoundingClientRect();
+        const b = binEl.getBoundingClientRect();
+        const x = shift.x + (b.left + b.width / 2 - (r.left + r.width / 2));
+        const y = shift.y + (b.top + b.height * 0.3 - (r.top + r.height / 2));
+        void thing.offsetWidth;
+        thing.classList.add('in');
+        thing.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(0.25)`;
+      } else thing.classList.add('in');
+      shift = { x: 0, y: 0 };
       binEl?.classList.add('gulp');
       render();
       later(NEXT_MS, nextThing);
@@ -271,6 +282,7 @@ export function createAfval(shell) {
       sfx.boop();
       const thing = $('#af-thing');
       thing.style.removeProperty('transform');
+      shift = { x: 0, y: 0 };
       thing.classList.remove('bounce');
       void thing.offsetWidth;
       thing.classList.add('bounce');
@@ -354,6 +366,7 @@ export function createAfval(shell) {
     const dx = e.clientX - drag.x0;
     const dy = e.clientY - drag.y0;
     if (Math.hypot(dx, dy) > 6) drag.moved = true;
+    shift = { x: dx, y: dy };
     thingEl.style.transform = `translate(${dx}px, ${dy}px)`;
     const over = binUnder(e.clientX, e.clientY);
     for (const b of document.querySelectorAll('#af-bins .af-bin')) b.classList.toggle('over', b.dataset.bin === over && !b.disabled);
@@ -366,6 +379,7 @@ export function createAfval(shell) {
     const binBtn = over && $(`#af-bins .af-bin[data-bin="${over}"]`);
     if (over && binBtn && !binBtn.disabled && choose(over, true)) return;
     // dropped elsewhere (or a plain tap on the thing): it slides back to its place
+    shift = { x: 0, y: 0 };
     thingEl.style.removeProperty('transform');
     if (moved) thingEl.classList.add('back');
   };

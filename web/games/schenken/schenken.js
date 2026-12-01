@@ -302,6 +302,10 @@ export function createSchenken(shell) {
     if (r.why) {
       sfx.boop();
       setLine(`schenken.why.${r.why}`);
+      const el = $(`#sk-glasses .sk-glass[data-i="${i}"]`);
+      el?.classList.remove('nope');
+      void el?.offsetWidth;
+      el?.classList.add('nope'); // shown, not only told: that glass shakes its head
     } else tap();
     game.sel = r.sel;
     render();
@@ -342,7 +346,7 @@ export function createSchenken(shell) {
     return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
   }
 
-  $('#sk-glasses').addEventListener('animationend', (e) => e.target.closest?.('.sk-glass')?.classList.remove('tilt'));
+  $('#sk-glasses').addEventListener('animationend', (e) => e.target.closest?.('.sk-glass')?.classList.remove('tilt', 'nope'));
 
   return {
     async init() {

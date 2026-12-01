@@ -199,13 +199,12 @@ export function createDisco(shell) {
       bit.style.background = CONFETTI[k % CONFETTI.length];
       bit.style.setProperty('--dc-fall-ms', `${1400 + Math.random() * 900}ms`);
       bit.style.setProperty('--dc-turn', `${Math.round(Math.random() * 720 - 360)}deg`);
+      bit.addEventListener('animationend', () => bit.remove());
+      setTimeout(() => bit.remove(), 3200); // also when no animation runs (not in `timers`: stop() keeps it)
       box.appendChild(bit);
     }
     confettiCount++;
     music.play({ inst: 'pop', midi: 84, vol: 0.6 });
-    later(2600, () => {
-      for (const el of [...box.children].slice(0, 28)) el.remove();
-    });
   }
 
   const songsBox = $('#dc-songs');
@@ -311,6 +310,13 @@ export function createDisco(shell) {
   // a computer keyboard: 1-4 the moves, the space bar the music
   document.addEventListener('keydown', (e) => {
     if (!onScreen() || !$('#overlay').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && !e.target.closest?.('button')) {
+      e.preventDefault();
+      music.unlock();
+      if (song) stop();
+      else start(lastSong());
+      return;
+    }
     const k = '1234'.indexOf(e.key);
     if (k >= 0) {
       e.preventDefault();
