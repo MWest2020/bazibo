@@ -86,3 +86,55 @@ export function howSvg() {
 export function tileSvg() {
   return `<svg class="af-tile-svg" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(8 26) scale(0.95)">${binSvg('gft').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g><g transform="translate(66 50) scale(0.62)">${binSvg('papier').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g><g transform="translate(24 0) scale(0.56)">${ITEM_ART.banaan}</g></svg>`;
 }
+
+// ---------- the happy flower (Mark's playtest, 1 Dec 2026: "iets van een blij diertje of blije bloem") ----------
+
+export const FLOWER_STAGES = 6; // one more for every thing in a round that went into its bin
+export const FLOWER_MOODS = Object.freeze(['happy', 'puzzled', 'party']);
+
+/**
+ * Bloempje, a flower of our own in a terracotta pot of compost (gft becomes compost: it grows from
+ * it). It grows a stage for every thing that went into its bin: the stem gets longer, leaves come,
+ * the petals open from a bud to a full flower. Its face: `happy` (a smile), `puzzled` (round eyes,
+ * one brow up, a small "o"; never sad), `party` (eyes closed with joy, a big smile, sparkles) at the
+ * end of a round. viewBox 12 6 76 112 (drawn on 0 0 100 120); no ids, url(#), styles or text.
+ */
+export function flowerSvg(stage = 0, mood = 'happy') {
+  const k = Math.max(0, Math.min(FLOWER_STAGES, stage)) / FLOWER_STAGES;
+  const top = 62 - 30 * k; // the flower's centre rises as the stem grows
+  const r = 12 + 4 * k; // the centre (a face from the start)
+  const petal = 8 + 10 * k; // the petals open
+  let petals = '';
+  for (let p = 0; p < 8; p++) {
+    const a = (p * Math.PI) / 4;
+    const x = 50 + Math.cos(a) * (r + petal * 0.55);
+    const y = top + Math.sin(a) * (r + petal * 0.55);
+    petals += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(petal * 0.62).toFixed(1)}" ry="${(petal * 0.42 + 2).toFixed(1)}" transform="rotate(${p * 45} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${p % 2 ? '#ff9ec4' : '#ffb3d1'}" stroke="#d9668f" stroke-width="2"/>`;
+  }
+  const leaves = [
+    k >= 0.3 ? `<path d="M50 ${(top + 92) / 2 + 8}C38 ${(top + 92) / 2} 30 ${(top + 92) / 2 + 4} 26 ${(top + 92) / 2 + 12}C36 ${(top + 92) / 2 + 16} 44 ${(top + 92) / 2 + 14} 50 ${(top + 92) / 2 + 8}Z" fill="#7cc46a" stroke="#3f8a3a" stroke-width="2"/>` : '',
+    k >= 0.6 ? `<path d="M50 ${(top + 92) / 2 - 2}C62 ${(top + 92) / 2 - 10} 70 ${(top + 92) / 2 - 6} 74 ${(top + 92) / 2 + 2}C64 ${(top + 92) / 2 + 6} 56 ${(top + 92) / 2 + 4} 50 ${(top + 92) / 2 - 2}Z" fill="#7cc46a" stroke="#3f8a3a" stroke-width="2"/>` : '',
+  ].join('');
+  const s = r / 12; // the face scales with the centre
+  const ink = '#28245c';
+  let face;
+  if (mood === 'puzzled') {
+    face = `<circle cx="${50 - 4.5 * s}" cy="${top - 1.5 * s}" r="${2.4 * s}" fill="${ink}"/><circle cx="${50 + 4.5 * s}" cy="${top - 1.5 * s}" r="${2.4 * s}" fill="${ink}"/>
+<path d="M${50 + 2 * s} ${top - 6.5 * s}l${5 * s} ${-2 * s}" stroke="${ink}" stroke-width="${1.6 * s}" stroke-linecap="round"/><circle cx="${50}" cy="${top + 5 * s}" r="${1.8 * s}" fill="none" stroke="${ink}" stroke-width="${1.6 * s}"/>`;
+  } else if (mood === 'party') {
+    face = `<path d="M${50 - 7 * s} ${top - 1 * s}q${2.5 * s} ${-3 * s} ${5 * s} 0M${50 + 2 * s} ${top - 1 * s}q${2.5 * s} ${-3 * s} ${5 * s} 0" fill="none" stroke="${ink}" stroke-width="${1.6 * s}" stroke-linecap="round"/>
+<path d="M${50 - 6 * s} ${top + 3 * s}Q${50} ${top + 11 * s} ${50 + 6 * s} ${top + 3 * s}Z" fill="${ink}"/>`;
+  } else {
+    face = `<circle cx="${50 - 4.5 * s}" cy="${top - 1.5 * s}" r="${2 * s}" fill="${ink}"/><circle cx="${50 + 4.5 * s}" cy="${top - 1.5 * s}" r="${2 * s}" fill="${ink}"/>
+<path d="M${50 - 5 * s} ${top + 3.5 * s}Q${50} ${top + 8 * s} ${50 + 5 * s} ${top + 3.5 * s}" fill="none" stroke="${ink}" stroke-width="${1.6 * s}" stroke-linecap="round"/>`;
+  }
+  const cheeks = `<circle cx="${50 - 8 * s}" cy="${top + 3 * s}" r="${2 * s}" fill="#ff8fb1" opacity="0.7"/><circle cx="${50 + 8 * s}" cy="${top + 3 * s}" r="${2 * s}" fill="#ff8fb1" opacity="0.7"/>`;
+  const sparkles =
+    mood === 'party'
+      ? `<g class="af-sparkles">${[[20, 20], [80, 24], [22, 60], [78, 64]].map(([x, y]) => `<path d="M${x} ${y - 6}L${x + 1.8} ${y - 1.8}L${x + 6} ${y}L${x + 1.8} ${y + 1.8}L${x} ${y + 6}L${x - 1.8} ${y + 1.8}L${x - 6} ${y}L${x - 1.8} ${y - 1.8}Z" fill="#ffd166" stroke="#c98a00" stroke-width="1.2"/>`).join('')}</g>`
+      : '';
+  return `<svg class="af-flower-svg" viewBox="12 6 76 112" aria-hidden="true">${sparkles}
+<path d="M50 92V${top}" stroke="#4f9a3f" stroke-width="4" stroke-linecap="round"/>${leaves}
+<g class="af-flower-head">${petals}<circle cx="50" cy="${top}" r="${r}" fill="#ffd166" stroke="#c98a00" stroke-width="2"/>${cheeks}${face}</g>
+<path d="M26 90h48l-5 26H31z" fill="#d9825b" stroke="#9a4f2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M23 86h54v8H23z" fill="#e9956b" stroke="#9a4f2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M27 88h46" stroke="#6b4a2a" stroke-width="3" stroke-linecap="round"/></svg>`;
+}

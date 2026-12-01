@@ -20,9 +20,26 @@
   padding: 4px 12px 14px;
 }
 .af-top { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.af-chat { width: min(100%, 560px); display: flex; align-items: center; gap: 8px; }
+.af-flower { flex: none; width: 84px; height: 124px; transform-origin: 50% 100%; }
+.af-flower-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.af-flower-head { transform-box: fill-box; transform-origin: 50% 100%; }
+.af-flower.hop { animation: af-hop 0.55s ease 1; }
+.af-flower.tilt .af-flower-head { animation: af-tilt 0.9s ease 1; }
+.af-flower.party .af-flower-head { animation: af-dance 1.2s ease-in-out infinite; }
+.af-flower .af-sparkles { animation: af-twinkle 1.2s ease-in-out infinite; }
+@keyframes af-hop { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(2px) scale(1.04, 0.94); } 60% { transform: translateY(-10px) scale(0.98, 1.04); } }
+@keyframes af-tilt { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(10deg); } }
+@keyframes af-dance { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes af-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.ov-art .af-ov-end { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ov-art .af-ov-stars { display: flex; gap: 6px; }
+.ov-art .af-ov-flower { display: block; width: 80px; height: 118px; }
+.ov-art .af-ov-flower svg { width: 100%; height: 100%; }
 .af-say {
   margin: 0;
-  width: min(100%, 560px);
+  flex: 1;
+  min-width: 0;
   min-height: 3.6em;
   padding: 8px 14px;
   display: flex;
@@ -67,33 +84,35 @@
 .af-thing.in { transition: transform 0.5s ease-in, opacity 0.5s ease-in; opacity: 0; }
 @keyframes af-bounce { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px) rotate(-4deg); } 75% { transform: translateX(10px) rotate(4deg); } }
 
+/* the bins, big (Mark's playtest, 1 Dec 2026: "mogen de prullenbakken iets groter"): every bin a
+   picture of 76 px or more on phones, more on tablets; three in a row (two rows for five or six) */
 .af-bins {
   flex: none;
-  width: min(100%, 720px);
+  width: min(100%, 560px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
-.af-bins[data-n='5'], .af-bins[data-n='6'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .af-bin {
-  min-height: 92px;
-  padding: 6px 4px 6px;
+  min-height: 124px;
+  padding: 8px 4px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 4px;
   border: 0;
-  border-radius: var(--bz-radius-m);
+  border-radius: var(--bz-radius-l);
   background: var(--bz-surface);
   box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
-.af-bin-art { width: 56px; height: 64px; }
+.af-bin-art { width: min(100%, 84px); aspect-ratio: 80 / 92; }
 .af-bin-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.af-bin-name { font-size: var(--bz-text-xs); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.15; text-align: center; }
-.af-bin.over { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
+.af-bin-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.15; text-align: center; }
+.af-bin.over { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .af-bin.tried { opacity: 0.45; }
 .af-bin:disabled { cursor: default; }
 .af-bin.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; animation: af-glow 1.4s ease-in-out infinite; }
@@ -102,23 +121,53 @@
 .af-bin.gulp .af-lid { animation: af-lid 0.6s ease 1; }
 @keyframes af-lid { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-24deg); } }
 
-@media (min-width: 600px) {
-  .af-bins[data-n='5'], .af-bins[data-n='6'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .af-bins[data-n='3'] { width: min(100%, 420px); }
+/* narrow phones (360 and less): a little less room round the bins, the pictures as big */
+@media (max-width: 370px) {
+  #af-stage { padding: 4px 8px 12px; }
+  .af-bins { gap: 8px; }
+  .af-bin-art { width: min(100%, 80px); }
+  .af-bin-name { font-size: var(--bz-text-xs); }
+}
+/* short upright phones: the thing a bit smaller so the big bins keep their room */
+@media (orientation: portrait) and (max-height: 700px) {
+  .af-thing { width: clamp(100px, 26vh, 160px); }
+  .af-flower { width: 64px; height: 94px; }
+  .af-bin { min-height: 112px; }
+  .af-bin-art { width: min(100%, 72px); }
+}
+/* very short upright phones (320x568): everything a little smaller so nothing overlaps */
+@media (orientation: portrait) and (max-height: 620px) {
+  #af-stage { gap: 6px; }
+  .af-top { gap: 4px; }
+  .af-thing { width: clamp(88px, 17vh, 120px); padding: 6px 6px 4px; }
+  .af-say { min-height: 3.2em; font-size: var(--bz-text-s); padding: 6px 10px; }
+  .af-flower { width: 52px; height: 77px; }
+  .af-bin { min-height: 96px; padding: 6px 4px; }
+  .af-bin-art { width: min(100%, 62px); }
+}
+/* tablets and desktop: bigger still */
+@media (min-width: 600px) and (min-height: 700px) {
+  .af-bins { width: min(100%, 700px); gap: 14px; }
+  .af-bin { min-height: 170px; }
+  .af-bin-art { width: min(100%, 120px); }
+  .af-bin-name { font-size: var(--bz-text-m); }
+  .af-flower { width: 110px; height: 162px; }
 }
 /* short sideways phones: the thing and its line on the left, the bins on the right */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-afval { flex-direction: row; }
   #af-stage { flex: 1; min-width: 0; flex-direction: row; align-items: stretch; padding: 10px 10px 10px 0; }
-  .af-top { flex: 1 1 50%; }
+  .af-top { flex: 1 1 42%; }
   .af-thing { width: clamp(96px, 30vh, 150px); }
   .af-say { min-height: 2.6em; font-size: var(--bz-text-s); padding: 6px 10px; }
-  .af-bins { width: auto; flex: 1 1 50%; align-content: center; }
-  .af-bin { min-height: 78px; }
-  .af-bin-art { width: 44px; height: 50px; }
+  .af-flower { width: 60px; height: 88px; }
+  .af-bins { width: auto; flex: 1 1 58%; align-content: center; gap: 8px; }
+  .af-bin { min-height: 0; padding: 6px 4px; }
+  .af-bin-art { width: auto; height: min(100px, calc((100vh - 120px) / 2 - 30px)); }
+  .af-bin-name { font-size: var(--bz-text-xs); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .af-thing.bounce, .af-bin.gulp .af-lid, .af-bin.help { animation: none; }
+  .af-thing.bounce, .af-bin.gulp .af-lid, .af-bin.help, .af-flower.hop, .af-flower.tilt .af-flower-head, .af-flower.party .af-flower-head, .af-flower .af-sparkles { animation: none; }
   .af-thing.in { transition: none; }
   .af-thing.back { transition: none; }
 }

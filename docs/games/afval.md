@@ -14,6 +14,16 @@ nothing spoken.
   (blue: paper and cardboard), **pmd** (orange: plastic and metal packaging and drink cartons), the
   **glasbak** (jars and bottles), **restafval** (grey) and, for the oldest, **naar de winkel** (the
   collection box in a shop for batteries and anything with a plug or a battery).
+- **Big bins** (Mark's playtest, 1 Dec 2026: "mogen de prullenbakken iets groter"): three to a row
+  (two rows for five or six), each a picture of 76 px or more on phones (60 on a 320x568 phone, 56 on
+  short sideways ones) and 120 on tablets, and never over the thing, its line or Bloempje
+  (smoke-tested at 360x780, 390x844, 320x568, 844x390 and 768x1024).
+- **Bloempje** (Mark: "iets van een blij diertje of blije bloem"): a happy flower of our own in a pot
+  of compost beside the line. It grows a stage with every thing that goes into its bin (the stem gets
+  longer, leaves come, the bud opens), hops a little on a right bin, tilts its head and looks puzzled
+  (round eyes, one brow up, a small "o"; never sad or cross) on a bin that does not fit, and dances in
+  full bloom with sparkles at the end of a round and on the end card. With reduced motion it stands
+  still and its face still changes.
 - Ages: 3-5 three bins (gft, papier, glas) with plain things; 6-7 the five bins at home; 8-10 the five
   bins and the shop, with the tricky ones (a tea bag and egg shells are gft, a milk carton and a crisp
   packet are pmd, a broken drinking glass is not for the bottle bank, styrofoam and an orange net are
