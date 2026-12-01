@@ -17,7 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MANIFEST = 'tests/completability.json';
-const LEVEL_DATA = ['levels.json', 'puzzles.json'];
+// files that mean a game has level content: a game that has one cannot be marked 'none'
+const LEVEL_DATA = ['levels.json', 'puzzles.json', 'levels.js', 'puzzles.js', 'generate.js', 'rounds.js'];
+// 'pending' as it was on 1 Dec 2026 (issue #146): a game can leave it, never join it
+const PENDING_1_DEC = new Set(['afval', 'blokken', 'bubbels', 'dogudoku', 'doolhof', 'drums', 'kaart', 'kangoeroe',
+  'keuken', 'kermis', 'klok', 'kralen', 'legpuzzel', 'letters', 'memory', 'mollen', 'picturedoku', 'piano',
+  'schenken', 'slang', 'treintje', 'verstop', 'winkel']);
 const testFile = (id) => `tests/${id}.solvable.test.js`;
 
 const { levels = {}, none = {}, pending = [] } = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8'));
@@ -34,7 +39,7 @@ for (const id of games) {
     errors.push(`${id} is under both "levels" and "none" in ${MANIFEST}`);
   } else if (inNone) {
     const data = LEVEL_DATA.filter((f) => existsSync(join(ROOT, 'web/games', id, f)));
-    if (data.length) errors.push(`${id} is under "none" but ships ${data.join(' and ')}: move it to "levels" and add ${testFile(id)}`);
+    if (data.length) errors.push(`${id} is under "none" but has ${data.join(' and ')}: move it to "levels" and add ${testFile(id)}`);
   } else if (!existsSync(join(ROOT, testFile(id)))) {
     if (!pending.includes(id)) errors.push(`${id} has levels but no ${testFile(id)}: prove that every level can be finished (a solver or a scripted playthrough with the game's own rules)`);
   } else if (pending.includes(id)) {
@@ -46,6 +51,7 @@ for (const id of [...Object.keys(levels), ...Object.keys(none)]) {
 }
 for (const id of pending) {
   if (!(id in levels)) errors.push(`"pending" in ${MANIFEST} names ${id}, which is not under "levels"`);
+  if (!PENDING_1_DEC.has(id)) errors.push(`"pending" in ${MANIFEST} names ${id}, which was not on it on 1 Dec 2026: a new level game comes with ${testFile(id)}`);
 }
 
 const pendingNow = pending.filter((id) => id in levels && !existsSync(join(ROOT, testFile(id))));
