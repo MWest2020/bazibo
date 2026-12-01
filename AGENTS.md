@@ -952,7 +952,7 @@ round, no thing twice, from 6-7 on at least half new things; the menu's rounds s
 at that age). Drag the thing to a bin or tap the bin (pointer events on the thing, `touch-action:
 none`); right: the why line; not right: the bin greys, the line names it, counted once per thing,
 after `MAX_TRIES` the right bin glows. `starsFor` counts mistakes only. Bins carry a sign as well as
-their colour. No timers, no voice; the shell's `plink`, `boop`, `chime`. Free: t1 (`meta.freeTiers`).
+their colour, and are big (Mark's playtest: "mogen de prullenbakken iets groter"; pictures 76 px or more on phones, 120 on tablets, never over the thing or its line, smoke-tested at five sizes). Bloempje (Mark: "iets van een blij diertje of blije bloem"; `flowerSvg` in `art.js`, no ids/url(#)/styles/text, tested) grows a stage per thing sorted, hops on a right bin, looks puzzled (never sad or cross) on one that does not fit, and dances in full bloom at the end and on the end card; still with reduced motion, its face still changing. No timers, no voice; the shell's `plink`, `boop`, `chime`. Free: t1 (`meta.freeTiers`).
 Saved: stars per round, `howSeen`, `lastTier`.
 Limonade (Lemonade, id `schenken`; Mark: "Pouring glasses"): our own lemonade glasses (`art.js`; every
 flavour a colour 60+ apart in RGB and its own sign on every layer, tested). The rules, the solver and

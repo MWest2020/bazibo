@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BINS, BIN_IDS, ITEMS, ITEM_IDS, itemById, TIERS, TIER_IDS } from '../web/games/afval/items.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, itemsFor, makeRound, fixedRound, judge, starsFor, startThing, tryBin } from '../web/games/afval/rules.js';
-import { ITEM_ART, itemSvg, binSvg, howSvg, tileSvg } from '../web/games/afval/art.js';
+import { ITEM_ART, itemSvg, binSvg, howSvg, tileSvg, flowerSvg, FLOWER_STAGES, FLOWER_MOODS } from '../web/games/afval/art.js';
 import { meta } from '../web/games/afval/meta.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/afval/strings.js';
@@ -109,6 +109,23 @@ test('a choice: right says why; not right says which bin, is counted once per th
   r = tryBin(st, 'melkpak', 'pmd');
   assert.equal(r.right, true);
   assert.equal(r.why, 'afval.why.melkpak');
+});
+
+test('Bloempje (Mark, 1 Dec 2026: "een blije bloem"): grows a stage per thing sorted, three moods, never sad; a clean drawing', () => {
+  assert.ok(FLOWER_STAGES >= ROUND_LEN, 'a stage for every thing of a round');
+  const stages = new Set();
+  for (let k = 0; k <= FLOWER_STAGES; k++) stages.add(flowerSvg(k, 'happy'));
+  assert.equal(stages.size, FLOWER_STAGES + 1, 'every stage looks different');
+  assert.equal(flowerSvg(99, 'happy'), flowerSvg(FLOWER_STAGES, 'happy'), 'it stops growing at full bloom');
+  assert.deepEqual([...FLOWER_MOODS], ['happy', 'puzzled', 'party']);
+  const faces = new Set(FLOWER_MOODS.map((m) => flowerSvg(3, m)));
+  assert.equal(faces.size, 3);
+  for (const m of FLOWER_MOODS) {
+    const s = flowerSvg(4, m);
+    assert.ok(!/\sid=|url\(#|style=|<text|NaN/.test(s), m);
+    assert.ok(s.includes('af-flower-head'));
+  }
+  assert.ok(flowerSvg(6, 'party').includes('af-sparkles'));
 });
 
 test('stars count mistakes only', () => {
