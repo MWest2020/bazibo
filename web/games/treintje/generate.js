@@ -13,9 +13,10 @@
 //   4. then stations are taken away again, one at a time in a random order, as long as there is
 //      still only one way through and the age keeps at least `keep` of them;
 //   5. a last check by check.js (the game's own rules, square by square): a child can finish it.
-//      A fence that would ever block the railway is dropped before the stations are placed, and a
-//      puzzle that fails the last check is replaced by the railway with a station on every square
-//      and no fences (never seen over many thousands of seeds; it is a guard, not a path taken).
+//      A safety net only: placeWalls never puts a fence across the railway or around a square, so
+//      neither branch runs (no puzzle changed when it was added). Should a later change break that,
+//      a blocking fence is dropped before the stations are placed, and a puzzle that still fails
+//      becomes the railway with a station on every square and no fences.
 // The solver has a node budget per count (NODE_BUDGET) and per puzzle (PUZZLE_BUDGET), so making
 // one never takes long on a phone: a count that runs out means "not proven unique", so the station
 // stays (or, before any station is taken away, every square becomes a station).

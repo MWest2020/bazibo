@@ -330,6 +330,19 @@ test('a finger never lays track through a fence: a drag across it stops at the f
   const q = snake([[1, 4]]);
   r = dragAlong(q, [0, 1], [5]); // 1 -> 5 is a corner via 2 (free) or 4 (fenced)
   assert.deepEqual(r.path, [0, 1, 2, 5]);
+  // a fast finger over the fence and the square behind it: the fence is named, never a silent "far"
+  // (the line says why and the fence shakes)
+  r = dragAlong(snake([[0, 1]]), [0], [1, 2]);
+  assert.deepEqual(r, { path: [0], why: 'wall' });
+  // a corner whose both sides are fenced off: the fence is named too
+  r = dragAlong(snake([[0, 1], [0, 3]]), [0], [4]);
+  assert.deepEqual(r, { path: [0], why: 'wall' });
+  // a corner through a free side onto a station out of its turn: that reason
+  const o = { w: 3, h: 3, nums: [1, 0, 0, 0, 3, 2, 0, 0, 4], walls: [] }; // 1 on 0, 2 on 5, 3 on 4, 4 on 8
+  r = dragAlong(o, [0, 1], [4]); // 1 -> 4 is next door, but station 3 before 2
+  assert.equal(r.why, 'order');
+  r = dragAlong(o, [0], [4]); // across the corner via 1 or 3, both free, onto station 3: out of turn
+  assert.deepEqual(r, { path: [0], why: 'order' });
 });
 
 test('free: ages 3-5; 6-7 and 8-10 in the full version', () => {

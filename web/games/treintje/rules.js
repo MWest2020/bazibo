@@ -158,6 +158,11 @@ export function dragOnto(p, path, j) {
  */
 export function dragAlong(p, path, cells) {
   let why = null;
+  // the reason shown: 'far' (the finger skipped a square) never hides a real one such as a fence,
+  // so a step that did not happen always says why
+  const note = (r) => {
+    if (r && (r !== 'far' || !why || why === 'far')) why = r;
+  };
   for (const j of cells) {
     const end = path[path.length - 1];
     if (j === end) continue;
@@ -170,21 +175,26 @@ export function dragAlong(p, path, cells) {
       // on is what a finger cutting a corner means most often), then the way back
       const sides = [er * p.w + jc, jr * p.w + ec].sort((a, b) => path.includes(a) - path.includes(b));
       let done = false;
+      let blocked = null; // why the way through a side did not go (a fence, a station out of turn, ...)
       for (const s of sides) {
         const r1 = dragOnto(p, path, s);
-        if (r1.path === path) continue;
+        if (r1.path === path) {
+          if (!blocked && r1.why !== 'far') blocked = r1.why;
+          continue;
+        }
         const r2 = dragOnto(p, r1.path, j);
         if (r2.path !== r1.path) {
           path = r2.path;
           done = true;
           break;
         }
+        if (!blocked && r1.path.length > path.length && r2.why !== 'far') blocked = r2.why;
       }
-      if (!done) why = whyNot(p, path, j) || why;
+      if (!done) note(blocked || whyNot(p, path, j));
       continue;
     }
     const r = dragOnto(p, path, j);
-    if (r.why) why = r.why;
+    note(r.why);
     path = r.path;
   }
   return { path, why };

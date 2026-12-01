@@ -25,10 +25,14 @@ a step that is not allowed simply does not happen, and a short line says why. No
   `check.js` has no rules of its own: `solve` searches a way through asking only the game's
   `whyNot` (the function every finger goes through), and `problems` checks the stations, every fence
   (between neighbours, never across the railway, never shutting a square in) and lays the solution
-  square by square with `step`. `makePuzzle` runs `problems` on every puzzle it makes.
+  square by square with `step`. `makePuzzle` runs `problems` on every puzzle it makes, as a safety
+  net (`placeWalls` already keeps every fence off the railway, so it has never changed a puzzle).
   `tests/treintje.solvable.test.js` (the completability proof) solves 500 more seeds per age with `solve` (it finds the generator's one way each time), and the
   smoke test lays a walled puzzle of every age by one finger (`treintje_walls`). Over 15,000 random
-  seeds and in the browser, no puzzle was ever unsolvable.
+  seeds and in the browser, no unsolvable puzzle was found: Mark's report was not reproduced
+  (issue #150 asks for the puzzle). A step that does not happen always says why now: a fast finger
+  over a fence (or a corner with both sides blocked) names the fence and shakes it, where it used
+  to say nothing.
 - What a finger means is pure in `rules.js`: dragging on lays track, dragging back takes it back, a
   tap on the track takes it back to there; a fast finger walks the squares in between. Squares are
   44 px or more on every screen. "Andere puzzel" gives a new puzzle of the same age.
