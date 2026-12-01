@@ -3,14 +3,16 @@
 // from the tray below (or taps it). Colours for 3-5, shapes, sizes and a gap in the middle for 6-7,
 // numbers, growing patterns and two patterns at once for 8-10 (rules.js, data in KINDS). A bead that
 // does not fit rolls back to the tray, greyed, counted once per question; after MAX_TRIES the right one
-// glows. When a string is complete, brackets show every repeat. No timers, no voice; the sounds are
-// the shell's.
+// glows. When a string is complete, brackets show every repeat. Pip, a little bird beside the line
+// (Mark: "een blij diertje"), cheers and claps for a right bead, gets a bead on its own necklace for
+// every string finished, looks curious (never sad) at a bead that does not fit and has a party at the
+// end of the round. No timers, no voice; the sounds are the shell's.
 //
 // Saved (games.kralen): stars per round (only ever raised), random rounds done per tier, the how-to
 // cards seen and the last tier (`lastTier`). The round in hand is kept while the app stays open.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, hashSeed, judge } from './rules.js';
-import { stringSvg, trayBeadSvg, tierArt, howSvg } from './art.js';
+import { stringSvg, trayBeadSvg, tierArt, howSvg, birdSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -180,7 +182,7 @@ export function createKralen(shell) {
   }
 
   function newQuestion() {
-    Object.assign(game, { tried: new Set(), tries: 0, help: false, filled: false, counted: false, said: null });
+    Object.assign(game, { tried: new Set(), tries: 0, help: false, filled: false, counted: false, said: null, mood: 'happy' });
   }
 
   function leave() {
@@ -206,6 +208,7 @@ export function createKralen(shell) {
     renderString();
     renderTray();
     renderDots();
+    renderBird();
     const lead = q().answer.n !== null ? t('kralen.leadNum') : t('kralen.lead');
     $('#kr-status').textContent = game.said ? t(game.said) : lead;
     $('#kr-status').classList.toggle('said', !!game.said);
@@ -261,6 +264,33 @@ export function createKralen(shell) {
     $('#kr-dots').setAttribute('aria-label', t('kralen.progress', { n: Math.min(game.i + 1, ROUND_LEN), total: ROUND_LEN }));
   }
 
+  // ---------- Pip ----------
+
+  /** Pip's necklace: a bead for every string finished in this round. */
+  const birdBeads = () => (game ? game.i + (game.filled ? 1 : 0) : 0);
+
+  function renderBird() {
+    const el = $('#kr-bird');
+    const key = `${birdBeads()}-${game.mood}`;
+    if (el.dataset.key !== key) {
+      el.innerHTML = birdSvg(birdBeads(), game.mood);
+      el.dataset.key = key;
+    }
+    el.dataset.mood = game.mood;
+    el.classList.toggle('party', game.mood === 'party');
+  }
+
+  /** A hop and a clap (a right bead) or a curious tilt (one that does not fit); still with reduced motion. */
+  function birdMoves(cls) {
+    const el = $('#kr-bird');
+    el.classList.remove('hop', 'tilt');
+    void el.offsetWidth; // start the animation again
+    el.classList.add(cls);
+  }
+  $('#kr-bird').addEventListener('animationend', (e) => {
+    if (e.animationName === 'kr-hop' || e.animationName === 'kr-tilt') $('#kr-bird').classList.remove('hop', 'tilt');
+  });
+
   // ---------- answering ----------
 
   const playing = () => game && !game.done && !game.filled && onScreen('kralen') && !overlayUp();
@@ -273,8 +303,10 @@ export function createKralen(shell) {
       game.filled = true;
       game.results.push(game.tries === 0);
       game.said = 'kralen.right';
+      game.mood = 'cheer';
       sfx.chime();
       render();
+      birdMoves('hop');
       const token = plays;
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -290,8 +322,10 @@ export function createKralen(shell) {
     }
     if (game.tries >= MAX_TRIES[game.tier] || game.tried.size >= q().options.length - 1) game.help = true;
     game.said = game.help ? 'kralen.help' : 'kralen.try';
+    game.mood = 'puzzled';
     sfx.boop();
     render();
+    birdMoves('tilt');
     const btn = $(`#kr-tray .kr-opt[data-k="${k}"]`);
     btn?.classList.add('bounce');
   }
@@ -399,6 +433,8 @@ export function createKralen(shell) {
 
   function finish() {
     game.done = true;
+    game.mood = 'party';
+    renderBird();
     const n = starsFor(game.mistakes);
     if (game.roundId) store.recordStars(meta.id, game.roundId, n);
     else store.recordRandomSolved(meta.id, game.tier);
@@ -420,7 +456,7 @@ export function createKralen(shell) {
     buttons.push([t('kralen.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('kralen-menu')]);
     sfx.win();
     shell.showOverlay({
-      art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+      art: `<div class="kr-ov-end"><div class="kr-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div><div class="kr-ov-bird kr-bird party">${birdSvg(ROUND_LEN, 'party')}</div></div>`,
       title: t(`kralen.win${n}`),
       text,
       buttons,
@@ -451,6 +487,7 @@ export function createKralen(shell) {
             mistakes: game.mistakes,
             done: game.done,
             r: layoutNow?.r || 0,
+            bird: { beads: birdBeads(), mood: game.mood },
           },
         start: (id) => startRound(id),
         random: (tier, seed) => playRandom(tier, seed),

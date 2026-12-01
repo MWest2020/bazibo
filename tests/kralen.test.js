@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, TIER_IDS, TIERS, ROUND_LEN, COLOURS, SHAPES, makeRound, makeQuestion, hashSeed, rng, sameBead, beadKey, judge, starsFor } from '../web/games/kralen/rules.js';
 import { meta } from '../web/games/kralen/meta.js';
+import { birdSvg, BIRD_BEADS, BIRD_MOODS } from '../web/games/kralen/art.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
 function checkQuestion(tier, q, where) {
@@ -112,4 +113,28 @@ test('the free part is 3-5; a transfer keeps stars, random rounds and the last t
   assert.deepEqual(out.games.kralen.stars, { 't1-1': 3, 't1-2': 9 });
   assert.deepEqual(out.games.kralen.random, { t2: 2 });
   assert.equal(out.games.kralen.lastTier, 't2');
+});
+
+test('Pip (Mark, 1 Dec 2026: "een blij diertje"): a bead for every string of a round, four moods, never sad; a clean drawing', () => {
+  assert.equal(BIRD_BEADS, ROUND_LEN, 'a bead on its necklace for every string of a round');
+  const beads = new Set();
+  for (let k = 0; k <= BIRD_BEADS; k++) beads.add(birdSvg(k, 'happy'));
+  assert.equal(beads.size, BIRD_BEADS + 1, 'every bead count looks different');
+  assert.equal(birdSvg(99, 'happy'), birdSvg(BIRD_BEADS, 'happy'), 'the necklace is full at the end of a round');
+  assert.equal(birdSvg(-3, 'happy'), birdSvg(0, 'happy'));
+  assert.equal(birdSvg(2, 'cross'), birdSvg(2, 'happy'), 'an unknown mood is happy, never anything sad');
+  assert.deepEqual([...BIRD_MOODS], ['happy', 'cheer', 'puzzled', 'party']);
+  assert.equal(new Set(BIRD_MOODS.map((m) => birdSvg(3, m))).size, BIRD_MOODS.length, 'every mood has its own face or pose');
+  for (const m of BIRD_MOODS) {
+    for (let k = 0; k <= BIRD_BEADS; k++) {
+      const s = birdSvg(k, m);
+      assert.ok(!/\sid=|url\(#|style=|<text|NaN|undefined/.test(s), `${m} ${k}`);
+      assert.equal((s.match(/r="3\.4"/g) || []).length, k, `${m}: ${k} beads on the necklace`);
+      assert.equal((s.match(/class="kr-bird-wing"/g) || []).length, 2);
+    }
+  }
+  // wings up for a cheer and a party, down otherwise; sparkles only at the party
+  for (const m of BIRD_MOODS) assert.equal(/rotate\(145\)/.test(birdSvg(0, m)), m === 'cheer' || m === 'party', m);
+  assert.ok(birdSvg(6, 'party').includes('kr-bird-sparkles'));
+  assert.ok(!birdSvg(6, 'cheer').includes('kr-bird-sparkles'));
 });

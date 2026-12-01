@@ -155,3 +155,64 @@ export function howSvg() {
     <path d="M250 66l8-6 6 9" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
 }
+
+// ---------- Pip, the little bird (Mark, 1 Dec 2026: "en bij kralenketting ook een blij diertje") ----------
+
+export const BIRD_BEADS = 6; // one bead on Pip's own necklace for every string finished in a round (ROUND_LEN)
+export const BIRD_MOODS = Object.freeze(['happy', 'cheer', 'puzzled', 'party']);
+const BIRD = { body: '#8fd3f4', edge: '#2f7bb3', wing: '#5fb4e3', belly: '#fff3d6', beak: '#ffb347', beakEdge: '#c46b00', cheek: '#ff8fb1', twig: STRING };
+const BIRD_BEAD_COLOURS = ['rood', 'geel', 'blauw', 'groen']; // a pattern of its own: red, yellow, blue, green, red…
+
+/** A wing hinged at its shoulder (x, y); `a` turns it (0 hangs down). The inner group carries the CSS clap. */
+function birdWing(x, y, a) {
+  return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="kr-bird-wing"><ellipse cx="0" cy="12" rx="7.5" ry="13" fill="${BIRD.wing}" stroke="${BIRD.edge}" stroke-width="2.2"/><path d="M-3 16q3 4 6 0" fill="none" stroke="${BIRD.edge}" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/></g></g>`;
+}
+
+/**
+ * Pip, a round little bird of our own on a twig, with a necklace of its own that gets a bead for every
+ * string the child finishes (`beads`, 0 to BIRD_BEADS). Moods: `happy` (dot eyes, waiting), `cheer`
+ * (a right bead: eyes shut with joy, beak open, wings up for a clap), `puzzled` (a bead that does not
+ * fit: round eyes, one brow up, the beak shut; curious, never sad or cross), `party` (the round done:
+ * wings up, beak open, sparkles). viewBox 0 0 100 100; no ids, url(#), styles or text.
+ */
+export function birdSvg(beads = 0, mood = 'happy') {
+  const n = Math.max(0, Math.min(BIRD_BEADS, Math.floor(Number(beads) || 0)));
+  const m = BIRD_MOODS.includes(mood) ? mood : 'happy';
+  const up = m === 'cheer' || m === 'party';
+  let s = '';
+  if (m === 'party') {
+    s += `<g class="kr-bird-sparkles">${[[12, 18], [88, 16], [8, 52], [92, 50]].map(([x, y]) => `<path d="M${x} ${y - 6}L${x + 1.8} ${y - 1.8}L${x + 6} ${y}L${x + 1.8} ${y + 1.8}L${x} ${y + 6}L${x - 1.8} ${y + 1.8}L${x - 6} ${y}L${x - 1.8} ${y - 1.8}Z" fill="#ffd166" stroke="#c98a00" stroke-width="1.2"/>`).join('')}</g>`;
+  }
+  // the twig, the feet, the tail
+  s += `<path d="M6 93H94" stroke="${BIRD.twig}" stroke-width="5" stroke-linecap="round"/><path d="M80 93q6-8 12-6q-4 6-12 6z" fill="#7cc46a" stroke="#3f8a3a" stroke-width="1.6"/>`;
+  s += `<path d="M42 84v8M58 84v8M38 93h8M54 93h8" stroke="${BIRD.beakEdge}" stroke-width="2.6" stroke-linecap="round"/>`;
+  s += `<path d="M24 70L8 80L12 66Z" fill="${BIRD.wing}" stroke="${BIRD.edge}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  // the body (a round bird: head and body one), the tuft, the belly
+  s += `<path d="M47 30q-4-10 2-14q0 7 3 11q2-9 9-9q-5 5-6 12z" fill="${BIRD.body}" stroke="${BIRD.edge}" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<g class="kr-bird-body"><circle cx="50" cy="58" r="29" fill="${BIRD.body}" stroke="${BIRD.edge}" stroke-width="2.5"/><ellipse cx="50" cy="69" rx="18" ry="15" fill="${BIRD.belly}"/></g>`;
+  // the wings: hanging at rest, up for a cheer or a party
+  s += birdWing(25, 58, up ? 145 : 18) + birdWing(75, 58, up ? -145 : -18);
+  // the necklace: a cord across the chest and a bead for every string finished
+  s += `<path d="M29 60Q50 86 71 60" fill="none" stroke="${STRING}" stroke-width="1.8" stroke-linecap="round"/>`;
+  for (let i = 0; i < n; i++) {
+    const t = 0.1 + (0.8 * (i + 0.5)) / BIRD_BEADS;
+    const x = (1 - t) ** 2 * 29 + 2 * (1 - t) * t * 50 + t ** 2 * 71;
+    const y = (1 - t) ** 2 * 60 + 2 * (1 - t) * t * 86 + t ** 2 * 60;
+    const c = COLOURS[BIRD_BEAD_COLOURS[i % BIRD_BEAD_COLOURS.length]];
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${c}" stroke="${darker(c)}" stroke-width="1.2"/>`;
+  }
+  // the face
+  s += `<circle cx="35" cy="55" r="3.6" fill="${BIRD.cheek}" opacity="0.7"/><circle cx="65" cy="55" r="3.6" fill="${BIRD.cheek}" opacity="0.7"/>`;
+  if (up) {
+    s += `<path d="M37 48q4-5 8 0M55 48q4-5 8 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else if (m === 'puzzled') {
+    s += `<circle cx="41" cy="47" r="4" fill="${INK}"/><circle cx="59" cy="47" r="4" fill="${INK}"/><circle cx="42.4" cy="45.6" r="1.3" fill="#ffffff"/><circle cx="60.4" cy="45.6" r="1.3" fill="#ffffff"/>`;
+    s += `<path d="M55 38.5l8-3" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else {
+    s += `<circle cx="41" cy="48" r="3" fill="${INK}"/><circle cx="59" cy="48" r="3" fill="${INK}"/><circle cx="42" cy="47" r="1" fill="#ffffff"/><circle cx="60" cy="47" r="1" fill="#ffffff"/>`;
+  }
+  // the beak: open with joy, otherwise shut
+  if (up) s += `<path d="M44.5 53h11L50 58z" fill="${BIRD.beak}" stroke="${BIRD.beakEdge}" stroke-width="1.8" stroke-linejoin="round"/><path d="M46 60h8L50 64.5z" fill="${BIRD.beak}" stroke="${BIRD.beakEdge}" stroke-width="1.8" stroke-linejoin="round"/><path d="M46.5 58.6h7" stroke="#b5384f" stroke-width="1.6" stroke-linecap="round"/>`;
+  else s += `<path d="M45 53h10L50 61z" fill="${BIRD.beak}" stroke="${BIRD.beakEdge}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  return `<svg class="kr-bird-svg" viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}

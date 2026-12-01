@@ -12713,6 +12713,10 @@ def kralen_flow(browser, base, problems):
     if st["tried"] != [wrong[0]] or st["filled"] or st["mistakes"] != 1 or "nog eens" not in page.inner_text("#kr-status"):
         problems.append(f"{label}: a wrong bead on the place: tried {st['tried']} filled {st['filled']} mistakes {st['mistakes']} says {page.inner_text('#kr-status')!r}")
     page.screenshot(path=str(SHOTS / "kralen-wrong-390x844.png"))
+    # Pip (Mark: "een blij diertje"): curious at a bead that does not fit, never sad
+    if st["bird"] != {"beads": 0, "mood": "puzzled"} or page.get_attribute("#kr-bird", "data-mood") != "puzzled":
+        problems.append(f"{label}: after a wrong bead Pip is {st['bird']}")
+    page.screenshot(path=str(SHOTS / "kralen-bird-puzzled-390x844.png"))
     kr_drag(page, cdp, st["right"], (30, 140))
     if kr_state(page)["filled"]:
         problems.append(f"{label}: the right bead dropped off the string still answered")
@@ -12723,8 +12727,13 @@ def kralen_flow(browser, base, problems):
     if not page.locator("#kr-string .kr-bracket").count():
         problems.append(f"{label}: no brackets under the repeats once the string is complete")
     page.screenshot(path=str(SHOTS / "kralen-right-390x844.png"))
+    if st["bird"] != {"beads": 1, "mood": "cheer"} or "hop" not in (page.get_attribute("#kr-bird", "class") or ""):
+        problems.append(f"{label}: after the right bead Pip is {st['bird']}, class {page.get_attribute('#kr-bird', 'class')}")
+    page.screenshot(path=str(SHOTS / "kralen-bird-cheer-390x844.png"))
     kr_next(page, 1)
     st = kr_state(page)
+    if st["bird"] != {"beads": 1, "mood": "happy"}:
+        problems.append(f"{label}: on the next string Pip is {st['bird']}")
     for k in [k for k in range(len(st["q"]["options"])) if k != st["right"]][:2]:
         x, y = page.evaluate(f"window.__bubbels.kralen.optAt({k})")
         bz_finger(cdp, page, [(x, y)], steps=1)
@@ -12740,6 +12749,8 @@ def kralen_flow(browser, base, problems):
     if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
         problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
     page.screenshot(path=str(SHOTS / "kralen-win-390x844.png"))
+    if kr_state(page)["bird"] != {"beads": 6, "mood": "party"} or not page.locator("#ov-art .kr-ov-bird svg").count():
+        problems.append(f"{label}: at the end Pip is {kr_state(page)['bird']}, on the card: {page.locator('#ov-art .kr-ov-bird').count()}")
     saved = page.evaluate("window.__bubbels.kralen.saved()")
     if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1":
         problems.append(f"{label}: saved {saved}")
@@ -12834,9 +12845,12 @@ def kralen_layouts(browser, base, problems):
                     problems.append(f"{label} {tier}: tray bead {k} is {b}")
                 elif bz_overlap(b, box):
                     problems.append(f"{label} {tier}: tray bead {k} covers the string")
-            for sel in ("#kralen-back", "#kr-status", "#kr-dots"):
+            for sel in ("#kralen-back", "#kr-status", "#kr-dots", "#kr-bird"):
                 if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
                     problems.append(f"{label} {tier}: {sel} is not on screen")
+            bird = page.locator("#kr-bird").bounding_box()
+            if bird and (min(bird["width"], bird["height"]) < 40 or any(bz_overlap(bird, o) for o in [box, page.locator("#kr-status").bounding_box(), page.locator("#kr-tray").bounding_box()])):
+                problems.append(f"{label} {tier}: Pip is {bird}, over the string, the line or the tray")
             if page.evaluate("document.documentElement.scrollWidth") > w:
                 problems.append(f"{label} {tier}: the page scrolls sideways")
             page.screenshot(path=str(SHOTS / f"kralen-{tier}-{w}x{h}-{lang}.png"))
@@ -12844,8 +12858,24 @@ def kralen_layouts(browser, base, problems):
             kr_drag(page, cdp, st["right"], (gap[0], gap[1]), touch=mobile)
             if not kr_state(page)["filled"]:
                 problems.append(f"{label} {tier}: the right bead dragged onto the place did not fill it")
+            if tier == "t1" and (w, h) in ((390, 844), (844, 390)):
+                page.screenshot(path=str(SHOTS / f"kralen-bird-cheer-{w}x{h}-{lang}.png"))
             page.evaluate("window.__bubbels.back()")
             page.wait_for_timeout(100)
+        if (w, h) in ((390, 844), (844, 390)):
+            # the end card with Pip's party: its buttons in sight
+            page.evaluate("window.__bubbels.kralen.start('t1-2')")
+            for i in range(6):
+                kr_next(page, i)
+                kr_answer_by_tap(page, cdp) if mobile else page.click(f"#kr-tray .kr-opt[data-k='{kr_state(page)['right']}']")
+            page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+            page.wait_for_timeout(500)
+            if not page.locator("#ov-art .kr-ov-bird svg").count():
+                problems.append(f"{label}: no Pip on the end card")
+            for k in range(page.locator("#ov-buttons button").count()):
+                if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                    problems.append(f"{label}: end card button {k} is off screen with Pip on the card")
+            page.screenshot(path=str(SHOTS / f"kralen-bird-party-{w}x{h}-{lang}.png"))
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
 
