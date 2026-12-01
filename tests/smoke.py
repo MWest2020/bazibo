@@ -13041,7 +13041,7 @@ def disco_flow(browser, base, problems):
         b2_targets(page, ".dn", label, problems, least=60)
         room = page.locator("#dc-room").bounding_box()
         for d in ("bol", "blokje", "punt"):
-            r = page.locator(f".dn-{d}").bounding_box()
+            r = page.locator(f"#dc-dancers .dn-{d}").bounding_box()
             if r["x"] < room["x"] - 1 or r["x"] + r["width"] > room["x"] + room["width"] + 1 or r["y"] < room["y"] - 1:
                 problems.append(f"{label}: {d} stands outside the room")
         page.screenshot(path=str(SHOTS / f"disco-{w}x{h}-{lang}.png"))
