@@ -259,27 +259,62 @@ const INSTRUMENTS = {
     tone(out, 'square', 845, 845, 0, t, 0.12, 0.05 * v, 0.002);
   },
   // DJ-set's one-shot pads (Mark, 1 Dec 2026: "paar toetjes"); all made here, nothing sampled
-  horn(out, t, v) {
-    // a party horn of our own: three short brassy blasts on a fifth, the last one longer and falling
-    for (const [d, len, drop] of [[0, 0.12, 1], [0.16, 0.12, 1], [0.32, 0.42, 0.85]]) {
-      for (const [f, a] of [[466, 0.07], [698, 0.05], [932, 0.025]]) {
-        held(out, 'sawtooth', f, t + d, len, a * v, { attack: 0.015, release: 0.06, filter: 2200 });
-        if (drop !== 1) tone(out, 'sawtooth', f, f * drop, len, t + d, len, a * 0.3 * v, 0.01);
-      }
+  laser(out, t, v, n) {
+    const k = n && n.midi ? freq(n.midi) / freq(76) : 1; // a key plays it higher or lower
+    tone(out, 'square', 1400 * k, 140 * k, 0.22, t, 0.24, 0.04 * v, 0.002);
+    tone(out, 'sine', 1800 * k, 200 * k, 0.22, t, 0.24, 0.08 * v, 0.002);
+  },
+  tada(out, t, v, n) {
+    const r = n && n.midi ? n.midi : 72;
+    for (const [d, m] of [[0, r], [0.09, r + 4], [0.18, r + 7], [0.27, r + 12]]) tone(out, 'triangle', freq(m), freq(m), 0, t + d, 0.6, 0.12 * v, 0.004);
+  },
+  // "oh yeah!" (Mark, 1 Dec 2026: "ik mis ... een ow yeah"): our own voice, synthesised by formants
+  // (a buzzing source through three vowel filters that move from "oh" through "y" to "eah"), with a
+  // falling then rising-and-falling pitch. Nobody's recording and no one's catchphrase.
+  ohyeah(out, t, v, n) {
+    const f0 = n && n.midi ? freq(n.midi - 24) : 150;
+    const src = ac.createOscillator();
+    src.type = 'sawtooth';
+    const p = src.frequency;
+    p.setValueAtTime(f0 * 1.15, t);
+    p.linearRampToValueAtTime(f0 * 0.95, t + 0.3);
+    p.linearRampToValueAtTime(f0 * 0.9, t + 0.36);
+    p.linearRampToValueAtTime(f0 * 1.35, t + 0.55);
+    p.linearRampToValueAtTime(f0 * 1.0, t + 0.9);
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.3 * v, t + 0.04); // "oh"
+    env.gain.linearRampToValueAtTime(0.26 * v, t + 0.28);
+    env.gain.linearRampToValueAtTime(0.05 * v, t + 0.36); // the little gap before "yeah"
+    env.gain.linearRampToValueAtTime(0.33 * v, t + 0.44);
+    env.gain.linearRampToValueAtTime(0.24 * v, t + 0.8);
+    env.gain.linearRampToValueAtTime(0.0001, t + 0.95);
+    // [F1, F2, F3] at the vowel points: oh, the y glide, e of yeah, the a at its end
+    const steps = [[0, [450, 800, 2600]], [0.3, [430, 850, 2500]], [0.4, [300, 2200, 2900]], [0.52, [580, 1800, 2600]], [0.85, [700, 1250, 2500]]];
+    const gains = [1, 0.45, 0.16]; // the higher formants soft: never harsh
+    for (let k = 0; k < 3; k++) {
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = k === 0 ? 6 : 9;
+      steps.forEach(([d, fs], i) => (i ? bp.frequency.linearRampToValueAtTime(fs[k], t + d) : bp.frequency.setValueAtTime(fs[k], t + d)));
+      const g = ac.createGain();
+      g.gain.value = gains[k];
+      src.connect(bp).connect(g).connect(env);
     }
+    env.connect(out);
+    src.start(t);
+    src.stop(t + 1);
+    const e = { src, start: t, end: t + 1, gain: env };
+    live.add(e);
+    src.onended = () => live.delete(e);
   },
-  rewind(out, t, v) {
-    // "wiew": a tape spun back, down and up again
-    tone(out, 'sawtooth', 900, 140, 0.35, t, 0.4, 0.06 * v, 0.01);
-    tone(out, 'sawtooth', 140, 1200, 0.25, t + 0.36, 0.3, 0.05 * v, 0.01);
-    hiss(out, t, 0.6, 0.08 * v, [['bandpass', 1800, 0.8]], 0.02);
-  },
-  laser(out, t, v) {
-    tone(out, 'square', 1400, 140, 0.22, t, 0.24, 0.04 * v, 0.002);
-    tone(out, 'sine', 1800, 200, 0.22, t, 0.24, 0.08 * v, 0.002);
-  },
-  tada(out, t, v) {
-    for (const [d, m] of [[0, 72], [0.09, 76], [0.18, 79], [0.27, 84]]) tone(out, 'triangle', freq(m), freq(m), 0, t + d, 0.6, 0.12 * v, 0.004);
+  // a snare roll that builds up (Mark: "extra snare zijn leuk"): eight hits, faster and louder
+  rush(out, t, v) {
+    let d = 0;
+    for (let k = 0; k < 8; k++) {
+      INSTRUMENTS.snare(out, t + d, v * (0.35 + 0.08 * k));
+      d += 0.12 - k * 0.01;
+    }
   },
   tom(out, t, v, n) {
     const f = n.midi ? freq(n.midi) : 160;
