@@ -110,6 +110,8 @@ export function sounding() {
 /** For the tests: forget the context. */
 export function resetForTest() {
   for (const p of [...players]) p.stop();
+  scratchLive.clear();
+  scratchBuffers = null;
   ac = null;
   master = null;
   noise = null;
@@ -256,6 +258,34 @@ const INSTRUMENTS = {
     tone(out, 'square', 560, 560, 0, t, 0.12, 0.07 * v, 0.002);
     tone(out, 'square', 845, 845, 0, t, 0.12, 0.05 * v, 0.002);
   },
+  // DJ-set's one-shot pads (Mark, 1 Dec 2026: "paar toetjes"); all made here, nothing sampled
+  horn(out, t, v) {
+    // a party horn of our own: three short brassy blasts on a fifth, the last one longer and falling
+    for (const [d, len, drop] of [[0, 0.12, 1], [0.16, 0.12, 1], [0.32, 0.42, 0.85]]) {
+      for (const [f, a] of [[466, 0.07], [698, 0.05], [932, 0.025]]) {
+        held(out, 'sawtooth', f, t + d, len, a * v, { attack: 0.015, release: 0.06, filter: 2200 });
+        if (drop !== 1) tone(out, 'sawtooth', f, f * drop, len, t + d, len, a * 0.3 * v, 0.01);
+      }
+    }
+  },
+  rewind(out, t, v) {
+    // "wiew": a tape spun back, down and up again
+    tone(out, 'sawtooth', 900, 140, 0.35, t, 0.4, 0.06 * v, 0.01);
+    tone(out, 'sawtooth', 140, 1200, 0.25, t + 0.36, 0.3, 0.05 * v, 0.01);
+    hiss(out, t, 0.6, 0.08 * v, [['bandpass', 1800, 0.8]], 0.02);
+  },
+  laser(out, t, v) {
+    tone(out, 'square', 1400, 140, 0.22, t, 0.24, 0.04 * v, 0.002);
+    tone(out, 'sine', 1800, 200, 0.22, t, 0.24, 0.08 * v, 0.002);
+  },
+  tada(out, t, v) {
+    for (const [d, m] of [[0, 72], [0.09, 76], [0.18, 79], [0.27, 84]]) tone(out, 'triangle', freq(m), freq(m), 0, t + d, 0.6, 0.12 * v, 0.004);
+  },
+  tom(out, t, v, n) {
+    const f = n.midi ? freq(n.midi) : 160;
+    tone(out, 'sine', f * 1.35, f, 0.08, t, 0.3, 0.7 * v);
+    hiss(out, t, 0.03, 0.12 * v, [['bandpass', f * 6, 1]]);
+  },
 };
 export const INSTRUMENT_IDS = Object.freeze(Object.keys(INSTRUMENTS));
 export const PITCHED = Object.freeze(['bass', 'lead', 'bell', 'pluck', 'pad']);
@@ -363,9 +393,122 @@ function hush() {
   }
 }
 
+// ---------- the scratch record (DJ-set) ----------
+
+let scratchBuffers = null;
+export const SCRATCH_SECONDS = 1.2;
+
+/**
+ * Our own short sample to scratch (no recording of anyone): a sung-like "aah" made from harmonics
+ * with a vowel bump and a little vibrato, then a drum hit, so a scratch has both a voice-like sweep
+ * and a click; and the same backwards, for a scratch that goes back. Made once, on the device.
+ */
+function scratchSample() {
+  if (scratchBuffers) return scratchBuffers;
+  const sr = ac.sampleRate;
+  const n = Math.floor(sr * SCRATCH_SECONDS);
+  const fwd = ac.createBuffer(1, n, sr);
+  const back = ac.createBuffer(1, n, sr);
+  const d = fwd.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const f0 = 196 * (1 + 0.025 * Math.sin(2 * Math.PI * 5.5 * t));
+    let s = 0;
+    for (let h = 1; h <= 14; h++) {
+      const fh = h * f0;
+      const formant = Math.exp(-(((fh - 800) / 260) ** 2)) + 0.6 * Math.exp(-(((fh - 1200) / 300) ** 2)) + 0.25 / h;
+      s += formant * Math.sin(2 * Math.PI * fh * t);
+    }
+    const env = Math.min(1, t * 25) * Math.max(0, 1 - t / 0.75) ** 0.6;
+    const kick = t > 0.8 && t < 1.0 ? Math.sin(2 * Math.PI * (120 - 260 * (t - 0.8)) * (t - 0.8)) * Math.exp(-(t - 0.8) * 25) : 0;
+    d[i] = 0.18 * s * env + 0.6 * kick;
+  }
+  const b = back.getChannelData(0);
+  for (let i = 0; i < n; i++) b[i] = d[n - 1 - i];
+  scratchBuffers = { fwd, back };
+  return scratchBuffers;
+}
+
+/**
+ * A scratch voice: two looping copies of the sample (forwards and backwards) that a finger on the
+ * record speeds up, slows down and turns round. `move(rate, dir)`: rate 0 (still) to MAX (fast),
+ * dir 1 forwards or -1 back; `release()` lets it fade; `stop()` ends it. Quiet: under 0.5, through
+ * the limiter. Returns null without a context.
+ */
+export const SCRATCH_GAIN = 0.45;
+const scratchLive = new Set(); // every scratch voice, so stopAll() ends them too
+
+/** Make the scratch sample ahead (the first touch then never waits for it). */
+export function prepareScratch() {
+  if (ac) scratchSample();
+}
+
+export function scratchVoice(ch = 'fx') {
+  if (!ac) return null;
+  const bufs = scratchSample();
+  const out = ac.createGain();
+  out.gain.value = SCRATCH_GAIN;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 3200;
+  lp.connect(out).connect(channel(ch));
+  const make = (buf) => {
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const g = ac.createGain();
+    g.gain.value = 0;
+    src.connect(g).connect(lp);
+    src.playbackRate.value = 0.0001;
+    src.start();
+    return { src, g };
+  };
+  const f = make(bufs.fwd);
+  const b = make(bufs.back);
+  let ended = false;
+  const me = {
+    move(rate, dir) {
+      if (ended) return;
+      const t = ac.currentTime;
+      const r = Math.max(0.0001, Math.min(3, rate));
+      const on = rate > 0.05 ? 1 : 0;
+      for (const [v, isOn] of [[f, dir >= 0], [b, dir < 0]]) {
+        v.src.playbackRate.setTargetAtTime(r, t, 0.012);
+        v.g.gain.setTargetAtTime(isOn ? on : 0, t, 0.015);
+      }
+    },
+    release() {
+      if (ended) return;
+      const t = ac.currentTime;
+      for (const v of [f, b]) v.g.gain.setTargetAtTime(0, t, 0.03);
+    },
+    stop() {
+      if (ended) return;
+      ended = true;
+      scratchLive.delete(me);
+      const t = ac.currentTime;
+      for (const v of [f, b]) {
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setValueAtTime(0, t);
+        try {
+          v.src.stop(t);
+        } catch {
+          // already stopped
+        }
+      }
+    },
+  };
+  scratchLive.add(me);
+  return me;
+}
+
+/** How many scratch voices are alive (the tests read it). */
+export const scratching = () => scratchLive.size;
+
 /** Stop every player (the app went to the background, or the child left). */
 export function stopAll() {
   for (const p of [...players]) p.stop();
+  for (const v of [...scratchLive]) v.stop();
   if (ac) hush();
 }
 

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { TRACK_IDS, LOOPS, LOOP_IDS, loopById, LOOPS_PER_TRACK, emptyMix, tapLoop, switchLoop, setVolume, mixEvents, anyOn, newSet, record, endSet, setText, parseSet, isSetText, startMix, playSet, MAX_SET_BEATS, MAX_SET_EVENTS, MIN_BPM, MAX_BPM } from '../web/games/dj/mix.js';
 import { TRACK_LOOK, trackSvg, padSvg, turtleSvg, hareSvg, recSvg, setSvg, tileSvg } from '../web/games/dj/art.js';
 import { meta } from '../web/games/dj/meta.js';
+import { angleOf, deltaAngle, normalSpeed, scratchRate, smooth, restAngle, FX, KEYS, fillEvents, MAX_RATE, TURN_BEATS } from '../web/games/dj/scratch.js';
+import { recordSvg, fxSvg, KEY_COLOURS } from '../web/games/dj/art.js';
 import { INSTRUMENT_IDS, PITCHED } from '../web/js/music.js';
 import { sanitizePayload, mergeTransfer } from '../web/js/transfer.js';
 
@@ -184,6 +186,34 @@ test('the drawings: every track its own colour and sign, no ids, url(#), styles 
   const all = [...TRACK_IDS.map(trackSvg), ...TRACK_IDS.flatMap((tr) => [1, 2, 3].map((n) => padSvg(tr, n))), turtleSvg(), hareSvg(), recSvg(true), recSvg(false), setSvg(true), setSvg(false), tileSvg()];
   for (const s of all) assert.ok(!/\sid=|url\(#|style=|<text/.test(s), s.slice(0, 80));
   assert.notEqual(padSvg('beat', 1), padSvg('beat', 2), 'the loops of a track differ by their dots');
+});
+
+test('the scratch record: angles, the short way round, the speed and direction of a finger, back to the beat', () => {
+  assert.equal(angleOf(0, 0, 0, -10), 0, 'up');
+  assert.equal(angleOf(0, 0, 10, 0), 90, 'right');
+  assert.equal(angleOf(0, 0, 0, 10), 180);
+  assert.equal(angleOf(0, 0, -10, 0), 270);
+  assert.equal(deltaAngle(350, 10), 20, 'over the top, clockwise');
+  assert.equal(deltaAngle(10, 350), -20);
+  assert.equal(deltaAngle(0, 180), 180);
+  assert.equal(normalSpeed(120), 180, 'a turn a bar: 180 degrees a second at 120');
+  assert.deepEqual(scratchRate(180, 120), { rate: 1, dir: 1 });
+  assert.deepEqual(scratchRate(-90, 120), { rate: 0.5, dir: -1 });
+  assert.deepEqual(scratchRate(5, 120), { rate: 0, dir: 1 }, 'a resting finger is still');
+  assert.equal(scratchRate(99999, 120).rate, MAX_RATE, 'never faster than MAX_RATE');
+  assert.equal(smooth(0, 100), 35);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, -1].map(restAngle), [0, 90, 180, 270, 0, 90, 270]);
+  assert.equal(TURN_BEATS, 4);
+});
+
+test('the toetjes: five pads of our own sounds, five keys in C major pentatonic, a fill of one beat on the grid', () => {
+  assert.deepEqual([...FX], ['horn', 'rewind', 'fill', 'laser', 'tada']);
+  for (const id of FX) if (id !== 'fill') assert.ok(INSTRUMENT_IDS.includes(id), `${id} is an instrument`);
+  assert.equal(KEYS.length, KEY_COLOURS.length);
+  for (const m of KEYS) assert.ok(PENTA.has(m % 12), `key ${m} is in the pentatonic`);
+  const f = fillEvents(8);
+  assert.ok(f.every((e) => e.beat >= 8 && e.beat <= 9 && INSTRUMENT_IDS.includes(e.inst)));
+  for (const s of [recordSvg(), ...FX.map(fxSvg)]) assert.ok(!/\sid=|url\(#|style=|<text/.test(s));
 });
 
 test('free: two loops per track, the sliders and recording; the third loop in the full version', () => {
