@@ -258,6 +258,12 @@ Production (bazibo.nl and GitHub Pages) only through `.github/workflows/promote.
 `store/`, `tools/store-to-fastlane.mjs` converts them and `npm test` checks the store limits.
 Push over SSH (`git@github.com:MWest2020/bazibo.git`): the gh token cannot push workflow files.
 
+**Social posts** (Mark, 2 Dec 2026): after each promote with changes parents can see, `npm run social`
+(`tools/social/`) shoots the named games on the acceptance site and makes the Instagram post in the
+kit's style (one image or a carousel of 2-3, 1080x1350) with a draft `caption.md`, into the
+gitignored `tools/social/out/`. Mark posts it by hand; talk to parents, no hype, no pressure to buy,
+only our own art and screenshots, never real children ([social post](docs/how-to/social-post.md)).
+
 **When you change things:** Dogudoku's rules go in `web/games/dogudoku/rules.js` with a test;
 puzzles only through `npm run puzzles` (`tools/gen-dogudoku.mjs`; `npm test` fails if
 `puzzles.json` differs from what it generates, or if a puzzle has more than one solution). Its

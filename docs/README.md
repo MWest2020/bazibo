@@ -54,6 +54,8 @@ row in the README's games table.
 - [Release](release.md): step by step to Google Play and the App Store, signing, save data.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
   and promoting to bazibo.nl and GitHub Pages on Mark's word.
+- [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
+  makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
 
 ## Reference
 
