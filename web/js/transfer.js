@@ -364,7 +364,7 @@ const KEY_SHAPE = /^[A-Za-z0-9:_.\-]{1,64}$/; // level, puzzle, page, region and
 const NOT_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
 const KEY_RE = { test: (k) => KEY_SHAPE.test(k) && !NOT_KEYS.has(k) };
 const MAX_KEYS = 2000;
-export const MAX_GAMES = 64; // game sections taken from a code
+export const MAX_GAMES = 96; // game sections taken from a code
 const DJ_GAME = 'dj';
 
 const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e6) : null);
@@ -458,7 +458,9 @@ function cleanOption(v) {
 /** Only known shapes get through; anything else is dropped. Never throws on odd input. */
 export function sanitizePayload(doc) {
   const games = {};
-  // 36 games since 1 Dec 2026 (batch 2); room to grow, still a bound on what comes in
+  // MAX_GAMES: room for every game and more (32 games was the old cap: with 32 or more games in the
+  // app the last ones were dropped on the way; 36 games since 1 Dec 2026, batches 1 and 2;
+  // tests/transfer.test.js checks every game in GAMES); still a bound on what comes in
   for (const [id, g] of Object.entries(isObj(doc.games) ? doc.games : {}).slice(0, MAX_GAMES)) {
     if (!ID_RE.test(id) || NOT_KEYS.has(id) || !isObj(g)) continue;
     const out = {};

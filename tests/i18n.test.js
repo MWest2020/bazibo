@@ -43,6 +43,14 @@ import { TIER_IDS as KEUKEN_TIERS, LINE_KEYS as KEUKEN_LINES } from '../web/game
 import { INGREDIENT_IDS as KEUKEN_INGS, DISH_IDS as KEUKEN_DISHES, SOURCE_IDS as KEUKEN_SOURCES, ORIGIN_IDS as KEUKEN_ORIGINS, GROUP_IDS as KEUKEN_GROUPS, RECIPES as KEUKEN_RECIPES } from '../web/games/keuken/dishes.js';
 import '../web/games/treintje/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
+import '../web/games/blokken/strings.js';
+import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
+import '../web/games/mollen/strings.js';
+import { AGE_IDS as MOLLEN_AGES } from '../web/games/mollen/rules.js';
+import '../web/games/sps/strings.js';
+import { HANDS as SPS_HANDS, FRIENDS as SPS_FRIENDS, BEST as SPS_BEST, WHY as SPS_WHY } from '../web/games/sps/rules.js';
+import '../web/games/kralen/strings.js';
+import { TIER_IDS as KRALEN_TIERS, COLOUR_IDS as KRALEN_COLOURS, SHAPES as KRALEN_SHAPES, SIZES as KRALEN_SIZES } from '../web/games/kralen/rules.js';
 import '../web/games/piano/strings.js';
 import { SONG_IDS as PIANO_SONGS, KEY_IDS as PIANO_KEYS } from '../web/games/piano/songs.js';
 import '../web/games/drums/strings.js';
@@ -155,6 +163,26 @@ test('every key used in index.html and in the code exists', () => {
   for (const a of ['breakfast', 'school', 'lunch', 'play', 'dinner', 'bath', 'bed']) used.add(`klok.act.${a}`);
   for (const id of TREINTJE_AGES) used.add(`treintje.age.${id}`).add(`treintje.sub.${id}`).add(`treintje.how.${id}`);
   for (const w of ['order', 'early', 'wall', 'used']) used.add(`treintje.why.${w}`); // built as t(`treintje.why.${why}`)
+  for (const id of BLOKKEN_AGES) used.add(`blokken.age.${id}`).add(`blokken.sub.${id}`);
+  for (const n of [1, 2, 3]) used.add(`blokken.win${n}`);
+  for (const k of ['left', 'right', 'turn', 'drop']) used.add(`blokken.${k}`); // the buttons, built as t(`blokken.${act}`)
+  for (const id of MOLLEN_AGES) used.add(`mollen.age.${id}`).add(`mollen.sub.${id}`);
+  for (const k of ['a3', 'a6']) used.add(`mollen.how.${k}`);
+  for (const k of ['dig', 'sign']) used.add(`mollen.tool.${k}`);
+  for (const k of ['grass', 'sign', 'open', 'mole']) used.add(`mollen.sq.${k}`);
+  for (const n of [1, 2, 3]) used.add(`mollen.win${n}`);
+  for (const h of SPS_HANDS) used.add(`sps.hand.${h}`);
+  for (const f of SPS_FRIENDS) used.add(`sps.friend.${f}`).add(`sps.friendSub.${f}`);
+  for (const n of SPS_BEST) used.add(`sps.best.${n}`).add(`sps.bestSub.${n}`);
+  for (const k of ['on', 'off']) used.add(`sps.count.${k}`).add(`sps.countSub.${k}`);
+  for (const k of [1, 2, 3]) used.add(`sps.say${k}`);
+  for (const v of Object.values(SPS_WHY)) used.add(`sps.why.${v}`);
+  for (const id of KRALEN_TIERS) used.add(`kralen.tier.${id}`).add(`kralen.short.${id}`).add(`kralen.how.${id}`);
+  for (const c of KRALEN_COLOURS) used.add(`kralen.c.${c}`);
+  for (const s of KRALEN_SHAPES) used.add(`kralen.s.${s}`);
+  for (const z of KRALEN_SIZES) used.add(`kralen.z.${z}`);
+  for (const k of ['right', 'try', 'help']) used.add(`kralen.${k}`); // the line under the HUD, built as t(game.said)
+  for (const n of [1, 2, 3]) used.add(`kralen.win${n}`);
   for (const id of PIANO_SONGS) used.add(`piano.song.${id}`); // built as t(`piano.song.${id}`)
   for (const id of PIANO_KEYS) used.add(`piano.note.${id}`);
   for (const n of [1, 2, 3]) used.add(`piano.win${n}`);

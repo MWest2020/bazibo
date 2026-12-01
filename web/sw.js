@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-efdec28bbf';
+const VERSION = 'bubbels-de4e83690a';
 const ASSETS = [
   './',
   'index.html',
@@ -194,6 +194,30 @@ const ASSETS = [
   'games/treintje/strings.js',
   'games/treintje/treintje.css',
   'games/treintje/treintje.js',
+  'games/blokken/art.js',
+  'games/blokken/blokken.css',
+  'games/blokken/blokken.js',
+  'games/blokken/meta.js',
+  'games/blokken/rules.js',
+  'games/blokken/strings.js',
+  'games/mollen/art.js',
+  'games/mollen/meta.js',
+  'games/mollen/mollen.css',
+  'games/mollen/mollen.js',
+  'games/mollen/rules.js',
+  'games/mollen/strings.js',
+  'games/sps/art.js',
+  'games/sps/meta.js',
+  'games/sps/rules.js',
+  'games/sps/sps.css',
+  'games/sps/sps.js',
+  'games/sps/strings.js',
+  'games/kralen/art.js',
+  'games/kralen/kralen.css',
+  'games/kralen/kralen.js',
+  'games/kralen/meta.js',
+  'games/kralen/rules.js',
+  'games/kralen/strings.js',
   'games/kermis/art.js',
   'games/kermis/colours.js',
   'games/kermis/kermis.css',

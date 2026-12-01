@@ -89,6 +89,10 @@
   <link rel="stylesheet" href="games/kaart/kaart.css">
   <link rel="stylesheet" href="games/doolhof/doolhof.css">
   <link rel="stylesheet" href="games/treintje/treintje.css">
+  <link rel="stylesheet" href="games/blokken/blokken.css">
+  <link rel="stylesheet" href="games/mollen/mollen.css">
+  <link rel="stylesheet" href="games/sps/sps.css">
+  <link rel="stylesheet" href="games/kralen/kralen.css">
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
@@ -1159,6 +1163,165 @@
           <svg id="tj-board" role="img" aria-label="Het spoor"><g id="tj-base"></g><g id="tj-track"></g><g id="tj-headmark"></g><g id="tj-stations"></g><g id="tj-train"></g></svg>
         </div>
       </div>
+    </section>
+
+    <!-- Blokkenregen: choose an age (an endless stream of rounds per age) -->
+    <section id="screen-blokken-menu" class="screen" data-i18n-aria="games.blokken" aria-label="Blokkenregen">
+      <header class="bar">
+        <button id="blokken-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="blokken.menu">Blokkenregen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="blokken-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Blokkenregen: shapes fall slowly into the well; a full row floats away (no game over) -->
+    <section id="screen-blokken" class="screen" data-i18n-aria="games.blokken" aria-label="Blokkenregen">
+      <header class="bar dogu-hud bk-hud">
+        <button id="blokken-back" class="btn icon" type="button" data-i18n-aria="blokken.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="bk-sub" class="hud-level"></div>
+          <div id="bk-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="bk-stage">
+        <div class="bk-top">
+          <div class="bk-nextbox"><span id="bk-next-label" class="bk-next-label"></span><span id="bk-next" aria-hidden="true"></span></div>
+          <p id="bk-status" class="bk-status" aria-live="polite"></p>
+          <p id="bk-dots" class="bk-dots" role="img"></p>
+        </div>
+        <div id="bk-wellbox">
+          <svg id="bk-well" role="img" aria-label="De put"><g id="bk-base"></g><g id="bk-ghost"></g><g id="bk-blocks"></g><g id="bk-piece"></g></svg>
+        </div>
+        <div id="bk-pad" class="bk-pad">
+          <button class="btn secondary" type="button" data-act="left" aria-label="Naar links"></button>
+          <button class="btn secondary" type="button" data-act="turn" aria-label="Draaien"></button>
+          <button class="btn secondary" type="button" data-act="right" aria-label="Naar rechts"></button>
+          <button class="btn secondary" type="button" data-act="drop" aria-label="Laten vallen"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mollentuin: choose an age (an endless stream of gardens per age) -->
+    <section id="screen-mollen-menu" class="screen" data-i18n-aria="games.mollen" aria-label="Mollentuin">
+      <header class="bar">
+        <button id="mollen-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="mollen.menu">Mollentuin</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="mollen-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Mollentuin: lift the grass where no mole sleeps; the counts say how many sleep next to it (no timer) -->
+    <section id="screen-mollen" class="screen" data-i18n-aria="games.mollen" aria-label="Mollentuin">
+      <header class="bar dogu-hud ml-hud">
+        <button id="mollen-back" class="btn icon" type="button" data-i18n-aria="mollen.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ml-sub" class="hud-level"></div>
+          <div id="ml-title" class="dogu-title"></div>
+        </div>
+        <button id="mollen-new" class="btn icon" type="button" data-i18n-aria="mollen.newBtn" aria-label="Andere tuin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div id="ml-stage">
+        <div class="ml-side">
+          <p id="ml-status" class="ml-status" aria-live="polite"></p>
+          <p id="ml-count" class="ml-count" role="img"></p>
+          <div id="ml-tools" class="ml-tools" role="group">
+            <button class="btn secondary" type="button" data-tool="dig" aria-pressed="true"><span class="ml-tool-art" aria-hidden="true"></span><span class="ml-tool-name"></span></button>
+            <button class="btn secondary" type="button" data-tool="sign" aria-pressed="false"><span class="ml-tool-art" aria-hidden="true"></span><span class="ml-tool-name"></span></button>
+          </div>
+        </div>
+        <div id="ml-boardbox"><div id="ml-board" role="group" aria-label="De tuin"></div></div>
+      </div>
+    </section>
+
+    <!-- Steen, papier, schaar: the rules as a picture, how long, the count, and the friend to play -->
+    <section id="screen-sps-menu" class="screen" data-i18n-aria="games.sps" aria-label="Steen, papier, schaar">
+      <header class="bar">
+        <button id="sps-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="sps.menu">Steen, papier, schaar</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="sps-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Steen, papier, schaar: pick a hand; a picture shows who wins and why (no timer on the child) -->
+    <section id="screen-sps" class="screen" data-i18n-aria="games.sps" aria-label="Steen, papier, schaar">
+      <header class="bar dogu-hud sps-hud">
+        <button id="sps-back" class="btn icon" type="button" data-i18n-aria="sps.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="sps-sub" class="hud-level"></div>
+          <div id="sps-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="sps-stage">
+        <div class="sps-scores">
+          <div id="sps-kid-score" class="sps-side kid" role="img"><div class="sps-who"><span id="sps-kid-name" class="sps-name"></span><span id="sps-kid-pips" class="sps-pips" aria-hidden="true"></span></div></div>
+          <div id="sps-friend-score" class="sps-side friend" role="img"><span id="sps-friend-face" aria-hidden="true"></span><div class="sps-who"><span id="sps-friend-name" class="sps-name"></span><span id="sps-friend-pips" class="sps-pips" aria-hidden="true"></span></div></div>
+        </div>
+        <div id="sps-arena" role="img">
+          <div id="sps-kid-hand" class="sps-slot kid"></div>
+          <div id="sps-say" class="sps-say" aria-live="polite"></div>
+          <div id="sps-friend-hand" class="sps-slot friend"></div>
+        </div>
+        <div class="sps-result"><span id="sps-why" aria-hidden="true"></span><p id="sps-status" class="sps-status" aria-live="polite"></p></div>
+        <div id="sps-hands" class="sps-hands" role="group">
+            <button class="btn secondary" type="button" data-hand="steen"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
+            <button class="btn secondary" type="button" data-hand="papier"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
+            <button class="btn secondary" type="button" data-hand="schaar"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kralenketting: choose a round per age (colours, shapes and sizes, numbers and growing patterns) -->
+    <section id="screen-kralen-menu" class="screen" data-i18n-aria="games.kralen" aria-label="Kralenketting">
+      <header class="bar">
+        <button id="kralen-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="kralen.menu">Kralenketting</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="kralen-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Kralenketting: drag the bead that continues the pattern to the empty place (no timer, never wrong) -->
+    <section id="screen-kralen" class="screen" data-i18n-aria="games.kralen" aria-label="Kralenketting">
+      <header class="bar dogu-hud kr-hud">
+        <button id="kralen-back" class="btn icon" type="button" data-i18n-aria="kralen.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="kr-sub" class="hud-level"></div>
+          <div id="kr-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="kr-stage">
+        <div class="kr-top">
+          <p id="kr-status" class="kr-status" aria-live="polite"></p>
+          <p id="kr-dots" class="kr-dots" role="img"></p>
+        </div>
+        <div id="kr-stringbox"><svg id="kr-string" role="img" aria-label="De ketting"></svg></div>
+        <div id="kr-tray" class="kr-tray" role="group"></div>
+      </div>
+      <div id="kr-drag" class="kr-drag" aria-hidden="true" hidden></div>
     </section>
 
     <!-- Egeltje: choose a round (the alphabet, words, counting) -->

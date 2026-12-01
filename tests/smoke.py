@@ -11978,6 +11978,877 @@ def home_grid(browser, base, problems):
             problems.append(f"home grid {w}x{h}: page errors {errors[:2]}")
         ctx.close()
 
+# ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
+# Kralenketting. Shared helpers first. ----------
+
+def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False):
+    """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign)."""
+    ctx = browser.new_context(bypass_csp=not csp, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
+                              device_scale_factor=2, is_mobile=touch, has_touch=touch)
+    if owned:
+        ctx.add_init_script(OWNED_APP)
+    if csp:
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    return ctx, page, cdp, errors, foreign
+
+
+def bz_done(label, page, errors, foreign, problems):
+    if page.locator("audio").count() or page.evaluate("typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking"):
+        problems.append(f"{label}: something speaks")
+    if errors:
+        problems.append(f"{label}: page errors {errors[:3]}")
+    if foreign:
+        problems.append(f"{label}: requests outside the app {foreign[:3]}")
+    csp = page.evaluate("window.__csp || []")
+    if csp:
+        problems.append(f"{label}: the CSP blocked {csp[:3]}")
+
+
+def bz_wait(page, js, timeout=4000):
+    """Poll a condition with page.evaluate (wait_for_function evaluates a string, which the real CSP blocks)."""
+    for _ in range(max(1, timeout // 50)):
+        if page.evaluate(js):
+            return True
+        page.wait_for_timeout(50)
+    return False
+
+
+def bz_on_screen(b, w, h):
+    return bool(b) and b["x"] >= -0.5 and b["y"] >= -0.5 and b["x"] + b["width"] <= w + 0.5 and b["y"] + b["height"] <= h + 0.5
+
+
+def bz_overlap(a, b):
+    return a["x"] < b["x"] + b["width"] - 0.5 and b["x"] < a["x"] + a["width"] - 0.5 and a["y"] < b["y"] + b["height"] - 0.5 and b["y"] < a["y"] + a["height"] - 0.5
+
+
+def bz_tile(page, gid, want_name, want_group, label, problems):
+    """The game's tile: its name and its section; then a real tap opens its menu."""
+    name = page.inner_text(f"#tile-{gid} .tile-name").strip()
+    if name != want_name:
+        problems.append(f"{label}: the tile says {name!r}")
+    group = page.evaluate(f"document.querySelector('#tile-{gid}').closest('.tile-group').querySelector('.group-name').textContent")
+    if group != want_group:
+        problems.append(f"{label}: the tile is in {group!r}, not {want_group!r}")
+    page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+    page.locator(f"#tile-{gid}").screenshot(path=str(SHOTS / f"{gid}-tile.png"))
+    page.locator(f"#tile-{gid}").tap()
+    page.wait_for_timeout(150)
+
+
+def bz_locked_offers_ok(page, sel, menu, label, problems):
+    """A locked choice (in the fold) offers only OK on the web, and OK leaves the child on the menu."""
+    choose(page, sel, tap=True)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the locked {sel} offers {card_buttons(page)}, not the web's OK")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    if where(page) != [menu, False]:
+        problems.append(f"{label}: after OK on {sel}: {where(page)}")
+
+
+def bz_finger(cdp, page, pts, steps=6, hold=0):
+    """One finger along these points (touch events), then up."""
+    x, y = pts[0]
+    pi_touch(cdp, "touchStart", [{"x": x, "y": y}])
+    if hold:
+        page.wait_for_timeout(hold)
+    for (x1, y1) in pts[1:]:
+        for k in range(1, steps + 1):
+            pi_touch(cdp, "touchMove", [{"x": x + (x1 - x) * k / steps, "y": y + (y1 - y) * k / steps}])
+        x, y = x1, y1
+    pi_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(50)
+
+
+# ---------- Blokkenregen (Block Rain) ----------
+
+def bk_state(page):
+    return page.evaluate("window.__bubbels.blokken.state()")
+
+
+def bk_place(page, cdp, use_buttons=False):
+    """Put the falling shape where a careful child would, by real input: taps on the well turn it,
+    a finger slides it (or the buttons), a swipe down drops it. Returns the state after the drop."""
+    best = page.evaluate("window.__bubbels.blokken.best()")
+    st = bk_state(page)
+    guard = 0
+    while st["piece"]["rot"] != best["rot"] and guard < 4:
+        guard += 1
+        if use_buttons:
+            page.locator("#bk-pad [data-act='turn']").tap()
+        else:
+            x, y = page.evaluate(f"window.__bubbels.blokken.at({st['w'] // 2}, {st['h'] // 2})")
+            bz_finger(cdp, page, [(x, y)], steps=1)
+        page.wait_for_timeout(40)
+        st = bk_state(page)
+    dx = best["x"] - st["piece"]["x"]
+    if dx:
+        if use_buttons:
+            for _ in range(abs(dx)):
+                page.locator(f"#bk-pad [data-act='{'right' if dx > 0 else 'left'}']").tap()
+                page.wait_for_timeout(30)
+        else:
+            x, y = page.evaluate(f"window.__bubbels.blokken.at({st['piece']['x']}, {max(0, st['piece']['y'])})")
+            bz_finger(cdp, page, [(x, y + 2), (x + dx * st["cell"], y + 4)], steps=max(3, abs(dx) * 3))
+    st = bk_state(page)
+    n = st["rows"], st["board"]
+    if use_buttons:
+        page.locator("#bk-pad [data-act='drop']").tap()
+    else:
+        x, y = page.evaluate(f"window.__bubbels.blokken.at({st['w'] // 2}, 1)")
+        bz_finger(cdp, page, [(x, y), (x, y + 3 * st["cell"])], steps=4)
+    page.wait_for_timeout(60)
+    return best
+
+
+def bk_wait_calm(page, timeout=3000):
+    page.wait_for_function("!window.__bubbels.blokken.state().busy", timeout=timeout)
+
+
+def blokken_flow(browser, base, problems):
+    """Blokkenregen at 390x844 by real touch: the tile in Actie, 6-7 and 8-10 in the fold offering
+    only OK on the web; a 3-5 round after the how-to card: a tap on the well turns the shape, a finger
+    slides it square by square, a swipe down drops it, the shape falls by itself a row a second (and
+    stops on the menu and in the background), the shadow shows where it lands; played to its 5 rows
+    by real input (fingers and the buttons), a full row floating away; a full well empties gently and
+    play goes on (one help, 2 stars); the end card, saved per age with the last age; back + keep
+    playing, the Android back button; no voice, nothing from outside."""
+    label = "blokken"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "blokken", "Blokkenregen", "Actie", label, problems)
+    if where(page) != ["blokken-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#blokken-menu .bk-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if ages != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+        problems.append(f"{label}: the age cards are {ages}")
+    page.screenshot(path=str(SHOTS / "blokken-menu-390x844.png"), full_page=True)
+    for age in ("a6", "a8"):
+        bz_locked_offers_ok(page, f"#blokken-menu .bk-age[data-age='{age}']", "blokken-menu", label, problems)
+    page.locator("#blokken-menu .bk-age[data-age='a3']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Blokkenregen":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "blokken-how-390x844.png"))
+    if bk_state(page)["falling"]:
+        problems.append(f"{label}: the shape falls behind the how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = bk_state(page)
+    if st["w"] != 6 or st["h"] != 10 or st["goal"] != 5 or not st["falling"]:
+        problems.append(f"{label}: the 3-5 round starts as {st}")
+    if st["cell"] < 44:
+        problems.append(f"{label}: squares of {st['cell']} px for the youngest at 390x844")
+    # the fall: a row a second, by itself
+    y0 = st["piece"]["y"]
+    page.wait_for_timeout(1150)
+    if bk_state(page)["piece"]["y"] != y0 + 1:
+        problems.append(f"{label}: the shape did not fall one row in a second ({y0} -> {bk_state(page)['piece']['y']})")
+    # a tap turns
+    st = bk_state(page)
+    x, y = page.evaluate(f"window.__bubbels.blokken.at({st['w'] // 2}, {st['h'] - 2})")
+    bz_finger(cdp, page, [(x, y)], steps=1)
+    if bk_state(page)["piece"]["rot"] != (st["piece"]["rot"] + 1) % 4:
+        problems.append(f"{label}: a tap on the well did not turn the shape ({st['piece']} -> {bk_state(page)['piece']})")
+    # a finger slides it two squares left, then a swipe down drops it
+    st = bk_state(page)
+    x, y = page.evaluate(f"window.__bubbels.blokken.at({st['piece']['x']}, {st['h'] - 3})")
+    bz_finger(cdp, page, [(x, y), (x - 2 * st["cell"], y + 3)], steps=8)
+    if bk_state(page)["piece"]["x"] != max(0, st["piece"]["x"] - 2):
+        problems.append(f"{label}: a slide of two squares left moved the shape to {bk_state(page)['piece']['x']} from {st['piece']['x']}")
+    page.screenshot(path=str(SHOTS / "blokken-play-390x844.png"))
+    if page.evaluate("document.querySelector('#bk-ghost').childElementCount") == 0:
+        problems.append(f"{label}: no shadow where the shape will land")
+    before = sum(1 for v in bk_state(page)["board"] if v)
+    st = bk_state(page)
+    x, y = page.evaluate(f"window.__bubbels.blokken.at({st['w'] // 2}, 2)")
+    bz_finger(cdp, page, [(x, y), (x, y + 3 * st["cell"])], steps=4)
+    page.wait_for_timeout(80)
+    after = bk_state(page)
+    if sum(1 for v in after["board"] if v) <= before or after["piece"]["y"] > 1:
+        problems.append(f"{label}: the swipe down did not drop the shape ({after['piece']})")
+    # play to the goal: fingers for the first shapes, then the buttons
+    k = 0
+    shot = False
+    while not bk_state(page)["done"] and k < 60:
+        bk_wait_calm(page)
+        if bk_state(page)["done"]:
+            break
+        rows = bk_state(page)["rows"]
+        bk_place(page, cdp, use_buttons=k % 2 == 1)
+        if bk_state(page)["rows"] > rows and not shot:
+            page.screenshot(path=str(SHOTS / "blokken-row-390x844.png"))
+            shot = True
+            if "rij" not in page.inner_text("#bk-status"):
+                problems.append(f"{label}: a full row says {page.inner_text('#bk-status')!r}")
+        k += 1
+        if bk_state(page)["rows"] == 3 and not bk_state(page)["helps"]:
+            # a full well: the next landing empties it gently, and play goes on
+            bk_wait_calm(page)
+            page.evaluate("window.__bubbels.blokken.fill()")
+            page.locator("#bk-pad [data-act='drop']").tap()
+            page.wait_for_timeout(250)
+            page.screenshot(path=str(SHOTS / "blokken-emptied-390x844.png"))
+            if "opruimen" not in page.inner_text("#bk-status"):
+                problems.append(f"{label}: a full well says {page.inner_text('#bk-status')!r}")
+            bk_wait_calm(page)
+            st = bk_state(page)
+            if st["helps"] != 1 or any(st["board"]) or st["done"] or not st["piece"]:
+                problems.append(f"{label}: after the full well {st}")
+    if not bk_state(page)["done"]:
+        problems.append(f"{label}: the round did not end ({bk_state(page)['rows']} rows)")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Nog een", "Menu"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "blokken-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.save().games.blokken")
+    if saved.get("random") != {"a3": 1} or saved.get("lastAge") != "a3":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")  # Nog een
+    page.wait_for_timeout(150)
+    if where(page) != ["blokken", False] or bk_state(page)["n"] != 2:
+        problems.append(f"{label}: Nog een opened {where(page)} round {bk_state(page)['n']}")
+    page.locator("#blokken-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["blokken-menu", False] or not page.locator("#blokken-continue").count() or page.inner_text("#blokken-continue").strip() != "Verder spelen":
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    y0 = bk_state(page)["piece"]["y"]
+    page.wait_for_timeout(1300)
+    if bk_state(page)["falling"] or bk_state(page)["piece"]["y"] != y0:
+        problems.append(f"{label}: the shape keeps falling on the menu")
+    if "1 keer gehaald" not in page.inner_text("#blokken-menu .bk-age[data-age='a3']"):
+        problems.append(f"{label}: the 3-5 card does not say 1 keer gehaald")
+    if page.locator("#blokken-continue").count():
+        page.locator("#blokken-continue").tap()
+        page.wait_for_timeout(150)
+    if where(page) != ["blokken", False] or not bk_state(page)["falling"]:
+        problems.append(f"{label}: Verder spelen opened {where(page)}, falling {bk_state(page)['falling']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["blokken-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: back from the menu went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def blokken_layouts(browser, base, problems):
+    """Every age (the full version) on phones (320x568, 390x844 in English, 568x320, 844x390),
+    tablets (768x1024, 1024x768) and desktop: the well, every square and the four buttons on
+    screen, the buttons 48 px or more and clear of the well, no sideways scroll, a shape moved by a
+    real drag; the youngest's squares 44 px or more upright from 360 px wide (32 at 320); the English names (Block Rain); the
+    real CSP on the tablet."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1024, 768, "en"), (1280, 800, "nl")):
+        mobile = w < 1100
+        label = f"blokken {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        if lang == "en" and page.inner_text("#tile-blokken .tile-name").strip() != "Block Rain":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-blokken .tile-name')!r}")
+        page.click("#tile-blokken")
+        page.wait_for_timeout(150)
+        if page.locator("#blokken-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"blokken-menu-{w}x{h}-{lang}.png"))
+        for age in ("a3", "a6", "a8"):
+            page.evaluate(f"window.__bubbels.blokken.start('{age}', 7)")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            st = bk_state(page)
+            r = page.locator("#bk-well").bounding_box()
+            if not bz_on_screen(r, w, h):
+                problems.append(f"{label} {age}: the well is off screen ({r})")
+            if st["cell"] < 22 or (age == "a3" and h > w and st["cell"] < (44 if w >= 360 else 32)):
+                problems.append(f"{label} {age}: squares of {st['cell']} px")
+            for act in ("left", "turn", "right", "drop"):
+                b = page.locator(f"#bk-pad [data-act='{act}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {age}: the {act} button is {b}")
+                elif bz_overlap(b, r):
+                    problems.append(f"{label} {age}: the {act} button covers the well")
+            for sel in ("#blokken-back", "#bk-next", "#bk-status", "#bk-dots"):
+                if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                    problems.append(f"{label} {age}: {sel} is not on screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {age}: the page scrolls sideways")
+            x0 = st["piece"]["x"]
+            x, y = page.evaluate(f"window.__bubbels.blokken.at({x0}, {st['h'] - 2})")
+            if mobile:
+                bz_finger(cdp, page, [(x, y), (x - st["cell"], y)], steps=5)
+            else:
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.mouse.move(x - st["cell"] / 2, y, steps=3)
+                page.mouse.move(x - st["cell"], y, steps=3)
+                page.mouse.up()
+            page.wait_for_timeout(60)
+            if bk_state(page)["piece"]["x"] != x0 - 1:
+                problems.append(f"{label} {age}: a drag of one square moved the shape from {x0} to {bk_state(page)['piece']['x']}")
+            page.screenshot(path=str(SHOTS / f"blokken-{age}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
+# ---------- Mollentuin (Mole Garden) ----------
+
+def ml_state(page):
+    return page.evaluate("window.__bubbels.mollen.state()")
+
+
+def ml_tap(page, cdp, i, hold=0):
+    x, y = page.evaluate(f"window.__bubbels.mollen.at({i})")
+    bz_finger(cdp, page, [(x, y)], steps=1, hold=hold)
+    page.wait_for_timeout(60)
+
+
+def mollen_flow(browser, base, problems):
+    """Mollentuin at 390x844 by real touch: the tile in Puzzels, 6-7 and 8-10 in the fold offering
+    only OK on the web; a 3-5 garden after the how-to card: the first tap is always safe and opens an
+    area (the garden is made then), a held finger puts up a sign, the spade on a sign takes it away,
+    the sign tool takes one down and puts one up by a tap, a tap on a mole only makes it peek (a sign
+    that stays, one peek, a friendly line, never an end), the rest lifted by real taps; the end card (2 stars),
+    saved per age with the last age; "Nog een tuin", back + keep playing, the Android back button; no
+    voice, nothing from outside."""
+    label = "mollen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "mollen", "Mollentuin", "Puzzels", label, problems)
+    if where(page) != ["mollen-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#mollen-menu .ml-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if ages != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+        problems.append(f"{label}: the age cards are {ages}")
+    page.screenshot(path=str(SHOTS / "mollen-menu-390x844.png"), full_page=True)
+    for age in ("a6", "a8"):
+        bz_locked_offers_ok(page, f"#mollen-menu .ml-age[data-age='{age}']", "mollen-menu", label, problems)
+    page.locator("#mollen-menu .ml-age[data-age='a3']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Mollentuin":
+        problems.append(f"{label}: the first garden opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "mollen-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = ml_state(page)
+    if st["made"] or st["w"] != 5 or st["cell"] < 44:
+        problems.append(f"{label}: the 3-5 garden starts as {st}")
+    ml_tap(page, cdp, 12)
+    st = ml_state(page)
+    if not st["made"] or 12 not in st["opened"] or len(st["opened"]) < 2 or 12 in st["moles"] or st["peeks"]:
+        problems.append(f"{label}: the first tap opened {st['opened']} (moles {st['moles']}, peeks {st['peeks']})")
+    page.screenshot(path=str(SHOTS / "mollen-first-390x844.png"))
+    closed_moles = [m for m in st["moles"]]
+    m1, m2 = closed_moles[0], closed_moles[1]
+    ml_tap(page, cdp, m1, hold=950)
+    if ml_state(page)["signs"] != [m1]:
+        problems.append(f"{label}: a held finger on {m1} put up {ml_state(page)['signs']}")
+    page.screenshot(path=str(SHOTS / "mollen-sign-390x844.png"))
+    ml_tap(page, cdp, m1)
+    if ml_state(page)["peeks"] or ml_state(page)["signs"] or "bordje is weg" not in page.inner_text("#ml-status"):
+        problems.append(f"{label}: the spade on a sign did not take it away: {ml_state(page)['signs']}, says {page.inner_text('#ml-status')!r}")
+    ml_tap(page, cdp, m1, hold=950)
+    page.locator("#ml-tools [data-tool='sign']").tap()
+    page.wait_for_timeout(80)
+    ml_tap(page, cdp, m1)
+    if ml_state(page)["signs"] or ml_state(page)["tool"] != "sign":
+        problems.append(f"{label}: the sign tool did not take the held sign down: {ml_state(page)['signs']}")
+    ml_tap(page, cdp, m1)
+    if ml_state(page)["signs"] != [m1]:
+        problems.append(f"{label}: the sign tool and a tap gave {ml_state(page)['signs']}")
+    page.locator("#ml-tools [data-tool='dig']").tap()
+    page.wait_for_timeout(80)
+    ml_tap(page, cdp, m2)
+    st = ml_state(page)
+    if st["peeks"] != [m2] or m2 not in st["signs"] or st["done"] or "Oei" not in page.inner_text("#ml-status"):
+        problems.append(f"{label}: a tap on a mole: peeks {st['peeks']} signs {st['signs']} done {st['done']} says {page.inner_text('#ml-status')!r}")
+    ml_tap(page, cdp, m2)
+    if ml_state(page)["peeks"] != [m2] or m2 not in ml_state(page)["signs"]:
+        problems.append(f"{label}: a peeked mole lost its sign or peeked twice: {ml_state(page)}")
+    page.screenshot(path=str(SHOTS / "mollen-peek-390x844.png"))
+    k = 0
+    while not ml_state(page)["done"] and k < 30:
+        i = page.evaluate("window.__bubbels.mollen.next()")
+        ml_tap(page, cdp, i)
+        k += 1
+    if not ml_state(page)["done"]:
+        problems.append(f"{label}: the garden did not end")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Knap gezocht!" or card_buttons(page) != ["Nog een tuin", "Menu"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "mollen-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.save().games.mollen")
+    if saved.get("random") != {"a3": 1} or saved.get("lastAge") != "a3":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = ml_state(page)
+    if where(page) != ["mollen", False] or st["made"] or st["n"] != 2:
+        problems.append(f"{label}: Nog een tuin opened {where(page)} {st}")
+    ml_tap(page, cdp, 0)
+    page.locator("#mollen-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["mollen-menu", False] or not page.locator("#mollen-continue").count():
+        problems.append(f"{label}: back from a garden went to {where(page)} without Verder spelen")
+    elif "Klaar: 1" not in page.inner_text("#mollen-menu .ml-age[data-age='a3']"):
+        problems.append(f"{label}: the 3-5 card does not count the garden")
+    if page.locator("#mollen-continue").count():
+        page.locator("#mollen-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["mollen", False] or 0 not in ml_state(page)["opened"]:
+            problems.append(f"{label}: Verder spelen opened {where(page)} without the lifted grass")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["mollen-menu", False]:
+        problems.append(f"{label}: the Android back button in a garden went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def mollen_layouts(browser, base, problems):
+    """Every age (the full version) on phones (320x568, 390x844 in English, 568x320, 844x390),
+    tablets (768x1024, 1024x768) and desktop: every square on screen (3-5 44 px or more, 6-7 38,
+    the 9 by 9 garden 32), the tools 48 px or more and clear of the lawn, no sideways scroll, a first
+    tap by a real tap or click; the English names (Mole Garden); the real CSP on the tablet."""
+    floor = {"a3": 44, "a6": 38, "a8": 32}
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1024, 768, "en"), (1280, 800, "nl")):
+        mobile = w < 1100
+        label = f"mollen {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        if lang == "en" and page.inner_text("#tile-mollen .tile-name").strip() != "Mole Garden":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-mollen .tile-name')!r}")
+        page.click("#tile-mollen")
+        page.wait_for_timeout(150)
+        if page.locator("#mollen-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"mollen-menu-{w}x{h}-{lang}.png"))
+        for age in ("a3", "a6", "a8"):
+            page.evaluate(f"window.__bubbels.mollen.start('{age}', 5)")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            st = ml_state(page)
+            if st["cell"] < floor[age]:
+                problems.append(f"{label} {age}: squares of {st['cell']} px")
+            board = page.locator("#ml-board").bounding_box()
+            if not bz_on_screen(board, w, h):
+                problems.append(f"{label} {age}: the lawn is off screen ({board})")
+            for sel in ("#mollen-back", "#mollen-new", "#ml-tools [data-tool='dig']", "#ml-tools [data-tool='sign']"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 44:
+                    problems.append(f"{label} {age}: {sel} is {b}")
+                elif bz_overlap(b, board):
+                    problems.append(f"{label} {age}: {sel} covers the lawn")
+            if not bz_on_screen(page.locator("#ml-status").bounding_box(), w, h):
+                problems.append(f"{label} {age}: the line of help is off screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {age}: the page scrolls sideways")
+            mid = (st["h"] // 2) * st["w"] + st["w"] // 2
+            x, y = page.evaluate(f"window.__bubbels.mollen.at({mid})")
+            if mobile:
+                bz_finger(cdp, page, [(x, y)], steps=1)
+            else:
+                page.mouse.click(x, y)
+            page.wait_for_timeout(80)
+            if mid not in ml_state(page)["opened"]:
+                problems.append(f"{label} {age}: a first tap in the middle opened {ml_state(page)['opened'][:5]}")
+            page.screenshot(path=str(SHOTS / f"mollen-{age}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
+# ---------- Steen, papier, schaar (Rock, Paper, Scissors) ----------
+
+def sps_state(page):
+    return page.evaluate("window.__bubbels.sps.state()")
+
+
+def sps_round(page, mine, theirs, wait=True):
+    """One round by a real tap on the child's hand, the friend's hand known (test hook)."""
+    page.evaluate(f"window.__bubbels.sps.force('{theirs}')")
+    page.locator(f"#sps-hands [data-hand='{mine}']").tap()
+    if wait:
+        page.wait_for_function("!window.__bubbels.sps.state().busy", timeout=4000)
+        page.wait_for_timeout(60)
+
+
+def sps_flow(browser, base, problems):
+    """Steen, papier, schaar at 390x844 by real taps: the tile in Bordspellen, the rules as a picture
+    in the menu, 5 games, the owl and the frog in the fold offering only OK on the web; against the
+    otter after the how-to card: the count ("Steen... papier... schaar!", both fists shaking, the hands
+    to pick waiting), a win explained by its picture, a tie that counts for nobody, a loss (the otter
+    smiles), the match won 2-1 with the end card, saved; "Nog een potje"; back + keep playing; the count
+    switched off in the menu (the round shows at once); the Android back button; no voice, nothing
+    from outside."""
+    label = "sps"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "sps", "Steen, papier, schaar", "Bordspellen", label, problems)
+    if where(page) != ["sps-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    if not page.locator("#sps-menu .sps-rules svg").count():
+        problems.append(f"{label}: no rules picture in the menu")
+    friends = page.eval_on_selector_all("#sps-menu .sps-friend", "els => els.map(e => [e.dataset.friend, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if friends != [["otter", False, False], ["uil", True, True], ["kikker", True, True]]:
+        problems.append(f"{label}: the friends are {friends}")
+    page.screenshot(path=str(SHOTS / "sps-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#sps-menu .sps-best-card[data-best='5']", "sps-menu", label, problems)
+    bz_locked_offers_ok(page, "#sps-menu .sps-friend[data-friend='uil']", "sps-menu", label, problems)
+    page.locator("#sps-menu .sps-friend[data-friend='otter']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Steen, papier, schaar":
+        problems.append(f"{label}: the first match opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "sps-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = sps_state(page)
+    if st["friend"] != "otter" or st["best"] != 3 or not st["count"]:
+        problems.append(f"{label}: the match starts as {st}")
+    page.screenshot(path=str(SHOTS / "sps-start-390x844.png"))
+    # a win, with the count
+    sps_round(page, "steen", "schaar", wait=False)
+    page.wait_for_timeout(120)
+    if not sps_state(page)["busy"] or page.inner_text("#sps-say").strip() != "Steen…" or not page.locator("#sps-hands button[disabled]").count():
+        problems.append(f"{label}: the count did not start: say {page.inner_text('#sps-say')!r}")
+    page.screenshot(path=str(SHOTS / "sps-count-390x844.png"))
+    page.wait_for_function("!window.__bubbels.sps.state().busy", timeout=4000)
+    st = sps_state(page)
+    status = page.inner_text("#sps-status")
+    if (st["kid"], st["them"]) != (1, 0) or "Jij wint" not in status or "Steen maakt de schaar bot" not in status or not page.locator("#sps-why svg").count() or page.locator("#sps-kid-hand .sps-won-star").count() != 1 or page.locator("#sps-friend-hand .sps-won-star").count():
+        problems.append(f"{label}: a win shows {st['kid']}-{st['them']}, says {status!r}")
+    page.screenshot(path=str(SHOTS / "sps-win-round-390x844.png"))
+    # a tie counts for nobody
+    sps_round(page, "papier", "papier")
+    st = sps_state(page)
+    if (st["kid"], st["them"]) != (1, 0) or "Gelijk" not in page.inner_text("#sps-status"):
+        problems.append(f"{label}: a tie gave {st['kid']}-{st['them']}, says {page.inner_text('#sps-status')!r}")
+    # a loss: the otter smiles, gently
+    sps_round(page, "schaar", "steen")
+    st = sps_state(page)
+    if (st["kid"], st["them"]) != (1, 1) or "Otter wint deze ronde" not in page.inner_text("#sps-status") or page.locator("#sps-friend-hand .sps-won-star").count() != 1:
+        problems.append(f"{label}: a loss gave {st['kid']}-{st['them']}, says {page.inner_text('#sps-status')!r}")
+    page.screenshot(path=str(SHOTS / "sps-lose-round-390x844.png"))
+    sps_round(page, "schaar", "papier")
+    st = sps_state(page)
+    if not st["done"] or st["winner"] != "kid":
+        problems.append(f"{label}: 2-1 did not end the match: {st}")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Jij wint!" or card_buttons(page) != ["Nog een potje", "Menu"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "sps-end-390x844.png"))
+    saved = page.evaluate("window.__bubbels.sps.saved()")
+    if saved["stars"] != {"wins-otter": 1} or saved["lastFriend"] != "otter":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["sps", False] or sps_state(page)["history"]:
+        problems.append(f"{label}: Nog een potje opened {where(page)} {sps_state(page)}")
+    sps_round(page, "steen", "schaar")
+    page.locator("#sps-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["sps-menu", False] or not page.locator("#sps-continue").count():
+        problems.append(f"{label}: back from a match went to {where(page)} without Verder spelen")
+    elif "1 keer gewonnen" not in page.inner_text("#sps-menu .sps-friend[data-friend='otter']"):
+        problems.append(f"{label}: the otter's card does not count the win")
+    page.locator("#sps-menu .sps-count-card[data-count='off']").tap()
+    page.wait_for_timeout(100)
+    if page.evaluate("window.__bubbels.sps.saved().count") is not False:
+        problems.append(f"{label}: Meteen was not saved")
+    if page.locator("#sps-continue").count():
+        page.locator("#sps-continue").tap()
+        page.wait_for_timeout(150)
+    if where(page) != ["sps", False] or sps_state(page)["kid"] != 1:
+        problems.append(f"{label}: Verder spelen opened {where(page)} {sps_state(page)}")
+    sps_round(page, "papier", "steen", wait=False)
+    page.wait_for_timeout(30)
+    if sps_state(page)["busy"] or sps_state(page)["kid"] != 2:
+        problems.append(f"{label}: without the count the round did not show at once ({sps_state(page)})")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["sps-menu", False]:
+        problems.append(f"{label}: the Android back button on the end card went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def sps_layouts(browser, base, problems):
+    """Every friend (the full version, 5 games) on phones (320x568, 390x844 in English, 568x320,
+    844x390), tablets (768x1024, 1024x768) and desktop: both hands in the arena, the picture of why
+    and the line on screen, the three hands to pick 64 px or more, on screen and clear of the arena,
+    no sideways scroll, a round by a real tap or click; the English names (Rock, Paper, Scissors);
+    the real CSP on the tablet."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1024, 768, "en"), (1280, 800, "nl")):
+        mobile = w < 1100
+        label = f"sps {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        if lang == "en" and page.inner_text("#tile-sps .tile-name").strip() != "Rock, Paper, Scissors":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-sps .tile-name')!r}")
+        page.click("#tile-sps")
+        page.wait_for_timeout(150)
+        if page.locator("#sps-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"sps-menu-{w}x{h}-{lang}.png"))
+        for k, friend in enumerate(("otter", "uil", "kikker")):
+            page.evaluate(f"window.__bubbels.sps.start('{friend}', 5)")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            mine, theirs = [("steen", "schaar"), ("papier", "schaar"), ("schaar", "papier")][k]
+            page.evaluate(f"window.__bubbels.sps.force('{theirs}')")
+            if mobile:
+                page.locator(f"#sps-hands [data-hand='{mine}']").tap()
+            else:
+                page.click(f"#sps-hands [data-hand='{mine}']")
+            bz_wait(page, "!window.__bubbels.sps.state().busy")
+            page.wait_for_timeout(300)
+            if len(sps_state(page)["history"]) != 1:
+                problems.append(f"{label} {friend}: a tap did not play a round")
+            arena = [page.locator(s).bounding_box() for s in ("#sps-kid-hand", "#sps-friend-hand")]
+            for b in arena:
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 64:
+                    problems.append(f"{label} {friend}: a hand in the arena is {b}")
+            if bz_overlap(arena[0], arena[1]):
+                problems.append(f"{label} {friend}: the two hands overlap")
+            for sel in ("#sps-why", "#sps-status", "#sps-back", "#sps-friend-face", "#sps-kid-pips", "#sps-friend-pips"):
+                if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                    problems.append(f"{label} {friend}: {sel} is not on screen")
+            for hand in ("steen", "papier", "schaar"):
+                b = page.locator(f"#sps-hands [data-hand='{hand}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 64:
+                    problems.append(f"{label} {friend}: the {hand} button is {b}")
+                elif any(bz_overlap(b, a) for a in arena) or bz_overlap(b, page.locator("#sps-status").bounding_box()):
+                    problems.append(f"{label} {friend}: the {hand} button covers the arena or the line")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {friend}: the page scrolls sideways")
+            page.screenshot(path=str(SHOTS / f"sps-{friend}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
+# ---------- Kralenketting (Bead Patterns) ----------
+
+def kr_state(page):
+    return page.evaluate("window.__bubbels.kralen.state()")
+
+
+def kr_drag(page, cdp, k, to, touch=True):
+    """A real drag of tray bead k to a point (x, y): a finger (touch events) or the mouse."""
+    x, y = page.evaluate(f"window.__bubbels.kralen.optAt({k})")
+    tx, ty = to
+    if touch:
+        bz_finger(cdp, page, [(x, y), ((x + tx) / 2, (y + ty) / 2), (tx, ty)], steps=6)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move((x + tx) / 2, (y + ty) / 2, steps=5)
+        page.mouse.move(tx, ty, steps=5)
+        page.mouse.up()
+    page.wait_for_timeout(80)
+
+
+def kr_next(page, i):
+    """Wait until question i is on screen (after the found bead's moment)."""
+    bz_wait(page, f"(() => {{ const s = window.__bubbels.kralen.state(); return s && (s.done || (s.i === {i} && !s.filled)); }})()", 5000)
+
+
+def kr_answer_by_tap(page, cdp):
+    st = kr_state(page)
+    x, y = page.evaluate(f"window.__bubbels.kralen.optAt({st['right']})")
+    bz_finger(cdp, page, [(x, y)], steps=1)
+    page.wait_for_timeout(60)
+
+
+def kralen_flow(browser, base, problems):
+    """Kralenketting at 390x844 by real touch: the tile in Leren, 6-7, 8-10 and the random card in the
+    fold offering only OK on the web; round t1-1 after the how-to card: a wrong bead dragged onto the
+    empty place rolls back (greyed, counted once, a kind line), the right bead dropped off the string
+    goes back, then dragged onto the place it fills it (the repeats bracketed); the next question with
+    two wrong taps (the right bead glows after the first), the rest by taps; the end card (2 stars) saved with the last
+    tier; the next round, back + keep playing, the Android back button; the end of the free part (t1-6)
+    offers only OK and lands on the menu; no voice, nothing from outside."""
+    label = "kralen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "kralen", "Kralenketting", "Leren", label, problems)
+    if where(page) != ["kralen-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#kralen-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")):
+        problems.append(f"{label}: the rounds are {cells}")
+    page.screenshot(path=str(SHOTS / "kralen-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#kralen-menu .level-cell[data-round='t3-1']", "kralen-menu", label, problems)
+    bz_locked_offers_ok(page, "#kralen-menu .random-btn", "kralen-menu", label, problems)
+    page.locator("#kralen-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Kralenketting":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "kralen-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = kr_state(page)
+    page.screenshot(path=str(SHOTS / "kralen-q1-390x844.png"))
+    if st["r"] < 18:
+        problems.append(f"{label}: beads of radius {st['r']} at 390x844")
+    gap = page.evaluate("window.__bubbels.kralen.gapAt()")
+    wrong = [k for k in range(len(st["q"]["options"])) if k != st["right"]]
+    kr_drag(page, cdp, wrong[0], (gap[0], gap[1]))
+    st = kr_state(page)
+    if st["tried"] != [wrong[0]] or st["filled"] or st["mistakes"] != 1 or "nog eens" not in page.inner_text("#kr-status"):
+        problems.append(f"{label}: a wrong bead on the place: tried {st['tried']} filled {st['filled']} mistakes {st['mistakes']} says {page.inner_text('#kr-status')!r}")
+    page.screenshot(path=str(SHOTS / "kralen-wrong-390x844.png"))
+    kr_drag(page, cdp, st["right"], (30, 140))
+    if kr_state(page)["filled"]:
+        problems.append(f"{label}: the right bead dropped off the string still answered")
+    kr_drag(page, cdp, st["right"], (gap[0] + 6, gap[1] - 4))
+    st = kr_state(page)
+    if not st["filled"] or st["mistakes"] != 1 or "patroon" not in page.inner_text("#kr-status"):
+        problems.append(f"{label}: the right bead on the place: filled {st['filled']}, says {page.inner_text('#kr-status')!r}")
+    if not page.locator("#kr-string .kr-bracket").count():
+        problems.append(f"{label}: no brackets under the repeats once the string is complete")
+    page.screenshot(path=str(SHOTS / "kralen-right-390x844.png"))
+    kr_next(page, 1)
+    st = kr_state(page)
+    for k in [k for k in range(len(st["q"]["options"])) if k != st["right"]][:2]:
+        x, y = page.evaluate(f"window.__bubbels.kralen.optAt({k})")
+        bz_finger(cdp, page, [(x, y)], steps=1)
+        page.wait_for_timeout(60)
+    st = kr_state(page)
+    if not st["help"] or st["mistakes"] != 2 or not page.locator(f"#kr-tray .kr-opt.glow[data-k='{st['right']}']").count():
+        problems.append(f"{label}: two wrong taps: help {st['help']} mistakes {st['mistakes']}")
+    page.screenshot(path=str(SHOTS / "kralen-help-390x844.png"))
+    for i in range(1, 6):
+        kr_next(page, i)
+        kr_answer_by_tap(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "kralen-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.kralen.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["kralen", False] or kr_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende ronde opened {where(page)} {kr_state(page) and kr_state(page)['roundId']}")
+    kr_answer_by_tap(page, cdp)
+    page.locator("#kralen-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["kralen-menu", False] or not page.locator("#kralen-continue").count():
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#kralen-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["kralen", False] or kr_state(page)["i"] != 1 or kr_state(page)["filled"]:
+            problems.append(f"{label}: Verder spelen opened {where(page)} at question {kr_state(page)['i']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["kralen-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    # the end of the free part
+    page.evaluate("window.__bubbels.kralen.start('t1-6')")
+    page.wait_for_timeout(150)
+    for i in range(6):
+        kr_next(page, i)
+        kr_answer_by_tap(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
+        problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer rondes offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["kralen-menu", False] or page.evaluate("window.__bubbels.kralen.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.kralen.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def kralen_layouts(browser, base, problems):
+    """Every tier (the full version) on phones (320x568, 390x844 in English, 568x320, 844x390),
+    tablets (768x1024, 1024x768) and desktop, and the longest string (a growing pattern, 14 beads):
+    every bead and the empty place inside the string's box, beads of 14 px radius or more, the tray's
+    beads 64 px or more, on screen and clear of the string, no sideways scroll; the right bead dragged
+    onto the empty place by a real finger or the mouse fills it; the English names (Bead Patterns);
+    the real CSP on the tablet."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1024, 768, "en"), (1280, 800, "nl")):
+        mobile = w < 1100
+        label = f"kralen {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        if lang == "en" and page.inner_text("#tile-kralen .tile-name").strip() != "Bead Patterns":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-kralen .tile-name')!r}")
+        page.click("#tile-kralen")
+        page.wait_for_timeout(150)
+        if page.locator("#kralen-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"kralen-menu-{w}x{h}-{lang}.png"))
+        for tier in ("t1", "t2", "t3", "grow"):
+            if tier == "grow":
+                page.evaluate("window.__bubbels.kralen.random('t3', 11)")
+            else:
+                page.evaluate(f"window.__bubbels.kralen.start('{tier}-1')")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            if tier == "grow":
+                for i in range(6):
+                    if kr_state(page)["q"]["kind"] == "grow":
+                        break
+                    kr_answer_by_tap(page, cdp)
+                    kr_next(page, i + 1)
+                if kr_state(page)["q"]["kind"] != "grow":
+                    problems.append(f"{label}: no growing pattern in random t3 seed 11")
+            st = kr_state(page)
+            box = page.locator("#kr-stringbox").bounding_box()
+            if not bz_on_screen(box, w, h):
+                problems.append(f"{label} {tier}: the string is off screen ({box})")
+            if st["r"] < 14:
+                problems.append(f"{label} {tier}: beads of radius {st['r']:.1f} for {len(st['q']['seq'])} beads")
+            pos = page.evaluate("[...document.querySelectorAll('#kr-string > g')].map((g) => { const r = g.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })")
+            for (x, y, bw, bh) in pos:
+                if x < box["x"] - 0.5 or y < box["y"] - 0.5 or x + bw > box["x"] + box["width"] + 0.5 or y + bh > box["y"] + box["height"] + 0.5:
+                    problems.append(f"{label} {tier}: a bead sticks out of the string's box")
+                    break
+            for k in range(len(st["q"]["options"])):
+                b = page.locator(f"#kr-tray .kr-opt[data-k='{k}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 64:
+                    problems.append(f"{label} {tier}: tray bead {k} is {b}")
+                elif bz_overlap(b, box):
+                    problems.append(f"{label} {tier}: tray bead {k} covers the string")
+            for sel in ("#kralen-back", "#kr-status", "#kr-dots"):
+                if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                    problems.append(f"{label} {tier}: {sel} is not on screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {tier}: the page scrolls sideways")
+            page.screenshot(path=str(SHOTS / f"kralen-{tier}-{w}x{h}-{lang}.png"))
+            gap = page.evaluate("window.__bubbels.kralen.gapAt()")
+            kr_drag(page, cdp, st["right"], (gap[0], gap[1]), touch=mobile)
+            if not kr_state(page)["filled"]:
+                problems.append(f"{label} {tier}: the right bead dragged onto the place did not fill it")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
 
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
@@ -12647,6 +13518,14 @@ def main():
             treintje_flow(browser, base, problems)
             treintje_layouts(browser, base, problems)
             treintje_csp(browser, base, problems)
+            blokken_flow(browser, base, problems)
+            blokken_layouts(browser, base, problems)
+            mollen_flow(browser, base, problems)
+            mollen_layouts(browser, base, problems)
+            sps_flow(browser, base, problems)
+            sps_layouts(browser, base, problems)
+            kralen_flow(browser, base, problems)
+            kralen_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -12705,6 +13584,10 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_layouts, kermis_csp),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp),
+         "blokken": (blokken_flow, blokken_layouts),
+         "mollen": (mollen_flow, mollen_layouts),
+         "sps": (sps_flow, sps_layouts),
+         "kralen": (kralen_flow, kralen_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),

@@ -73,6 +73,18 @@ import { tileSvg as verstopTileSvg } from '../games/verstop/art.js';
 import '../games/treintje/strings.js';
 import { createTreintje } from '../games/treintje/treintje.js';
 import { tileSvg as treintjeTileSvg } from '../games/treintje/art.js';
+import '../games/blokken/strings.js';
+import { createBlokken } from '../games/blokken/blokken.js';
+import { tileSvg as blokkenTileSvg } from '../games/blokken/art.js';
+import '../games/mollen/strings.js';
+import { createMollen } from '../games/mollen/mollen.js';
+import { tileSvg as mollenTileSvg } from '../games/mollen/art.js';
+import '../games/sps/strings.js';
+import { createSps } from '../games/sps/sps.js';
+import { tileSvg as spsTileSvg } from '../games/sps/art.js';
+import '../games/kralen/strings.js';
+import { createKralen } from '../games/kralen/kralen.js';
+import { tileSvg as kralenTileSvg } from '../games/kralen/art.js';
 import '../games/kermis/strings.js';
 import { createKermis } from '../games/kermis/kermis.js';
 import { tileSvg as kermisTileSvg } from '../games/kermis/art.js';
@@ -511,6 +523,22 @@ function drawVerstopTile() {
 
 function drawTreintjeTile() {
   $('#tile-treintje .tile-art').innerHTML = treintjeTileSvg();
+}
+
+function drawBlokkenTile() {
+  $('#tile-blokken .tile-art').innerHTML = blokkenTileSvg();
+}
+
+function drawMollenTile() {
+  $('#tile-mollen .tile-art').innerHTML = mollenTileSvg();
+}
+
+function drawSpsTile() {
+  $('#tile-sps .tile-art').innerHTML = spsTileSvg();
+}
+
+function drawKralenTile() {
+  $('#tile-kralen .tile-art').innerHTML = kralenTileSvg();
 }
 
 function drawKermisTile() {
@@ -1082,6 +1110,50 @@ async function boot() {
     onLangChange,
     tap,
   });
+  games.blokken = createBlokken({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
+  games.mollen = createMollen({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
+  games.sps = createSps({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
+  games.kralen = createKralen({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.kermis = createKermis({
     t,
     show,
@@ -1255,6 +1327,10 @@ async function boot() {
   drawVerstopTile();
   drawTreintjeTile();
   drawKeukenTile();
+  drawBlokkenTile();
+  drawMollenTile();
+  drawSpsTile();
+  drawKralenTile();
   drawKermisTile();
   drawKangoeroeTile();
   drawWinkelTile();
@@ -1266,7 +1342,7 @@ async function boot() {
   drawBatch2Tiles();
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1293,6 +1369,10 @@ async function boot() {
       kangoeroe: games.kangoeroe.testHook(),
       keuken: games.keuken.testHook(),
       kermis: games.kermis.testHook(),
+      kralen: games.kralen.testHook(),
+      sps: games.sps.testHook(),
+      mollen: games.mollen.testHook(),
+      blokken: games.blokken.testHook(),
       winkel: games.winkel.testHook(),
       kaart: games.kaart.testHook(),
       doolhof: games.doolhof.testHook(),
@@ -1374,6 +1454,10 @@ function onBack() {
   else if (action === 'kaart-menu') games.kaart.leave();
   else if (action === 'keuken-menu') games.keuken.leave();
   else if (action === 'kermis-menu') games.kermis.leave();
+  else if (action === 'kralen-menu') games.kralen.leave();
+  else if (action === 'sps-menu') games.sps.leave();
+  else if (action === 'mollen-menu') games.mollen.leave();
+  else if (action === 'blokken-menu') games.blokken.leave();
   else if (action === 'afval-menu') games.afval.leave();
   else if (action === 'schenken-menu') games.schenken.leave();
   else if (action === 'doolhof-menu') games.doolhof.leave();
