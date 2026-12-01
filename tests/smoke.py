@@ -355,7 +355,9 @@ def run(browser, base, name, context_args, problems, lang="nl"):
     ctx.set_offline(True)
     page.reload()
     try:
-        page.wait_for_selector("html[data-ready='1']", timeout=5000)
+        # 15 s: with 41 games a cold start from the worker's cache took over 5 s on CI now and then
+        # (1 Dec 2026: "game did not start offline" on three runs, each passing on a rerun)
+        page.wait_for_selector("html[data-ready='1']", timeout=15000)
         offline_ok = True
     except Exception:
         offline_ok = False
