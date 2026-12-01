@@ -57,6 +57,15 @@ part `web_unlock_soon`, which forces that state). A test-mode link never goes in
 public and a test payment would mint a real code. The smoke test uses a stand-in through the
 `?test`-only hook `window.__baziboPayUrl`. Another link is one line: `PAY_URL`, then `npm run stamp`.
 
+**The code on screen right after paying** (Mark, 1 Dec 2026, after a code mail bounced on a full
+inbox: "die moet 100% een code krijgen"). The Payment Link's after-completion redirects to the
+issuer's claim page, `https://api.westerweel.work/bazibo/claim?session_id={CHECKOUT_SESSION_ID}`
+(internetnl-cli `GET /bazibo/claim`). That page checks the session with Stripe and shows the same
+code the mail carries: an "Ontgrendel Bazibo / Unlock Bazibo" button to
+`https://bazibo.nl/#unlock=<code>`, the QR and the code as text. The app's side is unchanged: the
+button lands on the same `#unlock=` link as the mail. A buyer whose mail never arrives can be sent
+their claim link again (homelab runbook `bazibo-nl`).
+
 **A new version reaches returning visitors at once** (27 Nov 2026: Mark scanned the mail's QR on
 one device, then found no code entry in a browser that had visited bazibo.nl before: it was still
 running the cached build from before the code existed; closing and reopening fixed it).
