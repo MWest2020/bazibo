@@ -11,11 +11,17 @@
 //      its end), checked by a solver that counts the ways through (up to 2) and adds a station
 //      where another way goes differently until there is only one;
 //   4. then stations are taken away again, one at a time in a random order, as long as there is
-//      still only one way through and the age keeps at least `keep` of them.
+//      still only one way through and the age keeps at least `keep` of them;
+//   5. a last check by check.js (the game's own rules, square by square): a child can finish it.
+//      A safety net only: placeWalls never puts a fence across the railway or around a square, so
+//      neither branch runs (no puzzle changed when it was added). Should a later change break that,
+//      a blocking fence is dropped before the stations are placed, and a puzzle that still fails
+//      becomes the railway with a station on every square and no fences.
 // The solver has a node budget per count (NODE_BUDGET) and per puzzle (PUZZLE_BUDGET), so making
 // one never takes long on a phone: a count that runs out means "not proven unique", so the station
 // stays (or, before any station is taken away, every square becomes a station).
 import { gridNeighbours, wallKey, isValidPath } from './rules.js';
+import { problems } from './check.js';
 
 /**
  * The ages in the menu (tuned for fun, see AGENTS.md): the grid sizes as [columns, rows, fences]
@@ -266,6 +272,12 @@ export function makePuzzle(ageId, seed) {
   const onPath = new Set();
   for (let k = 1; k < n; k++) onPath.add(wallKey(solution[k - 1], solution[k]));
   const walls = placeWalls(w, h, solution, fences, age.wallLen, rand);
+  // a guard: the railway laid square by square by the game's own rules, past fences only (fewer
+  // fences until it goes through; placeWalls already keeps them off it)
+  const ends = new Array(n).fill(0);
+  ends[solution[0]] = 1;
+  ends[solution[n - 1]] = 2;
+  while (walls.length && problems({ w, h, nums: ends, walls, solution }).length) walls.pop();
   const at = new Set([0, n - 1]); // station positions on the railway (indexes into it)
   for (let k = 2; k < n - 1; k += 2) at.add(Math.min(n - 2, k + Math.floor(rand() * 2)));
   const build = () => {
@@ -297,7 +309,13 @@ export function makePuzzle(ageId, seed) {
     at.delete(k);
     if (count().count !== 1) at.add(k);
   }
-  return { age: ageId, seed: seed >>> 0, ...build(), solution, nodes: PUZZLE_BUDGET - left };
+  const p = { age: ageId, seed: seed >>> 0, ...build(), solution, nodes: PUZZLE_BUDGET - left };
+  if (!problems(p).length) return p;
+  // never seen: the railway with a station on every square and no fences (one way, and an easy one);
+  // a new object, as rules.js remembers each puzzle's fences
+  const nums = new Array(n).fill(0);
+  solution.forEach((i, k) => (nums[i] = k + 1));
+  return { ...p, nums, walls: [] };
 }
 
 /** A puzzle checked once more by the rules, with no budget (used by the tests). */

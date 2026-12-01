@@ -209,11 +209,20 @@ export function miniBoardSvg(w, h, path, stations, fences = [], cls = 'tj-mini')
   return `<svg class="${cls}" viewBox="0 0 ${w * U} ${h * U}" aria-hidden="true">${s}</svg>`;
 }
 
+/**
+ * The finished little railway on each age card: { w, h, path, stations (squares, in order), fences }.
+ * The tests check each as a puzzle (check.js): a card once showed a fence across its own track.
+ */
+export const AGE_ART = Object.freeze({
+  a3: { w: 3, h: 3, path: [0, 1, 2, 5, 4, 3, 6, 7, 8], stations: [0, 4, 8], fences: [[1, 4]] },
+  a6: { w: 4, h: 4, path: [0, 4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 14, 15, 11], stations: [0, 9, 3, 14, 11], fences: [[4, 5], [8, 9]] },
+  a8: { w: 4, h: 4, path: [0, 1, 2, 3, 7, 6, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11], stations: [0, 5, 11], fences: [[1, 5], [2, 6], [10, 11]] },
+});
+
 /** The picture on each age card: a finished little railway of that age's kind. */
 export function ageArt(age) {
-  if (age === 'a3') return miniBoardSvg(3, 3, [0, 1, 2, 5, 4, 3, 6, 7, 8], [0, 4, 8], [[1, 4]]);
-  if (age === 'a6') return miniBoardSvg(4, 4, [0, 4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 14, 15, 11], [0, 9, 3, 14, 11], [[4, 5], [8, 9]]);
-  return miniBoardSvg(4, 4, [0, 1, 2, 3, 7, 6, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11], [0, 5, 11], [[1, 5], [2, 6], [10, 11]]);
+  const a = AGE_ART[age] || AGE_ART.a8;
+  return miniBoardSvg(a.w, a.h, a.path, a.stations, a.fences);
 }
 
 /** The home tile: a curving railway on the grass with the little train on it. */
