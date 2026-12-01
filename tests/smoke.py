@@ -12191,8 +12191,9 @@ def blokken_flow(browser, base, problems):
             if "rij" not in page.inner_text("#bk-status"):
                 problems.append(f"{label}: a full row says {page.inner_text('#bk-status')!r}")
         k += 1
-        if bk_state(page)["rows"] == 3 and not bk_state(page)["helps"]:
-            # a full well: the next landing empties it gently, and play goes on
+        if bk_state(page)["rows"] >= 2 and not bk_state(page)["helps"] and not bk_state(page)["done"]:
+            # a full well: the next landing empties it gently, and play goes on (from 2 rows on, not at
+            # exactly 3: a random round can clear two rows at once and jump from 2 to 4; seen in CI)
             bk_wait_calm(page)
             page.evaluate("window.__bubbels.blokken.fill()")
             page.locator("#bk-pad [data-act='drop']").tap()
