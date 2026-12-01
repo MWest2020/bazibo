@@ -9,7 +9,7 @@ drawn like any existing mine game: grass tufts, soil with a sprout where no mole
 all in one ink.
 
 - The first tap is always safe and opens an area: the garden is made only then, with no mole on that
-  square or around it.
+  square or around it, and never one that the first tap finishes on its own.
 - Every garden can be solved by looking, never by guessing (the generator keeps only gardens a
   child's reasoning solves; tested over 200 seeds per age).
 - Lifting the grass over a mole only makes it peek out, yawn and sleep on: it gets its sign at once

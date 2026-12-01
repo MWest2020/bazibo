@@ -926,7 +926,7 @@ Never use the name "Minesweeper" or its look (no mines, bombs, explosions, flags
 raised tiles or coloured digits); our own: moles that sleep, signs with a moon, digits in one ink,
 dots for 3-5. The garden is made after the first tap (`makeGarden`: no mole on it or around it) and
 kept only if a child's reasoning solves it (`solvable`: single numbers and one number inside
-another; tested over 200 seeds per age). A tap on a mole only makes it peek (`peeks`, stars), never
+another; tested over 200 seeds per age), and never one the first tap finishes on its own. A tap on a mole only makes it peek (`peeks`, stars), never
 an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Free: 3-5.
 Saved: gardens per age (`random`), `howSeen`, `lastAge`.
 Steen, papier, schaar (Rock, Paper, Scissors, id `sps`; Mark, 1 Dec 2026): the traditional game,

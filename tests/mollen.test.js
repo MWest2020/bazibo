@@ -37,6 +37,7 @@ test('the first tap is always safe, opens an area, and every count is right (200
       const { play, kind, cells } = dig(g, newPlay(w, h), first);
       assert.equal(kind, 'open');
       assert.ok(cells.length > 1, `${age} seed ${seed}: the first tap opens more than one square`);
+      assert.ok(cells.length < w * h - moles, `${age} seed ${seed}: the first tap never finishes the garden`);
       assert.ok(cells.every((i) => !g.moles[i]));
       assert.equal(play.peeks.length, 0);
       tries += g.tries;

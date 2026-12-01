@@ -145,7 +145,9 @@ export function makeGarden(age, seed, first) {
       pool.splice(j, 1);
     }
     const g = { age, w, h, moles, counts: countsOf(w, h, moles), first, seed, tries };
-    if (solvable(g)) return g;
+    // never a garden the first tap finishes on its own (no puzzle left; 1 Dec 2026, seen in CI)
+    const whole = floodFrom(g, new Array(n).fill(false), first).length === n - a.moles;
+    if (solvable(g) && !whole) return g;
     last = g;
   }
   return last;
