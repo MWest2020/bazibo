@@ -21,7 +21,7 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   overzetten, which takes it only in its exact shape.
 - **The scratch record and the toetjes** (Mark, 1 Dec 2026: "dj set is supercool ... maar ook een
   scratch plaat en paar toetjes als het kan"): the record button in the top bar swaps the pads for a
-  turntable, five sound pads and six keys (the loops keep playing). A finger on the record turns it:
+  turntable, five sound pads and five keys (the loops keep playing). A finger on the record turns it:
   how fast and which way set the speed and direction of the scratch (`scratch.js`, pure:
   `scratchRate`, one turn per bar is normal speed, never above 3x), scrubbing a short sample made on
   the device (a sung-like "aah" from harmonics and a drum hit, forwards and backwards; nobody's
