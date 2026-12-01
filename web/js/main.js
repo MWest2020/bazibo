@@ -100,6 +100,18 @@ import { tileSvg as drumsTileSvg } from '../games/drums/art.js';
 import '../games/papegaai/strings.js';
 import { createPapegaai } from '../games/papegaai/papegaai.js';
 import { tileSvg as papegaaiTileSvg } from '../games/papegaai/art.js';
+import '../games/disco/strings.js';
+import { createDisco } from '../games/disco/disco.js';
+import { tileSvg as discoTileSvg } from '../games/disco/art.js';
+import '../games/dj/strings.js';
+import { createDj } from '../games/dj/dj.js';
+import { tileSvg as djTileSvg } from '../games/dj/art.js';
+import '../games/afval/strings.js';
+import { createAfval } from '../games/afval/afval.js';
+import { tileSvg as afvalTileSvg } from '../games/afval/art.js';
+import '../games/schenken/strings.js';
+import { createSchenken } from '../games/schenken/schenken.js';
+import { tileSvg as schenkenTileSvg } from '../games/schenken/art.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -535,6 +547,13 @@ function drawDrumsTile() {
 
 function drawPapegaaiTile() {
   $('#tile-papegaai .tile-art').innerHTML = papegaaiTileSvg();
+}
+
+function drawBatch2Tiles() {
+  $('#tile-disco .tile-art').innerHTML = discoTileSvg();
+  $('#tile-dj .tile-art').innerHTML = djTileSvg();
+  $('#tile-afval .tile-art').innerHTML = afvalTileSvg();
+  $('#tile-schenken .tile-art').innerHTML = schenkenTileSvg();
 }
 
 function drawKlokTile() {
@@ -1175,6 +1194,36 @@ async function boot() {
     onLangChange,
     tap,
   });
+  // the music games (js/music.js): their sound follows the setting like Drumstel's
+  for (const [id, make] of [['disco', createDisco], ['dj', createDj]]) {
+    games[id] = make({
+      t,
+      show,
+      showOverlay,
+      hideOverlay,
+      offerUnlock,
+      unlock,
+      isMuted: () => settings.muted,
+      setMuted,
+      onMutedChange: (fn) => soundListeners.add(fn),
+      onShow: (fn) => showHooks.push(fn),
+      onLangChange,
+      tap,
+    });
+  }
+  for (const [id, make] of [['afval', createAfval], ['schenken', createSchenken]]) {
+    games[id] = make({
+      t,
+      show,
+      showOverlay,
+      hideOverlay,
+      offerUnlock,
+      unlock,
+      onShow: (fn) => showHooks.push(fn),
+      onLangChange,
+      tap,
+    });
+  }
   games.transfer = createTransfer({
     t,
     show,
@@ -1214,9 +1263,10 @@ async function boot() {
   drawPianoTile();
   drawDrumsTile();
   drawPapegaaiTile();
+  drawBatch2Tiles();
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1249,6 +1299,10 @@ async function boot() {
       piano: games.piano.testHook(),
       drums: games.drums.testHook(),
       papegaai: games.papegaai.testHook(),
+      disco: games.disco.testHook(),
+      dj: games.dj.testHook(),
+      afval: games.afval.testHook(),
+      schenken: games.schenken.testHook(),
       transfer: games.transfer.testHook(),
       offer: () => offerUnlock(),
       gate: () => askParent(() => (document.documentElement.dataset.gate = 'passed')),
@@ -1320,6 +1374,8 @@ function onBack() {
   else if (action === 'kaart-menu') games.kaart.leave();
   else if (action === 'keuken-menu') games.keuken.leave();
   else if (action === 'kermis-menu') games.kermis.leave();
+  else if (action === 'afval-menu') games.afval.leave();
+  else if (action === 'schenken-menu') games.schenken.leave();
   else if (action === 'doolhof-menu') games.doolhof.leave();
   else if (action === 'doolhof-menu-back') games.doolhof.menuBack();
   else if (action === 'piano-back') games.piano.back();

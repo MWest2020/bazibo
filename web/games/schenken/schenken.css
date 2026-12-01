@@ -1,0 +1,66 @@
+/* Limonade: home tile, the menu picture and the glasses (buttons, one or two rows, 44 px wide or
+   more), a picked glass lifted, a pour tilting the glass it came from. Shared look lives in
+   css/style.css. */
+
+#tile-schenken .tile-art { display: flex; align-items: center; justify-content: center; }
+.sk-tile-svg { width: 100%; height: 100%; max-width: 108px; display: block; }
+.sk-menu-art { display: flex; justify-content: center; margin: 4px auto 8px; }
+.sk-menu-art svg { width: min(100%, 220px); height: auto; display: block; }
+.sk-ov { display: inline-flex; width: 180px; height: 120px; }
+.sk-ov svg { width: 100%; height: 100%; }
+.sk-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+
+.sk-hud .btn.icon:disabled { opacity: 0.4; }
+#sk-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 12px;
+}
+.sk-side { flex: none; width: min(100%, 560px); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sk-status { margin: 0; min-height: 2.6em; display: flex; align-items: center; justify-content: center; padding: 0 10px; text-align: center; font-weight: var(--bz-weight-head); color: var(--bz-ink); text-wrap: balance; }
+.sk-status.why { color: var(--bz-group-ink); }
+.sk-count { margin: 0; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink-soft); }
+#sk-board { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.sk-glasses {
+  --sk-w: 60px;
+  --sk-cols: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--sk-cols), var(--sk-w));
+  justify-content: center;
+  gap: 10px;
+  padding-top: 18px;
+}
+.sk-glass {
+  width: var(--sk-w);
+  height: calc(var(--sk-w) * 2.5);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: transform 0.15s ease;
+  touch-action: manipulation;
+}
+.sk-glass svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sk-glass.picked { transform: translateY(-16px); }
+.sk-glass.picked svg { filter: drop-shadow(0 6px 0 var(--bz-group-acc)); }
+.sk-glass:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 3px; }
+.sk-glass.tilt { animation: sk-tilt 0.4s ease 1; }
+/* a pour that cannot happen: the glass it would go into shakes (no shake with reduced motion) */
+.sk-glass.nope { animation: sk-nope 0.4s ease 1; }
+@keyframes sk-nope { 0%, 100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@keyframes sk-tilt { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-14deg) translateY(-8px); } }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-schenken { flex-direction: row; }
+  #sk-stage { flex-direction: row-reverse; align-items: stretch; padding: 4px 8px 6px 0; gap: 8px; }
+  .sk-side { width: auto; flex: 0 1 190px; min-width: 110px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-glass { transition: none; }
+  .sk-glass.tilt, .sk-glass.nope { animation: none; }
+}
