@@ -58,3 +58,31 @@ export function tileSvg() {
   const disc = (cx) => `<circle cx="${cx}" cy="44" r="22" fill="#3b3478"/><circle cx="${cx}" cy="44" r="15" fill="none" stroke="#6f66c4" stroke-width="1.5"/><circle cx="${cx}" cy="44" r="6" fill="#ffd166"/>`;
   return `<svg class="dj-tile-svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="4" y="14" width="112" height="94" rx="16" fill="#efeaff" stroke="#c8c2f0" stroke-width="3"/>${disc(34)}${disc(86)}${pads}</svg>`;
 }
+
+// ---------- the scratch record and the one-shot pads ----------
+
+/** The record (viewBox -100 -100 200 200): grooves, a label with a star, a white mark that shows it turning. */
+export function recordSvg() {
+  let grooves = '';
+  for (let r = 42; r <= 92; r += 7) grooves += `<circle r="${r}" fill="none" stroke="#4b4291" stroke-width="1.5"/>`;
+  return `<svg class="dj-record-svg" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#231f52"/>${grooves}
+<path d="M-60 -60A85 85 0 0 1 30 -80" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.25"/>
+<circle r="34" fill="#ffd166" stroke="#c98a00" stroke-width="3"/><path d="M0 -22l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L0 11.2l-13 6.8 2.5-14.5L-21 -6.7l14.5-2.1z" fill="#ff8a5b" stroke="#c4532a" stroke-width="2"/>
+<rect x="-4" y="-96" width="8" height="26" rx="4" fill="#ffffff"/><circle r="4" fill="#231f52"/></svg>`;
+}
+
+const FX_ART = {
+  horn: `<path d="M8 30h8l20-12v28L16 34H8z" fill="#ffd166" stroke="#c98a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 18l6-4M38 32h7M36 46l6 4" stroke="#f08a2c" stroke-width="3" stroke-linecap="round"/>`,
+  rewind: `<path d="M26 14L8 30l18 16zM44 14L26 30l18 16z" fill="#7bdff2" stroke="#2a7bb0" stroke-width="2.5" stroke-linejoin="round"/>`,
+  fill: `<ellipse cx="18" cy="38" rx="11" ry="5" fill="#ff8a5b" stroke="#c4532a" stroke-width="2"/><path d="M7 38v6c0 3 5 5 11 5s11-2 11-5v-6" fill="#ffb38f" stroke="#c4532a" stroke-width="2"/><ellipse cx="38" cy="32" rx="9" ry="4" fill="#ff8a5b" stroke="#c4532a" stroke-width="2"/><path d="M29 32v5c0 2 4 4 9 4s9-2 9-4v-5" fill="#ffb38f" stroke="#c4532a" stroke-width="2"/><path d="M14 8l8 18M44 6l-6 18" stroke="#7a2f12" stroke-width="3" stroke-linecap="round"/>`,
+  laser: `<path d="M6 40L40 20" stroke="#ff6f91" stroke-width="5" stroke-linecap="round"/><path d="M40 20l8-4M42 26l8 2M36 14l2-8" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>`,
+  tada: `<path d="M28 6l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#ffd166" stroke="#c98a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 44q6-6 10 0M34 46q6-6 10 0" fill="none" stroke="#a58cf0" stroke-width="3" stroke-linecap="round"/>`,
+};
+
+/** A one-shot pad's sign (viewBox 0 0 56 56). */
+export function fxSvg(id) {
+  return `<svg viewBox="0 0 56 56" aria-hidden="true">${FX_ART[id] || ''}</svg>`;
+}
+
+/** The colours of the five keys (the same order as the notes, low to high). */
+export const KEY_COLOURS = Object.freeze(['#ff8a5b', '#ffd166', '#a8e3bf', '#7bdff2', '#a58cf0']);

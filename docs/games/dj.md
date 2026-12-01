@@ -19,6 +19,18 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
 - **Stored locally, never uploaded:** the set is a short text in the save (`games.dj.set`, made by
   `setText`, checked strictly by `isSetText`). It never leaves the device except through Voortgang
   overzetten, which takes it only in its exact shape.
+- **The scratch record and the toetjes** (Mark, 1 Dec 2026: "dj set is supercool ... maar ook een
+  scratch plaat en paar toetjes als het kan"): the record button in the top bar swaps the pads for a
+  turntable, five sound pads and five keys (the loops keep playing). A finger on the record turns it:
+  how fast and which way set the speed and direction of the scratch (`scratch.js`, pure:
+  `scratchRate`, one turn per bar is normal speed, never above 3x), scrubbing a short sample made on
+  the device (a sung-like "aah" from harmonics and a drum hit, forwards and backwards; nobody's
+  recording). Let go and it glides back to the beat, then turns a quarter on every beat while the
+  music plays. The pads: a party horn, a rewind ("wiew"), a drum roll (on the next beat while the
+  music plays), a laser and a ta-da, all synthesised; no voice. The keys are C major pentatonic, so
+  they always fit. The scratch is quiet (`SCRATCH_GAIN` 0.45, then the limiter), and it stops when
+  the child lets go, leaves or the app goes to the background. They are not recorded in a set. Free,
+  like the sliders.
 - **Sound:** synthesised on the device (`web/js/music.js`, shared with Disco: drums, bass, pluck,
   bell, lead and funny sounds), follows the sound setting, kid-safe loud. Everything stops when the
   child leaves and when the app goes to the background (a recording is kept up to there).

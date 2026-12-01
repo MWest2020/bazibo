@@ -241,6 +241,8 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of DISCO_MOVES) used.add(`disco.move.${id}`);
   for (const id of DISCO_DANCERS) used.add(`disco.dancer.${id}`);
   for (const id of DJ_TRACKS) used.add(`dj.track.${id}`);
+  for (const id of ['horn', 'rewind', 'fill', 'laser', 'tada']) used.add(`dj.fx.${id}`);
+  for (const k of ['toRecord', 'toPads', 'scratchLead']) used.add(`dj.${k}`);
   for (const k of ['record', 'recordStop', 'playSet', 'stopSet', 'noSet', 'recording', 'playing', 'lead', 'saved']) used.add(`dj.${k}`);
   for (const k of ['play', 'stop']) used.add(`disco.${k}`);
   for (const id of AFVAL_TIERS) used.add(`afval.tier.${id}`).add(`afval.short.${id}`).add(`afval.how.${id}`);
