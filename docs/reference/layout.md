@@ -25,6 +25,11 @@
 | `web/games/winkel/` | Winkeltje (Little Shop): `meta.js` (free part), `rules.js` (pure: the rounds, `fewest`, what is missing or over, in cents), `art.js` (coins, notes, the things, the tile), `winkel.js` (the screens) |
 | `web/games/kermis/` | Kleurenkermis (Colour Fair): `meta.js` (free part), `colours.js` (the inks, the things of 3-5 and the button shapes), `rules.js` (pure: rounds, taps, stars, the race and the turtle), `art.js` (every drawing, the chameleon and the stall), `kermis.js` (the screens) |
 | `web/games/verstop/` | Verstoppertje (Hide and Seek): `meta.js` (free part), `rules.js` (pure: rounds, looks, stars, where the spots stand), `art.js` (animals, creatures, spots, scenes), `verstop.js` (the screens) |
+| `web/games/disco/` | Disco: `meta.js` (free part), `songs.js` (songs, moves, lights; pure), `art.js` (the dancers, the ball, the signs, the tile), `disco.js` (the screen) |
+| `web/games/dj/` | DJ-set: `meta.js` (free part), `mix.js` (loops, the mix, a recorded set; pure), `art.js` (track signs, pads, the tile), `dj.js` (the screen and its sliders) |
+| `web/games/afval/` | Afval sorteren: `meta.js` (free part), `items.js` (the bins and things, after Milieu Centraal), `rules.js` (rounds, a choice, stars; pure), `art.js` (things, bins, the tile), `afval.js` (the screens) |
+| `web/games/schenken/` | Limonade: `meta.js` (free part), `rules.js` (pours, the solver, the levels; pure), `art.js` (the glasses, the signs, the tile), `schenken.js` (the screens) |
+| `web/js/beat.js`, `web/js/music.js` | the beat clock and note lines (pure), and the synthesised music player of Disco and DJ-set |
 | `web/games/memory/` | Paartjes (Memory): `meta.js` (free part), `rules.js` (pure), `ai.js` (the gentle computer), `art.js` (the cards), `memory.js` (the screens) |
 | `web/games/kwartet/` | Kwartet: `meta.js` (free part), `rules.js` (pure), `ai.js` (the computer players), `art.js` (the sets and cards), `kwartet.js` (the screens) |
 | `web/games/legpuzzel/` | Legpuzzel (jigsaw): `meta.js` (free part), `rules.js` (pure geometry and layout), `pictures.js` (the scenes), `legpuzzel.js` (the screens) |

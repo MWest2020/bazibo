@@ -13,6 +13,7 @@
 // (size, format, checksum, the shape of every value) before it can touch the save.
 import { mergeSaves, mergeDrawings, VERSION, DRAWINGS_KEEP } from './storage.js';
 import { isDrawingText } from '../games/tekenen/drawing.js';
+import { isSetText } from '../games/dj/mix.js';
 import { parseCode } from './unlock-code.js';
 
 export const FORMAT = 1;
@@ -363,7 +364,8 @@ const KEY_SHAPE = /^[A-Za-z0-9:_.\-]{1,64}$/; // level, puzzle, page, region and
 const NOT_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
 const KEY_RE = { test: (k) => KEY_SHAPE.test(k) && !NOT_KEYS.has(k) };
 const MAX_KEYS = 2000;
-export const MAX_GAMES = 96;
+export const MAX_GAMES = 96; // game sections taken from a code
+const DJ_GAME = 'dj';
 
 const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e6) : null);
 
@@ -457,7 +459,8 @@ function cleanOption(v) {
 export function sanitizePayload(doc) {
   const games = {};
   // MAX_GAMES: room for every game and more (32 games was the old cap: with 32 or more games in the
-  // app the last ones were dropped on the way; tests/transfer.test.js checks every game in GAMES)
+  // app the last ones were dropped on the way; 36 games since 1 Dec 2026, batches 1 and 2;
+  // tests/transfer.test.js checks every game in GAMES); still a bound on what comes in
   for (const [id, g] of Object.entries(isObj(doc.games) ? doc.games : {}).slice(0, MAX_GAMES)) {
     if (!ID_RE.test(id) || NOT_KEYS.has(id) || !isObj(g)) continue;
     const out = {};
@@ -468,6 +471,8 @@ export function sanitizePayload(doc) {
       else if (k === 'art') out[k] = cleanArt(v);
       else if (k === 'drawings') {
         if (id === DRAWINGS_GAME) out[k] = cleanDrawings(v); // nowhere else
+      } else if (k === 'set') {
+        if (id === DJ_GAME && isSetText(v)) out[k] = v; // DJ-set's recorded set: only the exact shape mix.js makes, nowhere else
       }
       else {
         const o = cleanOption(v);

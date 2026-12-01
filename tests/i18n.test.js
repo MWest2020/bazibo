@@ -57,6 +57,15 @@ import '../web/games/drums/strings.js';
 import { RHYTHM_IDS as DRUM_RHYTHMS, PAD_IDS as DRUM_PADS, LEVELS as DRUM_LEVELS } from '../web/games/drums/kit.js';
 import '../web/games/papegaai/strings.js';
 import { VOICE_IDS as PARROT_VOICES } from '../web/games/papegaai/effects.js';
+import '../web/games/disco/strings.js';
+import { SONG_IDS as DISCO_SONGS, MOVE_IDS as DISCO_MOVES, DANCERS as DISCO_DANCERS } from '../web/games/disco/songs.js';
+import '../web/games/dj/strings.js';
+import { TRACK_IDS as DJ_TRACKS } from '../web/games/dj/mix.js';
+import '../web/games/afval/strings.js';
+import { ITEM_IDS as AFVAL_ITEMS, BIN_IDS as AFVAL_BINS, TIER_IDS as AFVAL_TIERS } from '../web/games/afval/items.js';
+import '../web/games/schenken/strings.js';
+import { TIER_IDS as SCHENKEN_TIERS } from '../web/games/schenken/rules.js';
+import { FLAVOURS as SCHENKEN_FLAVOURS } from '../web/games/schenken/art.js';
 import '../web/js/random.js';
 import { GAMES, GROUPS, OTHER_GROUP } from '../web/js/games.js';
 import { BRAND } from '../web/js/brand.js';
@@ -225,6 +234,20 @@ test('every key used in index.html and in the code exists', () => {
     for (const k of ['t1', 't2', 't3']) used.add(`doolhof.tier.${m}.${k}`);
   }
   for (const n of [1, 2, 3]) used.add(`doolhof.win${n}`);
+  // the four games of batch 2 (1 Dec 2026), built as t(`<game>.<kind>.${id}`)
+  for (const id of DISCO_SONGS) used.add(`disco.song.${id}`);
+  for (const id of DISCO_MOVES) used.add(`disco.move.${id}`);
+  for (const id of DISCO_DANCERS) used.add(`disco.dancer.${id}`);
+  for (const id of DJ_TRACKS) used.add(`dj.track.${id}`);
+  for (const k of ['record', 'recordStop', 'playSet', 'stopSet', 'noSet', 'recording', 'playing', 'lead', 'saved']) used.add(`dj.${k}`);
+  for (const k of ['play', 'stop']) used.add(`disco.${k}`);
+  for (const id of AFVAL_TIERS) used.add(`afval.tier.${id}`).add(`afval.short.${id}`).add(`afval.how.${id}`);
+  for (const id of AFVAL_ITEMS) used.add(`afval.item.${id}`).add(`afval.why.${id}`);
+  for (const id of AFVAL_BINS) used.add(`afval.bin.${id}`).add(`afval.not.${id}`);
+  for (const n of [1, 2, 3]) used.add(`afval.win${n}`).add(`schenken.win${n}`);
+  for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);
+  for (const f of SCHENKEN_FLAVOURS) used.add(`schenken.flavour.${f.id}`);
+  for (const w of ['full', 'colour', 'done']) used.add(`schenken.why.${w}`);
   for (const key of used) assert.ok(key in tables.nl, `"${key}" is used but has no text`);
 });
 

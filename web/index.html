@@ -96,6 +96,10 @@
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
+  <link rel="stylesheet" href="games/disco/disco.css">
+  <link rel="stylesheet" href="games/dj/dj.css">
+  <link rel="stylesheet" href="games/afval/afval.css">
+  <link rel="stylesheet" href="games/schenken/schenken.css">
 </head>
 <body>
   <main id="app">
@@ -1402,6 +1406,132 @@
     </section>
 
     <!-- Drumstel: the drum kit (free play, or a rhythm to play along with) -->
+    <!-- Disco: a dance floor with three dancers, a disco ball, lights and a few songs -->
+    <section id="screen-disco" class="screen" data-i18n-aria="games.disco" aria-label="Disco">
+      <header class="bar dogu-hud dc-hud">
+        <button id="disco-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid bar-title">
+          <h2 data-i18n="games.disco">Disco</h2>
+          <p id="dc-sub" class="bar-sub"></p>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <p id="dc-muted" class="drums-muted" hidden><span data-i18n="disco.muted">Het geluid staat uit.</span> <button id="dc-sound-on" class="btn drums-pill small" type="button" data-i18n="disco.soundOn">Geluid aan</button></p>
+      <div id="dc-stage">
+        <div id="dc-room" class="dc-room" role="group" aria-label="De dansvloer">
+          <div id="dc-spots" class="dc-spots"></div>
+          <div id="dc-ball" class="dc-ball"></div>
+          <div id="dc-floor" class="dc-floor" aria-hidden="true"></div>
+          <div id="dc-dancers"></div>
+          <div id="dc-confetti" aria-hidden="true"></div>
+        </div>
+        <div class="dc-controls">
+          <div id="dc-moves" class="dc-moves" role="group"></div>
+          <div class="dc-songrow">
+            <button id="dc-play" class="btn dc-btn dc-play" type="button" aria-pressed="false"></button>
+            <div id="dc-songs" class="dc-songs" role="group"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DJ-set: loops on pads, a volume per track, the tempo, record and play back a set -->
+    <section id="screen-dj" class="screen" data-i18n-aria="games.dj" aria-label="DJ-set" data-mode="live">
+      <header class="bar dogu-hud dj-hud">
+        <button id="dj-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid bar-title">
+          <h2 data-i18n="games.dj">DJ-set</h2>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <p id="dj-muted" class="drums-muted" hidden><span data-i18n="dj.muted">Het geluid staat uit.</span> <button id="dj-sound-on" class="btn drums-pill small" type="button" data-i18n="dj.soundOn">Geluid aan</button></p>
+      <div id="dj-stage">
+        <div id="dj-deck" class="dj-deck" role="group"></div>
+        <div class="dj-side">
+          <p id="dj-status" class="dj-status" aria-live="polite"></p>
+          <div id="dj-beat" class="dj-beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="dj-tempo-row">
+            <span id="dj-slow" class="dj-end" role="img"></span>
+            <div id="dj-tempo-box" class="dj-tempo-box"></div>
+            <span id="dj-fast" class="dj-end" role="img"></span>
+          </div>
+          <div class="dj-buttons">
+            <button id="dj-rec" class="btn dj-btn" type="button" aria-pressed="false"></button>
+            <button id="dj-set" class="btn dj-btn" type="button" aria-pressed="false"></button>
+            <button id="dj-off" class="btn dj-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Afval sorteren: the rounds per age, then one thing at a time into the right bin -->
+    <section id="screen-afval-menu" class="screen" data-i18n-aria="games.afval" aria-label="Afval sorteren">
+      <header class="bar">
+        <button id="afval-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="afval.menu">Afval sorteren</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="afval-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-afval" class="screen" data-i18n-aria="games.afval" aria-label="Afval sorteren">
+      <header class="bar dogu-hud af-hud">
+        <button id="afval-back" class="btn icon" type="button" data-i18n-aria="afval.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="af-sub" class="hud-level"></div>
+          <div id="af-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="af-stage">
+        <div class="af-top">
+          <p id="af-say" class="af-say" aria-live="polite"></p>
+          <div id="af-thing" class="af-thing" role="img" hidden></div>
+          <div id="af-dots" class="klok-dots" role="img"></div>
+        </div>
+        <div id="af-bins" class="af-bins" role="group"></div>
+      </div>
+    </section>
+
+    <!-- Limonade: the levels per age, then the glasses -->
+    <section id="screen-schenken-menu" class="screen" data-i18n-aria="games.schenken" aria-label="Limonade">
+      <header class="bar">
+        <button id="schenken-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="schenken.menu">Limonade</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="schenken-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-schenken" class="screen" data-i18n-aria="games.schenken" aria-label="Limonade">
+      <header class="bar dogu-hud sk-hud">
+        <button id="schenken-back" class="btn icon" type="button" data-i18n-aria="schenken.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="sk-sub" class="hud-level"></div>
+          <div id="sk-title" class="dogu-title"></div>
+        </div>
+        <button id="sk-undo" class="btn icon" type="button" data-i18n-aria="schenken.undo" aria-label="Een stap terug"></button>
+        <button id="sk-restart" class="btn icon" type="button" data-i18n-aria="schenken.restart" aria-label="Opnieuw"></button>
+      </header>
+      <div id="sk-stage">
+        <div class="sk-side">
+          <p id="sk-status" class="sk-status" aria-live="polite"></p>
+          <p id="sk-count" class="sk-count"></p>
+        </div>
+        <div id="sk-board"><div id="sk-glasses" class="sk-glasses" role="group"></div></div>
+      </div>
+    </section>
+
     <section id="screen-drums" class="screen" data-i18n-aria="games.drums" aria-label="Drumstel" data-mode="free">
       <header class="bar drums-hud">
         <button id="drums-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">

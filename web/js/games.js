@@ -34,6 +34,10 @@ import { meta as blokken } from '../games/blokken/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
+import { meta as disco } from '../games/disco/meta.js';
+import { meta as dj } from '../games/dj/meta.js';
+import { meta as afval } from '../games/afval/meta.js';
+import { meta as schenken } from '../games/schenken/meta.js';
 
 // The sections of the home screen, in order: by audience (Bazibo 2.0, v2-proposal.md, phase 2):
 // Leren first for the teachers, then Puzzels, Bordspellen, Creatief, Actie. A game picks one with
@@ -58,6 +62,7 @@ export const GAMES = [
   { ...verstop, status: 'ready' },
   { ...treintje, status: 'ready' },
   { ...mollen, status: 'ready' },
+  { ...schenken, status: 'ready' },
   { ...vier, status: 'ready' },
   { ...dammen, status: 'ready' },
   { ...baghchal, status: 'ready' },
@@ -73,11 +78,14 @@ export const GAMES = [
   { ...piano, status: 'ready' },
   { ...drums, status: 'ready' },
   { ...papegaai, status: 'ready' },
+  { ...disco, status: 'ready' },
+  { ...dj, status: 'ready' },
   { ...klok, status: 'ready' },
   { ...letters, status: 'ready' },
   { ...doolhof, status: 'ready' },
   { ...kangoeroe, status: 'ready' },
   { ...keuken, status: 'ready' },
+  { ...afval, status: 'ready' },
   { ...winkel, status: 'ready' },
   { ...kermis, status: 'ready' },
   { ...kaart, status: 'ready' },

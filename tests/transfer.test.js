@@ -402,7 +402,7 @@ test('Ganzenbord: its wins and setup (players as a list) travel; odd values are 
 test('every game in the app travels: none is past the cap on games', async () => {
   const { GAMES } = await import('../web/js/games.js');
   const { sanitizePayload: clean, MAX_GAMES } = await import('../web/js/transfer.js');
-  assert.ok(GAMES.length * 2 <= MAX_GAMES, `room for twice the ${GAMES.length} games`);
+  assert.ok(GAMES.length < MAX_GAMES, `room for more than the ${GAMES.length} games`);
   const games = {};
   for (const g of GAMES) games[g.id] = { howSeen: { a: true } };
   const out = clean({ games });

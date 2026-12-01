@@ -32,6 +32,8 @@ row in the README's games table.
 - [Piano / Piano](games/piano.md) (`piano`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)
+- [Disco / Disco](games/disco.md) (`disco`)
+- [DJ-set / DJ Set](games/dj.md) (`dj`)
 - [Klok kijken / Telling Time](games/klok.md) (`klok`)
 - [Letters / Letters](games/letters.md) (`letters`)
 - [Egeltje / Little Hedgehog](games/doolhof.md) (`doolhof`)
@@ -41,6 +43,8 @@ row in the README's games table.
 - [Kleurenkermis / Colour Fair](games/kermis.md) (`kermis`)
 - [Kaartpuzzel / Map Puzzle](games/kaart.md) (`kaart`)
 - [Kralenketting / Bead Patterns](games/kralen.md) (`kralen`)
+- [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
+- [Limonade / Lemonade](games/schenken.md) (`schenken`)
 
 ## How-to guides
 

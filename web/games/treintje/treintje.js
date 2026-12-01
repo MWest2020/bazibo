@@ -250,6 +250,7 @@ export function createTreintje(shell) {
   function hint(why) {
     if (!why || why === 'far' || why === 'done' || !game || game.done) return;
     const text = why === 'order' ? t('treintje.why.order', { n: nextStation(game.p, game.path) }) : t(`treintje.why.${why}`);
+    if (why === 'wall') bumpFences(game.path[game.path.length - 1]);
     setStatus(text);
     $('#tj-status').classList.add('why');
     clearTimeout(hintTimer);
@@ -259,6 +260,16 @@ export function createTreintje(shell) {
       if (game) setStatus(leadText());
     }, HINT_MS);
   }
+
+  /** The fences on the sides of square i shake (the one the finger ran into is among them). */
+  function bumpFences(i) {
+    for (const [a, b] of game.p.walls) {
+      if (a !== i && b !== i) continue;
+      const g = $(`#tj-base .tj-fence[data-wall="${Math.min(a, b)}-${Math.max(a, b)}"]`);
+      if (g && !g.classList.contains('bump')) g.classList.add('bump'); // a shake runs to its end (animationend)
+    }
+  }
+  $('#tj-base').addEventListener('animationend', (e) => e.target.closest?.('.tj-fence')?.classList.remove('bump'));
 
   /** The board as big as fits beside or under its line of help (each square MIN_CELL to MAX_CELL px). */
   function layout() {
@@ -479,6 +490,7 @@ export function createTreintje(shell) {
           return true;
         },
         hinting: () => !!hintTimer,
+        bumped: () => [...document.querySelectorAll('#tj-base .tj-fence.bump')].map((g) => g.dataset.wall),
         solved: () => solved(),
       };
     },

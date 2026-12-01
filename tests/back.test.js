@@ -138,6 +138,16 @@ test('back: the piano goes from a song to the song list and from free play home;
 });
 
 test('back: the drum kit goes from a rhythm to the rhythm list and from free play home; the list goes to free play', () => {
+  // batch 2 (1 Dec 2026): Disco and DJ-set go home (the music stops), Afval sorteren and Limonade to their menu
+  assert.equal(backAction({ screen: 'disco' }), 'home');
+  assert.equal(backAction({ screen: 'disco', overlay: 'card' }), 'close'); // the offer for a locked song
+  assert.equal(backAction({ screen: 'dj' }), 'home');
+  assert.equal(backAction({ screen: 'afval' }), 'afval-menu');
+  assert.equal(backAction({ screen: 'afval', overlay: 'card' }), 'afval-menu');
+  assert.equal(backAction({ screen: 'afval-menu' }), 'home');
+  assert.equal(backAction({ screen: 'schenken' }), 'schenken-menu');
+  assert.equal(backAction({ screen: 'schenken', overlay: 'card' }), 'schenken-menu');
+  assert.equal(backAction({ screen: 'schenken-menu', overlay: 'card' }), 'close');
   assert.equal(backAction({ screen: 'drums' }), 'drums-back'); // a rhythm -> the list, free play -> home (drums.js)
   assert.equal(backAction({ screen: 'drums', overlay: 'card' }), 'drums-list'); // the end card of a rhythm
   assert.equal(backAction({ screen: 'drums', overlay: 'busy' }), 'ignore');
