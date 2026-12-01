@@ -21,6 +21,14 @@ a step that is not allowed simply does not happen, and a short line says why. No
 - Every puzzle has exactly one solution: `generate.js` (pure, seeded) makes a random path through
   every square, puts fences beside it and stations on it and proves with a budgeted solver that there is
   only one way, then takes stations away while it stays so. Made in the shell's worker, one ahead.
+- **Can a child always finish?** (Mark, 1 Dec 2026: "veel zijn nu onmogelijk op te lossen".)
+  `check.js` has no rules of its own: `solve` searches a way through asking only the game's
+  `whyNot` (the function every finger goes through), and `problems` checks the stations, every fence
+  (between neighbours, never across the railway, never shutting a square in) and lays the solution
+  square by square with `step`. `makePuzzle` runs `problems` on every puzzle it makes. The tests
+  solve 500 more seeds per age with `solve` (it finds the generator's one way each time), and the
+  smoke test lays a walled puzzle of every age by one finger (`treintje_walls`). Over 15,000 random
+  seeds and in the browser, no puzzle was ever unsolvable.
 - What a finger means is pure in `rules.js`: dragging on lays track, dragging back takes it back, a
   tap on the track takes it back to there; a fast finger walks the squares in between. Squares are
   44 px or more on every screen. "Andere puzzel" gives a new puzzle of the same age.

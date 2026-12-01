@@ -10275,6 +10275,99 @@ def treintje_layouts(browser, base, problems):
         ctx.close()
 
 
+
+def tj_finger_path(page, sol, cell, cut=0.3):
+    """Points for a child's finger along the railway: through the middle of each square, but at a
+    turn drawn towards the inside corner (a finger rounds a bend, it does not stop in the middle)."""
+    st = tj_state(page)
+    w = st["w"]
+    pts = []
+    for k, c in enumerate(sol):
+        x, y = tj_xy(page, c)
+        if 0 < k < len(sol) - 1:
+            a, b = sol[k - 1], sol[k + 1]
+            ax, ay = a % w - c % w, a // w - c // w
+            bx, by = b % w - c % w, b // w - c // w
+            if (ax, ay) != (-bx, -by):
+                x, y = x + (ax + bx) * cut * cell, y + (ay + by) * cut * cell
+        pts.append((x, y))
+    return pts
+
+
+def treintje_walls(browser, base, problems):
+    """Can a child finish a puzzle with fences? (Mark, 1 Dec 2026: "veel zijn nu onmogelijk op te
+    lossen".) At 390x844 in the full version, every age on its biggest board: the fences drawn are
+    the puzzle's, each on the side between its two squares; the checker (check.js) in the page finds
+    the same one way through; then the whole railway is laid by one real finger that rounds the
+    bends, past every fence, and the little train arrives."""
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(OWNED_APP)
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.click("#tile-treintje")
+    page.wait_for_timeout(200)
+    for age in ("a3", "a6", "a8"):
+        label = f"treintje walls {age}"
+        seed = page.evaluate(TJ_BIG_SEED_JS, age)
+        page.evaluate(f"window.__bubbels.treintje.start('{age}', {seed})")
+        page.wait_for_timeout(150)
+        if where(page)[1]:
+            page.click("#ov-buttons button")  # the how-to card
+            page.wait_for_timeout(150)
+        st = tj_state(page)
+        drawn = page.eval_on_selector_all("#tj-base .tj-fence", "els => els.map(e => e.dataset.wall)")
+        want = sorted(f"{min(a, b)}-{max(a, b)}" for a, b in st["walls"])
+        if not st["walls"] or sorted(drawn) != want:
+            problems.append(f"{label}: fences drawn {drawn}, the puzzle has {want}")
+        # each fence on screen stands on the line between its two squares
+        for a, b in st["walls"]:
+            box = page.locator(f"#tj-base .tj-fence[data-wall='{min(a, b)}-{max(a, b)}']").bounding_box()
+            (ax, ay), (bx, by) = tj_xy(page, a), tj_xy(page, b)
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            if abs(cx - mx) > 2 or abs(cy - my) > 2:
+                problems.append(f"{label}: fence {a}-{b} drawn at ({cx:.0f}, {cy:.0f}), its side is at ({mx:.0f}, {my:.0f})")
+        found = page.evaluate("""async () => {
+          const C = await import('./games/treintje/check.js');
+          const s = window.__bubbels.treintje.state();
+          return C.solve({ w: s.w, h: s.h, nums: s.nums, walls: s.walls }).path;
+        }""")
+        if found != st["solution"]:
+            problems.append(f"{label}: the checker found {found}, the puzzle's way is {st['solution']}")
+        pts = tj_finger_path(page, st["solution"], st["cell"])
+        pi_touch(cdp, "touchStart", [{"x": pts[0][0], "y": pts[0][1]}])
+        (px, py), half = pts[0], len(pts) // 2
+        for k, (x1, y1) in enumerate(pts[1:], 1):
+            for i in range(1, 5):
+                pi_touch(cdp, "touchMove", [{"x": px + (x1 - px) * i / 4, "y": py + (y1 - py) * i / 4}])
+            px, py = x1, y1
+            if k == half:
+                page.screenshot(path=str(SHOTS / f"treintje-walls-{age}-half-390x844.png"))
+        pi_touch(cdp, "touchEnd", [])
+        page.wait_for_timeout(100)
+        st2 = tj_state(page)
+        if not st2["done"] or st2["path"] != st["solution"]:
+            problems.append(f"{label} {st['w']}x{st['h']} seed {seed}: one finger laid {len(st2['path'])} of {len(st['solution'])} squares, done={st2['done']}")
+        else:
+            for _ in range(80):
+                if tj_state(page)["arrived"]:
+                    break
+                page.wait_for_timeout(100)
+            else:
+                problems.append(f"{label}: the train did not arrive")
+            page.screenshot(path=str(SHOTS / f"treintje-walls-{age}-390x844.png"))
+        page.wait_for_timeout(800)
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(150)
+    if errors:
+        problems.append(f"treintje walls: page errors {errors[:3]}")
+    ctx.close()
+
+
 def ke_state(page):
     return page.evaluate("window.__bubbels.keuken.state()")
 
@@ -13724,6 +13817,7 @@ def main():
             treintje_flow(browser, base, problems)
             treintje_layouts(browser, base, problems)
             treintje_csp(browser, base, problems)
+            treintje_walls(browser, base, problems)
             blokken_flow(browser, base, problems)
             blokken_layouts(browser, base, problems)
             mollen_flow(browser, base, problems)
@@ -13790,7 +13884,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_layouts, kermis_csp),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion),
-         "treintje": (treintje_flow, treintje_layouts, treintje_csp),
+         "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
