@@ -13260,12 +13260,24 @@ def dj_flow(browser, base, problems):
     d = page.evaluate("window.__bubbels.dj.disc()")
     if d["held"] or round(d["rot"]) % 90:
         problems.append(f"dj: letting go did not bring the record back to the beat ({d})")
-    for fx in ("horn", "rewind", "fill", "laser", "tada"):
+    for fx in ("rush", "fill", "laser", "tada", "ohyeah"):
         b2_tap(page, f"#dj-fx .dj-fxpad[data-fx='{fx}']")
     for k in range(5):
         b2_tap(page, f"#dj-keys .dj-key[data-key='{k}']")
     page.wait_for_timeout(100)
-    if page.evaluate("window.__bubbels.dj.disc().fxPlayed") != 10:
+    # Mark's playtest: the keys play the pad tapped last ("de ingeladen 3 4 en 5"), and a crossfader
+    d = page.evaluate("window.__bubbels.dj.disc()")
+    if d["loaded"] != "ohyeah" or page.locator("#dj-keys .dj-key svg").count() != 5 or not page.locator("#dj-fx .dj-fxpad.loaded[data-fx='ohyeah']").count():
+        problems.append(f"dj: the keys do not carry the last pad ({d['loaded']})")
+    fb = page.locator("#dj-fader-box .dj-slider").bounding_box()
+    page.mouse.move(fb["x"] + fb["width"] / 2, fb["y"] + fb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(fb["x"] - 40, fb["y"] + fb["height"] / 2, steps=6)
+    page.mouse.up()
+    if page.evaluate("window.__bubbels.dj.disc().fader") != 0:
+        problems.append(f"dj: the crossfader by a real drag went to {page.evaluate('window.__bubbels.dj.disc().fader')}")
+    page.screenshot(path=str(SHOTS / "dj-fader-390x844.png"))
+    if page.evaluate("window.__bubbels.dj.disc().fxPlayed") != 10:  # 5 pads, 5 keys
         problems.append(f"dj: the pads and keys played {page.evaluate('window.__bubbels.dj.disc().fxPlayed')} of 10")
     if page.evaluate("async () => (await import('./js/music.js')).scratching()"):
         problems.append("dj: a scratch voice is still alive after letting go")
@@ -13294,7 +13306,7 @@ def dj_flow(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"dj-{w}x{h}-{lang}.png"))
         page.click("#dj-view")
         page.wait_for_timeout(200)
-        b2_targets(page, ".dj-fxpad, .dj-key, .bar .btn", label, problems)
+        b2_targets(page, ".dj-fxpad, .dj-key, .bar .btn, .dj-fader", label, problems)
         b2_targets(page, ".dj-record", label, problems, least=150)
         page.screenshot(path=str(SHOTS / f"dj-record-{w}x{h}-{lang}.png"))
         page.click("#dj-view")

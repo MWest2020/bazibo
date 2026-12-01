@@ -12,7 +12,7 @@
 import { meta } from './meta.js';
 import { TRACK_IDS, LOOPS_PER_TRACK, MIN_BPM, MAX_BPM, START_BPM, VOLUME_STEPS, MAX_SET_BEATS, emptyMix, anyOn, tapLoop, switchLoop, setVolume, mixEvents, newSet, record, endSet, setText, parseSet, startMix, playSet } from './mix.js';
 import { TRACK_LOOK, trackSvg, padSvg, turtleSvg, hareSvg, recSvg, setSvg, recordSvg, fxSvg, KEY_COLOURS } from './art.js';
-import { angleOf, deltaAngle, scratchRate, smooth, FX, KEYS, fillEvents, TURN_BEATS } from './scratch.js';
+import { angleOf, deltaAngle, scratchRate, smooth, FX, KEYS, fillEvents, TURN_BEATS, keySound, keyNote, crossfade, FADER_START } from './scratch.js';
 import { clampBpm, nextOnGrid } from '../../js/beat.js';
 import * as music from '../../js/music.js';
 import * as store from '../../js/storage.js';
@@ -120,6 +120,16 @@ export function createDj(shell) {
       if (rec && to - rec.at >= MAX_SET_BEATS) stopRecording();
     },
   });
+
+  // the crossfader (Mark: "ik mis een fader"): the loops on one side, the record and the pads on the other
+  let fader = FADER_START;
+  function setTrackVolume(tr, vol) {
+    music.setVolume(tr, (vol / VOLUME_STEPS) * crossfade(fader).loops);
+  }
+  function applyVolumes() {
+    for (const tr of TRACK_IDS) setTrackVolume(tr, mix[tr].vol);
+    music.setVolume('fx', crossfade(fader).fx);
+  }
 
   function later(ms, fn) {
     const id = setTimeout(() => {
@@ -266,7 +276,7 @@ export function createDj(shell) {
   /** A change of a set reaches the speakers: the pads and the sliders follow it. */
   function showChange(c) {
     if (c.kind === 'vol') {
-      music.setVolume(c.track, c.value / VOLUME_STEPS);
+      setTrackVolume(c.track, c.value);
       volumes[c.track].set(c.value);
     } else if (c.kind === 'bpm') tempo.set(c.value);
     renderPads();
@@ -277,7 +287,7 @@ export function createDj(shell) {
   /** The transport runs while something plays, records or a set plays; otherwise it rests. */
   function ensureRunning() {
     if (player.playing) return true;
-    for (const tr of TRACK_IDS) music.setVolume(tr, mix[tr].vol / VOLUME_STEPS);
+    applyVolumes();
     return player.start(bpm, 0);
   }
 
@@ -327,7 +337,7 @@ export function createDj(shell) {
 
   function volumeTo(tr, v) {
     mix = setVolume(mix, tr, v);
-    music.setVolume(tr, mix[tr].vol / VOLUME_STEPS);
+    setTrackVolume(tr, mix[tr].vol);
     if (mode === 'set') stopSet(false);
     if (rec && player.playing) record(rec.set, player.frontier() - rec.at, 'vol', tr, mix[tr].vol);
   }
@@ -396,7 +406,7 @@ export function createDj(shell) {
     mode = 'set';
     bpm = set.bpm;
     mix = startMix(set, 0);
-    for (const tr of TRACK_IDS) music.setVolume(tr, mix[tr].vol / VOLUME_STEPS);
+    applyVolumes();
     playback = { set, at: 0 };
     line = null;
     if (!player.start(bpm, 0)) mode = 'live';
@@ -623,11 +633,13 @@ export function createDj(shell) {
     lastHit.set(key, now);
     return false;
   }
+  let loaded = 'none'; // the pad whose sound the keys play
   function playFx(id) {
     music.unlock();
     if (tooSoon(id)) return;
     fxPlayed++;
     flash(fxBtns[id]);
+    loadKeys(id);
     if (id === 'fill') {
       // the drum fill lands on the beat while the music plays
       if (player.playing) {
@@ -646,9 +658,32 @@ export function createDj(shell) {
     if (tooSoon(`k${k}`)) return;
     fxPlayed++;
     flash(keyBtns[k]);
-    music.play({ inst: 'bell', midi: KEYS[k], vol: 0.9 }, music.now(), { ch: 'fx', secs: 0.5 });
+    const sound = keySound(loaded);
+    music.play({ inst: sound, midi: keyNote(sound, k), vol: 0.9 }, music.now(), { ch: 'fx', secs: 0.5 });
   }
   for (const el of [...Object.values(fxBtns), ...keyBtns]) el.addEventListener('animationend', () => el.classList.remove('hit'));
+
+  /** "misschien de toetsen de ingeladen 3 4 en 5 doen": the last pad tapped is loaded into the keys. */
+  function loadKeys(id) {
+    if (loaded === id) return;
+    loaded = id;
+    for (const [fid, b] of Object.entries(fxBtns)) b.classList.toggle('loaded', fid === id);
+    keyBtns.forEach((b) => (b.innerHTML = loaded === 'none' ? '' : fxSvg(loaded)));
+  }
+
+  // the crossfader between the loops and the record with its pads, above them
+  const fade = makeSlider({ cls: 'dj-fader', min: 0, max: 10, value: Math.round(FADER_START * 10), onInput: (v) => {
+    fader = v / 10;
+    applyVolumes();
+    fadeText();
+  } });
+  function fadeText() {
+    const c = crossfade(fader);
+    fade.el.setAttribute('aria-valuetext', t('dj.fadeText', { loops: Math.round(c.loops * 100), fx: Math.round(c.fx * 100) }));
+  }
+  $('#dj-fader-box').append(fade.el);
+  $('#dj-fade-loops').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="#ffb38f"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#9fd3f2"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#a8e3bf"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#ffe08a"/></svg>`;
+  $('#dj-fade-fx').innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#231f52"/><circle r="34" fill="#ffd166"/><circle r="8" fill="#231f52"/></svg>`;
 
   function renderView() {
     $('#dj-deck').hidden = view !== 'pads';
@@ -663,6 +698,10 @@ export function createDj(shell) {
     keyBox.setAttribute('aria-label', t('dj.keysAria'));
     for (const [id, b] of Object.entries(fxBtns)) b.setAttribute('aria-label', t(`dj.fx.${id}`));
     keyBtns.forEach((b, k) => b.setAttribute('aria-label', t('dj.keyAria', { n: k + 1 })));
+    fade.el.setAttribute('aria-label', t('dj.fader'));
+    fadeText();
+    $('#dj-fade-loops').setAttribute('aria-label', t('dj.fadeLoops'));
+    $('#dj-fade-fx').setAttribute('aria-label', t('dj.fadeFx'));
     if (view === 'pads') requestAnimationFrame(layout);
     renderBar();
   }
@@ -671,6 +710,7 @@ export function createDj(shell) {
     endScratch();
     view = view === 'pads' ? 'record' : 'pads';
     music.unlock();
+    applyVolumes();
     if (view === 'record') music.prepareScratch();
     renderView();
   });
@@ -717,7 +757,7 @@ export function createDj(shell) {
         playSet: () => playMySet(),
         off: () => allOff(),
         view: () => view,
-        disc: () => ({ rot, held: !!held, scratches, fxPlayed, sounding: music.sounding() }),
+        disc: () => ({ rot, held: !!held, scratches, fxPlayed, sounding: music.sounding(), loaded, fader }),
       };
     },
   };

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { TRACK_IDS, LOOPS, LOOP_IDS, loopById, LOOPS_PER_TRACK, emptyMix, tapLoop, switchLoop, setVolume, mixEvents, anyOn, newSet, record, endSet, setText, parseSet, isSetText, startMix, playSet, MAX_SET_BEATS, MAX_SET_EVENTS, MIN_BPM, MAX_BPM } from '../web/games/dj/mix.js';
 import { TRACK_LOOK, trackSvg, padSvg, turtleSvg, hareSvg, recSvg, setSvg, tileSvg } from '../web/games/dj/art.js';
 import { meta } from '../web/games/dj/meta.js';
-import { angleOf, deltaAngle, normalSpeed, scratchRate, smooth, restAngle, FX, KEYS, fillEvents, MAX_RATE, TURN_BEATS } from '../web/games/dj/scratch.js';
+import { angleOf, deltaAngle, normalSpeed, scratchRate, smooth, restAngle, FX, KEYS, fillEvents, MAX_RATE, TURN_BEATS, keySound, keyNote, crossfade, FADER_FLOOR } from '../web/games/dj/scratch.js';
 import { recordSvg, fxSvg, KEY_COLOURS } from '../web/games/dj/art.js';
 import { INSTRUMENT_IDS, PITCHED } from '../web/js/music.js';
 import { sanitizePayload, mergeTransfer } from '../web/js/transfer.js';
@@ -207,7 +207,24 @@ test('the scratch record: angles, the short way round, the speed and direction o
 });
 
 test('the toetjes: five pads of our own sounds, five keys in C major pentatonic, a fill of one beat on the grid', () => {
-  assert.deepEqual([...FX], ['horn', 'rewind', 'fill', 'laser', 'tada']);
+  assert.deepEqual([...FX], ['rush', 'fill', 'laser', 'tada', 'ohyeah'], 'the horn and the rewind are gone (Mark: "1 en 2 niet")');
+  for (const id of ['horn', 'rewind']) assert.ok(!INSTRUMENT_IDS.includes(id));
+  // the keys play the loaded pad's sound, on the five notes; a drum pad loads a tom two octaves down
+  assert.equal(keySound('none'), 'bell');
+  for (const id of FX) assert.ok(INSTRUMENT_IDS.includes(keySound(id)), `${id} loads a playable sound`);
+  assert.equal(keySound('fill'), 'tom');
+  assert.equal(keyNote('tom', 0), KEYS[0] - 24);
+  assert.equal(keyNote('laser', 2), KEYS[2]);
+  // the crossfader: both full in the middle (nothing quieter than before), one side fading to its end, never silent
+  assert.deepEqual(crossfade(0.5), { loops: 1, fx: 1 });
+  assert.deepEqual(crossfade(0), { loops: 1, fx: FADER_FLOOR });
+  assert.deepEqual(crossfade(1), { loops: FADER_FLOOR, fx: 1 });
+  assert.deepEqual(crossfade(-3), crossfade(0));
+  for (let x = 0; x <= 1.0001; x += 0.1) {
+    const c = crossfade(x);
+    assert.ok(c.loops <= 1 && c.fx <= 1 && c.loops >= FADER_FLOOR && c.fx >= FADER_FLOOR, 'never louder than full, never silent');
+  }
+  assert.ok(crossfade(0.2).fx < crossfade(0.4).fx, 'the pads come up as the fader goes right');
   for (const id of FX) if (id !== 'fill') assert.ok(INSTRUMENT_IDS.includes(id), `${id} is an instrument`);
   assert.equal(KEYS.length, KEY_COLOURS.length);
   for (const m of KEYS) assert.ok(PENTA.has(m % 12), `key ${m} is in the pentatonic`);

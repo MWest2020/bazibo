@@ -43,8 +43,38 @@ export function restAngle(beat) {
   return ((((Math.round(beat) % TURN_BEATS) + TURN_BEATS) % TURN_BEATS) * 360) / TURN_BEATS;
 }
 
-/** The one-shot pads ("toetjes"): a party horn, a rewind, a drum fill, a laser and a ta-da. */
-export const FX = Object.freeze(['horn', 'rewind', 'fill', 'laser', 'tada']);
+/**
+ * The one-shot pads ("toetjes"). Mark's playtest (1 Dec 2026): "extra snare zijn leuk", "toets 3,4,5
+ * zijn leuk 1 en 2 niet", "ik mis ... een ow yeah": the horn and the rewind are gone; a snare roll
+ * that builds up and "oh yeah!" came instead.
+ */
+export const FX = Object.freeze(['rush', 'fill', 'laser', 'tada', 'ohyeah']);
+/**
+ * "misschien de toetsen de ingeladen 3 4 en 5 doen": the keys play the sound of the last pad tapped
+ * (it is loaded into them), on the five notes; before any pad, a bell. A drum pad loads a tom.
+ */
+export const KEY_SOUND = Object.freeze({ rush: 'tom', fill: 'tom', laser: 'laser', tada: 'tada', ohyeah: 'ohyeah', none: 'bell' });
+export function keySound(loaded) {
+  return KEY_SOUND[loaded] || KEY_SOUND.none;
+}
+/** A key's note for a sound: toms sit two octaves lower. */
+export function keyNote(sound, k) {
+  return sound === 'tom' ? KEYS[k] - 24 : KEYS[k];
+}
+
+/**
+ * The crossfader (Mark: "ik mis een fader"): from the loops (0) to the record and the pads (1), the
+ * way a DJ's crossfader goes: both full in the middle (where it starts, so nothing is quieter than
+ * before), one side fading towards its end. Never quite silent (`FADER_FLOOR`): a child who taps a
+ * pad with the fader on the other side still hears it, softly.
+ */
+export const FADER_FLOOR = 0.15;
+export function crossfade(x) {
+  const c = Math.max(0, Math.min(1, x));
+  const side = (v) => FADER_FLOOR + (1 - FADER_FLOOR) * Math.min(1, v);
+  return { loops: side(2 * (1 - c)), fx: side(2 * c) };
+}
+export const FADER_START = 0.5;
 /** The keys: C major pentatonic (C D E G A), so every key fits every loop; five, so they fit a 320 px phone at 48 px. */
 export const KEYS = Object.freeze([72, 74, 76, 79, 81]);
 

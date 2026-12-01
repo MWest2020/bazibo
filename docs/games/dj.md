@@ -26,9 +26,16 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   `scratchRate`, one turn per bar is normal speed, never above 3x), scrubbing a short sample made on
   the device (a sung-like "aah" from harmonics and a drum hit, forwards and backwards; nobody's
   recording). Let go and it glides back to the beat, then turns a quarter on every beat while the
-  music plays. The pads: a party horn, a rewind ("wiew"), a drum roll (on the next beat while the
-  music plays), a laser and a ta-da, all synthesised; no voice. The keys are C major pentatonic, so
-  they always fit. The scratch is quiet (`SCRATCH_GAIN` 0.45, then the limiter), and it stops when
+  music plays. The pads (after Mark's playtest, 1 Dec 2026: "extra snare zijn leuk", "toets 3,4,5
+  zijn leuk 1 en 2 niet", "ik mis een fader en een ow yeah"): a snare roll that builds up, a drum
+  roll (on the next beat while the music plays), a laser, a ta-da and "oh yeah!", all synthesised;
+  "oh yeah!" is our own voice made from formants (a buzz through three vowel filters gliding from
+  "oh" to "yeah"), nobody's recording or catchphrase. The five keys are C major pentatonic and play
+  the sound of the pad tapped last ("misschien de toetsen de ingeladen 3 4 en 5 doen": that pad's
+  sign shows on the keys; a drum pad loads a tom; before any pad a bell), so they always fit. A
+  **crossfader** across the top (a pads sign left, a record right) fades from the loops to the
+  record and the pads the way a DJ's does: both full in the middle (where it starts), one side fading towards its end, never quite silent. On short phones the record
+  view takes the whole screen (the tempo and the record buttons wait on the pads view). The scratch is quiet (`SCRATCH_GAIN` 0.45, then the limiter), and it stops when
   the child lets go, leaves or the app goes to the background. They are not recorded in a set. Free,
   like the sliders.
 - **Sound:** synthesised on the device (`web/js/music.js`, shared with Disco: drums, bass, pluck,
