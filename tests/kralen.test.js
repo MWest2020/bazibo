@@ -134,7 +134,9 @@ test('Pip (Mark, 1 Dec 2026: "een blij diertje"): a bead for every string of a r
     }
   }
   // wings up for a cheer and a party, down otherwise; sparkles only at the party
-  for (const m of BIRD_MOODS) assert.equal(/rotate\(145\)/.test(birdSvg(0, m)), m === 'cheer' || m === 'party', m);
+  for (const m of BIRD_MOODS) assert.equal((birdSvg(0, m).match(/rotate\(145\)/g) || []).length, m === 'cheer' || m === 'party' ? 2 : 0, m);
+  // the right wing is the left one mirrored, so one CSS clap moves the two towards each other
+  for (const m of BIRD_MOODS) assert.equal((birdSvg(0, m).match(/scale\(-1 1\)/g) || []).length, 1, m);
   assert.ok(birdSvg(6, 'party').includes('kr-bird-sparkles'));
   assert.ok(!birdSvg(6, 'cheer').includes('kr-bird-sparkles'));
 });

@@ -157,6 +157,7 @@ export function createKralen(shell) {
     plays++;
     clearTimeout(timer);
     endDrag();
+    birdStill();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
     game = { tier, roundId, seed, qs: makeRound({ tier, seed }), i: 0, mistakes: 0, results: [], done: false };
     newQuestion();
@@ -188,6 +189,7 @@ export function createKralen(shell) {
   function leave() {
     clearTimeout(timer);
     endDrag();
+    birdStill();
     shell.hideOverlay();
     shell.show('kralen-menu');
   }
@@ -277,6 +279,7 @@ export function createKralen(shell) {
       el.dataset.key = key;
     }
     el.dataset.mood = game.mood;
+    if (game.mood === 'happy') delete el.dataset.move;
     el.classList.toggle('party', game.mood === 'party');
   }
 
@@ -286,10 +289,15 @@ export function createKralen(shell) {
     el.classList.remove('hop', 'tilt');
     void el.offsetWidth; // start the animation again
     el.classList.add(cls);
+    el.dataset.move = cls; // the last move, kept (the class goes when the animation ends)
   }
-  $('#kr-bird').addEventListener('animationend', (e) => {
-    if (e.animationName === 'kr-hop' || e.animationName === 'kr-tilt') $('#kr-bird').classList.remove('hop', 'tilt');
-  });
+  const birdStill = () => $('#kr-bird').classList.remove('hop', 'tilt');
+  // a hidden screen cancels the animation without an animationend: never replay it on coming back
+  for (const type of ['animationend', 'animationcancel']) {
+    $('#kr-bird').addEventListener(type, (e) => {
+      if (e.animationName === 'kr-hop' || e.animationName === 'kr-tilt') birdStill();
+    });
+  }
 
   // ---------- answering ----------
 

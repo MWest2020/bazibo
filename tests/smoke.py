@@ -12721,14 +12721,15 @@ def kralen_flow(browser, base, problems):
     if kr_state(page)["filled"]:
         problems.append(f"{label}: the right bead dropped off the string still answered")
     kr_drag(page, cdp, st["right"], (gap[0] + 6, gap[1] - 4))
+    bird_move = page.get_attribute("#kr-bird", "data-move")
     st = kr_state(page)
     if not st["filled"] or st["mistakes"] != 1 or "patroon" not in page.inner_text("#kr-status"):
         problems.append(f"{label}: the right bead on the place: filled {st['filled']}, says {page.inner_text('#kr-status')!r}")
     if not page.locator("#kr-string .kr-bracket").count():
         problems.append(f"{label}: no brackets under the repeats once the string is complete")
     page.screenshot(path=str(SHOTS / "kralen-right-390x844.png"))
-    if st["bird"] != {"beads": 1, "mood": "cheer"} or "hop" not in (page.get_attribute("#kr-bird", "class") or ""):
-        problems.append(f"{label}: after the right bead Pip is {st['bird']}, class {page.get_attribute('#kr-bird', 'class')}")
+    if st["bird"] != {"beads": 1, "mood": "cheer"} or bird_move != "hop":
+        problems.append(f"{label}: after the right bead Pip is {st['bird']}, its move {bird_move!r}")
     page.screenshot(path=str(SHOTS / "kralen-bird-cheer-390x844.png"))
     kr_next(page, 1)
     st = kr_state(page)
@@ -12758,6 +12759,8 @@ def kralen_flow(browser, base, problems):
     page.wait_for_timeout(150)
     if where(page) != ["kralen", False] or kr_state(page)["roundId"] != "t1-2":
         problems.append(f"{label}: Volgende ronde opened {where(page)} {kr_state(page) and kr_state(page)['roundId']}")
+    if kr_state(page)["bird"] != {"beads": 0, "mood": "happy"} or "party" in (page.get_attribute("#kr-bird", "class") or ""):
+        problems.append(f"{label}: Pip in the next round is {kr_state(page)['bird']}, class {page.get_attribute('#kr-bird', 'class')}")
     kr_answer_by_tap(page, cdp)
     page.locator("#kralen-back").tap()
     page.wait_for_timeout(150)
@@ -12768,6 +12771,9 @@ def kralen_flow(browser, base, problems):
         page.wait_for_timeout(150)
         if where(page) != ["kralen", False] or kr_state(page)["i"] != 1 or kr_state(page)["filled"]:
             problems.append(f"{label}: Verder spelen opened {where(page)} at question {kr_state(page)['i']}")
+        cls = page.get_attribute("#kr-bird", "class") or ""
+        if "hop" in cls or "tilt" in cls:
+            problems.append(f"{label}: Verder spelen replays Pip's move ({cls})")
     page.evaluate("window.__bubbels.back()")
     page.wait_for_timeout(100)
     if where(page) != ["kralen-menu", False]:
@@ -12862,7 +12868,7 @@ def kralen_layouts(browser, base, problems):
                 page.screenshot(path=str(SHOTS / f"kralen-bird-cheer-{w}x{h}-{lang}.png"))
             page.evaluate("window.__bubbels.back()")
             page.wait_for_timeout(100)
-        if (w, h) in ((390, 844), (844, 390)):
+        if (w, h) in ((390, 844), (844, 390), (320, 568), (568, 320)):
             # the end card with Pip's party: its buttons in sight
             page.evaluate("window.__bubbels.kralen.start('t1-2')")
             for i in range(6):

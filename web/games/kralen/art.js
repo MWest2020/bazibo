@@ -163,9 +163,10 @@ export const BIRD_MOODS = Object.freeze(['happy', 'cheer', 'puzzled', 'party']);
 const BIRD = { body: '#8fd3f4', edge: '#2f7bb3', wing: '#5fb4e3', belly: '#fff3d6', beak: '#ffb347', beakEdge: '#c46b00', cheek: '#ff8fb1', twig: STRING };
 const BIRD_BEAD_COLOURS = ['rood', 'geel', 'blauw', 'groen']; // a pattern of its own: red, yellow, blue, green, red…
 
-/** A wing hinged at its shoulder (x, y); `a` turns it (0 hangs down). The inner group carries the CSS clap. */
-function birdWing(x, y, a) {
-  return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="kr-bird-wing"><ellipse cx="0" cy="12" rx="7.5" ry="13" fill="${BIRD.wing}" stroke="${BIRD.edge}" stroke-width="2.2"/><path d="M-3 16q3 4 6 0" fill="none" stroke="${BIRD.edge}" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/></g></g>`;
+/** A wing hinged at its shoulder (x, y); `a` turns it outwards (0 hangs down). The right wing is the left one
+ *  mirrored, so the one CSS clap on the inner group moves both wings towards each other. */
+function birdWing(x, y, a, right = false) {
+  return `<g transform="translate(${x} ${y})${right ? ' scale(-1 1)' : ''} rotate(${a})"><g class="kr-bird-wing"><ellipse cx="0" cy="12" rx="7.5" ry="13" fill="${BIRD.wing}" stroke="${BIRD.edge}" stroke-width="2.2"/><path d="M-3 16q3 4 6 0" fill="none" stroke="${BIRD.edge}" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/></g></g>`;
 }
 
 /**
@@ -191,7 +192,7 @@ export function birdSvg(beads = 0, mood = 'happy') {
   s += `<path d="M47 30q-4-10 2-14q0 7 3 11q2-9 9-9q-5 5-6 12z" fill="${BIRD.body}" stroke="${BIRD.edge}" stroke-width="2" stroke-linejoin="round"/>`;
   s += `<g class="kr-bird-body"><circle cx="50" cy="58" r="29" fill="${BIRD.body}" stroke="${BIRD.edge}" stroke-width="2.5"/><ellipse cx="50" cy="69" rx="18" ry="15" fill="${BIRD.belly}"/></g>`;
   // the wings: hanging at rest, up for a cheer or a party
-  s += birdWing(25, 58, up ? 145 : 18) + birdWing(75, 58, up ? -145 : -18);
+  s += birdWing(25, 58, up ? 145 : 18) + birdWing(75, 58, up ? 145 : 18, true);
   // the necklace: a cord across the chest and a bead for every string finished
   s += `<path d="M29 60Q50 86 71 60" fill="none" stroke="${STRING}" stroke-width="1.8" stroke-linecap="round"/>`;
   for (let i = 0; i < n; i++) {
