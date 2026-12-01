@@ -12,8 +12,8 @@ Disco's fitness variant, in `web/games/beweeg/` (id `beweeg`, in Actie; the move
   and "Klaar". Nothing is spoken; the picture and Blokje show every move, so children who do not read
   can follow.
 - **A session:** a warm-up (marching, arms up), the moves, and a cool-down (stretch up tall, breathe
-  deeply). Short is 8 moves (about 2 to 3 minutes), long 13 (about 4 to 5). Never the same move twice
-  in a row, never two jumping moves in a row, never a jump straight after the warm-up or before the
+  deeply). Short is 8 moves (about 2 to 3 minutes), long 13 (about 3 to 4, nearly 5 in the calm mode). Never the same move twice
+  in a row, never two jumping moves in a row, never a turn right after shaking or a freeze or a jump right after a turn, never a jump straight after the warm-up or before the
   cool-down, and a "dance and freeze" in every lively session (four beats dancing, four beats still as
   a statue). The end is a happy card ("Goed bewogen! Drink een slokje water.") with confetti and no
   score, stars or competition.
@@ -30,6 +30,6 @@ Disco's fitness variant, in `web/games/beweeg/` (id `beweeg`, in Actie; the move
 
 ## For parents
 
-Give your child room to move: nothing to bump into, no slippery socks on a smooth floor. Hopping on
+The menu says it too, in one line. Give your child room to move: nothing to bump into, no slippery socks on a smooth floor. Hopping on
 one foot can wobble; holding on to something is fine. Stop whenever your child is tired or out of
 breath, and have some water ready. The calm mode is slower and has no jumping.

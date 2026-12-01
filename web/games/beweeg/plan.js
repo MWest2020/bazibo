@@ -34,8 +34,8 @@ export const MOVE_IDS = Object.freeze(Object.keys(MOVES));
 
 /** The sessions: about how long, and how many beats each move lasts. */
 export const LENGTHS = Object.freeze({
-  short: Object.freeze({ minutes: 2.5, moves: 8 }),
-  long: Object.freeze({ minutes: 4, moves: 13 }),
+  short: Object.freeze({ minutes: '2-3', moves: 8 }),
+  long: Object.freeze({ minutes: '3-5', moves: 13 }),
 });
 export const LENGTH_IDS = Object.freeze(Object.keys(LENGTHS));
 export const MODES = Object.freeze(['active', 'calm']);
@@ -60,7 +60,7 @@ export function rng(seed) {
 /**
  * A session: [{ move, beats, part: 'warm' | 'move' | 'cool' }]. The warm-up and the cool-down are
  * always the same calm moves; in between moves from the mode's set, never the same twice in a row,
- * never two bouncy ones in a row (a calmer one between, to get your breath back), with a freeze in
+ * never two bouncy ones in a row (a less bouncy one between, to get your breath back), with a freeze in
  * every session of the active mode (children love it). The same seed gives the same session.
  */
 export function makeSession({ length = 'short', mode = 'active', seed = 1 } = {}) {
@@ -71,25 +71,21 @@ export function makeSession({ length = 'short', mode = 'active', seed = 1 } = {}
   const middle = [];
   const n = L.moves - WARM_UP.length - COOL_DOWN.length;
   let last = WARM_UP[WARM_UP.length - 1];
+  const forceAt = 1 + Math.floor(rand() * Math.max(1, n - 2));
   for (let k = 0; k < n; k++) {
     const prev = MOVES[last];
     const recent = [...WARM_UP, ...middle].slice(-3);
-    let options = allowed.filter((id) => id !== last && !(prev.energy === 3 && MOVES[id].energy === 3) && !recent.includes(id) && !COOL_DOWN.includes(id));
+    // never a spin right after shaking or a freeze (dizzy), never a jump right after a spin
+    const dizzy = (a, b) => (b === 'spin' && (a === 'shake' || a === 'freeze')) || (a === 'spin' && MOVES[b].energy === 3);
+    let options = allowed.filter((id) => id !== last && !(prev.energy === 3 && MOVES[id].energy === 3) && !dizzy(last, id) && !recent.includes(id) && !COOL_DOWN.includes(id));
     if (!options.length) options = allowed.filter((id) => id !== last);
     // the bouncy ones only in the middle part, not right after the warm-up or before the cool-down
     if (k === 0 || k === n - 1) options = options.filter((id) => MOVES[id].energy < 3).length ? options.filter((id) => MOVES[id].energy < 3) : options;
-    const id = options[Math.floor(rand() * options.length)];
+    // a freeze in every lively session (children love it): from a random place on, as soon as it may
+    const wantFreeze = mode === 'active' && k >= forceAt && !middle.includes('freeze') && options.includes('freeze');
+    const id = wantFreeze ? 'freeze' : options[Math.floor(rand() * options.length)];
     middle.push(id);
     last = id;
-  }
-  if (mode === 'active' && !middle.includes('freeze') && n > 2) {
-    // a freeze somewhere in the middle, where it keeps the rules above
-    for (let k = 1; k < n - 1; k++) {
-      if (middle[k - 1] !== 'freeze' && middle[k + 1] !== 'freeze' && MOVES[middle[k]].energy !== 3) {
-        middle[k] = 'freeze';
-        break;
-      }
-    }
   }
   return [
     ...WARM_UP.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'warm' })),

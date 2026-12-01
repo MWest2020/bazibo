@@ -12,6 +12,7 @@
 .bw-ov svg { width: 100%; height: 100%; }
 .ov-art .bw-ov-dancer { display: block; width: 96px; height: 134px; }
 .ov-art .bw-ov-dancer svg { width: 100%; height: 100%; }
+.bw-parents { margin: 14px 4px 0; font-size: var(--bz-text-s); font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.35; }
 .bw-song .option-art svg, .bw-length .option-art svg, .bw-mode .option-art svg { width: 100%; height: 100%; }
 
 #screen-beweeg { --bw-beat-ms: 540ms; }

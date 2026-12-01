@@ -155,6 +155,10 @@ export function createBeweeg(shell) {
       }),
       'bw-songs',
     );
+    const note = document.createElement('p');
+    note.className = 'bw-parents';
+    note.textContent = t('beweeg.parents');
+    box.appendChild(note);
     const actions = document.createElement('div');
     actions.className = 'menu-actions';
     const go = document.createElement('button');
@@ -219,14 +223,17 @@ export function createBeweeg(shell) {
     game.paused = false;
     game.index = index;
     game.count = 0;
+    game.skipUntil = -Infinity;
     room().classList.add('playing');
     room().style.setProperty('--bw-beat-ms', `${Math.round(60000 / game.bpm)}ms`);
     if (player.start(game.bpm, 0)) game.base = -startOf(game.session, index);
     else {
       // no Web Audio: a quiet beat timer keeps the moves going
-      let b = 0;
+      game.fb = 0;
       game.base = -startOf(game.session, index);
-      fallback = { id: setInterval(() => onBeat(b++), 60000 / game.bpm) };
+      const tick = () => onBeat(game ? game.fb++ : 0);
+      fallback = { id: setInterval(tick, 60000 / game.bpm) };
+      tick();
     }
     render();
   }
@@ -262,15 +269,17 @@ export function createBeweeg(shell) {
       render();
       return;
     }
-    const b = Math.floor(player.playing ? player.frontier() : 0) + 1;
+    // the next whole beat that is not on the clock yet (beats already on it still arrive: skipped)
+    const b = player.playing ? Math.floor(player.frontier()) + 1 : (game.fb ?? 0);
     game.base = b - startOf(game.session, game.index + 1);
+    game.skipUntil = b;
     game.index += 1;
     game.count = 0;
     render();
   }
 
   function onBeat(b) {
-    if (!game || game.paused || game.done || !onScreen('beweeg')) return;
+    if (!game || game.paused || game.done || !onScreen('beweeg') || b < game.skipUntil) return;
     beatsShown++;
     const pos = positionAt(game.session, b - game.base);
     if (pos.done) {
@@ -345,7 +354,6 @@ export function createBeweeg(shell) {
     $('#bw-sub').textContent = t(`beweeg.part.${m.part}`);
     $('#bw-title').textContent = t('beweeg.step', { n: Math.min(game.index + 1, game.session.length), total: game.session.length });
     $('#bw-pic').innerHTML = moveSvg(move);
-    $('#bw-word').textContent = t(`beweeg.move.${move}`);
     $('#bw-how').textContent = game.paused && !game.done ? t('beweeg.paused') : t(`beweeg.how.${move}`);
     const up = game.session[game.index + 1];
     $('#bw-up').textContent = up ? t('beweeg.up', { move: t(`beweeg.move.${up.move}`) }) : '';
@@ -372,7 +380,8 @@ export function createBeweeg(shell) {
     const m = game.session[game.index];
     const frozen = !!m && m.move === 'freeze' && !game.paused && game.count >= 5;
     $('#bw-dancer').classList.toggle('frozen', frozen);
-    $('#bw-word').textContent = frozen ? t('beweeg.freezeNow') : t(`beweeg.move.${m ? m.move : 'march'}`);
+    const word = frozen ? t('beweeg.freezeNow') : t(`beweeg.move.${m ? m.move : 'march'}`);
+    if ($('#bw-word').textContent !== word) $('#bw-word').textContent = word; // a live region: only a new word is read out
     $('#bw-card').classList.toggle('frozen', frozen);
   }
 

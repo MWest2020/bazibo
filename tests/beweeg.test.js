@@ -42,6 +42,8 @@ for (const length of LENGTH_IDS) {
         for (let k = 1; k < s.length; k++) {
           assert.notEqual(s[k].move, s[k - 1].move, `seed ${seed}: ${s[k].move} twice in a row`);
           assert.ok(!(MOVES[s[k].move].energy === 3 && MOVES[s[k - 1].move].energy === 3), `seed ${seed}: two bouncy moves in a row`);
+          assert.ok(!(s[k].move === 'spin' && ['shake', 'freeze'].includes(s[k - 1].move)), `seed ${seed}: a turn right after ${s[k - 1].move}`);
+          assert.ok(!(s[k - 1].move === 'spin' && MOVES[s[k].move].energy === 3), `seed ${seed}: a jump right after a turn`);
         }
         if (mode === 'calm') assert.ok(s.every((m) => MOVES[m.move].energy < 3), `seed ${seed}: jumping in the calm mode`);
         else assert.ok(s.some((m) => m.move === 'freeze'), `seed ${seed}: no freeze`);
