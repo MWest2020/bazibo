@@ -239,7 +239,7 @@ export function createDj(shell) {
     const rows = cs.gridTemplateRows.split(' ').length > 1 && cs.gridTemplateColumns.split(' ').length === 1;
     const head = heads.beat.offsetParent ? heads.beat.offsetHeight : 0;
     let size;
-    if (rows) size = Math.min(64, (h - 3 * 4) / 4, (w - (heads.beat.offsetParent ? heads.beat.offsetWidth : 0) - 4 * 8 - 100) / 3);
+    if (rows) size = Math.min(64, (h - 3 * 4) / 4, (w - (heads.beat.offsetParent ? heads.beat.offsetWidth : 0) - 4 * (parseFloat(getComputedStyle(heads.beat.parentElement).columnGap) || 8) - 100) / 3); // the volume slider keeps 100 px
     else size = Math.min(84, (w - 3 * 8) / 4, (h - head - (head ? 4 : 3) * 8 - MIN_SLIDER) / 3);
     deck.style.setProperty('--dj-size', `${Math.max(48, Math.floor(size))}px`);
   }
@@ -454,7 +454,7 @@ export function createDj(shell) {
   });
   shell.onShow((name) => {
     if (name !== 'dj') {
-      endScratch();
+      endScratch(true);
       if (player.playing || rec) allOff();
     } else {
       line = null;
@@ -468,7 +468,7 @@ export function createDj(shell) {
   // the app goes to the background: everything stops (a recording is kept up to here)
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
-    endScratch();
+    endScratch(true);
     if (player.playing || rec) allOff();
     music.suspend();
   });
@@ -486,7 +486,7 @@ export function createDj(shell) {
 
   function setRot(deg, transition = 'none') {
     rot = deg;
-    disc.style.transition = transition;
+    disc.style.transition = reducedMotion() ? 'none' : transition;
     disc.style.transform = `rotate(${rot.toFixed(1)}deg)`;
   }
 
@@ -501,20 +501,41 @@ export function createDj(shell) {
     return [r.left + r.width / 2, r.top + r.height / 2];
   }
 
+  /** The angle the record shows now (mid-turn on a beat), read from its transform. */
+  function shownRot() {
+    const m = getComputedStyle(disc).transform;
+    const mm = /matrix\(([^,]+),\s*([^,]+)/.exec(m || '');
+    if (!mm) return rot;
+    const a = (Math.atan2(Number(mm[2]), Number(mm[1])) * 180) / Math.PI;
+    return rot + deltaAngle(((rot % 360) + 360) % 360, (a + 360) % 360);
+  }
+  const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
   recordEl.addEventListener('pointerdown', (e) => {
-    if (held) return;
+    if (held || e.button) return;
     e.preventDefault();
     music.unlock();
     recordEl.setPointerCapture?.(e.pointerId);
     const [cx, cy] = centre();
-    held = { id: e.pointerId, last: angleOf(cx, cy, e.clientX, e.clientY), t: e.timeStamp, speed: 0, voice: music.scratchVoice('fx') };
+    held = { id: e.pointerId, last: angleOf(cx, cy, e.clientX, e.clientY), t: e.timeStamp, speed: 0, voice: music.scratchVoice('fx'), rest: null };
     scratches++;
     recordEl.classList.add('held');
-    setRot(rot);
+    setRot(shownRot());
+    // a finger that rests sends no events: the scratch slows down to still by itself
+    held.rest = setInterval(() => {
+      if (!held || performance.now() - held.seen < 60) return;
+      held.speed = smooth(held.speed, 0, 0.5);
+      const s = scratchRate(held.speed, bpm);
+      held.voice?.move(s.rate, s.dir);
+    }, 50);
+    held.seen = performance.now();
   });
   recordEl.addEventListener('pointermove', (e) => {
     if (!held || held.id !== e.pointerId) return;
     const [cx, cy] = centre();
+    const r = recordEl.getBoundingClientRect();
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) < r.width * 0.12) return; // near the middle a tiny move is a huge turn
+    held.seen = performance.now();
     const a = angleOf(cx, cy, e.clientX, e.clientY);
     const d = deltaAngle(held.last, a);
     const dt = Math.max(0.008, (e.timeStamp - held.t) / 1000);
@@ -524,16 +545,18 @@ export function createDj(shell) {
     setRot(rot + d);
     const s = scratchRate(held.speed, bpm);
     held.voice?.move(s.rate, s.dir);
-    recordEl.setAttribute('aria-valuenow', String(Math.round(s.rate * s.dir * 10) / 10));
   });
-  function endScratch() {
+  function endScratch(now = false) {
     if (!held) return;
     const v = held.voice;
+    clearInterval(held.rest);
     held = null;
     recordEl.classList.remove('held');
-    recordEl.setAttribute('aria-valuenow', '0');
-    v?.release();
-    setTimeout(() => v?.stop(), 200);
+    if (now) v?.stop();
+    else {
+      v?.release();
+      setTimeout(() => v?.stop(), 200);
+    }
     // spin back into the beat: to the nearest quarter, then on with the music
     setRot(Math.round(rot / (360 / TURN_BEATS)) * (360 / TURN_BEATS), RECORD_GLIDE);
   }
@@ -542,10 +565,11 @@ export function createDj(shell) {
   };
   recordEl.addEventListener('pointerup', lift);
   recordEl.addEventListener('pointercancel', lift);
+  recordEl.addEventListener('lostpointercapture', lift);
   // the keyboard: the arrows give a short scratch each way
   recordEl.addEventListener('keydown', (e) => {
     const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-    if (!dir) return;
+    if (!dir || e.repeat) return;
     e.preventDefault();
     music.unlock();
     const v = music.scratchVoice('fx');
@@ -575,6 +599,7 @@ export function createDj(shell) {
     b.dataset.key = String(k);
     b.style.setProperty('--dj-keyc', KEY_COLOURS[k]);
     b.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
       e.preventDefault();
       playKey(k);
     });
@@ -590,8 +615,17 @@ export function createDj(shell) {
     void el.offsetWidth;
     el.classList.add('hit');
   }
+  const lastHit = new Map();
+  /** A pad or key mashed: at most one sound every 120 ms each, so sounds never pile up. */
+  function tooSoon(key) {
+    const now = performance.now();
+    if (now - (lastHit.get(key) || -Infinity) < 120 || music.sounding() > 64) return true;
+    lastHit.set(key, now);
+    return false;
+  }
   function playFx(id) {
     music.unlock();
+    if (tooSoon(id)) return;
     fxPlayed++;
     flash(fxBtns[id]);
     if (id === 'fill') {
@@ -609,6 +643,7 @@ export function createDj(shell) {
   }
   function playKey(k) {
     music.unlock();
+    if (tooSoon(`k${k}`)) return;
     fxPlayed++;
     flash(keyBtns[k]);
     music.play({ inst: 'bell', midi: KEYS[k], vol: 0.9 }, music.now(), { ch: 'fx', secs: 0.5 });
@@ -622,7 +657,7 @@ export function createDj(shell) {
     const btn = $('#dj-view');
     btn.innerHTML = view === 'pads' ? `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#231f52"/><circle r="34" fill="#ffd166"/><circle r="8" fill="#231f52"/></svg>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="#ffb38f"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#9fd3f2"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#a8e3bf"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#ffe08a"/></svg>`;
     btn.setAttribute('aria-label', t(view === 'pads' ? 'dj.toRecord' : 'dj.toPads'));
-    btn.setAttribute('aria-pressed', String(view === 'record'));
+    $('#dj-extra').setAttribute('aria-label', t('dj.toRecord'));
     recordEl.setAttribute('aria-label', t('dj.disc'));
     fxBox.setAttribute('aria-label', t('dj.fxAria'));
     keyBox.setAttribute('aria-label', t('dj.keysAria'));
@@ -635,6 +670,8 @@ export function createDj(shell) {
     tap();
     endScratch();
     view = view === 'pads' ? 'record' : 'pads';
+    music.unlock();
+    if (view === 'record') music.prepareScratch();
     renderView();
   });
   shell.onLangChange(() => renderView());

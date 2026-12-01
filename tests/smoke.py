@@ -13158,11 +13158,13 @@ def dj_flow(browser, base, problems):
         problems.append(f"dj: letting go did not bring the record back to the beat ({d})")
     for fx in ("horn", "rewind", "fill", "laser", "tada"):
         b2_tap(page, f"#dj-fx .dj-fxpad[data-fx='{fx}']")
-    for k in range(6):
+    for k in range(5):
         b2_tap(page, f"#dj-keys .dj-key[data-key='{k}']")
     page.wait_for_timeout(100)
-    if page.evaluate("window.__bubbels.dj.disc().fxPlayed") != 11:
-        problems.append(f"dj: the pads and keys played {page.evaluate('window.__bubbels.dj.disc().fxPlayed')} of 11")
+    if page.evaluate("window.__bubbels.dj.disc().fxPlayed") != 10:
+        problems.append(f"dj: the pads and keys played {page.evaluate('window.__bubbels.dj.disc().fxPlayed')} of 10")
+    if page.evaluate("async () => (await import('./js/music.js')).scratching()"):
+        problems.append("dj: a scratch voice is still alive after letting go")
     page.locator("#dj-view").tap()
     page.wait_for_timeout(150)
     if page.evaluate("window.__bubbels.dj.view()") != "pads":
@@ -13170,7 +13172,7 @@ def dj_flow(browser, base, problems):
     page.evaluate("window.__bubbels.dj.off()")
     b2_end(page, "dj", errors, foreign, problems)
     ctx.close()
-    for w, h, lang in B2_SIZES:
+    for w, h, lang in B2_SIZES + ((568, 320, "nl"),):
         label = f"dj {w}x{h} {lang}"
         ctx = b2_context(browser, w, h, lang, owned=True)
         page, errors, foreign = b2_open(ctx, base)

@@ -45,8 +45,8 @@ export function restAngle(beat) {
 
 /** The one-shot pads ("toetjes"): a party horn, a rewind, a drum fill, a laser and a ta-da. */
 export const FX = Object.freeze(['horn', 'rewind', 'fill', 'laser', 'tada']);
-/** The keys: C major pentatonic from C5, so every key fits every loop. */
-export const KEYS = Object.freeze([72, 74, 76, 79, 81, 84]);
+/** The keys: C major pentatonic (C D E G A), so every key fits every loop; five, so they fit a 320 px phone at 48 px. */
+export const KEYS = Object.freeze([72, 74, 76, 79, 81]);
 
 /** The drum fill: a beat of snare and toms going down, from beat `at`. */
 export function fillEvents(at) {

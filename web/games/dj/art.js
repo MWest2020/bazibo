@@ -84,5 +84,5 @@ export function fxSvg(id) {
   return `<svg viewBox="0 0 56 56" aria-hidden="true">${FX_ART[id] || ''}</svg>`;
 }
 
-/** The colours of the six keys (the same order as the notes, low to high). */
-export const KEY_COLOURS = Object.freeze(['#ff8a5b', '#ffd166', '#a8e3bf', '#7bdff2', '#a58cf0', '#ff8fb1']);
+/** The colours of the five keys (the same order as the notes, low to high). */
+export const KEY_COLOURS = Object.freeze(['#ff8a5b', '#ffd166', '#a8e3bf', '#7bdff2', '#a58cf0']);

@@ -232,6 +232,12 @@ test('the scratch voice: our own sample both ways, speed and direction follow, q
     const t = made.ctx.currentTime;
     assert.ok(srcs.every((s) => s.stopAt <= t + 0.1), 'stopped');
     v.move(1, 1); // after stop: nothing breaks
+    assert.equal(music.scratching(), 0);
+    music.scratchVoice('fx');
+    music.scratchVoice('fx');
+    assert.equal(music.scratching(), 2);
+    music.stopAll();
+    assert.equal(music.scratching(), 0, 'stopAll ends every scratch too');
   });
 });
 

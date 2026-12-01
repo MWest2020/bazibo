@@ -110,6 +110,8 @@ export function sounding() {
 /** For the tests: forget the context. */
 export function resetForTest() {
   for (const p of [...players]) p.stop();
+  scratchLive.clear();
+  scratchBuffers = null;
   ac = null;
   master = null;
   noise = null;
@@ -273,8 +275,8 @@ const INSTRUMENTS = {
     hiss(out, t, 0.6, 0.08 * v, [['bandpass', 1800, 0.8]], 0.02);
   },
   laser(out, t, v) {
-    tone(out, 'square', 1800, 160, 0.22, t, 0.24, 0.06 * v, 0.002);
-    tone(out, 'sine', 2400, 240, 0.22, t, 0.24, 0.12 * v, 0.002);
+    tone(out, 'square', 1400, 140, 0.22, t, 0.24, 0.04 * v, 0.002);
+    tone(out, 'sine', 1800, 200, 0.22, t, 0.24, 0.08 * v, 0.002);
   },
   tada(out, t, v) {
     for (const [d, m] of [[0, 72], [0.09, 76], [0.18, 79], [0.27, 84]]) tone(out, 'triangle', freq(m), freq(m), 0, t + d, 0.6, 0.12 * v, 0.004);
@@ -434,6 +436,13 @@ function scratchSample() {
  * the limiter. Returns null without a context.
  */
 export const SCRATCH_GAIN = 0.45;
+const scratchLive = new Set(); // every scratch voice, so stopAll() ends them too
+
+/** Make the scratch sample ahead (the first touch then never waits for it). */
+export function prepareScratch() {
+  if (ac) scratchSample();
+}
+
 export function scratchVoice(ch = 'fx') {
   if (!ac) return null;
   const bufs = scratchSample();
@@ -457,7 +466,7 @@ export function scratchVoice(ch = 'fx') {
   const f = make(bufs.fwd);
   const b = make(bufs.back);
   let ended = false;
-  return {
+  const me = {
     move(rate, dir) {
       if (ended) return;
       const t = ac.currentTime;
@@ -476,22 +485,30 @@ export function scratchVoice(ch = 'fx') {
     stop() {
       if (ended) return;
       ended = true;
+      scratchLive.delete(me);
       const t = ac.currentTime;
       for (const v of [f, b]) {
-        v.g.gain.setTargetAtTime(0, t, 0.01);
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setValueAtTime(0, t);
         try {
-          v.src.stop(t + 0.08);
+          v.src.stop(t);
         } catch {
           // already stopped
         }
       }
     },
   };
+  scratchLive.add(me);
+  return me;
 }
+
+/** How many scratch voices are alive (the tests read it). */
+export const scratching = () => scratchLive.size;
 
 /** Stop every player (the app went to the background, or the child left). */
 export function stopAll() {
   for (const p of [...players]) p.stop();
+  for (const v of [...scratchLive]) v.stop();
   if (ac) hush();
 }
 

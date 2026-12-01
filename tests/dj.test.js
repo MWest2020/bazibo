@@ -206,7 +206,7 @@ test('the scratch record: angles, the short way round, the speed and direction o
   assert.equal(TURN_BEATS, 4);
 });
 
-test('the toetjes: five pads of our own sounds, six keys in C major pentatonic, a fill of one beat on the grid', () => {
+test('the toetjes: five pads of our own sounds, five keys in C major pentatonic, a fill of one beat on the grid', () => {
   assert.deepEqual([...FX], ['horn', 'rewind', 'fill', 'laser', 'tada']);
   for (const id of FX) if (id !== 'fill') assert.ok(INSTRUMENT_IDS.includes(id), `${id} is an instrument`);
   assert.equal(KEYS.length, KEY_COLOURS.length);
