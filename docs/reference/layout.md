@@ -29,6 +29,7 @@
 | `web/games/dj/` | DJ-set: `meta.js` (free part), `mix.js` (loops, the mix, a recorded set; pure), `art.js` (track signs, pads, the tile), `dj.js` (the screen and its sliders) |
 | `web/games/afval/` | Afval sorteren: `meta.js` (free part), `items.js` (the bins and things, after Milieu Centraal), `rules.js` (rounds, a choice, stars; pure), `art.js` (things, bins, the tile), `afval.js` (the screens) |
 | `web/games/schenken/` | Limonade: `meta.js` (free part), `rules.js` (pours, the solver, the levels; pure), `art.js` (the glasses, the signs, the tile), `schenken.js` (the screens) |
+| `web/games/beweeg/` | Beweegdisco: `meta.js` (free part), `plan.js` (the moves, a session; pure), `art.js` (the move pictures, the tile), `beweeg.js` (the screens; Disco's room, songs and music) |
 | `web/js/beat.js`, `web/js/music.js` | the beat clock and note lines (pure), and the synthesised music player of Disco and DJ-set |
 | `web/games/memory/` | Paartjes (Memory): `meta.js` (free part), `rules.js` (pure), `ai.js` (the gentle computer), `art.js` (the cards), `memory.js` (the screens) |
 | `web/games/kwartet/` | Kwartet: `meta.js` (free part), `rules.js` (pure), `ai.js` (the computer players), `art.js` (the sets and cards), `kwartet.js` (the screens) |

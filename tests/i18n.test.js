@@ -66,6 +66,8 @@ import { ITEM_IDS as AFVAL_ITEMS, BIN_IDS as AFVAL_BINS, TIER_IDS as AFVAL_TIERS
 import '../web/games/schenken/strings.js';
 import { TIER_IDS as SCHENKEN_TIERS } from '../web/games/schenken/rules.js';
 import { FLAVOURS as SCHENKEN_FLAVOURS } from '../web/games/schenken/art.js';
+import '../web/games/beweeg/strings.js';
+import { MOVE_IDS as BEWEEG_MOVES, LENGTH_IDS as BEWEEG_LENGTHS, MODES as BEWEEG_MODES } from '../web/games/beweeg/plan.js';
 import '../web/js/random.js';
 import { GAMES, GROUPS, OTHER_GROUP } from '../web/js/games.js';
 import { BRAND } from '../web/js/brand.js';
@@ -248,6 +250,11 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);
   for (const f of SCHENKEN_FLAVOURS) used.add(`schenken.flavour.${f.id}`);
   for (const w of ['full', 'colour', 'done']) used.add(`schenken.why.${w}`);
+  for (const id of BEWEEG_MOVES) used.add(`beweeg.move.${id}`).add(`beweeg.how.${id}`);
+  for (const id of BEWEEG_LENGTHS) used.add(`beweeg.length.${id}`).add(`beweeg.lengthSub.${id}`);
+  for (const id of BEWEEG_MODES) used.add(`beweeg.mode.${id}`).add(`beweeg.modeSub.${id}`);
+  for (const id of ['warm', 'move', 'cool']) used.add(`beweeg.part.${id}`);
+  for (const k of ['pause', 'play']) used.add(`beweeg.${k}`);
   for (const key of used) assert.ok(key in tables.nl, `"${key}" is used but has no text`);
 });
 

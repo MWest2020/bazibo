@@ -1,5 +1,8 @@
-# Tests (npm test, the Playwright smoke test, the fastlane checks) on every push and PR; on main,
-# also the website (web/ to GitHub Pages) after the tests.
+# Tests (npm test, the completability check, the Playwright smoke test, the fastlane checks) on every
+# push and PR. Every PR also gets a preview of web/ on Cloudflare Pages (<branch>.bazibo-accept.pages.dev,
+# linked in a PR comment); every merge to main goes to the acceptance site, https://bazibo-accept.pages.dev,
+# after the tests. Production (GitHub Pages and bazibo.nl) changes only through promote.yml, on Mark's
+# word (docs/how-to/web-release.md). Without the Cloudflare secrets the preview and accept jobs skip.
 name: ci
 on:
   push:
@@ -15,10 +18,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the completability check compares a PR with its base
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm test
+      # every level game proves its levels can be finished (tests/<id>.solvable.test.js); on a PR,
+      # the solver of each level game it changes runs again and its result goes in the job summary
+      - name: completability
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node tools/check-completability.mjs --changed-from "origin/$BASE_REF"
+          else
+            node tools/check-completability.mjs
+          fi
   smoke:
     # the Playwright smoke test (tests/smoke.py): every game played in a real headless Chromium
     # against web/ served on 127.0.0.1; it fails on any request from the page outside that server.
@@ -57,34 +73,115 @@ jobs:
         run: |
           if bundle exec fastlane android internal > out.txt 2>&1; then echo "expected a failure"; exit 1; fi
           grep -q "No Play key yet" out.txt
-  pages:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: [test, smoke, fastlane]
+  preview:
+    # a preview of this PR's web/ on Cloudflare Pages, linked in one PR comment that each push updates.
+    # Not for PRs from forks (no secrets there), and skipped without the Cloudflare secrets.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+      pull-requests: write
     concurrency:
-      group: pages
-      cancel-in-progress: false
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      HAVE_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - if: env.HAVE_CF != 'true'
+        run: echo "::notice::No CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets, so no preview"
+      - if: env.HAVE_CF == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAVE_CF == 'true'
+        uses: actions/setup-node@v4
         with:
-          path: web
-      # deploy-pages sometimes asks for the artifact before GitHub lists it ("Fetching artifact
-      # metadata failed" / "No artifacts named github-pages", 2026-11-21 and 24): one retry after
-      # a pause instead of a red run and a site left on the previous version.
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - if: steps.deploy.outcome == 'failure'
-        run: sleep 45
-      - id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+          node-version: 22
+      - if: env.HAVE_CF == 'true'
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.head_ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          tools/stage-accept.sh "$RUNNER_TEMP/site"
+          npx --yes wrangler@4.162.0 pages deploy "$RUNNER_TEMP/site" --project-name bazibo-accept \
+            --branch "$BRANCH" --commit-hash "$SHA" --commit-message "$TITLE" --commit-dirty=true
+          line=$(grep '"pages-deploy-detailed"' "$WRANGLER_OUTPUT_FILE_PATH" | tail -1)
+          echo "url=$(echo "$line" | jq -r '.url')" >> "$GITHUB_OUTPUT"
+          echo "alias=$(echo "$line" | jq -r '.alias // .url')" >> "$GITHUB_OUTPUT"
+      - if: env.HAVE_CF == 'true'
+        name: link the preview in the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.deploy.outputs.url }}
+          ALIAS: ${{ steps.deploy.outputs.alias }}
+        run: |
+          marker='<!-- bazibo-preview -->'
+          body="$marker
+          **Preview of this PR** (commit ${SHA:0:7}): $ALIAS
+
+          This commit only: $URL
+
+          Try it on a phone before merging. It is a copy for testing: not indexed, and its own origin, so its
+          saves and offline cache are separate from bazibo.nl. A merge to main goes to
+          https://bazibo-accept.pages.dev, not to production (docs/how-to/web-release.md)."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+          echo "Preview: $ALIAS" >> "$GITHUB_STEP_SUMMARY"
+  accept:
+    # every merge to main, once the tests pass: web/ to https://bazibo-accept.pages.dev, then the
+    # branch `accept` moves to that commit. promote.yml deploys what `accept` points at.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, smoke, fastlane]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # moves the branch `accept`
+    concurrency:
+      group: accept
+      cancel-in-progress: false
+    env:
+      HAVE_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - if: env.HAVE_CF != 'true'
+        run: echo "::warning::No CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets, so accept was not deployed and the branch accept did not move"
+      - if: env.HAVE_CF == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # accept never goes back: a re-run of an older run, or one whose tests finished later than a
+      # newer merge's, deploys nothing when accept already has this commit or a newer one
+      - if: env.HAVE_CF == 'true'
+        id: newer
+        run: |
+          if acc=$(git rev-parse -q --verify origin/accept) && git merge-base --is-ancestor "$GITHUB_SHA" "$acc"; then
+            echo "::notice::accept is already on $acc, which has $GITHUB_SHA; nothing to deploy"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: env.HAVE_CF == 'true' && steps.newer.outputs.go == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: env.HAVE_CF == 'true' && steps.newer.outputs.go == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          tools/stage-accept.sh "$RUNNER_TEMP/site"
+          npx --yes wrangler@4.162.0 pages deploy "$RUNNER_TEMP/site" --project-name bazibo-accept \
+            --branch main --commit-hash "$GITHUB_SHA" --commit-message "$(git log -1 --format=%s)" --commit-dirty=true
+      - if: env.HAVE_CF == 'true' && steps.newer.outputs.go == 'true'
+        name: the branch accept points at what is on accept
+        run: |
+          git push --force origin "$GITHUB_SHA:refs/heads/accept"
+          echo "On https://bazibo-accept.pages.dev: \`$GITHUB_SHA\`. Promote it with the workflow **promote** (docs/how-to/web-release.md)." >> "$GITHUB_STEP_SUMMARY"

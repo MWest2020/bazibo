@@ -38,6 +38,7 @@ import { meta as disco } from '../games/disco/meta.js';
 import { meta as dj } from '../games/dj/meta.js';
 import { meta as afval } from '../games/afval/meta.js';
 import { meta as schenken } from '../games/schenken/meta.js';
+import { meta as beweeg } from '../games/beweeg/meta.js';
 
 // The sections of the home screen, in order: by audience (Bazibo 2.0, v2-proposal.md, phase 2):
 // Leren first for the teachers, then Puzzels, Bordspellen, Creatief, Actie. A game picks one with
@@ -73,6 +74,7 @@ export const GAMES = [
   { ...sps, status: 'ready' },
   { ...slang, status: 'ready' },
   { ...blokken, status: 'ready' },
+  { ...beweeg, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
   { ...piano, status: 'ready' },

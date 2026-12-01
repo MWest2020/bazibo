@@ -40,9 +40,10 @@ Android Studio brings the JDK and the SDK.
      Check the result with `jarsigner -verify -certs app/build/outputs/bundle/release/app-release.aab`
      and compare the SHA-256 from `keytool -printcert -jarfile <aab>` with the one in step 2.3.
    - iOS: see step 3.
-6. The website updates itself: on every merge to `main`, `.github/workflows/ci.yml` runs the tests
-   and the fastlane check, then publishes `web/` to GitHub Pages. (The old `gh-pages` branch is no
-   longer used.)
+6. The website does not follow a store release: a merge to `main` goes to the acceptance site
+   https://bazibo-accept.pages.dev, and bazibo.nl and GitHub Pages change only when Mark approves
+   and the workflow **promote** runs ([web release](how-to/web-release.md)). (The old `gh-pages`
+   branch is no longer used.)
 
 Store texts, form answers and screenshots are in `store/` (screenshots per language in
 `store/screenshots/nl/` and `store/screenshots/en/`, each in the brand's screenshot frame from
@@ -256,11 +257,15 @@ The iOS lanes are a skeleton until there is a Mac or the macOS job from
 The web build (`web/`) is served in two places:
 
 - **https://bazibo.nl/** (canonical; used as the store website and privacy URL). Hosting is
-  Yourhosting's Plesk (Basic Web + Mail). A GitHub push webhook makes Plesk pull `main` into
+  Yourhosting's Plesk (Basic Web + Mail). A GitHub push webhook makes Plesk pull the repository into
   `~/bazibo-repo` on the hosting and the site's document root is `bazibo-repo/web`, so only
-  `web/` is reachable. Let's Encrypt (Plesk "SSL It!") covers bazibo.nl, www and mail, and
+  `web/` is reachable. Plesk is to deploy the branch `production`, which only the workflow
+  **promote** moves (issue #147: until Plesk is switched from `main`, the webhook is off). Let's Encrypt (Plesk "SSL It!") covers bazibo.nl, www and mail, and
   renews itself 30 days before expiry. HTTP and www redirect (301) to https://bazibo.nl/.
-- **https://mwest2020.github.io/bazibo/** (GitHub Pages, deployed by `.github/workflows/ci.yml`).
+- **https://mwest2020.github.io/bazibo/** (GitHub Pages, deployed by `.github/workflows/promote.yml`).
+- **https://bazibo-accept.pages.dev/** (Cloudflare Pages, the acceptance site: every merge to
+  `main`, and a preview per PR). How a change goes from acceptance to production:
+  [web release](how-to/web-release.md).
 
 Contact for the stores and the privacy pages: **hallo@bazibo.nl** (a Plesk forwarder to
 Mark's mailbox). Where everything lives, the credentials' OpenBao paths and how to roll back:

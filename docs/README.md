@@ -27,6 +27,7 @@ row in the README's games table.
 - [Steen, papier, schaar / Rock, Paper, Scissors](games/sps.md) (`sps`)
 - [Slangetje / Snake](games/slang.md) (`slang`)
 - [Blokkenregen / Block Rain](games/blokken.md) (`blokken`)
+- [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
 - [Piano / Piano](games/piano.md) (`piano`)
@@ -51,6 +52,8 @@ row in the README's games table.
 - [Run and test](how-to/run-and-test.md): serve `web/` locally, `npm test`, the Playwright smoke
   test and what CI runs.
 - [Release](release.md): step by step to Google Play and the App Store, signing, save data.
+- [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
+  and promoting to bazibo.nl and GitHub Pages on Mark's word.
 
 ## Reference
 
