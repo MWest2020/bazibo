@@ -10035,6 +10035,26 @@ def treintje_flow(browser, base, problems):
         ctx.close()
         return
     st = tj_state(page)
+    # trains need walls (Mark, 1 Dec 2026): every 3-5 puzzle has fences now; a real drag into one
+    # lays nothing, the line says why and the fence shakes
+    if len(st["walls"]) != 2:
+        problems.append(f"treintje: a 3-5 puzzle with {len(st['walls'])} fences, want 2")
+    sol = st["solution"]
+    fence = next(((kk, b if a == sol[kk] else a) for kk in range(len(sol) - 1) for a, b in st["walls"] if sol[kk] in (a, b) and (b if a == sol[kk] else a) not in sol[: kk + 1]), None)
+    if fence:
+        kk, other = fence
+        tj_drag(page, sol[: kk + 1])
+        tj_drag(page, [sol[kk], other])
+        status = page.inner_text("#tj-status")
+        bumped = page.evaluate("window.__bubbels.treintje.bumped()")
+        if tj_state(page)["path"] != sol[: kk + 1] or status != "Daar staat een hekje." or not bumped:
+            problems.append(f"treintje: a drag into the fence by {sol[kk]} laid {tj_state(page)['path']}, says {status!r}, shook {bumped}")
+        page.screenshot(path=str(SHOTS / "treintje-fence-390x844.png"))
+        tj_drag(page, [sol[kk]] + sol[kk - 1:: -1] if kk else [sol[0]])  # all the way back to station 1
+        if tj_state(page)["path"] != sol[:1]:
+            problems.append(f"treintje: dragging back to station 1 left {tj_state(page)['path']}")
+    else:
+        problems.append(f"treintje: no fence beside the way through in {st['walls']}")
     sol, k, j = st["solution"], blocked["k"], blocked["j"]
     tj_drag(page, sol[: k + 1])
     if tj_state(page)["path"] != sol[: k + 1]:
