@@ -72,8 +72,8 @@ export function recordSvg() {
 }
 
 const FX_ART = {
-  horn: `<path d="M8 30h8l20-12v28L16 34H8z" fill="#ffd166" stroke="#c98a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 18l6-4M38 32h7M36 46l6 4" stroke="#f08a2c" stroke-width="3" stroke-linecap="round"/>`,
-  rewind: `<path d="M26 14L8 30l18 16zM44 14L26 30l18 16z" fill="#7bdff2" stroke="#2a7bb0" stroke-width="2.5" stroke-linejoin="round"/>`,
+  rush: `<ellipse cx="28" cy="30" rx="18" ry="7" fill="#fff" stroke="#c4532a" stroke-width="2.5"/><path d="M10 30v10c0 4 8 7 18 7s18-3 18-7V30" fill="#ffb38f" stroke="#c4532a" stroke-width="2.5"/><path d="M8 18l4 4M16 12l3 5M26 9l1 5M36 10l-1 5M46 14l-3 4" stroke="#7a2f12" stroke-width="2.5" stroke-linecap="round"/>`,
+  ohyeah: `<path d="M8 10h40a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H26l-10 8v-8H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#ffd166" stroke="#c98a00" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="3" fill="#7a2f12"/><circle cx="36" cy="20" r="3" fill="#7a2f12"/><path d="M17 27q11 12 22 0z" fill="#7a2f12"/><path d="M48 4l3 4M54 10l-4 2" stroke="#f08a2c" stroke-width="2.5" stroke-linecap="round"/>`,
   fill: `<ellipse cx="18" cy="38" rx="11" ry="5" fill="#ff8a5b" stroke="#c4532a" stroke-width="2"/><path d="M7 38v6c0 3 5 5 11 5s11-2 11-5v-6" fill="#ffb38f" stroke="#c4532a" stroke-width="2"/><ellipse cx="38" cy="32" rx="9" ry="4" fill="#ff8a5b" stroke="#c4532a" stroke-width="2"/><path d="M29 32v5c0 2 4 4 9 4s9-2 9-4v-5" fill="#ffb38f" stroke="#c4532a" stroke-width="2"/><path d="M14 8l8 18M44 6l-6 18" stroke="#7a2f12" stroke-width="3" stroke-linecap="round"/>`,
   laser: `<path d="M6 40L40 20" stroke="#ff6f91" stroke-width="5" stroke-linecap="round"/><path d="M40 20l8-4M42 26l8 2M36 14l2-8" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>`,
   tada: `<path d="M28 6l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#ffd166" stroke="#c98a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 44q6-6 10 0M34 46q6-6 10 0" fill="none" stroke="#a58cf0" stroke-width="3" stroke-linecap="round"/>`,

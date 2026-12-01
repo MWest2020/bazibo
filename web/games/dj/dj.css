@@ -191,3 +191,28 @@
   .dj-end { width: 28px; height: 28px; }
   .btn.dj-btn { width: 52px; height: 52px; }
 }
+
+/* the crossfader (Mark: "ik mis een fader"): across the top of the record panel, a pads sign left and
+   a record right; the pad whose sound the keys play is outlined */
+.dj-fader-row { width: min(100%, 420px); display: flex; align-items: center; gap: 8px; }
+.dj-fader-box { flex: 1; display: flex; }
+.dj-fader { flex: 1; height: 48px; min-width: 120px; }
+.dj-fader .sl-track { top: 17px; height: 14px; left: 22px; right: 22px; background: linear-gradient(90deg, #ffb38f, #7bdff2); }
+.dj-fader .sl-fill { display: none; }
+.dj-fader .sl-thumb { top: 2px; left: calc(var(--sl-pos) * (100% - 44px)); border-radius: 12px; width: 44px; }
+.dj-fade-end { flex: none; width: 34px; height: 34px; }
+.dj-fade-end svg { width: 100%; height: 100%; display: block; }
+.btn.dj-fxpad.loaded { outline: 3px solid #fff; outline-offset: 2px; }
+.btn.dj-key svg { width: 70%; height: 70%; display: block; margin: auto; opacity: 0.85; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .dj-extra { grid-template-rows: auto 1fr 1fr; }
+  .dj-fader-row { grid-column: 2; grid-row: 1; width: 100%; }
+  .dj-fx { grid-row: 2; }
+  .dj-keys { grid-row: 3; }
+  .dj-record { grid-row: 1 / span 3; }
+}
+/* short upright phones: the record view takes the whole height (the tempo and the record buttons
+   wait on the pads view, as on sideways phones) */
+@media (orientation: portrait) and (max-height: 700px) {
+  #screen-dj[data-view='record'] .dj-side { display: none; }
+}
