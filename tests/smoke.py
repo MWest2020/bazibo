@@ -13181,6 +13181,9 @@ def afval_flow(browser, base, problems):
         problems.append(f"afval: a wrong bin gave {st2}, says {say!r}")
     if not page.locator(f"#af-bins .af-bin[data-bin='{wrong[0]}']").is_disabled():
         problems.append("afval: the tried bin is not greyed")
+    fl = page.evaluate("window.__bubbels.afval.state().flower")
+    if fl != {"grown": 0, "mood": "puzzled"} or page.get_attribute("#af-flower", "data-mood") != "puzzled":
+        problems.append(f"afval: after a wrong bin Bloempje is {fl}")
     page.screenshot(path=str(SHOTS / "afval-wrong-390x844.png"))
     page.locator(f"#af-bins .af-bin[data-bin='{wrong[1]}']").tap()
     page.wait_for_timeout(200)
@@ -13197,6 +13200,9 @@ def afval_flow(browser, base, problems):
     say = page.evaluate("async (k) => (await import('./js/i18n.js')).t(k)", f"afval.why.{st['item']}")
     if page.inner_text("#af-say").strip() != say:
         problems.append(f"afval: the right bin by a drag says {page.inner_text('#af-say')!r}, want {say!r}")
+    fl = page.evaluate("window.__bubbels.afval.state().flower")
+    if fl != {"grown": 1, "mood": "happy"} or "hop" not in (page.get_attribute("#af-flower", "class") or ""):
+        problems.append(f"afval: after a right bin Bloempje is {fl}, class {page.get_attribute('#af-flower', 'class')}")
     page.screenshot(path=str(SHOTS / "afval-right-390x844.png"))
     # a drop next to the bins changes nothing
     ke_wait(page, "!window.__bubbels.afval.state().waiting", timeout=6000)  # wait_for_function needs eval, which the real CSP blocks
@@ -13229,6 +13235,9 @@ def afval_flow(browser, base, problems):
         page.evaluate("window.__bubbels.afval.next()")
         k += 1
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    fl = page.evaluate("window.__bubbels.afval.state().flower")
+    if fl != {"grown": 6, "mood": "party"} or not page.locator("#ov-art .af-ov-flower svg").count():
+        problems.append(f"afval: at the end Bloempje is {fl}, on the card: {page.locator('#ov-art .af-ov-flower').count()}")
     if page.evaluate("window.__bubbels.afval.stars()") != {"t1-1": 2}:
         problems.append(f"afval: saved {page.evaluate('window.__bubbels.afval.stars()')}")
     page.screenshot(path=str(SHOTS / "afval-win-390x844.png"))
@@ -13252,7 +13261,7 @@ def afval_flow(browser, base, problems):
         problems.append(f"afval: after the offer {where(page)}")
     b2_end(page, "afval", errors, foreign, problems)
     ctx.close()
-    for w, h, lang in B2_SIZES:
+    for w, h, lang in ((360, 780, "nl"),) + B2_SIZES:
         label = f"afval {w}x{h} {lang}"
         ctx = b2_context(browser, w, h, lang, owned=True)
         page, errors, foreign = b2_open(ctx, base)
@@ -13265,8 +13274,25 @@ def afval_flow(browser, base, problems):
             wrong = next(b for b in st["bins"] if b != st["bin"])
             page.locator(f"#af-bins .af-bin[data-bin='{wrong}']").click()
             page.wait_for_timeout(120)
-            b2_targets(page, ".af-bin, .bar .btn", label, problems)
+            b2_targets(page, ".bar .btn", label, problems, least=48)
+            b2_targets(page, ".af-bin", label, problems, least=72)
             b2_targets(page, ".af-thing", label, problems, least=96)
+            # big bins (Mark's playtest: "mogen de prullenbakken iets groter"), never over the thing,
+            # its line or Bloempje, and Bloempje over nothing
+            least_art = 56 if h < 420 else 60 if h < 620 else 70 if h < 700 else 76
+            boxes = page.evaluate("""() => { const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+              return { bins: [...document.querySelectorAll('#af-bins .af-bin')].map(r), arts: [...document.querySelectorAll('#af-bins .af-bin-art')].map((el) => el.getBoundingClientRect().height),
+                top: ['#af-thing', '#af-say', '#af-flower', '#af-dots'].map((s) => r(document.querySelector(s))) }; }""")
+            if min(boxes["arts"]) < least_art - 0.5:
+                problems.append(f"{label} {rid}: a bin's picture is only {min(boxes['arts']):.0f} px tall")
+            hit = lambda a, b: a[0] < b[2] - 1 and b[0] < a[2] - 1 and a[1] < b[3] - 1 and b[1] < a[3] - 1
+            for t in boxes["top"]:
+                if any(hit(t, b) for b in boxes["bins"]):
+                    problems.append(f"{label} {rid}: the bins overlap the thing, its line or Bloempje ({t})")
+                    break
+            for a in range(1, 3):
+                if hit(boxes["top"][a], boxes["top"][0]):
+                    problems.append(f"{label} {rid}: Bloempje or the line covers the thing")
             say = page.locator("#af-say").bounding_box()
             if say["y"] < 0 or say["y"] + say["height"] > h:
                 problems.append(f"{label}: the line is off screen")

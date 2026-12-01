@@ -12,7 +12,7 @@
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, itemById } from './items.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startThing, tryBin, starsFor } from './rules.js';
-import { itemSvg, binSvg, howSvg } from './art.js';
+import { itemSvg, binSvg, howSvg, flowerSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -133,7 +133,7 @@ export function createAfval(shell) {
     plays++;
     clearTimer();
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
-    game = { tier: round.tier, roundId: id, items: round.items, i: 0, st: startThing(), mistakes: 0, results: [], line: null, waiting: false, done: false };
+    game = { tier: round.tier, roundId: id, items: round.items, i: 0, st: startThing(), mistakes: 0, results: [], line: null, waiting: false, done: false, grown: 0, mood: 'happy' };
     shell.show('afval');
     buildBins();
     render();
@@ -225,10 +225,33 @@ export function createAfval(shell) {
       b.classList.toggle('help', game.st.help && !game.waiting && bin === itemBin(id));
     }
     $('#af-bins').setAttribute('aria-label', t('afval.bins'));
+    renderFlower();
     $('#af-say').textContent = game.line ? t(game.line) : t('afval.ask');
     $('#af-say').classList.toggle('why', !!game.line);
     renderDots();
   }
+
+  /** Bloempje grows a stage for every thing that went into its bin; its face shows the mood. */
+  function renderFlower() {
+    const el = $('#af-flower');
+    if (el.dataset.key !== `${game.grown}-${game.mood}`) {
+      el.innerHTML = flowerSvg(game.grown, game.mood);
+      el.dataset.key = `${game.grown}-${game.mood}`;
+    }
+    el.classList.toggle('party', game.mood === 'party');
+    el.dataset.mood = game.mood;
+  }
+
+  /** A little hop (a right answer), or a puzzled tilt (CSS; still, but the face changes, with reduced motion). */
+  function flowerMove(cls) {
+    const el = $('#af-flower');
+    el.classList.remove('hop', 'tilt');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  $('#af-flower').addEventListener('animationend', (e) => {
+    if (e.target === $('#af-flower')) $('#af-flower').classList.remove('hop', 'tilt');
+  });
 
   const itemBin = (id) => itemById(id)?.bin || null;
 
@@ -258,6 +281,9 @@ export function createAfval(shell) {
       game.results[game.i] = game.st.tried.length === 0;
       game.waiting = true;
       game.line = r.why;
+      game.grown += 1;
+      game.mood = 'happy';
+      flowerMove('hop');
       sfx.plink();
       const thing = $('#af-thing');
       thing.classList.remove('bounce');
@@ -279,6 +305,8 @@ export function createAfval(shell) {
       if (r.counted) game.mistakes++;
       game.st = r.st;
       game.line = r.why;
+      game.mood = 'puzzled';
+      flowerMove('tilt');
       sfx.boop();
       const thing = $('#af-thing');
       thing.style.removeProperty('transform');
@@ -297,6 +325,7 @@ export function createAfval(shell) {
     game.waiting = false;
     game.i++;
     game.st = startThing();
+    game.mood = 'happy';
     if (game.i >= ROUND_LEN) {
       finish();
       return;
@@ -306,6 +335,7 @@ export function createAfval(shell) {
 
   function finish() {
     game.done = true;
+    game.mood = 'party';
     const n = starsFor(game.mistakes);
     store.recordStars(meta.id, game.roundId, n);
     render();
@@ -322,7 +352,7 @@ export function createAfval(shell) {
     buttons.push([t('afval.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     buttons.push([t('afval.rounds'), 'big secondary', () => shell.show('afval-menu')]);
     shell.showOverlay({
-      art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+      art: `<span class="af-ov-end"><span class="af-ov-flower">${flowerSvg(game.grown, 'party')}</span><span class="af-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
       title: t(`afval.win${n}`),
       text,
       buttons,
@@ -415,6 +445,7 @@ export function createAfval(shell) {
             waiting: game.waiting,
             done: game.done,
             line: game.line,
+            flower: { grown: game.grown, mood: game.mood },
           },
         start: (id) => startRound(id),
         choose: (bin) => choose(bin),
