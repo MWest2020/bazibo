@@ -283,15 +283,15 @@ const INSTRUMENTS = {
     p.linearRampToValueAtTime(f0 * 1.0, t + 0.9);
     const env = ac.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.linearRampToValueAtTime(0.5 * v, t + 0.04); // "oh"
-    env.gain.linearRampToValueAtTime(0.42 * v, t + 0.28);
-    env.gain.linearRampToValueAtTime(0.08 * v, t + 0.36); // the little gap before "yeah"
-    env.gain.linearRampToValueAtTime(0.55 * v, t + 0.44);
-    env.gain.linearRampToValueAtTime(0.4 * v, t + 0.8);
+    env.gain.linearRampToValueAtTime(0.3 * v, t + 0.04); // "oh"
+    env.gain.linearRampToValueAtTime(0.26 * v, t + 0.28);
+    env.gain.linearRampToValueAtTime(0.05 * v, t + 0.36); // the little gap before "yeah"
+    env.gain.linearRampToValueAtTime(0.33 * v, t + 0.44);
+    env.gain.linearRampToValueAtTime(0.24 * v, t + 0.8);
     env.gain.linearRampToValueAtTime(0.0001, t + 0.95);
     // [F1, F2, F3] at the vowel points: oh, the y glide, e of yeah, the a at its end
     const steps = [[0, [450, 800, 2600]], [0.3, [430, 850, 2500]], [0.4, [300, 2200, 2900]], [0.52, [580, 1800, 2600]], [0.85, [700, 1250, 2500]]];
-    const gains = [1, 0.55, 0.25];
+    const gains = [1, 0.45, 0.16]; // the higher formants soft: never harsh
     for (let k = 0; k < 3; k++) {
       const bp = ac.createBiquadFilter();
       bp.type = 'bandpass';

@@ -63,12 +63,16 @@ export function keyNote(sound, k) {
 }
 
 /**
- * The crossfader (Mark: "ik mis een fader"): from the loops (0) to the record and the pads (1), an
- * equal-power fade, so the middle is as loud as either end and both are heard there.
+ * The crossfader (Mark: "ik mis een fader"): from the loops (0) to the record and the pads (1), the
+ * way a DJ's crossfader goes: both full in the middle (where it starts, so nothing is quieter than
+ * before), one side fading towards its end. Never quite silent (`FADER_FLOOR`): a child who taps a
+ * pad with the fader on the other side still hears it, softly.
  */
+export const FADER_FLOOR = 0.15;
 export function crossfade(x) {
   const c = Math.max(0, Math.min(1, x));
-  return { loops: Math.cos((c * Math.PI) / 2), fx: Math.sin((c * Math.PI) / 2) };
+  const side = (v) => FADER_FLOOR + (1 - FADER_FLOOR) * Math.min(1, v);
+  return { loops: side(2 * (1 - c)), fx: side(2 * c) };
 }
 export const FADER_START = 0.5;
 /** The keys: C major pentatonic (C D E G A), so every key fits every loop; five, so they fit a 320 px phone at 48 px. */

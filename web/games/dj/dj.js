@@ -669,14 +669,18 @@ export function createDj(shell) {
     loaded = id;
     for (const [fid, b] of Object.entries(fxBtns)) b.classList.toggle('loaded', fid === id);
     keyBtns.forEach((b) => (b.innerHTML = loaded === 'none' ? '' : fxSvg(loaded)));
-    keyBox.dataset.loaded = loaded;
   }
 
   // the crossfader between the loops and the record with its pads, above them
   const fade = makeSlider({ cls: 'dj-fader', min: 0, max: 10, value: Math.round(FADER_START * 10), onInput: (v) => {
     fader = v / 10;
     applyVolumes();
+    fadeText();
   } });
+  function fadeText() {
+    const c = crossfade(fader);
+    fade.el.setAttribute('aria-valuetext', t('dj.fadeText', { loops: Math.round(c.loops * 100), fx: Math.round(c.fx * 100) }));
+  }
   $('#dj-fader-box').append(fade.el);
   $('#dj-fade-loops').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="#ffb38f"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#9fd3f2"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#a8e3bf"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#ffe08a"/></svg>`;
   $('#dj-fade-fx').innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#231f52"/><circle r="34" fill="#ffd166"/><circle r="8" fill="#231f52"/></svg>`;
@@ -695,6 +699,7 @@ export function createDj(shell) {
     for (const [id, b] of Object.entries(fxBtns)) b.setAttribute('aria-label', t(`dj.fx.${id}`));
     keyBtns.forEach((b, k) => b.setAttribute('aria-label', t('dj.keyAria', { n: k + 1 })));
     fade.el.setAttribute('aria-label', t('dj.fader'));
+    fadeText();
     $('#dj-fade-loops').setAttribute('aria-label', t('dj.fadeLoops'));
     $('#dj-fade-fx').setAttribute('aria-label', t('dj.fadeFx'));
     if (view === 'pads') requestAnimationFrame(layout);

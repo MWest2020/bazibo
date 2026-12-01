@@ -34,7 +34,7 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   the sound of the pad tapped last ("misschien de toetsen de ingeladen 3 4 en 5 doen": that pad's
   sign shows on the keys; a drum pad loads a tom; before any pad a bell), so they always fit. A
   **crossfader** across the top (a pads sign left, a record right) fades from the loops to the
-  record and the pads, equal-power, so the middle is as loud as the ends. On short phones the record
+  record and the pads the way a DJ's does: both full in the middle (where it starts), one side fading towards its end, never quite silent. On short phones the record
   view takes the whole screen (the tempo and the record buttons wait on the pads view). The scratch is quiet (`SCRATCH_GAIN` 0.45, then the limiter), and it stops when
   the child lets go, leaves or the app goes to the background. They are not recorded in a set. Free,
   like the sliders.
