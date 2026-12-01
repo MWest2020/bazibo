@@ -169,9 +169,13 @@ export async function shoot(browser, base, ids, dir, { free = false } = {}) {
   const out = {};
   await home();
   for (const id of ids) {
-    const tile = page.locator(`#tile-${id}`);
-    await tile.scrollIntoViewIfNeeded(); await wait(page, 150);
-    await tile.locator('.tile-art').screenshot({ path: shot(`tile-${id}`) });
+    try {
+      const tile = page.locator(`#tile-${id}`);
+      await tile.scrollIntoViewIfNeeded({ timeout: 5000 }); await wait(page, 150);
+      await tile.locator('.tile-art').screenshot({ path: shot(`tile-${id}`), timeout: 5000 });
+    } catch {
+      errors.push(`${id}: no home tile on ${base} (not live there yet?)`);
+    }
   }
   for (const id of ids) {
     let phone;

@@ -115,7 +115,8 @@ async function main() {
     const dark = theme === 'ink';
     const list = slides({ title: opt.title, tag: opt.tag, tagColor: tagColorFor(opt.tag, games, opt.tagColor), dark, lead: opt.note, games });
     const files = list.map((s) => (list.length === 1 ? `${opt.slug}.png` : `${opt.slug}-${s.key}.png`));
-    for (const f of readdirSync(dir)) if (/\.png$/.test(f)) rmSync(join(dir, f)); // no stale slides from an earlier run
+    const own = new RegExp(`^${opt.slug}(-[abc])?\\.png$`);
+    for (const f of readdirSync(dir)) if (own.test(f)) rmSync(join(dir, f)); // no stale slides from an earlier run (only our own files)
 
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const pg = await ctx.newPage();

@@ -101,7 +101,9 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (on the privacy pages; issue #22). Fonts may also be SIL OFL 1.1 (Mark, 21 Nov 2026): vendored
   in `web/fonts/` with `OFL.txt`, loaded by `@font-face` from that local file, listed in `CREDITS.md`.
   The one font now is Nunito as "Bazibo Sans" (`web/fonts/bazibo-sans.woff2`, made by
-  `tools/subset_font.py`; budget 150 KB for all fonts).
+  `tools/subset_font.py`; budget 150 KB for all fonts). A tool's own font, never served or bundled, may live beside the
+  tool with its `OFL.txt` and a CREDITS row, outside that budget: Fredoka in `tools/social/fonts/`
+  for the social posts.
 - Relative URLs only. Every visible string goes through `t()` (`web/js/i18n.js`, a game's own in
   `web/games/<id>/strings.js`) in Dutch and English; `npm test` fails on a missing key. Short and
   friendly. Big touch targets. Brand name and tagline only in `web/js/brand.js`.

@@ -28,10 +28,11 @@ npm run social -- --update treintje-hekjes --games treintje \
 | `--note "…"` | one or two sentences for parents on what changed. It goes under the title and into the caption. Write it for every update: the game's own description says what the game is, not what is new |
 | `--desc id="…"` | replace a game's description (taken from its `strings.js`, see below) |
 | `--hashtags a,b` | extra hashtags; the tool keeps 5 to 10 in all |
-| `--theme ink\|cream` | the background. Without it the tool takes the opposite of the last update it made, so the grid alternates ink and cream like the kit (the kit ended on cream, so the first update is ink) |
+| `--theme ink\|cream` | the background. Without it the tool takes the opposite of the last update it made in this output folder, so the grid alternates ink and cream like the kit (the kit ended on cream, so the first update is ink). That memory is the gitignored folder on one machine: on a fresh checkout, check the last post on Instagram and pass `--theme` |
 | `--base <url>` | the site to shoot, default https://bazibo-accept.pages.dev |
 | `--free` | shoot the free web version. By default the screenshots are taken as the full version (a stand-in for the store plugin, as in the smoke test), so no padlock shows. Nothing is bought |
 | `--no-shoot` | reuse the screenshots already in the folder, for example after changing the title |
+| `--out <dir>` | the output root instead of `tools/social/out/`; a run only replaces its own `<slug>.png` / `<slug>-a/b/c.png` there |
 
 Right after a promote the acceptance site shows exactly what went live. If something was merged
 after the promote, shoot the production copy instead: `--base https://mwest2020.github.io/bazibo/`.
@@ -57,9 +58,11 @@ screenshot that fell back to the game's menu, or a word that breaks the content 
 - **Name and group** from the game's `meta.js` (`titleKey`, `group`) and its Dutch strings, so the
   name is exactly what the app shows.
 - **Description**: the first of the game's how-to texts (`<id>.how`, `<id>.how.a3`, `<id>.how.t1`,
-  then any `<id>.how.*`), else a line from its screen (`<id>.lead`, `.floor`, `.board`); sentences
-  with a `{placeholder}` are left out, `!` becomes `.`, at most 260 characters. Some games have none
-  (board games, Kleurplaten, Piano...): then `caption.md` says so; pass `--desc`.
+  `<id>.how.free`, then any other `<id>.how.*` in the order of its strings file), else its
+  `<id>.lead` line; sentences with a `{placeholder}` are left out, `!` becomes `.`, at most 260
+  characters. These texts speak to the child ("Sleep met je vinger..."), so reword them for parents
+  when it reads oddly. Some games have none (the board games, Kleurplaten, Piano, Bubbels...): then
+  `caption.md` says so; pass `--desc`.
 - **Caption template**: the title, the note, `Name: description` per game, then "Speel gratis op
   bazibo.nl." (a carousel: "Swipe voor beide/alle drie, en speel gratis op bazibo.nl."), then the
   hashtags: `#bazibo #leerspelletjes`, two or three per group, then general ones.

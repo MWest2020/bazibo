@@ -35,6 +35,8 @@ test('describe: the how-to text first, then a line of the game screen, else noth
   assert.equal(describe('x', { 'x.how.march': 'Marcheren.', 'x.how.arms': 'Armen.' }), 'Marcheren.');
   assert.equal(describe('x', { 'x.lead': 'Leg spoor naar station {n}' }), '');
   assert.equal(describe('x', { 'y.how': 'Van een ander spel.' }), '');
+  assert.equal(describe('x', { 'x.lead': 'Kies een kraal.', 'x.board': 'Het bord.' }), 'Kies een kraal.', 'the lead line when there is no how-to');
+  assert.equal(describe('x', { 'x.board': 'Speelveld: sleep.' }), '', 'never a screen-reader label');
 });
 
 test('loadGames reads the name, group and description from the game\'s own meta.js and strings.js', async () => {
@@ -75,6 +77,9 @@ test('the caption template: title, note, a line per game, where to play, the has
   assert.match(three, /Swipe voor alle drie, en speel gratis op bazibo\.nl\./);
   assert.match(captionText({ title: 'Twee', games: GAMES.slice(0, 2), tags: [] }), /Swipe voor beide,/);
   assert.deepEqual(lint(one), [], 'the template itself keeps the content rules');
+  const shy = { id: 'k', name: 'Kangoeroe op de getallen\u00adlijn', group: 'learning', text: 'Spring.' };
+  assert.ok(!captionText({ title: 'T', games: [shy], tags: [] }).includes('\u00ad'), 'no soft hyphen in the pasted caption');
+  assert.ok(!altTexts({ title: 'T', games: [shy], dark: true })[0].includes('\u00ad'), 'nor in the alt text');
 });
 
 test('alt text: one per image, says what is on it, in the slide order', () => {

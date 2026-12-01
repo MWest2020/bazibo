@@ -8,8 +8,8 @@ import { ROOT, FOOTER_PROMISE } from './layout.mjs';
 
 export const GROUP_NAMES = { learning: 'Leren', puzzles: 'Puzzels', board: 'Bordspellen', creative: 'Creatief', action: 'Actie' };
 
-// first one that exists wins: the how-to card, then a line on the game screen
-const DESC_KEYS = (id) => [`${id}.how`, `${id}.how.a3`, `${id}.how.t1`, `${id}.how.free`, `${id}.lead`, `${id}.floor`, `${id}.board`];
+// first one that exists wins: the how-to card (then any other how-to text, then the game's lead line)
+const DESC_KEYS = (id) => [`${id}.how`, `${id}.how.a3`, `${id}.how.t1`, `${id}.how.free`];
 export const MAX_DESC = 260;
 
 /** Clean a strings.js text for a caption: no {placeholders}, no exclamation marks, at most MAX_DESC. */
@@ -34,7 +34,7 @@ export function describe(id, nl) {
   for (const k of DESC_KEYS(id)) if (nl[k]) { const t = cleanText(nl[k]); if (t) return t; }
   const how = Object.keys(nl).filter((k) => k.startsWith(`${id}.how.`)); // in the order the game lists them
   for (const k of how) { const t = cleanText(nl[k]); if (t) return t; }
-  return '';
+  return nl[`${id}.lead`] ? cleanText(nl[`${id}.lead`]) : '';
 }
 
 /** Name, group and description of each game, from web/games/<id>/meta.js and strings.js. */
@@ -74,13 +74,14 @@ export function hashtags(groups, extra = []) {
 }
 
 const NUM = { 2: 'beide', 3: 'alle drie' };
+export const plain = (s) => String(s).replace(/\u00ad/g, '');
 const endSentence = (s) => (/[.?…:]$/.test(s.trim()) ? s.trim() : s.trim() + '.');
 
 /** The caption: the title, the note, a line per game, where to play, the hashtags. */
 export function captionText({ title, note, games, tags }) {
   const parts = [endSentence(title)];
   if (note) parts.push(endSentence(note));
-  const lines = games.filter((g) => g.text).map((g) => `${g.name}: ${g.text}`);
+  const lines = games.filter((g) => g.text).map((g) => `${plain(g.name)}: ${g.text}`);
   if (lines.length) parts.push(lines.join('\n\n'));
   parts.push(games.length > 1 ? `Swipe voor ${NUM[games.length]}, en speel gratis op bazibo.nl.` : 'Speel gratis op bazibo.nl.');
   parts.push(tags.join(' '));
@@ -88,7 +89,8 @@ export function captionText({ title, note, games, tags }) {
 }
 
 /** Alt text per image, in the order of the slides (see layout.mjs slides()). */
-export function altTexts({ title, note, games, dark }) {
+export function altTexts({ title, note, games: shown, dark }) {
+  const games = shown.map((g) => ({ ...g, name: plain(g.name) }));
   const bg = dark ? 'Donkerblauwe afbeelding' : 'Crèmekleurige afbeelding';
   const shot = (g) => `een telefoon met een schermafbeelding van ${g.name} in de Bazibo-app`;
   const foot = `Onderaan: bazibo.nl, ${FOOTER_PROMISE.replace(' · ', ', ')}.`;
@@ -119,7 +121,8 @@ export function lint(text) {
 }
 
 /** caption.md: the draft Mark copies from, with the images, caption, alt text and the checks. */
-export function captionMarkdown({ slug, title, note, games, dark, files, base, date, extraTags = [] }) {
+export function captionMarkdown({ slug, title, note, games: shown, dark, files, base, date, extraTags = [] }) {
+  const games = shown.map((g) => ({ ...g, name: plain(g.name) })); // no soft hyphens in pasted text
   const tags = hashtags([...new Set(games.map((g) => g.group))], extraTags);
   const caption = captionText({ title, note, games, tags });
   const alts = altTexts({ title, note, games, dark });
