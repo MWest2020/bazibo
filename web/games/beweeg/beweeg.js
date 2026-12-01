@@ -1,10 +1,11 @@
 // Beweegdisco (Move Disco; Mark, 1 Dec 2026: "misschien disco een fitness variant maken? dat
 // kinderen leren bewegen. mag onder actie"): Blokje, Disco's cube, shows a simple, safe move to one
 // of Disco's songs, and the child does it in the room. A picture of a child doing the move, its
-// word in big letters and eight dots that count along on the beat; after four counts of eight the
-// next move comes (or sooner with "Klaar"). A warm-up first, a cool-down at the end, a calm mode
-// (slower, no jumping), and a cheerful end without a score. No camera, no input but start, pause and
-// "Klaar"; nothing is measured or counted. No voice: the picture and Blokje show every move.
+// word in big letters and eight dots that count along on the beat. It goes by itself (Mark: "moet
+// vanzelf gaan"): two counts of eight, one bar showing the next move, then the next move. A warm-up
+// first, a cool-down at the end, a calm mode (slower, no jumping), and a cheerful end without a
+// score. No camera, no input but start and pause (a small skip button is never needed); nothing is
+// measured or counted. No voice: the picture and Blokje show every move.
 //
 // The moves and a session are pure (plan.js), the music is Disco's songs on js/music.js (stops in
 // the background and when the child leaves; a pause keeps the place).
@@ -190,7 +191,7 @@ export function createBeweeg(shell) {
     }
     stopMusic();
     const session = makeSession({ length, mode, seed });
-    const bpm = testBpm || bpmFor(songById(song).bpm, mode);
+    const bpm = Number.isFinite(testBpm) && testBpm > 0 ? testBpm : bpmFor(songById(song).bpm, mode);
     game = { session, length, mode, song, bpm, index: 0, base: 0, paused: true, done: false, count: 0, seconds: Math.round(durationSec(session, bpm)), phase: 'move', seen: new Set() };
     shell.show('beweeg');
     render();
@@ -271,7 +272,7 @@ export function createBeweeg(shell) {
       return;
     }
     // the next whole beat that is not on the clock yet (beats already on it still arrive: skipped)
-    const b = player.playing ? Math.floor(player.frontier()) + 1 : (game.fb ?? 0);
+    const b = player.playing ? Math.ceil(player.frontier()) : (game.fb ?? 0);
     game.base = b - startOf(game.session, game.index + 1);
     game.skipUntil = b;
     game.index += 1;
@@ -356,7 +357,7 @@ export function createBeweeg(shell) {
     if (!game) return;
     const m = game.session[game.index] || game.session[game.session.length - 1];
     // the bar after a move shows the next one coming: its picture and name, Blokje resting on the beat
-    const soon = game.phase === 'next' && !game.paused ? game.session[game.index + 1] : null;
+    const soon = game.phase === 'next' ? game.session[game.index + 1] : null;
     const move = soon ? soon.move : m.move;
     $('#bw-card').classList.toggle('upnext', !!soon);
     $('#bw-sub').textContent = t(`beweeg.part.${m.part}`);
@@ -383,7 +384,7 @@ export function createBeweeg(shell) {
 
   function renderCount() {
     if (!game) return;
-    const soon = game.phase === 'next' && !game.paused ? game.session[game.index + 1] : null;
+    const soon = game.phase === 'next' ? game.session[game.index + 1] : null;
     // the dots: the count of eight while dancing; in the bar before the next move they count down
     [...$('#bw-dots').children].forEach((d, k) => {
       d.classList.toggle('on', !game.paused && (soon ? k < game.left : k < game.count));
@@ -406,7 +407,8 @@ export function createBeweeg(shell) {
     music.unlock();
     tap();
     if (!game || game.done) return;
-    if (game.paused) play(game.index);
+    // paused in the bar that showed the next move: go on with that move
+    if (game.paused) play(game.phase === 'next' ? Math.min(game.index + 1, game.session.length - 1) : game.index);
     else pause();
   });
   $('#bw-next').addEventListener('click', () => {

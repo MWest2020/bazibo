@@ -13675,6 +13675,21 @@ def beweeg_flow(browser, base, problems):
         problems.append(f"beweeg: in the background still moving ({st})")
     page.evaluate(SHOW_JS)
     page.evaluate("window.__bubbels.beweeg.pause()")
+    # paused in the bar that shows the next move: play goes on with that move
+    page.evaluate("window.__bubbels.beweeg.begin({ length: 'short', mode: 'active', song: 'blokjes', seed: 4, bpm: 240 })")
+    for _ in range(80):
+        st = page.evaluate("window.__bubbels.beweeg.state()")
+        if st["phase"] == "next":
+            break
+        page.wait_for_timeout(50)
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(100)
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(600)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if st["index"] != 1:
+        problems.append(f"beweeg: play after a pause in the preview went to move {st['index']}, want 1")
+    page.evaluate("window.__bubbels.beweeg.pause()")
     # Mark: "moet vanzelf gaan, niet tussendoor naar next klikken": a whole session from Start to the
     # end card with no tap at all, played fast (the test hook's tempo) so it fits the smoke test
     page.evaluate("window.__bubbels.beweeg.begin({ length: 'short', mode: 'active', song: 'blokjes', seed: 4, bpm: 720 })")
