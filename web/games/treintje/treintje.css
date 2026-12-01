@@ -56,9 +56,13 @@
 #tj-board.arrived .tj-puff { animation: tj-puff 0.9s ease-out 2; }
 @keyframes tj-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes tj-glow { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.3; } }
+/* a fence the finger ran into shakes a little: the reason shown, not only told */
+.tj-fence { transform-box: fill-box; transform-origin: center; }
+.tj-fence.bump { animation: tj-bump 0.45s ease-in-out 1; }
+@keyframes tj-bump { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 0); } 75% { transform: translate(3px, 0); } }
 @keyframes tj-puff { from { opacity: 0.9; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) {
-  .tj-head, .tj-next-ring, #tj-board.arrived .tj-puff { animation: none; }
+  .tj-head, .tj-next-ring, #tj-board.arrived .tj-puff, .tj-fence.bump { animation: none; }
 }
 
 /* short sideways phones: the HUD a column on the left, the help beside the board */

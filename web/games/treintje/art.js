@@ -118,7 +118,7 @@ export function fenceSvg(w, a, b) {
     x1 = (c + 1) * U - 8;
   }
   const posts = [0, 0.5, 1].map((t) => `<circle cx="${x0 + (x1 - x0) * t}" cy="${y0 + (y1 - y0) * t}" r="8" fill="${FENCE}" stroke="#5e3612" stroke-width="3"/>`).join('');
-  return `<g class="tj-fence"><path d="M${x0} ${y0}L${x1} ${y1}" stroke="#5e3612" stroke-width="16" stroke-linecap="round"/><path d="M${x0} ${y0}L${x1} ${y1}" stroke="${FENCE}" stroke-width="9" stroke-linecap="round"/>${posts}</g>`;
+  return `<g class="tj-fence" data-wall="${lo}-${hi}"><path d="M${x0} ${y0}L${x1} ${y1}" stroke="#5e3612" stroke-width="16" stroke-linecap="round"/><path d="M${x0} ${y0}L${x1} ${y1}" stroke="${FENCE}" stroke-width="9" stroke-linecap="round"/>${posts}</g>`;
 }
 
 /**
@@ -211,9 +211,9 @@ export function miniBoardSvg(w, h, path, stations, fences = [], cls = 'tj-mini')
 
 /** The picture on each age card: a finished little railway of that age's kind. */
 export function ageArt(age) {
-  if (age === 'a3') return miniBoardSvg(3, 3, [0, 1, 2, 5, 4, 3, 6, 7, 8], [0, 4, 8]);
-  if (age === 'a6') return miniBoardSvg(4, 4, [0, 4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 14, 15, 11], [0, 9, 3, 14, 11]);
-  return miniBoardSvg(4, 4, [0, 1, 2, 3, 7, 6, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11], [0, 5, 11], [[9, 13], [6, 10]]);
+  if (age === 'a3') return miniBoardSvg(3, 3, [0, 1, 2, 5, 4, 3, 6, 7, 8], [0, 4, 8], [[1, 4]]);
+  if (age === 'a6') return miniBoardSvg(4, 4, [0, 4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 14, 15, 11], [0, 9, 3, 14, 11], [[4, 5], [8, 9]]);
+  return miniBoardSvg(4, 4, [0, 1, 2, 3, 7, 6, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11], [0, 5, 11], [[1, 5], [2, 6], [10, 11]]);
 }
 
 /** The home tile: a curving railway on the grass with the little train on it. */

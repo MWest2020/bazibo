@@ -4,8 +4,9 @@
 // How a puzzle is made:
 //   1. a random railway through every square (a Hamiltonian path), by "backbiting" a zig-zag path
 //      many times (each move keeps it a path through every square);
-//   2. for the oldest children a few fences, each across two squares the railway does not join
-//      (never two fences on one square, so they stay "a few" and spread out);
+//   2. fences ("trains need walls", Mark, 1 Dec 2026): for every age a few, each a short straight
+//      wall of 1 to `wallLen` sides along one grid line, across squares the railway does not join
+//      (a square never has two fences, so they stay "a few" and spread out);
 //   3. plenty of stations on the railway (about every second square; 1 at its start, the last at
 //      its end), checked by a solver that counts the ways through (up to 2) and adds a station
 //      where another way goes differently until there is only one;
@@ -18,16 +19,19 @@ import { gridNeighbours, wallKey, isValidPath } from './rules.js';
 
 /**
  * The ages in the menu (tuned for fun, see AGENTS.md): the grid sizes as [columns, rows, fences]
- * (one picked per puzzle) and the fewest stations to keep. The station counts below are what
- * the generator gives over 3000 seeds per age.
- *   3-5:  4x4, no fences, at least 4 stations (4 to 6): short, and the stations show the way
- *   6-7:  5x5 or 6x6, no fences, at least 6 stations (6 to 12)
- *   8-10: 6x6 with 3 fences or 7x7 with 5, as few stations as stay unique (4 to 13)
+ * (one picked per puzzle), the longest wall in fence pieces (`wallLen`) and the fewest stations to
+ * keep. Since 1 Dec 2026 every age has fences (Mark: "trains need walls"; the path puzzle his
+ * youngest knows has walls in most puzzles): the youngest a couple of single fences, 6-7 a few
+ * walls of up to two pieces, 8-10 more of up to three. A fence always stands across two squares the
+ * railway does not join, so it never blocks the one way through; it only rules other ways out.
+ *   3-5:  4x4 with 2 fences, at least 4 stations
+ *   6-7:  5x5 with 3 or 6x6 with 4 fence pieces, at least 5 stations
+ *   8-10: 6x6 with 5 or 7x7 with 7 fence pieces, as few stations as stay unique
  */
 export const AGES = Object.freeze({
-  a3: Object.freeze({ age: '3-5', sizes: [[4, 4, 0]], keep: 4 }),
-  a6: Object.freeze({ age: '6-7', sizes: [[5, 5, 0], [6, 6, 0]], keep: 6 }),
-  a8: Object.freeze({ age: '8-10', sizes: [[6, 6, 3], [7, 7, 5]], keep: 4 }),
+  a3: Object.freeze({ age: '3-5', sizes: [[4, 4, 2]], wallLen: 1, keep: 4 }),
+  a6: Object.freeze({ age: '6-7', sizes: [[5, 5, 3], [6, 6, 4]], wallLen: 2, keep: 5 }),
+  a8: Object.freeze({ age: '8-10', sizes: [[6, 6, 5], [7, 7, 7]], wallLen: 3, keep: 4 }),
 });
 export const AGE_IDS = Object.freeze(Object.keys(AGES));
 
@@ -188,6 +192,67 @@ function shuffle(arr, rand) {
 }
 
 /**
+ * Up to `fences` fence pieces as straight walls of 1 to `wallLen` pieces, each piece across two
+ * neighbouring squares the railway (`solution`) does not join. A wall runs along one grid line: a
+ * piece between a square and the one right of it goes on down the same line, a piece between a
+ * square and the one under it goes on to the right (and either way the other way round). No square
+ * ever borders two walls, so a straight wall touches each of its squares once, and no two walls stand
+ * end to end in one line (they would read as one longer wall). Returns [a, b] pairs.
+ */
+export function placeWalls(w, h, solution, fences, wallLen = 1, rand = Math.random) {
+  const walls = [];
+  if (!fences) return walls;
+  const n = w * h;
+  const onPath = new Set();
+  for (let k = 1; k < solution.length; k++) onPath.add(wallKey(solution[k - 1], solution[k]));
+  const edges = [];
+  for (let i = 0; i < n; i++) for (const j of gridNeighbours(w, h, i)) if (i < j && !onPath.has(wallKey(i, j))) edges.push([i, j]);
+  const touched = new Set();
+  const placed = new Set();
+  const free = (a, b) => !touched.has(a) && !touched.has(b) && !onPath.has(wallKey(a, b));
+  for (const [a, b] of shuffle(edges, rand)) {
+    if (walls.length >= fences) break;
+    if (!free(a, b)) continue;
+    const wall = [[a, b]];
+    const want = Math.min(fences - walls.length, 1 + Math.floor(rand() * Math.max(1, wallLen)));
+    // the next piece along the line: a side between columns goes down/up, a side between rows right/left
+    const sideways = b === a + 1;
+    const dirs = rand() < 0.5 ? [1, -1] : [-1, 1];
+    for (const d of dirs) {
+      let [x, y] = d > 0 ? wall[wall.length - 1] : wall[0];
+      while (wall.length < want) {
+        let nx;
+        let ny;
+        if (sideways) {
+          nx = x + d * w;
+          ny = y + d * w;
+          if (nx < 0 || ny >= n) break;
+        } else {
+          nx = x + d;
+          ny = y + d;
+          if (Math.floor(nx / w) !== Math.floor(x / w) || nx < 0 || ny >= n) break;
+        }
+        if (!free(nx, ny) || wall.some(([p, q]) => p === nx || q === nx || p === ny || q === ny)) break;
+        if (d > 0) wall.push([nx, ny]);
+        else wall.unshift([nx, ny]);
+        x = nx;
+        y = ny;
+      }
+    }
+    // never in line with another wall end to end: two walls would read as one longer wall
+    const step = sideways ? w : 1;
+    const lined = wall.some(([p, q]) => [-step, step].some((d) => placed.has(wallKey(p + d, q + d)) && (sideways || Math.floor((p + d) / w) === Math.floor(p / w))));
+    if (lined) continue;
+    for (const [p, q] of wall) {
+      walls.push([p, q]);
+      placed.add(wallKey(p, q));
+      touched.add(p).add(q);
+    }
+  }
+  return walls;
+}
+
+/**
  * The puzzle for an age and a seed: { age, seed, w, h, nums, walls, solution, nodes }. The same seed
  * always gives the same puzzle; `nodes` is the search it took (the tests hold it to the budget).
  */
@@ -200,18 +265,7 @@ export function makePuzzle(ageId, seed) {
   const solution = randomPath(w, h, rand);
   const onPath = new Set();
   for (let k = 1; k < n; k++) onPath.add(wallKey(solution[k - 1], solution[k]));
-  const walls = [];
-  if (fences) {
-    const edges = [];
-    for (let i = 0; i < n; i++) for (const j of gridNeighbours(w, h, i)) if (i < j && !onPath.has(wallKey(i, j))) edges.push([i, j]);
-    const touched = new Set();
-    for (const [a, b] of shuffle(edges, rand)) {
-      if (walls.length >= fences) break;
-      if (touched.has(a) || touched.has(b)) continue;
-      walls.push([a, b]);
-      touched.add(a).add(b);
-    }
-  }
+  const walls = placeWalls(w, h, solution, fences, age.wallLen, rand);
   const at = new Set([0, n - 1]); // station positions on the railway (indexes into it)
   for (let k = 2; k < n - 1; k += 2) at.add(Math.min(n - 2, k + Math.floor(rand() * 2)));
   const build = () => {

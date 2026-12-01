@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   linked,
+  wallKey,
   hasWall,
   neighbours,
   startPath,
@@ -24,7 +25,7 @@ import {
   routeLength,
   pointAt,
 } from '../web/games/treintje/rules.js';
-import { AGES, AGE_IDS, NODE_BUDGET, PUZZLE_BUDGET, makePuzzle, randomPath, countSolutions, checkPuzzle, rng } from '../web/games/treintje/generate.js';
+import { AGES, AGE_IDS, NODE_BUDGET, PUZZLE_BUDGET, makePuzzle, randomPath, countSolutions, checkPuzzle, rng, placeWalls } from '../web/games/treintje/generate.js';
 import { meta } from '../web/games/treintje/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
@@ -250,6 +251,85 @@ for (const age of AGE_IDS) {
     if (age === 'a8') assert.ok(Object.keys(stations).every((k) => k <= 14), 'older children: few stations');
   });
 }
+
+/** The walls of a puzzle: its fence pieces grouped into straight runs along one grid line. */
+function wallRuns(w, walls) {
+  const key = ([a, b]) => `${a}-${b}`;
+  const set = new Map(walls.map((x) => [key(x), x]));
+  const seen = new Set();
+  const runs = [];
+  for (const x of walls) {
+    if (seen.has(key(x))) continue;
+    const step = x[1] === x[0] + 1 ? w : 1; // a side between columns runs down, one between rows runs right
+    let [a, b] = x;
+    while (set.has(`${a - step}-${b - step}`) && (step === w || Math.floor((a - 1) / w) === Math.floor(a / w))) [a, b] = [a - step, b - step];
+    let len = 0;
+    while (set.has(`${a}-${b}`)) {
+      seen.add(`${a}-${b}`);
+      len++;
+      if (step === 1 && Math.floor((a + 1) / w) !== Math.floor(a / w)) break;
+      [a, b] = [a + step, b + step];
+    }
+    runs.push(len);
+  }
+  return runs;
+}
+
+test('trains need walls (Mark, 1 Dec 2026): every age has fences, straight walls up to its length, never on the way through', () => {
+  for (const age of AGE_IDS) {
+    const lens = {};
+    for (let i = 0; i < SEEDS; i++) {
+      const seed = seedOf(i);
+      const p = makePuzzle(age, seed);
+      const want = AGES[age].sizes.find(([w, h]) => w === p.w && h === p.h)[2];
+      assert.equal(p.walls.length, want, `${age} seed ${seed}: ${p.walls.length} fences, want ${want}`);
+      const on = new Set();
+      for (let k = 1; k < p.solution.length; k++) on.add(wallKey(p.solution[k - 1], p.solution[k]));
+      const per = new Map();
+      for (const [a, b] of p.walls) {
+        assert.ok(a < b && linked({ w: p.w, h: p.h, walls: [] }, a, b), `${age} seed ${seed}: a fence between neighbours ${a}-${b}`);
+        assert.ok(!on.has(wallKey(a, b)), `${age} seed ${seed}: a fence on the way through`);
+        for (const c of [a, b]) per.set(c, (per.get(c) || 0) + 1);
+      }
+      for (const [c, k] of per) assert.equal(k, 1, `${age} seed ${seed}: square ${c} borders ${k} fences`);
+      const runs = wallRuns(p.w, p.walls);
+      assert.equal(runs.reduce((x, y) => x + y, 0), p.walls.length);
+      for (const r of runs) {
+        assert.ok(r >= 1 && r <= AGES[age].wallLen, `${age} seed ${seed}: a wall of ${r}`);
+        lens[r] = (lens[r] || 0) + 1;
+      }
+    }
+    // the older ages really get longer walls now and then
+    if (AGES[age].wallLen > 1) assert.ok(lens[2] > 0, `${age}: no wall of two (${JSON.stringify(lens)})`);
+    if (AGES[age].wallLen > 2) assert.ok(lens[3] > 0, `${age}: no wall of three (${JSON.stringify(lens)})`);
+  }
+});
+
+test('placeWalls: straight runs along one line, never across the railway, never two on a square', () => {
+  // a 4x4 snake: every side between rows except the turns is free
+  const snake4 = [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12];
+  for (let seed = 1; seed <= 50; seed++) {
+    const walls = placeWalls(4, 4, snake4, 4, 3, rng(seed));
+    assert.ok(walls.length >= 1 && walls.length <= 4);
+    for (const [a, b] of walls) assert.equal(b - a, 4, 'only sides between rows are free in a row-by-row snake');
+    for (const r of wallRuns(4, walls)) assert.ok(r <= 3);
+  }
+  assert.deepEqual(placeWalls(4, 4, snake4, 0, 3, rng(1)), []);
+});
+
+test('a finger never lays track through a fence: a drag across it stops at the fence and says why', () => {
+  const p = snake([[1, 2]]); // a fence between squares 1 and 2 (the snake goes 0 1 2: blocked)
+  let r = dragAlong(p, [0, 1], [2]);
+  assert.deepEqual(r.path, [0, 1]);
+  assert.equal(r.why, 'wall');
+  r = pressAt(p, [0, 1], 2);
+  assert.deepEqual(r.path, [0, 1]);
+  assert.equal(r.why, 'wall');
+  // across a corner: the side square behind a fence is skipped, the other side is taken
+  const q = snake([[1, 4]]);
+  r = dragAlong(q, [0, 1], [5]); // 1 -> 5 is a corner via 2 (free) or 4 (fenced)
+  assert.deepEqual(r.path, [0, 1, 2, 5]);
+});
 
 test('free: ages 3-5; 6-7 and 8-10 in the full version', () => {
   assert.equal(meta.group, 'puzzles');
