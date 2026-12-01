@@ -70,9 +70,13 @@ test('a mole under the grass only peeks: a sign goes up, a peek is counted, noth
   assert.deepEqual(r.play.peeks, [mole]);
   assert.equal(r.play.done, false);
   assert.equal(dig(g, r.play, mole).kind, 'none', 'a sign keeps the grass closed');
+  assert.equal(toggleSign(r.play, mole), r.play, 'a mole that peeked keeps its sign (never a second peek)');
   // signs: on and off, never on open grass
-  play = toggleSign(r.play, mole);
-  assert.equal(play.signs[mole], false);
+  const other = g.moles.indexOf(true, mole + 1);
+  play = toggleSign(r.play, other);
+  assert.equal(play.signs[other], true);
+  play = toggleSign(play, other);
+  assert.equal(play.signs[other], false);
   assert.equal(toggleSign(play, 12), play);
   // open every safe square: won, with or without signs
   for (let i = 0; i < 25; i++) if (!g.moles[i]) play = dig(g, play, i).play;

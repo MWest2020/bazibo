@@ -15,9 +15,10 @@ Harder by what must be seen, never by speed:
   least twice before the empty place (tested over 200 seeds per tier and per kind). When a string is
   complete, brackets show every repeat.
 - Never wrong: a bead that does not fit rolls back, greyed, with "Kijk nog eens naar het patroon";
-  after two the right one glows. Stars count mistakes only.
-- Colours that differ in lightness too (red dark, green light), and every later tier also changes
-  shape or size, so the patterns do not rely on hue alone.
+  then the right one glows (after one try for 3-7, two for 8-10). Stars count mistakes only.
+- Colours that differ in lightness too (red dark, green light); when only the colour tells beads
+  apart, yellow and green never meet in one question (close for many colour-blind children); later
+  tiers also change shape or size. The string's label names every bead and the empty place.
 - Rounds of 6 questions, 6 rounds per age. Free: 3-5; the full version adds 6-7, 8-10 and endless
   random rounds.
 - No timers, no voice; the shell's sounds.

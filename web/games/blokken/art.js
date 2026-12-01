@@ -11,11 +11,9 @@ export const COLOURS = Object.freeze({
   duo: '#f08a5e', // coral (the brand's warm accent)
   trio: '#9b8cf0', // lilac
   hoek: '#5fc2a8', // mint
-  blok: '#f2b84b', // honey
-  paal: '#e8789f', // rose
-  berg: '#6aa8e8', // sky
-  laars: '#8fc85a', // leaf
-  trap: '#b072c8', // plum
+  blok: '#e8789f', // rose
+  paal: '#f2b84b', // honey
+  stoel: '#6aa8e8', // sky
   brug: '#c98c5a', // clay
 });
 const INK = '#28245c';
@@ -104,8 +102,8 @@ export function shapeSvg(kind, { rot = 0, box = 4, face = 'awake', cls = 'bk-sha
 // a little well per age for the menu: a few landed shapes and one falling
 const AGE_SCENES = {
   a3: { w: 4, h: 5, board: [[0, 4, 'duo'], [1, 4, 'duo'], [2, 4, 'trio'], [3, 4, 'trio'], [3, 3, 'trio']], fall: { kind: 'hoek', rot: 0, x: 0, y: 1 } },
-  a6: { w: 4, h: 5, board: [[0, 4, 'blok'], [1, 4, 'blok'], [0, 3, 'blok'], [1, 3, 'blok'], [2, 4, 'hoek'], [3, 4, 'hoek'], [3, 3, 'duo']], fall: { kind: 'berg', rot: 0, x: 1, y: 0 } },
-  a8: { w: 4, h: 5, board: [[0, 4, 'brug'], [1, 4, 'brug'], [2, 4, 'brug'], [0, 3, 'brug'], [2, 3, 'brug'], [3, 4, 'paal'], [3, 3, 'paal'], [3, 2, 'paal']], fall: { kind: 'trap', rot: 0, x: 0, y: 0 } },
+  a6: { w: 4, h: 5, board: [[0, 4, 'blok'], [1, 4, 'blok'], [0, 3, 'blok'], [1, 3, 'blok'], [2, 4, 'hoek'], [3, 4, 'hoek'], [3, 3, 'duo']], fall: { kind: 'stoel', rot: 0, x: 1, y: 0 } },
+  a8: { w: 4, h: 5, board: [[0, 4, 'brug'], [1, 4, 'brug'], [2, 4, 'brug'], [0, 3, 'brug'], [2, 3, 'brug'], [3, 4, 'paal'], [3, 3, 'paal'], [3, 2, 'paal']], fall: { kind: 'stoel', rot: 1, x: 0, y: 0 } },
 };
 
 export function ageArt(age) {

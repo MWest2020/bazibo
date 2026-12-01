@@ -177,9 +177,9 @@ export function dig(g, play, i) {
   return { play: { ...next, done: isWon(g, next) }, kind: 'open', cells };
 }
 
-/** Put a sign on closed grass, or take it away again. */
+/** Put a sign on closed grass, or take it away again (a mole that peeked keeps its sign). */
 export function toggleSign(play, i) {
-  if (play.done || play.opened[i]) return play;
+  if (play.done || play.opened[i] || play.peeks.includes(i)) return play;
   const signs = play.signs.slice();
   signs[i] = !signs[i];
   return { ...play, signs };

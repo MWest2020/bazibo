@@ -339,7 +339,7 @@ export function createBlokken(shell) {
     }
     if (kind === 'drop') {
       stopFall();
-      landed(drop(st), st);
+      landed(drop(st), { ...st, piece: { ...st.piece, y: landingY(st) } }); // drawn where it landed
       return true;
     }
     return false;
@@ -369,6 +369,7 @@ export function createBlokken(shell) {
   document.addEventListener('pointerdown', (e) => {
     if (!e.target.closest?.('#bk-pad')) pressed = false;
   }, true);
+  document.addEventListener('keydown', () => (pressed = false), true); // a key's click always acts
 
   // the finger on the well (and the space around it): a tap turns, a slide moves square by square,
   // a quick swipe down drops
@@ -424,6 +425,7 @@ export function createBlokken(shell) {
     stopFall();
     drag = null;
     const n = store.recordRandomSolved(meta.id, game.age);
+    if (!onScreen('blokken')) return; // left during the last row: saved, no card over the menu
     const stars = starsFor(game.st.helps);
     const age = game.age;
     const goal = game.st.goal;

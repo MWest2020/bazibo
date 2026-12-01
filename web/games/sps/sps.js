@@ -19,6 +19,7 @@ import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
+const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const STEP_MS = 430; // one word of the count
 const END_MS = 1500; // the last round in sight before the end card
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -63,12 +64,13 @@ export function createSps(shell) {
     if (onScreen('sps-menu')) renderMenu();
   });
   shell.onShow((name) => {
-    if (name === 'sps-menu') renderMenu();
     if (name !== 'sps' && game?.busy) {
-      // leaving during the count: the round is shown at once when the child comes back
+      // leaving during the count: the round is decided at once (before the menu asks whether there
+      // is a match to go on with), and shown when the child comes back
       clearTimers();
       reveal(true);
     }
+    if (name === 'sps-menu') renderMenu();
   });
   shell.onLangChange(() => {
     if (onScreen('sps-menu')) renderMenu();
@@ -300,7 +302,7 @@ export function createSps(shell) {
     $('#sps-kid-name').textContent = t('sps.you');
     $('#sps-friend-name').textContent = fname;
     const s = game.shown;
-    $('#sps-friend-face').innerHTML = friendSvg(m.friend, s?.o === 'lose' ? 'happy' : '');
+    $('#sps-friend-face').innerHTML = friendSvg(m.friend, s?.o === 'lose' ? 'happy' : s?.o === 'win' ? 'oops' : '');
     $('#sps-kid-pips').innerHTML = pips(m.kid, need);
     $('#sps-friend-pips').innerHTML = pips(m.them, need);
     $('#sps-kid-score').setAttribute('aria-label', t('sps.score', { name: t('sps.you'), n: m.kid, need }));
@@ -324,8 +326,10 @@ export function createSps(shell) {
       return;
     }
     arena.classList.add(s.o === 'win' ? 'won' : s.o === 'lose' ? 'lost' : 'tie');
-    $('#sps-kid-hand').innerHTML = handSvg(s.kid);
-    $('#sps-friend-hand').innerHTML = handSvg(s.them, { friend: m.friend });
+    // the winning hand gets a big star, plain to see for a child who cannot read
+    const badge = `<span class="sps-won-star" aria-hidden="true"><svg viewBox="0 0 24 24">${STAR}</svg></span>`;
+    $('#sps-kid-hand').innerHTML = handSvg(s.kid) + (s.o === 'win' ? badge : '');
+    $('#sps-friend-hand').innerHTML = handSvg(s.them, { friend: m.friend }) + (s.o === 'lose' ? badge : '');
     arena.setAttribute('aria-label', t('sps.arenaAria', { kid: t(`sps.hand.${s.kid}`), friend: fname, them: t(`sps.hand.${s.them}`) }));
     const w = why(s.kid, s.them);
     $('#sps-why').innerHTML = w ? whySvg(w.winner) : '';

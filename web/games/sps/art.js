@@ -64,7 +64,8 @@ export function friendSvg(id, mood = '') {
   const c = FRIEND_LOOK[id];
   const l = `stroke="${c.dark}" stroke-width="3" stroke-linejoin="round"`;
   const happy = mood === 'happy';
-  const mouth = happy ? `<path d="M40 70q10 10 20 0" fill="#c84a5c" ${l}/>` : `<path d="M42 70q8 6 16 0" fill="none" ${l} stroke-linecap="round"/>`;
+  const oops = mood === 'oops'; // the child won the round: a surprised little O, never sad
+  const mouth = happy ? `<path d="M40 70q10 10 20 0" fill="#c84a5c" ${l}/>` : oops ? `<ellipse cx="50" cy="72" rx="5" ry="6" fill="#c84a5c" ${l}/>` : `<path d="M42 70q8 6 16 0" fill="none" ${l} stroke-linecap="round"/>`;
   if (id === 'uil') {
     return `<svg class="sps-friend-svg" viewBox="0 0 100 100" aria-hidden="true">
       <path d="M22 30l6-18 12 12M78 30l-6-18-12 12" fill="${c.fur}" ${l}/>
@@ -75,6 +76,7 @@ export function friendSvg(id, mood = '') {
       <circle cx="37" cy="45" r="6.5" fill="${INK}"/><circle cx="63" cy="45" r="6.5" fill="${INK}"/>
       <circle cx="39" cy="42" r="2" fill="#fff"/><circle cx="65" cy="42" r="2" fill="#fff"/>
       <path d="M45 54l5 9 5-9z" fill="#f2b84b" ${l}/>
+      ${oops ? `<ellipse cx="50" cy="70" rx="4" ry="5" fill="#c84a5c" ${l}/>` : ''}
       ${happy ? `<path d="M30 58q-4 4 0 6M70 58q4 4 0 6" fill="none" ${l}/>` : ''}
     </svg>`;
   }
@@ -86,7 +88,7 @@ export function friendSvg(id, mood = '') {
       <circle cx="32" cy="30" r="4.5" fill="${INK}"/><circle cx="68" cy="30" r="4.5" fill="${INK}"/>
       <ellipse cx="50" cy="76" rx="22" ry="11" fill="${c.light}"/>
       <circle cx="26" cy="64" r="5" fill="#f29bb0" opacity="0.8"/><circle cx="74" cy="64" r="5" fill="#f29bb0" opacity="0.8"/>
-      <path d="M30 60q20 ${happy ? 18 : 10} 40 0" fill="${happy ? '#c84a5c' : 'none'}" ${l} stroke-linecap="round"/>
+      ${oops ? `<ellipse cx="50" cy="64" rx="6" ry="7" fill="#c84a5c" ${l}/>` : `<path d="M30 60q20 ${happy ? 18 : 10} 40 0" fill="${happy ? '#c84a5c' : 'none'}" ${l} stroke-linecap="round"/>`}
     </svg>`;
   }
   return `<svg class="sps-friend-svg" viewBox="0 0 100 100" aria-hidden="true">

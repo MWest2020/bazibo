@@ -22,9 +22,26 @@ test('every shape is one piece of 2 to 5 squares, and no age uses the classic se
     }
     assert.equal(seen.size, cells.length, `${id} is one piece`);
   }
+  // never the classic T, S, Z, L or J of four: only the line and the square, which are any game's
+  const norm = (cells) => {
+    const mx = Math.min(...cells.map((c) => c[0]));
+    const my = Math.min(...cells.map((c) => c[1]));
+    return key(cells.map(([x, y]) => [x - mx, y - my]));
+  };
+  const spin = (cells) => {
+    const out = [];
+    let c = cells;
+    for (let k = 0; k < 4; k++) {
+      out.push(norm(c), norm(c.map(([x, y]) => [-x, y])));
+      c = c.map(([x, y]) => [-y, x]);
+    }
+    return out;
+  };
+  const classic = [[[0, 0], [1, 0], [2, 0], [1, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [0, 2], [1, 2]]];
+  for (const id of SHAPE_IDS) for (const c of classic) assert.ok(!spin(c).includes(norm(SHAPES[id].cells)), `${id} is a classic four (T, S/Z or L/J)`);
   for (const age of AGE_IDS) {
     const fours = AGES[age].shapes.filter((s) => SHAPES[s].cells.length === 4);
-    assert.ok(fours.length < 7, `${age} has ${fours.length} shapes of four`);
+    assert.ok(fours.length <= 2, `${age} has ${fours.length} shapes of four`);
     assert.ok(AGES[age].shapes.some((s) => SHAPES[s].cells.length !== 4), `${age} mixes in shapes that are not four squares`);
   }
   assert.deepEqual(AGES.a3.shapes.map((s) => SHAPES[s].cells.length).sort(), [2, 3, 3], 'the youngest get twos and threes only');

@@ -58,6 +58,10 @@ test('200 rounds per tier: every question has one right bead and a rule you can 
       qs.forEach((q, i) => {
         checkQuestion(tier, q, `${tier} seed ${seed} q${i} ${q.kind} ${q.unit || ''}`);
         kinds.add(q.kind);
+        if (q.kind === 'colour') {
+          const cs = new Set(q.seq.concat(q.options).map((b) => b.c));
+          assert.ok(!(cs.has('geel') && cs.has('groen')), 'never yellow and green when only the colour differs');
+        }
         if (tier === 't1') {
           assert.equal(q.gap, q.seq.length - 1, 't1 asks for the next bead');
           assert.equal(q.kind, 'colour');

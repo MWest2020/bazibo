@@ -23,7 +23,7 @@ export const SIZES = Object.freeze(['big', 'small']);
 
 export const ROUND_LEN = 6;
 export const ROUNDS_PER_TIER = 6;
-export const MAX_TRIES = 2;
+export const MAX_TRIES = Object.freeze({ t1: 1, t2: 1, t3: 2 }); // wrong tries before the right bead glows
 export const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
 
 // what each tier asks (a round goes through its kinds); `units` are the repeating parts, by letter
@@ -98,7 +98,10 @@ function repeatingQuestion(r, spec, tier) {
   const unit = pickOne(r, spec.units);
   const letters = [...new Set(unit)];
   const vary = spec.kind;
-  const colours = shuffle(r, COLOUR_IDS);
+  let colours = shuffle(r, COLOUR_IDS);
+  // yellow and green are close for many colour-blind children: when only the colour tells beads
+  // apart, a question never has both (the later of the two is left out)
+  if (vary === 'colour') colours = colours.filter((c) => c !== (colours.indexOf('geel') < colours.indexOf('groen') ? 'groen' : 'geel'));
   const shapes = shuffle(r, SHAPES);
   const sizes = r() < 0.5 ? ['big', 'small'] : ['small', 'big'];
   const fixC = colours[colours.length - 1];

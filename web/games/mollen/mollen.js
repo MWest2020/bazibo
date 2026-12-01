@@ -20,7 +20,7 @@ import { menuHead, optionCard } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
-const HOLD_MS = 450; // a finger held this long puts up a sign
+const HOLD_MS = 700; // a finger held this long puts up a sign (long enough that a slow tap is a tap)
 const SAY_MS = 2200;
 const MIN_CELL = 32;
 const MAX_CELL = 84;
@@ -41,6 +41,7 @@ export function createMollen(shell) {
   let game = null;
   let cell = MIN_CELL;
   let hold = null; // { id, i, timer, fired }
+  let eat = false; // a tap was handled on pointerup: eat its click
   let sayTimer = null;
   let peekTimer = null;
 
@@ -279,8 +280,18 @@ export function createMollen(shell) {
       render();
       return;
     }
-    if (game.play.signs[i] || game.play.opened[i]) {
-      if (game.play.signs[i]) sfx.boop();
+    if (game.play.opened[i]) return;
+    if (game.play.signs[i]) {
+      // the spade on a sign takes the sign away (a sign put up by mistake never blocks the garden);
+      // a mole that peeked keeps its sign
+      const before = game.play;
+      game.play = toggleSign(game.play, i);
+      if (game.play === before) sfx.boop();
+      else {
+        sfx.click();
+        say(t('mollen.signGone'));
+      }
+      render();
       return;
     }
     if (!game.g) game.g = makeGarden(game.age, game.seed, i); // the first tap is always safe
@@ -331,8 +342,8 @@ export function createMollen(shell) {
   });
   board.addEventListener('pointercancel', cancelHold);
   board.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', () => (eat = false), true); // a key's click always acts
   // a tap is handled on pointerup; its click is eaten, a click without a pointer (the keyboard) taps
-  let eat = false;
   board.addEventListener('click', (e) => {
     const b = e.target.closest('.ml-sq');
     if (eat) {

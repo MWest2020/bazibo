@@ -12299,9 +12299,9 @@ def ml_tap(page, cdp, i, hold=0):
 def mollen_flow(browser, base, problems):
     """Mollentuin at 390x844 by real touch: the tile in Puzzels, 6-7 and 8-10 in the fold offering
     only OK on the web; a 3-5 garden after the how-to card: the first tap is always safe and opens an
-    area (the garden is made then), a held finger puts up a sign and takes it down again, a tap on a
-    sign does nothing, the sign tool puts one up by a tap, a tap on a mole only makes it peek (a sign,
-    one peek, a friendly line, never an end), the rest lifted by real taps; the end card (2 stars),
+    area (the garden is made then), a held finger puts up a sign, the spade on a sign takes it away,
+    the sign tool takes one down and puts one up by a tap, a tap on a mole only makes it peek (a sign
+    that stays, one peek, a friendly line, never an end), the rest lifted by real taps; the end card (2 stars),
     saved per age with the last age; "Nog een tuin", back + keep playing, the Android back button; no
     voice, nothing from outside."""
     label = "mollen"
@@ -12332,20 +12332,21 @@ def mollen_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "mollen-first-390x844.png"))
     closed_moles = [m for m in st["moles"]]
     m1, m2 = closed_moles[0], closed_moles[1]
-    ml_tap(page, cdp, m1, hold=650)
+    ml_tap(page, cdp, m1, hold=950)
     if ml_state(page)["signs"] != [m1]:
         problems.append(f"{label}: a held finger on {m1} put up {ml_state(page)['signs']}")
-    ml_tap(page, cdp, m1)
-    if ml_state(page)["peeks"] or ml_state(page)["signs"] != [m1]:
-        problems.append(f"{label}: a tap on a sign did something: {ml_state(page)}")
     page.screenshot(path=str(SHOTS / "mollen-sign-390x844.png"))
-    ml_tap(page, cdp, m1, hold=650)
-    if ml_state(page)["signs"]:
-        problems.append(f"{label}: a second held finger left the signs {ml_state(page)['signs']}")
+    ml_tap(page, cdp, m1)
+    if ml_state(page)["peeks"] or ml_state(page)["signs"] or "bordje is weg" not in page.inner_text("#ml-status"):
+        problems.append(f"{label}: the spade on a sign did not take it away: {ml_state(page)['signs']}, says {page.inner_text('#ml-status')!r}")
+    ml_tap(page, cdp, m1, hold=950)
     page.locator("#ml-tools [data-tool='sign']").tap()
     page.wait_for_timeout(80)
     ml_tap(page, cdp, m1)
-    if ml_state(page)["signs"] != [m1] or ml_state(page)["tool"] != "sign":
+    if ml_state(page)["signs"] or ml_state(page)["tool"] != "sign":
+        problems.append(f"{label}: the sign tool did not take the held sign down: {ml_state(page)['signs']}")
+    ml_tap(page, cdp, m1)
+    if ml_state(page)["signs"] != [m1]:
         problems.append(f"{label}: the sign tool and a tap gave {ml_state(page)['signs']}")
     page.locator("#ml-tools [data-tool='dig']").tap()
     page.wait_for_timeout(80)
@@ -12353,6 +12354,9 @@ def mollen_flow(browser, base, problems):
     st = ml_state(page)
     if st["peeks"] != [m2] or m2 not in st["signs"] or st["done"] or "Oei" not in page.inner_text("#ml-status"):
         problems.append(f"{label}: a tap on a mole: peeks {st['peeks']} signs {st['signs']} done {st['done']} says {page.inner_text('#ml-status')!r}")
+    ml_tap(page, cdp, m2)
+    if ml_state(page)["peeks"] != [m2] or m2 not in ml_state(page)["signs"]:
+        problems.append(f"{label}: a peeked mole lost its sign or peeked twice: {ml_state(page)}")
     page.screenshot(path=str(SHOTS / "mollen-peek-390x844.png"))
     k = 0
     while not ml_state(page)["done"] and k < 30:
@@ -12504,7 +12508,7 @@ def sps_flow(browser, base, problems):
     page.wait_for_function("!window.__bubbels.sps.state().busy", timeout=4000)
     st = sps_state(page)
     status = page.inner_text("#sps-status")
-    if (st["kid"], st["them"]) != (1, 0) or "Jij wint" not in status or "Steen maakt de schaar bot" not in status or not page.locator("#sps-why svg").count():
+    if (st["kid"], st["them"]) != (1, 0) or "Jij wint" not in status or "Steen maakt de schaar bot" not in status or not page.locator("#sps-why svg").count() or page.locator("#sps-kid-hand .sps-won-star").count() != 1 or page.locator("#sps-friend-hand .sps-won-star").count():
         problems.append(f"{label}: a win shows {st['kid']}-{st['them']}, says {status!r}")
     page.screenshot(path=str(SHOTS / "sps-win-round-390x844.png"))
     # a tie counts for nobody
@@ -12515,7 +12519,7 @@ def sps_flow(browser, base, problems):
     # a loss: the otter smiles, gently
     sps_round(page, "schaar", "steen")
     st = sps_state(page)
-    if (st["kid"], st["them"]) != (1, 1) or "Otter wint deze ronde" not in page.inner_text("#sps-status"):
+    if (st["kid"], st["them"]) != (1, 1) or "Otter wint deze ronde" not in page.inner_text("#sps-status") or page.locator("#sps-friend-hand .sps-won-star").count() != 1:
         problems.append(f"{label}: a loss gave {st['kid']}-{st['them']}, says {page.inner_text('#sps-status')!r}")
     page.screenshot(path=str(SHOTS / "sps-lose-round-390x844.png"))
     sps_round(page, "schaar", "papier")
@@ -12657,7 +12661,7 @@ def kralen_flow(browser, base, problems):
     fold offering only OK on the web; round t1-1 after the how-to card: a wrong bead dragged onto the
     empty place rolls back (greyed, counted once, a kind line), the right bead dropped off the string
     goes back, then dragged onto the place it fills it (the repeats bracketed); the next question with
-    two wrong taps (the right bead glows), the rest by taps; the end card (2 stars) saved with the last
+    two wrong taps (the right bead glows after the first), the rest by taps; the end card (2 stars) saved with the last
     tier; the next round, back + keep playing, the Android back button; the end of the free part (t1-6)
     offers only OK and lands on the menu; no voice, nothing from outside."""
     label = "kralen"

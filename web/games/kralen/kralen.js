@@ -230,8 +230,8 @@ export function createKralen(shell) {
     el.classList.toggle('filled', game.filled);
     layoutNow = layout;
     const qq = q();
-    const atEnd = qq.gap === qq.seq.length - 1;
-    el.setAttribute('aria-label', atEnd ? t('kralen.string', { beads: qq.seq.slice(0, -1).map(beadName).join(', ') }) : t('kralen.stringMid'));
+    const names = qq.seq.map((b, i) => (i === qq.gap && !game.filled ? t('kralen.gapName') : beadName(b)));
+    el.setAttribute('aria-label', t('kralen.string', { beads: names.join(', ') }));
   }
 
   function renderTray() {
@@ -288,7 +288,7 @@ export function createKralen(shell) {
       game.mistakes += 1;
       game.counted = true;
     }
-    if (game.tries >= MAX_TRIES || game.tried.size >= q().options.length - 1) game.help = true;
+    if (game.tries >= MAX_TRIES[game.tier] || game.tried.size >= q().options.length - 1) game.help = true;
     game.said = game.help ? 'kralen.help' : 'kralen.try';
     sfx.boop();
     render();

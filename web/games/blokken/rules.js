@@ -15,16 +15,15 @@ export const FALL_MS = 1000; // one row a second, for every age, never faster
 export const FACE = 100;
 
 // The shapes, as squares in their own little box ([x, y], y down). Our own set: twos and threes for
-// the youngest, a few fours and a five (the bridge) for the oldest; the face sits on `face`.
+// the youngest, then the square, the long four, the chair and the bridge (fives); never the classic
+// T, S, Z, L or J fours. The face sits on `face`.
 export const SHAPES = Object.freeze({
   duo: { cells: [[0, 0], [1, 0]], face: 0 },
   trio: { cells: [[0, 0], [1, 0], [2, 0]], face: 1 },
   hoek: { cells: [[0, 0], [0, 1], [1, 1]], face: 1 },
   blok: { cells: [[0, 0], [1, 0], [0, 1], [1, 1]], face: 2 },
   paal: { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], face: 1 },
-  berg: { cells: [[1, 0], [0, 1], [1, 1], [2, 1]], face: 2 },
-  laars: { cells: [[0, 0], [0, 1], [0, 2], [1, 2]], face: 1 },
-  trap: { cells: [[1, 0], [2, 0], [0, 1], [1, 1]], face: 3 },
+  stoel: { cells: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]], face: 2 },
   brug: { cells: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], face: 3 },
 });
 export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));
@@ -32,8 +31,8 @@ export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));
 // Per age: the well (narrow for little hands), the shapes and how many rows make a round.
 export const AGES = Object.freeze({
   a3: Object.freeze({ w: 6, h: 10, shapes: Object.freeze(['duo', 'trio', 'hoek']), goal: 5 }),
-  a6: Object.freeze({ w: 7, h: 12, shapes: Object.freeze(['duo', 'trio', 'hoek', 'blok', 'berg']), goal: 8 }),
-  a8: Object.freeze({ w: 8, h: 14, shapes: Object.freeze(['trio', 'hoek', 'blok', 'paal', 'berg', 'laars', 'trap', 'brug']), goal: 12 }),
+  a6: Object.freeze({ w: 7, h: 12, shapes: Object.freeze(['duo', 'trio', 'hoek', 'blok', 'stoel']), goal: 8 }),
+  a8: Object.freeze({ w: 8, h: 14, shapes: Object.freeze(['trio', 'hoek', 'blok', 'paal', 'stoel', 'brug']), goal: 12 }),
 });
 export const AGE_IDS = Object.freeze(Object.keys(AGES));
 

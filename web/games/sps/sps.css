@@ -63,7 +63,11 @@
 #sps-friend-hand svg { transform: scaleX(-1); }
 .sps-say { min-width: 2.6em; text-align: center; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
 #sps-arena.won #sps-kid-hand, #sps-arena.lost #sps-friend-hand { box-shadow: 0 0 0 5px var(--bz-star), var(--bz-shadow-s); transform: scale(1.03); }
-#sps-arena.won #sps-friend-hand, #sps-arena.lost #sps-kid-hand { opacity: 0.7; transform: scale(0.94); }
+#sps-arena.won #sps-friend-hand, #sps-arena.lost #sps-kid-hand { opacity: 0.5; filter: grayscale(0.6); transform: scale(0.88); }
+.sps-slot { position: relative; }
+.sps-won-star { position: absolute; top: -18px; right: -14px; width: 54px; height: 54px; animation: sps-star 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.sps-won-star svg { width: 100%; height: 100%; fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 3px 0 #e0a100); }
+@keyframes sps-star { from { transform: scale(0.2) rotate(-30deg); } to { transform: none; } }
 .sps-slot.shake { animation: sps-shake 0.43s ease-in-out; }
 @keyframes sps-shake { 30% { transform: translateY(-18px) rotate(-6deg); } 60% { transform: translateY(4px); } }
 
@@ -82,7 +86,7 @@
 .sps-hands .btn:disabled { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sps-slot, .sps-slot.shake { animation: none; transition: none; }
+  .sps-slot, .sps-slot.shake, .sps-won-star { animation: none; transition: none; }
 }
 
 /* short sideways phones: the hands to pick in a column on the right */
