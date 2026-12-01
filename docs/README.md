@@ -27,6 +27,7 @@ row in the README's games table.
 - [Steen, papier, schaar / Rock, Paper, Scissors](games/sps.md) (`sps`)
 - [Slangetje / Snake](games/slang.md) (`slang`)
 - [Blokkenregen / Block Rain](games/blokken.md) (`blokken`)
+- [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
 - [Piano / Piano](games/piano.md) (`piano`)

@@ -59,6 +59,7 @@ no age band of its own.
 | [Bubbels schieten / Bubble Shooter](docs/games/bubbels.md) | Action | - | Aim, shoot, pop three of a colour; 30 levels. |
 | [Slangetje / Snake](docs/games/slang.md) | Action | 3-10 | A snake that eats numbers in order, the letters of a word or one colour. |
 | [Blokkenregen / Block Rain](docs/games/blokken.md) | Action | 3-10 | Chunky shapes fall slowly into a well; a full row floats away, and nothing is ever lost. |
+| [Beweegdisco / Move Disco](docs/games/beweeg.md) | Action | 3-10 | Blokje shows a move to the music and the child joins in; warm-up, cool-down, a calm mode. |
 
 ## Run and test
 

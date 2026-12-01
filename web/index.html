@@ -100,6 +100,7 @@
   <link rel="stylesheet" href="games/dj/dj.css">
   <link rel="stylesheet" href="games/afval/afval.css">
   <link rel="stylesheet" href="games/schenken/schenken.css">
+  <link rel="stylesheet" href="games/beweeg/beweeg.css">
 </head>
 <body>
   <main id="app">
@@ -1409,6 +1410,50 @@
     </section>
 
     <!-- Drumstel: the drum kit (free play, or a rhythm to play along with) -->
+    <!-- Beweegdisco: Blokje shows a move to the music, the child does it in the room -->
+    <section id="screen-beweeg-menu" class="screen" data-i18n-aria="games.beweeg" aria-label="Beweegdisco">
+      <header class="bar">
+        <button id="beweeg-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="beweeg.menu">Beweegdisco</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll with-actions"><div id="beweeg-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-beweeg" class="screen" data-i18n-aria="games.beweeg" aria-label="Beweegdisco">
+      <header class="bar dogu-hud bw-hud">
+        <button id="beweeg-back" class="btn icon" type="button" data-i18n-aria="beweeg.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="bw-sub" class="hud-level"></div>
+          <div id="bw-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="bw-stage">
+        <div id="bw-room" class="dc-room">
+          <div id="bw-spots" class="dc-spots"></div>
+          <div id="bw-ball" class="dc-ball"></div>
+          <div id="bw-floor" class="dc-floor" aria-hidden="true"></div>
+          <span id="bw-dancer" class="dn dn-blokje bw-dancer" role="img" aria-label="Blokje"></span>
+          <div id="bw-confetti" aria-hidden="true"></div>
+        </div>
+        <div id="bw-card" class="bw-card">
+          <span id="bw-pic" class="bw-pic" aria-hidden="true"></span>
+          <p id="bw-word" class="bw-word" aria-live="polite"></p>
+          <p id="bw-how" class="bw-how"></p>
+          <div id="bw-dots" class="bw-dots" role="img"></div>
+        </div>
+        <p id="bw-up" class="bw-up"></p>
+        <div class="bw-controls">
+          <button id="bw-play" class="btn bw-play" type="button" aria-pressed="false"></button>
+          <button id="bw-next" class="btn bw-next" type="button"></button>
+        </div>
+      </div>
+    </section>
+
     <!-- Disco: a dance floor with three dancers, a disco ball, lights and a few songs -->
     <section id="screen-disco" class="screen" data-i18n-aria="games.disco" aria-label="Disco">
       <header class="bar dogu-hud dc-hud">

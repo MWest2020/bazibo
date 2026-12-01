@@ -1,0 +1,129 @@
+// Beweegdisco (Move Disco): the moves and a session, pure (tested in tests/beweeg.test.js).
+//
+// Mark, 1 Dec 2026: "misschien disco een fitness variant maken? dat kinderen leren bewegen. mag
+// onder actie". Blokje shows a simple move to the music; the child does it in the room. Every move
+// here is safe for children of 3 to 10 without anything else: no headstands, no rolls, nothing on a
+// chair or with equipment, nothing that needs a partner; the hardest are a star jump and hopping on
+// one foot (with "hold on to something if you wobble" in the docs). A session has a warm-up, the
+// moves and a cool-down; it is a few minutes long, never a race, nothing is counted or scored.
+//
+// A move lasts `beats` beats of the song (8 or 16: "count to eight", the count shown as dots), so it
+// is always in time; the calm mode plays the songs slower and leaves out the bouncy moves.
+
+/**
+ * The moves: `energy` 1 calm (fine for warming up, cooling down and the calm mode), 2 lively, 3
+ * bouncy (jumps and hops: never in the calm mode, never twice in a row). `pose` is the CSS class
+ * Blokje dances it with.
+ */
+export const MOVES = Object.freeze({
+  march: Object.freeze({ energy: 1, pose: 'march' }), // marching on the spot
+  arms: Object.freeze({ energy: 1, pose: 'arms' }), // arms up high and down again
+  tall: Object.freeze({ energy: 1, pose: 'tall' }), // stretch up tall, on tiptoes
+  toes: Object.freeze({ energy: 1, pose: 'toes' }), // bend down and touch your toes (or knees)
+  breathe: Object.freeze({ energy: 1, pose: 'breathe' }), // breathe in slowly, arms up, out, arms down
+  sway: Object.freeze({ energy: 1, pose: 'wiggle' }), // sway side to side like a tree
+  clap: Object.freeze({ energy: 2, pose: 'clap' }), // clap your hands to the beat
+  spin: Object.freeze({ energy: 2, pose: 'spin' }), // turn round slowly on the spot
+  shake: Object.freeze({ energy: 2, pose: 'shake' }), // shake your arms and legs loose
+  freeze: Object.freeze({ energy: 2, pose: 'freeze' }), // dance, then freeze like a statue
+  jump: Object.freeze({ energy: 3, pose: 'jump' }), // little jumps on the spot
+  star: Object.freeze({ energy: 3, pose: 'star' }), // star jumps
+  hop: Object.freeze({ energy: 3, pose: 'hop' }), // hop on one foot, then the other
+});
+export const MOVE_IDS = Object.freeze(Object.keys(MOVES));
+
+/** The sessions: about how long, and how many beats each move lasts. */
+export const LENGTHS = Object.freeze({
+  short: Object.freeze({ minutes: 2.5, moves: 8 }),
+  long: Object.freeze({ minutes: 4, moves: 13 }),
+});
+export const LENGTH_IDS = Object.freeze(Object.keys(LENGTHS));
+export const MODES = Object.freeze(['active', 'calm']);
+export const BEATS_PER_MOVE = 32; // four counts of eight (about 15-22 seconds)
+export const WARM_UP = Object.freeze(['march', 'arms']);
+export const COOL_DOWN = Object.freeze(['tall', 'breathe']);
+/** The tempo of the calm mode (every song, slower); the active mode plays each song at its own tempo. */
+export const CALM_BPM = 88;
+export const MAX_BPM = 126;
+
+export function rng(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * A session: [{ move, beats, part: 'warm' | 'move' | 'cool' }]. The warm-up and the cool-down are
+ * always the same calm moves; in between moves from the mode's set, never the same twice in a row,
+ * never two bouncy ones in a row (a calmer one between, to get your breath back), with a freeze in
+ * every session of the active mode (children love it). The same seed gives the same session.
+ */
+export function makeSession({ length = 'short', mode = 'active', seed = 1 } = {}) {
+  const L = LENGTHS[length];
+  if (!L || !MODES.includes(mode)) throw new Error(`beweeg: unknown session ${length} ${mode}`);
+  const rand = rng(seed);
+  const allowed = MOVE_IDS.filter((id) => (mode === 'calm' ? MOVES[id].energy < 3 : true) && !COOL_DOWN.includes(id)); // the cool-down's moves stay for the end
+  const middle = [];
+  const n = L.moves - WARM_UP.length - COOL_DOWN.length;
+  let last = WARM_UP[WARM_UP.length - 1];
+  for (let k = 0; k < n; k++) {
+    const prev = MOVES[last];
+    const recent = [...WARM_UP, ...middle].slice(-3);
+    let options = allowed.filter((id) => id !== last && !(prev.energy === 3 && MOVES[id].energy === 3) && !recent.includes(id) && !COOL_DOWN.includes(id));
+    if (!options.length) options = allowed.filter((id) => id !== last);
+    // the bouncy ones only in the middle part, not right after the warm-up or before the cool-down
+    if (k === 0 || k === n - 1) options = options.filter((id) => MOVES[id].energy < 3).length ? options.filter((id) => MOVES[id].energy < 3) : options;
+    const id = options[Math.floor(rand() * options.length)];
+    middle.push(id);
+    last = id;
+  }
+  if (mode === 'active' && !middle.includes('freeze') && n > 2) {
+    // a freeze somewhere in the middle, where it keeps the rules above
+    for (let k = 1; k < n - 1; k++) {
+      if (middle[k - 1] !== 'freeze' && middle[k + 1] !== 'freeze' && MOVES[middle[k]].energy !== 3) {
+        middle[k] = 'freeze';
+        break;
+      }
+    }
+  }
+  return [
+    ...WARM_UP.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'warm' })),
+    ...middle.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'move' })),
+    ...COOL_DOWN.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'cool' })),
+  ];
+}
+
+/** How long a session takes at this tempo, in seconds. */
+export function durationSec(session, bpm) {
+  return (session.reduce((s, m) => s + m.beats, 0) * 60) / bpm;
+}
+
+/** The tempo a song plays at in a mode. */
+export function bpmFor(songBpm, mode) {
+  return mode === 'calm' ? CALM_BPM : Math.min(MAX_BPM, songBpm);
+}
+
+/**
+ * Where a session is at a beat counted from its start: { index, count (1..8), done }. `count` is the
+ * beat within the current count of eight (the dots on screen).
+ */
+export function positionAt(session, beat) {
+  let b = Math.max(0, Math.floor(beat));
+  for (let i = 0; i < session.length; i++) {
+    if (b < session[i].beats) return { index: i, beat: b, count: (b % 8) + 1, done: false };
+    b -= session[i].beats;
+  }
+  return { index: session.length, beat: 0, count: 0, done: true };
+}
+
+/** The beat (from the session's start) where move `index` begins. */
+export function startOf(session, index) {
+  let b = 0;
+  for (let i = 0; i < Math.min(index, session.length); i++) b += session[i].beats;
+  return b;
+}
