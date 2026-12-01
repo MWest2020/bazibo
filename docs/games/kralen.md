@@ -21,6 +21,13 @@ Harder by what must be seen, never by speed:
   tiers also change shape or size. The string's label names every bead and the empty place.
 - Rounds of 6 questions, 6 rounds per age. Free: 3-5; the full version adds 6-7, 8-10 and endless
   random rounds.
+- **Pip** (Mark, 1 Dec 2026: "en bij kralenketting ook een blij diertje"): a little round bird of our
+  own on a twig beside the line (`birdSvg` in `art.js`). A right bead: it hops and claps, and gets a
+  bead on its own necklace (a bead for every string finished, six for a round). A bead that does not
+  fit: it tilts its head and looks curious (round eyes, one brow up; never sad or cross). The end of
+  a round: a party with its wings up and sparkles, on the stage and on the end card. With reduced
+  motion it stands still and its face and pose still change. Decoration only (`aria-hidden`): the
+  line beside it says everything.
 - No timers, no voice; the shell's sounds.
 - Saved under `games.kralen`: stars per round, random rounds per tier, the how-to cards seen and the
   last tier.

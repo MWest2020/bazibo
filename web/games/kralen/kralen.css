@@ -40,6 +40,27 @@
 .kr-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--bz-group-acc); }
 .kr-dots i.on { background: var(--bz-group-acc); }
 .kr-dots i.now:not(.on) { box-shadow: 0 0 0 3px var(--bz-group-tint); }
+/* Pip, the little bird beside the line (decoration: the line says everything; aria-hidden) */
+.kr-chat { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.kr-chat .kr-status { flex: 0 1 auto; min-width: 0; }
+.kr-bird { flex: none; width: 64px; height: 64px; transform-origin: 50% 100%; }
+.kr-bird-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.kr-bird-wing { transform-origin: 0 0; }
+.kr-bird.hop { animation: kr-hop 0.55s ease 1; }
+.kr-bird.hop .kr-bird-wing { animation: kr-clap 0.18s ease-in-out 3; } /* three claps inside the hop */
+.kr-bird.tilt .kr-bird-svg { animation: kr-tilt 0.9s ease 1; transform-origin: 50% 90%; }
+.kr-bird.party .kr-bird-svg { animation: kr-dance 1.2s ease-in-out infinite; transform-origin: 50% 90%; }
+.kr-bird.party .kr-bird-wing { animation: kr-clap 0.6s ease-in-out infinite; }
+.kr-bird .kr-bird-sparkles { animation: kr-twinkle 1.2s ease-in-out infinite; }
+@keyframes kr-hop { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(2px) scale(1.05, 0.93); } 60% { transform: translateY(-10px) scale(0.97, 1.04); } }
+@keyframes kr-clap { 50% { transform: rotate(14deg); } }
+@keyframes kr-tilt { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-12deg); } }
+@keyframes kr-dance { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes kr-twinkle { 50% { opacity: 0.4; } }
+.ov-art .kr-ov-end { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ov-art .kr-ov-stars { display: flex; gap: 6px; }
+.ov-art .kr-ov-bird { width: 88px; height: 88px; }
+
 #kr-stringbox {
   flex: 1 1 auto;
   min-height: 120px;
@@ -88,6 +109,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   #kr-string .kr-gap, #kr-string.filled .kr-found, #kr-string.filled .kr-bead, .kr-opt.glow, .kr-opt.bounce { animation: none; }
+  .kr-bird.hop, .kr-bird.hop .kr-bird-wing, .kr-bird.tilt .kr-bird-svg, .kr-bird.party .kr-bird-svg, .kr-bird.party .kr-bird-wing, .kr-bird .kr-bird-sparkles { animation: none; }
 }
 
 /* short sideways phones: the string over the width, the tray in a row under it */
@@ -98,4 +120,20 @@
   .kr-status { min-height: 0; }
   #kr-stringbox { min-height: 90px; }
   .kr-opt { width: 70px; height: 70px; }
+  .kr-bird { width: 46px; height: 46px; }
+  /* the end card: Pip beside the stars, so the buttons stay in sight */
+  .ov-art .kr-ov-end { flex-direction: row; gap: 8px; }
+  .ov-art .kr-ov-bird { width: 56px; height: 56px; }
+}
+
+/* short upright phones (320x568): Pip a little smaller, so the string keeps its room */
+@media (orientation: portrait) and (max-height: 620px) {
+  .kr-bird { width: 48px; height: 48px; }
+  .ov-art .kr-ov-bird { width: 64px; height: 64px; }
+}
+
+/* very short sideways phones (568x320): Pip on the end card no taller than the stars, so the card
+   needs no more room than without it */
+@media (orientation: landscape) and (max-height: 360px) {
+  .ov-art .kr-ov-bird { width: 44px; height: 44px; }
 }

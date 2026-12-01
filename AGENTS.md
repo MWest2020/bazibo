@@ -939,7 +939,12 @@ Kralenketting (Bead Patterns, id `kralen`; Mark, 1 Dec 2026: "Pattern recognitio
 are data (`KINDS` per tier) and one pure generator (`makeQuestion`, tested over 200 seeds per tier
 and kind: exactly one option continues the rule, two whole repeats before the gap, numbers 0-100).
 A bead is dragged to the empty place or tapped; taps are handled on pointerup. Tiers by what must be
-seen, never by speed. Free: tier 1 (`meta.freeTiers`). Saved: stars per round, random per tier,
+seen, never by speed. Pip (Mark: "een blij diertje"; `birdSvg` in `art.js`, a bird so it differs
+from Egeltje's hedgehog and Afval's Bloempje; no ids/url(#)/styles/text, tested) sits beside the line:
+it hops and claps on a right bead and gets a bead on its own necklace for every string finished
+(`BIRD_BEADS`), looks curious (round eyes, one brow up; never sad or cross) on one that does not fit,
+and has a party (wings up, sparkles) at the end and on the end card; still with reduced motion, its
+face and pose still changing. Free: tier 1 (`meta.freeTiers`). Saved: stars per round, random per tier,
 `howSeen`, `lastTier`.
 The transfer keeps up to `MAX_GAMES` (96) game sections (`web/js/transfer.js`; 32 dropped the last games
 once the app had 32; 36 since batches 1 and 2; `tests/transfer.test.js` checks every game in `GAMES` travels).
