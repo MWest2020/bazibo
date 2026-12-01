@@ -12928,11 +12928,11 @@ def b2_tap(page, sel):
         loc.click()
 
 
-def b2_targets(page, sel, label, problems, least=48):
+def b2_targets(page, sel, label, problems, least=48, onscreen=True):
     for t in page.evaluate(B2_TARGETS_JS, sel):
         if min(t["w"], t["h"]) < least - 0.5:
             problems.append(f"{label}: {t['id']} is {t['w']:.0f}x{t['h']:.0f} px")
-        if t["out"]:
+        if t["out"] and onscreen:
             problems.append(f"{label}: {t['id']} is off screen")
     if page.evaluate("document.documentElement.scrollWidth") > page.viewport_size["width"]:
         problems.append(f"{label}: the page scrolls sideways")
@@ -13041,7 +13041,7 @@ def disco_flow(browser, base, problems):
         b2_targets(page, ".dn", label, problems, least=60)
         room = page.locator("#dc-room").bounding_box()
         for d in ("bol", "blokje", "punt"):
-            r = page.locator(f".dn-{d}").bounding_box()
+            r = page.locator(f"#dc-dancers .dn-{d}").bounding_box()
             if r["x"] < room["x"] - 1 or r["x"] + r["width"] > room["x"] + room["width"] + 1 or r["y"] < room["y"] - 1:
                 problems.append(f"{label}: {d} stands outside the room")
         page.screenshot(path=str(SHOTS / f"disco-{w}x{h}-{lang}.png"))
@@ -13460,6 +13460,130 @@ def schenken_flow(browser, base, problems):
         ctx.close()
 
 
+def beweeg_flow(browser, base, problems):
+    """Beweegdisco (Move Disco) under the real CSP by real taps (390x844, the web build): the tile in
+    Actie, the long session and a locked song offering only OK on the web; Start (after the how-to
+    card) plays the warm-up with the music running and the dots counting on the beat; "Klaar" goes to
+    the next move; pause stops the music and play goes on; back + keep moving; the app to the
+    background pauses it with the audio context asleep; "Klaar" to the end gives the happy end card
+    with no score; the calm mode has no jumping. Then 390x844, 320x568, 768x1024 in English and
+    844x390: every button 48 px or more and on screen, Blokje inside the room, the move card on screen."""
+    ctx = b2_context(browser, 390, 844, csp=True)
+    page, errors, foreign = b2_open(ctx, base)
+    if page.evaluate("document.querySelector('#tile-beweeg').closest('.tile-group').dataset.group") != "action":
+        problems.append("beweeg: the tile is not in Actie")
+    page.locator("#tile-beweeg").scroll_into_view_if_needed()
+    page.locator("#tile-beweeg").screenshot(path=str(SHOTS / "beweeg-tile.png"))
+    page.locator("#tile-beweeg").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "beweeg-menu-390x844.png"), full_page=True)
+    for sel in ("#beweeg-menu .bw-length[data-length='long']", "#beweeg-menu .bw-song[data-song='robotje']"):
+        choose(page, sel, tap=True)
+        page.wait_for_timeout(150)
+        if card_buttons(page) != ["Oké"]:
+            problems.append(f"beweeg: {sel} offers {card_buttons(page)}")
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.locator("#beweeg-go").tap()
+    page.wait_for_timeout(200)
+    if page.inner_text("#ov-title").strip() != "Beweegdisco":
+        problems.append("beweeg: no how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(2000)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if not st or st["move"] != "march" or not st["playing"] or st["count"] < 2 or st["parts"][0] != "warm" or st["parts"][-1] != "cool":
+        problems.append(f"beweeg: the session does not start with the music ({st})")
+        b2_end(page, "beweeg", errors, foreign, problems)
+        ctx.close()
+        return
+    if page.locator("#bw-dots i.on").count() != st["count"]:
+        problems.append("beweeg: the dots do not count along")
+    if page.inner_text("#bw-word").strip() != "Marcheren":
+        problems.append(f"beweeg: the word says {page.inner_text('#bw-word')!r}")
+    page.screenshot(path=str(SHOTS / "beweeg-march-390x844.png"))
+    page.locator("#bw-next").tap()
+    page.wait_for_timeout(1200)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if st["index"] != 1 or st["move"] != "arms":
+        problems.append(f"beweeg: Klaar went to {st['index']} {st['move']}")
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if not st["paused"] or st["players"]:
+        problems.append(f"beweeg: pause left the music on ({st})")
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(900)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if st["paused"] or not st["playing"] or st["index"] != 1:
+        problems.append(f"beweeg: play did not go on at the same move ({st})")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["beweeg-menu", False] or not page.evaluate("window.__bubbels.beweeg.state().paused"):
+        problems.append(f"beweeg: back went to {where(page)}")
+    page.locator("#beweeg-continue").tap()
+    page.wait_for_timeout(150)
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(600)
+    page.evaluate(HIDE_JS)
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if not st["paused"] or st["players"] or st["audio"] != "suspended":
+        problems.append(f"beweeg: in the background still moving ({st})")
+    page.evaluate(SHOW_JS)
+    page.locator("#bw-play").tap()
+    page.wait_for_timeout(300)
+    for _ in range(12):
+        if where(page)[1]:
+            break
+        page.locator("#bw-next").tap()
+        page.wait_for_timeout(150)
+    page.wait_for_timeout(300)
+    if page.inner_text("#ov-title").strip() != "Goed bewogen!" or card_buttons(page) != ["Nog een keer", "Menu"]:
+        problems.append(f"beweeg: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    if page.locator("#ov-art .star").count():
+        problems.append("beweeg: the end card shows stars (no scores)")
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if not st["done"] or st["players"]:
+        problems.append(f"beweeg: after the end {st}")
+    page.screenshot(path=str(SHOTS / "beweeg-done-390x844.png"))
+    page.click("#ov-buttons button >> nth=1")
+    page.wait_for_timeout(150)
+    page.locator("#beweeg-menu .bw-mode[data-mode='calm']").tap()
+    page.wait_for_timeout(100)
+    page.locator("#beweeg-go").tap()
+    page.wait_for_timeout(600)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    if st["mode"] != "calm" or any(m in ("jump", "star", "hop") for m in st["moves"]) or st["bpm"] >= 100:
+        problems.append(f"beweeg: the calm mode {st['mode']} {st['moves']} at {st['bpm']}")
+    page.evaluate("window.__bubbels.beweeg.pause()")
+    b2_end(page, "beweeg", errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in B2_SIZES:
+        label = f"beweeg {w}x{h} {lang}"
+        ctx = b2_context(browser, w, h, lang, owned=True)
+        page, errors, foreign = b2_open(ctx, base)
+        page.click("#tile-beweeg")
+        page.wait_for_timeout(200)
+        b2_targets(page, ".levels-scroll button, .bar .btn", label, problems, onscreen=False)  # a menu scrolls
+        page.evaluate("window.__bubbels.beweeg.begin({ length: 'long', mode: 'active', song: 'robotje', seed: 5 })")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+        page.wait_for_timeout(1500)
+        b2_targets(page, ".bar .btn, .bw-play, .bw-next", label, problems)
+        room = page.locator("#bw-room").bounding_box()
+        d = page.locator("#bw-dancer").bounding_box()
+        card = page.locator("#bw-card").bounding_box()
+        if d["x"] < room["x"] - 1 or d["x"] + d["width"] > room["x"] + room["width"] + 1 or d["y"] < room["y"] - 1 or d["y"] + d["height"] > room["y"] + room["height"] + 1:
+            problems.append(f"{label}: Blokje stands outside the room ({d} in {room})")
+        if card["y"] < 0 or card["y"] + card["height"] > h + 0.5 or card["x"] + card["width"] > w + 0.5:
+            problems.append(f"{label}: the move card is off screen ({card})")
+        page.screenshot(path=str(SHOTS / f"beweeg-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.beweeg.pause()")
+        b2_end(page, label, errors, foreign, problems)
+        ctx.close()
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -13596,6 +13720,7 @@ def main():
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
             schenken_flow(browser, base, problems)
+            beweeg_flow(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -13635,7 +13760,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow)}
 
 
