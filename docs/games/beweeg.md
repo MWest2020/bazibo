@@ -6,13 +6,15 @@ Disco's fitness variant, in `web/games/beweeg/` (id `beweeg`, in Actie; the move
 
 - **How it works:** Blokje, Disco's cube, shows a move to one of Disco's songs, big in the disco room,
   and the child does it in the room. Under it a card with a picture of a child doing the move, the
-  move's name in big letters and eight dots that count along on the beat ("tel mee tot 8"). After
-  four counts of eight the next move comes; "Klaar, volgende" goes on sooner. A big pause button
-  stops the music and keeps the place. No camera, no microphone, nothing measured: only start, pause
-  and "Klaar". Nothing is spoken; the picture and Blokje show every move, so children who do not read
+  move's name in big letters and eight dots that count along on the beat ("tel mee tot 8"). It goes
+  by itself (Mark, 1 Dec 2026: "moet vanzelf gaan, niet tussendoor naar next klikken"): two counts
+  of eight, then one bar in which the card shows the next move ("Straks: ...", the dots counting
+  down, Blokje resting on the beat), then the next move. A big pause button stops the music and
+  keeps the place; a small skip button is there but never needed. No camera, no microphone, nothing
+  measured: only start and pause. Nothing is spoken; the picture and Blokje show every move, so children who do not read
   can follow.
 - **A session:** a warm-up (marching, arms up), the moves, and a cool-down (stretch up tall, breathe
-  deeply). Short is 8 moves (about 2 to 3 minutes), long 13 (about 3 to 4, nearly 5 in the calm mode). Never the same move twice
+  deeply). Short is 14 moves (about 2 to 3 minutes), long 22 (about 3.5 to 4.5, nearly 5 in the calm mode). Never the same move twice
   in a row, never two jumping moves in a row, never a turn right after shaking or a freeze or a jump right after a turn, never a jump straight after the warm-up or before the
   cool-down, and a "dance and freeze" in every lively session (four beats dancing, four beats still as
   a statue). The end is a happy card ("Goed bewogen! Drink een slokje water.") with confetti and no

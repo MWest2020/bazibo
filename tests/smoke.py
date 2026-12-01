@@ -13640,11 +13640,16 @@ def beweeg_flow(browser, base, problems):
     if page.inner_text("#bw-word").strip() != "Marcheren":
         problems.append(f"beweeg: the word says {page.inner_text('#bw-word')!r}")
     page.screenshot(path=str(SHOTS / "beweeg-march-390x844.png"))
+    # the small skip button (never needed: the moves go on by themselves)
+    nb = page.locator("#bw-next").bounding_box()
+    pb = page.locator("#bw-play").bounding_box()
+    if nb["width"] >= pb["width"] or nb["width"] < 47.5:
+        problems.append(f"beweeg: the skip button is {nb['width']:.0f} px beside a {pb['width']:.0f} px pause button")
     page.locator("#bw-next").tap()
     page.wait_for_timeout(1200)
     st = page.evaluate("window.__bubbels.beweeg.state()")
     if st["index"] != 1 or st["move"] != "arms":
-        problems.append(f"beweeg: Klaar went to {st['index']} {st['move']}")
+        problems.append(f"beweeg: skip went to {st['index']} {st['move']}")
     page.locator("#bw-play").tap()
     page.wait_for_timeout(200)
     st = page.evaluate("window.__bubbels.beweeg.state()")
@@ -13669,14 +13674,25 @@ def beweeg_flow(browser, base, problems):
     if not st["paused"] or st["players"] or st["audio"] != "suspended":
         problems.append(f"beweeg: in the background still moving ({st})")
     page.evaluate(SHOW_JS)
-    page.locator("#bw-play").tap()
-    page.wait_for_timeout(300)
-    for _ in range(12):
+    page.evaluate("window.__bubbels.beweeg.pause()")
+    # Mark: "moet vanzelf gaan, niet tussendoor naar next klikken": a whole session from Start to the
+    # end card with no tap at all, played fast (the test hook's tempo) so it fits the smoke test
+    page.evaluate("window.__bubbels.beweeg.begin({ length: 'short', mode: 'active', song: 'blokjes', seed: 4, bpm: 720 })")
+    shot_next = False
+    for _ in range(300):
         if where(page)[1]:
             break
-        page.locator("#bw-next").tap()
+        st = page.evaluate("window.__bubbels.beweeg.state()")
+        if st and st["phase"] == "next" and not shot_next:
+            page.screenshot(path=str(SHOTS / "beweeg-next-390x844.png"))
+            shot_next = True
         page.wait_for_timeout(150)
-    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.beweeg.state()")
+    want = [f"{i}:{ph}" for i in range(len(st["moves"])) for ph in (("move", "next") if i < len(st["moves"]) - 1 else ("move",))]
+    if not st["done"] or [k for k in want if k not in st["seen"]]:
+        problems.append(f"beweeg: without a tap the session did not run to its end (done {st['done']}, missing {[k for k in want if k not in st['seen']][:4]})")
+    if not shot_next:
+        problems.append("beweeg: no preview of the next move was seen")
     if page.inner_text("#ov-title").strip() != "Goed bewogen!" or card_buttons(page) != ["Nog een keer", "Menu"]:
         problems.append(f"beweeg: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
     if page.locator("#ov-art .star").count():

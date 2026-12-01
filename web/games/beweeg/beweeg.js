@@ -183,15 +183,15 @@ export function createBeweeg(shell) {
 
   // ---------- a session ----------
 
-  function begin({ length, mode, song, seed = newSeed() }) {
+  function begin({ length, mode, song, seed = newSeed(), bpm: testBpm = null }) {
     if (locked({ length }) || locked({ song })) {
       shell.offerUnlock(t('beweeg.lockedLead'));
       return;
     }
     stopMusic();
     const session = makeSession({ length, mode, seed });
-    const bpm = bpmFor(songById(song).bpm, mode);
-    game = { session, length, mode, song, bpm, index: 0, base: 0, paused: true, done: false, count: 0, seconds: Math.round(durationSec(session, bpm)) };
+    const bpm = testBpm || bpmFor(songById(song).bpm, mode);
+    game = { session, length, mode, song, bpm, index: 0, base: 0, paused: true, done: false, count: 0, seconds: Math.round(durationSec(session, bpm)), phase: 'move', seen: new Set() };
     shell.show('beweeg');
     render();
     const go = () => play(0);
@@ -223,6 +223,7 @@ export function createBeweeg(shell) {
     game.paused = false;
     game.index = index;
     game.count = 0;
+    game.phase = 'move';
     game.skipUntil = -Infinity;
     room().classList.add('playing');
     room().style.setProperty('--bw-beat-ms', `${Math.round(60000 / game.bpm)}ms`);
@@ -257,7 +258,7 @@ export function createBeweeg(shell) {
     render();
   }
 
-  /** "Klaar": the next move, from the next beat. */
+  /** The small skip button (never needed: the moves go on by themselves): the next move, from the next beat. */
   function next() {
     if (!game || game.done) return;
     if (game.index + 1 >= game.session.length) {
@@ -275,6 +276,7 @@ export function createBeweeg(shell) {
     game.skipUntil = b;
     game.index += 1;
     game.count = 0;
+    game.phase = 'move';
     render();
   }
 
@@ -286,10 +288,13 @@ export function createBeweeg(shell) {
       finish();
       return;
     }
-    const moved = pos.index !== game.index;
+    const moved = pos.index !== game.index || pos.phase !== game.phase;
     game.index = pos.index;
+    game.phase = pos.phase;
     game.count = pos.count;
+    game.left = pos.left;
     game.inMove = pos.beat;
+    game.seen?.add(`${pos.index}:${pos.phase}`);
     if (moved) render();
     else renderCount();
     const scheme = LIGHTS.party;
@@ -350,15 +355,18 @@ export function createBeweeg(shell) {
   function render() {
     if (!game) return;
     const m = game.session[game.index] || game.session[game.session.length - 1];
-    const move = m.move;
+    // the bar after a move shows the next one coming: its picture and name, Blokje resting on the beat
+    const soon = game.phase === 'next' && !game.paused ? game.session[game.index + 1] : null;
+    const move = soon ? soon.move : m.move;
+    $('#bw-card').classList.toggle('upnext', !!soon);
     $('#bw-sub').textContent = t(`beweeg.part.${m.part}`);
     $('#bw-title').textContent = t('beweeg.step', { n: Math.min(game.index + 1, game.session.length), total: game.session.length });
     $('#bw-pic').innerHTML = moveSvg(move);
     $('#bw-how').textContent = game.paused && !game.done ? t('beweeg.paused') : t(`beweeg.how.${move}`);
     const up = game.session[game.index + 1];
-    $('#bw-up').textContent = up ? t('beweeg.up', { move: t(`beweeg.move.${up.move}`) }) : '';
+    $('#bw-up').textContent = up && !soon ? t('beweeg.up', { move: t(`beweeg.move.${up.move}`) }) : '';
     const dancer = $('#bw-dancer');
-    dancer.className = `dn dn-blokje bw-dancer pose-${MOVES[move].pose}`;
+    dancer.className = `dn dn-blokje bw-dancer pose-${soon ? 'rest' : MOVES[move].pose}`;
     dancer.setAttribute('aria-label', t('beweeg.stage'));
     room().dataset.move = move;
     const playBtn = $('#bw-play');
@@ -366,8 +374,8 @@ export function createBeweeg(shell) {
     playBtn.setAttribute('aria-label', t(game.paused ? 'beweeg.play' : 'beweeg.pause'));
     playBtn.setAttribute('aria-pressed', String(!game.paused));
     const nextBtn = $('#bw-next');
-    nextBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NEXT}</svg><span></span>`;
-    nextBtn.querySelector('span').textContent = t('beweeg.next');
+    nextBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NEXT}</svg>`;
+    nextBtn.setAttribute('aria-label', t('beweeg.skip'));
     nextBtn.disabled = game.done;
     $('#bw-dots').setAttribute('aria-label', t('beweeg.count'));
     renderCount();
@@ -375,12 +383,17 @@ export function createBeweeg(shell) {
 
   function renderCount() {
     if (!game) return;
-    [...$('#bw-dots').children].forEach((d, k) => d.classList.toggle('on', !game.paused && k < game.count));
+    const soon = game.phase === 'next' && !game.paused ? game.session[game.index + 1] : null;
+    // the dots: the count of eight while dancing; in the bar before the next move they count down
+    [...$('#bw-dots').children].forEach((d, k) => {
+      d.classList.toggle('on', !game.paused && (soon ? k < game.left : k < game.count));
+      d.classList.toggle('soon', !!soon);
+    });
     // dance and freeze: four beats dancing, four beats still as a statue
     const m = game.session[game.index];
-    const frozen = !!m && m.move === 'freeze' && !game.paused && game.count >= 5;
+    const frozen = !soon && !!m && m.move === 'freeze' && !game.paused && game.count >= 5;
     $('#bw-dancer').classList.toggle('frozen', frozen);
-    const word = frozen ? t('beweeg.freezeNow') : t(`beweeg.move.${m ? m.move : 'march'}`);
+    const word = soon ? t('beweeg.soon', { move: t(`beweeg.move.${soon.move}`) }) : frozen ? t('beweeg.freezeNow') : t(`beweeg.move.${m ? m.move : 'march'}`);
     if ($('#bw-word').textContent !== word) $('#bw-word').textContent = word; // a live region: only a new word is read out
     $('#bw-card').classList.toggle('frozen', frozen);
   }
@@ -440,11 +453,14 @@ export function createBeweeg(shell) {
             bpm: game.bpm,
             seconds: game.seconds,
             beats: beatsShown,
+            phase: game.phase,
+            seen: [...(game.seen || [])],
             playing: player.playing,
             players: music.playing(),
             audio: music.state(),
             frozen: $('#bw-dancer').classList.contains('frozen'),
           },
+        /** Start a session; `bpm` (tests only) plays it faster, so a whole session fits in a smoke test. */
         begin: (o) => begin(o),
         next: () => next(),
         pause: () => pause(),
