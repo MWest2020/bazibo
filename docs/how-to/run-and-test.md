@@ -47,3 +47,13 @@ with a card open only after it is closed; screenshots `shots/unlock-*`).
 CI runs the whole smoke test on every push and PR (the `smoke` job in `.github/workflows/ci.yml`,
 Playwright 1.65.2 and its headless Chromium installed on the runner; the screenshots are kept as
 an artifact when it fails).
+
+The `test` job also runs `node tools/check-completability.mjs`: every folder in `web/games/` is
+listed in `tests/completability.json` as a game with levels or without, and a game with levels has
+`tests/<id>.solvable.test.js` (issue #146 lists the ones that did not yet on 1 Dec 2026). On a PR it
+runs again with `--changed-from origin/main`: the solvable test of each level game the PR changes
+runs once more and its result is in the job summary. Run both the same way locally.
+
+Every PR also gets a preview on Cloudflare Pages (the `preview` job, linked in a comment on the
+PR), and every merge to `main` goes to https://bazibo-accept.pages.dev; production only through the
+workflow **promote** ([web release](web-release.md)).
