@@ -11544,7 +11544,7 @@ def web_unlock(browser, base, problems):
     # how it works, in plain words, before anyone leaves for the payment page
     steps = page.locator("#ov-steps li").all_inner_texts()
     if page.inner_text("#ov-text") != "Zo werkt het:" or len(steps) != 4 or "Stripe" not in steps[0] or "Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart)" not in steps[1] \
-            or "QR-code" not in steps[2] or "Ik heb al een code" not in steps[3] or "tot 10" not in steps[3]:
+            or "meteen op het scherm" not in steps[2] or "per mail" not in steps[2] or "Ik heb al een code" not in steps[3] or "tot 10" not in steps[3]:
         problems.append(f"unlock: the how-it-works steps are {page.inner_text('#ov-text')!r} {steps}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")
