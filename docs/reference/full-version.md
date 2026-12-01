@@ -32,8 +32,8 @@ so in the app none of it exists. `tests/unlock-code.test.js` and the smoke part 
 "Voor ouders: volledige versie (€1)" opens the parental gate, then a card that first says how it
 works in four numbered steps ("Zo werkt het: 1) Tik op 'Naar betalen': je gaat naar Stripe.
 2) Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart) en vul je e-mailadres in. 3) Na het betalen zie je je code
-meteen op het scherm. Je krijgt hem ook per mail. 4) Tik op de link, of kies hier 'Ik heb al een
-code'. Je kunt de code op al je apparaten invullen (tot 10)."; Mark: "als de flow maar duidelijk
+meteen op het scherm. Je krijgt hem ook per mail. 4) Tik daar op 'Ontgrendel
+Bazibo' of op de link in de mail, of kies hier 'Ik heb al een code'. Je kunt de code op al je apparaten invullen (tot 10)."; Mark: "als de flow maar duidelijk
 is"), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
 cut, never fetched), "Ik heb al een code" (paste the code, or "Scan de QR-code", which opens the
 transfer screen's scanner; it hands a code to the unlock instead of reading it as progress) and
