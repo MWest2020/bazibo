@@ -59,8 +59,15 @@
 .bw-controls { flex: none; display: flex; justify-content: center; gap: 14px; }
 .btn.bw-play { width: 76px; height: 76px; border-radius: 24px; background: var(--bz-brand); color: #fff; box-shadow: var(--bz-edge-s) var(--bz-brand-dark); }
 .btn.bw-play svg { width: 34px; height: 34px; fill: currentColor; }
-.btn.bw-next { height: 76px; padding: 0 22px; gap: 8px; border-radius: 24px; background: var(--bz-surface); color: var(--bz-brand-dark); font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
-.btn.bw-next svg { width: 28px; height: 28px; fill: currentColor; }
+/* the skip button is small and quiet: the moves go on by themselves (Mark: "moet vanzelf gaan") */
+.btn.bw-next { align-self: center; width: 52px; height: 52px; min-width: 0; padding: 0; border-radius: 18px; background: var(--bz-surface); color: var(--bz-ink-quiet); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
+.btn.bw-next svg { width: 24px; height: 24px; fill: currentColor; }
+/* the bar before the next move: the card shows it coming, the dots count down, Blokje rests */
+.bw-card.upnext { background: #fff8e1; }
+.bw-card.upnext .bw-word { color: var(--bz-group-ink); }
+.bw-dots i.soon.on { background: #ffd166; border-color: #c98a00; }
+.bw-dots i.soon:nth-child(n+5) { visibility: hidden; } /* a bar: four dots counting down */
+#bw-room.playing .pose-rest .dn-move { animation: bw-bob var(--bw-beat-ms) ease-in-out infinite; }
 
 /* Blokje's moves (each loops on the beat while the music plays) */
 #bw-room.playing .pose-march .dn-leg-l { animation: bw-leg calc(var(--bw-beat-ms) * 2) ease-in-out infinite; }
@@ -119,16 +126,14 @@
   #bw-room { grid-row: 1 / span 3; min-height: 0; }
   .bw-pic { width: 76px; height: 76px; }
   .bw-word { font-size: var(--bz-text-xl); }
-  .btn.bw-play, .btn.bw-next { height: 64px; }
-  .btn.bw-play { width: 64px; }
+  .btn.bw-play { height: 64px; width: 64px; }
 }
 /* small phones: a smaller card */
 @media (max-height: 640px) and (orientation: portrait) {
   .bw-pic { width: 72px; height: 72px; }
   .bw-word { font-size: var(--bz-text-xl); }
   .bw-how { display: none; }
-  .btn.bw-play, .btn.bw-next { height: 64px; }
-  .btn.bw-play { width: 64px; }
+  .btn.bw-play { height: 64px; width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #bw-room.playing .bw-dancer *, #bw-room.playing .bw-dancer { animation: none !important; }

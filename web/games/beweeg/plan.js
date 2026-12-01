@@ -32,14 +32,18 @@ export const MOVES = Object.freeze({
 });
 export const MOVE_IDS = Object.freeze(Object.keys(MOVES));
 
-/** The sessions: about how long, and how many beats each move lasts. */
+/** The sessions: about how long, and how many moves. */
 export const LENGTHS = Object.freeze({
-  short: Object.freeze({ minutes: '2-3', moves: 8 }),
-  long: Object.freeze({ minutes: '3-5', moves: 13 }),
+  short: Object.freeze({ minutes: '2-3', moves: 14 }),
+  long: Object.freeze({ minutes: '3-5', moves: 22 }),
 });
 export const LENGTH_IDS = Object.freeze(Object.keys(LENGTHS));
 export const MODES = Object.freeze(['active', 'calm']);
-export const BEATS_PER_MOVE = 32; // four counts of eight (about 15-22 seconds)
+// Mark, 1 Dec 2026: "moet vanzelf gaan, niet tussendoor naar next klikken". A move is two counts of
+// eight (about 8-11 seconds), then a bar that shows what comes next, then the next move: all by
+// itself, on the beat. "Klaar" is gone; a small skip button stays for who wants it.
+export const BEATS_PER_MOVE = 16; // two counts of eight
+export const PREVIEW_BEATS = 4; // one bar: "Straks: ..." before the next move
 export const WARM_UP = Object.freeze(['march', 'arms']);
 export const COOL_DOWN = Object.freeze(['tall', 'breathe']);
 /** The tempo of the calm mode (every song, slower); the active mode plays each song at its own tempo. */
@@ -88,15 +92,15 @@ export function makeSession({ length = 'short', mode = 'active', seed = 1 } = {}
     last = id;
   }
   return [
-    ...WARM_UP.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'warm' })),
-    ...middle.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'move' })),
-    ...COOL_DOWN.map((move) => ({ move, beats: BEATS_PER_MOVE, part: 'cool' })),
+    ...WARM_UP.map((move) => ({ move, beats: BEATS_PER_MOVE, next: PREVIEW_BEATS, part: 'warm' })),
+    ...middle.map((move) => ({ move, beats: BEATS_PER_MOVE, next: PREVIEW_BEATS, part: 'move' })),
+    ...COOL_DOWN.map((move, k) => ({ move, beats: BEATS_PER_MOVE, next: k === COOL_DOWN.length - 1 ? 0 : PREVIEW_BEATS, part: 'cool' })),
   ];
 }
 
 /** How long a session takes at this tempo, in seconds. */
 export function durationSec(session, bpm) {
-  return (session.reduce((s, m) => s + m.beats, 0) * 60) / bpm;
+  return (session.reduce((s, m) => s + m.beats + (m.next || 0), 0) * 60) / bpm;
 }
 
 /** The tempo a song plays at in a mode. */
@@ -105,21 +109,25 @@ export function bpmFor(songBpm, mode) {
 }
 
 /**
- * Where a session is at a beat counted from its start: { index, count (1..8), done }. `count` is the
- * beat within the current count of eight (the dots on screen).
+ * Where a session is at a beat counted from its start: { index, phase, beat, count, left, done }.
+ * phase 'move': the move is danced, `count` 1..8 the beat in its count of eight (the dots); phase
+ * 'next': the bar after it that shows the next move, `left` the beats until it starts (4..1).
  */
 export function positionAt(session, beat) {
   let b = Math.max(0, Math.floor(beat));
   for (let i = 0; i < session.length; i++) {
-    if (b < session[i].beats) return { index: i, beat: b, count: (b % 8) + 1, done: false };
-    b -= session[i].beats;
+    const m = session[i];
+    if (b < m.beats) return { index: i, phase: 'move', beat: b, count: (b % 8) + 1, left: 0, done: false };
+    b -= m.beats;
+    if (b < (m.next || 0)) return { index: i, phase: 'next', beat: m.beats + b, count: 0, left: m.next - b, done: false };
+    b -= m.next || 0;
   }
-  return { index: session.length, beat: 0, count: 0, done: true };
+  return { index: session.length, phase: 'done', beat: 0, count: 0, left: 0, done: true };
 }
 
 /** The beat (from the session's start) where move `index` begins. */
 export function startOf(session, index) {
   let b = 0;
-  for (let i = 0; i < Math.min(index, session.length); i++) b += session[i].beats;
+  for (let i = 0; i < Math.min(index, session.length); i++) b += session[i].beats + (session[i].next || 0);
   return b;
 }

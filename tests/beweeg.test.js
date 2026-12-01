@@ -4,7 +4,7 @@
 // minutes at every song's tempo; where a session is at a beat; the free part; what is saved.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVES, MOVE_IDS, LENGTHS, LENGTH_IDS, MODES, WARM_UP, COOL_DOWN, BEATS_PER_MOVE, CALM_BPM, makeSession, durationSec, bpmFor, positionAt, startOf } from '../web/games/beweeg/plan.js';
+import { MOVES, MOVE_IDS, LENGTHS, LENGTH_IDS, MODES, WARM_UP, COOL_DOWN, BEATS_PER_MOVE, PREVIEW_BEATS, CALM_BPM, makeSession, durationSec, bpmFor, positionAt, startOf } from '../web/games/beweeg/plan.js';
 import { MOVE_ART, moveSvg, tileSvg, howSvg } from '../web/games/beweeg/art.js';
 import { meta } from '../web/games/beweeg/meta.js';
 import { SONGS, SONG_IDS } from '../web/games/disco/songs.js';
@@ -63,14 +63,37 @@ test('the calm mode is slower than every song; where a session is at a beat', ()
   for (const song of SONGS) assert.ok(bpmFor(song.bpm, 'calm') < song.bpm || song.bpm <= CALM_BPM);
   assert.equal(bpmFor(112, 'active'), 112);
   const s = makeSession({ length: 'short', mode: 'active', seed: 3 });
-  assert.deepEqual(positionAt(s, 0), { index: 0, beat: 0, count: 1, done: false });
-  assert.deepEqual(positionAt(s, 7), { index: 0, beat: 7, count: 8, done: false });
-  assert.deepEqual(positionAt(s, 8), { index: 0, beat: 8, count: 1, done: false });
-  assert.equal(positionAt(s, BEATS_PER_MOVE).index, 1);
+  assert.deepEqual(positionAt(s, 0), { index: 0, phase: 'move', beat: 0, count: 1, left: 0, done: false });
+  assert.deepEqual(positionAt(s, 7), { index: 0, phase: 'move', beat: 7, count: 8, left: 0, done: false });
+  assert.deepEqual(positionAt(s, 8), { index: 0, phase: 'move', beat: 8, count: 1, left: 0, done: false });
+  assert.deepEqual(positionAt(s, BEATS_PER_MOVE), { index: 0, phase: 'next', beat: BEATS_PER_MOVE, count: 0, left: PREVIEW_BEATS, done: false });
+  assert.equal(positionAt(s, BEATS_PER_MOVE + PREVIEW_BEATS - 1).left, 1);
+  assert.equal(positionAt(s, BEATS_PER_MOVE + PREVIEW_BEATS).index, 1);
   assert.equal(positionAt(s, startOf(s, 5) + 3).index, 5);
   assert.equal(positionAt(s, startOf(s, s.length)).done, true);
   assert.equal(positionAt(s, -4).index, 0);
   assert.throws(() => makeSession({ length: 'forever' }));
+});
+
+test('it goes by itself (Mark: "moet vanzelf gaan"): beat by beat, every move danced, then its preview, to the end', () => {
+  for (const length of LENGTH_IDS) {
+    for (const mode of MODES) {
+      const s = makeSession({ length, mode, seed: 11 });
+      const seen = [];
+      let b = 0;
+      for (; b < 10000; b++) {
+        const p = positionAt(s, b);
+        if (p.done) break;
+        const key = `${p.index}:${p.phase}`;
+        if (seen[seen.length - 1] !== key) seen.push(key);
+      }
+      const want = s.flatMap((m, i) => (m.next ? [`${i}:move`, `${i}:next`] : [`${i}:move`]));
+      assert.deepEqual(seen, want, `${length} ${mode}: every move and every preview in order, without a tap`);
+      assert.equal(b, s.reduce((n, m) => n + m.beats + m.next, 0));
+      assert.equal(s[s.length - 1].next, 0, 'no preview after the last move');
+      assert.ok(s.slice(0, -1).every((m) => m.next === PREVIEW_BEATS && m.beats === BEATS_PER_MOVE));
+    }
+  }
 });
 
 test('free: the short session to two songs; the long one and the other songs in the full version; the choices travel', () => {
