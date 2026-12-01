@@ -110,7 +110,7 @@ function fakeAudio() {
     }
     createBufferSource() {
       made.noise++;
-      return source({ buffer: null });
+      return source({ buffer: null, loop: false, playbackRate: param() });
     }
   }
   return { Ctx, made };
@@ -212,6 +212,26 @@ test('the background: stopAll stops every player and suspend lets the context sl
     assert.equal(music.playing(), 0);
     assert.equal(made.suspended, 1);
     assert.equal(music.state(), 'suspended');
+  });
+});
+
+test('the scratch voice: our own sample both ways, speed and direction follow, quiet, and it stops', () => {
+  withFakeAudio((made) => {
+    assert.equal(music.scratchVoice(), null, 'nothing without a context');
+    music.unlock();
+    const before = made.sources.length;
+    const v = music.scratchVoice('fx');
+    const srcs = made.sources.slice(before);
+    assert.equal(srcs.length, 2, 'forwards and backwards');
+    assert.ok(srcs.every((s) => s.loop && s.buffer && s.buffer.duration === music.SCRATCH_SECONDS));
+    assert.ok(music.SCRATCH_GAIN <= 0.5);
+    v.move(1.5, 1);
+    v.move(0.8, -1);
+    v.release();
+    v.stop();
+    const t = made.ctx.currentTime;
+    assert.ok(srcs.every((s) => s.stopAt <= t + 0.1), 'stopped');
+    v.move(1, 1); // after stop: nothing breaks
   });
 });
 

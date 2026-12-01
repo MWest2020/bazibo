@@ -13132,6 +13132,42 @@ def dj_flow(browser, base, problems):
     if st["playing"] or st["players"] or st["audio"] != "suspended":
         problems.append(f"dj: in the background still playing ({st})")
     page.evaluate(SHOW_JS)
+    # the scratch record and the toetjes (Mark, 1 Dec 2026): a real circular drag scratches, letting
+    # go brings the record back to the beat; the pads and keys sound by real taps
+    b2_tap(page, "#dj-deck .dj-pad[data-track='beat'][data-n='1']")
+    page.locator("#dj-view").tap()
+    page.wait_for_timeout(200)
+    if page.evaluate("window.__bubbels.dj.view()") != "record" or not page.locator("#dj-record").is_visible():
+        problems.append("dj: the record view did not open")
+    r = page.locator("#dj-record").bounding_box()
+    cx, cy, rad = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2, r["width"] * 0.35
+    page.mouse.move(cx, cy - rad)
+    page.mouse.down()
+    for k in range(1, 13):
+        a = math.radians(k * 15 if k <= 8 else (16 - k) * 15)
+        page.mouse.move(cx + rad * math.sin(a), cy - rad * math.cos(a))
+        page.wait_for_timeout(20)
+    d = page.evaluate("window.__bubbels.dj.disc()")
+    if not d["held"] or d["scratches"] != 1 or abs(d["rot"]) < 30:
+        problems.append(f"dj: a drag on the record did not scratch ({d})")
+    page.screenshot(path=str(SHOTS / "dj-scratch-390x844.png"))
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    d = page.evaluate("window.__bubbels.dj.disc()")
+    if d["held"] or round(d["rot"]) % 90:
+        problems.append(f"dj: letting go did not bring the record back to the beat ({d})")
+    for fx in ("horn", "rewind", "fill", "laser", "tada"):
+        b2_tap(page, f"#dj-fx .dj-fxpad[data-fx='{fx}']")
+    for k in range(6):
+        b2_tap(page, f"#dj-keys .dj-key[data-key='{k}']")
+    page.wait_for_timeout(100)
+    if page.evaluate("window.__bubbels.dj.disc().fxPlayed") != 11:
+        problems.append(f"dj: the pads and keys played {page.evaluate('window.__bubbels.dj.disc().fxPlayed')} of 11")
+    page.locator("#dj-view").tap()
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.dj.view()") != "pads":
+        problems.append("dj: back to the pads failed")
+    page.evaluate("window.__bubbels.dj.off()")
     b2_end(page, "dj", errors, foreign, problems)
     ctx.close()
     for w, h, lang in B2_SIZES:
@@ -13150,6 +13186,12 @@ def dj_flow(browser, base, problems):
             if max(t["w"], t["h"]) < 90:
                 problems.append(f"{label}: a volume slider only {max(t['w'], t['h']):.0f} px long")
         page.screenshot(path=str(SHOTS / f"dj-{w}x{h}-{lang}.png"))
+        page.click("#dj-view")
+        page.wait_for_timeout(200)
+        b2_targets(page, ".dj-fxpad, .dj-key, .bar .btn", label, problems)
+        b2_targets(page, ".dj-record", label, problems, least=150)
+        page.screenshot(path=str(SHOTS / f"dj-record-{w}x{h}-{lang}.png"))
+        page.click("#dj-view")
         page.evaluate("window.__bubbels.dj.off()")
         b2_end(page, label, errors, foreign, problems)
         ctx.close()

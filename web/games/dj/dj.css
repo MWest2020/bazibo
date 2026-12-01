@@ -120,3 +120,56 @@
 @media (prefers-reduced-motion: reduce) {
   .btn.dj-pad.pulse, .btn.dj-btn.recording { animation: none; }
 }
+
+/* ---------- the scratch record and the toetjes (Mark, 1 Dec 2026) ---------- */
+#dj-view svg { width: 34px; height: 34px; }
+.dj-extra {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--bz-radius-l);
+  background: #3b3478;
+  box-shadow: 0 5px 0 #231f52, var(--bz-shadow-s);
+}
+.dj-extra[hidden], .dj-deck[hidden] { display: none; }
+.dj-record {
+  flex: 0 1 auto;
+  width: min(72vw, 40vh, 300px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  background: #1b1840;
+  box-shadow: 0 0 0 6px #4b4291, 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.dj-record.held { cursor: grabbing; box-shadow: 0 0 0 6px #ffd166, 0 8px 18px rgba(0, 0, 0, 0.35); }
+.dj-record:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+.dj-record-disc { display: block; width: 100%; height: 100%; }
+.dj-record-svg { width: 100%; height: 100%; display: block; }
+.dj-fx, .dj-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.btn.dj-fxpad { width: 60px; height: 60px; min-width: 0; padding: 4px; border-radius: 18px; background: #f4f1ff; box-shadow: 0 4px 0 #c8c2f0; }
+.btn.dj-fxpad svg { width: 100%; height: 100%; display: block; }
+.btn.dj-key { width: 48px; height: 72px; min-width: 0; padding: 0; border-radius: 12px; background: var(--dj-keyc); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+.btn.dj-fxpad.hit, .btn.dj-key.hit { animation: dj-pulse 0.3s ease-out 1; }
+@media (orientation: portrait) and (max-height: 700px) {
+  .dj-extra { gap: 6px; padding: 8px; }
+  .dj-record { width: min(64vw, 30vh, 240px); }
+  .dj-fx, .dj-keys { gap: 6px; }
+  .btn.dj-fxpad { width: 50px; height: 50px; }
+  .btn.dj-key { width: 48px; height: 52px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .dj-extra { flex-direction: row; flex-wrap: wrap; align-content: center; }
+  .dj-record { width: min(44vh + 40px, 210px); }
+  .dj-fx, .dj-keys { max-width: 220px; }
+  .btn.dj-fxpad { width: 52px; height: 52px; }
+  .btn.dj-key { width: 48px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.dj-fxpad.hit, .btn.dj-key.hit { animation: none; }
+}
