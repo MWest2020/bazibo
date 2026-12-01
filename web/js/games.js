@@ -27,6 +27,10 @@ import { meta as winkel } from '../games/winkel/meta.js';
 import { meta as kermis } from '../games/kermis/meta.js';
 import { meta as doolhof } from '../games/doolhof/meta.js';
 import { meta as kaart } from '../games/kaart/meta.js';
+import { meta as kralen } from '../games/kralen/meta.js';
+import { meta as sps } from '../games/sps/meta.js';
+import { meta as mollen } from '../games/mollen/meta.js';
+import { meta as blokken } from '../games/blokken/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
@@ -53,6 +57,7 @@ export const GAMES = [
   { ...legpuzzel, status: 'ready' },
   { ...verstop, status: 'ready' },
   { ...treintje, status: 'ready' },
+  { ...mollen, status: 'ready' },
   { ...vier, status: 'ready' },
   { ...dammen, status: 'ready' },
   { ...baghchal, status: 'ready' },
@@ -60,7 +65,9 @@ export const GAMES = [
   { ...ganzen, status: 'ready' },
   { ...pachisi, status: 'ready' },
   { ...kwartet, status: 'ready' },
+  { ...sps, status: 'ready' },
   { ...slang, status: 'ready' },
+  { ...blokken, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
   { ...piano, status: 'ready' },
@@ -74,4 +81,5 @@ export const GAMES = [
   { ...winkel, status: 'ready' },
   { ...kermis, status: 'ready' },
   { ...kaart, status: 'ready' },
+  { ...kralen, status: 'ready' },
 ];

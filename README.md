@@ -31,12 +31,14 @@ no age band of its own.
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 6-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
+| [Kralenketting / Bead Patterns](docs/games/kralen.md) | Learning | 3-10 | Continue the pattern on a string of beads: colours, shapes, sizes, then numbers. |
 | [Dogudoku / Dogudoku](docs/games/dogudoku.md) | Puzzles | 3-10 | A Queens / Star Battle logic puzzle with puppies; 60 puzzles. |
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
+| [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Vier op een rij / Four in a Row](docs/games/vier.md) | Board games | 3+ | Together or against the computer; a small board where three in a row wins. |
 | [Dammen / Checkers](docs/games/dammen.md) | Board games | - | Checkers on 8×8 and 10×10, together or against the computer. |
 | [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](docs/games/baghchal.md) | Board games | - | Bagh-Chal from Nepal: goats hem the tigers in, tigers jump goats. |
@@ -44,6 +46,7 @@ no age band of its own.
 | [Ganzenbord / Game of the Goose](docs/games/ganzen.md) | Board games | - | Our own goose board with two dice; the child can count every square. |
 | [Ludo / Ludo](docs/games/pachisi.md) | Board games | - | The race game with one die, with Pachisi from India as a second mode. |
 | [Kwartet / Quartets](docs/games/kwartet.md) | Board games | - | The Dutch card game of asking for the cards you miss. |
+| [Steen, papier, schaar / Rock, Paper, Scissors](docs/games/sps.md) | Board games | - | Against the otter, the owl or the frog; a picture shows who wins and why. |
 | [Kleurplaten / Colouring](docs/games/kleuren.md) | Creative | 3-10 | Tap to colour: pictures for the youngest, mandalas for older children. |
 | [Tekenen / Drawing](docs/games/tekenen.md) | Creative | - | Free drawing with a finger; mirror mode and stamps in the full version. |
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
@@ -51,6 +54,7 @@ no age band of its own.
 | [Papegaai / Parrot](docs/games/papegaai.md) | Creative | - | Record your voice and the parrot says it back, in funny voices too. |
 | [Bubbels schieten / Bubble Shooter](docs/games/bubbels.md) | Action | - | Aim, shoot, pop three of a colour; 30 levels. |
 | [Slangetje / Snake](docs/games/slang.md) | Action | 3-10 | A snake that eats numbers in order, the letters of a word or one colour. |
+| [Blokkenregen / Block Rain](docs/games/blokken.md) | Action | 3-10 | Chunky shapes fall slowly into a well; a full row floats away, and nothing is ever lost. |
 
 ## Run and test
 

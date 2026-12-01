@@ -398,3 +398,13 @@ test('Ganzenbord: its wins and setup (players as a list) travel; odd values are 
   });
   assert.deepEqual(clean.games.ganzen, { stars: { 'won-classic': 2 }, setup: { board: 'sea', players: ['kid', 'cpu', 'kid'], count: true } });
 });
+
+test('every game in the app travels: none is past the cap on games', async () => {
+  const { GAMES } = await import('../web/js/games.js');
+  const { sanitizePayload: clean, MAX_GAMES } = await import('../web/js/transfer.js');
+  assert.ok(GAMES.length * 2 <= MAX_GAMES, `room for twice the ${GAMES.length} games`);
+  const games = {};
+  for (const g of GAMES) games[g.id] = { howSeen: { a: true } };
+  const out = clean({ games });
+  assert.deepEqual(Object.keys(out.games).sort(), GAMES.map((g) => g.id).sort());
+});
