@@ -28,6 +28,7 @@ no age band of its own.
 | [Egeltje / Little Hedgehog](docs/games/doolhof.md) | Learning | 4-8 | A hedgehog in a garden maze picks up the alphabet, a word or numbers in order. |
 | [Kangoeroe op de getallenlijn / Kangaroo Hops](docs/games/kangoeroe.md) | Learning | 5-8 | Adding and taking away by hops on a number line. |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
+| [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 6-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
@@ -37,6 +38,7 @@ no age band of its own.
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
+| [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
 | [Vier op een rij / Four in a Row](docs/games/vier.md) | Board games | 3+ | Together or against the computer; a small board where three in a row wins. |
 | [Dammen / Checkers](docs/games/dammen.md) | Board games | - | Checkers on 8×8 and 10×10, together or against the computer. |
 | [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](docs/games/baghchal.md) | Board games | - | Bagh-Chal from Nepal: goats hem the tigers in, tigers jump goats. |
@@ -49,6 +51,8 @@ no age band of its own.
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
 | [Drumstel / Drums](docs/games/drums.md) | Creative | 4-10 | Eight drums and cymbals: play freely or play along with rhythms. |
 | [Papegaai / Parrot](docs/games/papegaai.md) | Creative | - | Record your voice and the parrot says it back, in funny voices too. |
+| [Disco / Disco](docs/games/disco.md) | Creative | - | A little disco: pick a song, tap the dancers, change the lights. |
+| [DJ-set / DJ Set](docs/games/dj.md) | Creative | - | Loops on pads in one tempo, a volume per track, record your set. |
 | [Bubbels schieten / Bubble Shooter](docs/games/bubbels.md) | Action | - | Aim, shoot, pop three of a colour; 30 levels. |
 | [Slangetje / Snake](docs/games/slang.md) | Action | 3-10 | A snake that eats numbers in order, the letters of a word or one colour. |
 

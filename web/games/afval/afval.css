@@ -1,0 +1,125 @@
+/* Afval sorteren: home tile, the menu picture, the thing to sort (a card that can be dragged), the
+   line with why, and the bins (big buttons with a picture and a name). Shared look lives in
+   css/style.css; the progress dots are Klok kijken's (.klok-dot). */
+
+#tile-afval .tile-art { display: flex; align-items: center; justify-content: center; }
+.af-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; }
+.af-menu-art { display: flex; justify-content: center; margin: 4px auto 8px; }
+.af-menu-art svg { width: min(100%, 300px); height: auto; display: block; }
+.af-ov { display: inline-flex; width: 220px; height: 100px; }
+.af-ov svg { width: 100%; height: 100%; }
+.af-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+
+#af-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 14px;
+}
+.af-top { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.af-say {
+  margin: 0;
+  width: min(100%, 560px);
+  min-height: 3.6em;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.3;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.af-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+.af-thing {
+  flex: none;
+  width: clamp(120px, 34vmin, 200px);
+  padding: 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--bz-radius-l);
+  background: #fff;
+  box-shadow: 0 5px 0 var(--bz-brand-edge), var(--bz-shadow-s);
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  position: relative;
+  z-index: 3;
+}
+.af-thing[hidden] { display: none; }
+.af-thing-art { width: 100%; aspect-ratio: 1; }
+.af-thing-art svg { width: 100%; height: 100%; display: block; }
+.af-thing-name { font-weight: var(--bz-weight-head); font-size: var(--bz-text-s); color: var(--bz-ink-soft); text-align: center; line-height: 1.2; }
+.af-thing.held { cursor: grabbing; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
+.af-thing.back { transition: transform 0.25s ease; }
+.af-thing.bounce { animation: af-bounce 0.45s ease 1; }
+.af-thing.in { animation: af-in 0.5s ease-in 1 forwards; }
+@keyframes af-bounce { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px) rotate(-4deg); } 75% { transform: translateX(10px) rotate(4deg); } }
+@keyframes af-in { to { transform: translateY(40%) scale(0.3); opacity: 0; } }
+
+.af-bins {
+  flex: none;
+  width: min(100%, 720px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.af-bins[data-n='5'], .af-bins[data-n='6'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.af-bin {
+  min-height: 92px;
+  padding: 6px 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  border-radius: var(--bz-radius-m);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.af-bin-art { width: 56px; height: 64px; }
+.af-bin-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.af-bin-name { font-size: var(--bz-text-xs); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.15; text-align: center; }
+.af-bin.over { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
+.af-bin.tried { opacity: 0.45; }
+.af-bin:disabled { cursor: default; }
+.af-bin.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; animation: af-glow 1.4s ease-in-out infinite; }
+@keyframes af-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
+.af-lid { transform-box: fill-box; transform-origin: 0% 100%; }
+.af-bin.gulp .af-lid { animation: af-lid 0.6s ease 1; }
+@keyframes af-lid { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-24deg); } }
+
+@media (min-width: 600px) {
+  .af-bins[data-n='5'], .af-bins[data-n='6'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .af-bins[data-n='3'] { width: min(100%, 420px); }
+}
+/* short sideways phones: the thing and its line on the left, the bins on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-afval { flex-direction: row; }
+  #af-stage { flex: 1; min-width: 0; flex-direction: row; align-items: stretch; padding: 10px 10px 10px 0; }
+  .af-top { flex: 1 1 50%; }
+  .af-thing { width: clamp(96px, 30vh, 150px); }
+  .af-say { min-height: 2.6em; font-size: var(--bz-text-s); padding: 6px 10px; }
+  .af-bins { width: auto; flex: 1 1 50%; align-content: center; }
+  .af-bin { min-height: 78px; }
+  .af-bin-art { width: 44px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-thing.bounce, .af-thing.in, .af-bin.gulp .af-lid, .af-bin.help { animation: none; }
+  .af-thing.in { opacity: 0.3; }
+  .af-thing.back { transition: none; }
+}

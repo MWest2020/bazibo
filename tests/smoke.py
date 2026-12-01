@@ -11979,6 +11979,547 @@ def home_grid(browser, base, problems):
         ctx.close()
 
 
+# ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
+
+B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
+HIDE_JS = "Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"
+SHOW_JS = "delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))"
+# every visible button (and slider) on the active screen: its size and whether it is inside the viewport
+B2_TARGETS_JS = r"""(sel) => [...document.querySelectorAll('.screen.active ' + sel)].filter((el) => el.offsetParent && !el.closest('[hidden]'))
+  .map((el) => { const r = el.getBoundingClientRect(); return { id: el.id || el.dataset.move || el.dataset.song || el.dataset.bin || el.dataset.i || (el.dataset.track ? el.dataset.track + (el.dataset.n || '') : el.className.split(' ').slice(-1)[0]),
+    w: r.width, h: r.height, out: r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 }; })"""
+
+
+def b2_context(browser, w, h, lang="nl", owned=False, csp=False):
+    mobile = w < 1000
+    args = dict(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
+    if not csp:
+        args["bypass_csp"] = True
+    ctx = browser.new_context(**args)
+    if owned:
+        ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    return ctx
+
+
+def b2_open(ctx, base):
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    return page, errors, foreign
+
+
+def b2_tap(page, sel):
+    loc = page.locator(sel).first
+    if page.evaluate("navigator.maxTouchPoints > 0"):
+        loc.tap()
+    else:
+        loc.click()
+
+
+def b2_targets(page, sel, label, problems, least=48):
+    for t in page.evaluate(B2_TARGETS_JS, sel):
+        if min(t["w"], t["h"]) < least - 0.5:
+            problems.append(f"{label}: {t['id']} is {t['w']:.0f}x{t['h']:.0f} px")
+        if t["out"]:
+            problems.append(f"{label}: {t['id']} is off screen")
+    if page.evaluate("document.documentElement.scrollWidth") > page.viewport_size["width"]:
+        problems.append(f"{label}: the page scrolls sideways")
+
+
+def b2_end(page, label, errors, foreign, problems):
+    if errors:
+        problems.append(f"{label}: page errors {errors[:3]}")
+    if foreign:
+        problems.append(f"{label}: requests outside the app {foreign[:3]}")
+    csp = page.evaluate("window.__csp || []")
+    if csp:
+        problems.append(f"{label}: the CSP blocked {csp[:3]}")
+
+
+def disco_flow(browser, base, problems):
+    """Disco under the real CSP by real taps (390x844, the web build): the tile in Creatief opens the
+    disco quiet; a free song by a tap starts the music (the floor changes on the beat, the dancers
+    bob, a player runs); a move button makes all three dance, a tap on a dancer makes that one dance
+    the next move, the lights and the confetti; a locked song offers only OK on the web and the music
+    stops; the play button starts the last song again; the app to the background stops the music and
+    lets the audio context sleep; back home stops it too. Then every size (390x844, 320x568, 768x1024
+    in English, 844x390): every button 48 px or more and on screen, the dancers in the room."""
+    ctx = b2_context(browser, 390, 844, csp=True)
+    page, errors, foreign = b2_open(ctx, base)
+    label = "disco"
+    if page.evaluate("document.querySelector('#tile-disco').closest('.tile-group').dataset.group") != "creative":
+        problems.append("disco: the tile is not in Creatief")
+    page.locator("#tile-disco").scroll_into_view_if_needed()
+    page.locator("#tile-disco").screenshot(path=str(SHOTS / "disco-tile.png"))
+    page.locator("#tile-disco").tap()
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if where(page) != ["disco", False] or st["playing"] or st["song"]:
+        problems.append(f"disco: the tile opened {where(page)} with {st}")
+    b2_tap(page, "#dc-songs .dc-song[data-song='blokjes']")
+    page.wait_for_timeout(1600)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["song"] != "blokjes" or not st["playing"] or st["beats"] < 2 or st["players"] != 1:
+        problems.append(f"disco: a tap on a song did not start it ({st})")
+    floor = st["floor"]
+    page.wait_for_timeout(700)
+    if page.evaluate("window.__bubbels.disco.state().floor") == floor:
+        problems.append("disco: the floor did not change with the beat")
+    b2_tap(page, "#dc-moves .dc-move[data-move='jump']")
+    page.wait_for_timeout(120)
+    moving = page.evaluate("window.__bubbels.disco.state().moving")
+    if set(moving.values()) != {"jump"}:
+        problems.append(f"disco: the jump button moved {moving}")
+    page.wait_for_timeout(900)
+    b2_tap(page, "#dc-dancers .dn-punt")
+    page.wait_for_timeout(120)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["moving"]["punt"] != "spin" or st["moving"]["bol"]:
+        problems.append(f"disco: a tap on Punt (after a jump) made {st['moving']}")
+    b2_tap(page, "#dc-lights")
+    b2_tap(page, "#dc-confetti-btn")
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["lights"] != "sea" or st["confetti"] != 1 or page.locator("#dc-confetti i").count() < 20:
+        problems.append(f"disco: lights {st['lights']}, confetti {st['confetti']}")
+    page.screenshot(path=str(SHOTS / "disco-390x844.png"))
+    # a locked song on the web: only OK, and the music stops
+    b2_tap(page, "#dc-songs .dc-song[data-song='robotje']")
+    page.wait_for_timeout(200)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"disco: a locked song offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["playing"] or where(page) != ["disco", False]:
+        problems.append(f"disco: after the offer {where(page)} playing {st['playing']}")
+    if page.evaluate("[...document.querySelectorAll('#dc-songs .dc-song')].map((b) => b.classList.contains('locked'))") != [False, False, True, True]:
+        problems.append("disco: the locked songs are not after the free ones")
+    b2_tap(page, "#dc-play")
+    page.wait_for_timeout(500)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["song"] != "blokjes" or not st["playing"]:
+        problems.append(f"disco: play started {st['song']}, not the last song")
+    # the background stops the music
+    page.evaluate(HIDE_JS)
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.disco.state()")
+    if st["playing"] or st["players"] or st["audio"] != "suspended":
+        problems.append(f"disco: in the background still playing ({st['playing']}, players {st['players']}, audio {st['audio']})")
+    page.evaluate(SHOW_JS)
+    b2_tap(page, "#dc-play")
+    page.wait_for_timeout(300)
+    page.locator("#disco-back").tap()
+    page.wait_for_timeout(200)
+    if where(page)[0] != "home" or page.evaluate("window.__bubbels.disco.state().players"):
+        problems.append("disco: back home did not stop the music")
+    b2_end(page, label, errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in B2_SIZES:
+        label = f"disco {w}x{h} {lang}"
+        ctx = b2_context(browser, w, h, lang, owned=True)
+        page, errors, foreign = b2_open(ctx, base)
+        page.click("#tile-disco")
+        page.wait_for_timeout(200)
+        page.evaluate("window.__bubbels.disco.play('robotje')")
+        page.wait_for_timeout(600)
+        b2_tap(page, "#dc-moves .dc-move[data-move='arms']")
+        page.wait_for_timeout(250)
+        b2_targets(page, ".bar .btn, .dc-btn", label, problems)
+        b2_targets(page, ".dn", label, problems, least=60)
+        room = page.locator("#dc-room").bounding_box()
+        for d in ("bol", "blokje", "punt"):
+            r = page.locator(f".dn-{d}").bounding_box()
+            if r["x"] < room["x"] - 1 or r["x"] + r["width"] > room["x"] + room["width"] + 1 or r["y"] < room["y"] - 1:
+                problems.append(f"{label}: {d} stands outside the room")
+        page.screenshot(path=str(SHOTS / f"disco-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.disco.stop()")
+        b2_end(page, label, errors, foreign, problems)
+        ctx.close()
+
+
+def dj_flow(browser, base, problems):
+    """DJ-set under the real CSP by real taps and drags (390x844, the web build): the tile in
+    Creatief; a beat pad by a tap starts the music on the beat, a bass pad joins in step, the same
+    pad again turns it off; a locked third loop offers only OK on the web; a volume slider by a real
+    drag; the tempo slider by a real drag; record: pads tapped while recording, stop, the set saved as
+    a text the game reads back; all off; the set played back turns the same pads on; the background
+    stops everything and lets the context sleep. Then every size: pads 48 px or more, every slider
+    and button on screen."""
+    ctx = b2_context(browser, 390, 844, csp=True)
+    page, errors, foreign = b2_open(ctx, base)
+    page.locator("#tile-dj").scroll_into_view_if_needed()
+    page.locator("#tile-dj").screenshot(path=str(SHOTS / "dj-tile.png"))
+    page.locator("#tile-dj").tap()
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if where(page) != ["dj", False] or st["playing"]:
+        problems.append(f"dj: the tile opened {where(page)} {st}")
+    b2_tap(page, "#dj-deck .dj-pad[data-track='beat'][data-n='1']")
+    page.wait_for_timeout(700)
+    b2_tap(page, "#dj-deck .dj-pad[data-track='bass'][data-n='2']")
+    page.wait_for_timeout(800)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if not st["playing"] or st["loops"] != {"beat": 1, "bass": 2, "melody": 0, "fun": 0} or st["beats"] < 2:
+        problems.append(f"dj: two pads did not play ({st})")
+    b2_tap(page, "#dj-deck .dj-pad[data-track='bass'][data-n='2']")
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.dj.state().loops.bass") != 0:
+        problems.append("dj: the same pad again did not turn it off")
+    b2_tap(page, "#dj-deck .dj-pad[data-track='melody'][data-n='3']")
+    page.wait_for_timeout(200)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"dj: a locked loop offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    # a volume slider by a real drag down to the bottom, the tempo to the right
+    vol = page.locator("#dj-deck .dj-beat .dj-vol").bounding_box()
+    page.mouse.move(vol["x"] + vol["width"] / 2, vol["y"] + vol["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(vol["x"] + vol["width"] / 2, vol["y"] + vol["height"] + 40, steps=6)
+    page.mouse.up()
+    tempo = page.locator("#dj-tempo-box .dj-slider").bounding_box()
+    page.mouse.move(tempo["x"] + tempo["width"] / 2, tempo["y"] + tempo["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(tempo["x"] + tempo["width"] + 30, tempo["y"] + tempo["height"] / 2, steps=6)
+    page.mouse.up()
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if st["vols"]["beat"] != 0 or st["bpm"] != 140:
+        problems.append(f"dj: the sliders by real drags gave volume {st['vols']['beat']}, tempo {st['bpm']}")
+    page.evaluate("window.__bubbels.dj.volume('beat', 8)")
+    # record a short set
+    b2_tap(page, "#dj-rec")
+    page.wait_for_timeout(300)
+    b2_tap(page, "#dj-deck .dj-pad[data-track='melody'][data-n='1']")
+    page.wait_for_timeout(900)
+    b2_tap(page, "#dj-deck .dj-pad[data-track='fun'][data-n='2']")
+    page.wait_for_timeout(900)
+    if not page.evaluate("window.__bubbels.dj.state().recording"):
+        problems.append("dj: not recording")
+    page.screenshot(path=str(SHOTS / "dj-recording-390x844.png"))
+    b2_tap(page, "#dj-rec")
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    ok = page.evaluate("async (s) => { const m = await import('./games/dj/mix.js'); const set = m.parseSet(s); return !!set && set.events.filter((e) => e.kind === 'loop').length >= 2 && set.start.loops[0] === 1; }", st["set"] or "")
+    if st["recording"] or not ok:
+        problems.append(f"dj: the recorded set {st['set']!r}")
+    b2_tap(page, "#dj-off")
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if st["playing"] or any(st["loops"].values()):
+        problems.append(f"dj: all off left {st}")
+    b2_tap(page, "#dj-set")
+    page.wait_for_timeout(2200)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if st["mode"] != "set" or st["loops"]["beat"] != 1 or st["loops"]["melody"] != 1:
+        problems.append(f"dj: the set played back as {st['mode']} {st['loops']}")
+    page.screenshot(path=str(SHOTS / "dj-set-390x844.png"))
+    page.evaluate(HIDE_JS)
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.dj.state()")
+    if st["playing"] or st["players"] or st["audio"] != "suspended":
+        problems.append(f"dj: in the background still playing ({st})")
+    page.evaluate(SHOW_JS)
+    b2_end(page, "dj", errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in B2_SIZES:
+        label = f"dj {w}x{h} {lang}"
+        ctx = b2_context(browser, w, h, lang, owned=True)
+        page, errors, foreign = b2_open(ctx, base)
+        page.click("#tile-dj")
+        page.wait_for_timeout(250)
+        for tr, n in (("beat", 3), ("bass", 1), ("melody", 2)):
+            page.evaluate(f"window.__bubbels.dj.tap('{tr}', {n})")
+        page.wait_for_timeout(500)
+        b2_targets(page, ".bar .btn, .dj-btn", label, problems)
+        b2_targets(page, ".dj-pad", label, problems)
+        b2_targets(page, ".dj-slider", label, problems, least=44)
+        for t in page.evaluate(B2_TARGETS_JS, ".dj-vol"):
+            if max(t["w"], t["h"]) < 90:
+                problems.append(f"{label}: a volume slider only {max(t['w'], t['h']):.0f} px long")
+        page.screenshot(path=str(SHOTS / f"dj-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.dj.off()")
+        b2_end(page, label, errors, foreign, problems)
+        ctx.close()
+
+
+def af_skip_how(page):
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def af_drag(page, bin_id):
+    """A real drag of the thing onto a bin (the mouse, or a finger on a touch screen)."""
+    a = page.locator("#af-thing").bounding_box()
+    b = page.locator(f"#af-bins .af-bin[data-bin='{bin_id}']").bounding_box()
+    x0, y0 = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
+    x1, y1 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move(x1, y1, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(120)
+
+
+def afval_flow(browser, base, problems):
+    """Afval sorteren under the real CSP (390x844, the web build): the tile in Leren, 6-7 and 8-10 in
+    the fold offering only OK on the web; round t1-1 (after the how-to card): a wrong bin first by a
+    real tap (it bounces, the bin greys, the line names the bin, one mistake), a second wrong (the
+    right bin glows), then the right one by a real drag (the line says why), the rest by real taps
+    and drags; 2 stars saved; back + keep playing; the end of the free part offers only OK. Then in
+    the full version t2-1 and t3-1 by real taps, and every kind at every size: bins 48 px or more,
+    on screen, the thing on screen."""
+    ctx = b2_context(browser, 390, 844, csp=True)
+    page, errors, foreign = b2_open(ctx, base)
+    if page.evaluate("document.querySelector('#tile-afval').closest('.tile-group').dataset.group") != "learning":
+        problems.append("afval: the tile is not in Leren")
+    page.locator("#tile-afval").scroll_into_view_if_needed()
+    page.locator("#tile-afval").screenshot(path=str(SHOTS / "afval-tile.png"))
+    page.locator("#tile-afval").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "afval-menu-390x844.png"), full_page=True)
+    locked = page.eval_on_selector_all("#afval-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 12 or not all(locked):
+        problems.append(f"afval: the locked rounds {locked}")
+    choose(page, "#afval-menu .level-cell[data-round='t2-1']", tap=True)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"afval: a locked round offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#afval-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if page.inner_text("#ov-title").strip() != "Afval sorteren":
+        problems.append("afval: no how-to card")
+    page.screenshot(path=str(SHOTS / "afval-how-390x844.png"))
+    af_skip_how(page)
+    st = page.evaluate("window.__bubbels.afval.state()")
+    wrong = [b for b in st["bins"] if b != st["bin"]]
+    page.locator(f"#af-bins .af-bin[data-bin='{wrong[0]}']").tap()
+    page.wait_for_timeout(200)
+    st2 = page.evaluate("window.__bubbels.afval.state()")
+    say = page.inner_text("#af-say")
+    if st2["mistakes"] != 1 or st2["tried"] != [wrong[0]] or "Kijk nog eens" not in say and "ergens anders" not in say:
+        problems.append(f"afval: a wrong bin gave {st2}, says {say!r}")
+    if not page.locator(f"#af-bins .af-bin[data-bin='{wrong[0]}']").is_disabled():
+        problems.append("afval: the tried bin is not greyed")
+    page.screenshot(path=str(SHOTS / "afval-wrong-390x844.png"))
+    page.locator(f"#af-bins .af-bin[data-bin='{wrong[1]}']").tap()
+    page.wait_for_timeout(200)
+    st2 = page.evaluate("window.__bubbels.afval.state()")
+    if st2["mistakes"] != 1 or not st2["help"] or not page.locator(f"#af-bins .af-bin.help[data-bin='{st['bin']}']").count():
+        problems.append(f"afval: after two the right bin does not glow ({st2})")
+    page.screenshot(path=str(SHOTS / "afval-help-390x844.png"))
+    af_drag(page, st["bin"])
+    say = page.evaluate("async (k) => (await import('./js/i18n.js')).t(k)", f"afval.why.{st['item']}")
+    if page.inner_text("#af-say").strip() != say:
+        problems.append(f"afval: the right bin by a drag says {page.inner_text('#af-say')!r}, want {say!r}")
+    page.screenshot(path=str(SHOTS / "afval-right-390x844.png"))
+    # a drop next to the bins changes nothing
+    ke_wait(page, "!window.__bubbels.afval.state().waiting", timeout=6000)  # wait_for_function needs eval, which the real CSP blocks
+    st = page.evaluate("window.__bubbels.afval.state()")
+    a = page.locator("#af-thing").bounding_box()
+    page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(a["x"] + 5, a["y"] - 60, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.afval.state()")["i"] != st["i"] or page.evaluate("window.__bubbels.afval.state().mistakes") != 1:
+        problems.append("afval: a drop beside the bins counted")
+    # back + keep playing
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["afval-menu", False]:
+        problems.append(f"afval: back went to {where(page)}")
+    page.locator("#afval-continue").tap()
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.afval.state()")["i"] != st["i"]:
+        problems.append("afval: keep playing lost the round")
+    k = 0
+    while not page.evaluate("window.__bubbels.afval.state().done") and k < 12:
+        st = page.evaluate("window.__bubbels.afval.state()")
+        if k % 2:
+            af_drag(page, st["bin"])
+        else:
+            page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").tap()
+        page.wait_for_timeout(100)
+        page.evaluate("window.__bubbels.afval.next()")
+        k += 1
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.evaluate("window.__bubbels.afval.stars()") != {"t1-1": 2}:
+        problems.append(f"afval: saved {page.evaluate('window.__bubbels.afval.stars()')}")
+    page.screenshot(path=str(SHOTS / "afval-win-390x844.png"))
+    # the end of the free part
+    page.evaluate("window.__bubbels.afval.start('t1-6')")
+    af_skip_how(page)
+    for _ in range(6):
+        st = page.evaluate("window.__bubbels.afval.state()")
+        page.evaluate(f"window.__bubbels.afval.choose('{st['bin']}')")
+        page.evaluate("window.__bubbels.afval.next()")
+    page.wait_for_timeout(200)
+    if card_buttons(page)[:1] != ["Meer rondes"]:
+        problems.append(f"afval: the end of the free part offers {card_buttons(page)}")
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(200)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"afval: 'more rounds' offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["afval-menu", False]:
+        problems.append(f"afval: after the offer {where(page)}")
+    b2_end(page, "afval", errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in B2_SIZES:
+        label = f"afval {w}x{h} {lang}"
+        ctx = b2_context(browser, w, h, lang, owned=True)
+        page, errors, foreign = b2_open(ctx, base)
+        page.click("#tile-afval")
+        page.wait_for_timeout(150)
+        for rid in ("t1-2", "t2-1", "t3-1"):
+            page.evaluate(f"window.__bubbels.afval.start('{rid}')")
+            af_skip_how(page)
+            st = page.evaluate("window.__bubbels.afval.state()")
+            wrong = next(b for b in st["bins"] if b != st["bin"])
+            page.locator(f"#af-bins .af-bin[data-bin='{wrong}']").click()
+            page.wait_for_timeout(120)
+            b2_targets(page, ".af-bin, .bar .btn", label, problems)
+            b2_targets(page, ".af-thing", label, problems, least=96)
+            say = page.locator("#af-say").bounding_box()
+            if say["y"] < 0 or say["y"] + say["height"] > h:
+                problems.append(f"{label}: the line is off screen")
+            page.screenshot(path=str(SHOTS / f"afval-{rid}-{w}x{h}-{lang}.png"))
+            af_drag(page, st["bin"])
+            if not page.evaluate("window.__bubbels.afval.state().waiting"):
+                problems.append(f"{label} {rid}: a real drag to the right bin did not go in")
+        b2_end(page, label, errors, foreign, problems)
+        ctx.close()
+
+
+SK_SOLVE_JS = """async () => { const R = await import('./games/schenken/rules.js'); const s = window.__bubbels.schenken.state();
+  const r = R.solve(s.glasses, s.cap, Infinity); return r.moves; }"""
+
+
+def sk_glass_tap(page, i):
+    loc = page.locator(f"#sk-glasses .sk-glass[data-i='{i}']")
+    if page.evaluate("navigator.maxTouchPoints > 0"):
+        loc.tap()
+    else:
+        loc.click()
+
+
+def schenken_flow(browser, base, problems):
+    """Limonade under the real CSP (390x844, the web build): the tile in Puzzels, 6-7 and 8-10 in the
+    fold offering only OK on the web; level t1-1 (after the how-to card): a pour that cannot happen
+    first (the line says why, nothing changes), a pour and undo by real taps, then solved by real taps
+    along the solver's way; the finished glasses get a straw; stars saved; back + keep playing. Then
+    every tier in the full version at every size: every glass 44 px wide or more and on screen, the
+    HUD on screen, a pour by real taps."""
+    ctx = b2_context(browser, 390, 844, csp=True)
+    page, errors, foreign = b2_open(ctx, base)
+    if page.evaluate("document.querySelector('#tile-schenken').closest('.tile-group').dataset.group") != "puzzles":
+        problems.append("schenken: the tile is not in Puzzels")
+    page.locator("#tile-schenken").scroll_into_view_if_needed()
+    page.locator("#tile-schenken").screenshot(path=str(SHOTS / "schenken-tile.png"))
+    page.locator("#tile-schenken").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "schenken-menu-390x844.png"), full_page=True)
+    choose(page, "#schenken-menu .level-cell[data-level='t3-1']", tap=True)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"schenken: a locked level offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#schenken-menu .level-cell[data-level='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if page.inner_text("#ov-title").strip() != "Limonade schenken":
+        problems.append("schenken: no how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = page.evaluate("window.__bubbels.schenken.state()")
+    # a pour onto another colour: nothing happens, the line says why
+    bad = next(((a, b) for a in range(len(st["glasses"])) for b in range(len(st["glasses"])) if a != b and st["glasses"][a] and st["glasses"][b] and len(st["glasses"][b]) < st["cap"] and st["glasses"][a][-1] != st["glasses"][b][-1]), None)
+    if bad:
+        sk_glass_tap(page, bad[0])
+        sk_glass_tap(page, bad[1])
+        page.wait_for_timeout(100)
+        s2 = page.evaluate("window.__bubbels.schenken.state()")
+        if s2["glasses"] != st["glasses"] or s2["pours"] or page.inner_text("#sk-status").strip() != "Daar zit een andere limonade bovenop.":
+            problems.append(f"schenken: a pour onto another colour {s2['glasses']}, says {page.inner_text('#sk-status')!r}")
+        sk_glass_tap(page, bad[1])  # put the glass down again
+    moves = page.evaluate(SK_SOLVE_JS)
+    a, b = moves[0]
+    sk_glass_tap(page, a)
+    if page.evaluate("window.__bubbels.schenken.state().sel") != a:
+        problems.append("schenken: a tap did not pick the glass up")
+    page.screenshot(path=str(SHOTS / "schenken-picked-390x844.png"))
+    sk_glass_tap(page, b)
+    page.wait_for_timeout(100)
+    s2 = page.evaluate("window.__bubbels.schenken.state()")
+    if s2["pours"] != 1 or s2["glasses"] == st["glasses"]:
+        problems.append(f"schenken: a pour by real taps {s2}")
+    page.locator("#sk-undo").tap()
+    page.wait_for_timeout(100)
+    if page.evaluate("window.__bubbels.schenken.state().glasses") != st["glasses"]:
+        problems.append("schenken: undo did not take the pour back")
+    for a, b in page.evaluate(SK_SOLVE_JS):
+        sk_glass_tap(page, a)
+        sk_glass_tap(page, b)
+    page.wait_for_timeout(200)
+    s2 = page.evaluate("window.__bubbels.schenken.state()")
+    if not s2["done"]:
+        problems.append(f"schenken: not solved by the solver's way ({s2})")
+    if page.locator("#sk-glasses .sk-glass.done").count() != 3:
+        problems.append("schenken: the finished glasses get no straw")
+    page.screenshot(path=str(SHOTS / "schenken-done-390x844.png"))
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    stars = page.evaluate("window.__bubbels.schenken.stars()")
+    if not stars.get("t1-1"):
+        problems.append(f"schenken: saved {stars}")
+    page.click("#ov-buttons button >> nth=0")  # the next level
+    page.wait_for_timeout(200)
+    sk_glass_tap(page, page.evaluate(SK_SOLVE_JS)[0][0])
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["schenken-menu", False]:
+        problems.append(f"schenken: back went to {where(page)}")
+    page.locator("#schenken-continue").tap()
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.schenken.state().id") != "t1-2":
+        problems.append("schenken: keep playing lost the level")
+    b2_end(page, "schenken", errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in B2_SIZES:
+        label = f"schenken {w}x{h} {lang}"
+        ctx = b2_context(browser, w, h, lang, owned=True)
+        page, errors, foreign = b2_open(ctx, base)
+        page.click("#tile-schenken")
+        page.wait_for_timeout(150)
+        for lid in ("t1-1", "t2-12", "t3-12"):
+            page.evaluate(f"window.__bubbels.schenken.start('{lid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            a, b = page.evaluate(SK_SOLVE_JS)[0]
+            sk_glass_tap(page, a)
+            page.wait_for_timeout(120)
+            b2_targets(page, ".sk-glass", label, problems, least=44)
+            b2_targets(page, ".bar .btn", label, problems)
+            page.screenshot(path=str(SHOTS / f"schenken-{lid}-{w}x{h}-{lang}.png"))
+            sk_glass_tap(page, b)
+            if page.evaluate("window.__bubbels.schenken.state().pours") != 1:
+                problems.append(f"{label} {lid}: a pour by real taps did not happen")
+        b2_end(page, label, errors, foreign, problems)
+        ctx.close()
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -12103,6 +12644,10 @@ def main():
             web_unlock_native(browser, base, problems)
             sw_update(browser, base, problems)
             home_grid(browser, base, problems)
+            disco_flow(browser, base, problems)
+            dj_flow(browser, base, problems)
+            afval_flow(browser, base, problems)
+            schenken_flow(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -12137,7 +12682,9 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, sw_update),
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
-         "kleuren": (kleuren_play, kleuren_delete, kleuren_fits)}
+         "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,),
+         "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow)}
 
 
 def report(problems):
