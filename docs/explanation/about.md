@@ -34,4 +34,4 @@ and the storage keys keep the name `bubbels`.
   settings screen: language (Dutch or English; it follows the device and Dutch is the fallback),
   sound, the full version, privacy, terms.
 
-Play it: https://bazibo.nl/ (also at https://mwest2020.github.io/bazibo/). Every merge to `main` runs the tests and publishes `web/` to GitHub Pages through GitHub Actions, and a GitHub webhook makes Plesk (Yourhosting) pull `main` and serve `web/` on bazibo.nl. Releases to the stores: `docs/release.md`.
+Play it: https://bazibo.nl/ (also at https://mwest2020.github.io/bazibo/). Every merge to `main` runs the tests and goes to the acceptance site https://bazibo-accept.pages.dev (Cloudflare Pages); only when Mark says "live" does the workflow **promote** publish that commit's `web/` to GitHub Pages and move the branch `production`, which Plesk (Yourhosting) serves on bazibo.nl ([web release](../how-to/web-release.md)). Releases to the stores: `docs/release.md`.

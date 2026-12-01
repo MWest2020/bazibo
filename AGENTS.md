@@ -155,6 +155,27 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   transferred). The microphone is on only while recording. A refused or missing microphone gives a
   calm card and nothing else changes. No speech synthesis and no recorded voices of others: every
   voice is the child's own recording, changed on the device.
+- **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
+  puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability
+  test, `tests/<id>.solvable.test.js`, that proves **every** level it ships or generates can be
+  finished under the game's own rules: a solver, or a scripted playthrough using the game's own
+  rules module (all of `levels.json`/`puzzles.json`, and the generator over enough seeds per tier
+  and age to cover every option it has, not a sample of a few). `tests/completability.json` lists
+  every game as having levels or not (with the reason), and `tools/check-completability.mjs` fails
+  CI for a game in neither list or a level game without its file; `pending` there is the list of
+  1 Dec 2026 (issue #146), and a game only ever leaves it.
+- **Every new game is played start to finish in a browser** by `tests/smoke.py` on a 390x844
+  phone, by real taps and drags: from the home tile through its menu to the win card (or the end
+  of a round for a game without one), before its PR merges.
+- **A PR that adds or changes level content shows its solver passing**: the PR adds or updates
+  the game's `tests/<id>.solvable.test.js`, and CI's completability step (`--changed-from`) runs it
+  again and puts the result in the job summary. A reviewer does not approve level content without
+  that line. Changing a generator or rules module counts as changing level content.
+- **Nothing goes live on a merge.** A merge to `main` goes to the acceptance site
+  https://bazibo-accept.pages.dev; bazibo.nl and GitHub Pages change only through the workflow
+  `promote`, after Mark says "live" ([web release](docs/how-to/web-release.md)). Never push to the
+  branches `accept` or `production`, and never turn the Plesk webhook back on by hand except as
+  that page says.
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the six parents' pages a title, a description, the canonical address,
@@ -227,8 +248,12 @@ Backup: `android/app/src/main/res/xml/backup_rules.xml` (Android 6-11) and
 `data_extraction_rules.xml` (12+, cloud backup and device transfer) must keep including the
 `sharedpref` domain, where Capacitor Preferences keeps the save; `tests/native.test.js` checks it.
 
-**Release and CI:** `.github/workflows/ci.yml` runs `npm test`, the Playwright smoke test and a fastlane check on every push
-and PR, and on `main` publishes `web/` to GitHub Pages. Store releases go through the lanes in
+**Release and CI:** `.github/workflows/ci.yml` runs `npm test`, the completability check
+(`node tools/check-completability.mjs`), the Playwright smoke test and a fastlane check on every push
+and PR, puts a preview of every PR on `<branch>.bazibo-accept.pages.dev` (a comment on the PR links
+it), and after the tests on `main` deploys `web/` to the acceptance site https://bazibo-accept.pages.dev.
+Production (bazibo.nl and GitHub Pages) only through `.github/workflows/promote.yml` on Mark's word
+([web release](docs/how-to/web-release.md)). Store releases go through the lanes in
 `fastlane/Fastfile` (table in `docs/release.md`, section 6); store texts and images stay in
 `store/`, `tools/store-to-fastlane.mjs` converts them and `npm test` checks the store limits.
 Push over SSH (`git@github.com:MWest2020/bazibo.git`): the gh token cannot push workflow files.

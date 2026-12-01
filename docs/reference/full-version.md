@@ -147,8 +147,9 @@ for a while, or a new mail to every buyer; never just swap `UNLOCK_PUBLIC_KEY`.
 
 **Revoking a code.** Add its id (the 10 random bytes of the payload as 20 lowercase hex characters,
 as the issuer reports it) to `REVOKED` in `web/js/revoked.js`, with the date and why in a comment;
-run `npm run stamp`, open a PR and merge. GitHub Pages deploys on merge; bazibo.nl takes `web/` as
-usual. From the next visit that code is refused when entered ("Deze code is ingetrokken. Klopt dat
+run `npm run stamp`, open a PR and merge. The merge goes to the acceptance site; a revocation reaches
+bazibo.nl and GitHub Pages with the next promote, so ask Mark for one at once
+([web release](../how-to/web-release.md)). From the next visit that code is refused when entered ("Deze code is ingetrokken. Klopt dat
 niet? Mail mark@westerweel.work.") and closes at the next start. The issuer's server refuses it too
 (403 `revoked`) for devices that have not activated yet. Offline, the list ships with the site;
 nothing is fetched.

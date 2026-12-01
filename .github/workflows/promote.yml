@@ -1,0 +1,103 @@
+# Promote to production, only on Mark's word (docs/how-to/web-release.md): the commit that is on the
+# acceptance site (the branch `accept`, moved by ci.yml after each deploy to bazibo-accept.pages.dev)
+# goes to GitHub Pages (mwest2020.github.io/bazibo), and the branch `production` moves to it, which
+# is what bazibo.nl's Plesk deploys. Started by "Run workflow" (Actions > promote), or by pushing a
+# tag web-v* (then the tagged commit). A commit that is not on main is refused.
+name: promote
+run-name: "promote ${{ github.event_name == 'push' && github.ref_name || inputs.sha || 'accept' }} to production"
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Leave empty to promote what is on bazibo-accept.pages.dev. Only for a rollback: a commit on main (full SHA)."
+        required: false
+        default: ''
+  push:
+    tags: ['web-v*']
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            sha=$(git rev-parse --verify "$GITHUB_SHA^{commit}")
+            from="the tag $GITHUB_REF_NAME"
+          elif [ -n "$INPUT_SHA" ]; then
+            sha=$(git rev-parse --verify "$INPUT_SHA^{commit}") || { echo "::error::$INPUT_SHA is not a commit here"; exit 1; }
+            from="the commit given by hand"
+          else
+            sha=$(git rev-parse --verify -q origin/accept) || { echo "::error::There is no branch accept yet: nothing has been deployed to bazibo-accept.pages.dev (are the Cloudflare secrets set?). Give a commit by hand to promote anyway."; exit 1; }
+            from="bazibo-accept.pages.dev (branch accept)"
+          fi
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main; only commits from main go to production"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Promote to production"
+            echo "From $from: \`$sha\`"
+            echo
+            git log -1 --format='> %s (%an, %cs)' "$sha"
+            if prod=$(git rev-parse --verify -q origin/production); then
+              echo
+              echo "Production was \`$prod\`. What changes:"
+              echo
+              git log --format='- %s' "$prod..$sha" | head -50
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+  pages:
+    needs: pick
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      # deploy-pages sometimes asks for the artifact before GitHub lists it ("Fetching artifact
+      # metadata failed" / "No artifacts named github-pages", 2026-11-21 and 24): one retry after
+      # a pause instead of a red run and a site left on the previous version.
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+  production:
+    # bazibo.nl: Plesk deploys the branch `production` (GitHub push webhook), so moving it is the deploy
+    needs: [pick, pages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          SHA: ${{ needs.pick.outputs.sha }}
+        run: |
+          git push --force origin "$SHA:refs/heads/production"
+          echo "GitHub Pages and the branch production are on \`$SHA\`." >> "$GITHUB_STEP_SUMMARY"

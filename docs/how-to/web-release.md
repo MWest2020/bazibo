@@ -1,0 +1,105 @@
+# Release the website: accept first, production on Mark's word
+
+Since 1 Dec 2026 (Mark, after Treintje's walls in #137 went live with puzzles that could not be
+solved: "we moeten dan toch beter gaan testen of op een bazibo.accept deployen") a merge to `main`
+no longer goes live. It goes to the acceptance site. Production changes only when Mark says so.
+The store apps are released separately ([release.md](../release.md)).
+
+| Site | Address | Changes when |
+| --- | --- | --- |
+| PR preview | `https://<branch>.bazibo-accept.pages.dev` (linked in a comment on the PR) | every push to a PR |
+| Acceptance | https://bazibo-accept.pages.dev | every merge to `main`, after the tests pass |
+| Production | https://bazibo.nl/ and https://mwest2020.github.io/bazibo/ | only through the workflow **promote** |
+
+## What happens on its own
+
+- **A PR**: the `preview` job in `.github/workflows/ci.yml` puts the PR's `web/` on Cloudflare
+  Pages (project `bazibo-accept`) under the PR's branch name, and writes the link in one comment
+  on the PR, updated on every push. It does not wait for the tests.
+- **A merge to `main`**: after `test`, `smoke` and `fastlane` pass, the `accept` job deploys `web/`
+  to https://bazibo-accept.pages.dev and moves the branch `accept` to that commit. The branch
+  `accept` is the record of what is on acceptance; never push to it by hand.
+- **Nothing else.** GitHub Pages and bazibo.nl stay where the last promote put them.
+
+The acceptance site and the previews serve the same files with the same CSP. Only
+`tools/stage-accept.sh` adds three files for Cloudflare: a `robots.txt` that forbids crawling, an
+`X-Robots-Tag: noindex` header, and `_redirects` rules that serve each `.html` page at its own
+address (Cloudflare would otherwise redirect `/x/index.html` to `/x/`, and the service worker
+cannot use a cached redirect). Each site is its own origin, so its saves, its offline cache and its
+service worker never touch bazibo.nl's. There is no analytics on any of them. A code entered on
+acceptance is activated for real at api.westerweel.work (one device of that code), so test the
+unlock with a test code.
+
+## Promote to production (Mark approves)
+
+Mark looks at https://bazibo-accept.pages.dev on his phone and says "live" by mail or ping. Then
+the coordinator (or Mark himself) runs:
+
+1. Open https://github.com/MWest2020/bazibo/actions/workflows/promote.yml
+2. Click **Run workflow** (top right of the list of runs).
+3. Leave **Use workflow from** on `main` and leave the field **sha** empty.
+4. Click the green **Run workflow** button.
+5. Wait for the run to turn green (about two minutes). Its summary shows the commit and the list of
+   changes since the previous promote.
+
+From a terminal, steps 1 to 4 are one command:
+
+```sh
+gh workflow run promote.yml -R MWest2020/bazibo --ref main
+```
+
+The run promotes the commit the branch `accept` points at, which is exactly what is on
+https://bazibo-accept.pages.dev, even if `main` has moved on since. It publishes that commit's
+`web/` to GitHub Pages and moves the branch `production` to it; Plesk deploys `production` to
+bazibo.nl (see below).
+
+The same happens when a tag `web-v*` is pushed, then with the tagged commit (it must be on `main`):
+
+```sh
+git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
+```
+
+## Roll back
+
+Run **promote** with an older commit in the field **sha** (the full SHA of a commit on `main`; the
+summary of an earlier promote run shows the one it deployed):
+
+```sh
+gh workflow run promote.yml -R MWest2020/bazibo --ref main -f sha=<full sha>
+```
+
+Then fix the problem on `main` as usual; it goes to acceptance first again.
+
+## bazibo.nl and Plesk
+
+bazibo.nl is served from Yourhosting's Plesk, which pulls this repository when GitHub's push
+webhook calls it (homelab runbook `docusaurus/docs/runbooks/bazibo-nl.md`). Plesk deploys **one
+branch**. Until 1 Dec 2026 that was `main`, so every merge went live. The new setup needs it to be
+`production`. That switch is a setting in the Plesk panel, issue #147:
+
+- **Until the switch**, the webhook (hook id 709372838) is turned off, so bazibo.nl stays on the
+  commit it had when this setup went in (the same commit the first promote put on GitHub Pages).
+  A promote then updates GitHub Pages only.
+- **After the switch**, turn the webhook on again and run promote once:
+
+  ```sh
+  gh api -X PATCH repos/MWest2020/bazibo/hooks/709372838 -F active=true
+  gh workflow run promote.yml -R MWest2020/bazibo --ref main
+  ```
+
+  From then on a push to any other branch makes Plesk pull, but it deploys only `production`.
+
+Never check bazibo.nl in a loop (its firewall bans our address); one request to see it changed is
+enough, and GitHub Pages shows the same commit.
+
+## Secrets and the token
+
+The `preview` and `accept` jobs need the repository secrets `CLOUDFLARE_API_TOKEN` (Cloudflare
+Pages: Edit on Mark's account) and `CLOUDFLARE_ACCOUNT_ID`. Without them both jobs skip with a
+notice, `accept` does not move, and promote keeps deploying the last accepted commit (or one given
+by hand). The token set on 1 Dec 2026 expires on 5 Dec 2026 unless Mark removes its TTL; a
+replacement goes in with `gh secret set CLOUDFLARE_API_TOKEN -R MWest2020/bazibo`.
+
+The Pages project `bazibo-accept` was made once with
+`npx --yes -p node@22 -p wrangler@4.162.0 wrangler pages project create bazibo-accept --production-branch main --force`
+(`--force` keeps it a Pages project; wrangler 4.16x otherwise tries to make a Worker).
