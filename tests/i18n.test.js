@@ -304,7 +304,7 @@ test('Over Bazibo: every paragraph in both languages, short, Mark by first name 
   for (const l of LANGS) {
     for (const k of keys) assert.ok(tables[l][k]?.trim(), `${k} is missing in ${l}`);
     const words = prose.map((k) => tables[l][k]).join(' ').split(/\s+/).length;
-    assert.ok(words >= 150 && words <= 260, `${l}: ${words} words (Mark asked for a short page)`);
+    assert.ok(words >= 150 && words <= 250, `${l}: ${words} words (Mark asked for a short page)`);
     const all = prose.map((k) => tables[l][k]).join(' ');
     assert.match(all, /hallo@bazibo\.nl/, `${l}: the mail address`);
     assert.match(all, /Bagh-Chal/, `${l}: the Bagh-Chal nugget`);
