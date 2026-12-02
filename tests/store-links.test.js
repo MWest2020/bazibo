@@ -86,5 +86,7 @@ test('the parents\' pages hide what they say about buying only in an app that se
   assert.equal(hideSales(d, ios, true), 0, 'the iOS app with its purchase on keeps them');
   assert.equal(hideSales(d, android), 0);
   assert.equal(hideSales(d, web), 0);
+  assert.equal(hideSales(d, { location: { protocol: 'https:', hostname: 'localhost' } }), 0, 'Android without its bridge keeps them');
   assert.ok(d.els.every((e) => !e.hidden));
+  assert.equal(hideSales(doc(), { location: { protocol: 'capacitor:', hostname: 'localhost' } }), 2, 'iOS without its bridge hides them');
 });

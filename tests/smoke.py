@@ -14103,6 +14103,9 @@ def ios_free_only(browser, base, problems):
         words = page.evaluate(r"() => document.body.innerText.match(/volledige versie|full version|kopen|aankoop|buy|purchase|€|gratis|free part/gi) || []")
         if words:
             problems.append(f"ios free-only: {path} says {words[:4]}")
+        links = page.evaluate("() => [...document.querySelectorAll('a[href*=plannen], a[href*=roadmap]')].filter((a) => a.getClientRects().length).length")
+        if links:
+            problems.append(f"ios free-only: {path} links to Plannen/Roadmap ({links})")
     page.screenshot(path=str(SHOTS / "ios-free-only-about.png"))
     # the end of Bubbels' free part: no offer, just back to the list
     page.goto(base + "/index.html?test")
