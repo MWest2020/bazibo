@@ -7,12 +7,21 @@
 // a seed and proven solvable by a search (`solve`), which also gives the level's `par`: the number
 // of pours of the way it found (not always the shortest, so a child can beat it).
 //
-//   level = { tier, n, colours, cap, glasses: [[colour, ...] bottom first], par }
+// The 12 menu levels of an age get harder from 1 to 12 (Mark, 2 Dec 2026: "van level 1 en 11 in
+// dezelfde categorie iets moeilijker worden, anders net zo goed randomizer"): more kinds of lemonade
+// (TIERS[].colours) and, within the same number of kinds, a longer shortest way (`minMoves`, never
+// shorter than the level before). Every level has its own kinds of lemonade ("kleurveranderingen"),
+// a set that colour-blind children can tell apart as well as the number of kinds allows. The seed
+// and the kinds of every menu level are chosen by tools/gen-schenken.mjs and kept in levels.js.
+//
+//   level = { tier, n, colours, cap, glasses: [[flavour, ...] bottom first], palette: [flavour], par }
+
+import { LEVELS } from './levels.js';
 
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '3-5', cap: 3, empty: 2, colours: Object.freeze([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]) }),
-  t2: Object.freeze({ age: '6-7', cap: 4, empty: 2, colours: Object.freeze([4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5]) }),
-  t3: Object.freeze({ age: '8-10', cap: 4, empty: 2, colours: Object.freeze([6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8]) }),
+  t1: Object.freeze({ age: '3-5', cap: 3, empty: 2, colours: Object.freeze([2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4]) }),
+  t2: Object.freeze({ age: '6-7', cap: 4, empty: 2, colours: Object.freeze([4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6]) }),
+  t3: Object.freeze({ age: '8-10', cap: 4, empty: 2, colours: Object.freeze([6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 8]) }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const LEVELS_PER_TIER = 12;
@@ -72,6 +81,54 @@ export function isSolved(gs, cap) {
 
 /** The same position, whatever the order of the glasses (for the search). */
 const key = (gs) => gs.map((g) => g.join(',')).sort().join('|');
+
+/**
+ * The pours worth trying from a position: never from a finished glass, never a whole one-colour glass
+ * into an empty one, and into only one of the empty glasses (the others give the same position).
+ */
+function usefulPours(gs, cap) {
+  const list = [];
+  for (let a = 0; a < gs.length; a++) {
+    if (!gs[a].length || glassDone(gs[a], cap)) continue;
+    const run = topRun(gs[a]);
+    let emptyTried = false;
+    for (let b = 0; b < gs.length; b++) {
+      if (!canPour(gs, a, b, cap)) continue;
+      if (!gs[b].length) {
+        if (run === gs[a].length || emptyTried) continue;
+        emptyTried = true;
+      }
+      list.push([a, b]);
+    }
+  }
+  return list;
+}
+
+/**
+ * The fewest pours that finish this position (a breadth-first search over positions), or null when
+ * there is no way or more than `budget` positions were seen. For the level tool and the tests (how
+ * hard a level is); the game itself never needs it.
+ */
+export function minMoves(glasses, cap, budget = 2000000) {
+  let frontier = [glasses.map((g) => g.slice())];
+  const seen = new Set([key(frontier[0])]);
+  for (let d = 0; frontier.length; d++) {
+    const next = [];
+    for (const gs of frontier) {
+      if (isSolved(gs, cap)) return d;
+      for (const [a, b] of usefulPours(gs, cap)) {
+        const out = pour(gs, a, b, cap).glasses;
+        const k = key(out);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        next.push(out);
+      }
+    }
+    if (seen.size > budget) return null;
+    frontier = next;
+  }
+  return null;
+}
 
 /**
  * A way to solve it, or null: a depth-first search over positions (each seen once), trying the pours
@@ -159,13 +216,25 @@ export function makeLevel({ colours, cap, empty, seed, tier = null, n = 0 }) {
   throw new Error(`schenken: no solvable level for seed ${seed}`);
 }
 
-/** The level with this id ("t2-7"). */
+/** A level with its kinds of lemonade: colour k of the level becomes flavour palette[k]. */
+export function withPalette(level, palette) {
+  if (!palette || palette.length !== level.colours) throw new Error(`schenken: a palette of ${palette?.length} for ${level.colours} kinds`);
+  return { ...level, glasses: level.glasses.map((g) => g.map((c) => palette[c])), palette: palette.slice() };
+}
+
+/** The seed of a menu level: from levels.js (chosen by tools/gen-schenken.mjs for the curve). */
+export const levelSeed = (id, k = 0) => hashSeed(k ? `schenken:${id}:${k}` : `schenken:${id}`);
+
+/** The level with this id ("t2-7"): the seed and the kinds of lemonade from levels.js. */
 export function levelFor(id) {
   const [tier, nn] = String(id).split('-');
   const t = TIERS[tier];
   const n = Number(nn);
   if (!t || !(n >= 1 && n <= LEVELS_PER_TIER)) return null;
-  return makeLevel({ colours: t.colours[n - 1], cap: t.cap, empty: t.empty, seed: hashSeed(`schenken:${id}`), tier, n });
+  const pick = LEVELS[tier]?.[n - 1];
+  if (!pick) throw new Error(`schenken: ${id} is missing from levels.js (run tools/gen-schenken.mjs)`);
+  const level = makeLevel({ colours: t.colours[n - 1], cap: t.cap, empty: t.empty, seed: levelSeed(id, pick.k), tier, n });
+  return withPalette(level, pick.palette);
 }
 
 /** Three stars at par or better, two up to half as many pours again, one after that. Never time. */

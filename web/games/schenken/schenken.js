@@ -2,15 +2,25 @@
 // lemonade glasses of our own. Tap a glass (it lifts), then another: the lemonade on top pours in
 // when the same kind is on top there or the glass is empty. Done when every glass holds one kind;
 // a finished glass gets a straw and a lemon slice. "Terug" takes back the last pour, always, as far
-// as the start. Never wrong, no timers, no voice: a pour that cannot happen just does not, with a
+// as the start. Never wrong, no clock, no voice: a pour that cannot happen just does not, with a
 // short line why. Stars by the number of pours against the level's par (never time).
 //
-// Every level is made from its id's seed and proven solvable (rules.js); the drawings are in art.js.
+// Animals sit at a table above the glasses (Mark, 2 Dec 2026: "een diertje of diertjes aan een tafel
+// die de limonade opdrinken"), one for every kind in the level, each with its favourite. When a pour
+// fills a glass with one kind, a copy of that glass flies to the animal that loves it, the glass fills
+// up again, and the animal drinks it (eyes shut, a straw), then says mmm with a heart. A pour that
+// cannot happen makes them all curious (never sad); a level done, they all cheer. Only a picture: the
+// glasses, the undo, the win check and the solver never see the table (table.js), and with reduced
+// motion only the faces and poses change.
+//
+// Every level is made from the seed levels.js gives its id and proven solvable (rules.js); the levels
+// get harder from 1 to 12 and each has its own kinds of lemonade. The drawings are in art.js.
 //
 // Saved (games.schenken): stars per level (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, tapGlass, pour, isSolved, glassDone, starsFor } from './rules.js';
-import { FLAVOURS, glassSvg, howSvg } from './art.js';
+import { FLAVOURS, glassSvg, howSvg, seatSvg, CUP_BOX } from './art.js';
+import { seatsFor, seatView, finishedBy, seatRows, FLY_MS, DRINK_MS, YUM_MS, CURIOUS_MS } from './table.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -22,6 +32,9 @@ const UNDO = '<path d="M9 7H4V2M4.5 7A8.5 8.5 0 1 1 3.8 15" fill="none" stroke="
 const RESTART = '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
 const LINE_MS = 1800;
 const MIN_GLASS = 44; // px: every glass is a big enough target
+const PARTY_MS = FLY_MS + DRINK_MS + YUM_MS / 2; // the last animal has said mmm: everyone cheers
+const WIN_CARD_MS = PARTY_MS + 700; // and the win card comes after a moment of party
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function createSchenken(shell) {
   const { t, tap } = shell;
@@ -30,8 +43,10 @@ export function createSchenken(shell) {
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
 
-  // { id, level, glasses, history: [glasses], sel, pours, done }
+  // { id, level, glasses, history: [glasses], sel, pours, done, seats, drinks: {kind: phase}, curious,
+  //   party, drank: {kind: times} }
   let game = null;
+  const tableTimers = new Map(); // a kind (or 'curious', 'party') -> its timers
   let plays = 0;
   let lineTimer = null;
   let line = null;
@@ -122,7 +137,8 @@ export function createSchenken(shell) {
     }
     plays++;
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== level.tier) store.saveGameOption(meta.id, 'lastTier', level.tier);
-    game = { id, level, glasses: level.glasses.map((g) => g.slice()), history: [], sel: null, pours: 0, done: false };
+    tableStill();
+    game = { id, level, glasses: level.glasses.map((g) => g.slice()), history: [], sel: null, pours: 0, done: false, seats: seatsFor(level), drinks: {}, curious: false, party: false, drank: {} };
     setLine(null);
     shell.show('schenken');
     build();
@@ -157,7 +173,11 @@ export function createSchenken(shell) {
 
   function leave() {
     shell.hideOverlay();
-    if (game) game.sel = null;
+    tableStill(); // a finished level's win card waits no more: it is shown at the end of finish() or not at all
+    if (game) {
+      game.sel = null;
+      if (!game.done) render();
+    }
     shell.show('schenken-menu');
   }
   $('#schenken-back').addEventListener('click', () => {
@@ -177,6 +197,7 @@ export function createSchenken(shell) {
 
   function undo() {
     if (!game || game.done || !game.history.length) return;
+    tableStill();
     game.glasses = game.history.pop();
     game.sel = null;
     setLine(null);
@@ -186,6 +207,7 @@ export function createSchenken(shell) {
   /** Back to the start (the pours made still count for the stars, like every undo). */
   function restart() {
     if (!game || game.done || !game.history.length) return;
+    tableStill();
     game.glasses = game.history[0];
     game.history = [];
     game.sel = null;
@@ -207,6 +229,14 @@ export function createSchenken(shell) {
       box.appendChild(b);
     });
     box.dataset.n = String(game.level.glasses.length);
+    const table = $('#sk-table');
+    table.textContent = '';
+    for (const c of game.seats) {
+      const seat = document.createElement('div');
+      seat.className = 'sk-seat';
+      seat.dataset.colour = String(c);
+      table.appendChild(seat);
+    }
   }
 
   function glassLabel(i) {
@@ -223,7 +253,11 @@ export function createSchenken(shell) {
     [...$('#sk-glasses').children].forEach((b, i) => {
       const g = game.glasses[i];
       const done = g.length > 0 && glassDone(g, cap);
-      b.innerHTML = glassSvg(g, cap, { done });
+      const key = `${g.join(',')}|${done}`;
+      if (b.dataset.key !== key) {
+        b.innerHTML = glassSvg(g, cap, { done }); // only when it changed: a glass filling up again keeps going
+        b.dataset.key = key;
+      }
       b.classList.toggle('picked', game.sel === i);
       b.classList.toggle('done', done);
       b.setAttribute('aria-pressed', String(game.sel === i));
@@ -237,6 +271,126 @@ export function createSchenken(shell) {
     $('#sk-count').textContent = t('schenken.count', { n: game.pours });
     $('#sk-status').textContent = line ? t(line) : game.sel !== null ? t('schenken.picked') : t('schenken.lead');
     $('#sk-status').classList.toggle('why', !!line && line.startsWith('schenken.why'));
+    renderTable();
+  }
+
+  // ---------- the animals at the table (decoration: aria-hidden, the line says everything) ----------
+
+  const view = () => seatView(game.seats, game.glasses, game.level.cap, { drinks: game.drinks, curious: game.curious, party: game.party });
+
+  function renderTable() {
+    if (!game) return;
+    const seats = [...$('#sk-table').children];
+    view().forEach((v, k) => {
+      const el = seats[k];
+      if (!el) return;
+      const key = `${v.colour}-${v.mood}-${v.cup}`;
+      if (el.dataset.key !== key) {
+        el.innerHTML = seatSvg(v.colour, v.animal, v.mood, v.cup);
+        el.dataset.key = key;
+      }
+      el.dataset.mood = v.mood;
+      el.dataset.cup = v.cup;
+      el.dataset.drinks = String(game.drank[v.colour] || 0); // kept: how often it drank in this level
+    });
+  }
+
+  /** A timer of the table, dropped by tableStill() and when the level changes. */
+  function later(slot, ms, fn) {
+    const g = game;
+    const id = setTimeout(() => {
+      if (game === g) fn();
+    }, ms);
+    if (!tableTimers.has(slot)) tableTimers.set(slot, []);
+    tableTimers.get(slot).push(id);
+  }
+  function dropTimers(slot) {
+    for (const id of tableTimers.get(slot) || []) clearTimeout(id);
+    tableTimers.delete(slot);
+  }
+
+  /** Stop every drink and look on the table (undo, back to the start, a new level, leaving). */
+  function tableStill() {
+    for (const slot of [...tableTimers.keys()]) dropTimers(slot);
+    document.querySelectorAll('.sk-fly').forEach((el) => el.remove());
+    document.querySelectorAll('#sk-glasses .sk-glass.refill').forEach((el) => el.classList.remove('refill'));
+    if (game) {
+      game.drinks = {};
+      game.curious = false;
+    }
+  }
+
+  /** The animal that loves kind c drinks the glass i just filled: the glass flies over, then a sip, then mmm. */
+  function drink(c, i) {
+    dropTimers(c);
+    game.drank[c] = (game.drank[c] || 0) + 1;
+    game.drinks[c] = 'fly';
+    renderTable();
+    fly(i, c);
+    later(c, FLY_MS, () => {
+      game.drinks[c] = 'drink';
+      renderTable();
+    });
+    later(c, FLY_MS + DRINK_MS, () => {
+      game.drinks[c] = 'yum';
+      sfx.plink(1.5);
+      renderTable();
+    });
+    later(c, FLY_MS + DRINK_MS + YUM_MS, () => {
+      delete game.drinks[c];
+      renderTable();
+    });
+  }
+
+  /** A copy of glass i flies into the glass on the table in front of the animal; glass i fills up again. */
+  function fly(i, c) {
+    if (reducedMotion()) return;
+    const from = $(`#sk-glasses .sk-glass[data-i="${i}"]`);
+    const seat = $(`#sk-table .sk-seat[data-colour="${c}"]`);
+    if (!from || !seat || typeof from.animate !== 'function') return;
+    const a = from.getBoundingClientRect();
+    const s = seat.getBoundingClientRect();
+    if (!a.width || !s.width) return;
+    const k = s.width / 60;
+    const to = { x: s.left + CUP_BOX.x * k, y: s.top + CUP_BOX.y * k, w: CUP_BOX.w * k, h: CUP_BOX.h * k };
+    const sc = to.h / (a.height * 0.76); // the glass itself is about 3/4 of its button
+    const dx = to.x + to.w / 2 - (a.left + (a.width * sc) / 2);
+    const dy = to.y + to.h / 2 - (a.top + (a.height * sc) / 2);
+    const ghost = document.createElement('div');
+    ghost.className = 'sk-fly';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = glassSvg(game.glasses[i], game.level.cap, { done: true });
+    Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    document.body.appendChild(ghost);
+    const anim = ghost.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 30}px) scale(${(1 + sc) / 2})`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0.9 },
+      ],
+      { duration: FLY_MS, easing: 'ease-in-out', fill: 'forwards' },
+    );
+    anim.onfinish = () => ghost.remove();
+    anim.oncancel = () => ghost.remove();
+    from.classList.remove('refill');
+    void from.offsetWidth;
+    from.classList.add('refill');
+  }
+
+  /** A pour that could not happen: every animal looks curious for a moment (never sad). */
+  function wonder() {
+    dropTimers('curious');
+    game.curious = true;
+    // start the curious look again (not on an animal that is drinking: its glass would fill up again)
+    const seats = [...$('#sk-table').children];
+    view().forEach((v, k) => {
+      if (v.mood === 'curious' && seats[k]) delete seats[k].dataset.key;
+    });
+    renderTable();
+    later('curious', CURIOUS_MS, () => {
+      game.curious = false;
+      renderTable();
+    });
   }
 
   function setLine(key) {
@@ -253,6 +407,7 @@ export function createSchenken(shell) {
   /** The glasses as big as fit: one row up to 6, else two rows (the glass 44 px wide or more). */
   function layout() {
     if (!game) return;
+    layoutTable();
     const box = $('#sk-glasses');
     const area = $('#sk-board');
     const n = game.level.glasses.length;
@@ -275,9 +430,24 @@ export function createSchenken(shell) {
     box.dataset.rows = String(best.rows);
   }
 
+  /** The animals: one row over the glasses; in the side column of a short sideways phone, up to 4 a row. */
+  function layoutTable() {
+    const table = $('#sk-table');
+    const side = $('#sk-stage .sk-side');
+    const n = game.seats.length;
+    const sideways = !!globalThis.matchMedia?.('(orientation: landscape) and (max-height: 520px)').matches;
+    const { cols } = seatRows(n, sideways ? 4 : 8);
+    const w = side.clientWidth || 300;
+    const most = sideways ? 56 : (globalThis.innerHeight || 0) >= 740 ? 84 : 64; // bigger where there is room
+    const seat = Math.max(28, Math.min(most, Math.floor(w / Math.max(1, cols))));
+    table.style.setProperty('--sk-seat', `${seat}px`);
+    table.style.setProperty('--sk-cols', String(Math.max(1, cols)));
+  }
+
   // ---------- a tap ----------
 
   function tapOn(i) {
+    if (game?.done && game.showWin) game.showWin();
     if (!game || game.done) return;
     sfx.unlock();
     const { cap } = game.level;
@@ -285,6 +455,7 @@ export function createSchenken(shell) {
     if (r.pour) {
       const [a, b] = r.pour;
       const res = pour(game.glasses, a, b, cap);
+      const before = game.glasses;
       game.history.push(game.glasses);
       game.glasses = res.glasses;
       game.pours++;
@@ -296,11 +467,14 @@ export function createSchenken(shell) {
       from?.classList.add('tilt');
       setLine(null);
       render();
+      const kind = finishedBy(before, game.glasses, cap);
+      if (kind !== null) drink(kind, b);
       if (isSolved(game.glasses, cap)) finish();
       return;
     }
     if (r.why) {
       sfx.boop();
+      wonder();
       setLine(`schenken.why.${r.why}`);
       const el = $(`#sk-glasses .sk-glass[data-i="${i}"]`);
       el?.classList.remove('nope');
@@ -328,15 +502,30 @@ export function createSchenken(shell) {
     }
     buttons.push([t('schenken.again'), 'big secondary', () => (shell.hideOverlay(), startLevel(g.id))]);
     buttons.push([t('schenken.levels'), 'big secondary', () => shell.show('schenken-menu')]);
-    setTimeout(() => {
+    // everyone cheers once the last drink is over, then the win card with the party on it
+    later('party', PARTY_MS, () => {
+      game.party = true;
+      renderTable();
+    });
+    const party = g.seats.map((c, k) => `<div class="sk-seat" data-mood="party">${seatSvg(c, view()[k].animal, 'party', 'none')}</div>`).join('');
+    // a tap on the board while they cheer brings the card at once
+    g.showWin = () => {
+      g.showWin = null;
+      dropTimers('party');
       if (game !== g || !onScreen('schenken')) return;
+      if (!g.party) {
+        g.party = true;
+        renderTable();
+      }
       shell.showOverlay({
-        art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+        art: `<div class="sk-ov-end"><div class="sk-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div><div class="sk-ov-table">${party}</div></div>`,
         title: t(`schenken.win${n}`),
         text,
         buttons,
       });
-    }, 700);
+      document.querySelector('#ov-art .sk-ov-table')?.style.setProperty('--sk-n', String(g.seats.length)); // no style attribute under the CSP
+    };
+    later('party', WIN_CARD_MS, () => g.showWin?.());
   }
 
   function nextLevelId(id) {
@@ -346,7 +535,7 @@ export function createSchenken(shell) {
     return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
   }
 
-  $('#sk-glasses').addEventListener('animationend', (e) => e.target.closest?.('.sk-glass')?.classList.remove('tilt', 'nope'));
+  $('#sk-glasses').addEventListener('animationend', (e) => e.target.closest?.('.sk-glass')?.classList.remove('tilt', 'nope', 'refill'));
 
   return {
     async init() {
@@ -371,6 +560,8 @@ export function createSchenken(shell) {
             undos: game.history.length,
             done: game.done,
             line,
+            table: view().map((v) => ({ ...v, drinks: game.drank[v.colour] || 0 })),
+            palette: game.level.palette.slice(),
           },
         start: (id) => startLevel(id),
         tap: (i) => tapOn(i),

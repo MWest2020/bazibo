@@ -28,7 +28,7 @@
 | `web/games/disco/` | Disco: `meta.js` (free part), `songs.js` (songs, moves, lights; pure), `art.js` (the dancers, the ball, the signs, the tile), `disco.js` (the screen) |
 | `web/games/dj/` | DJ-set: `meta.js` (free part), `mix.js` (loops, the mix, a recorded set; pure), `art.js` (track signs, pads, the tile), `dj.js` (the screen and its sliders) |
 | `web/games/afval/` | Afval sorteren: `meta.js` (free part), `items.js` (the bins and things, after Milieu Centraal), `rules.js` (rounds, a choice, stars; pure), `art.js` (things, bins, the tile), `afval.js` (the screens) |
-| `web/games/schenken/` | Limonade: `meta.js` (free part), `rules.js` (pours, the solver, the levels; pure), `art.js` (the glasses, the signs, the tile), `schenken.js` (the screens) |
+| `web/games/schenken/` | Limonade: `meta.js` (free part), `rules.js` (pours, the solver, `minMoves`, the levels; pure), `levels.js` (the seed and kinds of every menu level, written by `tools/gen-schenken.mjs`), `table.js` (the animals at the table: who sits there, who drinks, the moods; pure), `art.js` (the glasses, the signs, the tile, the animals), `schenken.js` (the screens) |
 | `web/games/beweeg/` | Beweegdisco: `meta.js` (free part), `plan.js` (the moves, a session; pure), `art.js` (the move pictures, the tile), `beweeg.js` (the screens; Disco's room, songs and music) |
 | `web/js/beat.js`, `web/js/music.js` | the beat clock and note lines (pure), and the synthesised music player of Disco and DJ-set |
 | `web/games/memory/` | Paartjes (Memory): `meta.js` (free part), `rules.js` (pure), `ai.js` (the gentle computer), `art.js` (the cards), `memory.js` (the screens) |
@@ -41,7 +41,7 @@
 | `web/privacy/`, `web/terms/`, `web/voorwaarden/`, `web/roadmap/`, `web/plannen/` | old and language-neutral URLs: they forward to the page in the reader's language (`js/legal-redirect.js`) |
 | `web/css/legal.css` | style of the legal pages |
 | `web/sw.js`, `web/manifest.webmanifest`, `web/icons/` | PWA basics |
-| `tools/` | level generator, icon renderer (`make_icons.py --native` also does the app icons and launch screens), store screenshots (`store_shots.py`), service-worker cache stamp (`stamp-sw.mjs`), the Instagram post of an update (`social/`, `npm run social`, [how-to](../how-to/social-post.md); output in the gitignored `tools/social/out/`) |
+| `tools/` | level generator, icon renderer (`make_icons.py --native` also does the app icons and launch screens), store screenshots (`store_shots.py`), service-worker cache stamp (`stamp-sw.mjs`), Limonade's menu levels (`gen-schenken.mjs`, with `colour-vision.mjs` for the colour-blind check), the Instagram post of an update (`social/`, `npm run social`, [how-to](../how-to/social-post.md); output in the gitignored `tools/social/out/`) |
 | `android/`, `ios/`, `capacitor.config.json` | the Capacitor app projects (app ID `work.westerweel.bazibo`) |
 | `store/` | store texts (NL/EN), answers for the store forms, screenshots per language, feature graphics |
 | `docs/release.md` | step-by-step release to Google Play and the App Store, signing, save data |

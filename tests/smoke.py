@@ -13502,6 +13502,9 @@ def afval_flow(browser, base, problems):
 
 SK_SOLVE_JS = """async () => { const R = await import('./games/schenken/rules.js'); const s = window.__bubbels.schenken.state();
   const r = R.solve(s.glasses, s.cap, Infinity); return r.moves; }"""
+# the animals at the table: [kind, mood, cup, drinks] per seat, from the page (lasting data-* attributes)
+SK_SEATS_JS = """() => [...document.querySelectorAll('#sk-table .sk-seat')].map((e) => [Number(e.dataset.colour), e.dataset.mood, e.dataset.cup, Number(e.dataset.drinks)])"""
+SK_STATE = "window.__bubbels.schenken.state()"
 
 
 def sk_glass_tap(page, i):
@@ -13512,13 +13515,45 @@ def sk_glass_tap(page, i):
         loc.click()
 
 
+def sk_full_kind(g, cap):
+    """The kind of a glass full of one kind, else None."""
+    return g[0] if len(g) == cap and len(set(g)) == 1 else None
+
+
+def sk_bad_pour(st):
+    """Two glasses where a pour cannot happen because another kind is on top (or None)."""
+    gs, cap = st["glasses"], st["cap"]
+    return next(((a, b) for a in range(len(gs)) for b in range(len(gs)) if a != b and gs[a] and sk_full_kind(gs[a], cap) is None
+                 and gs[b] and len(gs[b]) < cap and gs[a][-1] != gs[b][-1]), None)
+
+
+def sk_wait_party(page, timeout=4000):
+    """Wait until every animal cheers (polled: wait_for_function would need eval, which the CSP blocks)."""
+    for _ in range(timeout // 100):
+        if all(x[1] == "party" for x in page.evaluate(SK_SEATS_JS)):
+            return
+        page.wait_for_timeout(100)
+    raise TimeoutError("no party")
+
+
+def sk_hook_solve(page):
+    """Solve the level in hand through the test hook's taps (the same tap rule as a finger)."""
+    for a, b in page.evaluate(SK_SOLVE_JS):
+        page.evaluate(f"window.__bubbels.schenken.tap({a})")
+        page.evaluate(f"window.__bubbels.schenken.tap({b})")
+
+
 def schenken_flow(browser, base, problems):
     """Limonade under the real CSP (390x844, the web build): the tile in Puzzels, 6-7 and 8-10 in the
-    fold offering only OK on the web; level t1-1 (after the how-to card): a pour that cannot happen
-    first (the line says why, nothing changes), a pour and undo by real taps, then solved by real taps
-    along the solver's way; the finished glasses get a straw; stars saved; back + keep playing. Then
-    every tier in the full version at every size: every glass 44 px wide or more and on screen, the
-    HUD on screen, a pour by real taps."""
+    fold offering only OK on the web; level t1-1 (after the how-to card): a pour and undo by real taps,
+    the animals at the table (one per kind of the level, waiting, aria-hidden), then solved by real taps
+    along the solver's way with a pour that cannot happen on the way (the line says why, nothing
+    changes, every animal looks curious); each finished glass flies to the animal that loves it, which
+    drinks it and says mmm; the finished glasses keep their straw, every animal cheers, the win card has
+    the party; stars saved; back + keep playing. The same with reduced motion (no flying glass, no move,
+    the faces still change). Then every tier in the full version at every size: every glass 44 px wide
+    or more and on screen, the HUD on screen, the table on screen over nothing, a pour by real taps, and
+    the win card with its party and its buttons on screen."""
     ctx = b2_context(browser, 390, 844, csp=True)
     page, errors, foreign = b2_open(ctx, base)
     if page.evaluate("document.querySelector('#tile-schenken').closest('.tile-group').dataset.group") != "puzzles":
@@ -13540,50 +13575,115 @@ def schenken_flow(browser, base, problems):
         problems.append("schenken: no how-to card")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    st = page.evaluate("window.__bubbels.schenken.state()")
-    # a pour onto another colour: nothing happens, the line says why
-    bad = next(((a, b) for a in range(len(st["glasses"])) for b in range(len(st["glasses"])) if a != b and st["glasses"][a] and st["glasses"][b] and len(st["glasses"][b]) < st["cap"] and st["glasses"][a][-1] != st["glasses"][b][-1]), None)
-    if bad:
-        sk_glass_tap(page, bad[0])
-        sk_glass_tap(page, bad[1])
-        page.wait_for_timeout(100)
-        s2 = page.evaluate("window.__bubbels.schenken.state()")
-        if s2["glasses"] != st["glasses"] or s2["pours"] or page.inner_text("#sk-status").strip() != "Daar zit een andere limonade bovenop.":
-            problems.append(f"schenken: a pour onto another colour {s2['glasses']}, says {page.inner_text('#sk-status')!r}")
-        if not page.locator(f"#sk-glasses .sk-glass.nope[data-i='{bad[1]}']").count():
-            problems.append("schenken: the glass that cannot take it does not shake")
-        sk_glass_tap(page, bad[1])  # put the glass down again
+    st = page.evaluate(SK_STATE)
+    cap = st["cap"]
+    # the animals: one for every kind of the level, each waiting, decoration only
+    seats = page.evaluate(SK_SEATS_JS)
+    if sorted(x[0] for x in seats) != sorted(st["palette"]) or any(x[1] != "wait" or x[2] != "none" for x in seats):
+        problems.append(f"schenken: the table {seats} for the kinds {st['palette']}")
+    if page.get_attribute("#sk-table", "aria-hidden") != "true":
+        problems.append("schenken: the table is not aria-hidden")
     moves = page.evaluate(SK_SOLVE_JS)
     a, b = moves[0]
     sk_glass_tap(page, a)
-    if page.evaluate("window.__bubbels.schenken.state().sel") != a:
+    if page.evaluate(f"{SK_STATE}.sel") != a:
         problems.append("schenken: a tap did not pick the glass up")
     page.screenshot(path=str(SHOTS / "schenken-picked-390x844.png"))
     sk_glass_tap(page, b)
     page.wait_for_timeout(100)
-    s2 = page.evaluate("window.__bubbels.schenken.state()")
+    s2 = page.evaluate(SK_STATE)
     if s2["pours"] != 1 or s2["glasses"] == st["glasses"]:
         problems.append(f"schenken: a pour by real taps {s2}")
     page.locator("#sk-undo").tap()
     page.wait_for_timeout(100)
-    if page.evaluate("window.__bubbels.schenken.state().glasses") != st["glasses"]:
+    if page.evaluate(f"{SK_STATE}.glasses") != st["glasses"]:
         problems.append("schenken: undo did not take the pour back")
+    # solved by real taps along the solver's way; a pour that cannot happen on the way
+    curious_seen = drink_seen = False
     for a, b in page.evaluate(SK_SOLVE_JS):
+        cur = page.evaluate(SK_STATE)
+        bad = None if curious_seen else sk_bad_pour(cur)
+        if bad:
+            curious_seen = True
+            sk_glass_tap(page, bad[0])
+            sk_glass_tap(page, bad[1])
+            page.wait_for_timeout(100)
+            s2 = page.evaluate(SK_STATE)
+            if s2["glasses"] != cur["glasses"] or s2["pours"] != cur["pours"] or page.inner_text("#sk-status").strip() != "Daar zit een andere limonade bovenop.":
+                problems.append(f"schenken: a pour onto another colour {s2['glasses']}, says {page.inner_text('#sk-status')!r}")
+            if not page.locator(f"#sk-glasses .sk-glass.nope[data-i='{bad[1]}']").count():
+                problems.append("schenken: the glass that cannot take it does not shake")
+            moods = [x[1] for x in page.evaluate(SK_SEATS_JS)]
+            if "curious" not in moods or any(m not in ("curious", "drink", "yum") for m in moods):
+                problems.append(f"schenken: after a pour that cannot happen the animals are {moods}")
+            page.screenshot(path=str(SHOTS / "schenken-curious-390x844.png"))
+            if page.evaluate(f"{SK_STATE}.sel") is not None:
+                sk_glass_tap(page, page.evaluate(f"{SK_STATE}.sel"))  # put the glass down again
+            page.wait_for_timeout(1000)  # the curious look is over
+            if any(x[1] == "curious" for x in page.evaluate(SK_SEATS_JS)):
+                problems.append("schenken: the animals stay curious")
+        before = page.evaluate(SK_SEATS_JS)
         sk_glass_tap(page, a)
         sk_glass_tap(page, b)
-    page.wait_for_timeout(200)
-    s2 = page.evaluate("window.__bubbels.schenken.state()")
+        page.wait_for_timeout(60)
+        after = page.evaluate(SK_STATE)
+        kind = sk_full_kind(after["glasses"][b], cap)
+        if kind is None or sk_full_kind(cur["glasses"][b], cap) is not None:
+            continue
+        # this pour finished a glass: the animal that loves that kind drinks it
+        seat = next((x for x in page.evaluate(SK_SEATS_JS) if x[0] == kind), None)
+        was = next((x for x in before if x[0] == kind), None)
+        if not seat or seat[3] != was[3] + 1:
+            problems.append(f"schenken: a full glass of {kind}, the table says {seat}")
+        if not drink_seen and not after["done"]:
+            drink_seen = True
+            if not page.locator(".sk-fly").count():
+                problems.append("schenken: the finished glass does not fly to the table")
+            page.wait_for_timeout(560)
+            seat = next(x for x in page.evaluate(SK_SEATS_JS) if x[0] == kind)
+            if seat[1:3] != ["drink", "drink"]:
+                problems.append(f"schenken: the animal does not drink ({seat})")
+            page.screenshot(path=str(SHOTS / "schenken-drink-390x844.png"))
+            page.wait_for_timeout(950)
+            seat = next(x for x in page.evaluate(SK_SEATS_JS) if x[0] == kind)
+            if seat[1:3] != ["yum", "empty"]:
+                problems.append(f"schenken: after the drink no mmm ({seat})")
+            page.screenshot(path=str(SHOTS / "schenken-yum-390x844.png"))
+            if page.locator(".sk-fly").count():
+                problems.append("schenken: the flying glass stays")
+            if page.evaluate(f"{SK_STATE}.glasses") != after["glasses"]:
+                problems.append("schenken: the drink changed the glasses")
+    if not curious_seen:
+        problems.append("schenken: no pour that cannot happen on the way")
+    if not drink_seen:
+        problems.append("schenken: no drink seen")
+    s2 = page.evaluate(SK_STATE)
     if not s2["done"]:
         problems.append(f"schenken: not solved by the solver's way ({s2})")
-    if page.locator("#sk-glasses .sk-glass.done").count() != 3:
+    if page.locator("#sk-glasses .sk-glass.done").count() != len(st["palette"]):
         problems.append("schenken: the finished glasses get no straw")
+    if any(x[3] < 1 for x in page.evaluate(SK_SEATS_JS)):
+        problems.append(f"schenken: not every animal had a drink {page.evaluate(SK_SEATS_JS)}")
     page.screenshot(path=str(SHOTS / "schenken-done-390x844.png"))
+    try:
+        sk_wait_party(page)
+    except Exception:
+        problems.append(f"schenken: no party at the end {page.evaluate(SK_SEATS_JS)}")
+    page.screenshot(path=str(SHOTS / "schenken-party-390x844.png"))
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.locator("#ov-art .sk-ov-table .sk-seat").count() != len(st["palette"]):
+        problems.append("schenken: the win card has no party")
+    page.screenshot(path=str(SHOTS / "schenken-win-390x844.png"))
     stars = page.evaluate("window.__bubbels.schenken.stars()")
     if not stars.get("t1-1"):
         problems.append(f"schenken: saved {stars}")
     page.click("#ov-buttons button >> nth=0")  # the next level
     page.wait_for_timeout(200)
+    s3 = page.evaluate(SK_STATE)
+    if s3["palette"] == st["palette"]:
+        problems.append("schenken: the next level has the same kinds of lemonade")
+    if any(x[1] != "wait" or x[3] for x in page.evaluate(SK_SEATS_JS)):
+        problems.append(f"schenken: the next level's table {page.evaluate(SK_SEATS_JS)}")
     sk_glass_tap(page, page.evaluate(SK_SOLVE_JS)[0][0])
     page.evaluate("window.__bubbels.back()")
     page.wait_for_timeout(150)
@@ -13591,31 +13691,95 @@ def schenken_flow(browser, base, problems):
         problems.append(f"schenken: back went to {where(page)}")
     page.locator("#schenken-continue").tap()
     page.wait_for_timeout(150)
-    if page.evaluate("window.__bubbels.schenken.state().id") != "t1-2":
+    if page.evaluate(f"{SK_STATE}.id") != "t1-2":
         problems.append("schenken: keep playing lost the level")
     b2_end(page, "schenken", errors, foreign, problems)
     ctx.close()
+    # reduced motion: no flying glass and no moves, but the faces still change
+    ctx = b2_context(browser, 390, 844)
+    page, errors, foreign = b2_open(ctx, base)
+    page.emulate_media(reduced_motion="reduce")
+    page.click("#tile-schenken")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.schenken.start('t1-3')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    seen = []
+    cap = page.evaluate(SK_STATE)["cap"]
+    for a, b in page.evaluate(SK_SOLVE_JS):
+        cur = page.evaluate(SK_STATE)
+        sk_glass_tap(page, a)
+        sk_glass_tap(page, b)
+        kind = sk_full_kind(page.evaluate(SK_STATE)["glasses"][b], cap)
+        if kind is not None and sk_full_kind(cur["glasses"][b], cap) is None and not seen:
+            if page.locator(".sk-fly").count():
+                problems.append("schenken reduced motion: a glass flies")
+            for wait, mood in ((560, "drink"), (950, "yum")):
+                page.wait_for_timeout(wait)
+                seen.append(next(x[1] for x in page.evaluate(SK_SEATS_JS) if x[0] == kind))
+                running = page.evaluate("document.querySelector('#screen-schenken').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length")
+                if running:
+                    problems.append(f"schenken reduced motion: {running} animations while the animal is {mood}")
+            page.screenshot(path=str(SHOTS / "schenken-reduced-yum-390x844.png"))
+    if seen != ["drink", "yum"]:
+        problems.append(f"schenken reduced motion: the face went {seen}")
+    try:
+        sk_wait_party(page)
+    except Exception:
+        problems.append("schenken reduced motion: no party (a still pose)")
+    b2_end(page, "schenken reduced motion", errors, foreign, problems)
+    ctx.close()
+    hit = lambda p, q: p["x"] < q["x"] + q["width"] - 1 and q["x"] < p["x"] + p["width"] - 1 and p["y"] < q["y"] + q["height"] - 1 and q["y"] < p["y"] + p["height"] - 1
     for w, h, lang in B2_SIZES:
         label = f"schenken {w}x{h} {lang}"
         ctx = b2_context(browser, w, h, lang, owned=True)
         page, errors, foreign = b2_open(ctx, base)
         page.click("#tile-schenken")
         page.wait_for_timeout(150)
-        for lid in ("t1-1", "t2-12", "t3-12"):
+        for lid in ("t1-1", "t1-12", "t2-12", "t3-12"):
             page.evaluate(f"window.__bubbels.schenken.start('{lid}')")
             page.wait_for_timeout(200)
             if where(page)[1]:
                 page.click("#ov-buttons button")
                 page.wait_for_timeout(150)
             a, b = page.evaluate(SK_SOLVE_JS)[0]
+            # the table (before a glass is lifted): every animal on screen, 28 px or more, over no glass, the line or the HUD
+            boxes = [page.locator(f"#sk-table .sk-seat >> nth={k}").bounding_box() for k in range(page.locator("#sk-table .sk-seat").count())]
+            if len(boxes) != len(page.evaluate(f"{SK_STATE}.palette")):
+                problems.append(f"{label} {lid}: {len(boxes)} animals")
+            others = [page.locator(sel).bounding_box() for sel in ("#sk-status", "#sk-count", "#screen-schenken .bar")]
+            others += [page.locator(f"#sk-glasses .sk-glass >> nth={k}").bounding_box() for k in range(page.locator("#sk-glasses .sk-glass").count())]
+            for bx in boxes:
+                if bx["width"] < 27.5 or bx["x"] < 0 or bx["y"] < 0 or bx["x"] + bx["width"] > w + 0.5 or bx["y"] + bx["height"] > h + 0.5:
+                    problems.append(f"{label} {lid}: an animal at {bx}")
+                    break
+                if any(hit(bx, o) for o in others):
+                    problems.append(f"{label} {lid}: an animal over the glasses, the line or the HUD ({bx})")
+                    break
             sk_glass_tap(page, a)
             page.wait_for_timeout(120)
             b2_targets(page, ".sk-glass", label, problems, least=44)
             b2_targets(page, ".bar .btn", label, problems)
             page.screenshot(path=str(SHOTS / f"schenken-{lid}-{w}x{h}-{lang}.png"))
             sk_glass_tap(page, b)
-            if page.evaluate("window.__bubbels.schenken.state().pours") != 1:
+            if page.evaluate(f"{SK_STATE}.pours") != 1:
                 problems.append(f"{label} {lid}: a pour by real taps did not happen")
+            if lid in ("t1-12", "t3-12"):
+                # the end: the party at this size, and the win card with its buttons on screen
+                page.evaluate("window.__bubbels.schenken.undo()")
+                sk_hook_solve(page)
+                try:
+                    sk_wait_party(page)
+                except Exception:
+                    problems.append(f"{label} {lid}: no party {page.evaluate(SK_SEATS_JS)}")
+                page.screenshot(path=str(SHOTS / f"schenken-{lid}-party-{w}x{h}-{lang}.png"))
+                page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+                b2_targets(page, "#ov-buttons button", f"{label} {lid} win card", problems)
+                page.screenshot(path=str(SHOTS / f"schenken-{lid}-win-{w}x{h}-{lang}.png"))
+                page.click("#ov-buttons button >> nth=-1")  # the levels
+                page.wait_for_timeout(150)
         b2_end(page, label, errors, foreign, problems)
         ctx.close()
 

@@ -6,8 +6,8 @@ addStrings({
   nl: {
     'games.schenken': 'Limonade',
     'schenken.menu': 'Limonade',
-    'schenken.tier.t1': 'drie soorten',
-    'schenken.tier.t2': 'vier en vijf soorten',
+    'schenken.tier.t1': 'twee tot vier soorten',
+    'schenken.tier.t2': 'vier tot zes soorten',
     'schenken.tier.t3': 'zes tot acht soorten',
     'schenken.tierLine': '{age} jaar · {what}',
     'schenken.age': '{age} jaar',
@@ -54,8 +54,8 @@ addStrings({
   en: {
     'games.schenken': 'Lemonade',
     'schenken.menu': 'Lemonade',
-    'schenken.tier.t1': 'three kinds',
-    'schenken.tier.t2': 'four and five kinds',
+    'schenken.tier.t1': 'two to four kinds',
+    'schenken.tier.t2': 'four to six kinds',
     'schenken.tier.t3': 'six to eight kinds',
     'schenken.tierLine': 'Ages {age} · {what}',
     'schenken.age': 'Ages {age}',
