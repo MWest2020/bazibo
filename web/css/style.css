@@ -1029,4 +1029,11 @@ html, body {
 .full-fold .locked > .lock,
 .full-fold .locked .kleur-badge.lock { display: none; }
 @media (prefers-reduced-motion: reduce) { .full-fold-chevron { transition: none; } }
+/* the app that sells nothing (the iOS app for now, js/free-only.js): the free part is the whole app,
+   so no fold, no locked choice, no padlock, no word about buying, no jump to the random boards */
+.free-only .full-fold,
+.free-only .locked,
+.free-only [data-sales],
+.free-only .kleur-badge.lock,
+.free-only #btn-random-jump { display: none !important; }
 .full-fold-sub { margin: var(--bz-space-3) var(--bz-space-1) var(--bz-space-2); font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); color: var(--bz-brand-dark); }

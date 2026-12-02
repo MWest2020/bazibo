@@ -80,14 +80,28 @@ at Apple's price point closest to € 1.
   - the purchase is delivered and finished on the device, with no receipt server
     (`needAppReceipt: false`);
   - ownership comes from the store's own record, and "Aankoop herstellen" is `restorePurchases`.
-- The first TestFlight builds show the free part only: `IOS_STORE_PURCHASE = false` in
-  `billing-native.js`.
+- Until then the iOS app (TestFlight and the first App Store version, 1.16.0) is the free part only:
+  `IOS_STORE_PURCHASE = false` in `billing-native.js`.
   - The iOS app then gets no billing adapter at all (`storePurchaseAllowed`).
   - There is no buy or restore button, and no full-version block in Settings.
-  - A locked choice says "Hier speel je het gratis deel, zo vaak als je wilt!" (`offer.free`).
+  - It shows the free part as the whole app (`web/js/free-only.js`, the class `free-only` on
+    `<html>`). Apple reviews visible content that cannot be bought as an incomplete app (guidelines
+    2.1 and 3.1.1). So:
+    - there is no "Volledige versie" fold, no locked choice and no padlock (`style.css`);
+    - Over Bazibo leaves out the line about the €1 (`data-sales`);
+    - the end of a free part has no "last free round" line;
+    - its "Meer levels" button is called "Kies er nog een" and goes back to the menu, with no offer.
   - There is no code entry and no link to buying outside the app.
-  - Android is unchanged.
-  - `tests/purchase.test.js` checks this.
+  - Android and the website are unchanged.
+  - `tests/purchase.test.js`, `tests/free-only.test.js` and the smoke part `ios`
+    (`tests/smoke.py ios`) check this.
+- The App Store listing names no full version either. `store/listing-*.md` has a separate "App
+  Store description" while the purchase is off (`tools/store-to-fastlane.mjs` uses it for iOS).
+- When the purchase is turned on, three things go together:
+  - `IOS_STORE_PURCHASE = true`;
+  - the free-only mode then switches itself off;
+  - the App Store description section is removed, so the App Store gets the normal description
+    again.
 - Before the purchase can work, Mark does three things in App Store Connect:
   1. **Business › Agreements**: sign the Paid Apps agreement.
   2. **Business**: fill in the bank account and the tax forms.

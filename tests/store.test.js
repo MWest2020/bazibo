@@ -8,6 +8,11 @@ for (const lang of Object.keys(LOCALES)) {
     const f = listing(lang);
     assert.deepEqual(check(f, lang), []);
     assert.ok(f.full.length > 200);
+    // the App Store text: the iOS app sells nothing yet, so no word about a full version or buying,
+    // and the note above it in the listing file is not part of it
+    assert.ok(f.ios.length > 200);
+    assert.doesNotMatch(f.ios, /volledige versie|full version|betal|paying|kopen|buying|IOS_STORE_PURCHASE/i);
+    assert.ok(f.ios.startsWith(lang === 'nl' ? 'Kinderspelletjes' : 'Kids games'), f.ios.slice(0, 60));
   });
 }
 
