@@ -1,10 +1,15 @@
 // Limonade (web/games/schenken/): the pour rules, the solver (a found way really solves it, an
 // unsolvable position is not "solved"), every menu level and 200 seeds per tier solvable and fair,
-// what a tap means, undo by history, the stars, the colours and signs, and the free part.
+// the curve (harder from level 1 to 12) and the kinds per level (fresh, colour-blind safe), what a tap
+// means, undo by history, the stars, the colours and signs, the free part, and the animals at the
+// table (who sits there, who drinks when, the moods read from the glasses, the drawings clean).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LEVELS_PER_TIER, MAX_COLOURS, topRun, canPour, pour, glassDone, isSolved, solve, makeLevel, levelFor, starsFor, tapGlass } from '../web/games/schenken/rules.js';
-import { FLAVOURS, SIGN_IDS, glassSvg, signSvg, tileSvg, howSvg } from '../web/games/schenken/art.js';
+import { TIERS, TIER_IDS, LEVELS_PER_TIER, MAX_COLOURS, topRun, canPour, pour, glassDone, isSolved, solve, makeLevel, levelFor, starsFor, tapGlass, minMoves, withPalette } from '../web/games/schenken/rules.js';
+import { LEVELS } from '../web/games/schenken/levels.js';
+import { closestPair, seenApart, APART } from '../tools/colour-vision.mjs';
+import { FLAVOURS, SIGN_IDS, glassSvg, signSvg, tileSvg, howSvg, seatSvg, SEAT_MOODS, ANIMAL_LOOKS } from '../web/games/schenken/art.js';
+import { ANIMALS, MOODS, CUPS, FLY_MS, DRINK_MS, YUM_MS, CURIOUS_MS, seatsFor, served, finishedBy, seatView, seatRows } from '../web/games/schenken/table.js';
 import { meta } from '../web/games/schenken/meta.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/schenken/strings.js';
@@ -77,11 +82,83 @@ for (const tier of TIER_IDS) {
   });
 }
 
-test('the ages: 3 kinds for the youngest, up to 8 for the oldest', () => {
-  assert.ok(TIERS.t1.colours.every((c) => c === 3));
+test('the ages: 2 to 4 kinds for the youngest, up to 8 for the oldest; never fewer kinds than the level before', () => {
+  assert.equal(TIERS.t1.colours[0], 2);
+  assert.equal(Math.max(...TIERS.t1.colours), 4);
   assert.equal(TIERS.t1.cap, 3);
+  for (const tier of TIER_IDS) {
+    const cs = TIERS[tier].colours;
+    assert.equal(cs.length, LEVELS_PER_TIER);
+    for (let n = 1; n < cs.length; n++) assert.ok(cs[n] >= cs[n - 1], `${tier}-${n + 1} has fewer kinds than the level before`);
+  }
   assert.equal(Math.max(...TIERS.t3.colours), MAX_COLOURS);
   assert.ok(FLAVOURS.length >= MAX_COLOURS);
+});
+
+test('the fewest pours (minMoves): exact on small positions, never more than the solver’s way', () => {
+  assert.equal(minMoves([[0, 0], []], 2), 0, 'already done');
+  assert.equal(minMoves([[0, 1], [1, 0], []], 2), 3);
+  assert.equal(minMoves([[0, 1], [1, 0]], 2), null, 'stuck');
+  for (const id of ['t1-1', 't2-3', 't3-5']) {
+    const lv = levelFor(id);
+    assert.ok(minMoves(lv.glasses, lv.cap) <= solve(lv.glasses, lv.cap).moves.length, id);
+  }
+});
+
+// Mark, 2 Dec 2026: "van level 1 en 11 in dezelfde categorie iets moeilijker worden, anders net zo
+// goed randomizer" — the shortest way never gets shorter from level 1 to 12, and clearly longer.
+for (const tier of TIER_IDS) {
+  test(`${tier}: harder from level 1 to 12 (more kinds, the fewest pours never fewer than the level before)`, () => {
+    const mins = [];
+    for (let n = 1; n <= LEVELS_PER_TIER; n++) {
+      const lv = levelFor(`${tier}-${n}`);
+      const min = minMoves(lv.glasses, lv.cap);
+      assert.ok(min > 0, `${tier}-${n}`);
+      assert.equal(min, LEVELS[tier][n - 1].min, `${tier}-${n}: levels.js says ${LEVELS[tier][n - 1].min} (run tools/gen-schenken.mjs)`);
+      if (n > 1) assert.ok(min >= mins[n - 2], `${tier}-${n}: ${min} pours, fewer than level ${n - 1} (${mins[n - 2]})`);
+      mins.push(min);
+    }
+    console.log(`schenken ${tier}: fewest pours ${mins.join(' ')}`);
+    assert.ok(mins[11] >= mins[0] * 1.5 && mins[11] - mins[0] >= 5, `${tier}: level 12 (${mins[11]}) is not clearly harder than level 1 (${mins[0]})`);
+    assert.ok(mins[10] > mins[0], `${tier}: level 11 is not harder than level 1`);
+    // more pours in the second half than in the first: a curve, not a random walk
+    const half = (a, b) => mins.slice(a, b).reduce((x, y) => x + y, 0);
+    assert.ok(half(6, 12) > half(0, 6));
+  });
+}
+
+test('the kinds of lemonade change from level to level, at every age, and colour-blind children can tell them apart', () => {
+  for (const tier of TIER_IDS) {
+    const seen = new Set();
+    let prev = null;
+    for (let n = 1; n <= LEVELS_PER_TIER; n++) {
+      const lv = levelFor(`${tier}-${n}`);
+      const pal = lv.palette;
+      assert.equal(pal.length, lv.colours);
+      assert.equal(new Set(pal).size, pal.length, `${tier}-${n}: a kind twice`);
+      assert.deepEqual([...new Set(lv.glasses.flat())].sort(), [...pal].sort(), `${tier}-${n}: the glasses hold exactly its kinds`);
+      for (const f of pal) assert.equal(lv.glasses.flat().filter((x) => x === f).length, lv.cap, `${tier}-${n}: ${FLAVOURS[f].id}`);
+      const apart = closestPair(pal.map((f) => FLAVOURS[f].colour));
+      assert.ok(apart >= APART[pal.length], `${tier}-${n}: two kinds only ${apart.toFixed(1)} apart`);
+      if (pal.length <= 4) {
+        // red and green, and blue and purple, never together when the colour alone must tell them apart
+        const ids = pal.map((f) => FLAVOURS[f].id);
+        assert.ok(!(ids.includes('aardbei') && ids.includes('appel')), `${tier}-${n}: red and green`);
+        assert.ok(!(ids.includes('bes') && ids.includes('druif')), `${tier}-${n}: blue and purple`);
+      }
+      if (prev && pal.length < FLAVOURS.length) assert.notDeepEqual([...pal].sort(), [...prev].sort(), `${tier}-${n}: the same kinds as the level before`);
+      prev = pal;
+      for (const f of pal) seen.add(f);
+    }
+    assert.equal(seen.size, FLAVOURS.length, `${tier}: every kind of lemonade comes along`);
+  }
+  // the 3-5 levels: no two levels in a row share more than one kind
+  for (let n = 2; n <= LEVELS_PER_TIER; n++) {
+    const [a, b] = [levelFor(`t1-${n - 1}`).palette, levelFor(`t1-${n}`).palette];
+    assert.ok(b.filter((f) => a.includes(f)).length <= 1, `t1-${n} looks like t1-${n - 1}`);
+  }
+  assert.ok(seenApart('#e5484d', '#3fb35f') < 15, 'red and green are close for a colour-blind child (the check works)');
+  assert.throws(() => withPalette(makeLevel({ colours: 3, cap: 3, empty: 2, seed: 1 }), [0, 1]));
 });
 
 test('a tap: pick up, put down, pour, or say why not', () => {
@@ -130,4 +207,96 @@ test('free: ages 3-5; the rest in the full version; stars travel', () => {
   assert.ok(!meta.isLocked({ tier: 't3' }, true));
   const out = sanitizePayload({ games: { schenken: { stars: { 't1-1': 3 }, howSeen: { how: true }, lastTier: 't1' } } });
   assert.deepEqual(out.games.schenken, { stars: { 't1-1': 3 }, howSeen: { how: true }, lastTier: 't1' });
+});
+
+// ---------- the animals at the table (Mark, 2 Dec 2026: "een diertje of diertjes aan een tafel die de limonade opdrinken") ----------
+
+test('the table: one animal for every kind of the level, each loving its own kind', () => {
+  assert.equal(ANIMALS.length, FLAVOURS.length);
+  assert.equal(new Set(ANIMALS).size, ANIMALS.length);
+  for (const a of ANIMALS) assert.ok(ANIMAL_LOOKS[a], a);
+  for (const tier of TIER_IDS) {
+    for (let n = 1; n <= LEVELS_PER_TIER; n++) {
+      const lv = levelFor(`${tier}-${n}`);
+      assert.deepEqual(seatsFor(lv), lv.palette, `${tier}-${n}: the animals follow the level's kinds`);
+    }
+  }
+  assert.deepEqual(seatsFor({ colours: 3 }), [0, 1, 2]);
+  assert.deepEqual(seatsFor({ palette: [7, 2, 99, -1] }), [7, 2], 'never a kind that is not there');
+  assert.deepEqual(seatRows(3, 8), { rows: 1, cols: 3 });
+  assert.deepEqual(seatRows(7, 4), { rows: 2, cols: 4 });
+  assert.deepEqual(seatRows(6, 4), { rows: 2, cols: 3 });
+  assert.deepEqual(seatRows(0, 4), { rows: 0, cols: 0 });
+});
+
+test('the table: a pour that fills a glass with one kind is the drink of the animal that loves it', () => {
+  const cap = 3;
+  assert.equal(finishedBy([[4, 4], [4], []], [[4, 4, 4], [], []], cap), 4);
+  assert.equal(finishedBy([[4, 4, 4], [2, 1], []], [[4, 4, 4], [2], [1]], cap), null, 'a glass full before is no new drink');
+  assert.equal(finishedBy([[2, 1], [1], []], [[2], [1, 1], []], cap), null, 'not full yet');
+  assert.equal(finishedBy([[2, 1], [1, 2], []], [[2, 1], [1], [2]], cap), null, 'an empty glass is no drink');
+  assert.deepEqual([...served([[3, 3, 3], [1, 1], [], [5, 5, 5]], cap)].sort(), [3, 5]);
+  // on every menu level, along the solver's way: exactly one drink per kind, in the order the glasses fill
+  for (const id of ['t1-1', 't1-12', 't2-6', 't3-12']) {
+    const lv = levelFor(id);
+    let gs = lv.glasses;
+    const drinks = [];
+    for (const [a, b] of solve(gs, lv.cap).moves) {
+      const after = pour(gs, a, b, lv.cap).glasses;
+      const k = finishedBy(gs, after, lv.cap);
+      if (k !== null) drinks.push(k);
+      gs = after;
+    }
+    assert.deepEqual([...drinks].sort(), [...lv.palette].sort(), `${id}: every animal drinks once`);
+  }
+});
+
+test('the table: the moods come from the glasses, so undo and the win check never see them', () => {
+  const seats = [0, 3, 5];
+  const cap = 3;
+  const start = [[0, 3, 5], [5, 0, 3], [3, 5, 0], [], []];
+  const frozen = JSON.stringify(start);
+  let v = seatView(seats, start, cap);
+  assert.deepEqual(v.map((x) => [x.animal, x.mood, x.cup]), [['vos', 'wait', 'none'], ['kikker', 'wait', 'none'], ['uil', 'wait', 'none']]);
+  const one = [[0, 0, 0], [5, 3], [3, 5], [3], [5]];
+  v = seatView(seats, one, cap, { drinks: { 0: 'fly' } });
+  assert.deepEqual(v[0], { colour: 0, animal: 'vos', mood: 'wait', cup: 'none' }, 'the glass is on its way');
+  assert.deepEqual(seatView(seats, one, cap, { drinks: { 0: 'drink' } })[0].mood, 'drink');
+  assert.deepEqual(seatView(seats, one, cap, { drinks: { 0: 'drink' } })[0].cup, 'drink');
+  assert.deepEqual(seatView(seats, one, cap, { drinks: { 0: 'yum' } })[0].cup, 'empty');
+  v = seatView(seats, one, cap);
+  assert.deepEqual(v.map((x) => x.mood), ['happy', 'wait', 'wait'], 'after the drink: a happy fox with its empty glass');
+  assert.equal(v[0].cup, 'empty');
+  v = seatView(seats, one, cap, { curious: true });
+  assert.deepEqual(v.map((x) => x.mood), ['curious', 'curious', 'curious'], 'a pour that cannot happen: curious, never sad');
+  assert.ok(!MOODS.some((m) => /sad|cry|angry/.test(m)));
+  assert.equal(seatView(seats, one, cap, { curious: true, drinks: { 0: 'drink' } })[0].mood, 'drink', 'a drink goes on');
+  assert.deepEqual(seatView(seats, start, cap).map((x) => x.mood), ['wait', 'wait', 'wait'], 'undone: waiting again');
+  assert.deepEqual(seatView(seats, one, cap, { party: true }).map((x) => x.mood), ['party', 'party', 'party']);
+  assert.equal(JSON.stringify(start), frozen, 'the glasses are never changed');
+  for (const x of seatView(seats, one, cap, { drinks: { 3: 'yum' }, curious: true })) {
+    assert.ok(MOODS.includes(x.mood) && CUPS.includes(x.cup), JSON.stringify(x));
+  }
+  assert.ok(FLY_MS + DRINK_MS + YUM_MS < 4000 && CURIOUS_MS < 1500, 'short');
+  assert.deepEqual([...SEAT_MOODS], [...MOODS], 'the drawing knows every mood');
+});
+
+test('the animals: every animal in every mood is drawn clean (no ids, url(#), styles or text), the napkin carries its sign', () => {
+  for (const [c, a] of ANIMALS.entries()) {
+    for (const m of SEAT_MOODS) {
+      for (const cup of CUPS) {
+        const svg = seatSvg(c, a, m, cup);
+        assert.ok(!/\sid=|url\(#|style=|<text/.test(svg), `${a} ${m} ${cup}`);
+        assert.ok(svg.includes('aria-hidden="true"'));
+        assert.ok(svg.includes(FLAVOURS[c].colour), `${a}: its napkin`);
+      }
+    }
+    assert.ok(seatSvg(c, a, 'drink', 'drink').includes('sk-cup-fill'), `${a}: the glass that drains`);
+    assert.ok(!seatSvg(c, a, 'wait', 'none').includes('sk-cup-fill'));
+    assert.ok(seatSvg(c, a, 'party').includes('sk-sparkles'));
+    assert.ok(seatSvg(c, a, 'yum', 'empty').includes('sk-heart'));
+    assert.notEqual(seatSvg(c, a, 'curious'), seatSvg(c, a, 'wait'), `${a}: curious looks different (also with reduced motion)`);
+    assert.notEqual(seatSvg(c, a, 'party'), seatSvg(c, a, 'happy'), `${a}: a party pose`);
+  }
+  assert.ok(glassSvg([1, 1], 3).includes('class="sk-fill"'), 'a glass can fill up again');
 });

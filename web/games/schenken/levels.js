@@ -1,0 +1,47 @@
+// Limonade's menu levels, written by tools/gen-schenken.mjs (do not edit by hand): for every level its
+// seed (levelSeed(id, k) in rules.js), its kinds of lemonade (FLAVOURS indexes, colour k of the level
+// is palette[k]) and the fewest pours that finish it (min, checked by tests/schenken.test.js).
+export const LEVELS = Object.freeze({
+  t1: Object.freeze([
+    Object.freeze({ k: 0, palette: Object.freeze([4, 3]), min: 4 }),
+    Object.freeze({ k: 12, palette: Object.freeze([0, 6]), min: 5 }),
+    Object.freeze({ k: 0, palette: Object.freeze([1, 5, 7]), min: 5 }),
+    Object.freeze({ k: 1, palette: Object.freeze([2, 4, 0]), min: 5 }),
+    Object.freeze({ k: 0, palette: Object.freeze([7, 3, 5]), min: 6 }),
+    Object.freeze({ k: 1, palette: Object.freeze([0, 2, 6]), min: 6 }),
+    Object.freeze({ k: 0, palette: Object.freeze([4, 7, 1]), min: 6 }),
+    Object.freeze({ k: 0, palette: Object.freeze([5, 2, 3]), min: 7 }),
+    Object.freeze({ k: 1, palette: Object.freeze([1, 4, 7]), min: 8 }),
+    Object.freeze({ k: 1, palette: Object.freeze([5, 6, 0, 2]), min: 8 }),
+    Object.freeze({ k: 1, palette: Object.freeze([7, 2, 3, 4]), min: 9 }),
+    Object.freeze({ k: 0, palette: Object.freeze([0, 1, 5, 6]), min: 10 }),
+  ]),
+  t2: Object.freeze([
+    Object.freeze({ k: 20, palette: Object.freeze([3, 5, 6, 2]), min: 9 }),
+    Object.freeze({ k: 4, palette: Object.freeze([4, 7, 0, 1]), min: 11 }),
+    Object.freeze({ k: 0, palette: Object.freeze([6, 2, 3, 5]), min: 12 }),
+    Object.freeze({ k: 6, palette: Object.freeze([0, 1, 4, 7]), min: 14 }),
+    Object.freeze({ k: 5, palette: Object.freeze([1, 2, 3, 5, 6]), min: 14 }),
+    Object.freeze({ k: 3, palette: Object.freeze([1, 2, 4, 7, 0]), min: 14 }),
+    Object.freeze({ k: 1, palette: Object.freeze([3, 5, 6, 1, 2]), min: 15 }),
+    Object.freeze({ k: 3, palette: Object.freeze([4, 7, 0, 1, 2]), min: 16 }),
+    Object.freeze({ k: 20, palette: Object.freeze([6, 1, 2, 3, 5]), min: 17 }),
+    Object.freeze({ k: 5, palette: Object.freeze([6, 7, 0, 1, 2, 4]), min: 17 }),
+    Object.freeze({ k: 2, palette: Object.freeze([7, 1, 2, 3, 5, 6]), min: 18 }),
+    Object.freeze({ k: 14, palette: Object.freeze([0, 1, 2, 4, 6, 7]), min: 20 }),
+  ]),
+  t3: Object.freeze([
+    Object.freeze({ k: 46, palette: Object.freeze([2, 3, 4, 6, 7, 1]), min: 14 }),
+    Object.freeze({ k: 0, palette: Object.freeze([2, 5, 6, 7, 0, 1]), min: 18 }),
+    Object.freeze({ k: 14, palette: Object.freeze([4, 6, 7, 1, 2, 3]), min: 20 }),
+    Object.freeze({ k: 2, palette: Object.freeze([5, 6, 7, 0, 1, 2, 3]), min: 20 }),
+    Object.freeze({ k: 3, palette: Object.freeze([6, 7, 0, 1, 2, 3, 4]), min: 21 }),
+    Object.freeze({ k: 3, palette: Object.freeze([7, 0, 1, 2, 3, 5, 6]), min: 22 }),
+    Object.freeze({ k: 2, palette: Object.freeze([0, 1, 2, 3, 4, 6, 7]), min: 24 }),
+    Object.freeze({ k: 3, palette: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]), min: 24 }),
+    Object.freeze({ k: 1, palette: Object.freeze([1, 2, 3, 4, 5, 6, 7, 0]), min: 24 }),
+    Object.freeze({ k: 2, palette: Object.freeze([2, 3, 4, 5, 6, 7, 0, 1]), min: 25 }),
+    Object.freeze({ k: 0, palette: Object.freeze([3, 4, 5, 6, 7, 0, 1, 2]), min: 25 }),
+    Object.freeze({ k: 4, palette: Object.freeze([4, 5, 6, 7, 0, 1, 2, 3]), min: 27 }),
+  ]),
+});

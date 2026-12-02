@@ -1,4 +1,4 @@
-/* Limonade: home tile, the menu picture and the glasses (buttons, one or two rows, 44 px wide or
+/* Limonade: home tile, the menu picture, the animals at the table and the glasses (buttons, one or two rows, 44 px wide or
    more), a picked glass lifted, a pour tilting the glass it came from. Shared look lives in
    css/style.css. */
 
@@ -63,4 +63,59 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-glass { transition: none; }
   .sk-glass.tilt, .sk-glass.nope { animation: none; }
+}
+
+/* The animals at the table (Mark, 2 Dec 2026): seats side by side make one table; decoration only
+   (aria-hidden). The moves are CSS on the drawing's groups; with reduced motion only the faces and
+   poses change. */
+.sk-table {
+  --sk-seat: 56px;
+  --sk-cols: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: calc(var(--sk-seat) * var(--sk-cols));
+  max-width: 100%;
+  margin-top: 4px;
+  clip-path: inset(-40px -12px 0 -12px round 0 0 10px 10px);
+}
+.sk-table:empty { display: none; }
+.sk-seat { position: relative; flex: none; width: var(--sk-seat); height: var(--sk-seat); }
+.sk-seat svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sk-seat .sk-animal, .sk-seat .sk-head { transform-box: view-box; }
+.sk-seat .sk-animal { transform-origin: 50% 80%; }
+.sk-seat .sk-head { transform-origin: 50% 62%; }
+.sk-seat .sk-cup-fill, .sk-seat .sk-heart { transform-box: fill-box; transform-origin: 50% 100%; }
+.sk-seat[data-mood='curious'] .sk-head { animation: sk-wonder 0.9s ease 1; }
+.sk-seat[data-mood='drink'] .sk-head { animation: sk-sip 0.45s ease-in-out 2; }
+.sk-seat[data-mood='drink'] .sk-cup-fill { animation: sk-drain 0.9s ease-in forwards; }
+.sk-seat[data-mood='yum'] .sk-animal { animation: sk-hop 0.6s ease 1; }
+.sk-seat[data-mood='yum'] .sk-heart { animation: sk-heart 0.8s ease-out 1; }
+.sk-seat[data-mood='party'] .sk-animal { animation: sk-dance 1.1s ease-in-out infinite; }
+.sk-seat[data-mood='party'] .sk-sparkles { animation: sk-twinkle 1.1s ease-in-out infinite; }
+@keyframes sk-wonder { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-12deg); } }
+@keyframes sk-sip { 50% { transform: translate(1px, 1.2px); } }
+@keyframes sk-drain { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes sk-hop { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(1px) scale(1.04, 0.94); } 60% { transform: translateY(-6px) scale(0.98, 1.03); } }
+@keyframes sk-heart { from { transform: translateY(6px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sk-dance { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-2px); } }
+@keyframes sk-twinkle { 50% { opacity: 0.35; } }
+/* the copy of a finished glass on its way to the table, and the glass filling up again */
+.sk-fly { position: fixed; z-index: 30; pointer-events: none; transform-origin: 0 0; }
+.sk-fly svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sk-glass .sk-fill { transform-box: fill-box; transform-origin: 50% 100%; }
+.sk-glass.refill .sk-fill { animation: sk-refill 0.5s ease-out 1; }
+@keyframes sk-refill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* the win card: the stars, and the party under them */
+.ov-art .sk-ov-end { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.ov-art .sk-ov-stars { display: flex; gap: 6px; }
+.ov-art .sk-ov-table { --sk-n: 3; display: grid; grid-template-columns: repeat(var(--sk-n), minmax(0, 48px)); justify-content: center; width: min(100%, calc(48px * var(--sk-n))); }
+.ov-art .sk-ov-table .sk-seat { width: 100%; height: auto; aspect-ratio: 1; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .ov-art .sk-ov-end { flex-direction: row; justify-content: center; gap: 10px; }
+  .ov-art .sk-ov-table { grid-template-columns: repeat(var(--sk-n), minmax(0, 40px)); flex: none; width: min(calc(40px * var(--sk-n)), 55%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-seat .sk-animal, .sk-seat .sk-head, .sk-seat .sk-cup-fill, .sk-seat .sk-heart, .sk-seat .sk-sparkles, .sk-glass.refill .sk-fill { animation: none !important; }
 }
