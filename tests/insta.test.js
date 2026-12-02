@@ -3,7 +3,7 @@
 // API calls against a fake fetch. No network, no token.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -187,6 +187,7 @@ test('loadToken: a Facebook token in the IG slot is refused, the file must be pr
     chmodSync(f, 0o600);
     assert.equal(loadToken(f), 'IGsecret');
     assert.equal(redact('bad IGsecret here', 'IGsecret'), 'bad <token> here');
+    assert.equal(redact('GET /x?access_token=EA%2Bb%2Fc%3D failed', 'EA+b/c='), 'GET /x?access_token=<token> failed'); // URL-encoded too
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -244,6 +245,9 @@ test('loadCredentials: the system-user file first, else the Instagram Login file
     assert.equal(loadCredentials().host, 'https://graph.facebook.com');
     writeFileSync(fb, 'FB_TOKEN=EABsecret\n');
     assert.throws(() => loadCredentials(), /IG_USER_ID/);
+    rmSync(fb);
+    symlinkSync(join(dir, 'gone.env'), fb); // a dangling symlink is not "absent": no fallback
+    assert.throws(() => loadCredentials(), /no token file at .*bazibo-fb\.env/);
   } finally {
     for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     rmSync(dir, { recursive: true, force: true });
@@ -328,6 +332,12 @@ test('publish: never media_publish an unfinished or already published container'
   await assert.rejects(publish(todays.g, '42', one, { sleep: noSleep, isToday }), /already has a post from today \(media 98\)/);
   assert.equal(todays.calls.filter((c) => c.method === 'POST').length, 0);
   assert.equal(todays.calls[0].params.fields, 'id,caption,timestamp');
+  // the day is Amsterdam's, across midnight and both DST seasons (Graph gives +0000 timestamps)
+  const day = (ts) => localParts(new Date(ts), 'Europe/Amsterdam').date;
+  assert.equal(day('2026-12-01T23:30:00+0000'), '2026-12-02'); // 00:30 CET
+  assert.equal(day('2026-12-01T22:59:00+0000'), '2026-12-01'); // 23:59 CET
+  assert.equal(day('2026-07-01T22:30:00+0000'), '2026-07-02'); // 00:30 CEST
+  assert.equal(day('2026-07-01T21:59:00+0000'), '2026-07-01'); // 23:59 CEST
 });
 
 test('the CLI: ask, approve, post-due --live publishes once and records it; errors never show the token', async () => {
@@ -475,8 +485,58 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
     const raw = JSON.parse(readFileSync(queue, 'utf8'));
     Object.assign(raw.posts[0], { ig_media_id: null, posted_at: null, status: 'rejected' });
     writeFileSync(queue, JSON.stringify(raw, null, 2) + '\n');
-    await assert.rejects(run(['post-due', '--live'], '2026-12-05T19:10:00Z'), /already has a post from today \(media 1790\)/);
+    assert.equal(await run(['post-due', '--live'], '2026-12-05T19:10:00Z'), 0); // not a failure: nothing to post
+    assert.match(log.join(''), /nothing to post: the account already has a post from today \(media 1790\)/);
     assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
+    await assert.rejects(run(['post-due', '--live', '--id', '02-spellen'], '2026-12-05T19:10:00Z'), /dry run only/);
+    assert.ok(!log.join('').includes('EABsecrettoken'));
+  } finally {
+    process.stdout.write = write;
+    for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the token never shows in errors: a fetch failure that echoes the URL, an error body that echoes the token, a broken fb file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-redact-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  const fbEnv = join(dir, 'bazibo-fb.env');
+  writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
+  const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
+  process.env.FB_ENV_FILE = fbEnv;
+  process.env.IG_ENV_FILE = join(dir, 'no-ig.env');
+  const log = [];
+  const write = process.stdout.write;
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  const ID = '17841466631602586';
+  const imgs = {};
+  for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+  const image = (url) => ({ status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] });
+  const throwing = async (url, init = {}) => {
+    if (imgs[url]) return image(url);
+    throw new Error(`fetch failed ${url}${init.body ? ` body ${init.body}` : ''}`);
+  };
+  const echoing = async (url, init = {}) => {
+    if (imgs[url]) return image(url);
+    const path = new URL(url).pathname.replace(/^\/v\d+\.\d+\//, '');
+    if (path === ID) return { ok: true, status: 200, json: async () => ({ id: ID, username: 'bazibo_app' }) };
+    return { ok: false, status: 400, json: async () => ({ error: { type: 'OAuthException', code: 190, message: `Invalid token EABsecrettoken in ${url}` } }) };
+  };
+  const clean = (e) => !e.message.includes('EABsecrettoken') && /<token>/.test(e.message);
+  try {
+    const run = (args, now, fetchImpl) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
+    await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z', throwing), clean);
+    await run(['ask'], '2026-12-02T10:00:00Z', echoing);
+    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z', echoing);
+    await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', throwing), clean);
+    await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', echoing), clean);
+    // a broken fb file: the dry run stops with the reason instead of showing a call plan
+    writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\n');
+    await assert.rejects(run(['post-due', '--id', '01-welkom', '--offline'], '2026-12-02T10:00:00Z', echoing),
+      (e) => /IG_USER_ID/.test(e.message) && /--live would stop here/.test(e.message) && !e.message.includes('EABsecrettoken'));
+    assert.doesNotMatch(log.join(''), /API calls with --live/);
     assert.ok(!log.join('').includes('EABsecrettoken'));
   } finally {
     process.stdout.write = write;

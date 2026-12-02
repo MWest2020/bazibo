@@ -8,13 +8,13 @@
 // Endpoints (developers.facebook.com/docs/instagram-platform, checked 2 Dec 2026; Graph API v27.0):
 //   GET  /<IG_ID>?fields=id,username             facebook: the account behind IG_USER_ID
 //   GET  /me?fields=user_id,username            instagram: user_id is the <IG_ID> for publishing
-//   GET  /<IG_ID>/media?fields=id,caption        the duplicate check
+//   GET  /<IG_ID>/media?fields=id,caption,timestamp   the duplicate and one-a-day check
 //   POST /<IG_ID>/media                          image_url, alt_text, caption | is_carousel_item=true
 //   POST /<IG_ID>/media                          media_type=CAROUSEL, children=<id,id,...>, caption
 //   GET  /<container>?fields=status_code         EXPIRED, ERROR, FINISHED, IN_PROGRESS, PUBLISHED
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -67,7 +67,10 @@ export function loadFbToken(file = fbTokenFile()) {
  */
 export function loadCredentials() {
   const fb = fbTokenFile();
-  if (existsSync(fb)) return loadFbToken(fb);
+  // only "no such file" counts as absent: a dangling symlink or an unreadable folder is an error
+  let present = true;
+  try { lstatSync(fb); } catch (e) { if (e.code === 'ENOENT') present = false; else throw new Error(`cannot read ${fb}: ${e.code}`); }
+  if (present) return loadFbToken(fb);
   const file = tokenFile();
   if (!existsSync(file)) throw new Error(`no token file: neither ${fb} (FB_TOKEN + IG_USER_ID) nor ${file} (IG_ACCESS_TOKEN); see docs/how-to/instagram.md, "The token"`);
   return { kind: 'instagram', token: loadToken(file), igUserId: null, file, host: HOSTS.instagram };
@@ -94,7 +97,13 @@ export async function refreshToken({ host, file = tokenFile(), fetch = globalThi
   return Math.round((json.expires_in || 0) / 86400);
 }
 
-export const redact = (s, token) => (token ? String(s).split(token).join('<token>') : String(s));
+/** Replaces the token, raw and URL-encoded (as in a GET query string), with <token>. */
+export function redact(s, token) {
+  let out = String(s);
+  if (!token) return out;
+  for (const form of new Set([token, encodeURIComponent(token), new URLSearchParams({ t: token }).toString().slice(2)])) out = out.split(form).join('<token>');
+  return out;
+}
 
 export class GraphError extends Error {
   constructor(message, { status, code, subcode } = {}) { super(message); Object.assign(this, { status, code, subcode }); }
@@ -197,7 +206,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
     const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
     if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
     const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
-    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`);
+    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
     id = await createContainer(g, igId, post);
     await onContainer(id);
   }

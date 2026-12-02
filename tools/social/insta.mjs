@@ -236,15 +236,16 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
     let tokenNote;
     let creds = null;
     try { creds = loadCredentials(); tokenNote = `token file ok: ${KIND[creds.kind]} in ${creds.file} (not used in a dry run)`; } catch (e) { tokenNote = `token: ${e.message}`; }
+    if (!creds) fail(`${post.id}: the post checks are ok, but ${tokenNote}; --live would stop here`);
     const n = images.length;
-    const host = creds?.host || '<host of the token>';
-    const igId = creds?.igUserId || '<IG_ID>';
+    const host = creds.host;
+    const igId = creds.igUserId || '<IG_ID>';
     out([
       `would post ${post.id} "${post.title}" (${n} image${n > 1 ? 's, carousel' : ''}) to @${q.account}`,
       ...images.map((im, i) => `  ${i + 1}. ${im.url}`),
       `checks: queue, image files${o.offline ? '' : ', hosted copies'} ok; ${tokenNote}`,
       'API calls with --live:',
-      creds?.kind === 'facebook'
+      creds.kind === 'facebook'
         ? `  GET  ${host}/${q.graph.version}/${igId}?fields=id,username   (must be @${q.account})`
         : `  GET  ${host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
       `  GET  /${igId}/media?fields=id,caption,timestamp   (stops if this caption is already posted, or anything was posted today)`,
@@ -280,7 +281,11 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
     }
     out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\n${queueFile} now has its ig_media_id and posted_at: commit that in a PR.`);
     return 0;
-  } catch (e) { fail(redact(e.message, creds.token)); }
+  } catch (e) {
+    // the account already has a post from today (by hand, or a run whose state was lost): not a failure
+    if (e.code === 'POSTED_TODAY') { out(`nothing to post: ${redact(e.message, creds.token)}`); return 0; }
+    fail(redact(e.message, creds.token));
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

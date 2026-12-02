@@ -38,7 +38,9 @@ Two kinds work. The tools take the first that exists:
    on `https://graph.instagram.com`, is checked with `GET /me?fields=user_id,username`, and lasts 60
    days: `npm run insta -- refresh-token` renews it in place
    (`GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token`; at least 24
-   hours old and not expired). A Facebook token (`EA...`) in this slot is refused.
+   hours old and not expired). A Facebook token (`EA...`) in this slot is refused. While
+   `bazibo-fb.env` exists, `refresh-token` does not touch this file, so a token here runs out after
+   60 days; to fall back to it later, make a fresh one.
 
 The tools never print a token: every error passes through a redaction, and a file others can read
 is refused. `npm run insta -- verify-token` (also `--verify-token`) prints the account and the kind:
@@ -114,7 +116,8 @@ week (`weekdays` 1-7), from `time` (19:00) for `window_minutes` (180), never bef
 `not_before`, and always in queue order: the first post that is not posted or rejected must go
 first. `post-due --live` publishes at most one post per run, and before it makes a container it
 also looks at the account's last 25 posts: one from today (Amsterdam time) stops it, so even a lost
-state file cannot make it two in a day. `npm run insta -- status` shows the earliest date for each
+state file cannot make it two in a day (that stop prints "nothing to post" and exits 0, as on a
+day Mark posted by hand). `npm run insta -- status` shows the earliest date for each
 post if Mark answers in time. One mail at a time: the next is asked only once nothing awaits an
 answer and nothing approved is still unposted.
 
