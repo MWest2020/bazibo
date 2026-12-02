@@ -59,7 +59,7 @@ row in the README's games table.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
 - [Instagram](how-to/instagram.md): the post queue, Mark's approval mail per post, pacing, and
-  publishing through the Instagram API (`npm run insta`); Mark's one-time Meta steps for the token.
+  publishing through the Instagram API (`npm run insta`); the token (a Meta system-user token).
 
 ## Reference
 

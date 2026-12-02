@@ -1,34 +1,79 @@
-// The Instagram Graph API with Instagram Login (graph.instagram.com): the token file, /me, and
-// publishing one image or a carousel. `fetch` and `sleep` are passed in, so the tests run without a
-// network. The token is never printed: every error message is passed through redact().
-// Endpoints (developers.facebook.com/docs/instagram-platform, checked 2 Dec 2026):
-//   GET  /me?fields=user_id,username            user_id is the <IG_ID> for publishing
+// The Instagram Graph API for publishing one image or a carousel, with either of two tokens:
+//   facebook   a Meta system-user token (FB_TOKEN, EAA.../EAB...) plus IG_USER_ID, in
+//              ~/.config/instagram/bazibo-fb.env, on graph.facebook.com. It does not expire. Preferred.
+//   instagram  an Instagram Login token (IG_ACCESS_TOKEN, IG...) in ~/.config/instagram/bazibo.env, on
+//              graph.instagram.com. It lasts 60 days and is refreshed. Used only when there is no fb file.
+// `fetch` and `sleep` are passed in, so the tests run without a network. The token is never printed:
+// every error message is passed through redact().
+// Endpoints (developers.facebook.com/docs/instagram-platform, checked 2 Dec 2026; Graph API v27.0):
+//   GET  /<IG_ID>?fields=id,username             facebook: the account behind IG_USER_ID
+//   GET  /me?fields=user_id,username            instagram: user_id is the <IG_ID> for publishing
+//   GET  /<IG_ID>/media?fields=id,caption,timestamp   the duplicate and one-a-day check
 //   POST /<IG_ID>/media                          image_url, alt_text, caption | is_carousel_item=true
 //   POST /<IG_ID>/media                          media_type=CAROUSEL, children=<id,id,...>, caption
 //   GET  /<container>?fields=status_code         EXPIRED, ERROR, FINISHED, IN_PROGRESS, PUBLISHED
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-/** The token file: IG_ENV_FILE, else ~/.config/instagram/bazibo.env (read at call time). */
-export const tokenFile = () => process.env.IG_ENV_FILE || join(homedir(), '.config', 'instagram', 'bazibo.env');
+/** The API host per token kind. */
+export const HOSTS = { facebook: 'https://graph.facebook.com', instagram: 'https://graph.instagram.com' };
 
-/** Reads IG_ACCESS_TOKEN from a KEY=VALUE file. Throws with a clear message (never the token). */
-export function loadToken(file = tokenFile()) {
+/** The Instagram Login token file: IG_ENV_FILE, else ~/.config/instagram/bazibo.env (read at call time). */
+export const tokenFile = () => process.env.IG_ENV_FILE || join(homedir(), '.config', 'instagram', 'bazibo.env');
+/** The system-user token file: FB_ENV_FILE, else ~/.config/instagram/bazibo-fb.env (read at call time). */
+export const fbTokenFile = () => process.env.FB_ENV_FILE || join(homedir(), '.config', 'instagram', 'bazibo-fb.env');
+
+/** The KEY=VALUE pairs of a private file (mode 0600 or stricter). Errors never contain a value. */
+function readEnvFile(file) {
   if (!existsSync(file)) throw new Error(`no token file at ${file} (docs/how-to/instagram.md, "The token")`);
   const mode = statSync(file).mode & 0o777;
   if (mode & 0o077) throw new Error(`${file} is readable by others (mode ${mode.toString(8)}): chmod 600 it`);
-  let token = null;
+  const vars = {};
   for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const m = /^\s*(?:export\s+)?IG_ACCESS_TOKEN\s*=\s*(.*?)\s*$/.exec(line);
-    if (m) token = m[1].replace(/^(['"])(.*)\1$/, '$2');
+    const m = /^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m) vars[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
+  return vars;
+}
+
+/** Reads IG_ACCESS_TOKEN (Instagram Login) from a KEY=VALUE file. Throws with a clear message (never the token). */
+export function loadToken(file = tokenFile()) {
+  const token = readEnvFile(file).IG_ACCESS_TOKEN;
   if (!token) throw new Error(`${file} has no IG_ACCESS_TOKEN= line yet`);
-  if (/^EAA/.test(token)) throw new Error(`${file} holds a Facebook token (EAA...), not an Instagram Login token; generate one under Instagram > API setup with Instagram business login`);
+  if (/^EA/.test(token)) throw new Error(`${file} holds a Facebook token (EA...) as IG_ACCESS_TOKEN; a system-user token goes in ${fbTokenFile()} as FB_TOKEN, with IG_USER_ID`);
   if (!/^IG/.test(token)) throw new Error(`${file}: the token does not start with IG, so it is not an Instagram User access token`);
   return token;
+}
+
+/** Reads FB_TOKEN (a system-user token, EAA.../EAB...) and IG_USER_ID from the fb file. Never prints the token. */
+export function loadFbToken(file = fbTokenFile()) {
+  const vars = readEnvFile(file);
+  const token = vars.FB_TOKEN;
+  if (!token) throw new Error(`${file} has no FB_TOKEN= line`);
+  if (/^IG/.test(token)) throw new Error(`${file}: FB_TOKEN is an Instagram Login token (IG...); that one goes in ${tokenFile()} as IG_ACCESS_TOKEN`);
+  if (!/^EA[A-Za-z0-9]/.test(token)) throw new Error(`${file}: FB_TOKEN does not start with EA, so it is not a Meta (system-user) access token`);
+  const igUserId = vars.IG_USER_ID;
+  if (!/^\d+$/.test(igUserId || '')) throw new Error(`${file} needs IG_USER_ID=<digits>, the Instagram account id the token publishes to`);
+  return { kind: 'facebook', token, igUserId, file, host: HOSTS.facebook };
+}
+
+/**
+ * The token to use: the system-user token in the fb file when that file exists (a broken fb file is
+ * an error, never a silent fallback), else the Instagram Login token. Returns
+ * { kind: 'facebook'|'instagram', token, igUserId (facebook only, else null), file, host }.
+ */
+export function loadCredentials() {
+  const fb = fbTokenFile();
+  // only "no such file" counts as absent: a dangling symlink or an unreadable folder is an error
+  let present = true;
+  try { lstatSync(fb); } catch (e) { if (e.code === 'ENOENT') present = false; else throw new Error(`cannot read ${fb}: ${e.code}`); }
+  if (present) return loadFbToken(fb);
+  const file = tokenFile();
+  if (!existsSync(file)) throw new Error(`no token file: neither ${fb} (FB_TOKEN + IG_USER_ID) nor ${file} (IG_ACCESS_TOKEN); see docs/how-to/instagram.md, "The token"`);
+  return { kind: 'instagram', token: loadToken(file), igUserId: null, file, host: HOSTS.instagram };
 }
 
 /**
@@ -52,7 +97,13 @@ export async function refreshToken({ host, file = tokenFile(), fetch = globalThi
   return Math.round((json.expires_in || 0) / 86400);
 }
 
-export const redact = (s, token) => (token ? String(s).split(token).join('<token>') : String(s));
+/** Replaces the token, raw and URL-encoded (as in a GET query string), with <token>. */
+export function redact(s, token) {
+  let out = String(s);
+  if (!token) return out;
+  for (const form of new Set([token, encodeURIComponent(token), new URLSearchParams({ t: token }).toString().slice(2)])) out = out.split(form).join('<token>');
+  return out;
+}
 
 export class GraphError extends Error {
   constructor(message, { status, code, subcode } = {}) { super(message); Object.assign(this, { status, code, subcode }); }
@@ -82,8 +133,17 @@ export function graph({ token, host, version, fetch = globalThis.fetch }) {
   return { get: (p, q) => call('GET', p, q), post: (p, q) => call('POST', p, q) };
 }
 
-/** GET /me: { user_id, username }. The docs show the fields at the top level or in data[0]. */
-export async function whoAmI(g) {
+/**
+ * Who the token publishes as: { user_id, username }. facebook: GET /<IG_USER_ID>?fields=id,username
+ * (a system-user token has no /me for Instagram). instagram: GET /me; the docs show the fields at
+ * the top level or in data[0].
+ */
+export async function whoAmI(g, creds = { kind: 'instagram' }) {
+  if (creds.kind === 'facebook') {
+    const r = await g.get(creds.igUserId, { fields: 'id,username' });
+    if (String(r.id) !== creds.igUserId || !r.username) throw new GraphError(`/${creds.igUserId} returned no username for that id`);
+    return { user_id: creds.igUserId, username: r.username };
+  }
   const r = await g.get('me', { fields: 'user_id,username' });
   const me = Array.isArray(r.data) ? r.data[0] || {} : r;
   if (!me.user_id || !me.username) throw new GraphError('/me returned no user_id or username');
@@ -91,8 +151,8 @@ export async function whoAmI(g) {
 }
 
 /** Checks the token belongs to the expected account; returns { user_id, username }. */
-export async function verifyAccount(g, account) {
-  const me = await whoAmI(g);
+export async function verifyAccount(g, account, creds) {
+  const me = await whoAmI(g, creds);
   if (me.username !== account) throw new GraphError(`the token is for @${me.username}, not @${account}: refusing`);
   return me;
 }
@@ -129,9 +189,11 @@ export async function createContainer(g, igId, { images, caption }) {
 /**
  * Publishes a post. `onContainer(id)` is called as soon as the container exists, so the caller can
  * record it before media_publish: after a crash, a container that is PUBLISHED is never published
- * again (see resume in insta.mjs). Returns { container_id, ig_media_id, permalink }.
+ * again (see resume in insta.mjs). `isToday(timestamp)`, when given, makes it refuse when the
+ * account already has a post from today (at most one post a day, also without the state file).
+ * Returns { container_id, ig_media_id, permalink }.
  */
-export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId } = {}) {
+export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, isToday } = {}) {
   let id = containerId;
   if (id) {
     const { status_code: s } = await g.get(id, { fields: 'status_code' });
@@ -140,9 +202,11 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   }
   if (!id) {
     // a lost state file or a second run must not post it again: is this caption already on the account?
-    const recent = await g.get(`${igId}/media`, { fields: 'id,caption', limit: '25' });
+    const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
     const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
     if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
+    const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
+    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
     id = await createContainer(g, igId, post);
     await onContainer(id);
   }

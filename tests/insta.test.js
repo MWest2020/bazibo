@@ -3,14 +3,14 @@
 // API calls against a fake fetch. No network, no token.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   IMG_DIR, approvalMail, autoApproves, contentHash, duePost, imageProblems, jpegInfo, lastPostedDate,
   loadQueue, localParts, nextToAsk, plan, slotOpen, transition, validateQueue, view,
 } from '../tools/social/queue.mjs';
-import { graph, loadToken, publish, redact, refreshToken, verifyAccount } from '../tools/social/instagram.mjs';
+import { HOSTS, graph, loadCredentials, loadFbToken, loadToken, publish, redact, refreshToken, verifyAccount } from '../tools/social/instagram.mjs';
 import { main } from '../tools/social/insta.mjs';
 
 const Q = loadQueue();
@@ -47,8 +47,15 @@ test('validateQueue catches limits and content rules', () => {
   q.posts[3].images[0].alt = 'a'.repeat(1001);
   q.posts[4].id = q.posts[5].id;
   q.pacing.time = '7pm';
+  q.pacing.min_days_between = 0;
+  q.graph.host = 'https://graph.example.com';
   const errs = validateQueue(q).join('\n');
-  for (const want of ['2201 characters', '31 hashtags', 'price or buying', '1001 characters', 'id used twice', 'pacing.time']) assert.match(errs, new RegExp(want));
+  for (const want of ['2201 characters', '31 hashtags', 'price or buying', '1001 characters', 'id used twice', 'pacing.time', 'at most one post a day', 'host follows the token']) assert.match(errs, new RegExp(want));
+});
+
+test('pacing settings (Mark, 2 Dec 2026: "max 1 post (carrousel) per dag"): one a day, every day, from 19:00', () => {
+  assert.deepEqual(Q.pacing, { min_days_between: 1, weekdays: [1, 2, 3, 4, 5, 6, 7], time: '19:00', window_minutes: 180, timezone: 'Europe/Amsterdam' });
+  assert.deepEqual(Q.graph, { version: 'v27.0' });
 });
 
 test('jpegInfo and imageProblems: PNG refused, size and ratio checked', () => {
@@ -61,12 +68,13 @@ test('jpegInfo and imageProblems: PNG refused, size and ratio checked', () => {
   assert.match(imageProblems(sof(1080, 1440), 'a').join(), /aspect ratio/);
 });
 
-test('pacing: weekdays from 19:00 for the window, in Amsterdam time across DST', () => {
+test('pacing: every day from 19:00 for the window, in Amsterdam time across DST', () => {
   const p = Q.pacing;
   assert.equal(slotOpen(at('2026-12-02T18:30:00Z'), p), true); // Wed 19:30 CET
   assert.equal(slotOpen(at('2026-12-02T17:59:00Z'), p), false); // Wed 18:59
   assert.equal(slotOpen(at('2026-12-02T21:00:00Z'), p), false); // Wed 22:00, window over
-  assert.equal(slotOpen(at('2026-12-05T18:30:00Z'), p), false); // Saturday
+  assert.equal(slotOpen(at('2026-12-05T18:30:00Z'), p), true); // Saturday 19:30
+  assert.equal(slotOpen(at('2026-12-06T17:59:00Z'), p), false); // Sunday 18:59
   assert.equal(slotOpen(at('2026-06-03T17:30:00Z'), p), true); // Wed 19:30 CEST
   assert.deepEqual(localParts(at('2026-12-31T23:30:00Z'), p.timezone), { date: '2027-01-01', minutes: 30, weekday: 5 });
   const q = clone(Q);
@@ -104,13 +112,14 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-02T18:31:00Z', ig_media_id: '1' } });
   assert.equal(lastPostedDate(q, s), '2026-12-02');
   approve(q, s, '02-spellen');
-  assert.match(duePost(q, s, at('2026-12-04T18:30:00Z')).reason, /next one from 2026-12-05/); // Fri, 2 days
-  assert.equal(duePost(q, s, at('2026-12-07T18:30:00Z')).post.id, '02-spellen'); // Mon
-  transition(q, s, '02-spellen', 'posted', { extra: { posted_at: '2026-12-07T18:30:00Z' } });
+  assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
+  assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '02-spellen'); // Thu, the next day
+  transition(q, s, '02-spellen', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
   transition(q, s, '03-ouders', 'awaiting-approval');
   transition(q, s, '03-ouders', 'rejected', { note: 'niet' });
   approve(q, s, '04-denkspellen');
-  assert.equal(duePost(q, s, at('2026-12-10T18:30:00Z')).post.id, '04-denkspellen');
+  assert.equal(duePost(q, s, at('2026-12-03T19:00:00Z')).post, null); // 20:00 the same day as 02
+  assert.equal(duePost(q, s, at('2026-12-05T18:30:00Z')).post.id, '04-denkspellen'); // a Saturday
   q.posts[3].not_before = '2026-12-20';
   assert.match(duePost(q, s, at('2026-12-10T18:30:00Z')).reason, /waits until 2026-12-20/);
 });
@@ -124,9 +133,9 @@ test('a media id in git counts as posted, whatever the host state says', () => {
   assert.throws(() => transition(q, fresh(), '01-welkom', 'draft'), /posted; it cannot become draft/);
 });
 
-test('plan: earliest dates follow the pacing (weekdays, 3 days apart)', () => {
+test('plan: earliest dates follow the pacing (one a day, weekends too)', () => {
   const dates = plan(Q, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-17', '2026-12-21', '2026-12-24', '2026-12-28']);
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']);
   assert.equal(plan(Q, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -164,18 +173,21 @@ test('the approval mail: subject, attachments in order, caption and alt texts in
   assert.doesNotMatch(m.html, /<script/);
 });
 
-test('loadToken: the Facebook token is refused, the file must be private, the token never printed', () => {
+test('loadToken: a Facebook token in the IG slot is refused, the file must be private, the token never printed', () => {
   const dir = mkdtempSync(join(tmpdir(), 'insta-'));
   try {
     const f = join(dir, 'bazibo.env');
     writeFileSync(f, 'IG_ACCESS_TOKEN=EAAsecret\n', { mode: 0o600 });
     assert.throws(() => loadToken(f), (e) => /Facebook token/.test(e.message) && !e.message.includes('EAAsecret'));
+    writeFileSync(f, 'IG_ACCESS_TOKEN=EABsecret\n');
+    assert.throws(() => loadToken(f), (e) => /Facebook token/.test(e.message) && !e.message.includes('EABsecret'));
     writeFileSync(f, 'IG_ACCESS_TOKEN="IGsecret"\n');
     chmodSync(f, 0o644);
     assert.throws(() => loadToken(f), /readable by others/);
     chmodSync(f, 0o600);
     assert.equal(loadToken(f), 'IGsecret');
     assert.equal(redact('bad IGsecret here', 'IGsecret'), 'bad <token> here');
+    assert.equal(redact('GET /x?access_token=EA%2Bb%2Fc%3D failed', 'EA+b/c='), 'GET /x?access_token=<token> failed'); // URL-encoded too
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -195,18 +207,65 @@ test('refreshToken: writes the new token into the file, keeps the other lines an
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// a fake graph.instagram.com: records calls, answers per path
-function fakeGraph(answers) {
+test('loadFbToken: the system-user file takes EAA and EAB tokens with IG_USER_ID, never an IG token', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-'));
+  try {
+    const f = join(dir, 'bazibo-fb.env');
+    for (const tok of ['EAAsecret', 'EABsecret']) {
+      writeFileSync(f, `# system user\nFB_TOKEN=${tok}\nIG_USER_ID=17841466631602586\n`, { mode: 0o600 });
+      assert.deepEqual(loadFbToken(f), { kind: 'facebook', token: tok, igUserId: '17841466631602586', file: f, host: 'https://graph.facebook.com' });
+    }
+    writeFileSync(f, 'FB_TOKEN=IGsecret\nIG_USER_ID=1\n');
+    assert.throws(() => loadFbToken(f), (e) => /Instagram Login token/.test(e.message) && !e.message.includes('IGsecret'));
+    writeFileSync(f, 'FB_TOKEN=xsecret\nIG_USER_ID=1\n');
+    assert.throws(() => loadFbToken(f), (e) => /does not start with EA/.test(e.message) && !e.message.includes('xsecret'));
+    writeFileSync(f, 'FB_TOKEN=EABsecret\n');
+    assert.throws(() => loadFbToken(f), (e) => /IG_USER_ID/.test(e.message) && !e.message.includes('EABsecret'));
+    writeFileSync(f, 'FB_TOKEN=EABsecret\nIG_USER_ID=bazibo_app\n');
+    assert.throws(() => loadFbToken(f), /IG_USER_ID=<digits>/);
+    writeFileSync(f, 'FB_TOKEN=EABsecret\nIG_USER_ID=1\n');
+    chmodSync(f, 0o640);
+    assert.throws(() => loadFbToken(f), /readable by others/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('loadCredentials: the system-user file first, else the Instagram Login file; a broken fb file never falls back', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-'));
+  const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
+  try {
+    const fb = join(dir, 'bazibo-fb.env');
+    const ig = join(dir, 'bazibo.env');
+    process.env.FB_ENV_FILE = fb;
+    process.env.IG_ENV_FILE = ig;
+    assert.throws(() => loadCredentials(), /neither .*bazibo-fb.env.* nor .*bazibo.env/);
+    writeFileSync(ig, 'IG_ACCESS_TOKEN=IGsecret\n', { mode: 0o600 });
+    assert.deepEqual(loadCredentials(), { kind: 'instagram', token: 'IGsecret', igUserId: null, file: ig, host: HOSTS.instagram });
+    writeFileSync(fb, 'FB_TOKEN=EABsecret\nIG_USER_ID=42\n', { mode: 0o600 });
+    assert.equal(loadCredentials().kind, 'facebook');
+    assert.equal(loadCredentials().host, 'https://graph.facebook.com');
+    writeFileSync(fb, 'FB_TOKEN=EABsecret\n');
+    assert.throws(() => loadCredentials(), /IG_USER_ID/);
+    rmSync(fb);
+    symlinkSync(join(dir, 'gone.env'), fb); // a dangling symlink is not "absent": no fallback
+    assert.throws(() => loadCredentials(), /no token file at .*bazibo-fb\.env/);
+  } finally {
+    for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// a fake Graph API host: records calls, answers per path
+function fakeGraph(answers, { token = 'IGtok', host = 'https://graph.instagram.com' } = {}) {
   const calls = [];
   const fetch = async (url, init = {}) => {
     const u = new URL(url);
     const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
     const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
-    calls.push({ method: init.method, path, params });
+    calls.push({ method: init.method, host: u.origin, version: u.pathname.split('/')[1], path, params });
     const a = answers(init.method, path, params, calls);
     return { ok: !a.error, status: a.error ? 400 : 200, json: async () => a };
   };
-  return { calls, g: graph({ token: 'IGtok', host: 'https://graph.instagram.com', version: 'v27.0', fetch }) };
+  return { calls, g: graph({ token, host, version: 'v27.0', fetch }) };
 }
 const noSleep = async () => {};
 
@@ -215,6 +274,16 @@ test('verifyAccount: refuses a token for another account', async () => {
   await assert.rejects(verifyAccount(g, 'bazibo_app'), /@someone_else, not @bazibo_app/);
   const ok = fakeGraph(() => ({ user_id: 42, username: 'bazibo_app', id: '7' }));
   assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app'), { user_id: '42', username: 'bazibo_app' });
+});
+
+test('verifyAccount with a system-user token: GET /<IG_USER_ID>?fields=id,username on graph.facebook.com, no /me', async () => {
+  const creds = { kind: 'facebook', igUserId: '17841466631602586' };
+  const fb = (body) => fakeGraph(() => body, { token: 'EABtok', host: HOSTS.facebook });
+  const ok = fb({ id: '17841466631602586', username: 'bazibo_app' });
+  assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app', creds), { user_id: '17841466631602586', username: 'bazibo_app' });
+  assert.deepEqual(ok.calls.map((c) => [c.method, c.host, c.version, c.path, c.params.fields]), [['GET', 'https://graph.facebook.com', 'v27.0', '17841466631602586', 'id,username']]);
+  await assert.rejects(verifyAccount(fb({ id: '17841466631602586', username: 'someone_else' }).g, 'bazibo_app', creds), /@someone_else, not @bazibo_app/);
+  await assert.rejects(verifyAccount(fb({ id: '999', username: 'bazibo_app' }).g, 'bazibo_app', creds), /no username for that id/);
 });
 
 test('publish a carousel: items with alt text, the carousel with the caption, wait for FINISHED, then publish', async () => {
@@ -257,6 +326,18 @@ test('publish: never media_publish an unfinished or already published container'
   const twin = fakeGraph((m, path) => (m === 'GET' && path === '42/media' ? { data: [{ id: '99', caption: 'c\n' }] } : { error: { message: 'must not be called' } }));
   await assert.rejects(publish(twin.g, '42', one, { sleep: noSleep }), /already on Instagram as media 99/);
   assert.equal(twin.calls.filter((c) => c.method === 'POST').length, 0);
+  // at most one post a day, also when the state file is gone: the account's own timestamps count
+  const todays = fakeGraph((m, path) => (m === 'GET' && path === '42/media' ? { data: [{ id: '98', caption: 'other', timestamp: '2026-12-02T18:31:00+0000' }] } : { error: { message: 'must not be called' } }));
+  const isToday = (ts) => localParts(new Date(ts), 'Europe/Amsterdam').date === '2026-12-02';
+  await assert.rejects(publish(todays.g, '42', one, { sleep: noSleep, isToday }), /already has a post from today \(media 98\)/);
+  assert.equal(todays.calls.filter((c) => c.method === 'POST').length, 0);
+  assert.equal(todays.calls[0].params.fields, 'id,caption,timestamp');
+  // the day is Amsterdam's, across midnight and both DST seasons (Graph gives +0000 timestamps)
+  const day = (ts) => localParts(new Date(ts), 'Europe/Amsterdam').date;
+  assert.equal(day('2026-12-01T23:30:00+0000'), '2026-12-02'); // 00:30 CET
+  assert.equal(day('2026-12-01T22:59:00+0000'), '2026-12-01'); // 23:59 CET
+  assert.equal(day('2026-07-01T22:30:00+0000'), '2026-07-02'); // 00:30 CEST
+  assert.equal(day('2026-07-01T21:59:00+0000'), '2026-07-01'); // 23:59 CEST
 });
 
 test('the CLI: ask, approve, post-due --live publishes once and records it; errors never show the token', async () => {
@@ -267,6 +348,8 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
   const env = join(dir, 'bazibo.env');
   writeFileSync(env, 'IG_ACCESS_TOKEN=IGsecrettoken\n', { mode: 0o600 });
   const prev = process.env.IG_ENV_FILE;
+  const prevFb = process.env.FB_ENV_FILE;
+  process.env.FB_ENV_FILE = join(dir, 'no-fb.env'); // no system-user file: the Instagram Login route
   const log = [];
   const write = process.stdout.write;
   process.stdout.write = (s) => { log.push(String(s)); return true; };
@@ -284,7 +367,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
             : path === '42/media_publish' ? (published++, { id: '1790' }) : { permalink: 'https://www.instagram.com/p/x/' };
       return { ok: true, status: 200, json: async () => body };
     };
-    const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), fetchImpl, sleep: noSleep });
+    const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
     process.env.IG_ENV_FILE = env;
 
     await run(['ask'], '2026-12-02T10:00:00Z');
@@ -321,6 +404,143 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
   } finally {
     process.stdout.write = write;
     if (prev === undefined) delete process.env.IG_ENV_FILE; else process.env.IG_ENV_FILE = prev;
+    if (prevFb === undefined) delete process.env.FB_ENV_FILE; else process.env.FB_ENV_FILE = prevFb;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refresh, one post a day; the token never shown', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-fb-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  const fbEnv = join(dir, 'bazibo-fb.env');
+  writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
+  const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
+  process.env.FB_ENV_FILE = fbEnv;
+  process.env.IG_ENV_FILE = join(dir, 'no-ig.env');
+  const log = [];
+  const write = process.stdout.write;
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  const ID = '17841466631602586';
+  try {
+    const imgs = {};
+    for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+    const calls = [];
+    let username = 'bazibo_app';
+    const media = [];
+    const fetchImpl = async (url, init = {}) => {
+      if (imgs[url]) return { status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] };
+      const u = new URL(url);
+      const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
+      const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+      calls.push({ method: init.method, origin: u.origin, path, token: params.access_token });
+      const body = path === ID ? { id: ID, username }
+        : path === `${ID}/media` && init.method === 'GET' ? { data: media }
+          : path === `${ID}/media` ? { id: 'c1' } : path === 'c1' ? { status_code: 'FINISHED' }
+            : path === `${ID}/content_publishing_limit` ? { data: [{ quota_usage: 0, config: { quota_total: 100, quota_duration: 86400 } }] }
+              : path === `${ID}/media_publish` ? (media.push({ id: '1790', caption: 'x', timestamp: '2026-12-05T18:30:05+0000' }), { id: '1790' })
+                : path === '1790' ? { permalink: 'https://www.instagram.com/p/x/' } : { error: { message: `unexpected ${path} EABsecrettoken` } };
+      return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
+    };
+    const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
+
+    await run(['verify-token'], '2026-12-02T10:00:00Z');
+    assert.match(log.join(''), /token ok: @bazibo_app, IG user id 17841466631602586 \(system-user token on https:\/\/graph\.facebook\.com/);
+    assert.deepEqual(calls.map((c) => [c.method, c.origin, c.path]), [['GET', 'https://graph.facebook.com', ID]]);
+    assert.ok(calls.every((c) => c.token === 'EABsecrettoken'));
+    username = 'someone_else';
+    await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z'), /@someone_else, not @bazibo_app/);
+    username = 'bazibo_app';
+
+    calls.length = 0;
+    await run(['refresh-token'], '2026-12-02T10:00:00Z');
+    assert.match(log.join(''), /nothing to refresh: .* system-user token, which does not expire/);
+    assert.equal(calls.length, 0);
+    assert.equal(readFileSync(fbEnv, 'utf8'), 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n');
+
+    await run(['post-due', '--id', '01-welkom', '--offline'], '2026-12-02T10:00:00Z');
+    assert.match(log.join(''), /token file ok: system-user token in .*bazibo-fb\.env/);
+    assert.match(log.join(''), /GET {2}https:\/\/graph\.facebook\.com\/v27\.0\/17841466631602586\?fields=id,username/);
+    assert.match(log.join(''), /POST \/17841466631602586\/media_publish/);
+    assert.equal(calls.length, 0); // a dry run calls no API
+
+    await run(['ask'], '2026-12-02T10:00:00Z');
+    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z');
+    await run(['post-due', '--live'], '2026-12-05T18:30:00Z'); // a Saturday: weekends count now
+    assert.ok(calls.every((c) => c.origin === 'https://graph.facebook.com' && c.path !== 'me'));
+    assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
+    assert.equal(JSON.parse(readFileSync(queue, 'utf8')).posts[0].ig_media_id, '1790');
+
+    // the next one, approved the same evening, waits for tomorrow
+    await run(['ask'], '2026-12-05T18:40:00Z');
+    await run(['approve', '02-spellen'], '2026-12-05T18:45:00Z');
+    await run(['post-due', '--live'], '2026-12-05T19:00:00Z');
+    assert.match(log.join(''), /nothing to post: last post on 2026-12-05; the next one from 2026-12-06/);
+    assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
+    // and with the state file gone, the account's own post of today still stops a second one
+    const st = JSON.parse(readFileSync(state, 'utf8'));
+    delete st.posts['01-welkom'];
+    writeFileSync(state, JSON.stringify(st));
+    const raw = JSON.parse(readFileSync(queue, 'utf8'));
+    Object.assign(raw.posts[0], { ig_media_id: null, posted_at: null, status: 'rejected' });
+    writeFileSync(queue, JSON.stringify(raw, null, 2) + '\n');
+    assert.equal(await run(['post-due', '--live'], '2026-12-05T19:10:00Z'), 0); // not a failure: nothing to post
+    assert.match(log.join(''), /nothing to post: the account already has a post from today \(media 1790\)/);
+    assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
+    await assert.rejects(run(['post-due', '--live', '--id', '02-spellen'], '2026-12-05T19:10:00Z'), /dry run only/);
+    assert.ok(!log.join('').includes('EABsecrettoken'));
+  } finally {
+    process.stdout.write = write;
+    for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the token never shows in errors: a fetch failure that echoes the URL, an error body that echoes the token, a broken fb file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-redact-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  const fbEnv = join(dir, 'bazibo-fb.env');
+  writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
+  const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
+  process.env.FB_ENV_FILE = fbEnv;
+  process.env.IG_ENV_FILE = join(dir, 'no-ig.env');
+  const log = [];
+  const write = process.stdout.write;
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  const ID = '17841466631602586';
+  const imgs = {};
+  for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+  const image = (url) => ({ status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] });
+  const throwing = async (url, init = {}) => {
+    if (imgs[url]) return image(url);
+    throw new Error(`fetch failed ${url}${init.body ? ` body ${init.body}` : ''}`);
+  };
+  const echoing = async (url, init = {}) => {
+    if (imgs[url]) return image(url);
+    const path = new URL(url).pathname.replace(/^\/v\d+\.\d+\//, '');
+    if (path === ID) return { ok: true, status: 200, json: async () => ({ id: ID, username: 'bazibo_app' }) };
+    return { ok: false, status: 400, json: async () => ({ error: { type: 'OAuthException', code: 190, message: `Invalid token EABsecrettoken in ${url}` } }) };
+  };
+  const clean = (e) => !e.message.includes('EABsecrettoken') && /<token>/.test(e.message);
+  try {
+    const run = (args, now, fetchImpl) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
+    await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z', throwing), clean);
+    await run(['ask'], '2026-12-02T10:00:00Z', echoing);
+    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z', echoing);
+    await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', throwing), clean);
+    await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', echoing), clean);
+    // a broken fb file: the dry run stops with the reason instead of showing a call plan
+    writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\n');
+    await assert.rejects(run(['post-due', '--id', '01-welkom', '--offline'], '2026-12-02T10:00:00Z', echoing),
+      (e) => /IG_USER_ID/.test(e.message) && /--live would stop here/.test(e.message) && !e.message.includes('EABsecrettoken'));
+    assert.doesNotMatch(log.join(''), /API calls with --live/);
+    assert.ok(!log.join('').includes('EABsecrettoken'));
+  } finally {
+    process.stdout.write = write;
+    for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     rmSync(dir, { recursive: true, force: true });
   }
 });
