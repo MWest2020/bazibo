@@ -13,3 +13,6 @@ fastlane/metadata/
 fastlane/report.xml
 fastlane/README.md
 shots/design/
+
+# social posts made by tools/social/social.mjs (docs/how-to/social-post.md)
+tools/social/out/

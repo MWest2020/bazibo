@@ -101,7 +101,9 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (on the privacy pages; issue #22). Fonts may also be SIL OFL 1.1 (Mark, 21 Nov 2026): vendored
   in `web/fonts/` with `OFL.txt`, loaded by `@font-face` from that local file, listed in `CREDITS.md`.
   The one font now is Nunito as "Bazibo Sans" (`web/fonts/bazibo-sans.woff2`, made by
-  `tools/subset_font.py`; budget 150 KB for all fonts).
+  `tools/subset_font.py`; budget 150 KB for all fonts). A tool's own font, never served or bundled, may live beside the
+  tool with its `OFL.txt` and a CREDITS row, outside that budget: Fredoka in `tools/social/fonts/`
+  for the social posts.
 - Relative URLs only. Every visible string goes through `t()` (`web/js/i18n.js`, a game's own in
   `web/games/<id>/strings.js`) in Dutch and English; `npm test` fails on a missing key. Short and
   friendly. Big touch targets. Brand name and tagline only in `web/js/brand.js`.
@@ -257,6 +259,12 @@ Production (bazibo.nl and GitHub Pages) only through `.github/workflows/promote.
 `fastlane/Fastfile` (table in `docs/release.md`, section 6); store texts and images stay in
 `store/`, `tools/store-to-fastlane.mjs` converts them and `npm test` checks the store limits.
 Push over SSH (`git@github.com:MWest2020/bazibo.git`): the gh token cannot push workflow files.
+
+**Social posts** (Mark, 2 Dec 2026): after each promote with changes parents can see, `npm run social`
+(`tools/social/`) shoots the named games on the acceptance site and makes the Instagram post in the
+kit's style (one image or a carousel of 2-3, 1080x1350) with a draft `caption.md`, into the
+gitignored `tools/social/out/`. Mark posts it by hand; talk to parents, no hype, no pressure to buy,
+only our own art and screenshots, never real children ([social post](docs/how-to/social-post.md)).
 
 **When you change things:** Dogudoku's rules go in `web/games/dogudoku/rules.js` with a test;
 puzzles only through `npm run puzzles` (`tools/gen-dogudoku.mjs`; `npm test` fails if
