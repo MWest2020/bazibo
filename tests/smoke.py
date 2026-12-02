@@ -11509,10 +11509,18 @@ def wu_locked_counts(page, base, url):
     out = {}
     ids = page.evaluate("[...document.querySelectorAll('#tile-groups .tile[data-game]')].map(t => t.dataset.game)")
     for gid in ids:
-        page.goto(url)
-        try:
-            page.wait_for_selector("html[data-ready='1']", timeout=30000)
-        except Exception:
+        ok = False
+        for attempt in range(2):
+            page.goto(url)
+            try:
+                page.wait_for_selector("html[data-ready='1']", timeout=30000)
+                ok = True
+                break
+            except Exception:
+                # one start in about 40 hung here now and then (ganzen locally, kralen in CI, 1 Dec
+                # 2026); a second start is allowed, but it is printed so it stays visible
+                print(f"WARNING unlock: a start before {gid} never got ready (attempt {attempt + 1}): {page.evaluate('document.documentElement.dataset.ready')}")
+        if not ok:
             out[gid] = f"not ready after {gid}: {page.evaluate('document.documentElement.dataset.ready')}"
             continue
         page.locator(f"#tile-{gid}").click()
@@ -11639,7 +11647,7 @@ def web_unlock(browser, base, problems):
     # how it works, in plain words, before anyone leaves for the payment page
     steps = page.locator("#ov-steps li").all_inner_texts()
     if page.inner_text("#ov-text") != "Zo werkt het:" or len(steps) != 4 or "Stripe" not in steps[0] or "Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart)" not in steps[1] \
-            or "QR-code" not in steps[2] or "Ik heb al een code" not in steps[3] or "tot 10" not in steps[3]:
+            or "meteen op het scherm" not in steps[2] or "per mail" not in steps[2] or "Ik heb al een code" not in steps[3] or "tot 10" not in steps[3]:
         problems.append(f"unlock: the how-it-works steps are {page.inner_text('#ov-text')!r} {steps}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")
@@ -12286,8 +12294,9 @@ def blokken_flow(browser, base, problems):
             if "rij" not in page.inner_text("#bk-status"):
                 problems.append(f"{label}: a full row says {page.inner_text('#bk-status')!r}")
         k += 1
-        if bk_state(page)["rows"] == 3 and not bk_state(page)["helps"]:
-            # a full well: the next landing empties it gently, and play goes on
+        if bk_state(page)["rows"] >= 2 and not bk_state(page)["helps"] and not bk_state(page)["done"]:
+            # a full well: the next landing empties it gently, and play goes on (from 2 rows on, not at
+            # exactly 3: a random round can clear two rows at once and jump from 2 to 4; seen in CI)
             bk_wait_calm(page)
             page.evaluate("window.__bubbels.blokken.fill()")
             page.locator("#bk-pad [data-act='drop']").tap()
