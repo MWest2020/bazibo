@@ -49,6 +49,7 @@
 //   a Limonade level (or its card)     -> its menu (the level is kept: "keep playing")
 //   a Beweegdisco session (or its card) -> its menu (the session waits: "keep moving")
 //   Voortgang overzetten               -> the settings (a card there: cancel, or reload after "Klaar")
+//   Over Bazibo                        -> the settings
 //   a level or puzzle list, settings   -> the home screen
 //   the home screen                    -> leave the app
 export function backAction({ screen, overlay = 'none' }) {
@@ -95,6 +96,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'drums') return 'drums-back';
   if (screen === 'drums-list') return 'drums-list-back';
   if (screen === 'transfer') return 'settings';
+  if (screen === 'about') return 'settings';
   if (screen === 'home') return 'exit';
   return 'home';
 }

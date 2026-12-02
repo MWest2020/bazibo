@@ -293,3 +293,27 @@ test('every game sits in one section of the home screen, and no section is empty
   for (const g of GAMES) assert.ok(ids.includes(g.group), `${g.id}: group ${g.group} is not in GROUPS`);
   for (const id of ids) assert.ok(GAMES.some((g) => g.group === id), `section ${id} has no games`);
 });
+
+test('Over Bazibo: every paragraph in both languages, short, Mark by first name only, mail as text', () => {
+  const tables = allStrings();
+  const html = readFileSync(join(WEB, 'index.html'), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-about"'), html.indexOf('</section>', html.indexOf('id="screen-about"')));
+  const keys = [...screen.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 10, `only ${keys.length} strings on the about screen`);
+  const prose = keys.filter((k) => !['about.title', 'about.privacyLink'].includes(k));
+  for (const l of LANGS) {
+    for (const k of keys) assert.ok(tables[l][k]?.trim(), `${k} is missing in ${l}`);
+    const words = prose.map((k) => tables[l][k]).join(' ').split(/\s+/).length;
+    assert.ok(words >= 150 && words <= 250, `${l}: ${words} words (Mark asked for a short page)`);
+    const all = prose.map((k) => tables[l][k]).join(' ');
+    assert.match(all, /hallo@bazibo\.nl/, `${l}: the mail address`);
+    assert.match(all, /Bagh-Chal/, `${l}: the Bagh-Chal nugget`);
+    assert.doesNotMatch(all, /Westerweel|\+31|\b06[-\s]?\d/, `${l}: first name only, no phone number`);
+  }
+  // the address is plain text, as on the privacy page: no mailto link leaves the app ungated
+  assert.doesNotMatch(screen, /mailto:/);
+  assert.match(screen, /<a id="about-privacy" href="nl\/privacy\/index.html"/);
+  // reached from the settings, and back to them
+  assert.match(html, /id="btn-about"[^>]*data-go="about"/);
+  assert.match(screen, /data-go="settings"/);
+});

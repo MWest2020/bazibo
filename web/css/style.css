@@ -429,6 +429,42 @@ html, body {
   .transfer-actions { justify-content: flex-start; }
 }
 
+/* ---------- Over Bazibo (from the settings): Mark's own words, one calm sheet ---------- */
+.about-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--bz-space-2) var(--bz-space-4) var(--bz-space-6);
+}
+.about-text {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--bz-space-5) var(--bz-space-5) var(--bz-space-4);
+  border-radius: var(--bz-radius-xl);
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-text);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+.about-text p { margin: 0 0 var(--bz-space-4); }
+.about-text .about-hello { font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); color: var(--bz-brand-dark); }
+.about-text .about-sign { font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); color: var(--bz-brand-dark); }
+.about-links { margin: var(--bz-space-2) 0 0; }
+.about-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bz-target);
+  color: var(--bz-brand);
+  font-weight: var(--bz-weight-head);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .about-text { padding: var(--bz-space-4); }
+}
+
 /* ---------- settings ---------- */
 .settings-scroll {
   flex: 1;
