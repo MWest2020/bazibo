@@ -32,6 +32,13 @@ and the storage keys keep the name `bubbels`.
 - Home screen with a tile per game (a game that is not ready yet can show a "binnenkort" /
   "coming soon" tile) and a
   settings screen: language (Dutch or English; it follows the device and Dutch is the fallback),
-  sound, the full version, privacy, terms.
+  sound, the full version, Voortgang overzetten, Over Bazibo, privacy, terms.
+- Over Bazibo / About Bazibo (Mark, 2 Dec 2026, his wife's idea: "bij settings pas een over ons"):
+  a short page in Mark's own words, taken from his answers to a journalist: why (the ads in a kids'
+  game), what (calm learning games for 3 to 10), who builds it (Mark, with his own AI agents), his
+  son and the clock, Bagh-Chal from Nepal, no ads, tracking or account, where the €1 goes and the
+  wish for a foundation and to give back to open source. The strings are `about.*` in
+  `web/js/i18n.js`; keep them to his words, his first name only, and the mail address as plain
+  text (no `mailto:` link: a link that leaves the app needs the parental gate).
 
 Play it: https://bazibo.nl/ (also at https://mwest2020.github.io/bazibo/). Every merge to `main` runs the tests and goes to the acceptance site https://bazibo-accept.pages.dev (Cloudflare Pages); only when Mark says "live" does the workflow **promote** publish that commit's `web/` to GitHub Pages and move the branch `production`, which Plesk (Yourhosting) is to serve on bazibo.nl once its Git deploy is switched from `main` (issue #147; until then bazibo.nl stays on the commit of 1 Dec 2026) ([web release](../how-to/web-release.md)). Releases to the stores: `docs/release.md`.

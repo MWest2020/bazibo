@@ -13939,6 +13939,96 @@ def beweeg_flow(browser, base, problems):
         ctx.close()
 
 
+ABOUT = {"nl": {"title": "Over Bazibo", "btn": "Lees het verhaal", "privacy": "nl/privacy/index.html", "h1": "Privacyverklaring"},
+         "en": {"title": "About Bazibo", "btn": "Read the story", "privacy": "en/privacy/index.html", "h1": "privacy"}}
+
+
+def about_flow(browser, base, problems):
+    """Over Bazibo (Mark, 2 Dec 2026: "bij settings pas een over ons"): Settings > Over Bazibo by
+    real taps on a 390x844 phone under the real CSP, in Dutch and English, and at 320x568; every
+    paragraph shown, the mail as plain text, the privacy link, no sideways scroll, back to the
+    settings by the back arrow and (in a stand-in app) by the Android back button."""
+    sizes = (("390x844", 390, 844, "nl", False), ("390x844-en", 390, 844, "en", False),
+             ("320x568-en", 320, 568, "en", False), ("app-390x844", 390, 844, "nl", True))
+    for label, w, h, lang, app in sizes:
+        name = f"about {label}"
+        ctx = browser.new_context(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
+                                  device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(CSP_WATCH)
+        if app:
+            ctx.add_init_script(APP_ONLY)
+        page = ctx.new_page()
+        errors, outside = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") else None)
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        btn = page.locator("#btn-about")
+        btn.scroll_into_view_if_needed()
+        box = btn.bounding_box()
+        if btn.inner_text().strip() != ABOUT[lang]["btn"] or box["height"] < 48 or box["x"] < 0 or box["x"] + box["width"] > w:
+            problems.append(f"{name}: the settings button is {btn.inner_text()!r} {box}")
+        page.screenshot(path=str(SHOTS / f"about-{label}-settings.png"))
+        btn.tap()
+        page.wait_for_selector("#screen-about.active")
+        page.wait_for_timeout(150)
+        title = page.inner_text("#screen-about h2").strip()
+        if title != ABOUT[lang]["title"]:
+            problems.append(f"{name}: title {title!r}")
+        st = page.evaluate("""() => {
+          const s = document.querySelector('#screen-about');
+          const sc = s.querySelector('.about-scroll');
+          const ps = [...s.querySelectorAll('.about-text p')];
+          const back = s.querySelector('[data-go=settings]').getBoundingClientRect();
+          const link = s.querySelector('#about-privacy');
+          const lr = link.getBoundingClientRect();
+          return { texts: ps.map((p) => p.textContent.trim()), small: ps.filter((p) => parseFloat(getComputedStyle(p).fontSize) < 16).length,
+                   wide: Math.max(sc.scrollWidth - sc.clientWidth, document.scrollingElement.scrollWidth - innerWidth),
+                   out: ps.filter((p) => { const r = p.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length,
+                   back: [back.width, back.height], href: link.getAttribute('href'), linkH: lr.height,
+                   mailto: s.querySelectorAll('a[href^="mailto:"]').length, aria: s.getAttribute('aria-label') }; }""")
+        empty = [i for i, t in enumerate(st["texts"]) if not t]
+        if len(st["texts"]) < 10 or empty:
+            problems.append(f"{name}: {len(st['texts'])} paragraphs, empty: {empty}")
+        whole = " ".join(st["texts"])
+        for want in ("Mark", "hallo@bazibo.nl", "Bagh-Chal", "€1", "3"):
+            if want not in whole:
+                problems.append(f"{name}: {want!r} missing from the text")
+        if st["small"] or st["wide"] > 0 or st["out"]:
+            problems.append(f"{name}: {st['small']} paragraphs under 16px, {st['wide']}px sideways scroll, {st['out']} past the edge")
+        if st["back"][0] < 59.5 or st["back"][1] < 59.5:
+            problems.append(f"{name}: the back button is {st['back']}")
+        if st["href"] != ABOUT[lang]["privacy"] or st["linkH"] < 44 or st["mailto"] or st["aria"] != ABOUT[lang]["title"]:
+            problems.append(f"{name}: privacy link {st['href']!r} {st['linkH']}px, mailto links {st['mailto']}, label {st['aria']!r}")
+        page.screenshot(path=str(SHOTS / f"about-{label}.png"))
+        page.locator("#about-privacy").scroll_into_view_if_needed()
+        page.wait_for_timeout(100)
+        page.screenshot(path=str(SHOTS / f"about-{label}-end.png"))
+        if app:
+            page.evaluate("window.__bubbels.back()")  # the Android back button
+        else:
+            page.tap("#screen-about [data-go='settings']")
+        page.wait_for_timeout(150)
+        if not page.is_visible("#screen-settings"):
+            problems.append(f"{name}: back did not return to the settings")
+        csp = page.evaluate("window.__csp || []")
+        if not app and label == "390x844":
+            # the privacy page opens from here (a page of the app itself, no gate needed)
+            page.tap("#btn-about")
+            page.wait_for_selector("#screen-about.active")
+            page.locator("#about-privacy").scroll_into_view_if_needed()
+            page.locator("#about-privacy").tap()
+            page.wait_for_url("**/" + ABOUT[lang]["privacy"])
+            page.wait_for_selector("h1")
+            if ABOUT[lang]["h1"] not in page.inner_text("h1"):
+                problems.append(f"{name}: the privacy link went to {page.url}")
+        if errors or outside or csp:
+            problems.append(f"{name}: errors {errors[:2]}, outside requests {outside[:2]}, CSP {csp[:2]}")
+        ctx.close()
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -14077,6 +14167,7 @@ def main():
             afval_flow(browser, base, problems)
             schenken_flow(browser, base, problems)
             beweeg_flow(browser, base, problems)
+            about_flow(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -14117,7 +14208,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
-         "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow)}
+         "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
+         "about": (about_flow,)}
 
 
 def report(problems):

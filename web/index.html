@@ -130,7 +130,7 @@
       </div>
     </section>
 
-    <!-- settings: language, sound, the full version, privacy, terms -->
+    <!-- settings: language, sound, the full version, transfer, about, privacy, terms -->
     <section id="screen-settings" class="screen" aria-label="Instellingen" data-i18n-aria="settings.title">
       <header class="bar">
         <button class="btn icon" type="button" data-go="home" data-i18n-aria="common.back" aria-label="Terug">
@@ -164,7 +164,37 @@
           <p class="setting-text" data-i18n="settings.transferText">Zet sterren en kleurplaten over naar een ander toestel. Met QR-codes, zonder internet.</p>
           <button id="btn-transfer" class="btn secondary wide" type="button" data-i18n="settings.transferBtn">Overzetten</button>
         </div>
+        <div class="setting">
+          <h3 data-i18n="settings.about">Over Bazibo</h3>
+          <p class="setting-text" data-i18n="settings.aboutText">Wie Bazibo maakt, en waarom.</p>
+          <button id="btn-about" class="btn secondary wide" type="button" data-go="about" data-i18n="settings.aboutBtn">Lees het verhaal</button>
+        </div>
         <p class="small-links"><a id="privacy-link" href="nl/privacy/index.html" data-i18n="settings.privacy">Privacy</a> · <a id="terms-link" href="nl/voorwaarden/index.html" data-i18n="settings.terms">Voorwaarden</a> · <a id="roadmap-link" href="nl/plannen/index.html" data-i18n="settings.roadmap">Plannen</a></p>
+      </div>
+    </section>
+
+    <!-- Over Bazibo: Mark's own words (Mark, 2 Dec 2026), reached from the settings; no gate, nothing leaves the app -->
+    <section id="screen-about" class="screen" aria-label="Over Bazibo" data-i18n-aria="about.title">
+      <header class="bar">
+        <button class="btn icon" type="button" data-go="settings" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="about.title">Over Bazibo</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="about-scroll">
+        <article class="about-text">
+          <p class="about-hello" data-i18n="about.hello"></p>
+          <p data-i18n="about.why"></p>
+          <p data-i18n="about.what"></p>
+          <p data-i18n="about.son"></p>
+          <p data-i18n="about.how"></p>
+          <p data-i18n="about.privacy"></p>
+          <p data-i18n="about.money"></p>
+          <p data-i18n="about.contact"></p>
+          <p class="about-sign" data-i18n="about.sign">Mark</p>
+          <p class="about-links"><a id="about-privacy" href="nl/privacy/index.html" data-i18n="about.privacyLink">Lees de privacyverklaring</a></p>
+        </article>
       </div>
     </section>
 

@@ -2,7 +2,7 @@
 
 **What this is:** Bazibo (repo and package still called bubbels), one app of play-and-learn
 games for children of 3 to 10, with one €1 purchase for everything. Static web app in `web/` (plain HTML/CSS/JS, canvas, ES modules): the
-shell in `web/js/` (home tiles in sections, settings, offer, parental gate, save data), each game in
+shell in `web/js/` (home tiles in sections, settings with Over Bazibo, offer, parental gate, save data), each game in
 `web/games/<id>/` (the bubble shooter `bubbels`, the puppy puzzle `dogudoku`, the picture sudoku `picturedoku`, finding pairs `memory` (shown as Paartjes / Pairs), the jigsaw `legpuzzel`, hide and seek `verstop` (shown as Verstoppertje / Hide and Seek), the railway path puzzle `treintje` (shown as Treintje / Train Tracks), four in a row `vier`, checkers `dammen`, tigers and goats `baghchal` (shown as Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)), chess `schaak` (shown as Schaken / Chess), the game of the goose `ganzen`, the race game `pachisi` (shown as Ludo with the line "met één dobbelsteen" / "with one die" under it; Ludo is the default mode, Pachisi, the original from India, the second), the quartets card game `kwartet`, the learning snake `slang`, colouring pages and mandalas `kleuren`, free drawing with a mirror mode `tekenen`, the toy piano `piano`, the drum kit `drums` (shown as Drumstel / Drums), telling time `klok`, learning the letters by sight `letters`, the garden maze `doolhof` (shown as Egeltje / Little Hedgehog), adding and taking away on a number line `kangoeroe` (shown as Kangoeroe op de getallenlijn / Kangaroo Hops), what goes into bread and other dishes `keuken` (shown as Keukentje / Little Kitchen), counting money in a little shop `winkel` (shown as Winkeltje / Little Shop), a colour game about the Stroop effect with an optional race `kermis` (shown as Kleurenkermis / Colour Fair), topography with map packs `kaart` (shown as Kaartpuzzel / Map Puzzle), recording your voice for a parrot to say back `papegaai` (shown as Papegaai / Parrot), a little disco with songs, dancers and lights `disco` (shown as Disco / Disco), a kids' DJ desk with loops, sliders and a recorded set `dj` (shown as DJ-set / DJ Set), sorting rubbish into the Dutch bins `afval` (shown as Afval sorteren / Sort the Rubbish), the lemonade pouring puzzle `schenken` (shown as Limonade / Lemonade, the falling-shapes puzzle `blokken` (shown as Blokkenregen / Block Rain), the mole logic garden `mollen` (shown as Mollentuin / Mole Garden), rock, paper, scissors `sps` (shown as Steen, papier, schaar / Rock, Paper, Scissors), continuing a pattern of beads `kralen` (shown as Kralenketting / Bead Patterns), Disco's fitness variant `beweeg` (shown as Beweegdisco / Move Disco, in Actie)). Wrapped with Capacitor as Android and iOS
 apps (`android/`, `ios/`; release steps in `docs/release.md`). Roadmap:
 `docs/reference/roadmap.yml` (shown on westerweel.work/nu/; mark an item done only with
@@ -157,6 +157,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   transferred). The microphone is on only while recording. A refused or missing microphone gives a
   calm card and nothing else changes. No speech synthesis and no recorded voices of others: every
   voice is the child's own recording, changed on the device.
+- **Over Bazibo** (Settings › Over Bazibo, `#screen-about`, `about.*` strings; Mark, 2 Dec 2026):
+  Mark's own words from his answers to a journalist, first person, his first name only, his son
+  only as "mijn zoon", nothing he did not say (`docs/explanation/about.md`). The mail address is
+  plain text, never a `mailto:` link; the privacy link is a page of the app itself. Not behind the
+  gate (the settings are not either). Smoke part `about`.
 - **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
   puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability
   test, `tests/<id>.solvable.test.js`, that proves **every** level it ships or generates can be

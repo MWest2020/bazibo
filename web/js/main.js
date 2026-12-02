@@ -210,7 +210,9 @@ function renderLanguage() {
   $('#brand-tagline').textContent = BRAND.tagline[lang];
   $('#brand-lore').textContent = BRAND.lore[lang];
   translateDom(document);
-  $('#privacy-link').href = lang === 'en' ? 'en/privacy/index.html' : 'nl/privacy/index.html';
+  const privacy = lang === 'en' ? 'en/privacy/index.html' : 'nl/privacy/index.html';
+  $('#privacy-link').href = privacy;
+  $('#about-privacy').href = privacy; // Over Bazibo links the same page
   $('#terms-link').href = lang === 'en' ? 'en/terms/index.html' : 'nl/voorwaarden/index.html';
   $('#roadmap-link').href = lang === 'en' ? 'en/roadmap/index.html' : 'nl/plannen/index.html';
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
