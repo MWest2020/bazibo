@@ -105,7 +105,10 @@ export function foldLocked(box, { selector = '.locked', into = box } = {}) {
     body.appendChild(group);
     if (!parent.querySelector('button, a, input')) {
       parent.classList.add('fold-emptied');
-      for (const h of heads) if (!h.matches(TITLE) || emptyTitle(h)) h.classList.add('fold-emptied');
+      // a group the game names itself (data-fold-head on the grid) can still have a line before it
+      // (Afval's and Limonade's age lines): it goes too, or it stays over nothing
+      const lines = tagged === parent ? headingsOf(parent, box) : heads;
+      for (const h of lines) if (!h.matches(TITLE) || emptyTitle(h)) h.classList.add('fold-emptied');
     }
   }
   into.appendChild(fold);

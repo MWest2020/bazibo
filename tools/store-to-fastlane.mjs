@@ -11,10 +11,15 @@ export const LOCALES = { nl: { play: 'nl-NL', apple: 'nl-NL' }, en: { play: 'en-
 
 // The listing headings per language (the number in brackets is the store's limit).
 const HEADS = {
-  nl: { name: 'Naam', subtitle: 'Ondertitel', short: 'Korte beschrijving', promo: 'Promotietekst', keywords: 'Trefwoorden', full: 'Beschrijving' },
-  en: { name: 'Name', subtitle: 'Subtitle', short: 'Short description', promo: 'Promotional text', keywords: 'Keywords', full: 'Description' },
+  nl: { name: 'Naam', subtitle: 'Ondertitel', short: 'Korte beschrijving', promo: 'Promotietekst', keywords: 'Trefwoorden', full: 'Beschrijving', ios: 'App Store-beschrijving' },
+  en: { name: 'Name', subtitle: 'Subtitle', short: 'Short description', promo: 'Promotional text', keywords: 'Keywords', full: 'Description', ios: 'App Store description' },
 };
-export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000 };
+export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000, ios: 4000 };
+const OPTIONAL = new Set(['ios']); // without its own App Store description, iOS gets the normal one
+// The App Store description is its own section while the iOS app has only the free part (no
+// purchase, IOS_STORE_PURCHASE in web/js/billing-native.js): it names no full version. Its first
+// paragraph says so for the reader of the listing file, and is not part of the store text.
+const NOTE_FIRST = new Set(['ios']);
 
 /** The sections of a listing file: heading text -> body. */
 export function sections(md) {
@@ -34,8 +39,9 @@ export function fields(md, lang) {
   const find = (word) => Object.entries(secs).find(([h]) => h.startsWith(word))?.[1] ?? '';
   const out = {};
   for (const [key, word] of Object.entries(HEADS[lang])) {
-    const body = find(word).trim();
-    out[key] = key === 'full' ? body : body.split('\n')[0].trim();
+    let body = find(word).trim();
+    if (NOTE_FIRST.has(key)) body = body.split(/\n\s*\n/).slice(1).join('\n\n').trim();
+    out[key] = key === 'full' || key === 'ios' ? body : body.split('\n')[0].trim();
   }
   return out;
 }
@@ -47,7 +53,7 @@ export function listing(lang) {
 /** Problems with the limits, as readable lines; empty when all fit. */
 export function check(f, lang) {
   return Object.entries(LIMITS)
-    .filter(([k, max]) => !f[k] || [...f[k]].length > max)
+    .filter(([k, max]) => (!f[k] && !OPTIONAL.has(k)) || [...(f[k] || '')].length > max)
     .map(([k, max]) => `${lang} ${k}: ${f[k] ? [...f[k]].length : 'missing'} (max ${max})`);
 }
 
@@ -79,7 +85,7 @@ export function main(out = join(ROOT, 'fastlane', 'metadata')) {
     copyFileSync(join(ROOT, 'store', 'play-icon-512.png'), join(play, 'images', 'icon.png'));
     // App Store (fastlane deliver)
     const ios = join(out, 'ios', loc.apple);
-    write(ios, { 'name.txt': f.name, 'subtitle.txt': f.subtitle, 'promotional_text.txt': f.promo, 'keywords.txt': f.keywords, 'description.txt': f.full });
+    write(ios, { 'name.txt': f.name, 'subtitle.txt': f.subtitle, 'promotional_text.txt': f.promo, 'keywords.txt': f.keywords, 'description.txt': f.ios || f.full });
     copyShots(join(shots, 'appstore-iphone-6.9-1290x2796'), join(out, 'ios-screenshots', loc.apple), 'iphone-');
     copyShots(join(shots, 'appstore-ipad-13-2064x2752'), join(out, 'ios-screenshots', loc.apple), 'ipad-');
   }

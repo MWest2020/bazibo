@@ -14029,6 +14029,108 @@ def about_flow(browser, base, problems):
         ctx.close()
 
 
+IOS_APP = "window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {} };"
+
+
+def ios_free_only(browser, base, problems):
+    """The iOS app while it sells nothing (js/free-only.js; Apple reviews locked content it cannot
+    buy as incomplete): in an iOS stand-in every game's first screen shows no "Volledige versie"
+    fold, no locked choice, no padlock and no word about a full version or a free part; Settings has
+    no full-version block and Over Bazibo no price; Bubbels' level 10 ends with "Kies er nog een",
+    which lands on the level list with no card."""
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844},
+                              device_scale_factor=1, is_mobile=True, has_touch=True)
+    ctx.add_init_script(IOS_APP)
+    ctx.add_init_script(seeded(BUBBELS_NINE))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    seen = """() => {
+      const scr = document.querySelector('.screen.active');
+      const vis = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      const bad = [...scr.querySelectorAll('.full-fold, .locked, svg.lock, .kleur-badge.lock, .pg-lock')].filter(vis);
+      // a line over a group of choices with nothing visible left under it (Afval's age lines once)
+      const orphan = [...scr.querySelectorAll('.menu-line')].filter(vis).filter((p) => {
+        // the first visible sibling with a choice in it must come before the next heading
+        for (let el = p.nextElementSibling; el; el = el.nextElementSibling) {
+          if (!vis(el)) continue;
+          if (el.matches('.menu-line, h2, h3')) return true;
+          if (el.matches('button, a, input') || [...el.querySelectorAll('button, a, input')].some(vis)) return false;
+        }
+        return true;
+      });
+      bad.push(...orphan);
+      return { screen: scr.id, bad: bad.map((el) => el.getAttribute('class') + ':' + el.textContent.trim().slice(0, 30)).slice(0, 3),
+               words: (scr.innerText.match(/volledige versie|gratis|kopen|€/gi) || []).slice(0, 3) };
+    }"""
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    if "free-only" not in (page.get_attribute("html", "class") or ""):
+        problems.append("ios free-only: the iOS stand-in did not enter free-only")
+    ids = page.eval_on_selector_all("[data-game]", "els => els.map((e) => e.dataset.game)")
+    if len(ids) < 37:
+        problems.append(f"ios free-only: only {len(ids)} game tiles")
+    for g in ids:
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.locator(f'[data-game="{g}"]').first.scroll_into_view_if_needed()
+        page.locator(f'[data-game="{g}"]').first.click()
+        page.wait_for_timeout(500)
+        st = page.evaluate(seen)
+        if st["screen"] == "screen-home" or st["bad"] or st["words"]:
+            problems.append(f"ios free-only: {g} shows {st}")
+            page.screenshot(path=str(SHOTS / f"ios-free-only-{g}.png"))
+    # Settings and Over Bazibo
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    st = page.evaluate(seen)
+    if st["bad"] or st["words"] or page.is_visible("#btn-full"):
+        problems.append(f"ios free-only: Settings shows {st}, full-version button visible: {page.is_visible('#btn-full')}")
+    if page.is_visible("#roadmap-link"):
+        problems.append("ios free-only: Settings links to Plannen (full of the full version)")
+    page.click("#btn-about")
+    page.wait_for_selector("#screen-about.active")
+    st = page.evaluate(seen)
+    if st["words"]:
+        problems.append(f"ios free-only: Over Bazibo says {st['words']}")
+    # the parents' pages the app opens: nothing about buying
+    for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html"):
+        page.goto(f"{base}/{path}")
+        page.wait_for_selector("h1")
+        page.wait_for_timeout(300)
+        words = page.evaluate(r"() => document.body.innerText.match(/volledige versie|full version|kopen|aankoop|buy|purchase|€|gratis|free part/gi) || []")
+        if words:
+            problems.append(f"ios free-only: {path} says {words[:4]}")
+        links = page.evaluate("() => [...document.querySelectorAll('a[href*=plannen], a[href*=roadmap]')].filter((a) => a.getClientRects().length).length")
+        if links:
+            problems.append(f"ios free-only: {path} links to Plannen/Roadmap ({links})")
+    page.screenshot(path=str(SHOTS / "ios-free-only-about.png"))
+    # the end of Bubbels' free part: no offer, just back to the list
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.click("#tile-bubbels")
+    page.evaluate("window.__bubbels.play(9)")
+    page.wait_for_function("window.__bubbels.state().phase === 'aim'", timeout=4000)
+    page.evaluate("window.__bubbels.clear()")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    labels = card_buttons(page)
+    text = page.inner_text("#ov-text").strip()
+    page.screenshot(path=str(SHOTS / "ios-free-only-bubbels-10.png"))
+    if not labels or labels[0] != "Kies er nog een" or text:
+        problems.append(f"ios free-only: the level 10 card is {labels} with text {text!r}")
+    else:
+        page.click("#ov-buttons button >> nth=0")
+        landed(page, "ios free-only bubbels level 10", "levels", problems)
+        st = page.evaluate(seen)
+        if st["bad"] or st["words"]:
+            problems.append(f"ios free-only: the level list after level 10 shows {st}")
+    if errors:
+        problems.append(f"ios free-only: page errors {errors[:2]}")
+    ctx.close()
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -14168,6 +14270,7 @@ def main():
             schenken_flow(browser, base, problems)
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
+            ios_free_only(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -14209,7 +14312,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
-         "about": (about_flow,)}
+         "about": (about_flow,),
+         "ios": (ios_free_only,)}
 
 
 def report(problems):

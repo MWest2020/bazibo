@@ -15,6 +15,7 @@ import { PALETTE, WHITE, ICONS } from '../kleuren/art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { withTrash, askThrowAway, TRASH } from '../../js/menu.js';
+import { isFreeOnly } from '../../js/free-only.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -433,8 +434,9 @@ export function createTekenen(shell) {
 
   /** The album is full: the free version offers the full one, the full version says so. */
   function albumFull() {
-    if (owned()) {
-      shell.showOverlay({ title: t('teken.albumFullTitle'), text: t('teken.albumFullText', { max: MAX_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
+    // the free-only app (the iOS app for now, js/free-only.js) offers nothing: its album is just full
+    if (owned() || isFreeOnly()) {
+      shell.showOverlay({ title: t('teken.albumFullTitle'), text: t('teken.albumFullText', { max: owned() ? MAX_DRAWINGS : FREE_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
     } else shell.offerUnlock(t('teken.fullLead', { free: FREE_DRAWINGS, max: MAX_DRAWINGS }));
   }
 
@@ -492,7 +494,7 @@ export function createTekenen(shell) {
     if (flush(true) === 'nospace' && hasInk()) {
       shell.showOverlay({
         title: t('teken.notSavedTitle'),
-        text: owned() ? t('teken.notSavedFull', { max: MAX_DRAWINGS }) : t('teken.notSavedText', { free: FREE_DRAWINGS }),
+        text: owned() ? t('teken.notSavedFull', { max: MAX_DRAWINGS }) : isFreeOnly() ? t('teken.notSavedFull', { max: FREE_DRAWINGS }) : t('teken.notSavedText', { free: FREE_DRAWINGS }),
         buttons: [
           [t('teken.keep'), 'big primary', shell.hideOverlay],
           [t('teken.stop'), 'big secondary', goList],
@@ -538,6 +540,7 @@ export function createTekenen(shell) {
 
   function badge(el, locked) {
     el.querySelector('.kleur-badge')?.remove();
+    el.classList.toggle('locked', locked); // the free-only app hides it (js/free-only.js)
     if (locked) el.insertAdjacentHTML('beforeend', `<svg class="kleur-badge lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`);
   }
 

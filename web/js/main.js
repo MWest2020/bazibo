@@ -10,6 +10,7 @@ import * as store from './storage.js';
 import * as sfx from './audio.js';
 import { createUnlock, noBilling } from './unlock.js';
 import { isNativeApp, storePurchaseAllowed, createNativeBilling } from './billing-native.js';
+import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
@@ -630,10 +631,14 @@ function offerUnlock(lead = '') {
     });
     return;
   }
+  if (!unlock.available && isNativeApp()) {
+    // an app without a store purchase (the iOS app for now): its free part is the whole app
+    // (free-only.js), so there is nothing to offer; a "more" button just lands on the menu
+    hideOverlay();
+    return;
+  }
   if (!unlock.available) {
-    // an app without a store purchase (the iOS app for now): the free part, nothing to buy, no other way
-    const text = isNativeApp() ? t('offer.free') : t('offer.web');
-    showOverlay({ art, title: t('offer.title'), text: join(lead, text), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web')), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
   const price = unlock.price();
@@ -903,6 +908,8 @@ async function boot() {
           onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
         })
       : noBilling;
+  // the iOS app while it sells nothing: no locks, no fold, no offer; the free part is the app
+  if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
   unlock = createUnlock({ billing, cache: billing.kind === 'code' ? NO_CACHE : store.fullCache });
   unlock.onChange(() => {
     if ($('#screen-settings').classList.contains('active')) renderSettings();

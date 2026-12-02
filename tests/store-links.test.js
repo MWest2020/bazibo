@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PLAY_URL, inApp, showStoreLinks } from '../web/js/store-links.js';
+import { PLAY_URL, inApp, showStoreLinks, hideSales } from '../web/js/store-links.js';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const read = (p) => readFileSync(join(WEB, p), 'utf8');
@@ -72,4 +72,21 @@ test('every store link ships hidden inside a data-store-links block, opens a new
     assert.doesNotMatch(html, /apps\.apple\.com/, `${page}: no App Store link yet`);
   }
   assert.ok(count >= 3);
+});
+
+test('the parents\' pages hide what they say about buying only in an app that sells nothing', () => {
+  const doc = () => { const els = [{ hidden: false }, { hidden: false }]; return { els, querySelectorAll: (sel) => (sel === '[data-sales]' ? els : []) }; };
+  const ios = { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' }, location: { protocol: 'capacitor:', hostname: 'localhost' } };
+  const android = { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' }, location: { protocol: 'https:', hostname: 'localhost' } };
+  const web = { location: { protocol: 'https:', hostname: 'bazibo.nl' } };
+  let d = doc();
+  assert.equal(hideSales(d, ios), 2);
+  assert.ok(d.els.every((e) => e.hidden));
+  d = doc();
+  assert.equal(hideSales(d, ios, true), 0, 'the iOS app with its purchase on keeps them');
+  assert.equal(hideSales(d, android), 0);
+  assert.equal(hideSales(d, web), 0);
+  assert.equal(hideSales(d, { location: { protocol: 'https:', hostname: 'localhost' } }), 0, 'Android without its bridge keeps them');
+  assert.ok(d.els.every((e) => !e.hidden));
+  assert.equal(hideSales(doc(), { location: { protocol: 'capacitor:', hostname: 'localhost' } }), 2, 'iOS without its bridge hides them');
 });
