@@ -25,6 +25,9 @@ Android Studio brings the JDK and the SDK.
 
 1. `npm test` and `uv run --with playwright python tests/smoke.py` pass.
 2. After changing anything under `web/`, run `npm run stamp`.
+   Write what is new for children and parents in `store/release-notes.md`, Dutch and English, at
+   most 500 characters each (`tests/store.test.js`). The notes go up with the release through the
+   Play API (`releaseNotes`); fastlane's lanes skip changelogs.
 3. The version:
    - Android: `fastlane android internal` asks Play for the highest version code and builds with
      the next one. By hand: `./gradlew bundleRelease -PbubbelsVersionCode=<n> -PbubbelsVersionName=<x.y.z>`

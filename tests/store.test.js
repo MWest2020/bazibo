@@ -53,3 +53,19 @@ test('store: every screenshot has its folder\'s pixel size and no alpha channel'
     }
   }
 });
+
+test('store: every release note has Dutch and English, each within Google Play\'s 500 characters', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const md = readFileSync(join(import.meta.dirname, '..', 'store', 'release-notes.md'), 'utf8');
+  const versions = md.split(/^## /m).slice(1);
+  assert.ok(versions.length >= 2);
+  for (const v of versions) {
+    const name = v.split('\n')[0];
+    for (const lang of ['nl-NL', 'en-US']) {
+      const m = v.match(new RegExp(`^${lang}:\\n\\n> (.+)$`, 'm'));
+      assert.ok(m, `${name}: no ${lang} note`);
+      assert.ok([...m[1]].length <= 500, `${name} ${lang}: ${[...m[1]].length} characters`);
+    }
+  }
+});
