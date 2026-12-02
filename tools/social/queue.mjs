@@ -1,0 +1,339 @@
+// The Instagram post queue (social/queue.json) and its approval state: validation, the state
+// machine, pacing and the approval mail. Pure apart from reading files; no network.
+// How it is used: docs/how-to/instagram.md.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lint } from './caption.mjs';
+
+export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+export const QUEUE_FILE = join(ROOT, 'social', 'queue.json');
+export const IMG_DIR = join(ROOT, 'social', 'img');
+export const STATE_FILE = process.env.BAZIBO_SOCIAL_STATE
+  || join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'bazibo-social', 'state.json');
+
+export const STATUSES = ['draft', 'awaiting-approval', 'approved', 'posted', 'rejected'];
+/** Which status may follow which. `posted` is final; only post-due sets it. */
+export const NEXT = {
+  draft: ['awaiting-approval', 'approved'], // approved straight from draft only for auto_approve_releases
+  'awaiting-approval': ['approved', 'rejected', 'draft'],
+  approved: ['posted', 'draft'],
+  rejected: ['draft'],
+  posted: [],
+};
+
+// Instagram's limits for a feed post (Graph API reference for POST /<IG_ID>/media, checked 2 Dec 2026)
+export const LIMITS = {
+  captionChars: 2200, hashtags: 30, mentions: 20, altChars: 1000, carouselMax: 20,
+  maxBytes: 8 * 1024 * 1024, minWidth: 320, maxWidth: 1440, minRatio: 4 / 5, maxRatio: 1.91,
+};
+export const WANT = { width: 1080, height: 1350 }; // the kit's size (4:5), what every queued image is
+
+/* ---------- images ---------- */
+
+/** Width, height and kind of a JPEG from its bytes (the SOF marker), or null when it is not a JPEG. */
+export function jpegInfo(buf) {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const m = buf[i + 1];
+    if (m === 0xff) { i++; continue; }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+    const len = buf.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7), progressive: m === 0xc2 };
+    }
+    if (m === 0xda) return null; // image data before a frame header
+    i += 2 + len;
+  }
+  return null;
+}
+
+export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+
+/** Problems with one image file for Instagram (empty when fine). */
+export function imageProblems(buf, name) {
+  const info = jpegInfo(buf);
+  if (!info) return [`${name}: not a JPEG (Instagram takes JPEG only)`];
+  const out = [];
+  if (buf.length > LIMITS.maxBytes) out.push(`${name}: ${buf.length} bytes, more than 8 MB`);
+  if (info.width !== WANT.width || info.height !== WANT.height) out.push(`${name}: ${info.width}x${info.height}, not ${WANT.width}x${WANT.height}`);
+  const ratio = info.width / info.height;
+  if (ratio < LIMITS.minRatio - 1e-9 || ratio > LIMITS.maxRatio) out.push(`${name}: aspect ratio ${ratio.toFixed(3)} is outside 4:5 to 1.91:1`);
+  return out;
+}
+
+/* ---------- the queue ---------- */
+
+export function loadQueue(file = QUEUE_FILE) {
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+export const hashtagCount = (s) => (s.match(/(^|\s)#[\p{L}\p{N}_]+/gu) || []).length;
+export const mentionCount = (s) => (s.match(/(^|\s)@[\w.]+/g) || []).length;
+
+/** Content-rule warnings for a post that its `lint_allow` does not cover. */
+export function lintPost(post) {
+  const allow = post.lint_allow || [];
+  const found = [...new Set([post.caption, ...post.images.map((i) => i.alt)].flatMap(lint))];
+  return found.filter((w) => !allow.some((a) => w.startsWith(a)));
+}
+
+/**
+ * Checks the queue: the settings, and per post its fields, caption and alt text limits and the
+ * content rules. With `imgDir`, also every image file. Returns a list of problems (empty = fine).
+ */
+export function validateQueue(q, { imgDir } = {}) {
+  const errs = [];
+  const p = q.pacing || {};
+  if (!q.account) errs.push('account is missing');
+  if (!/^https:\/\/[^/]+$/.test(q.media_base || '')) errs.push('media_base must be https://host, without a path or trailing slash');
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(q.graph?.host || '') || !/^v\d+\.\d+$/.test(q.graph?.version || '')) errs.push('graph needs host (https) and version (vNN.0)');
+  if (!(Number.isInteger(p.min_days_between) && p.min_days_between >= 0)) errs.push('pacing.min_days_between must be a whole number >= 0');
+  if (!Array.isArray(p.weekdays) || !p.weekdays.length || p.weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) errs.push('pacing.weekdays lists ISO weekdays 1 (Mon) to 7 (Sun)');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time || '')) errs.push('pacing.time is HH:MM');
+  if (!(Number.isInteger(p.window_minutes) && p.window_minutes > 0 && p.window_minutes <= 24 * 60)) errs.push('pacing.window_minutes must be 1 to 1440');
+  try { new Intl.DateTimeFormat('en', { timeZone: p.timezone }); } catch { errs.push(`pacing.timezone is not a time zone: ${p.timezone}`); }
+  if (typeof q.auto_approve_releases !== 'boolean') errs.push('auto_approve_releases must be true or false');
+  if (!Array.isArray(q.posts)) return [...errs, 'posts is missing'];
+  const ids = new Set();
+  const files = new Set();
+  for (const post of q.posts) {
+    const at = `post ${post.id || '?'}`;
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(post.id || '')) errs.push(`${at}: id must be a-z, 0-9 and -`);
+    if (ids.has(post.id)) errs.push(`${at}: id used twice`);
+    ids.add(post.id);
+    if (!post.title) errs.push(`${at}: title is missing`);
+    if (!['kit', 'release'].includes(post.kind)) errs.push(`${at}: kind is kit or release`);
+    if (post.not_before !== null && !/^\d{4}-\d{2}-\d{2}$/.test(post.not_before || '')) errs.push(`${at}: not_before is null or YYYY-MM-DD`);
+    if (post.status !== undefined && !STATUSES.includes(post.status)) errs.push(`${at}: status is one of ${STATUSES.join(', ')}`);
+    if (post.ig_media_id != null && !/^\d+$/.test(String(post.ig_media_id))) errs.push(`${at}: ig_media_id is null or digits`);
+    const cap = post.caption || '';
+    if (!cap.trim()) errs.push(`${at}: caption is empty`);
+    if ([...cap].length > LIMITS.captionChars) errs.push(`${at}: caption is ${[...cap].length} characters, Instagram takes ${LIMITS.captionChars}`);
+    if (hashtagCount(cap) > LIMITS.hashtags) errs.push(`${at}: ${hashtagCount(cap)} hashtags, Instagram takes ${LIMITS.hashtags}`);
+    if (mentionCount(cap) > LIMITS.mentions) errs.push(`${at}: ${mentionCount(cap)} @-tags, Instagram takes ${LIMITS.mentions}`);
+    for (const w of lintPost(post)) errs.push(`${at}: content rule: ${w}`);
+    const imgs = post.images || [];
+    if (imgs.length < 1 || imgs.length > LIMITS.carouselMax) errs.push(`${at}: 1 to ${LIMITS.carouselMax} images`);
+    for (const [i, im] of imgs.entries()) {
+      const name = `${at} image ${i + 1}`;
+      if (!/^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/.test(im.file || '')) errs.push(`${name}: file is <dir>/<name>.jpg under social/img/`);
+      if (files.has(im.file)) errs.push(`${name}: ${im.file} is used twice`);
+      files.add(im.file);
+      if (!im.alt?.trim()) errs.push(`${name}: alt text is missing`);
+      else if ([...im.alt].length > LIMITS.altChars) errs.push(`${name}: alt text is ${[...im.alt].length} characters, Instagram takes ${LIMITS.altChars}`);
+      if (imgDir && im.file) {
+        const path = join(imgDir, im.file);
+        if (!existsSync(path)) errs.push(`${name}: ${path} does not exist`);
+        else errs.push(...imageProblems(readFileSync(path), `${name} (${im.file})`));
+      }
+    }
+  }
+  return errs;
+}
+
+export const findPost = (q, id) => q.posts.find((p) => p.id === id);
+export const imageUrl = (q, im) => `${q.media_base}/${im.file}`;
+
+/** A fingerprint of what Mark approves: caption, alt texts and the image bytes. */
+export function contentHash(post, imgDir = IMG_DIR) {
+  return sha256(JSON.stringify({
+    caption: post.caption,
+    images: post.images.map((im) => ({ file: im.file, alt: im.alt, sha: sha256(readFileSync(join(imgDir, im.file))) })),
+  }));
+}
+
+/* ---------- the approval state (outside git, on the posting host) ---------- */
+
+export function loadState(file = STATE_FILE) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { posts: {} };
+}
+
+export function saveState(state, file = STATE_FILE) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 });
+  renameSync(tmp, file);
+}
+
+/** A post with its effective status: posted when git has its media id, else the host's state, else the queue's. */
+export function view(q, state, post) {
+  const s = state.posts?.[post.id] || {};
+  const posted = post.ig_media_id || s.ig_media_id;
+  return {
+    ...post,
+    status: post.ig_media_id ? 'posted' : s.status || post.status || 'draft',
+    ig_media_id: posted || null,
+    posted_at: post.posted_at || s.posted_at || null,
+    permalink: s.permalink || null,
+    asked_hash: s.asked_hash || null,
+    approved_hash: s.approved_hash || null,
+    container_id: s.container_id || null,
+    history: s.history || [],
+  };
+}
+export const views = (q, state) => q.posts.map((p) => view(q, state, p));
+
+/** Moves a post to another status, or throws when that move is not allowed. Mutates and returns state. */
+export function transition(q, state, id, to, { at = new Date(), by = 'cli', note, hash, extra = {} } = {}) {
+  const post = findPost(q, id);
+  if (!post) throw new Error(`no post ${id} in the queue`);
+  const from = view(q, state, post).status;
+  if (!NEXT[from]?.includes(to)) throw new Error(`${id} is ${from}; it cannot become ${to}`);
+  if (to === 'approved' && !hash) throw new Error('approving needs the content hash');
+  if (to === 'approved' && from === 'draft' && !(by === 'auto' && autoApproves(q, post))) {
+    throw new Error(`${id} is a draft: ask Mark first (only releases with auto_approve_releases skip the mail)`);
+  }
+  state.posts ||= {};
+  const s = (state.posts[id] ||= { history: [] });
+  s.status = to;
+  s.history = [...(s.history || []), { at: at.toISOString(), from, to, by, ...(note ? { note } : {}) }];
+  if (to === 'approved') s.approved_hash = hash;
+  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; }
+  Object.assign(s, extra);
+  return state;
+}
+
+/* ---------- pacing ---------- */
+
+const WD = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+/** The local date (YYYY-MM-DD), minutes after midnight and ISO weekday of `date` in `tz`. */
+export function localParts(date, tz) {
+  const f = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23',
+  });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute), weekday: WD[p.weekday] };
+}
+const dayNum = (ymd) => Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)) / 86400000;
+const fromDayNum = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+export const addDays = (ymd, n) => fromDayNum(dayNum(ymd) + n);
+const weekdayOf = (ymd) => ((new Date(dayNum(ymd) * 86400000).getUTCDay() + 6) % 7) + 1;
+const slotStart = (pacing) => Number(pacing.time.slice(0, 2)) * 60 + Number(pacing.time.slice(3, 5));
+
+/** Is `now` inside a posting window (a chosen weekday, from pacing.time for window_minutes)? */
+export function slotOpen(now, pacing) {
+  const l = localParts(now, pacing.timezone);
+  const start = slotStart(pacing);
+  return pacing.weekdays.includes(l.weekday) && l.minutes >= start && l.minutes < start + pacing.window_minutes;
+}
+
+/** The local date of the last post (from git or the host's state), or null. */
+export function lastPostedDate(q, state) {
+  const dates = views(q, state).filter((v) => v.status === 'posted' && v.posted_at)
+    .map((v) => localParts(new Date(v.posted_at), q.pacing.timezone).date);
+  return dates.sort().at(-1) || null;
+}
+
+/** The first post still to go, in queue order (rejected posts are skipped, they never block). */
+export const nextInLine = (q, state) => views(q, state).find((v) => v.status !== 'posted' && v.status !== 'rejected') || null;
+
+/**
+ * Which post may go out now: only the first one in line, only when approved with the content Mark
+ * approved, and only in a posting window, on or after its not_before date and min_days_between
+ * after the last post. Returns { post, reason }: post is null when nothing is due, with the reason.
+ */
+export function duePost(q, state, now, { imgDir = IMG_DIR } = {}) {
+  const v = nextInLine(q, state);
+  if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
+  if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
+  if (v.approved_hash !== contentHash(v, imgDir)) return { post: null, reason: `${v.id} changed after it was approved: ask again (reopen, then ask)` };
+  const pacing = q.pacing;
+  const today = localParts(now, pacing.timezone).date;
+  if (v.not_before && today < v.not_before) return { post: null, reason: `${v.id} waits until ${v.not_before}` };
+  const last = lastPostedDate(q, state);
+  if (last && dayNum(today) - dayNum(last) < pacing.min_days_between) {
+    return { post: null, reason: `last post on ${last}; the next one from ${addDays(last, pacing.min_days_between)}` };
+  }
+  if (!slotOpen(now, pacing)) return { post: null, reason: `not a posting window (weekdays ${pacing.weekdays.join(',')}, ${pacing.time} for ${pacing.window_minutes} min, ${pacing.timezone})` };
+  return { post: v, reason: 'due' };
+}
+
+/**
+ * The earliest date each remaining post could go out, if Mark approves in time: the first posting
+ * weekday on or after today (tomorrow once today's window has passed), its not_before and
+ * min_days_between after the post before it. Returns [{ id, status, date }] in queue order.
+ */
+export function plan(q, state, now) {
+  const pacing = q.pacing;
+  const l = localParts(now, pacing.timezone);
+  let from = l.minutes >= slotStart(pacing) + pacing.window_minutes ? addDays(l.date, 1) : l.date;
+  let last = lastPostedDate(q, state);
+  const out = [];
+  for (const v of views(q, state)) {
+    if (v.status === 'posted' || v.status === 'rejected') continue;
+    let d = from;
+    if (v.not_before && d < v.not_before) d = v.not_before;
+    if (last && dayNum(d) - dayNum(last) < pacing.min_days_between) d = addDays(last, pacing.min_days_between);
+    for (let i = 0; i < 14 && !pacing.weekdays.includes(weekdayOf(d)); i++) d = addDays(d, 1);
+    out.push({ id: v.id, status: v.status, date: d });
+    last = d;
+    from = d;
+  }
+  return out;
+}
+
+/**
+ * Which post to ask Mark about: one mail at a time. Nothing while a post awaits his answer or an
+ * approved one has not gone out yet; else the first draft in line. Returns { post, reason }.
+ */
+export function nextToAsk(q, state) {
+  const all = views(q, state);
+  const waiting = all.find((v) => v.status === 'awaiting-approval');
+  if (waiting) return { post: null, reason: `${waiting.id} is still awaiting approval` };
+  const approved = all.find((v) => v.status === 'approved');
+  if (approved) return { post: null, reason: `${approved.id} is approved and not posted yet` };
+  const v = nextInLine(q, state);
+  if (!v) return { post: null, reason: 'nothing left to ask about' };
+  if (v.status !== 'draft') return { post: null, reason: `${v.id} is next and is ${v.status}` };
+  return { post: v, reason: 'next draft' };
+}
+
+/** True when this post may skip Mark's mail: only releases, and only with auto_approve_releases on. */
+export const autoApproves = (q, post) => q.auto_approve_releases === true && post.kind === 'release';
+
+/* ---------- the approval mail ---------- */
+
+const NL_DAYS = ['', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+const NL_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+export const nlDate = (ymd) => `${NL_DAYS[weekdayOf(ymd)]} ${+ymd.slice(8, 10)} ${NL_MONTHS[+ymd.slice(5, 7) - 1]} ${ymd.slice(0, 4)}`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * The mail that asks Mark to approve one post: to, subject, attachments (absolute paths, in
+ * order), and the body as text and as HTML (captions and alt texts in code boxes).
+ */
+export function approvalMail(q, post, { date, imgDir = IMG_DIR } = {}) {
+  const n = post.images.length;
+  const names = post.images.map((im, i) => `${post.id}-${i + 1}.jpg`);
+  const intro = [
+    'Hoi Mark,',
+    '',
+    `Dit is de volgende post voor Instagram (${q.account}), ter akkoord.`,
+    '',
+    `Titel: ${post.title} (${post.id})`,
+    n > 1 ? `Beelden: een carrousel van ${n}, in de bijlage in deze volgorde: ${names.join(', ')}` : `Beeld: 1, in de bijlage: ${names[0]}`,
+    date ? `Gaat online: op zijn vroegst ${nlDate(date)} rond ${q.pacing.time}, als je vóór die tijd akkoord geeft.` : null,
+    post.note ? `Let op: ${post.note}` : null,
+  ].filter((l) => l !== null);
+  const blocks = [['Bijschrift', post.caption], ...post.images.map((im, i) => [n > 1 ? `Alt-tekst beeld ${i + 1}` : 'Alt-tekst', im.alt])];
+  const outro = ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
+  const text = [...intro, '', ...blocks.flatMap(([h, b]) => [`${h}:`, '', '```', b, '```', '']), ...outro, ''].join('\n');
+  const pre = 'style="white-space:pre-wrap;font-family:monospace;background:#f4f1ea;padding:12px;border-radius:6px"';
+  const html = [
+    ...intro.map((l) => (l ? `<p>${esc(l)}</p>` : '')),
+    ...blocks.map(([h, b]) => `<p><b>${esc(h)}:</b></p>\n<pre ${pre}>${esc(b)}</pre>`),
+    `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
+  ].filter(Boolean).join('\n');
+  return {
+    to: q.approval_to,
+    subject: `Instagram-post ter akkoord: ${post.title}`,
+    attachments: post.images.map((im, i) => ({ path: join(imgDir, im.file), name: names[i], content_type: 'image/jpeg' })),
+    text,
+    html,
+  };
+}
