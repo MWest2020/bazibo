@@ -12,9 +12,9 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   IMG_DIR, QUEUE_FILE, STATE_FILE, approvalMail, autoApproves, contentHash, duePost, findPost, imageUrl,
-  loadQueue, loadState, nextToAsk, plan, saveState, sha256, transition, validateQueue, view, views,
+  loadQueue, loadState, localParts, nextToAsk, plan, saveState, sha256, transition, validateQueue, view, views,
 } from './queue.mjs';
-import { graph, loadToken, publish, redact, refreshToken, tokenFile, verifyAccount } from './instagram.mjs';
+import { HOSTS, graph, loadCredentials, publish, redact, refreshToken, verifyAccount } from './instagram.mjs';
 
 const USAGE = `npm run insta -- <command>
 
@@ -31,8 +31,10 @@ const USAGE = `npm run insta -- <command>
     --offline            skip the check of the hosted images
     --id <id>            dry run only: check this post as if it were due
     --now <iso>          dry run only: pretend it is this time
-  verify-token           GET /me with the token and check it is @<account>
-  refresh-token          renew the 60-day token in its file (at least weekly; it must be 24 h old)
+  verify-token           check the token is for @<account> (system-user token: GET /<IG_USER_ID>,
+                         Instagram Login token: GET /me)
+  refresh-token          renew the 60-day Instagram Login token in its file (at least weekly);
+                         nothing to do for a system-user token, which does not expire
   stage <dir>            the folder that CI deploys as the image host
 
   --json                 machine-readable output (status, ask, mail)
@@ -65,7 +67,7 @@ function postProblems(q, post) {
   return validateQueue({ ...q, posts: [post] }, { imgDir: IMG_DIR });
 }
 
-export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetch, sleep } = {}) {
+export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetch, sleep, clock = () => new Date() } = {}) {
   const { values: o, positionals } = parseArgs({
     args: argv, allowPositionals: true,
     options: {
@@ -93,7 +95,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       const rows = views(q, state).map((v) => ({ id: v.id, title: v.title, status: v.status, images: v.images.length, earliest: dates[v.id] || null, ig_media_id: v.ig_media_id, permalink: v.permalink }));
       if (o.json) { out(JSON.stringify(rows, null, 2)); return 0; }
       for (const r of rows) out(`${r.id.padEnd(16)} ${r.status.padEnd(17)} ${String(r.images).padStart(2)} img  ${r.earliest ? `from ${r.earliest}` : r.ig_media_id ? `media ${r.ig_media_id}` : ''}`);
-      out(`\nstate: ${stateFile}; pacing: one post per ${q.pacing.min_days_between} days at most, weekdays ${q.pacing.weekdays.join(',')} from ${q.pacing.time} (${q.pacing.timezone})`);
+      const every = q.pacing.min_days_between === 1 ? 'one post a day at most (a carousel is one post)' : `one post per ${q.pacing.min_days_between} days at most`;
+      out(`\nstate: ${stateFile}; pacing: ${every}, weekdays ${q.pacing.weekdays.join(',')} from ${q.pacing.time} (${q.pacing.timezone})`);
       return 0;
     }
     case 'check': {
@@ -153,7 +156,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'post-due': {
-      if (!o.live) return postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep);
+      if (!o.live) return postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep, clock);
       // one live run at a time: a second one would make its own container and post twice
       const lock = `${stateFile}.lock`;
       mkdirSync(dirname(lock), { recursive: true });
@@ -164,23 +167,28 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       }
       try {
         writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
-        return await postDue(loadQueue(queueFile), loadState(stateFile), stateFile, queueFile, o, now, fetchImpl, sleep);
+        return await postDue(loadQueue(queueFile), loadState(stateFile), stateFile, queueFile, o, now, fetchImpl, sleep, clock);
       } finally { closeSync(fd); rmSync(lock, { force: true }); }
     }
     case 'verify-token': {
       if (settingsProblems(q).length) fail(`the queue settings have problems:\n${settingsProblems(q).join('\n')}`);
-      const token = loadToken();
+      const creds = loadCredentials();
       try {
-        const me = await verifyAccount(graph({ token, ...q.graph, fetch: fetchImpl }), q.account);
-        out(`token ok: @${me.username}, IG user id ${me.user_id} (${tokenFile()})`);
-      } catch (e) { fail(redact(e.message, token)); }
+        const me = await verifyAccount(client(creds, q, fetchImpl), q.account, creds);
+        out(`token ok: @${me.username}, IG user id ${me.user_id} (${KIND[creds.kind]} on ${creds.host}, ${creds.file})`);
+      } catch (e) { fail(redact(e.message, creds.token)); }
       return 0;
     }
     case 'refresh-token': {
       const errs = settingsProblems(q);
       if (errs.length) fail(`the queue settings have problems:\n${errs.join('\n')}`);
-      const days = await refreshToken({ host: q.graph.host, fetch: fetchImpl });
-      out(`token refreshed in ${tokenFile()}: valid for ${days} more days`);
+      const creds = loadCredentials();
+      if (creds.kind === 'facebook') {
+        out(`nothing to refresh: ${creds.file} holds a system-user token, which does not expire (a new one comes from Business Settings > System users)`);
+        return 0;
+      }
+      const days = await refreshToken({ host: HOSTS.instagram, file: creds.file, fetch: fetchImpl });
+      out(`token refreshed in ${creds.file}: valid for ${days} more days`);
       return 0;
     }
     case 'stage': {
@@ -200,12 +208,16 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   }
 }
 
+const KIND = { facebook: 'system-user token', instagram: 'Instagram Login token' };
+/** The API client for these credentials: the host of the token's kind, the version from the queue. */
+const client = (creds, q, fetchImpl) => graph({ token: creds.token, host: creds.host, version: q.graph.version, fetch: fetchImpl });
+
 function printMail(mail, id, json) {
   if (json) { out(JSON.stringify({ post: id, ...mail }, null, 2)); return; }
   out(`To: ${mail.to}\nSubject: ${mail.subject}\nAttachments:\n${mail.attachments.map((a) => `  ${a.path} (as ${a.name})`).join('\n')}\n\n${mail.text}`);
 }
 
-async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
+async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
   const live = o.live;
   let post;
   if (o.id) {
@@ -222,34 +234,40 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
   const images = post.images.map((im) => ({ url: imageUrl(q, im), alt: im.alt }));
   if (!live) {
     let tokenNote;
-    try { loadToken(); tokenNote = 'token file ok (not used in a dry run)'; } catch (e) { tokenNote = `token: ${e.message}`; }
+    let creds = null;
+    try { creds = loadCredentials(); tokenNote = `token file ok: ${KIND[creds.kind]} in ${creds.file} (not used in a dry run)`; } catch (e) { tokenNote = `token: ${e.message}`; }
     const n = images.length;
+    const host = creds?.host || '<host of the token>';
+    const igId = creds?.igUserId || '<IG_ID>';
     out([
       `would post ${post.id} "${post.title}" (${n} image${n > 1 ? 's, carousel' : ''}) to @${q.account}`,
       ...images.map((im, i) => `  ${i + 1}. ${im.url}`),
       `checks: queue, image files${o.offline ? '' : ', hosted copies'} ok; ${tokenNote}`,
       'API calls with --live:',
-      `  GET  ${q.graph.host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
-      '  GET  /<IG_ID>/media?fields=id,caption   (stops if this caption is already posted)',
+      creds?.kind === 'facebook'
+        ? `  GET  ${host}/${q.graph.version}/${igId}?fields=id,username   (must be @${q.account})`
+        : `  GET  ${host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
+      `  GET  /${igId}/media?fields=id,caption,timestamp   (stops if this caption is already posted, or anything was posted today)`,
       ...(n === 1
-        ? ['  POST /<IG_ID>/media  image_url, alt_text, caption']
-        : [`  POST /<IG_ID>/media  image_url, alt_text, is_carousel_item=true   (x${n})`, '  POST /<IG_ID>/media  media_type=CAROUSEL, children, caption']),
+        ? [`  POST /${igId}/media  image_url, alt_text, caption`]
+        : [`  POST /${igId}/media  image_url, alt_text, is_carousel_item=true   (x${n})`, `  POST /${igId}/media  media_type=CAROUSEL, children, caption`]),
       '  GET  /<container>?fields=status_code   until FINISHED (once a minute, at most 6 times)',
-      '  GET  /<IG_ID>/content_publishing_limit',
-      '  POST /<IG_ID>/media_publish  creation_id',
+      `  GET  /${igId}/content_publishing_limit`,
+      `  POST /${igId}/media_publish  creation_id`,
     ].join('\n'));
     return 0;
   }
   if (post.status !== 'approved') fail(`${post.id} is ${post.status}: only approved posts are published`); // duePost checks this too
-  const token = loadToken();
+  const creds = loadCredentials();
   try {
-    const g = graph({ token, ...q.graph, fetch: fetchImpl });
-    const me = await verifyAccount(g, q.account);
+    const g = client(creds, q, fetchImpl);
+    const me = await verifyAccount(g, q.account, creds);
     const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
     const r = await publish(g, me.user_id, { images, caption: post.caption }, {
       sleep, containerId: post.container_id, onContainer: (id) => save({ container_id: id }),
+      isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
     });
-    const postedAt = new Date().toISOString();
+    const postedAt = clock().toISOString();
     transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { ...r, posted_at: postedAt } });
     saveState(state, stateFile);
     // and in the queue file itself, so the post counts as posted even without the state file
@@ -262,7 +280,7 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
     }
     out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\n${queueFile} now has its ig_media_id and posted_at: commit that in a PR.`);
     return 0;
-  } catch (e) { fail(redact(e.message, token)); }
+  } catch (e) { fail(redact(e.message, creds.token)); }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

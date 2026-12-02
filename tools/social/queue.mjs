@@ -91,8 +91,10 @@ export function validateQueue(q, { imgDir } = {}) {
   const p = q.pacing || {};
   if (!q.account) errs.push('account is missing');
   if (!/^https:\/\/[^/]+$/.test(q.media_base || '')) errs.push('media_base must be https://host, without a path or trailing slash');
-  if (!/^https:\/\/[a-z0-9.-]+$/.test(q.graph?.host || '') || !/^v\d+\.\d+$/.test(q.graph?.version || '')) errs.push('graph needs host (https) and version (vNN.0)');
-  if (!(Number.isInteger(p.min_days_between) && p.min_days_between >= 0)) errs.push('pacing.min_days_between must be a whole number >= 0');
+  // the host follows the token (instagram.mjs HOSTS); the queue only pins the API version
+  if (!/^v\d+\.\d+$/.test(q.graph?.version || '') || Object.keys(q.graph || {}).some((k) => k !== 'version')) errs.push('graph is { "version": "vNN.0" } (the host follows the token)');
+  // Mark, 2 Dec 2026: "max 1 post (carrousel) per dag"; a carousel is one post
+  if (!(Number.isInteger(p.min_days_between) && p.min_days_between >= 1)) errs.push('pacing.min_days_between must be a whole number >= 1 (at most one post a day)');
   if (!Array.isArray(p.weekdays) || !p.weekdays.length || p.weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) errs.push('pacing.weekdays lists ISO weekdays 1 (Mon) to 7 (Sun)');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time || '')) errs.push('pacing.time is HH:MM');
   if (!(Number.isInteger(p.window_minutes) && p.window_minutes > 0 && p.window_minutes <= 24 * 60)) errs.push('pacing.window_minutes must be 1 to 1440');

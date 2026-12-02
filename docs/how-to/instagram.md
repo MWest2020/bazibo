@@ -10,56 +10,61 @@ Nothing is published unless it is `approved`. `post-due` is a dry run unless `--
 
 ## What still needs Mark
 
-1. The one-time Meta steps below, ending with a token in `~/.config/instagram/bazibo.env`.
-2. His answer to each approval mail: `akkoord` or `niet`.
-
-Until the token is there, everything but `--live` and `verify-token` works.
-
-## The one-time Meta steps (Mark)
-
-`bazibo_app` is already a professional Instagram account. Do this on a computer, logged in to
-Facebook as yourself.
-
-1. Open `https://business.facebook.com/`, choose **Create a business portfolio**, name it:
-
-   ```
-   Bazibo
-   ```
-
-2. Open `https://developers.facebook.com/apps/`, click **Create app**. As the use case pick
-   **Manage messaging & content on Instagram**. App type, if asked: **Business**. App name:
-
-   ```
-   Bazibo posts
-   ```
-
-   Link it to the business portfolio `Bazibo` from step 1.
-3. In the app, open **Instagram** → **API setup with Instagram business login**.
-4. Under **Generate access tokens** click **Add account**, log in to Instagram as `bazibo_app` and
-   allow what it asks (at least `instagram_business_basic` and `instagram_business_content_publish`).
-   If Instagram asks you to accept a tester invite: in the Instagram app go to **Settings** →
-   **Website permissions** → **Apps and websites** → **Tester invites** → **Accept**, then repeat this step.
-5. Click **Generate token** next to `bazibo_app` and copy the token. It starts with `IG` and is
-   valid for 60 days. (A token that starts with `EAA` is a Facebook token and does not work here.)
-6. Send the token to the coding session, or put it on the agent host yourself:
-
-   ```sh
-   install -m 600 /dev/null ~/.config/instagram/bazibo.env
-   printf 'IG_ACCESS_TOKEN=%s\n' 'PASTE-THE-IG-TOKEN-HERE' > ~/.config/instagram/bazibo.env
-   ```
-
-The app can stay in development mode: it only posts to `bazibo_app`, which you own.
+His answer to each approval mail: `akkoord` or `niet`. The token is there since 2 Dec 2026 (below).
 
 ## The token
 
-- `~/.config/instagram/bazibo.env`, mode 0600, one line `IG_ACCESS_TOKEN=IG...`; another file with
-  `IG_ENV_FILE=<path>`. The tools refuse a file others can read, a Facebook token (`EAA...`) and
-  anything not starting with `IG`, and never print the token.
-- `npm run insta -- verify-token` calls `GET /me?fields=user_id,username` and checks it is `@bazibo_app`.
-- It lasts 60 days. `npm run insta -- refresh-token` renews it in place
-  (`GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token`; the token
-  must be at least 24 hours old and not expired). Run it weekly; a token that expires cannot be
-  refreshed, and then Mark repeats step 5.
+Two kinds work. The tools take the first that exists:
+
+1. **System-user token (in use).** `~/.config/instagram/bazibo-fb.env` (or `FB_ENV_FILE=<path>`),
+   mode 0600:
+
+   ```
+   FB_TOKEN=EAB...
+   IG_USER_ID=17841466631602586
+   ```
+
+   A Meta system-user token (`EAA...` or `EAB...`) with `instagram_basic` and
+   `instagram_content_publish`, for the Instagram account `IG_USER_ID` (= `bazibo_app`). It does not
+   expire, so there is nothing to refresh. It works on `https://graph.facebook.com` (the Instagram
+   API with Facebook Login; Meta's reference lists system-user tokens in its "Unified Login" column,
+   same host and endpoints). A token for another
+   account is refused: every run first checks `GET /<IG_USER_ID>?fields=id,username` is
+   `bazibo_app`. When this file exists but is broken (no `IG_USER_ID`, a token that does not start
+   with `EA`, readable by others), the tools stop; they never fall back to the other kind silently.
+2. **Instagram Login token (fallback).** `~/.config/instagram/bazibo.env` (or `IG_ENV_FILE=<path>`),
+   mode 0600, one line `IG_ACCESS_TOKEN=IG...` (from the app's **Instagram** → **API setup with
+   Instagram business login** → **Generate token**), used only when there is no `bazibo-fb.env`. It works
+   on `https://graph.instagram.com`, is checked with `GET /me?fields=user_id,username`, and lasts 60
+   days: `npm run insta -- refresh-token` renews it in place
+   (`GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token`; at least 24
+   hours old and not expired). A Facebook token (`EA...`) in this slot is refused.
+
+The tools never print a token: every error passes through a redaction, and a file others can read
+is refused. `npm run insta -- verify-token` (also `--verify-token`) prints the account and the kind:
+
+```
+token ok: @bazibo_app, IG user id 17841466631602586 (system-user token on https://graph.facebook.com, …/bazibo-fb.env)
+```
+
+`npm run insta -- refresh-token` with the system-user token says there is nothing to refresh.
+
+### Replacing the system-user token (Mark)
+
+Only when it is revoked or lost. On a computer, logged in to Facebook as yourself:
+
+1. Open `https://business.facebook.com/settings/system-users` (business portfolio `Bazibo`).
+2. Pick the system user, **Assign assets**: the Instagram account `bazibo_app` (full control) and the
+   app `Bazibo posts`.
+3. **Generate new token**: app `Bazibo posts`, expiry **Never**, permissions `instagram_basic` and
+   `instagram_content_publish`. Copy it.
+4. On the agent host:
+
+   ```sh
+   install -m 600 /dev/null ~/.config/instagram/bazibo-fb.env
+   printf 'FB_TOKEN=%s\nIG_USER_ID=17841466631602586\n' 'PASTE-THE-TOKEN-HERE' > ~/.config/instagram/bazibo-fb.env
+   npm run insta -- verify-token
+   ```
 
 ## The queue
 
@@ -70,8 +75,8 @@ The app can stay in development mode: it only posts to `bazibo_app`, which you o
 | `account` | `bazibo_app`; `--live` refuses a token for another account |
 | `approval_to` | where the approval mail goes |
 | `media_base` | the public image host (below) |
-| `graph` | `https://graph.instagram.com` and the API version (`v27.0`, as in the docs on 2 Dec 2026) |
-| `pacing` | `min_days_between` (3), `weekdays` (ISO, 1 = Monday; 1-5), `time` (`19:00`), `window_minutes` (180), `timezone` (`Europe/Amsterdam`) |
+| `graph` | `{ "version": "v27.0" }`, the Graph API version (current on 2 Dec 2026, introduced 4 Nov 2026). The host follows the token (above) |
+| `pacing` | `min_days_between` (1; at least 1), `weekdays` (ISO, 1 = Monday; 1-7), `time` (`19:00`), `window_minutes` (180), `timezone` (`Europe/Amsterdam`) |
 | `auto_approve_releases` | `false`. See "Later" |
 | `posts[]` | in posting order: `id`, `title` (the mail subject), `kind` (`kit` or `release`), `not_before` (date or null), `status` (`draft` in git), `note` (shown in the mail), `caption` (NL, for parents), `images[]` (`file` under `social/img/`, `alt` per image), `lint_allow` (content rules this post may break: the price is only in `03-ouders`), `ig_media_id` and `posted_at` (null until posted) |
 
@@ -103,11 +108,15 @@ since the akkoord. Then `reopen` and ask again.
 
 ## Pacing
 
-At most one post per `min_days_between` days (counted in calendar days in Amsterdam), only on the
-`weekdays`, from `time` for `window_minutes`, never before a post's `not_before`, and always in
-queue order: the first post that is not posted or rejected must go first. `npm run insta -- status`
-shows the earliest date for each post if Mark answers in time. One mail at a time: the next is
-asked only once nothing awaits an answer and nothing approved is still unposted.
+Mark, 2 Dec 2026: "max 1 post (carrousel) per dag". So at most one post per calendar day in
+Amsterdam (`min_days_between: 1`; the queue refuses 0), and a carousel is one post. Any day of the
+week (`weekdays` 1-7), from `time` (19:00) for `window_minutes` (180), never before a post's
+`not_before`, and always in queue order: the first post that is not posted or rejected must go
+first. `post-due --live` publishes at most one post per run, and before it makes a container it
+also looks at the account's last 25 posts: one from today (Amsterdam time) stops it, so even a lost
+state file cannot make it two in a day. `npm run insta -- status` shows the earliest date for each
+post if Mark answers in time. One mail at a time: the next is asked only once nothing awaits an
+answer and nothing approved is still unposted.
 
 ## The commands
 
@@ -124,7 +133,7 @@ npm run insta -- post-due              # dry run: what would go out now, every c
 npm run insta -- post-due --live       # publish the post that is due, if any
 npm run insta -- post-due --id <id>    # dry run of one post as if it were due (--now <iso> too)
 npm run insta -- verify-token          # also: --verify-token
-npm run insta -- refresh-token
+npm run insta -- refresh-token         # only for the 60-day Instagram Login token
 ```
 
 `ask` and `mail` print the mail: `To`, `Subject` (`Instagram-post ter akkoord: <titel>`), the
@@ -137,7 +146,7 @@ sends it with its mail connector; the script never sends mail.
 
 1. Read Mark's answers to `Instagram-post ter akkoord: …` and run `approve` or `reject` for each.
 2. `npm run insta -- ask`; if it printed a mail, send it.
-3. Between 19:00 and 22:00 on a weekday: `npm run insta -- post-due --live`. It posts at most one
+3. Between 19:00 and 22:00, any day: `npm run insta -- post-due --live`. It posts at most one
    post, and only one that is due, and writes its `ig_media_id` and `posted_at` into
    `social/queue.json`: commit that on a branch and open a PR.
 
@@ -165,10 +174,13 @@ only deploys from main, and the PR previews in `ci.yml` skip a branch whose alia
 
 ## How a post is published
 
-`post-due --live` for the post that is due:
+`post-due --live` for the post that is due, on the host of the token (`graph.facebook.com` for the
+system-user token, `graph.instagram.com` for an Instagram Login token), API version `v27.0`:
 
-1. `GET /me?fields=user_id,username`: must be `bazibo_app`; `user_id` is the account id.
-2. `GET /<IG_ID>/media?fields=id,caption`: stops when the caption is already there. One image: `POST /<IG_ID>/media` with `image_url`, `alt_text`, `caption`. A carousel: one
+1. System-user token: `GET /<IG_USER_ID>?fields=id,username`; Instagram Login token:
+   `GET /me?fields=user_id,username`. It must be `bazibo_app`; that id is `<IG_ID>` below.
+2. `GET /<IG_ID>/media?fields=id,caption,timestamp`: stops when the caption is already there, or
+   when the account already has a post from today. One image: `POST /<IG_ID>/media` with `image_url`, `alt_text`, `caption`. A carousel: one
    `POST /<IG_ID>/media` per image with `image_url`, `alt_text`, `is_carousel_item=true`, then
    `POST /<IG_ID>/media` with `media_type=CAROUSEL`, `children=<id,id,...>`, `caption`. The container
    id is saved to the state at once.
@@ -183,7 +195,8 @@ record its media id).
 
 Limits from the docs (2 Dec 2026): JPEG only, 4:5 to 1.91:1, 320-1440 px wide, 8 MB; caption 2200
 characters, 30 hashtags, 20 @-tags; alt text 1000 characters; up to 20 items in a carousel, which
-takes the first image's ratio; 100 API posts per 24 hours.
+takes the first image's ratio; 100 API posts per 24 hours (`content_publishing_limit` reported
+`quota_total` 100 for `bazibo_app` on 2 Dec 2026).
 
 ## Later
 
@@ -191,7 +204,8 @@ takes the first image's ratio; 100 API posts per 24 hours.
   `release` straight away instead of mailing; `kit` posts always go by Mark. It stays `false` until
   Mark says so; the pacing and the content checks still apply.
 - **Comments** (not built): reading and answering comments, and collecting what is feedback, needs
-  the `instagram_business_manage_comments` permission on the token (step 4), then
+  the `instagram_manage_comments` permission on the system-user token (or
+  `instagram_business_manage_comments` on an Instagram Login token), then
   `GET /<media>/comments` and `POST /<comment>/replies`, and ideally the comments webhook. That is a
   separate step after Mark has seen the first posts go out.
 - **A timer**: the daily round could become a systemd user timer on the agent host; for now the
@@ -201,5 +215,5 @@ takes the first image's ratio; 100 API posts per 24 hours.
 
 `tools/social/queue.mjs` (queue, state, pacing, mail), `tools/social/instagram.mjs` (the API),
 `tools/social/insta.mjs` (the commands). `tests/insta.test.js` (part of `npm test`) checks the queue
-and its images, the status moves, pacing (also across daylight saving), the mail, the token file and
-the API calls against a fake server, without a network.
+and its images, the status moves, pacing (one a day, also across daylight saving), the mail, both
+token files and the API calls of both routes against a fake server, without a network.
