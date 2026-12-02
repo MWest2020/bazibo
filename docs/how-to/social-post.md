@@ -93,7 +93,8 @@ timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySw
 
 ## Posting (Mark, by hand)
 
-There is no Instagram API in this: Mark posts from his phone.
+Once the Instagram token is there, a post goes into the queue and out through the API after Mark's
+akkoord: [Instagram](instagram.md). Until then, or by hand, Mark posts from his phone:
 
 1. Put the images on the phone.
 2. In Instagram tap **+** → **Bericht**. For a carousel tap **Meerdere selecteren** and pick a, b, c in

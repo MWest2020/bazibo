@@ -1,0 +1,179 @@
+{
+  "$comment": "The Instagram post queue for bazibo_app. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/instagram.md",
+  "account": "bazibo_app",
+  "approval_to": "mark@westerweel.work",
+  "media_base": "https://ig-media.bazibo-accept.pages.dev",
+  "graph": {
+    "host": "https://graph.instagram.com",
+    "version": "v27.0"
+  },
+  "pacing": {
+    "min_days_between": 3,
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "time": "19:00",
+    "window_minutes": 180,
+    "timezone": "Europe/Amsterdam"
+  },
+  "auto_approve_releases": false,
+  "posts": [
+    {
+      "id": "01-welkom",
+      "title": "Welkom",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "caption": "Welkom bij Bazibo.\n\nBazibo is één app met leerspelletjes voor kinderen van 3 tot 10 jaar: leren, puzzels, bordspellen, creatief en actie. Rustig in gebruik, zonder reclame en zonder tracking.\n\nSpeel gratis op bazibo.nl, of download Bazibo op Google Play. De link staat in onze bio.\n\n#bazibo #leerspelletjes #kinderspelletjes #spelenderwijsleren #educatieveapp #zonderreclame #kleuters #ouders",
+      "images": [
+        {
+          "file": "01-welkom/1.jpg",
+          "alt": "Het Bazibo-logo op een donkerblauwe achtergrond: een crèmekleurige letter b op een oranje papiersnipper, met blauwe, groene, gele en roze snippers eronder. Daaronder de tekst: Spelen en leren, zonder reclame. Leerspelletjes voor kinderen van 3 tot 10 jaar. In de browser en op Google Play. Onderaan vijf labels: Leren, Puzzels, Bordspellen, Creatief, Actie."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "02-spellen",
+      "title": "30+ spelletjes",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "caption": "Ruim dertig spelletjes in één app.\n\nKlok kijken, Letters, plussen en minnen met de kangoeroe, Winkeltje en Afval sorteren. Puzzels zoals Dogudoku en Legpuzzel. Bordspellen zoals Vier op een rij, Dammen, Schaken en Ganzenbord. En Tekenen, Kleurplaten, Piano en Drumstel. De meeste spellen groeien mee van 3 tot 10 jaar.\n\nSpeel gratis op bazibo.nl.\n\n#leerspelletjes #kinderspelletjes #kleuters #peuters #spelletjesvoorkinderen #klokkijken #bordspellen #educatieveapp",
+      "images": [
+        {
+          "file": "02-spellen/1.jpg",
+          "alt": "Negentien speltegels uit de Bazibo-app op een blauwe snipper: Klok kijken, Letters, Egeltje, Afval sorteren, Kralenketting, Winkeltje, Dogudoku, Legpuzzel, Verstoppertje, Treintje, Mollentuin, Vier op een rij, Ganzenbord, Schaken, Kleurplaten, Piano, Disco, Bubbels schieten en Blokkenregen, en een tegel met +18 en meer. Bovenaan: 30+ spelletjes. In één app: leren, puzzels, bordspellen, creatief en actie."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "03-ouders",
+      "title": "Voor ouders",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "lint_allow": [
+        "price or buying"
+      ],
+      "caption": "Wat je niet vindt in Bazibo: reclame, trackers en accounts. Je kind opent een spel en speelt. De app verzamelt geen gegevens.\n\nElk spel heeft een gratis deel. Wil je alles openen, dan betaal je één keer €1, ook voor spellen die er later bij komen. Geen abonnement, en kopen kan alleen na een vraag voor ouders.\n\nSpeel gratis op bazibo.nl.\n\n#zonderreclame #privacy #ouderschap #schermtijd #kinderapps #leerspelletjes #opvoeden #kleuters",
+      "images": [
+        {
+          "file": "03-ouders/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop: Rustig spelen, zonder gedoe. Drie regels met icoontjes: Geen reclame, geen advertenties en geen pop-ups. Geen tracking, de app verzamelt geen gegevens. Geen account, openen en spelen, geen e-mail nodig. Daaronder: Elk spel heeft een gratis deel. Alles openen kost één keer €1, ook voor latere spellen. Geen abonnement. En klein: PEGI 3, open source, werkt ook offline."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "04-denkspellen",
+      "title": "Vier nieuwe denkspellen",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "caption": "Nieuw in Bazibo: vier spellen om over na te denken.\n\nBlokkenregen: draai en schuif de vormen tot een rij vol is. Mollentuin: de stippen vertellen hoeveel mollen er ernaast slapen, en je kind zoekt het gras waar geen mol ligt. Steen, papier, schaar: tegen Otter, Uil of Kikker, elk met een eigen gewoonte. Kralenketting: welke kraal komt hierna? Van kleuren tot groeiende patronen.\n\nSpeel gratis op bazibo.nl.\n\n#denkspelletjes #logischdenken #puzzelen #patronen #kleuters #leerspelletjes #spelenderwijsleren #kinderspelletjes",
+      "images": [
+        {
+          "file": "04-denkspellen/1.jpg",
+          "alt": "Vier schermafbeeldingen uit de nieuwe spellen op een groene snipper. Blokkenregen: gekleurde blokjes met gezichtjes onderin het speelveld. Mollentuin: een tuin van vakjes met stippen, plantjes en drie slapende mollen. Steen, papier, schaar: een vuist wint van een schaar, met een ster, tegen Otter. Kralenketting: gele en blauwe kralen om en om, met een open plekje en een vraagteken. Bovenaan: Vier nieuwe denkspellen."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "05-muziek",
+      "title": "Muziek maken en dansen",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "caption": "Nieuw: drie spellen met muziek.\n\nDisco: tik op een danser en hij danst op de muziek, met lichtjes en confetti. DJ-set: zet ritme, bas, melodie en gekke geluiden aan en uit, en maak zo een eigen nummer. Beweegdisco: Blokje doet een beweging voor en je kind doet mee. Fijn voor een regenachtige middag.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl.\n\n#muziekvoorkinderen #dansen #bewegen #kinderdisco #creatief #kleuters #binnenspelen #leerspelletjes",
+      "images": [
+        {
+          "file": "05-muziek/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Muziek maken en dansen en drie speltegels: Disco, DJ-set en Beweegdisco. Rechts een telefoon met het spel Disco: drie vrolijke figuurtjes, een rondje, een blokje en een driehoekje, dansen onder een discobal op een gekleurde dansvloer."
+        },
+        {
+          "file": "05-muziek/2.jpg",
+          "alt": "De kop DJ-set met de uitleg: Tik op de vakjes: ritme, bas, melodie en gekke geluiden. Zet ze samen en je kind maakt een eigen nummer. Sneller of langzamer, en opnemen kan ook. Rechts een telefoon met de DJ-tafel: gekleurde vakjes met een trommel, een luidspreker, een muzieknoot en een lachend gezichtje, en vier schuifjes."
+        },
+        {
+          "file": "05-muziek/3.jpg",
+          "alt": "De kop Beweegdisco met de uitleg: Blokje doet een beweging voor, je kind doet mee: marcheren, klappen, een stersprong, wiegen als een boom. Kort of lang, lekker bewegen of rustig. Zorg voor wat ruimte en liever geen gladde sokken. Rechts een telefoon met Blokje, een oranje blokje met armpjes en beentjes, onder een discobal, en de beweging Marcheren: knieën omhoog, op de plek."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "06-afval",
+      "title": "Afval sorteren met Bloempje",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "caption": "Afval sorteren met Bloempje.\n\nIn welke bak hoort een kartonnen doos? En een bananenschil? Je kind sleept elk ding naar de goede bak, en Bloempje groeit bij elk goed antwoord. Bloempje vertelt ook waarom: \"Een bananenschil is gft: daar wordt compost van.\"\n\nVoor 3 tot 5 jaar met drie bakken, later met alle bakken thuis en lastige dingen. De sorteerregels volgen Milieu Centraal. Speel gratis op bazibo.nl.\n\n#afvalscheiden #recyclen #duurzaamheid #leerspelletjes #kleuters #spelenderwijsleren #groep1 #groep2",
+      "images": [
+        {
+          "file": "06-afval/1.jpg",
+          "alt": "De kop Afval sorteren met Bloempje en de tekst: In welke bak hoort een kartonnen doos? Je kind sleept of tikt, en Bloempje groeit bij elk goed antwoord. Rechts een telefoon met het spel: een lachend roze bloemetje in een pot, een kaart met een kartonnen doos, en onderaan drie bakken: Gft, Papier en Glasbak."
+        },
+        {
+          "file": "06-afval/2.jpg",
+          "alt": "De kop Leren terwijl je speelt. Een groot lachend bloemetje in een pot zegt: Een lege glazen sausfles hoort in de glasbak: daar wordt nieuw glas van. Daaronder drie niveaus: 3 tot 5 jaar, drie bakken, gft, papier en glas, gratis. 6 tot 7 jaar, alle bakken thuis, ook pmd en rest. 8 tot 10 jaar, lastige dingen, en wat terug moet naar de winkel."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "dec-2-update",
+      "title": "Nieuw: scratchen, bewegen en hekjes",
+      "kind": "release",
+      "not_before": "2026-12-02",
+      "status": "draft",
+      "note": "Bijschrift herschreven voor ouders. Op beeld b en c staat nog de speluitleg voor het kind (uit de app) als tekst in het beeld.",
+      "caption": "Nieuw in Bazibo: scratchen, bewegen en hekjes.\n\nDJ-set heeft nu een plaat om mee te scratchen en een crossfader. Je kind zet ritme, bas, melodie en gekke geluiden aan, maakt er een eigen nummer van en schuift met de crossfader van de muziek naar de plaat.\n\nBeweegdisco gaat nu vanzelf door. Blokje doet een beweging voor, zoals knieën omhoog op de plek, en je kind doet mee zonder tussendoor te hoeven tikken.\n\nTreintje heeft hekjes. Je kind legt met een vinger een spoor langs de genummerde stations en door alle vakjes, en zoekt een weg om de hekjes heen. Zo oefent het vooruitdenken, en elke puzzel is op te lossen.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl.\n\n#bazibo #leerspelletjes #creatief #muziekvoorkinderen #bewegen #binnenspelen #denkspelletjes #puzzelen #logischdenken #kinderspelletjes",
+      "images": [
+        {
+          "file": "dec-2-update/1.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Nieuw: scratchen, bewegen en hekjes. De DJ-set heeft een draaitafel en een crossfader, de Beweegdisco gaat nu vanzelf door, en Treintje heeft hekjes. Daaronder de speltegels van DJ-set, Beweegdisco en Treintje. Rechts een telefoon met een schermafbeelding van DJ-set in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-2-update/2.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Beweegdisco. Knieën omhoog, op de plek. Rechts een telefoon met een schermafbeelding van Beweegdisco in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-2-update/3.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Treintje. Sleep met je vinger van station 1 door alle vakjes, langs 2, 3, 4 op volgorde. Over een hekje kan het spoor niet. Terug slepen haalt spoor weg. Dan rijdt het treintje. Rechts een telefoon met een schermafbeelding van Treintje in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "dec-2-limonade",
+      "title": "Limonade: nu met dorstige dieren",
+      "kind": "release",
+      "not_before": "2026-12-02",
+      "status": "draft",
+      "note": "Bijschrift herschreven voor ouders.",
+      "caption": "Limonade: nu met dorstige dieren.\n\nIn Limonade schenkt je kind limonade van glas naar glas, tot elk glas één kleur heeft. Nieuw: boven de glazen zitten dieren aan tafel, elk met een lievelingskleur. Is een glas vol, dan drinkt het dier met die kleur het op.\n\nElk level is een beetje moeilijker, en een stap terug kan altijd. Zo oefent je kind vooruitdenken: welk glas eerst, en waar is nog plek?\n\nSpeel gratis op bazibo.nl.\n\n#bazibo #leerspelletjes #denkspelletjes #puzzelen #logischdenken #kinderspelletjes #kleuters #zonderreclame #spelenderwijsleren #educatieveapp",
+      "images": [
+        {
+          "file": "dec-2-limonade/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Limonade: nu met dorstige dieren. Daaronder: Sorteer de limonade per kleur. Is een glas vol, dan drinkt het dier met die lievelingskleur het op. Elk level een beetje moeilijker. Rechts een telefoon met een schermafbeelding van Limonade in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    }
+  ]
+}
