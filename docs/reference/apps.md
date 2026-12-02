@@ -7,5 +7,5 @@ cd android && ./gradlew assembleDebug    # app/build/outputs/apk/debug/app-debug
 cd android && ./gradlew bundleRelease    # app/build/outputs/bundle/release/app-release.aab, signed if the upload key is set up
 ```
 
-iOS needs a Mac with Xcode, or the GitHub Actions example in `docs/ci/`. The full release steps
+iOS needs a Mac with Xcode, or the `ios` workflow on a macOS runner ([iOS: build and TestFlight](../how-to/ios.md)). The full release steps
 for both stores, including signing, are in `docs/release.md`.

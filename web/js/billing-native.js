@@ -5,8 +5,26 @@
 // on the web this file finds no plugin and the game uses `noBilling` from unlock.js.
 import { PRODUCT_ID } from './unlock.js';
 
-export function isNativeApp() {
-  return !!window.Capacitor?.isNativePlatform?.();
+export function isNativeApp(win = window) {
+  return !!win?.Capacitor?.isNativePlatform?.();
+}
+
+// The App Store purchase in the iOS app. Off until Mark decides how the full version is sold on
+// the iPhone (Apple In-App Purchase, or free part only for now; docs/how-to/ios.md). Off, the iOS
+// app gets no billing adapter at all: it shows the free part, no buy or restore button, and never
+// a way to the website's code or payment link (that is web only, and Apple allows only its own
+// purchase for a digital unlock). Turning it on needs the Non-Consumable `unlock_all` in App Store
+// Connect and the Paid Apps agreement first.
+export const IOS_STORE_PURCHASE = false;
+
+/** Is this the iOS app (not Android, not the website)? */
+export function isIosApp(win = window) {
+  return isNativeApp(win) && win.Capacitor?.getPlatform?.() === 'ios';
+}
+
+/** May this app sell the full version through its store? Android: Google Play. iOS: only with IOS_STORE_PURCHASE. */
+export function storePurchaseAllowed(win = window, iosOn = IOS_STORE_PURCHASE) {
+  return isNativeApp(win) && (!isIosApp(win) || iosOn === true);
 }
 
 function pluginReady(timeoutMs = 8000) {

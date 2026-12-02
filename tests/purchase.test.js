@@ -116,3 +116,20 @@ test('buying when already owned does not open the store again', async () => {
   await u.buy();
   assert.equal(opened, 0);
 });
+
+// The iOS app sells nothing until Mark turns the App Store purchase on (docs/how-to/ios.md):
+// no store adapter, so no buy or restore button and never the website's code or payment link.
+test('the store purchase: Android yes, iOS only when switched on, the website never', async () => {
+  const { storePurchaseAllowed, isIosApp, IOS_STORE_PURCHASE } = await import('../web/js/billing-native.js');
+  const app = (platform) => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => platform } });
+  const web = { location: { protocol: 'https:', hostname: 'bazibo.nl' } };
+  assert.equal(IOS_STORE_PURCHASE, false, 'the first TestFlight builds show the free part only');
+  assert.equal(storePurchaseAllowed(app('android')), true);
+  assert.equal(storePurchaseAllowed(app('ios')), false);
+  assert.equal(storePurchaseAllowed(app('ios'), true), true);
+  assert.equal(storePurchaseAllowed(web), false);
+  assert.equal(storePurchaseAllowed(web, true), false);
+  assert.equal(isIosApp(app('ios')), true);
+  assert.equal(isIosApp(app('android')), false);
+  assert.equal(isIosApp(web), false);
+});

@@ -9,7 +9,7 @@ import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
 import { createUnlock, noBilling } from './unlock.js';
-import { isNativeApp, createNativeBilling } from './billing-native.js';
+import { isNativeApp, storePurchaseAllowed, createNativeBilling } from './billing-native.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
@@ -262,6 +262,8 @@ function renderSettings() {
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
   $('#full-status').textContent = unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
+  // an app that sells nothing (the iOS app for now) has no full-version setting at all
+  $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
 }
 
@@ -629,7 +631,9 @@ function offerUnlock(lead = '') {
     return;
   }
   if (!unlock.available) {
-    showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web')), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    // an app without a store purchase (the iOS app for now): the free part, nothing to buy, no other way
+    const text = isNativeApp() ? t('offer.free') : t('offer.web');
+    showOverlay({ art, title: t('offer.title'), text: join(lead, text), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
   const price = unlock.price();
@@ -885,9 +889,10 @@ async function boot() {
   // a saved choice first, then the address (?lang=, for search engines: js/seo.js), then the device
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);
-  // the app: the store (never a code); the website: the signed code; anything else: nothing to buy
+  // the app: the store (never a code; the iOS app only once its App Store purchase is on, see
+  // billing-native.js); the website: the signed code; anything else: nothing to buy
   const billing = isNativeApp()
-    ? createNativeBilling()
+    ? storePurchaseAllowed(window) ? createNativeBilling() : noBilling
     : WEB_CODE
       ? createCodeBilling({
           load: () => store.loadWebUnlock(),

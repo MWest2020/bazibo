@@ -52,6 +52,8 @@ row in the README's games table.
 - [Run and test](how-to/run-and-test.md): serve `web/` locally, `npm test`, the Playwright smoke
   test and what CI runs.
 - [Release](release.md): step by step to Google Play and the App Store, signing, save data.
+- [iOS: build and TestFlight](how-to/ios.md): the `ios` workflow on a macOS runner, signing, the
+  one App Store Connect step for Mark, and the full version on iOS.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
   and promoting to bazibo.nl and GitHub Pages on Mark's word.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
@@ -67,7 +69,6 @@ row in the README's games table.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.
-- [CI example for iOS](ci/ios-build.yml.example): a GitHub Actions job that builds the iOS app and uploads it to TestFlight.
 
 ## Explanation
 

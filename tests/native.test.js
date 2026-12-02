@@ -59,3 +59,36 @@ test('the microphone for Papegaai is declared for the WebView, optional, and exp
   assert.match(text[1], /niet bewaard of verstuurd/); // Dutch, for the parent who sees the system question
   assert.match(text[1], /never stored or sent/);
 });
+
+// The App Store: export compliance, no tracking, and a privacy manifest that is in the build
+test('iOS declares no encryption, no tracking, and ships its privacy manifest', () => {
+  const plist = read('ios/App/App/Info.plist');
+  assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  assert.doesNotMatch(plist, /NSUserTrackingUsageDescription|SKAdNetworkItems|NSAdvertisingAttributionReportEndpoint/);
+  assert.doesNotMatch(plist, /armv7/, 'the app is 64-bit only (iOS 15+)');
+  const manifest = read('ios/App/App/PrivacyInfo.xcprivacy');
+  assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  assert.match(manifest, /<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
+  assert.match(manifest, /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  assert.match(manifest, /NSPrivacyAccessedAPICategoryUserDefaults<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>CA92\.1<\/string>/);
+  // in the App target's resources, or it never reaches the build
+  const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
+  assert.match(pbx, /\/\* PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile;/);
+  const resources = pbx.match(/\/\* Resources \*\/ = \{\s*isa = PBXResourcesBuildPhase;[\s\S]*?\};/);
+  assert.match(resources[0], /PrivacyInfo\.xcprivacy in Resources/);
+});
+
+// The release build signs with the App Store profile from the iOS workflow (docs/how-to/ios.md)
+test('the iOS release build signs manually with the App Store profile; the workflow runs only by hand', () => {
+  const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
+  const release = pbx.match(/504EC3181FED79650016851F \/\* Release \*\/ = \{[\s\S]*?name = Release;/)[0];
+  assert.match(release, /CODE_SIGN_STYLE = Manual;/);
+  assert.match(release, /CODE_SIGN_IDENTITY = "Apple Distribution";/);
+  assert.match(release, /PROVISIONING_PROFILE_SPECIFIER = "Bazibo App Store";/);
+  assert.match(release, /PRODUCT_BUNDLE_IDENTIFIER = work\.westerweel\.bazibo;/);
+  const wf = read('.github/workflows/ios.yml');
+  const on = wf.match(/^on:\n([\s\S]*?)^\S/m)[1];
+  assert.match(on, /workflow_dispatch/);
+  assert.doesNotMatch(on, /push|pull_request|schedule/, 'macOS minutes: never on a push or a PR');
+  assert.doesNotMatch(wf, /submit_for_review:\s*true|deliver\b/, 'never sent to App Review from here');
+});
