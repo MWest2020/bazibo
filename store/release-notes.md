@@ -17,7 +17,7 @@ nl-NL:
 
 en-US:
 
-> New: Disco, DJ Set (with a scratch record, keys and a crossfader), Move Disco (moving to music), Sort the Rubbish with Bloempje the flower, Lemonade (a pouring puzzle, animals drink along), Bead Patterns with Pip the bird, Block Rain, Mole Garden and Rock, Paper, Scissors. Train Tracks now has fences at every age, and Settings has About Bazibo.
+> New: Disco, DJ Set (with a scratch record, sound pads and a crossfader), Move Disco (moving to music), Sort the Rubbish with a happy flower, Lemonade (a pouring puzzle, animals drink along), Bead Patterns with Pip the bird, Block Rain, Mole Garden and Rock, Paper, Scissors. Train Tracks now has fences at every age, and Settings has About Bazibo.
 
 ## 1.15.0 (version code 18, 29 Nov 2026)
 

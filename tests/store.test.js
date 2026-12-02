@@ -63,9 +63,11 @@ test('store: every release note has Dutch and English, each within Google Play\'
   for (const v of versions) {
     const name = v.split('\n')[0];
     for (const lang of ['nl-NL', 'en-US']) {
-      const m = v.match(new RegExp(`^${lang}:\\n\\n> (.+)$`, 'm'));
+      // the note: every "> " line after the language, up to the next blank line
+      const m = v.match(new RegExp(`^${lang}:\\n\\n((?:> .*(?:\\n|$))+)`, 'm'));
       assert.ok(m, `${name}: no ${lang} note`);
-      assert.ok([...m[1]].length <= 500, `${name} ${lang}: ${[...m[1]].length} characters`);
+      const note = m[1].split('\n').filter(Boolean).map((l) => l.slice(2)).join(' ');
+      assert.ok([...note].length <= 500, `${name} ${lang}: ${[...note].length} characters`);
     }
   }
 });
