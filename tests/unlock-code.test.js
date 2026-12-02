@@ -259,7 +259,7 @@ test('native hidden: in the app the deep link, the code and the payment link do 
 test('native hidden: main.js builds the code adapter only on the website, and the code UI only from it', () => {
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   // the store in the app, the code only when not the app, otherwise nothing
-  assert.match(main, /const billing = isNativeApp\(\)\s*\?\s*createNativeBilling\(\)\s*:\s*WEB_CODE\s*\?\s*createCodeBilling\(/);
+  assert.match(main, /const billing = isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? createNativeBilling\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*createCodeBilling\(/);
   assert.match(main, /const WEB_CODE = webCodeAllowed\(window\);/);
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
   // every way to the code UI and the payment link hangs on the code adapter

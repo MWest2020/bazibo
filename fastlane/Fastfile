@@ -7,6 +7,7 @@
 #   fastlane android promote    internal -> production, staged (rollout:0.2 = 20%)
 #   fastlane android metadata   listing texts, screenshots, feature graphic and icon, NL and EN
 #   fastlane ios beta           (Mac with Xcode) build and upload to TestFlight
+#   fastlane ios upload ipa:X   upload a built IPA to TestFlight (the iOS workflow); skips while there is no app record
 #   fastlane ios metadata       App Store texts and screenshots
 opt_out_usage # no usage data to fastlane's servers
 default_platform(:android)
@@ -30,13 +31,17 @@ def store_metadata!
   sh("node", File.join(ROOT, "tools", "store-to-fastlane.mjs"))
 end
 
-# App Store Connect API key for the iOS lanes: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_B64 (base64 of the .p8).
+# App Store Connect API key for the iOS lanes: ASC_KEY_ID, ASC_ISSUER_ID and the .p8 itself, as text in
+# ASC_KEY_P8 (the iOS workflow's secret) or base64 in ASC_KEY_P8_B64.
 def asc_key
-  %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_B64].each do |v|
-    UI.user_error!("No App Store Connect key yet: #{v} is not set (docs/release.md, App Store).") unless ENV[v]
+  %w[ASC_KEY_ID ASC_ISSUER_ID].each do |v|
+    UI.user_error!("No App Store Connect key yet: #{v} is not set (docs/how-to/ios.md).") if ENV[v].to_s.empty?
   end
+  plain = ENV["ASC_KEY_P8"].to_s
+  b64 = ENV["ASC_KEY_P8_B64"].to_s
+  UI.user_error!("No App Store Connect key yet: ASC_KEY_P8 is not set (docs/how-to/ios.md).") if plain.empty? && b64.empty?
   app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"],
-                            key_content: ENV["ASC_KEY_P8_B64"], is_key_content_base64: true)
+                            key_content: plain.empty? ? b64 : plain, is_key_content_base64: plain.empty?)
 end
 
 platform :android do
@@ -105,7 +110,8 @@ platform :android do
 end
 
 platform :ios do
-  # A skeleton until there is a Mac (or the macOS job from docs/ci/ios-build.yml.example) and the key.
+  # On a Mac with Xcode and the distribution certificate in its keychain. CI builds with
+  # .github/workflows/ios.yml and uploads with the `upload` lane below (docs/how-to/ios.md).
   desc "Build and upload to TestFlight (Mac with Xcode)"
   lane :beta do
     key = asc_key
@@ -114,6 +120,27 @@ platform :ios do
                            build_number: latest_testflight_build_number(api_key: key) + 1)
     build_app(project: File.join(ROOT, "ios/App/App.xcodeproj"), scheme: "App", export_method: "app-store")
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+  end
+
+  # The iOS workflow (.github/workflows/ios.yml) builds and signs; this only uploads. Never sends
+  # anything to App Review or to external testers: that waits for Mark (docs/how-to/ios.md).
+  desc "Upload a built IPA to TestFlight. Option: ipa. Skips cleanly while the App Store Connect app does not exist"
+  lane :upload do |options|
+    ipa = options[:ipa].to_s
+    UI.user_error!("ipa: no IPA at '#{ipa}'") unless File.file?(ipa)
+    key = asc_key # also signs Spaceship in with the API key
+    bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    app = Spaceship::ConnectAPI::App.find(bundle_id)
+    unless app
+      UI.important("No app with bundle ID #{bundle_id} in App Store Connect yet: upload skipped. " \
+                   "Mark creates the app record once (docs/how-to/ios.md, step 1).")
+      summary = ENV["GITHUB_STEP_SUMMARY"]
+      File.write(summary, "TestFlight upload skipped: no app record for #{bundle_id} yet (docs/how-to/ios.md).\n", mode: "a") if summary
+      next
+    end
+    upload_to_testflight(api_key: key, ipa: ipa, app_identifier: bundle_id, skip_submission: true,
+                         skip_waiting_for_build_processing: true, distribute_external: false)
+    UI.success("Uploaded to TestFlight for #{app.name} (#{bundle_id})")
   end
 
   desc "Push the App Store texts and screenshots from store/"

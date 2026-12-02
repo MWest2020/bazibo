@@ -149,13 +149,9 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    - Run the app on a simulator or your phone to try it. Xcode resolves the Swift packages
      (Capacitor, Preferences) on the first build.
    - Product › Archive, then Distribute App › App Store Connect › Upload.
-6. **Build, option B: GitHub Actions on a macOS runner.**
-   - `docs/ci/ios-build.yml.example` is a ready workflow. Copy it to `.github/workflows/ios-build.yml`.
-     The token on the agent host lacks the `workflow` scope, so you have to push that file
-     yourself.
-   - Add the four secrets it lists: an App Store Connect API key (key ID, issuer ID, the .p8
-     file in base64) and your team ID.
-   - Run it from the Actions tab. It archives the app and uploads it to TestFlight.
+6. **Build, option B: GitHub Actions on a macOS runner.** The workflow `ios` does this; see
+   [iOS: build and TestFlight](how-to/ios.md) for the signing, the secrets and the one step in
+   App Store Connect.
 7. **Test.** In TestFlight, buy with a sandbox account (App Store Connect › Users and Access ›
    Sandbox). Check buying, restarting, "Aankoop herstellen" and progress after an update, as
    for Play.
@@ -234,7 +230,8 @@ stops with "No Play key yet".
 | `fastlane android internal` | asks Play for the highest version code, builds the next one, uploads it to *Internal testing* (`status:draft` until the app is published) | upload key + Play key (2.9) |
 | `fastlane android promote` | internal → production, staged: `rollout:0.2` is 20 %, `rollout:1` everyone; `version_code:` to pick one | Play key |
 | `fastlane android metadata` | texts, screenshots, feature graphic and icon, NL and EN, from `store/` (`validate_only:true` to try) | Play key |
-| `fastlane ios beta` | (Mac with Xcode) sync, next build number, archive, upload to TestFlight | App Store Connect API key: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_B64` |
+| `fastlane ios beta` | (Mac with Xcode) sync, next build number, archive, upload to TestFlight | App Store Connect API key: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (or `ASC_KEY_P8_B64`) |
+| `fastlane ios upload ipa:<path>` | uploads an IPA to TestFlight (the `ios` workflow); skips while there is no app record; never submits for review | the same key |
 | `fastlane ios metadata` | App Store texts and screenshots from `store/` | the same key |
 
 **After the one-time steps** (2.1–2.9: account, app, first upload by hand, product, forms, API
@@ -249,8 +246,8 @@ Store texts or screenshots changed: `fastlane android metadata`.
 the upload key and the Play key as repository secrets. That job is not written yet, on purpose:
 it can only be tested once the Play key exists.
 
-The iOS lanes are a skeleton until there is a Mac or the macOS job from
-`docs/ci/ios-build.yml.example`.
+On iOS, CI builds with the workflow `ios` and uploads with `fastlane ios upload`
+([iOS: build and TestFlight](how-to/ios.md)); `fastlane ios beta` is for a Mac with Xcode.
 
 ## 7. Websites
 
