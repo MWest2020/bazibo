@@ -88,6 +88,12 @@ the content rules of [Social post](social-post.md#content-rules).
 
 Seeded on 2 Dec 2026 with the six posts of the style kit, in the kit's order, then `dec-2-update`
 (carousel of 3) and `dec-2-limonade`, whose captions were rewritten for parents.
+The same evening Mark turned down `01-welkom` as the first post and asked for the 30 games as a
+carousel instead, after the first version of that image in the kit, with a slide saying the App
+Store version is requested. So `00-dertig-spellen` (carousel of 5) now goes first and replaces the
+single image `02-spellen`; `01-welkom` stays in the queue, rejected on the posting host. Its slides
+come from the style kit on the agent host (`~/bazibo-insta-kit/src/carousel-30.js`, not in git),
+not from `npm run social`.
 
 ### Status
 

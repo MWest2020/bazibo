@@ -19,10 +19,10 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: 8 posts in the kit order, then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit, then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['01-welkom', '02-spellen', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
-  assert.deepEqual(Q.posts.map((p) => p.images.length), [1, 1, 1, 1, 3, 2, 3, 1]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
+  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 1, 3, 2, 3, 1]);
   assert.equal(Q.auto_approve_releases, false);
   assert.ok(Q.posts.every((p) => p.status === 'draft' && p.ig_media_id === null));
   for (const p of Q.posts) for (const im of p.images) {
@@ -93,13 +93,13 @@ test('never post what is not approved; only the first in line; content changes u
   const q = clone(Q);
   const s = fresh();
   const slot = at('2026-12-02T18:30:00Z');
-  assert.match(duePost(q, s, slot).reason, /01-welkom is next and is draft/);
-  transition(q, s, '01-welkom', 'awaiting-approval');
+  assert.match(duePost(q, s, slot).reason, /00-dertig-spellen is next and is draft/);
+  transition(q, s, '00-dertig-spellen', 'awaiting-approval');
   assert.equal(duePost(q, s, slot).post, null);
-  approve(clone(q), s, '02-spellen'); // a later post approved does not jump the line
+  approve(clone(q), s, '01-welkom'); // a later post approved does not jump the line
   assert.equal(duePost(q, s, slot).post, null);
-  transition(q, s, '01-welkom', 'approved', { by: 'mark', hash: contentHash(q.posts[0]) });
-  assert.equal(duePost(q, s, slot).post.id, '01-welkom');
+  transition(q, s, '00-dertig-spellen', 'approved', { by: 'mark', hash: contentHash(q.posts[0]) });
+  assert.equal(duePost(q, s, slot).post.id, '00-dertig-spellen');
   assert.equal(duePost(q, s, at('2026-12-02T12:00:00Z')).post, null); // not in the window
   q.posts[0].caption += ' Extra.';
   assert.match(duePost(q, s, slot).reason, /changed after it was approved/);
@@ -108,17 +108,17 @@ test('never post what is not approved; only the first in line; content changes u
 test('min_days_between after the last post, not_before, and rejected posts are skipped', () => {
   const q = clone(Q);
   const s = fresh();
-  approve(q, s, '01-welkom');
-  transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-02T18:31:00Z', ig_media_id: '1' } });
+  approve(q, s, '00-dertig-spellen');
+  transition(q, s, '00-dertig-spellen', 'posted', { extra: { posted_at: '2026-12-02T18:31:00Z', ig_media_id: '1' } });
   assert.equal(lastPostedDate(q, s), '2026-12-02');
-  approve(q, s, '02-spellen');
+  approve(q, s, '01-welkom');
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
-  assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '02-spellen'); // Thu, the next day
-  transition(q, s, '02-spellen', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
+  assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
+  transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
   transition(q, s, '03-ouders', 'awaiting-approval');
   transition(q, s, '03-ouders', 'rejected', { note: 'niet' });
   approve(q, s, '04-denkspellen');
-  assert.equal(duePost(q, s, at('2026-12-03T19:00:00Z')).post, null); // 20:00 the same day as 02
+  assert.equal(duePost(q, s, at('2026-12-03T19:00:00Z')).post, null); // 20:00 the same day as 01
   assert.equal(duePost(q, s, at('2026-12-05T18:30:00Z')).post.id, '04-denkspellen'); // a Saturday
   q.posts[3].not_before = '2026-12-20';
   assert.match(duePost(q, s, at('2026-12-10T18:30:00Z')).reason, /waits until 2026-12-20/);
@@ -129,8 +129,8 @@ test('a media id in git counts as posted, whatever the host state says', () => {
   q.posts[0].ig_media_id = '17890000000000000';
   q.posts[0].posted_at = '2026-12-02T18:31:00Z';
   assert.equal(view(q, fresh(), q.posts[0]).status, 'posted');
-  assert.equal(nextToAsk(q, fresh()).post.id, '02-spellen');
-  assert.throws(() => transition(q, fresh(), '01-welkom', 'draft'), /posted; it cannot become draft/);
+  assert.equal(nextToAsk(q, fresh()).post.id, '01-welkom');
+  assert.throws(() => transition(q, fresh(), '00-dertig-spellen', 'draft'), /posted; it cannot become draft/);
 });
 
 test('plan: earliest dates follow the pacing (one a day, weekends too)', () => {
@@ -142,13 +142,13 @@ test('plan: earliest dates follow the pacing (one a day, weekends too)', () => {
 test('one approval mail at a time; approve only after asking; auto-approve off by default', () => {
   const q = clone(Q);
   const s = fresh();
-  assert.equal(nextToAsk(q, s).post.id, '01-welkom');
-  transition(q, s, '01-welkom', 'awaiting-approval');
-  assert.match(nextToAsk(q, s).reason, /01-welkom is still awaiting approval/);
-  transition(q, s, '01-welkom', 'approved', { by: 'mark', hash: contentHash(q.posts[0]) });
+  assert.equal(nextToAsk(q, s).post.id, '00-dertig-spellen');
+  transition(q, s, '00-dertig-spellen', 'awaiting-approval');
+  assert.match(nextToAsk(q, s).reason, /00-dertig-spellen is still awaiting approval/);
+  transition(q, s, '00-dertig-spellen', 'approved', { by: 'mark', hash: contentHash(q.posts[0]) });
   assert.match(nextToAsk(q, s).reason, /approved and not posted yet/);
-  assert.throws(() => transition(q, s, '02-spellen', 'approved', { by: 'mark', hash: 'x' }), /ask Mark first/);
-  assert.throws(() => transition(q, s, '02-spellen', 'posted'), /draft; it cannot become posted/);
+  assert.throws(() => transition(q, s, '01-welkom', 'approved', { by: 'mark', hash: 'x' }), /ask Mark first/);
+  assert.throws(() => transition(q, s, '01-welkom', 'posted'), /draft; it cannot become posted/);
   const rel = q.posts.find((p) => p.id === 'dec-2-limonade');
   assert.equal(autoApproves(q, rel), false);
   assert.throws(() => transition(q, s, rel.id, 'approved', { by: 'auto', hash: 'x' }), /ask Mark first/);
@@ -371,15 +371,15 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     process.env.IG_ENV_FILE = env;
 
     await run(['ask'], '2026-12-02T10:00:00Z');
-    assert.match(log.join(''), /Subject: Instagram-post ter akkoord: Welkom/);
-    await assert.rejects(run(['approve', '02-spellen'], '2026-12-02T10:00:00Z'), /draft: only a post awaiting approval/);
+    assert.match(log.join(''), /Subject: Instagram-post ter akkoord: 30\+ spelletjes/);
+    await assert.rejects(run(['approve', '01-welkom'], '2026-12-02T10:00:00Z'), /draft: only a post awaiting approval/);
     // the akkoord is for what the mail showed: a change after the mail blocks approve
     const changed = JSON.parse(readFileSync(queue, 'utf8'));
     changed.posts[0].caption += ' Extra.';
     writeFileSync(queue, JSON.stringify(changed, null, 2) + '\n');
-    await assert.rejects(run(['approve', '01-welkom'], '2026-12-02T11:00:00Z'), /changed after the approval mail/);
+    await assert.rejects(run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z'), /changed after the approval mail/);
     writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
-    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z');
+    await run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
     writeFileSync(`${state}.lock`, 'busy');
     await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z'), /another post-due --live holds/);
     rmSync(`${state}.lock`);
@@ -388,7 +388,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     assert.match(log.join(''), /nothing to post: not a posting window/);
     await run(['post-due', '--live'], '2026-12-02T18:30:00Z');
     assert.equal(published, 1);
-    const st = JSON.parse(readFileSync(state, 'utf8')).posts['01-welkom'];
+    const st = JSON.parse(readFileSync(state, 'utf8')).posts['00-dertig-spellen'];
     assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1790', 'c1']);
     const inGit = JSON.parse(readFileSync(queue, 'utf8')).posts[0];
     assert.equal(inGit.ig_media_id, '1790');
@@ -398,7 +398,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     assert.match(log.join(''), /Subject: Instagram-post ter akkoord: 30\+ spelletjes/);
     await run(['post-due', '--live'], '2026-12-02T18:40:00Z'); // the next post is a draft: nothing
     assert.equal(published, 1);
-    assert.match(log.join(''), /02-spellen is next and is draft/);
+    assert.match(log.join(''), /01-welkom is next and is draft/);
     await assert.rejects(run(['post-due', '--live', '--now', '2026-12-02T18:30:00Z'], '2026-12-02T18:30:00Z'), /dry run only/);
     assert.ok(!log.join('').includes('IGsecrettoken'));
   } finally {
@@ -459,14 +459,14 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
     assert.equal(calls.length, 0);
     assert.equal(readFileSync(fbEnv, 'utf8'), 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n');
 
-    await run(['post-due', '--id', '01-welkom', '--offline'], '2026-12-02T10:00:00Z');
+    await run(['post-due', '--id', '00-dertig-spellen', '--offline'], '2026-12-02T10:00:00Z');
     assert.match(log.join(''), /token file ok: system-user token in .*bazibo-fb\.env/);
     assert.match(log.join(''), /GET {2}https:\/\/graph\.facebook\.com\/v27\.0\/17841466631602586\?fields=id,username/);
     assert.match(log.join(''), /POST \/17841466631602586\/media_publish/);
     assert.equal(calls.length, 0); // a dry run calls no API
 
     await run(['ask'], '2026-12-02T10:00:00Z');
-    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z');
+    await run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
     await run(['post-due', '--live'], '2026-12-05T18:30:00Z'); // a Saturday: weekends count now
     assert.ok(calls.every((c) => c.origin === 'https://graph.facebook.com' && c.path !== 'me'));
     assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
@@ -474,13 +474,13 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
 
     // the next one, approved the same evening, waits for tomorrow
     await run(['ask'], '2026-12-05T18:40:00Z');
-    await run(['approve', '02-spellen'], '2026-12-05T18:45:00Z');
+    await run(['approve', '01-welkom'], '2026-12-05T18:45:00Z');
     await run(['post-due', '--live'], '2026-12-05T19:00:00Z');
     assert.match(log.join(''), /nothing to post: last post on 2026-12-05; the next one from 2026-12-06/);
     assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
     // and with the state file gone, the account's own post of today still stops a second one
     const st = JSON.parse(readFileSync(state, 'utf8'));
-    delete st.posts['01-welkom'];
+    delete st.posts['00-dertig-spellen'];
     writeFileSync(state, JSON.stringify(st));
     const raw = JSON.parse(readFileSync(queue, 'utf8'));
     Object.assign(raw.posts[0], { ig_media_id: null, posted_at: null, status: 'rejected' });
@@ -488,7 +488,7 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
     assert.equal(await run(['post-due', '--live'], '2026-12-05T19:10:00Z'), 0); // not a failure: nothing to post
     assert.match(log.join(''), /nothing to post: the account already has a post from today \(media 1790\)/);
     assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
-    await assert.rejects(run(['post-due', '--live', '--id', '02-spellen'], '2026-12-05T19:10:00Z'), /dry run only/);
+    await assert.rejects(run(['post-due', '--live', '--id', '01-welkom'], '2026-12-05T19:10:00Z'), /dry run only/);
     assert.ok(!log.join('').includes('EABsecrettoken'));
   } finally {
     process.stdout.write = write;
@@ -529,12 +529,12 @@ test('the token never shows in errors: a fetch failure that echoes the URL, an e
     const run = (args, now, fetchImpl) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
     await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z', throwing), clean);
     await run(['ask'], '2026-12-02T10:00:00Z', echoing);
-    await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z', echoing);
+    await run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z', echoing);
     await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', throwing), clean);
     await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z', echoing), clean);
     // a broken fb file: the dry run stops with the reason instead of showing a call plan
     writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\n');
-    await assert.rejects(run(['post-due', '--id', '01-welkom', '--offline'], '2026-12-02T10:00:00Z', echoing),
+    await assert.rejects(run(['post-due', '--id', '00-dertig-spellen', '--offline'], '2026-12-02T10:00:00Z', echoing),
       (e) => /IG_USER_ID/.test(e.message) && /--live would stop here/.test(e.message) && !e.message.includes('EABsecrettoken'));
     assert.doesNotMatch(log.join(''), /API calls with --live/);
     assert.ok(!log.join('').includes('EABsecrettoken'));

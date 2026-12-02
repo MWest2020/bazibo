@@ -24,6 +24,39 @@
   "auto_approve_releases": false,
   "posts": [
     {
+      "id": "00-dertig-spellen",
+      "title": "30+ spelletjes",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "note": "Nieuwe eerste post (Mark, 2 dec 2026): de 30 spelletjes als carrousel, naar de eerste versie van dat beeld uit het stijlpakket, met een slide dat de App Store-versie is aangevraagd. Vervangt 02-spellen.",
+      "caption": "Ruim dertig spelletjes in één app, voor kinderen van 3 tot 10 jaar.\n\nLeren: Klok kijken, Letters, Winkeltje, Afval sorteren en meer. Puzzels zoals Dogudoku, Limonade en Mollentuin. Bordspellen zoals Vier op een rij, Schaken en Ganzenbord, samen of tegen de computer. Om creatief bezig te zijn en te bewegen: Tekenen, Kleurplaten, Piano, DJ-set en Beweegdisco. De meeste spellen groeien mee met je kind.\n\nBinnenkort ook op iPhone en iPad: de App Store-versie is aangevraagd. Tot die tijd speel je in de browser of op Android via Google Play.\n\nSwipe voor alle spellen, en speel gratis op bazibo.nl.\n\n#bazibo #leerspelletjes #kinderspelletjes #kleuters #spelenderwijsleren #denkspelletjes #bordspellen #educatieveapp #zonderreclame",
+      "images": [
+        {
+          "file": "00-dertig-spellen/1.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop: 30+ spelletjes in één app. Daaronder: Leren, puzzels, bordspellen, creatief en actie. Op een blauwe papiersnipper negentien speltegels uit de Bazibo-app: Klok kijken, Letters, Egeltje, Afval sorteren, Kralenketting, Winkeltje, Dogudoku, Legpuzzel, Verstoppertje, Treintje, Mollentuin, Vier op een rij, Ganzenbord, Schaken, Kleurplaten, Piano, Disco, Bubbels schieten en Blokkenregen, en een tegel met +18 en meer. Daaronder: Swipe voor alle spellen. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "00-dertig-spellen/2.jpg",
+          "alt": "De kop Leren, met de tekst: Klok kijken, letters, tellen en betalen in het Winkeltje. De meeste spellen groeien mee van 3 tot 10 jaar. Daaronder: 10 spellen. Links zes speltegels: Klok kijken, Letters, Kangoeroe op de getallenlijn, Winkeltje, Keukentje en Afval sorteren. Rechts een telefoon met het spel Kralenketting: gele en blauwe kralen om en om, met een open plekje en een vraagteken. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "00-dertig-spellen/3.jpg",
+          "alt": "De kop Puzzels en bordspellen, met de tekst: Puzzels om over na te denken. Bordspellen voor samen, of tegen de computer. Daaronder: 8 puzzels, 8 bordspellen. Links zes speltegels: Dogudoku, Limonade, Treintje, Vier op een rij, Schaken en Ganzenbord. Rechts een telefoon met het spel Mollentuin: een tuin van vakjes met plantjes, stippen en een slapende mol, en de vraag: Tik op het gras. Waar slaapt geen mol? Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "00-dertig-spellen/4.jpg",
+          "alt": "De kop Creatief en actie, met de tekst: Tekenen, kleuren en muziek maken. En spellen om even lekker te bewegen. Daaronder: 7 creatief, 4 actie. Links zes speltegels: Tekenen, Kleurplaten, Piano, DJ-set, Bubbels schieten en Beweegdisco. Rechts een telefoon met het spel Disco: drie vrolijke figuurtjes, een rondje, een blokje en een driehoekje, dansen onder een discobal op een gekleurde dansvloer. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "00-dertig-spellen/5.jpg",
+          "alt": "Donkerblauwe afbeelding met het Bazibo-logo: een crèmekleurige letter b op een oranje papiersnipper, met andere gekleurde snippers erachter. Daaronder de kop: Binnenkort ook op iPhone en iPad. En: De App Store-versie is aangevraagd. In een vak: Nu al te spelen in de browser op bazibo.nl en op Android via Google Play. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "01-welkom",
       "title": "Welkom",
       "kind": "kit",
@@ -34,22 +67,6 @@
         {
           "file": "01-welkom/1.jpg",
           "alt": "Het Bazibo-logo op een donkerblauwe achtergrond: een crèmekleurige letter b op een oranje papiersnipper, met blauwe, groene, gele en roze snippers eronder. Daaronder de tekst: Spelen en leren, zonder reclame. Leerspelletjes voor kinderen van 3 tot 10 jaar. In de browser en op Google Play. Onderaan vijf labels: Leren, Puzzels, Bordspellen, Creatief, Actie."
-        }
-      ],
-      "ig_media_id": null,
-      "posted_at": null
-    },
-    {
-      "id": "02-spellen",
-      "title": "30+ spelletjes",
-      "kind": "kit",
-      "not_before": null,
-      "status": "draft",
-      "caption": "Ruim dertig spelletjes in één app.\n\nKlok kijken, Letters, plussen en minnen met de kangoeroe, Winkeltje en Afval sorteren. Puzzels zoals Dogudoku en Legpuzzel. Bordspellen zoals Vier op een rij, Dammen, Schaken en Ganzenbord. En Tekenen, Kleurplaten, Piano en Drumstel. De meeste spellen groeien mee van 3 tot 10 jaar.\n\nSpeel gratis op bazibo.nl.\n\n#leerspelletjes #kinderspelletjes #kleuters #peuters #spelletjesvoorkinderen #klokkijken #bordspellen #educatieveapp",
-      "images": [
-        {
-          "file": "02-spellen/1.jpg",
-          "alt": "Negentien speltegels uit de Bazibo-app op een blauwe snipper: Klok kijken, Letters, Egeltje, Afval sorteren, Kralenketting, Winkeltje, Dogudoku, Legpuzzel, Verstoppertje, Treintje, Mollentuin, Vier op een rij, Ganzenbord, Schaken, Kleurplaten, Piano, Disco, Bubbels schieten en Blokkenregen, en een tegel met +18 en meer. Bovenaan: 30+ spelletjes. In één app: leren, puzzels, bordspellen, creatief en actie."
         }
       ],
       "ig_media_id": null,
