@@ -90,12 +90,15 @@ changed. A rejected post is skipped and never blocks the ones after it.
 
 The status in git stays `draft`: the moves happen on the posting host, in
 `~/.local/state/bazibo-social/state.json` (or `BAZIBO_SOCIAL_STATE`), so an approval does not need a
-PR. Once a post is live, its `ig_media_id` and `posted_at` go into `social/queue.json` in the next PR;
-a media id in git always counts as posted, so a lost state file can never post it twice.
+PR. When a post goes live, `post-due --live` also writes its `ig_media_id` and `posted_at` into the
+queue file it ran with; commit that in a PR. A media id in the queue always counts as posted. And
+before it makes a container, `--live` looks at the account's last 25 posts and stops if one has the
+same caption, so neither a lost state file nor a second run posts it twice. Only one `--live` runs
+at a time (a lock file next to the state).
 
-Approval is bound to the content: the state keeps a hash of the caption, the alt texts and the
-image bytes. If any of that changes after the akkoord, the post is not published; `reopen` and ask
-again.
+Approval is bound to the content Mark saw: `ask` keeps a hash of the caption, the alt texts and the
+image bytes; `approve` refuses when that changed since the mail, and `post-due` when it changed
+since the akkoord. Then `reopen` and ask again.
 
 ## Pacing
 
@@ -134,9 +137,11 @@ sends it with its mail connector; the script never sends mail.
 1. Read Mark's answers to `Instagram-post ter akkoord: …` and run `approve` or `reject` for each.
 2. `npm run insta -- ask`; if it printed a mail, send it.
 3. Between 19:00 and 22:00 on a weekday: `npm run insta -- post-due --live`. It posts at most one
-   post, and only one that is due. Then put its `ig_media_id` and `posted_at` in `social/queue.json`.
+   post, and only one that is due, and writes its `ig_media_id` and `posted_at` into
+   `social/queue.json`: commit that on a branch and open a PR.
 
-Run them from an up-to-date checkout of main, so the images match what is hosted.
+Run them from a worktree of an up-to-date main (not the shared `~/bazibo` checkout), so the
+images match what is hosted and the queue change can go into a PR.
 
 ## The image host
 
@@ -152,7 +157,9 @@ The workflow `.github/workflows/social-media.yml` deploys `social/img/` there (`
 `wrangler pages deploy --branch ig-media`) on every merge to main that changes `social/`, or by hand.
 Why there: it is a project we already run, and the alias is a separate deployment, so the
 acceptance site, bazibo.nl, the app and its service worker cache never contain these files. The
-files are `noindex`, without a robots.txt (Instagram must be able to fetch them). Before publishing,
+files are `noindex`, without a robots.txt (Instagram must be able to fetch them). The workflow
+only deploys from main, and the PR previews in `ci.yml` skip a branch whose alias would be
+`ig-media`. Before publishing,
 `post-due` checks each hosted copy answers 200 as `image/jpeg` and is byte for byte the file in git.
 
 ## How a post is published
@@ -160,7 +167,7 @@ files are `noindex`, without a robots.txt (Instagram must be able to fetch them)
 `post-due --live` for the post that is due:
 
 1. `GET /me?fields=user_id,username`: must be `bazibo_app`; `user_id` is the account id.
-2. One image: `POST /<IG_ID>/media` with `image_url`, `alt_text`, `caption`. A carousel: one
+2. `GET /<IG_ID>/media?fields=id,caption`: stops when the caption is already there. One image: `POST /<IG_ID>/media` with `image_url`, `alt_text`, `caption`. A carousel: one
    `POST /<IG_ID>/media` per image with `image_url`, `alt_text`, `is_carousel_item=true`, then
    `POST /<IG_ID>/media` with `media_type=CAROUSEL`, `children=<id,id,...>`, `caption`. The container
    id is saved to the state at once.

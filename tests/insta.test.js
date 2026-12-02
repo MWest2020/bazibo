@@ -221,6 +221,7 @@ test('publish a carousel: items with alt text, the carousel with the caption, wa
   let n = 0;
   let checks = 0;
   const { calls, g } = fakeGraph((m, path, p) => {
+    if (m === 'GET' && path === '42/media') return { data: [{ id: '1', caption: 'An older post' }] };
     if (m === 'POST' && path === '42/media') return { id: `c${++n}` };
     if (m === 'GET' && path === 'c4') return { status_code: ++checks < 2 ? 'IN_PROGRESS' : 'FINISHED' };
     if (path === '42/content_publishing_limit') return { data: [{ quota_usage: 1, config: { quota_total: 100 } }] };
@@ -243,6 +244,7 @@ test('publish a carousel: items with alt text, the carousel with the caption, wa
 
 test('publish: never media_publish an unfinished or already published container', async () => {
   const errOn = (status) => fakeGraph((m, path) => {
+    if (m === 'GET' && path === '42/media') return { data: [] };
     if (m === 'POST' && path === '42/media') return { id: 'c1' };
     if (path === 'c1' || path === 'old') return { status_code: status };
     if (path === '42/media_publish') throw new Error('must not publish');
@@ -252,11 +254,16 @@ test('publish: never media_publish an unfinished or already published container'
   await assert.rejects(publish(errOn('ERROR').g, '42', one, { sleep: noSleep }), /is ERROR/);
   await assert.rejects(publish(errOn('IN_PROGRESS').g, '42', one, { sleep: noSleep, tries: 3 }), /not FINISHED after 3/);
   await assert.rejects(publish(errOn('PUBLISHED').g, '42', one, { sleep: noSleep, containerId: 'old' }), /already PUBLISHED/);
+  const twin = fakeGraph((m, path) => (m === 'GET' && path === '42/media' ? { data: [{ id: '99', caption: 'c\n' }] } : { error: { message: 'must not be called' } }));
+  await assert.rejects(publish(twin.g, '42', one, { sleep: noSleep }), /already on Instagram as media 99/);
+  assert.equal(twin.calls.filter((c) => c.method === 'POST').length, 0);
 });
 
 test('the CLI: ask, approve, post-due --live publishes once and records it; errors never show the token', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'insta-cli-'));
   const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
   const env = join(dir, 'bazibo.env');
   writeFileSync(env, 'IG_ACCESS_TOKEN=IGsecrettoken\n', { mode: 0o600 });
   const prev = process.env.IG_ENV_FILE;
@@ -270,19 +277,29 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     const fetchImpl = async (url, init = {}) => {
       if (imgs[url]) return { status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] };
       const path = new URL(url).pathname.replace(/^\/v\d+\.\d+\//, '');
+      if (path === '42/media' && init.method === 'GET') return { ok: true, status: 200, json: async () => ({ data: [] }) };
       const body = path === 'me' ? { user_id: '42', username: 'bazibo_app' }
         : path === '42/media' ? { id: 'c1' } : path === 'c1' ? { status_code: 'FINISHED' }
           : path === '42/content_publishing_limit' ? { quota_usage: 0, config: { quota_total: 100 } }
             : path === '42/media_publish' ? (published++, { id: '1790' }) : { permalink: 'https://www.instagram.com/p/x/' };
       return { ok: true, status: 200, json: async () => body };
     };
-    const run = (args, now) => main([...args, '--state', state], { now: at(now), fetchImpl, sleep: noSleep });
+    const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), fetchImpl, sleep: noSleep });
     process.env.IG_ENV_FILE = env;
 
     await run(['ask'], '2026-12-02T10:00:00Z');
     assert.match(log.join(''), /Subject: Instagram-post ter akkoord: Welkom/);
     await assert.rejects(run(['approve', '02-spellen'], '2026-12-02T10:00:00Z'), /draft: only a post awaiting approval/);
+    // the akkoord is for what the mail showed: a change after the mail blocks approve
+    const changed = JSON.parse(readFileSync(queue, 'utf8'));
+    changed.posts[0].caption += ' Extra.';
+    writeFileSync(queue, JSON.stringify(changed, null, 2) + '\n');
+    await assert.rejects(run(['approve', '01-welkom'], '2026-12-02T11:00:00Z'), /changed after the approval mail/);
+    writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
     await run(['approve', '01-welkom'], '2026-12-02T11:00:00Z');
+    writeFileSync(`${state}.lock`, 'busy');
+    await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z'), /another post-due --live holds/);
+    rmSync(`${state}.lock`);
     await run(['post-due', '--live'], '2026-12-02T12:00:00Z'); // not a posting window
     assert.equal(published, 0);
     assert.match(log.join(''), /nothing to post: not a posting window/);
@@ -290,6 +307,12 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     assert.equal(published, 1);
     const st = JSON.parse(readFileSync(state, 'utf8')).posts['01-welkom'];
     assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1790', 'c1']);
+    const inGit = JSON.parse(readFileSync(queue, 'utf8')).posts[0];
+    assert.equal(inGit.ig_media_id, '1790');
+    assert.ok(inGit.posted_at);
+    rmSync(state); // even with the state file gone, the post counts as posted
+    await run(['ask', '--dry-run'], '2026-12-02T18:45:00Z');
+    assert.match(log.join(''), /Subject: Instagram-post ter akkoord: 30\+ spelletjes/);
     await run(['post-due', '--live'], '2026-12-02T18:40:00Z'); // the next post is a draft: nothing
     assert.equal(published, 1);
     assert.match(log.join(''), /02-spellen is next and is draft/);

@@ -91,7 +91,7 @@ export function validateQueue(q, { imgDir } = {}) {
   const p = q.pacing || {};
   if (!q.account) errs.push('account is missing');
   if (!/^https:\/\/[^/]+$/.test(q.media_base || '')) errs.push('media_base must be https://host, without a path or trailing slash');
-  if (!/^https:\/\//.test(q.graph?.host || '') || !/^v\d+\.\d+$/.test(q.graph?.version || '')) errs.push('graph needs host (https) and version (vNN.0)');
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(q.graph?.host || '') || !/^v\d+\.\d+$/.test(q.graph?.version || '')) errs.push('graph needs host (https) and version (vNN.0)');
   if (!(Number.isInteger(p.min_days_between) && p.min_days_between >= 0)) errs.push('pacing.min_days_between must be a whole number >= 0');
   if (!Array.isArray(p.weekdays) || !p.weekdays.length || p.weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) errs.push('pacing.weekdays lists ISO weekdays 1 (Mon) to 7 (Sun)');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time || '')) errs.push('pacing.time is HH:MM');
@@ -170,6 +170,7 @@ export function view(q, state, post) {
     ig_media_id: posted || null,
     posted_at: post.posted_at || s.posted_at || null,
     permalink: s.permalink || null,
+    asked_hash: s.asked_hash || null,
     approved_hash: s.approved_hash || null,
     container_id: s.container_id || null,
     history: s.history || [],
@@ -192,7 +193,7 @@ export function transition(q, state, id, to, { at = new Date(), by = 'cli', note
   s.status = to;
   s.history = [...(s.history || []), { at: at.toISOString(), from, to, by, ...(note ? { note } : {}) }];
   if (to === 'approved') s.approved_hash = hash;
-  if (to === 'draft') { delete s.approved_hash; delete s.container_id; }
+  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; }
   Object.assign(s, extra);
   return state;
 }

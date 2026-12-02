@@ -38,7 +38,10 @@ export function loadToken(file = tokenFile()) {
  */
 export async function refreshToken({ host, file = tokenFile(), fetch = globalThis.fetch }) {
   const token = loadToken(file);
-  const res = await fetch(`${host}/refresh_access_token?${new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token })}`);
+  let res;
+  try {
+    res = await fetch(`${host}/refresh_access_token?${new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token })}`);
+  } catch (e) { throw new GraphError(redact(`refresh_access_token: ${e.message}`, token)); }
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error || !json.access_token) {
     throw new GraphError(redact(`refresh_access_token: HTTP ${res.status}: ${json.error?.message || 'no new token'}`, token));
@@ -136,6 +139,10 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
     if (s !== 'FINISHED' && s !== 'IN_PROGRESS') id = null; // EXPIRED or ERROR: make a new one
   }
   if (!id) {
+    // a lost state file or a second run must not post it again: is this caption already on the account?
+    const recent = await g.get(`${igId}/media`, { fields: 'id,caption', limit: '25' });
+    const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
+    if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
     id = await createContainer(g, igId, post);
     await onContainer(id);
   }

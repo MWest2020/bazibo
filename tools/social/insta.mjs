@@ -6,7 +6,7 @@
 //   npm run insta -- status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
 //                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | verify-token | refresh-token | stage <dir>
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -112,7 +112,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       }
       const date = plan(q, state, now).find((p) => p.id === post.id)?.date;
       const mail = approvalMail(q, post, { date });
-      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now }); saveState(state, stateFile); }
+      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now, extra: { asked_hash: contentHash(post) } }); saveState(state, stateFile); }
       printMail(mail, post.id, o.json);
       return 0;
     }
@@ -127,7 +127,10 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       if (view(q, state, post).status !== 'awaiting-approval') fail(`${arg} is ${view(q, state, post).status}: only a post awaiting approval can be approved (run ask first)`);
       const errs = postProblems(q, post);
       if (errs.length) fail(`${arg} has problems, not approving:\n${errs.join('\n')}`);
-      transition(q, state, arg, 'approved', { at: now, by: 'mark', hash: contentHash(post) });
+      // the akkoord is for what the mail showed: refuse when the caption, alt text or images changed since
+      const hash = contentHash(post);
+      if (hash !== view(q, state, post).asked_hash) fail(`${arg} changed after the approval mail went out: not approving. Run reopen ${arg}, then ask again`);
+      transition(q, state, arg, 'approved', { at: now, by: 'mark', hash });
       saveState(state, stateFile);
       out(`${arg} approved; post-due publishes it in the next posting window (${plan(q, state, now).find((p) => p.id === arg)?.date || '?'})`);
       return 0;
@@ -146,8 +149,23 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       out(`${arg} is a draft again`);
       return 0;
     }
-    case 'post-due': return postDue(q, state, stateFile, o, now, fetchImpl, sleep);
+    case 'post-due': {
+      if (!o.live) return postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep);
+      // one live run at a time: a second one would make its own container and post twice
+      const lock = `${stateFile}.lock`;
+      mkdirSync(dirname(lock), { recursive: true });
+      let fd;
+      try { fd = openSync(lock, 'wx'); } catch (e) {
+        if (e.code === 'EEXIST') fail(`another post-due --live holds ${lock}; if none is running (a crash), check Instagram, then remove the file`);
+        throw e;
+      }
+      try {
+        writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+        return await postDue(loadQueue(queueFile), loadState(stateFile), stateFile, queueFile, o, now, fetchImpl, sleep);
+      } finally { closeSync(fd); rmSync(lock, { force: true }); }
+    }
     case 'verify-token': {
+      if (validateQueue(q).length) fail(`the queue has problems:\n${validateQueue(q).join('\n')}`);
       const token = loadToken();
       try {
         const me = await verifyAccount(graph({ token, ...q.graph, fetch: fetchImpl }), q.account);
@@ -156,6 +174,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'refresh-token': {
+      const errs = validateQueue(q);
+      if (errs.length) fail(`the queue has problems:\n${errs.join('\n')}`);
       const days = await refreshToken({ host: q.graph.host, fetch: fetchImpl });
       out(`token refreshed in ${tokenFile()}: valid for ${days} more days`);
       return 0;
@@ -182,7 +202,7 @@ function printMail(mail, id, json) {
   out(`To: ${mail.to}\nSubject: ${mail.subject}\nAttachments:\n${mail.attachments.map((a) => `  ${a.path} (as ${a.name})`).join('\n')}\n\n${mail.text}`);
 }
 
-async function postDue(q, state, stateFile, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
+async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const live = o.live;
   let post;
   if (o.id) {
@@ -207,6 +227,7 @@ async function postDue(q, state, stateFile, o, now, fetchImpl, sleep = (ms) => n
       `checks: queue, image files${o.offline ? '' : ', hosted copies'} ok; ${tokenNote}`,
       'API calls with --live:',
       `  GET  ${q.graph.host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
+      '  GET  /<IG_ID>/media?fields=id,caption   (stops if this caption is already posted)',
       ...(n === 1
         ? ['  POST /<IG_ID>/media  image_url, alt_text, caption']
         : [`  POST /<IG_ID>/media  image_url, alt_text, is_carousel_item=true   (x${n})`, '  POST /<IG_ID>/media  media_type=CAROUSEL, children, caption']),
@@ -225,9 +246,14 @@ async function postDue(q, state, stateFile, o, now, fetchImpl, sleep = (ms) => n
     const r = await publish(g, me.user_id, { images, caption: post.caption }, {
       sleep, containerId: post.container_id, onContainer: (id) => save({ container_id: id }),
     });
-    transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { ...r, posted_at: new Date().toISOString() } });
+    const postedAt = new Date().toISOString();
+    transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { ...r, posted_at: postedAt } });
     saveState(state, stateFile);
-    out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\nRecord it in git: set ig_media_id "${r.ig_media_id}" and posted_at in social/queue.json (next PR).`);
+    // and in the queue file itself, so the post counts as posted even without the state file
+    const raw = loadQueue(queueFile);
+    Object.assign(findPost(raw, post.id), { ig_media_id: r.ig_media_id, posted_at: postedAt });
+    writeFileSync(queueFile, JSON.stringify(raw, null, 2) + '\n');
+    out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\n${queueFile} now has its ig_media_id and posted_at: commit that in a PR.`);
     return 0;
   } catch (e) { fail(redact(e.message, token)); }
 }
