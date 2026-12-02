@@ -15,6 +15,7 @@ const HEADS = {
   en: { name: 'Name', subtitle: 'Subtitle', short: 'Short description', promo: 'Promotional text', keywords: 'Keywords', full: 'Description', ios: 'App Store description' },
 };
 export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000, ios: 4000 };
+const OPTIONAL = new Set(['ios']); // without its own App Store description, iOS gets the normal one
 // The App Store description is its own section while the iOS app has only the free part (no
 // purchase, IOS_STORE_PURCHASE in web/js/billing-native.js): it names no full version. Its first
 // paragraph says so for the reader of the listing file, and is not part of the store text.
@@ -52,7 +53,7 @@ export function listing(lang) {
 /** Problems with the limits, as readable lines; empty when all fit. */
 export function check(f, lang) {
   return Object.entries(LIMITS)
-    .filter(([k, max]) => !f[k] || [...f[k]].length > max)
+    .filter(([k, max]) => (!f[k] && !OPTIONAL.has(k)) || [...(f[k] || '')].length > max)
     .map(([k, max]) => `${lang} ${k}: ${f[k] ? [...f[k]].length : 'missing'} (max ${max})`);
 }
 
@@ -84,7 +85,7 @@ export function main(out = join(ROOT, 'fastlane', 'metadata')) {
     copyFileSync(join(ROOT, 'store', 'play-icon-512.png'), join(play, 'images', 'icon.png'));
     // App Store (fastlane deliver)
     const ios = join(out, 'ios', loc.apple);
-    write(ios, { 'name.txt': f.name, 'subtitle.txt': f.subtitle, 'promotional_text.txt': f.promo, 'keywords.txt': f.keywords, 'description.txt': f.ios });
+    write(ios, { 'name.txt': f.name, 'subtitle.txt': f.subtitle, 'promotional_text.txt': f.promo, 'keywords.txt': f.keywords, 'description.txt': f.ios || f.full });
     copyShots(join(shots, 'appstore-iphone-6.9-1290x2796'), join(out, 'ios-screenshots', loc.apple), 'iphone-');
     copyShots(join(shots, 'appstore-ipad-13-2064x2752'), join(out, 'ios-screenshots', loc.apple), 'ipad-');
   }

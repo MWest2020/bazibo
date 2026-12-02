@@ -90,7 +90,7 @@ LEARNING GAMES
 • Telling Time: set the clock to "half past two" or pick what time it is. Whole and half hours and the daily rhythm.
 • Letters: find the same letter, the first letter of a pictured word, and build a word.
 • Little Hedgehog: a hedgehog in a garden maze picks up the alphabet, a word or numbers in order.
-• Kangaroo Hops: adding and taking away up to 10 by hops on a number line, as taught at school.
+• Kangaroo Hops: adding up to 10 by hops on a number line, as taught at school.
 • Little Shop: pay the mouse behind the counter with euro coins.
 • Little Kitchen: the cook, a bear cub in a chef's hat, asks what goes into a dish.
 • Map Puzzle: put the continents in their place.

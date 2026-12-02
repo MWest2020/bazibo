@@ -26,6 +26,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, levelCell, menuHead } from '../../js/menu.js';
+import { isFreeOnly } from '../../js/free-only.js';
 
 const $ = (sel) => document.querySelector(sel);
 const CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -491,7 +492,7 @@ export function createLegpuzzel(shell) {
     const buttons = [[t('puzzel.next'), 'big primary', () => start({ picture: nextPic, size: p.size })]];
     buttons.push([t('puzzel.again'), 'big secondary', () => start(p)]);
     // the menu first, then the offer: whatever closes it, the child lands on the menu (as Bubbels since #36)
-    if (!shell.unlock.owned && p.size === meta.freeSizes[meta.freeSizes.length - 1]) buttons.push([t('puzzel.more'), 'big secondary', () => (shell.show('legpuzzel-menu'), shell.offerUnlock(t('puzzel.lockedLead')))]);
+    if (!shell.unlock.owned && !isFreeOnly() && p.size === meta.freeSizes[meta.freeSizes.length - 1]) buttons.push([t('puzzel.more'), 'big secondary', () => (shell.show('legpuzzel-menu'), shell.offerUnlock(t('puzzel.lockedLead')))]);
     buttons.push([t('puzzel.menuBtn'), 'big secondary', () => shell.show('legpuzzel-menu')]);
     shell.showOverlay({ art, title: t('puzzel.win'), text: t('puzzel.winText', { name: picName(p.picture), n: piecesOf(p.size) }), buttons });
   }

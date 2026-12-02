@@ -17,6 +17,7 @@ import { tokenSvg, robotSvg, duoSvg, TROPHY } from '../vier/art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
+import { isFreeOnly } from '../../js/free-only.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -486,7 +487,7 @@ export function createMemory(shell) {
     // the end of the free part: the biggest free board, on a device without the full version
     // (the menu first, then the offer: whatever closes it, the child lands on the menu, never on the
     // finished cards; as Bubbels does since PR #36)
-    if (!shell.unlock.owned && setup.size === meta.freeSizes[meta.freeSizes.length - 1]) buttons.push([t('memory.more'), 'big secondary', () => (shell.show('memory-menu'), shell.offerUnlock(t('memory.lockedLead')))]);
+    if (!shell.unlock.owned && !isFreeOnly() && setup.size === meta.freeSizes[meta.freeSizes.length - 1]) buttons.push([t('memory.more'), 'big secondary', () => (shell.show('memory-menu'), shell.offerUnlock(t('memory.lockedLead')))]);
     buttons.push([t('memory.menuBtn'), 'big secondary', () => shell.show('memory-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }

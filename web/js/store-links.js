@@ -10,6 +10,8 @@
 // Used as a module by the home screen (main.js) and by the parents' pages (Plannen, Roadmap,
 // privacy, terms).
 
+import { storePurchaseAllowed } from './billing-native.js';
+
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
 
 /** True inside the Android or iOS app (pure: pass a stand-in window in the tests). */
@@ -28,4 +30,19 @@ export function showStoreLinks(doc, win) {
   return true;
 }
 
-if (globalThis.document && globalThis.window) showStoreLinks(document, window);
+/**
+ * In an app that sells nothing (the iOS app while its App Store purchase is off, js/free-only.js)
+ * the parents' pages leave out what they say about buying (`data-sales`): the app has nothing to
+ * buy. Returns how many blocks were hidden.
+ */
+export function hideSales(doc, win, sells = storePurchaseAllowed(win)) {
+  if (!doc || !inApp(win) || sells) return 0;
+  const els = [...doc.querySelectorAll('[data-sales]')];
+  for (const el of els) el.hidden = true;
+  return els.length;
+}
+
+if (globalThis.document && globalThis.window) {
+  showStoreLinks(document, window);
+  hideSales(document, window);
+}

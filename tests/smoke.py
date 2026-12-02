@@ -14049,7 +14049,18 @@ def ios_free_only(browser, base, problems):
       const scr = document.querySelector('.screen.active');
       const vis = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
       const bad = [...scr.querySelectorAll('.full-fold, .locked, svg.lock, .kleur-badge.lock, .pg-lock')].filter(vis);
-      return { screen: scr.id, bad: bad.map((el) => el.getAttribute('class')).slice(0, 3),
+      // a line over a group of choices with nothing visible left under it (Afval's age lines once)
+      const orphan = [...scr.querySelectorAll('.menu-line')].filter(vis).filter((p) => {
+        // the first visible sibling with a choice in it must come before the next heading
+        for (let el = p.nextElementSibling; el; el = el.nextElementSibling) {
+          if (!vis(el)) continue;
+          if (el.matches('.menu-line, h2, h3')) return true;
+          if (el.matches('button, a, input') || [...el.querySelectorAll('button, a, input')].some(vis)) return false;
+        }
+        return true;
+      });
+      bad.push(...orphan);
+      return { screen: scr.id, bad: bad.map((el) => el.getAttribute('class') + ':' + el.textContent.trim().slice(0, 30)).slice(0, 3),
                words: (scr.innerText.match(/volledige versie|gratis|kopen|€/gi) || []).slice(0, 3) };
     }"""
     page.goto(base + "/index.html?test")
@@ -14077,11 +14088,21 @@ def ios_free_only(browser, base, problems):
     st = page.evaluate(seen)
     if st["bad"] or st["words"] or page.is_visible("#btn-full"):
         problems.append(f"ios free-only: Settings shows {st}, full-version button visible: {page.is_visible('#btn-full')}")
+    if page.is_visible("#roadmap-link"):
+        problems.append("ios free-only: Settings links to Plannen (full of the full version)")
     page.click("#btn-about")
     page.wait_for_selector("#screen-about.active")
     st = page.evaluate(seen)
     if st["words"]:
         problems.append(f"ios free-only: Over Bazibo says {st['words']}")
+    # the parents' pages the app opens: nothing about buying
+    for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html"):
+        page.goto(f"{base}/{path}")
+        page.wait_for_selector("h1")
+        page.wait_for_timeout(300)
+        words = page.evaluate(r"() => document.body.innerText.match(/volledige versie|full version|kopen|aankoop|buy|purchase|€|gratis|free part/gi) || []")
+        if words:
+            problems.append(f"ios free-only: {path} says {words[:4]}")
     page.screenshot(path=str(SHOTS / "ios-free-only-about.png"))
     # the end of Bubbels' free part: no offer, just back to the list
     page.goto(base + "/index.html?test")

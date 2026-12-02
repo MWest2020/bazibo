@@ -92,7 +92,7 @@ LEERSPELLETJES
 • Klok kijken: zet de klok op "half drie" of kies hoe laat het is. Hele en halve uren en het dagritme.
 • Letters: zoek dezelfde letter, vind de beginletter bij een plaatje en maak een woordje.
 • Egeltje: een egel raapt in een tuindoolhof het alfabet, een woordje of getallen op volgorde op.
-• Kangoeroe op de getallenlijn: plussen en minnen tot 10 met sprongen, zoals op school.
+• Kangoeroe op de getallenlijn: plussen tot 10 met sprongen op de getallenlijn, zoals op school.
 • Winkeltje: betaal bij het muisje achter de toonbank met euromunten.
 • Keukentje: de kok, een beertje met koksmuts, vraagt wat er in een gerecht hoort.
 • Kaartpuzzel: leg de werelddelen op hun plek.

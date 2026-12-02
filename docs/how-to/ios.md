@@ -89,6 +89,8 @@ at Apple's price point closest to € 1.
     2.1 and 3.1.1). So:
     - there is no "Volledige versie" fold, no locked choice and no padlock (`style.css`);
     - Over Bazibo leaves out the line about the €1 (`data-sales`);
+    - the parents' pages (privacy, terms) leave out their purchase blocks (`data-sales`, hidden by
+      `hideSales` in `store-links.js`), and Settings has no link to Plannen;
     - the end of a free part has no "last free round" line;
     - its "Meer levels" button is called "Kies er nog een" and goes back to the menu, with no offer.
   - There is no code entry and no link to buying outside the app.
@@ -101,7 +103,8 @@ at Apple's price point closest to € 1.
   - `IOS_STORE_PURCHASE = true`;
   - the free-only mode then switches itself off;
   - the App Store description section is removed, so the App Store gets the normal description
-    again.
+    again (`tools/store-to-fastlane.mjs` falls back to it; `tests/store.test.js` asks for the
+    section only while the switch is off).
 - Before the purchase can work, Mark does three things in App Store Connect:
   1. **Business › Agreements**: sign the Paid Apps agreement.
   2. **Business**: fill in the bank account and the tax forms.

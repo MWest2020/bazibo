@@ -494,7 +494,7 @@ export function createTekenen(shell) {
     if (flush(true) === 'nospace' && hasInk()) {
       shell.showOverlay({
         title: t('teken.notSavedTitle'),
-        text: owned() ? t('teken.notSavedFull', { max: MAX_DRAWINGS }) : t('teken.notSavedText', { free: FREE_DRAWINGS }),
+        text: owned() ? t('teken.notSavedFull', { max: MAX_DRAWINGS }) : isFreeOnly() ? t('teken.notSavedFull', { max: FREE_DRAWINGS }) : t('teken.notSavedText', { free: FREE_DRAWINGS }),
         buttons: [
           [t('teken.keep'), 'big primary', shell.hideOverlay],
           [t('teken.stop'), 'big secondary', goList],

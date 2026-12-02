@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listing, check, LOCALES } from '../tools/store-to-fastlane.mjs';
+import { IOS_STORE_PURCHASE } from '../web/js/billing-native.js';
 
 // The texts fastlane pushes to Google Play and the App Store must fit the stores' limits.
 for (const lang of Object.keys(LOCALES)) {
@@ -10,9 +11,14 @@ for (const lang of Object.keys(LOCALES)) {
     assert.ok(f.full.length > 200);
     // the App Store text: the iOS app sells nothing yet, so no word about a full version or buying,
     // and the note above it in the listing file is not part of it
-    assert.ok(f.ios.length > 200);
-    assert.doesNotMatch(f.ios, /volledige versie|full version|betal|paying|kopen|buying|IOS_STORE_PURCHASE/i);
-    assert.ok(f.ios.startsWith(lang === 'nl' ? 'Kinderspelletjes' : 'Kids games'), f.ios.slice(0, 60));
+    // (only while the switch is off; with it on, the section goes and iOS gets the normal text)
+    if (!IOS_STORE_PURCHASE) {
+      assert.ok(f.ios.length > 200);
+      assert.doesNotMatch(f.ios, /volledige versie|full version|betal|paying|kopen|buying|IOS_STORE_PURCHASE/i);
+      assert.ok(f.ios.startsWith(lang === 'nl' ? 'Kinderspelletjes' : 'Kids games'), f.ios.slice(0, 60));
+    }
+    // without the section the check still passes and iOS falls back to the normal description
+    assert.deepEqual(check({ ...f, ios: '' }, lang), []);
   });
 }
 
