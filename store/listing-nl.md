@@ -21,7 +21,7 @@ Kinderspelletjes zonder reclame: puzzels, letters, rekenen, klok kijken. Offline
 
 ## Promotietekst, alleen App Store (170)
 
-27 spellen, zoals Bubbels schieten, Paartjes, Legpuzzel, Kwartet, Dammen, Ganzenbord, Piano, Drumstel en Klok kijken: spelen en leren, 3-10 jaar. Geen reclame.
+37 spellen, zoals Bubbels schieten, Paartjes, Legpuzzel, Disco, DJ-set, Dammen, Piano en Klok kijken: spelen en leren, 3-10 jaar. Geen reclame.
 
 ## Trefwoorden, alleen App Store (100, komma's zonder spaties)
 
@@ -79,6 +79,72 @@ GEEN RECLAME, GEEN TRACKING
 Privacy en plannen: https://bazibo.nl
 Open source (MIT): https://github.com/MWest2020/bazibo
 
+## App Store-beschrijving (4000)
+
+Alleen voor de App Store, zolang de iOS-app alleen het gratis deel heeft (geen aankoop in de app,
+`IOS_STORE_PURCHASE` in `web/js/billing-native.js`). Daarom noemt deze tekst geen volledige versie
+en geen aantallen die alleen de volledige versie heeft. Gaat de aankoop op iOS aan, dan vervalt deze
+sectie en krijgt de App Store weer de gewone beschrijving.
+
+Kinderspelletjes zonder reclame en zonder tracking: 37 spelletjes voor peuters, kleuters en kinderen tot 10 jaar. Puzzels, bordspellen, tekenen, muziek, bewegen en leerspelletjes voor letters, rekenen, geld en klok kijken. Werkt offline, zonder account.
+
+LEERSPELLETJES
+• Klok kijken: zet de klok op "half drie" of kies hoe laat het is. Hele en halve uren en het dagritme.
+• Letters: zoek dezelfde letter, vind de beginletter bij een plaatje en maak een woordje.
+• Egeltje: een egel raapt in een tuindoolhof het alfabet, een woordje of getallen op volgorde op.
+• Kangoeroe op de getallenlijn: plussen tot 10 met sprongen, zoals op school.
+• Winkeltje: betaal bij het muisje achter de toonbank met euromunten.
+• Keukentje: de kok, een beertje met koksmuts, vraagt wat er in een gerecht hoort.
+• Kaartpuzzel: leg de werelddelen op hun plek.
+• Afval sorteren: welk afval hoort in welke bak? Bloempje, een blije bloem, groeit met elk goed gesorteerd ding.
+• Kralenketting: maak het patroon op de ketting af, met Pip, een blij vogeltje.
+• Kleurenkermis: klopt de kleur? Rustig, op je eigen tempo.
+
+PUZZELS
+• Dogudoku: verstop de hondjes, één per rij en kolom, nooit naast elkaar, ook niet schuin.
+• Picturedoku: sudoku met plaatjes, vanaf 3 jaar zonder cijfers of lezen.
+• Paartjes: alleen, samen of tegen de computer.
+• Legpuzzel: sleep de stukjes naar hun plek; dichtbij klikken ze vast.
+• Verstoppertje: til een steen op, kijk achter een struik: waar is de egel?
+• Treintje: leg één spoor door elk vakje, langs de stations en de hekjes, en het treintje rijdt.
+• Mollentuin: een rustige logicatuin; de eerste tik is altijd veilig.
+• Limonade: schenk de glazen vol met één kleur. Diertjes aan tafel drinken de limonade op.
+
+BORDSPELLEN: SAMEN OF TEGEN DE COMPUTER
+• Vier op een rij, ook op een kleuterbord waar drie op een rij wint.
+• Dammen: puppy tegen poes, of klassiek, op 8 bij 8.
+• Tijgers en geitjes (Bagh-Chal), oud spel uit Nepal: geitjes sluiten tijgers in, tijgers springen over geitjes.
+• Schaken: met alle echte regels. Tik een stuk en zie waar het mag.
+• Ganzenbord: ons eigen bord, je kind telt zelf de vakjes.
+• Ludo: met een 6 kom je op het bord; wie op een ander komt, stuurt die terug.
+• Kwartet: vraag de kaarten die je mist.
+• Steen, papier, schaar: tegen de otter, met een plaatje voor wie wint en waarom.
+
+CREATIEF EN MUZIEK
+• Kleurplaten en mandala's: kies een kleur, tik op een vlak.
+• Tekenen: met je vinger, alle kleuren en een gum.
+• Piano: speel mee, de volgende gekleurde toets licht op.
+• Drumstel: trommels en bekkens; speel mee in eigen tempo.
+• Papegaai: zeg iets, de papegaai zegt het na, ook als muis of beer. Je stem blijft op het toestel.
+• Disco: een discobal, zachte lichtjes op de maat en drie dansers.
+• DJ-set: ritme, bas, melodie en gekke geluiden die altijd in de maat blijven, een scratchplaat en toetjes. Neem je set op.
+
+ACTIE
+• Bubbels schieten: mik, laat los en drie van dezelfde kleur knallen kapot.
+• Slangetje: eet getallen op volgorde, de letters van een woord of fruit in de goede kleur. Een fout is nooit game over.
+• Blokkenregen: draai en schuif de blokjes; een volle put loopt rustig leeg en je speelt verder.
+• Beweegdisco: doe de bewegingen mee op muziek, met een warming-up en een cooling-down.
+
+GEMAAKT VOOR KINDEREN
+• Elke kleur heeft een eigen symbool of patroon, ook voor kleurenblinde kinderen.
+• Grote knoppen, korte teksten, Nederlands of Engels.
+
+GEEN RECLAME, GEEN TRACKING
+• Geen advertenties, geen account en geen trackers: de app verzamelt geen gegevens.
+
+Privacy en plannen: https://bazibo.nl
+Open source (MIT): https://github.com/MWest2020/bazibo
+
 ## In-app product
 
 - Product-ID: `unlock_all` (Play: eenmalig product; App Store: non-consumable)
@@ -88,8 +154,8 @@ Open source (MIT): https://github.com/MWest2020/bazibo
 
 ## Categorie en contact
 
-- Play: Games › Educatief (of Games › Puzzel); tags: Kinderen, Bubble shooter, Puzzel, Bordspel, Kaartspel. App Store: primair
-  Games › Familie, secundair Educatie; Kids-categorie: zie `forms.md`.
+- Play: Games › Educatief (of Games › Puzzel); tags: Kinderen, Bubble shooter, Puzzel, Bordspel, Kaartspel. App Store (sinds 1.16.0):
+  primair Onderwijs, secundair Games › Familie en Puzzel; niet in de Kids-categorie, zie `forms.md` en #166.
 - Contact-e-mail: hallo@bazibo.nl
 - Website: https://bazibo.nl/
 - Privacybeleid-URL: https://bazibo.nl/nl/privacy/

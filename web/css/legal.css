@@ -19,6 +19,8 @@ nav a { color: var(--primary); }
 /* the store links (website only: js/store-links.js shows them, never inside the app) */
 .store-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0 6px; }
 .store-links[hidden] { display: none; }
+/* data-web-only on the website only, data-sales not in an app that sells nothing (js/store-links.js) */
+[data-web-only][hidden], [data-sales][hidden] { display: none !important; }
 .store-btn {
   display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; max-width: 100%;
   border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none;
