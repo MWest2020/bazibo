@@ -94,7 +94,8 @@ PR. When a post goes live, `post-due --live` also writes its `ig_media_id` and `
 queue file it ran with; commit that in a PR. A media id in the queue always counts as posted. And
 before it makes a container, `--live` looks at the account's last 25 posts and stops if one has the
 same caption, so neither a lost state file nor a second run posts it twice. Only one `--live` runs
-at a time (a lock file next to the state).
+at a time (a lock file next to the state), so run `--live` on one host only: the agent host, where
+the token is.
 
 Approval is bound to the content Mark saw: `ask` keeps a hash of the caption, the alt texts and the
 image bytes; `approve` refuses when that changed since the mail, and `post-due` when it changed

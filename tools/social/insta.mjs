@@ -58,6 +58,9 @@ async function hostedProblems(q, post, fetchImpl = globalThis.fetch, imgDir = IM
   return errs;
 }
 
+// the settings only (account, hosts, pacing), so a problem in some draft never blocks the token refresh
+const settingsProblems = (q) => validateQueue({ ...q, posts: [] });
+
 function postProblems(q, post) {
   return validateQueue({ ...q, posts: [post] }, { imgDir: IMG_DIR });
 }
@@ -165,7 +168,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       } finally { closeSync(fd); rmSync(lock, { force: true }); }
     }
     case 'verify-token': {
-      if (validateQueue(q).length) fail(`the queue has problems:\n${validateQueue(q).join('\n')}`);
+      if (settingsProblems(q).length) fail(`the queue settings have problems:\n${settingsProblems(q).join('\n')}`);
       const token = loadToken();
       try {
         const me = await verifyAccount(graph({ token, ...q.graph, fetch: fetchImpl }), q.account);
@@ -174,8 +177,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'refresh-token': {
-      const errs = validateQueue(q);
-      if (errs.length) fail(`the queue has problems:\n${errs.join('\n')}`);
+      const errs = settingsProblems(q);
+      if (errs.length) fail(`the queue settings have problems:\n${errs.join('\n')}`);
       const days = await refreshToken({ host: q.graph.host, fetch: fetchImpl });
       out(`token refreshed in ${tokenFile()}: valid for ${days} more days`);
       return 0;
@@ -250,9 +253,13 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
     transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { ...r, posted_at: postedAt } });
     saveState(state, stateFile);
     // and in the queue file itself, so the post counts as posted even without the state file
-    const raw = loadQueue(queueFile);
-    Object.assign(findPost(raw, post.id), { ig_media_id: r.ig_media_id, posted_at: postedAt });
-    writeFileSync(queueFile, JSON.stringify(raw, null, 2) + '\n');
+    try {
+      const raw = loadQueue(queueFile);
+      Object.assign(findPost(raw, post.id), { ig_media_id: r.ig_media_id, posted_at: postedAt });
+      writeFileSync(queueFile, JSON.stringify(raw, null, 2) + '\n');
+    } catch (e) {
+      fail(`${post.id} IS POSTED (media ${r.ig_media_id}, recorded in ${stateFile}), but writing ${queueFile} failed: ${e.message}. Put ig_media_id and posted_at "${postedAt}" in social/queue.json by hand.`);
+    }
     out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\n${queueFile} now has its ig_media_id and posted_at: commit that in a PR.`);
     return 0;
   } catch (e) { fail(redact(e.message, token)); }

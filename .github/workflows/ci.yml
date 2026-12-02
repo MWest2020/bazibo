@@ -106,7 +106,7 @@ jobs:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
         run: |
           # the alias ig-media is the Instagram image host (social-media.yml): never overwrite it with a preview
-          if [ "$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g')" = ig-media ]; then
+          if [ "$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//' | cut -c1-28)" = ig-media ]; then
             echo "::warning::branch $BRANCH would take the alias ig-media of the Instagram images: no preview"
             exit 0
           fi
