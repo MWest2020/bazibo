@@ -90,5 +90,12 @@ test('the iOS release build signs manually with the App Store profile; the workf
   const on = wf.match(/^on:\n([\s\S]*?)^\S/m)[1];
   assert.match(on, /workflow_dispatch/);
   assert.doesNotMatch(on, /push|pull_request|schedule/, 'macOS minutes: never on a push or a PR');
-  assert.doesNotMatch(wf, /submit_for_review:\s*true|deliver\b/, 'never sent to App Review from here');
+  assert.match(wf, /^    environment: ios$/m, 'the signing secrets live in the environment ios (main only)');
+  // the upload lane only uploads: never to App Review, never to external testers
+  const fastfile = read('fastlane/Fastfile');
+  const lane = fastfile.match(/lane :upload do[\s\S]*?\n  end\n/)[0];
+  assert.match(lane, /skip_submission: true/);
+  assert.match(lane, /distribute_external: false/);
+  assert.doesNotMatch(lane, /submit_for_review|submit_beta_review|deliver|distribute_external: true|groups:/);
+  assert.doesNotMatch(wf, /submit_for_review|deliver\b/);
 });

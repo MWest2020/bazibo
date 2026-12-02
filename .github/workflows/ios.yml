@@ -5,8 +5,9 @@
 # from here: a store submission waits for Mark. While the App Store Connect app record does not
 # exist yet, the upload skips with a line in the job summary and the run stays green.
 #
-# Secrets: IOS_DIST_P12 (base64 of the .p12), IOS_DIST_P12_PASSWORD, IOS_PROFILE (base64 of the
-# .mobileprovision), ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 as text).
+# Secrets, in the environment `ios` (only the branch main may use it): IOS_DIST_P12 (base64 of the
+# .p12), IOS_DIST_P12_PASSWORD, IOS_PROFILE (base64 of the .mobileprovision), ASC_KEY_ID,
+# ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 as text).
 name: ios
 on:
   workflow_dispatch:
@@ -31,6 +32,7 @@ jobs:
   testflight:
     runs-on: macos-latest
     timeout-minutes: 60
+    environment: ios
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,12 +54,14 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
           RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           v="${INPUT_VERSION:-$(node -p "require('./package.json').version")}"
           echo "$v" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' || { echo "not a version: $v"; exit 1; }
           echo "MARKETING_VERSION=$v" >> "$GITHUB_ENV"
-          echo "BUILD_NUMBER=$RUN_NUMBER" >> "$GITHUB_ENV"
-          echo "Bazibo iOS $v ($RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+          # a re-run gets a higher build number too (12.1, 12.2, then 13.1)
+          echo "BUILD_NUMBER=$RUN_NUMBER.$RUN_ATTEMPT" >> "$GITHUB_ENV"
+          echo "Bazibo iOS $v ($RUN_NUMBER.$RUN_ATTEMPT)" >> "$GITHUB_STEP_SUMMARY"
       - name: Signing (a keychain of its own, the profile)
         env:
           IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
@@ -131,15 +135,17 @@ jobs:
           codesign -dvv "$app" 2>&1 | grep -E '^(Authority=Apple Distribution|TeamIdentifier)'
           test -f "$app/PrivacyInfo.xcprivacy"
           test -f "$app/embedded.mobileprovision"
+      # the gems install without any secret in the environment
+      - name: fastlane
+        if: inputs.upload
+        run: bundle install --jobs 4
       - name: Upload to TestFlight
         if: inputs.upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          bundle install --jobs 4
-          bundle exec fastlane ios upload ipa:"$IPA"
+        run: bundle exec fastlane ios upload ipa:"$IPA"
       - name: Clean up the keychain and the profile
         if: always()
         run: |

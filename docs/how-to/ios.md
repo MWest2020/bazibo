@@ -19,7 +19,8 @@ Mark's word, the same rule as for Google Play.
 | App Store Connect app | Mark creates it once by hand (below); the API cannot |
 
 The certificate's private key, the `.p12`, its password and the profile live on the agent host in
-`~/.config/apple/` (0600), and as repository secrets. They are never committed and never printed.
+`~/.config/apple/` (0600), and as secrets of the GitHub environment `ios`, which only the branch
+`main` may use. They are never committed and never printed.
 
 | Secret | Holds |
 | --- | --- |
@@ -35,7 +36,7 @@ The certificate's private key, the `.p12`, its password and the profile live on 
 2. `npx cap sync ios` copies `web/` and the plugins into the Xcode project.
 3. Sets the version and the build number:
    - the version comes from `package.json`, or from the `version` input;
-   - the build number is the run number.
+   - the build number is the run number and the attempt (`12.1`, a re-run `12.2`).
 4. Makes a keychain of its own, imports the `.p12`, and installs the profile.
 5. Runs `xcodebuild archive`. The Release configuration of the App target signs manually with
    "Apple Distribution" and the profile "Bazibo App Store" (`project.pbxproj`). Debug keeps
