@@ -395,7 +395,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     assert.ok(inGit.posted_at);
     rmSync(state); // even with the state file gone, the post counts as posted
     await run(['ask', '--dry-run'], '2026-12-02T18:45:00Z');
-    assert.match(log.join(''), /Subject: Instagram-post ter akkoord: 30\+ spelletjes/);
+    assert.match(log.join(''), /Subject: Instagram-post ter akkoord: Welkom/);
     await run(['post-due', '--live'], '2026-12-02T18:40:00Z'); // the next post is a draft: nothing
     assert.equal(published, 1);
     assert.match(log.join(''), /01-welkom is next and is draft/);
