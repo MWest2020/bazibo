@@ -2,7 +2,7 @@
 // lemonade glasses of our own. Tap a glass (it lifts), then another: the lemonade on top pours in
 // when the same kind is on top there or the glass is empty. Done when every glass holds one kind;
 // a finished glass gets a straw and a lemon slice. "Terug" takes back the last pour, always, as far
-// as the start. Never wrong, no timers, no voice: a pour that cannot happen just does not, with a
+// as the start. Never wrong, no clock, no voice: a pour that cannot happen just does not, with a
 // short line why. Stars by the number of pours against the level's par (never time).
 //
 // Animals sit at a table above the glasses (Mark, 2 Dec 2026: "een diertje of diertjes aan een tafel
@@ -13,7 +13,8 @@
 // glasses, the undo, the win check and the solver never see the table (table.js), and with reduced
 // motion only the faces and poses change.
 //
-// Every level is made from its id's seed and proven solvable (rules.js); the drawings are in art.js.
+// Every level is made from the seed levels.js gives its id and proven solvable (rules.js); the levels
+// get harder from 1 to 12 and each has its own kinds of lemonade. The drawings are in art.js.
 //
 // Saved (games.schenken): stars per level (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
@@ -31,8 +32,8 @@ const UNDO = '<path d="M9 7H4V2M4.5 7A8.5 8.5 0 1 1 3.8 15" fill="none" stroke="
 const RESTART = '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
 const LINE_MS = 1800;
 const MIN_GLASS = 44; // px: every glass is a big enough target
-const PARTY_MS = FLY_MS + DRINK_MS; // the last drink is over: everyone cheers
-const WIN_CARD_MS = PARTY_MS + 900; // and the win card comes after a moment of party
+const PARTY_MS = FLY_MS + DRINK_MS + YUM_MS / 2; // the last animal has said mmm: everyone cheers
+const WIN_CARD_MS = PARTY_MS + 700; // and the win card comes after a moment of party
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function createSchenken(shell) {
@@ -172,7 +173,7 @@ export function createSchenken(shell) {
 
   function leave() {
     shell.hideOverlay();
-    tableStill();
+    tableStill(); // a finished level's win card waits no more: it is shown at the end of finish() or not at all
     if (game) {
       game.sel = null;
       if (!game.done) render();
@@ -252,7 +253,11 @@ export function createSchenken(shell) {
     [...$('#sk-glasses').children].forEach((b, i) => {
       const g = game.glasses[i];
       const done = g.length > 0 && glassDone(g, cap);
-      b.innerHTML = glassSvg(g, cap, { done });
+      const key = `${g.join(',')}|${done}`;
+      if (b.dataset.key !== key) {
+        b.innerHTML = glassSvg(g, cap, { done }); // only when it changed: a glass filling up again keeps going
+        b.dataset.key = key;
+      }
       b.classList.toggle('picked', game.sel === i);
       b.classList.toggle('done', done);
       b.setAttribute('aria-pressed', String(game.sel === i));
@@ -376,7 +381,11 @@ export function createSchenken(shell) {
   function wonder() {
     dropTimers('curious');
     game.curious = true;
-    for (const el of $('#sk-table').children) delete el.dataset.key; // start the look again
+    // start the curious look again (not on an animal that is drinking: its glass would fill up again)
+    const seats = [...$('#sk-table').children];
+    view().forEach((v, k) => {
+      if (v.mood === 'curious' && seats[k]) delete seats[k].dataset.key;
+    });
     renderTable();
     later('curious', CURIOUS_MS, () => {
       game.curious = false;
@@ -438,6 +447,7 @@ export function createSchenken(shell) {
   // ---------- a tap ----------
 
   function tapOn(i) {
+    if (game?.done && game.showWin) game.showWin();
     if (!game || game.done) return;
     sfx.unlock();
     const { cap } = game.level;
@@ -498,8 +508,15 @@ export function createSchenken(shell) {
       renderTable();
     });
     const party = g.seats.map((c, k) => `<div class="sk-seat" data-mood="party">${seatSvg(c, view()[k].animal, 'party', 'none')}</div>`).join('');
-    later('party', WIN_CARD_MS, () => {
-      if (!onScreen('schenken')) return;
+    // a tap on the board while they cheer brings the card at once
+    g.showWin = () => {
+      g.showWin = null;
+      dropTimers('party');
+      if (game !== g || !onScreen('schenken')) return;
+      if (!g.party) {
+        g.party = true;
+        renderTable();
+      }
       shell.showOverlay({
         art: `<div class="sk-ov-end"><div class="sk-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div><div class="sk-ov-table">${party}</div></div>`,
         title: t(`schenken.win${n}`),
@@ -507,7 +524,8 @@ export function createSchenken(shell) {
         buttons,
       });
       document.querySelector('#ov-art .sk-ov-table')?.style.setProperty('--sk-n', String(g.seats.length)); // no style attribute under the CSP
-    });
+    };
+    later('party', WIN_CARD_MS, () => g.showWin?.());
   }
 
   function nextLevelId(id) {

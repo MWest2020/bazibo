@@ -1,5 +1,5 @@
 // What the shell needs to know about Limonade (Lemonade Pour), without loading the game.
-// Free: the 12 levels for ages 3-5 (three lemonades). The levels for 6-7 (four and five) and 8-10
+// Free: the 12 levels for ages 3-5 (two to four lemonades). The levels for 6-7 (four to six) and 8-10
 // (six to eight) are part of the full version (the one app-wide purchase).
 export const meta = Object.freeze({
   id: 'schenken',

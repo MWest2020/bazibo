@@ -55,8 +55,10 @@ for (const tier of TIER_IDS) {
         continue;
       }
       const min = minMoves(lv.glasses, t.cap);
-      if (min !== null) pool.push({ k, min });
+      if (min === null) throw new Error(`${id} seed ${k}: minMoves ran out of budget; raise it rather than drop hard levels`);
+      pool.push({ k, min });
     }
+    if (!pool.length) throw new Error(`${id}: no level made from ${POOL[tier]} seeds`);
     const target = Math.max(prevMin, quantile(pool.map((p) => p.min).sort((a, b) => a - b), q));
     const fit = pool.filter((p) => p.min >= target).sort((a, b) => a.min - b.min || a.k - b.k);
     const best = fit[0] || pool.sort((a, b) => b.min - a.min || a.k - b.k)[0];

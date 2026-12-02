@@ -13527,6 +13527,15 @@ def sk_bad_pour(st):
                  and gs[b] and len(gs[b]) < cap and gs[a][-1] != gs[b][-1]), None)
 
 
+def sk_wait_party(page, timeout=4000):
+    """Wait until every animal cheers (polled: wait_for_function would need eval, which the CSP blocks)."""
+    for _ in range(timeout // 100):
+        if all(x[1] == "party" for x in page.evaluate(SK_SEATS_JS)):
+            return
+        page.wait_for_timeout(100)
+    raise TimeoutError("no party")
+
+
 def sk_hook_solve(page):
     """Solve the level in hand through the test hook's taps (the same tap rule as a finger)."""
     for a, b in page.evaluate(SK_SOLVE_JS):
@@ -13656,8 +13665,9 @@ def schenken_flow(browser, base, problems):
     if any(x[3] < 1 for x in page.evaluate(SK_SEATS_JS)):
         problems.append(f"schenken: not every animal had a drink {page.evaluate(SK_SEATS_JS)}")
     page.screenshot(path=str(SHOTS / "schenken-done-390x844.png"))
-    page.wait_for_timeout(1500)
-    if any(x[1] != "party" for x in page.evaluate(SK_SEATS_JS)):
+    try:
+        sk_wait_party(page)
+    except Exception:
         problems.append(f"schenken: no party at the end {page.evaluate(SK_SEATS_JS)}")
     page.screenshot(path=str(SHOTS / "schenken-party-390x844.png"))
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
@@ -13697,6 +13707,7 @@ def schenken_flow(browser, base, problems):
         page.click("#ov-buttons button")
         page.wait_for_timeout(120)
     seen = []
+    cap = page.evaluate(SK_STATE)["cap"]
     for a, b in page.evaluate(SK_SOLVE_JS):
         cur = page.evaluate(SK_STATE)
         sk_glass_tap(page, a)
@@ -13714,8 +13725,9 @@ def schenken_flow(browser, base, problems):
             page.screenshot(path=str(SHOTS / "schenken-reduced-yum-390x844.png"))
     if seen != ["drink", "yum"]:
         problems.append(f"schenken reduced motion: the face went {seen}")
-    page.wait_for_timeout(1600)
-    if any(x[1] != "party" for x in page.evaluate(SK_SEATS_JS)):
+    try:
+        sk_wait_party(page)
+    except Exception:
         problems.append("schenken reduced motion: no party (a still pose)")
     b2_end(page, "schenken reduced motion", errors, foreign, problems)
     ctx.close()
@@ -13733,11 +13745,7 @@ def schenken_flow(browser, base, problems):
                 page.click("#ov-buttons button")
                 page.wait_for_timeout(150)
             a, b = page.evaluate(SK_SOLVE_JS)[0]
-            sk_glass_tap(page, a)
-            page.wait_for_timeout(120)
-            b2_targets(page, ".sk-glass", label, problems, least=44)
-            b2_targets(page, ".bar .btn", label, problems)
-            # the table: every animal on screen, 28 px or more, over no glass, the line or the HUD
+            # the table (before a glass is lifted): every animal on screen, 28 px or more, over no glass, the line or the HUD
             boxes = [page.locator(f"#sk-table .sk-seat >> nth={k}").bounding_box() for k in range(page.locator("#sk-table .sk-seat").count())]
             if len(boxes) != len(page.evaluate(f"{SK_STATE}.palette")):
                 problems.append(f"{label} {lid}: {len(boxes)} animals")
@@ -13750,6 +13758,10 @@ def schenken_flow(browser, base, problems):
                 if any(hit(bx, o) for o in others):
                     problems.append(f"{label} {lid}: an animal over the glasses, the line or the HUD ({bx})")
                     break
+            sk_glass_tap(page, a)
+            page.wait_for_timeout(120)
+            b2_targets(page, ".sk-glass", label, problems, least=44)
+            b2_targets(page, ".bar .btn", label, problems)
             page.screenshot(path=str(SHOTS / f"schenken-{lid}-{w}x{h}-{lang}.png"))
             sk_glass_tap(page, b)
             if page.evaluate(f"{SK_STATE}.pours") != 1:
@@ -13758,9 +13770,10 @@ def schenken_flow(browser, base, problems):
                 # the end: the party at this size, and the win card with its buttons on screen
                 page.evaluate("window.__bubbels.schenken.undo()")
                 sk_hook_solve(page)
-                page.wait_for_timeout(1500)
-                if any(x[1] != "party" for x in page.evaluate(SK_SEATS_JS)):
-                    problems.append(f"{label} {lid}: no party")
+                try:
+                    sk_wait_party(page)
+                except Exception:
+                    problems.append(f"{label} {lid}: no party {page.evaluate(SK_SEATS_JS)}")
                 page.screenshot(path=str(SHOTS / f"schenken-{lid}-party-{w}x{h}-{lang}.png"))
                 page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
                 b2_targets(page, "#ov-buttons button", f"{label} {lid} win card", problems)

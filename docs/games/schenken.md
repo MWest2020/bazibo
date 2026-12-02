@@ -28,7 +28,9 @@ spoken.
   apart.
 - The seed and the kinds of every menu level are picked by `node tools/gen-schenken.mjs` (about a
   minute, the same output every run) and kept in `levels.js`; run it after changing `TIERS` or the
-  generator. `levelFor` makes the level from that seed on the device and proves it solvable.
+  generator. `levelFor` makes the level from that seed on the device and proves it solvable. Stars
+  stay saved by level id (no format change), so stars earned before 2 Dec 2026 carry over to the new
+  level with the same number.
 - Animals at a table above the glasses (Mark, 2 Dec 2026: "mag ook een diertje of diertjes aan een
   tafel die de limonade opdrinken"): one for every kind in the level, each with a napkin in its
   favourite colour with that kind's sign: Vosje (fox, strawberry), Poes (cat, orange), Kuiken (chick,
@@ -37,7 +39,8 @@ spoken.
   kind, a copy of the glass flies to that animal's place and the glass fills up again; the animal
   drinks it (eyes shut, a straw; the elephant with its trunk), then mmm with a heart, and keeps the
   empty glass. A pour that cannot happen makes them all curious (round eyes, a brow up, never sad); a
-  level done, they all cheer (paws up, sparkles), on the board and on the win card. Only a picture
+  level done, the last animal says mmm, then they all cheer (paws up, sparkles) on the board and on
+  the win card, which comes about 2.7 s after the last pour (a tap on the board brings it at once). Only a picture
   (`table.js`, pure): who has had a drink is read from the glasses, so undo and "Opnieuw" put an
   animal back to waiting, and the glasses, the win check and the solver never see the table. With
   reduced motion nothing flies or moves, the faces and poses still change. Decoration: `aria-hidden`.

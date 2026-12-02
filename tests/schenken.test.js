@@ -103,6 +103,35 @@ test('the fewest pours (minMoves): exact on small positions, never more than the
     const lv = levelFor(id);
     assert.ok(minMoves(lv.glasses, lv.cap) <= solve(lv.glasses, lv.cap).moves.length, id);
   }
+  // the pruning loses nothing: the same answer as a plain breadth-first search over every pour
+  const plain = (start, cap) => {
+    const k = (gs) => JSON.stringify(gs);
+    let frontier = [start];
+    const seen = new Set([k(start)]);
+    for (let d = 0; frontier.length; d++) {
+      const next = [];
+      for (const gs of frontier) {
+        if (isSolved(gs, cap)) return d;
+        for (let a = 0; a < gs.length; a++) {
+          for (let b = 0; b < gs.length; b++) {
+            if (!canPour(gs, a, b, cap)) continue;
+            const out = pour(gs, a, b, cap).glasses;
+            if (!seen.has(k(out))) seen.add(k(out)) && next.push(out);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return null;
+  };
+  for (let n = 1; n <= LEVELS_PER_TIER; n++) {
+    const lv = levelFor(`t1-${n}`);
+    assert.equal(minMoves(lv.glasses, lv.cap), plain(lv.glasses, lv.cap), `t1-${n}`);
+  }
+  for (let seed = 1; seed <= 30; seed++) {
+    const lv = makeLevel({ colours: 3, cap: 3, empty: 2, seed });
+    assert.equal(minMoves(lv.glasses, lv.cap), plain(lv.glasses, lv.cap), `seed ${seed}`);
+  }
 });
 
 // Mark, 2 Dec 2026: "van level 1 en 11 in dezelfde categorie iets moeilijker worden, anders net zo
@@ -251,7 +280,9 @@ test('the table: a pour that fills a glass with one kind is the drink of the ani
   }
 });
 
-test('the table: the moods come from the glasses, so undo and the win check never see them', () => {
+// The table never touches the puzzle by its structure (schenken.js only reads the glasses for it, and
+// the smoke checks the glasses are unchanged after a drink); here: the moods are a pure view of them.
+test('the table: the moods are read from the glasses and never change them; undone, an animal waits again', () => {
   const seats = [0, 3, 5];
   const cap = 3;
   const start = [[0, 3, 5], [5, 0, 3], [3, 5, 0], [], []];
