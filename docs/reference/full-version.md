@@ -37,7 +37,7 @@ works in four numbered steps ("Zo werkt het: 1) Tik op 'Naar betalen': je gaat n
 meteen op het scherm. Je krijgt hem ook per mail. 4) Tik daar op 'Ontgrendel
 Bazibo' of op de link in de mail, of kies hier 'Ik heb al een code'."; Mark: "als de flow maar duidelijk
 is"), with one line under the steps that says where the code works (`code.where`, Mark 3 Dec 2026,
-after a buyer could not use it in the Android app: "De code werkt in elke browser van je gezin (tot
+after a buyer could not use it in the Android app: "De code werkt in elke recente browser van je gezin (tot
 10 apparaten) en in de Android-app vanaf versie 1.17, niet in de iPhone- en iPad-app."), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
 cut, never fetched), "Ik heb al een code" (paste the code, or "Scan de QR-code", which opens the
 transfer screen's scanner; it hands a code to the unlock instead of reading it as progress) and

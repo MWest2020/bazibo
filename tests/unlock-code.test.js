@@ -316,8 +316,8 @@ test('native hidden: the parents\' pages speak of the web code only in data-web-
     assert.match(s, /script-src 'self'/);
     // every element that says data-web-only also ships hidden
     for (const m of s.matchAll(/<[a-z]+\b[^>]*data-web-only[^>]*>/g)) assert.match(m[0], /\bhidden\b/, `${page}: ${m[0]}`);
-    const rest = s.replace(/<(section|li)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '');
-    assert.doesNotMatch(rest, /Buy Me a Coffee|buymeacoffee|Stripe|api\.westerweel|met een code|with a .?1 code|code van/i, `${page}: the web code is mentioned where the app shows it`);
+    const rest = s.replace(/<!--[\s\S]*?-->/g, '').replace(/<(section|li|tr|span)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '');
+    assert.doesNotMatch(rest, /Buy Me a Coffee|buymeacoffee|Stripe|api\.westerweel|met een code|with a .?1 code|code van|Bazibo-code|Bazibo code|op de website|on the website/i, `${page}: the web code is mentioned where the app shows it`);
   }
 });
 
@@ -771,7 +771,7 @@ test('app code: main.js shows it only through codeEntry, behind the gate, with n
   for (const m of strings.matchAll(/'appCode\.([a-zA-Z]+)': ("[^"]*"|'[^']*')/g)) {
     // one exception (Mark, 3 Dec 2026): after a restore found nothing, "Gekocht op de website?" in
     // the past tense, for a parent who already paid there; never an address, a price or a way to pay
-    const forbidden = m[1] === 'webBought' ? /€|\bprice\b|prijs|stripe|bazibo\.nl|https?:|betalen|kopen op|buy it|pay / : /€|\bprice\b|prijs|stripe|bazibo\.nl|website|betalen|kopen op|buy it|pay /i;
+    const forbidden = m[1] === 'webBought' ? /€|\bprice\b|prijs|stripe|bazibo\.nl|https?:|www\.|\.nl\b|\.com\b|betalen|kopen op|buy it|pay /i : /€|\bprice\b|prijs|stripe|bazibo\.nl|website|betalen|kopen op|buy it|pay /i;
     assert.doesNotMatch(m[2], forbidden, `${m[0]} names a price or a way to pay`);
   }
   assert.ok(strings.includes("'appCode.webBought': 'Gekocht op de website? Vul dan je code in.'"));

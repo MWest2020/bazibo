@@ -25,7 +25,7 @@ The iOS app does not take a code (issue #163).
 
 | Bought | Works | Does not work |
 | --- | --- | --- |
-| On the website (a `BZB1.` code, €1) | Every browser in the family, up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?") | The iPhone and iPad app |
+| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?") | The iPhone and iPad app |
 | On Google Play (€1) | The app on every Android device with the same Google account ("Aankoop herstellen") | The browser, iPhone and iPad |
 | On the App Store (€0,99) | The app on every iPhone and iPad with the same Apple account ("Aankoop herstellen") | The browser, Android |
 

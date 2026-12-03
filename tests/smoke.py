@@ -11652,7 +11652,7 @@ def web_unlock(browser, base, problems):
         problems.append(f"unlock: the how-it-works steps are {page.inner_text('#ov-text')!r} {steps}")
     # where the code works and where not, before paying (Mark, 3 Dec 2026)
     note = page.inner_text("#ov-note") if page.is_visible("#ov-note") else ""
-    if not all(w in note for w in ("elke browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app")):
+    if not all(w in note for w in ("elke recente browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app")):
         problems.append(f"unlock: the line where the code works is {note!r}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")
