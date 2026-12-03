@@ -13,9 +13,20 @@ import {
 import { HOSTS, graph, loadCredentials, loadFbToken, loadToken, publish, redact, refreshToken, verifyAccount } from '../tools/social/instagram.mjs';
 import { main } from '../tools/social/insta.mjs';
 
+// Q is the live queue: the tests that check what we will publish (images, captions, order, pacing) read it.
+// It changes as posts go out (post-due writes ig_media_id and posted_at into it), so the tests of the
+// logic (approval, pacing, plan, ask, the CLI) run on F: the same content with a controlled state,
+// nothing posted yet. Approval state lives on the host, so a fresh state is { posts: {} }.
 const Q = loadQueue();
 const fresh = () => ({ posts: {} });
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const unposted = (q) => {
+  const c = clone(q);
+  for (const p of c.posts) Object.assign(p, { status: 'draft', ig_media_id: null, posted_at: null });
+  return c;
+};
+const F = unposted(Q);
+const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tests start from
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
@@ -24,7 +35,19 @@ test('the queue: the 30-games carousel first, then the kit, then the two updates
   assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
   assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 1, 3, 2, 3, 1]);
   assert.equal(Q.auto_approve_releases, false);
-  assert.ok(Q.posts.every((p) => p.status === 'draft' && p.ig_media_id === null));
+  // approval lives on the host, never in git: every post stays draft in the file
+  assert.ok(Q.posts.every((p) => p.status === 'draft'), 'status in git is draft');
+  // what git records of a post that went out: its media id and when, both or neither
+  for (const p of Q.posts) {
+    if (p.ig_media_id === null) assert.equal(p.posted_at, null, `${p.id}: posted_at without ig_media_id`);
+    else {
+      assert.match(p.ig_media_id, /^\d+$/, p.id);
+      assert.ok(!Number.isNaN(Date.parse(p.posted_at)), `${p.id}: ig_media_id without a posted_at`);
+    }
+  }
+  // posts go out in queue order (rejected ones skipped), at most one per Amsterdam day
+  const days = Q.posts.filter((p) => p.ig_media_id !== null).map((p) => localParts(new Date(p.posted_at), Q.pacing.timezone).date);
+  assert.ok(days.every((d, i) => i === 0 || d > days[i - 1]), `posted days in queue order, one a day: ${days.join(', ')}`);
   for (const p of Q.posts) for (const im of p.images) {
     const info = jpegInfo(readFileSync(join(IMG_DIR, im.file)));
     assert.deepEqual([info.width, info.height], [1080, 1350], im.file);
@@ -90,7 +113,7 @@ const approve = (q, s, id, when = at('2026-12-01T10:00:00Z')) => {
 };
 
 test('never post what is not approved; only the first in line; content changes undo the approval', () => {
-  const q = clone(Q);
+  const q = clone(F);
   const s = fresh();
   const slot = at('2026-12-02T18:30:00Z');
   assert.match(duePost(q, s, slot).reason, /00-dertig-spellen is next and is draft/);
@@ -106,7 +129,7 @@ test('never post what is not approved; only the first in line; content changes u
 });
 
 test('min_days_between after the last post, not_before, and rejected posts are skipped', () => {
-  const q = clone(Q);
+  const q = clone(F);
   const s = fresh();
   approve(q, s, '00-dertig-spellen');
   transition(q, s, '00-dertig-spellen', 'posted', { extra: { posted_at: '2026-12-02T18:31:00Z', ig_media_id: '1' } });
@@ -125,7 +148,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
 });
 
 test('a media id in git counts as posted, whatever the host state says', () => {
-  const q = clone(Q);
+  const q = clone(F);
   q.posts[0].ig_media_id = '17890000000000000';
   q.posts[0].posted_at = '2026-12-02T18:31:00Z';
   assert.equal(view(q, fresh(), q.posts[0]).status, 'posted');
@@ -134,13 +157,13 @@ test('a media id in git counts as posted, whatever the host state says', () => {
 });
 
 test('plan: earliest dates follow the pacing (one a day, weekends too)', () => {
-  const dates = plan(Q, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
+  const dates = plan(F, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
   assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']);
-  assert.equal(plan(Q, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
+  assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
 test('one approval mail at a time; approve only after asking; auto-approve off by default', () => {
-  const q = clone(Q);
+  const q = clone(F);
   const s = fresh();
   assert.equal(nextToAsk(q, s).post.id, '00-dertig-spellen');
   transition(q, s, '00-dertig-spellen', 'awaiting-approval');
@@ -344,7 +367,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
   const dir = mkdtempSync(join(tmpdir(), 'insta-cli-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
-  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  writeFileSync(queue, FIXTURE);
   const env = join(dir, 'bazibo.env');
   writeFileSync(env, 'IG_ACCESS_TOKEN=IGsecrettoken\n', { mode: 0o600 });
   const prev = process.env.IG_ENV_FILE;
@@ -378,7 +401,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     changed.posts[0].caption += ' Extra.';
     writeFileSync(queue, JSON.stringify(changed, null, 2) + '\n');
     await assert.rejects(run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z'), /changed after the approval mail/);
-    writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+    writeFileSync(queue, FIXTURE);
     await run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
     writeFileSync(`${state}.lock`, 'busy');
     await assert.rejects(run(['post-due', '--live'], '2026-12-02T18:30:00Z'), /another post-due --live holds/);
@@ -413,7 +436,7 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
   const dir = mkdtempSync(join(tmpdir(), 'insta-fb-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
-  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  writeFileSync(queue, FIXTURE);
   const fbEnv = join(dir, 'bazibo-fb.env');
   writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
   const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
@@ -501,7 +524,7 @@ test('the token never shows in errors: a fetch failure that echoes the URL, an e
   const dir = mkdtempSync(join(tmpdir(), 'insta-redact-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
-  writeFileSync(queue, readFileSync(new URL('../social/queue.json', import.meta.url)));
+  writeFileSync(queue, FIXTURE);
   const fbEnv = join(dir, 'bazibo-fb.env');
   writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
   const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };

@@ -287,13 +287,13 @@ test('stars and the hint', () => {
   assert.equal(T.minutePosition(at(3, 27)), null);
 });
 
-test('rounds and the lock: the two youngest tiers, the daily rhythm and digital tier 1 are free', () => {
+test('rounds and the lock: the two youngest tiers, the daily rhythm, digital tier 1 and alarm tier 1 are free', () => {
   const ids = T.roundIds();
-  assert.equal(ids.length, 2 * 5 * 3 + 3 + 3 * 3);
+  assert.equal(ids.length, 2 * 5 * 3 + 3 + 3 * 3 + 3 * 3);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) {
     const { mode, tier } = T.parseRoundId(id);
-    const free = mode === 'day' || (mode === 'dig' ? tier === 't1' : tier === 't1' || tier === 't2');
+    const free = mode === 'day' || (mode === 'dig' || mode === 'alarm' ? tier === 't1' : tier === 't1' || tier === 't2');
     assert.equal(meta.isLocked({ mode, tier }, false), !free, id);
     assert.equal(meta.isLocked({ mode, tier }, true), false, id);
   }
@@ -513,4 +513,113 @@ test('save and transfer: digital stars, random rounds, the how-to card and the l
   const doc = { v: 1, games: { klok: { stars: { 'dig-t1-1': 3, 'dig-t3-2': 1 }, random: { 'dig-t2': 4 }, howSeen: { dig: true }, lastTier: { dig: 't2', set: 't1' } } }, settings: {} };
   const clean = sanitizePayload(doc);
   assert.deepEqual(clean.games.klok, doc.games.klok);
+});
+
+// ---------- Wekker zetten ----------
+
+test('time phrases as Dutch and English children say them: kwart, half, voor half and over half', () => {
+  const cases = [
+    [at(7, 0), 'zeven uur', 'seven o’clock'],
+    [at(7, 15), 'kwart over zeven', 'quarter past seven'],
+    [at(7, 25), 'vijf voor half acht', 'twenty-five past seven'],
+    [at(7, 30), 'half acht', 'half past seven'],
+    [at(7, 35), 'vijf over half acht', 'twenty-five to eight'],
+    [at(7, 45), 'kwart voor acht', 'quarter to eight'],
+    [at(7, 50), 'tien voor acht', 'ten to eight'],
+    [at(6, 20), 'tien voor half zeven', 'twenty past six'],
+    [at(6, 40), 'tien over half zeven', 'twenty to seven'],
+    [at(11, 45), 'kwart voor twaalf', 'quarter to twelve'],
+    [at(12, 30), 'half één', 'half past twelve'],
+  ];
+  for (const [x, nl, en] of cases) {
+    assert.equal(T.alarmPhrase(x, false, 'nl'), nl);
+    assert.equal(T.alarmPhrase(x, false, 'en'), en);
+  }
+  // "half acht" is half an hour BEFORE eight: the Dutch half points to the next hour
+  assert.equal(T.alarmDisplay(at(7, 30)), '07:30');
+});
+
+test('alarm 24-hour phrases: the part of the day after the time, as a child hears it', () => {
+  const NB = '\u00a0';
+  const cases = [
+    [at(6, 45), `kwart voor zeven ’s${NB}ochtends`, 'quarter to seven in the morning', '06:45'],
+    [at(15, 15), `kwart over drie ’s${NB}middags`, 'quarter past three in the afternoon', '15:15'],
+    [at(13, 30), `half twee ’s${NB}middags`, 'half past one in the afternoon', '13:30'],
+    [at(20, 0), `acht uur ’s${NB}avonds`, 'eight o’clock in the evening', '20:00'],
+    [at(19, 35), `vijf over half acht ’s${NB}avonds`, 'twenty-five to eight in the evening', '19:35'],
+    [at(2, 25), `vijf voor half drie ’s${NB}nachts`, 'twenty-five past two at night', '02:25'],
+    [at(0, 0), `twaalf uur ’s${NB}nachts`, 'twelve o’clock at night', '00:00'],
+  ];
+  for (const [x, nl, en, d] of cases) {
+    assert.equal(T.alarmPhrase(x, true, 'nl'), nl);
+    assert.equal(T.alarmPhrase(x, true, 'en'), en);
+    assert.equal(T.alarmDisplay(x, true), d);
+  }
+});
+
+test('alarm clock buttons: the hour goes round 1-12 (or 0-23), the minutes round on their own', () => {
+  assert.equal(T.stepAlarm(at(12, 30), 'hour', 1), at(1, 30));
+  assert.equal(T.stepAlarm(at(1, 30), 'hour', -1), at(0, 30)); // shown as 12:30
+  assert.equal(T.alarmDisplay(at(0, 30)), '12:30');
+  assert.equal(T.stepAlarm(at(7, 55), 'minute', 1, 5), at(7, 0), 'the minutes do not carry into the hour');
+  assert.equal(T.stepAlarm(at(7, 0), 'minute', -1, 15), at(7, 45));
+  assert.equal(T.stepAlarm(at(23, 10), 'hour', 1, 5, true), at(0, 10));
+  assert.equal(T.stepAlarm(at(0, 10), 'hour', -1, 5, true), at(23, 10));
+  assert.equal(T.stepAlarm(at(15, 10), 'hour', 1, 5, true), at(16, 10));
+  assert.ok(T.alarmRight(at(19, 0), at(7, 0)), '12-hour: the same on the face');
+  assert.ok(!T.alarmRight(at(19, 0), at(7, 0), true), '24-hour: 19:00 is not 07:00');
+});
+
+test('alarm rounds: the tiers\' grids, a start that needs both buttons, no wake-up time twice, sleepers that fit', () => {
+  assert.deepEqual(T.ALARM_TIER_IDS, ['t1', 't2', 't3']);
+  assert.deepEqual(T.tiersOf('alarm'), ['t1', 't2', 't3']);
+  for (const tier of T.ALARM_TIER_IDS) {
+    const info = T.ALARM_TIERS[tier];
+    for (const round of [1, 2, 3, 0]) {
+      for (let s = 0; s < 60; s++) {
+        const seed = T.hashSeed(`alarm:${tier}:${round}:${s}`);
+        const qs = T.makeRound({ mode: 'alarm', tier, seed, round });
+        assert.deepEqual(qs, T.makeRound({ mode: 'alarm', tier, seed, round }), 'the same seed, the same round');
+        assert.equal(qs.length, T.ROUND_LEN);
+        const step = T.alarmStep(tier, round);
+        assert.equal(step, round === 1 ? info.steps[0] : info.steps[1]);
+        const span = info.h24 ? 1440 : 720;
+        assert.equal(new Set(qs.map((q) => q.target % span)).size, qs.length, `${tier} r${round}: a time twice`);
+        for (const q of qs) {
+          assert.equal(q.kind, 'alarm');
+          assert.ok(q.target >= 0 && q.target < span && q.start >= 0 && q.start < span);
+          assert.equal(T.minuteOf(q.target) % step, 0, `${tier} r${round}: ${q.target} off the grid`);
+          assert.equal(T.minuteOf(q.start) % step, 0);
+          assert.ok(!T.alarmRight(q.start, q.target, info.h24), 'the start is never already right');
+          assert.notEqual(Math.floor(q.start / 60), Math.floor(q.target / 60), 'the hour needs setting');
+          if (step < 60) assert.notEqual(T.minuteOf(q.start), T.minuteOf(q.target), 'the minutes need setting');
+          assert.ok(T.SLEEPERS.includes(q.who));
+          if (info.h24) {
+            const night = ['evening', 'night'].includes(T.dayPart(q.target));
+            assert.equal(['owl', 'hedgehog'].includes(q.who), night, `${T.alarmDisplay(q.target, true)}: ${q.who}`);
+          }
+        }
+      }
+    }
+  }
+  // the 24-hour alarm uses all four parts of the day
+  const parts = new Set();
+  for (let s = 0; s < 40; s++) for (const q of T.makeRound({ mode: 'alarm', tier: 't3', seed: s, round: 2 })) parts.add(T.dayPart(q.target));
+  assert.deepEqual([...parts].sort(), ['afternoon', 'evening', 'morning', 'night']);
+  // tier 1 round 1: whole hours only; tier 2 round 2: five minutes
+  assert.ok(T.makeRound({ mode: 'alarm', tier: 't1', seed: 5, round: 1 }).every((q) => T.minuteOf(q.target) === 0));
+  assert.ok(T.makeRound({ mode: 'alarm', tier: 't2', seed: 5, round: 2 }).some((q) => T.minuteOf(q.target) % 15 !== 0));
+});
+
+test('alarm: the free part is tier 1, the rest is the full version', () => {
+  assert.equal(meta.isLocked({ mode: 'alarm', tier: 't1' }, false), false);
+  assert.equal(meta.isLocked({ mode: 'alarm', tier: 't2' }, false), true);
+  assert.equal(meta.isLocked({ mode: 'alarm', tier: 't3' }, false), true);
+  for (const tier of T.ALARM_TIER_IDS) assert.equal(meta.isLocked({ mode: 'alarm', tier }, true), false);
+});
+
+test('save and transfer: alarm stars, random rounds, the how-to card and the last tier come through', async () => {
+  const { sanitizePayload } = await import('../web/js/transfer.js');
+  const doc = { v: 1, games: { klok: { stars: { 'alarm-t1-1': 3, 'alarm-t3-2': 2 }, random: { 'alarm-t2': 1 }, howSeen: { alarm: true }, lastTier: { alarm: 't3' } } }, settings: {} };
+  assert.deepEqual(sanitizePayload(doc).games.klok, doc.games.klok);
 });

@@ -220,7 +220,7 @@
 .klok-setter { width: min(100%, 340px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
 .klok-setter-display { grid-column: 2; grid-row: 1; width: 100%; }
 .klok-setter-display .klok-dig { width: 100%; height: auto; display: block; }
-.klok-steps { display: flex; flex-direction: column-reverse; gap: 8px; }
+.klok-steps { display: flex; flex-direction: column; gap: 8px; } /* + / up first: on top and first in the tab order */
 .klok-steps.hour { grid-column: 1; grid-row: 1; }
 .klok-steps.minute { grid-column: 3; grid-row: 1; }
 .klok-steps .klok-btn.round { width: 54px; height: 54px; }
@@ -265,7 +265,39 @@
   .klok-setter-display .klok-dig { max-height: 86px; }
 }
 
+/* ---------- Wekker zetten: the alarm clock with its arrows ---------- */
+.klok-say { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.klok-setter-display .klok-alarm { width: 100%; height: auto; display: block; overflow: visible; }
+.klok-btn.round.arrow svg { width: 30px; height: 30px; display: block; margin: auto; }
+.klok-setter.alarm .klok-steps { min-width: 54px; } /* whole hours have no minute arrows: the clock stays in the middle */
+.klok-btn.round.arrow.hour { color: var(--bz-on-accent); }
+/* the alarm rings: the bells wiggle a little, three times */
+.klok-bell { transform-box: fill-box; transform-origin: 50% 100%; }
+.klok-setter-display.ringing .klok-bell { animation: klok-ring 0.18s ease-in-out 6 alternate; }
+@keyframes klok-ring {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(9deg); }
+}
+.klok-ov.pair .klok-alarm { width: 128px; height: auto; }
+#screen-klok[data-mode="alarm"] .klok-face[data-face="analog"] .klok-svg { max-height: 300px; }
+#screen-klok[data-mode="alarm"] .klok-face[data-face="strip"] .klok-strip { width: min(100%, 360px); height: auto; max-height: 100%; display: block; }
+#screen-klok[data-mode="alarm"] .klok-face.activity .klok-activity { max-height: 170px; }
+@media (max-height: 640px) {
+  #screen-klok[data-mode="alarm"] .klok-check { min-height: 48px; padding-block: 6px; }
+  .klok-btn.round.arrow svg { width: 26px; height: 26px; }
+  .klok-setter.alarm .klok-steps { min-width: 48px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-klok[data-mode="alarm"] .klok-face { height: min(calc(100vh - 16px), 32vw); max-width: 32vw; }
+  #screen-klok[data-mode="alarm"] .klok-face[data-face="strip"], #screen-klok[data-mode="alarm"] .klok-face[data-face="bed"] { aspect-ratio: auto; height: auto; width: 32vw; align-self: center; }
+  #screen-klok[data-mode="alarm"] .klok-target { font-size: 1.1rem; }
+  #screen-klok[data-mode="alarm"] .klok-lead { font-size: 0.85rem; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .klok-setter.alarm .klok-setter-display .klok-alarm { max-height: 110px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .klok-hand.hint, .klok-daypart.hint, .klok-dig-part.hint, .klok-btn.hint { animation: none; filter: drop-shadow(0 0 6px rgba(255, 170, 0, 1)); }
-  .klok-face.happy .klok-svg, .klok-option.wrong, .klok-colon.blink { animation: none; }
+  .klok-face.happy .klok-svg, .klok-option.wrong, .klok-colon.blink, .klok-setter-display.ringing .klok-bell { animation: none; }
 }
