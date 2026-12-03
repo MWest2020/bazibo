@@ -19,9 +19,9 @@
     "mollen": "every garden can be cleared without guessing",
     "picturedoku": "every puzzle in puzzles.json and every random puzzle has exactly one solution",
     "piano": "every song can be played to the end on the keys of its level",
-    "schenken": "every level and every random seed can be poured to the end",
+    "schenken": "every level and every random seed can be poured to the end, and from any position the undo count leads back to a way through",
     "slang": "every level and every random round can be eaten up",
-    "treintje": "every puzzle of every age has a way through past every fence",
+    "treintje": "every puzzle of every age has a way through past every fence, and from any track the ring shows where it can still get round",
     "verstop": "every round: every animal hidden behind a spot that can be opened",
     "winkel": "every question can be paid with the purse it offers"
   },

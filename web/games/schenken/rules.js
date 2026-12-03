@@ -182,6 +182,31 @@ export function solve(glasses, cap, budget = SOLVE_BUDGET) {
   return ok ? { moves: path.slice(), nodes } : { moves: null, nodes, out };
 }
 
+/**
+ * Can this position still be finished? true or false, or null when the search ran out (Mark, 3 Dec
+ * 2026: "games moeten altijd uitspeelbaar zijn": a pour can be allowed and still leave no way to the
+ * end; the game then says so).
+ */
+export function canFinish(glasses, cap, budget = SOLVE_BUDGET) {
+  const r = solve(glasses, cap, budget);
+  return r.moves ? true : r.out ? null : false;
+}
+
+/**
+ * How many undos take `glasses` back to a position that can still be finished: 0 when it can be
+ * finished as it is, null when a search ran out. `history` is the game's: the positions before each
+ * pour, oldest first (the start can always be finished: every level is proven).
+ */
+export function stepsBack(history, glasses, cap, budget = SOLVE_BUDGET) {
+  const all = [...history, glasses];
+  for (let k = all.length - 1; k >= 0; k--) {
+    const r = canFinish(all[k], cap, budget);
+    if (r === null) return null;
+    if (r) return all.length - 1 - k;
+  }
+  return all.length - 1;
+}
+
 function shuffle(arr, rand) {
   for (let k = arr.length - 1; k > 0; k--) {
     const j = Math.floor(rand() * (k + 1));

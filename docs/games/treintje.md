@@ -33,6 +33,20 @@ a step that is not allowed simply does not happen, and a short line says why. No
   (issue #150 asks for the puzzle). A step that does not happen always says why now: a fast finger
   over a fence (or a corner with both sides blocked) names the fence and shakes it, where it used
   to say nothing.
+- **Never lost without knowing** (Mark, 3 Dec 2026: "treintje op de latere leeftijd heeft dezelfde
+  bug met de muurtjes ... games moeten altijd uitspeelbaar zijn"). Still no puzzle that cannot be
+  finished, but a step the rules allow can leave a track that can never get round: a square cut off
+  behind it, very often beside a fence. On 6x6 and 7x7 a child could lay 20 to 30 more squares,
+  every one allowed, before getting stuck, with nothing saying so (8-10 seed 1: 36, 29, then up to 22
+  beside the fence 21-22 is already lost; 22 more squares go on from there). Now, when the finger
+  lets go (or after a key), `check.goodUpTo` says how much of the track can stay (`solve` from the
+  track, then halving), an orange ring marks the square to take it back to and the line says
+  "Zo komt het spoor niet rond. Haal het terug tot het oranje rondje."; a tap on the ring (or
+  dragging back) takes it back and the ring goes. A few ms on a phone (at most a few thousand search
+  steps). `tests/treintje.solvable.test.js` lets random children play every age and checks the ring
+  is exactly right from every track they lay (one square more could not stay; a plain search with no
+  cuts agrees on the small boards) and that the finger finishes it from there; the smoke test does
+  the 8-10 seed 1 case by a real finger. `SOLVABLE_SEEDS=5000` for a bigger run.
 - What a finger means is pure in `rules.js`: dragging on lays track, dragging back takes it back, a
   tap on the track takes it back to there; a fast finger walks the squares in between. Squares are
   44 px or more on every screen. "Andere puzzel" gives a new puzzle of the same age.
