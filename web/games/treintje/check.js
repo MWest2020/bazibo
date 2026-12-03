@@ -8,17 +8,21 @@
 //   problems(p) what is wrong with a puzzle's layout, as short lines (empty when it is fine): the
 //               stations, the fences (only between neighbours, never across the railway, never
 //               shutting a station or a square in) and its solution laid square by square with
-//               `step`, as a finger would.
+//               `step`, as a finger would;
+//   goodUpTo(p, path)  how much of a track laid so far can stay: the longest start of it from
+//               which the puzzle can still be finished (Mark, 3 Dec 2026: "games moeten altijd
+//               uitspeelbaar zijn"). The game shows the square to take the track back to.
 // generate.js runs problems() on every puzzle it makes; the tests run solve() on thousands.
-import { gridNeighbours, wallKey, hasWall, whyNot, startPath, isSolved, step, stationCount, cellCount } from './rules.js';
+import { gridNeighbours, wallKey, hasWall, whyNot, startPath, isSolved, isValidPath, passed, step, stationCount, cellCount } from './rules.js';
 
 /**
  * A way through `p` ({ w, h, nums, walls }) by the game's own rules, or null. Depth first, trying
  * first the squares nearest the next station; branches are cut only when they cannot be finished
  * (a square without track that can no longer be reached, or that has fewer than two ways in and
- * out left), which never cuts away a real way through. Returns { path, nodes, out }.
+ * out left), which never cuts away a real way through. `from`: a track laid so far to go on from
+ * (it must keep the rules; by default station 1 alone). Returns { path, nodes, out }.
  */
-export function solve(p, { budget = 2_000_000 } = {}) {
+export function solve(p, { budget = 2_000_000, from = null } = {}) {
   const n = cellCount(p);
   const last = stationCount(p);
   const lastCell = p.nums.indexOf(last);
@@ -27,9 +31,9 @@ export function solve(p, { budget = 2_000_000 } = {}) {
   const used = new Uint8Array(n);
   const seen = new Uint8Array(n);
   const queue = new Int32Array(n);
-  const path = startPath(p);
-  if (path[0] < 0) return { path: null, nodes: 0, out: false };
-  used[path[0]] = 1;
+  const path = from ? from.slice() : startPath(p);
+  if (path[0] < 0 || !isValidPath(p, path)) return { path: null, nodes: 0, out: false };
+  for (const i of path) used[i] = 1;
   let nodes = 0;
   let out = false;
   const dist = (a, b) => Math.abs((a % p.w) - (b % p.w)) + Math.abs(Math.floor(a / p.w) - Math.floor(b / p.w));
@@ -73,8 +77,36 @@ export function solve(p, { budget = 2_000_000 } = {}) {
     }
     return false;
   }
-  const ok = (n === 1 && isSolved(p, path)) || (open(path[0]) && dfs(2));
+  const ok = isSolved(p, path) || (path.length < n && open(path[path.length - 1]) && dfs(passed(p, path) + 1));
   return { path: ok ? path.slice() : null, nodes, out };
+}
+
+/** The search budget for one question "can this track still be finished?" (a few ms on a phone). */
+export const GOOD_BUDGET = 200_000;
+
+/**
+ * How many squares of the track laid so far can stay: the length of its longest start from which
+ * the puzzle can still be finished by the rules (path.length when it all can). A start that can be
+ * finished keeps every shorter start finishable, so this halves the range each time. null when a
+ * search ran out of budget (then the game says nothing rather than something wrong).
+ */
+export function goodUpTo(p, path, { budget = GOOD_BUDGET } = {}) {
+  const can = (k) => {
+    const r = solve(p, { from: path.slice(0, k), budget });
+    return r.out ? null : !!r.path;
+  };
+  const all = can(path.length);
+  if (all !== false) return all === null ? null : path.length;
+  let lo = 1; // station 1 alone: every puzzle the generator makes can be finished from there
+  let hi = path.length; // cannot
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    const r = can(mid);
+    if (r === null) return null;
+    if (r) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /**

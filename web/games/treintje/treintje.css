@@ -51,6 +51,7 @@
   cursor: pointer;
 }
 .tj-num { font-family: var(--bz-font); font-weight: var(--bz-weight-brand); pointer-events: none; }
+.tj-back { animation: tj-pulse 1.1s ease-in-out infinite; }
 .tj-head { animation: tj-pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .tj-next-ring { animation: tj-glow 1.6s ease-in-out infinite; }
 #tj-board.arrived .tj-puff { animation: tj-puff 0.9s ease-out 2; }
@@ -62,7 +63,7 @@
 @keyframes tj-bump { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 0); } 75% { transform: translate(3px, 0); } }
 @keyframes tj-puff { from { opacity: 0.9; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) {
-  .tj-head, .tj-next-ring, #tj-board.arrived .tj-puff, .tj-fence.bump { animation: none; }
+  .tj-head, .tj-back, .tj-next-ring, #tj-board.arrived .tj-puff, .tj-fence.bump { animation: none; }
 }
 
 /* short sideways phones: the HUD a column on the left, the help beside the board */
