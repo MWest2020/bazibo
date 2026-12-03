@@ -102,6 +102,22 @@ export function isSolved(puzzle, board) {
 }
 
 /**
+ * Stuck without knowing (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn")? A picture can
+ * break no rule and still not be the puzzle's one solution; then sooner or later a square is left
+ * where no picture fits, while every rule still holds, and a child can only guess what to take
+ * away. In that position (no clash, an empty square without a picture left) this gives the squares
+ * whose picture is not the solution's, which the game rings orange; it is never empty then (with
+ * only right pictures every empty square keeps its own). Otherwise [] (a clash has its own line).
+ */
+export function stuckCells(puzzle, board) {
+  const { n } = puzzle;
+  if (isSolved(puzzle, board) || conflicts(n, board).length) return [];
+  if (!board.some((v, i) => !v && candidates(n, board, i).length === 0)) return [];
+  const sol = parse(puzzle.solution);
+  return board.map((v, i) => (v && v !== sol[i] ? i : -1)).filter((i) => i >= 0);
+}
+
+/**
  * Count solutions (stops at `limit`). Bitmask backtracking on the cell with the fewest options.
  * Returns { count, solution } where solution is the first one found, as a string.
  */

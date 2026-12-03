@@ -289,7 +289,17 @@ only our own art and screenshots, never real children ([social post](docs/how-to
 **When you change things:** Dogudoku's rules go in `web/games/dogudoku/rules.js` with a test;
 puzzles only through `npm run puzzles` (`tools/gen-dogudoku.mjs`; `npm test` fails if
 `puzzles.json` differs from what it generates, or if a puzzle has more than one solution). Its
-dogs must never look like cats (floppy or rounded ears only). Picturedoku the same way:
+dogs must never look like cats (floppy or rounded ears only). Both doku games are always
+finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): a picture or puppy can break
+no rule and still not be the one solution's, and with the hints used up nothing said what to take
+away. When no rule is broken but a square has nothing left (Picturedoku, `stuckCells`) or a row,
+column or colour that needs a puppy has no free square (Dogudoku, `stuckMarks`: crosses count),
+exactly the marks that do not belong get an orange ring, the line (dark orange, not the clash's red)
+says to take them away, and the cells' labels say so too. The proofs are
+`tests/picturedoku.solvable.test.js` and `tests/dogudoku.solvable.test.js`: every committed and
+random puzzle played to the win by the game's own taps, random children with the ring checked
+exactly on every move, and a child who only keeps the rules always ending at the win or the ring.
+Picturedoku the same way:
 `web/games/picturedoku/rules.js` with a test, what a tap does in `input.js` with a test (a picture
 tap never changes a filled square the child did not just choose), puzzles through `tools/gen-picturedoku.mjs` (also
 `npm run puzzles`; every puzzle unique and solvable with singles only); its pictures must stay

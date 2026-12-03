@@ -94,6 +94,17 @@
 .dcell > svg.cross.auto { inset: 28%; width: 44%; height: 44%; opacity: 0.38; }
 .dcell > svg.dog { animation: dog-in 0.22s cubic-bezier(0.2, 1.6, 0.4, 1); filter: drop-shadow(0 2px 0 rgba(59, 42, 34, 0.18)); }
 .dcell.bad > svg.dog { animation: dog-sad 0.5s ease; }
+/* always finishable (Mark, 3 Dec 2026): nothing fits any more although no rule is broken; what does
+   not belong gets an orange ring (as Treintje's), until it is taken away */
+.dcell.wayback::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 4px solid #f08a2c;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(240, 138, 44, 0.25);
+  pointer-events: none;
+}
 .dcell.bad::after {
   content: "";
   position: absolute;
@@ -121,6 +132,8 @@
 .dogu-side { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 560px; }
 #dogu-stage.side .dogu-side { width: 200px; }
 .dogu-status { margin: 0; min-height: 1.4em; font-weight: 800; color: #c8333a; text-align: center; }
+/* stuck with no rule broken: a calm dark orange (the ring's colour), not the clash's red */
+.dogu-status.wayback { color: #9a4a0b; }
 .dogu-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .rule {
   display: flex;

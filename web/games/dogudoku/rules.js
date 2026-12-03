@@ -81,6 +81,46 @@ export function attacked(puzzle, dogs, r, c) {
 }
 
 /**
+ * Stuck without knowing (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn")? A puppy can
+ * break no rule and still not be where the puzzle's one solution has it (or a cross can stand on
+ * that square); then sooner or later a row, column or colour that still needs a puppy has no free
+ * square left (every square a bush, a cross, or next to / in line with a puppy), while every rule
+ * still holds. In that position this gives the marks that are not the solution's, as
+ * [{ r, c, mark: 'dog' | 'cross' }], which the game rings orange; it is never empty then (with only
+ * right marks the solution's square stays free). Otherwise [] (a clash has its own line).
+ * `marks`: a Map or object of 'r,c' -> 'dog' | 'cross'.
+ */
+export function stuckMarks(puzzle, marks) {
+  const { n, solution } = puzzle;
+  const get = (r, c) => (marks instanceof Map ? marks.get(`${r},${c}`) : marks[`${r},${c}`]);
+  const dogs = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (get(r, c) === 'dog') dogs.push([r, c]);
+  if (isSolved(puzzle, dogs) || conflicts(puzzle, dogs).length) return [];
+  const free = (r, c) => !get(r, c) && !attacked(puzzle, dogs, r, c);
+  const units = [];
+  for (let k = 0; k < n; k++) {
+    units.push([...Array(n).keys()].map((c) => [k, c]));
+    units.push([...Array(n).keys()].map((r) => [r, k]));
+  }
+  const regions = rulesOf(puzzle).regions ? regionGrid(puzzle) : null;
+  if (regions) {
+    const by = new Map();
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) by.set(regions[r][c], [...(by.get(regions[r][c]) || []), [r, c]]);
+    units.push(...by.values());
+  }
+  const shut = units.some((cells) => !cells.some(([r, c]) => get(r, c) === 'dog') && !cells.some(([r, c]) => free(r, c)));
+  if (!shut) return [];
+  const out = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const m = get(r, c);
+      if ((m === 'dog' && solution[r] !== c) || (m === 'cross' && solution[r] === c)) out.push({ r, c, mark: m });
+    }
+  }
+  return out;
+}
+
+/**
  * Count solutions, stopping at `limit`. Also returns the search effort (nodes), a rough measure
  * of how hard the puzzle is. Row by row: one dog per row is built in.
  */

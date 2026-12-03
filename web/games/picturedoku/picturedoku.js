@@ -4,8 +4,13 @@
 // first and tap empty squares with it. On 4×4 only the first way. What a tap does is decided in
 // input.js; a picture tap never changes a filled square the child did not just choose. The rules live in rules.js, the pictures in art.js; the shell (web/js/main.js)
 // owns the overlay card, the sound settings and the purchase, and passes them in as `shell`.
+//
+// Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): a picture can break
+// no rule and still not be the solution's, and then a square is left where nothing fits while the
+// board shows no clash. In that position the pictures that do not belong get an orange ring and the
+// line says to take them away (rules.js `stuckCells`), until the board can be finished again.
 import { meta } from './meta.js';
-import { parse, conflicts, candidates, peers, isSolved, nextHint, starsFor, boxOf } from './rules.js';
+import { parse, conflicts, candidates, peers, isSolved, nextHint, starsFor, boxOf, stuckCells } from './rules.js';
 import { pictureSvg, numberSvg } from './art.js';
 import * as input from './input.js';
 import * as store from '../../js/storage.js';
@@ -255,6 +260,7 @@ export function createPicturedoku(shell) {
     const { n } = current;
     const bad = conflicts(n, board);
     const badCells = new Set(bad.flatMap((x) => x.cells));
+    const stuck = new Set(solved ? [] : stuckCells(current, board));
     const zone = new Set(bad.length ? zoneOf(bad[0]) : []);
     const peer = selected >= 0 ? new Set(peers(n)[selected]) : new Set();
     const sameValue = selected >= 0 ? board[selected] : brush > 0 ? brush : 0;
@@ -270,16 +276,18 @@ export function createPicturedoku(shell) {
       b.classList.toggle('peer', peer.has(i));
       b.classList.toggle('same', !!sameValue && v === sameValue && i !== selected);
       b.classList.toggle('bad', badCells.has(i));
+      b.classList.toggle('wayback', stuck.has(i));
       b.classList.toggle('zone', zone.has(i));
       b.classList.toggle('hinted', i === flash);
-      b.setAttribute('aria-label', cellLabel(i));
+      b.setAttribute('aria-label', stuck.has(i) ? `${cellLabel(i)}, ${t('pdoku.cellWayback')}` : cellLabel(i));
       b.setAttribute('aria-pressed', String(i === selected));
     }
     // the first broken rule lights up under the board, with a short line
     const first = bad[0]?.rule || '';
     for (const chip of document.querySelectorAll('#pdoku-rules .rule')) chip.classList.toggle('oops', chip.dataset.rule === first);
     // a line about the last action (fixed picture, hint) wins; a clash keeps its red outline either way
-    $('#pdoku-status').textContent = notice || (first ? t(`pdoku.oops.${first}`) : '');
+    $('#pdoku-status').textContent = notice || (first ? t(`pdoku.oops.${first}`) : stuck.size ? t(stuck.size === 1 ? 'pdoku.stuck1' : 'pdoku.stuck') : '');
+    $('#pdoku-status').classList.toggle('wayback', !notice && !first && stuck.size > 0);
     renderPaletteState();
     renderHint();
     $('#pdoku-undo').disabled = !undo.length || solved;
@@ -648,7 +656,7 @@ export function createPicturedoku(shell) {
         playRandom: (key, seed) => playRandom(key, { fresh: true, seed }),
         randomSolved: () => store.loadRandomSolved(meta.id),
         puzzle: () => (current ? { id: current.id, n: current.n, tier: current.tier, givens: current.givens, solution: current.solution, random: current.random || null } : null),
-        state: () => ({ solved, hintsUsed, board: board.slice(), selected, brush, pencil, status: $('#pdoku-status').textContent }),
+        state: () => ({ solved, hintsUsed, board: board.slice(), selected, brush, pencil, status: $('#pdoku-status').textContent, stuck: solved ? [] : stuckCells(current, board) }),
         hint: () => hint(),
         tapCell: (i) => tapCell(i),
         tapPalette: (v) => tapPalette(v),
