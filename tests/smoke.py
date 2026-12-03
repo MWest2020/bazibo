@@ -14271,6 +14271,115 @@ def ios_free_only(browser, base, problems):
     ctx.close()
 
 
+# The iOS app with its App Store purchase on: the store stand-in of the offer tests on iOS, with the
+# App Store's Dutch price (€ 0,99, the price point nearest to € 1).
+IOS_STORE_APP = STORE_APP.replace("getPlatform: () => 'android'", "getPlatform: () => 'ios'").replace("'€ 1,00'", "'€ 0,99'")
+assert "'ios'" in IOS_STORE_APP and "'€ 0,99'" in IOS_STORE_APP, "IOS_STORE_APP: STORE_APP changed, the stand-in is not iOS"
+
+
+def ios_store(browser, base, problems):
+    """The iOS app with IOS_STORE_PURCHASE on (docs/how-to/ios.md): no free-only mode; Bubbels has
+    its "Volledige versie" fold, and its level 11 opens the offer card with the App Store's price,
+    "Voor ouders: kopen", "Aankoop herstellen" and "Later"; buying and restoring ask the parental
+    gate first; a purchase opens level 11; Settings has the full-version button (the way to restore)
+    and no code button; no link out of the app (the Play link, the payment link) is visible."""
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844},
+                              device_scale_factor=1, is_mobile=True, has_touch=True)
+    ctx.add_init_script(IOS_STORE_APP)
+    ctx.add_init_script(seeded(BUBBELS_NINE))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    if "free-only" in (page.get_attribute("html", "class") or ""):
+        problems.append("ios store: the iOS app with its purchase on still entered free-only")
+    outside = page.evaluate("""() => [...document.querySelectorAll('a[href^="http"]')]
+        .filter((a) => a.getClientRects().length).map((a) => a.href)""")
+    if outside:
+        problems.append(f"ios store: links out of the app on the home screen: {outside[:3]}")
+    page.click("#tile-bubbels")
+    page.wait_for_timeout(400)
+    if not page.locator("#screen-levels .full-fold").count():
+        problems.append("ios store: Bubbels shows no Volledige versie fold")
+    unfold(page)
+    page.locator("#screen-levels .full-fold .level-cell >> nth=0").click()
+    page.wait_for_timeout(200)
+    labels = card_buttons(page)
+    text = page.inner_text("#ov-text") if labels else ""
+    page.screenshot(path=str(SHOTS / "ios-store-offer.png"))
+    if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or "€ 0,99" not in text:
+        problems.append(f"ios store: level 11's offer card is {labels} with text {text!r}")
+    else:
+        # restore asks the gate; cancelling it lands back on the list
+        page.click("#ov-buttons button >> nth=1")
+        page.wait_for_selector(".gate-input")
+        page.click("#ov-buttons button >> nth=1")
+        landed(page, "ios store restore gate cancelled", "levels", problems)
+        # buy through the gate
+        page.locator("#screen-levels .full-fold .level-cell >> nth=0").click()
+        page.wait_for_timeout(200)
+        page.evaluate("window.__storeNext = 'buy'")
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_selector(".gate-input")
+        m = re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text"))
+        page.fill(".gate-input", str(WORDS["nl"].index(m.group(1)) * WORDS["nl"].index(m.group(2))))
+        page.click("#ov-buttons button >> nth=0")
+        try:
+            page.wait_for_function("!!window.__bubbels.full()", timeout=4000)
+        except Exception:
+            problems.append("ios store: the purchase did not open the full version")
+        page.wait_for_timeout(150)
+        if card_buttons(page):
+            page.click("#ov-buttons button >> nth=0")
+        landed(page, "ios store bought", "levels", problems)
+        if page.locator("#screen-levels .full-fold .level-cell").count():
+            problems.append("ios store: after the purchase levels are still locked")
+    # Settings: the full-version button (the offer card with "Aankoop herstellen"), never a code
+    ctx2 = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844},
+                               device_scale_factor=1, is_mobile=True, has_touch=True)
+    ctx2.add_init_script(IOS_STORE_APP)
+    page2 = ctx2.new_page()
+    page2.on("pageerror", lambda e: errors.append(str(e)))
+    page2.goto(base + "/index.html?test")
+    page2.wait_for_selector("html[data-ready='1']")
+    page2.click("#btn-settings")
+    page2.wait_for_selector("#screen-settings.active")
+    if not page2.is_visible("#btn-full") or page2.locator("#btn-code").count():
+        problems.append(f"ios store: Settings full-version button visible {page2.is_visible('#btn-full')}, code button {page2.locator('#btn-code').count()}")
+    else:
+        page2.click("#btn-full")
+        page2.wait_for_timeout(200)
+        got = card_buttons(page2)
+        if "Aankoop herstellen" not in got:
+            problems.append(f"ios store: Settings' full-version card is {got}, no restore")
+    # the parents' pages: their purchase blocks shown, never the website's code or a payment link
+    for path in ("nl/voorwaarden/index.html", "en/terms/index.html", "nl/privacy/index.html", "en/privacy/index.html",
+                 "nl/plannen/index.html", "en/roadmap/index.html"):
+        page2.goto(f"{base}/{path}")
+        page2.wait_for_selector("h1")
+        page2.wait_for_timeout(300)
+        bad = page2.evaluate(r"""() => [document.body.innerText.match(/stripe|ideal/gi) || [],
+            [...document.querySelectorAll('a[href^="http"]')].filter((a) => a.getClientRects().length).map((a) => a.href)
+              .filter((h) => !/^https:\/\/github\.com\/MWest2020\//.test(h)),
+            [...document.querySelectorAll('[data-sales]')].filter((el) => !el.getClientRects().length).length]""")
+        if bad[0] or bad[1] or bad[2]:
+            problems.append(f"ios store: {path} shows {bad[0][:2]} / links {bad[1][:3]} / {bad[2]} purchase blocks hidden")
+    if errors:
+        problems.append(f"ios store: page errors {errors[:2]}")
+    ctx2.close()
+    ctx.close()
+
+
+def ios_app(browser, base, problems):
+    """The iOS app as the switch in billing-native.js has it: selling (ios_store) or free-only."""
+    src = (WEB / "js" / "billing-native.js").read_text()
+    if "export const IOS_STORE_PURCHASE = true;" in src:
+        ios_store(browser, base, problems)
+    else:
+        ios_free_only(browser, base, problems)
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -14411,7 +14520,7 @@ def main():
             schenken_flow(browser, base, problems)
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
-            ios_free_only(browser, base, problems)
+            ios_app(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -14454,7 +14563,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
-         "ios": (ios_free_only,)}
+         "ios": (ios_app,)}
 
 
 def report(problems):

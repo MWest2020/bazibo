@@ -1,7 +1,8 @@
 """Store screenshots and the Play feature graphic, rendered from the real game in headless
 Chromium. Writes store/screenshots/<lang>/<device>/*.png (Dutch and English),
 store/feature-graphic{,-en}-1024x500.png and store/review-iap-en.png (not a store shot: the App
-Store review's picture of Bubble Shooter's level list with the full-version fold, store/forms.md).
+Store review's picture of the in-app purchase, the offer card in Bubble Shooter on an iPhone 6.9"
+with the App Store's price, "For parents: buy" and "Restore purchase"; store/forms.md).
 
 Every screenshot sits in the brand's screenshot frame (design/brand/store/screenshot-frame-<lang>.svg:
 the mark and the caption on top, the real screen in the middle, the trust row at the bottom, on
@@ -10,9 +11,10 @@ are scaled as one (never stretched) and the screen area takes the rest. The game
 device's screen shape (360x640, 430x932, 768x1024) at the pixel ratio that makes it as large as
 fits in that area, so nothing is squeezed or stretched.
 
-Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share]
+Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review]
 (--feature: only the two feature graphics, from design/brand/store/ through tools/feature.html,
-and then the share image; --share: only web/img/share.png, from the Dutch feature graphic as it is)
+and then the share image; --share: only web/img/share.png, from the Dutch feature graphic as it is;
+--review: only store/review-iap-en.png)
 
 The share image (web/img/share.png, the Open Graph picture of bazibo.nl) is the Dutch feature
 graphic centred on 1200x630 on its own paper colour, so a link preview never drifts from the store.
@@ -189,6 +191,51 @@ def make_share(src=OUT / "feature-graphic-1024x500.png", dst=SHARE):
     print("wrote", dst.relative_to(ROOT), "(run npm run stamp)")
 
 
+# The iOS app with its App Store purchase on (billing-native.js), for the review screenshot: a store
+# stand-in that owns nothing and gives the App Store's price for the Netherlands.
+IOS_STORE = """
+window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {} };
+window.CdvPurchase = { LogLevel: {WARNING: 1}, Platform: {GOOGLE_PLAY: 'gp', APPLE_APPSTORE: 'as'},
+  ProductType: {NON_CONSUMABLE: 'nc'}, ErrorCode: {PAYMENT_CANCELLED: 1},
+  store: { verbosity: 0, register() {}, when() { const o = { approved: () => o, finished: () => o, receiptUpdated: () => o }; return o; },
+    initialize: async () => [], owned: () => false, get: () => ({ pricing: { price: '€0.99' }, getOffer: () => ({}) }),
+    order: async () => ({ code: 1 }), restorePurchases: async () => null } };
+"""
+
+
+def make_review(browser, base, dst=REVIEW_IAP, strict=True):
+    """The App Store review's picture of the purchase (1290x2796, an iPhone 6.9" at 3x): Bubble
+    Shooter's level 11, in the "Full version" fold, opens the offer card."""
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 430, "height": 932}, device_scale_factor=3,
+                              is_mobile=True, has_touch=True, locale="en-US")
+    ctx.add_init_script(IOS_STORE)
+    ctx.add_init_script(f"localStorage.setItem('bubbels.v1', {json.dumps(json.dumps(PROGRESS))})")
+    ctx.add_init_script(f"localStorage.setItem('bubbels.settings.v1', {json.dumps(json.dumps({'muted': True, 'lang': 'en'}))})")
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test=1")
+    page.wait_for_selector("html[data-ready='1']")
+    if "free-only" in (page.get_attribute("html", "class") or ""):
+        ctx.close()
+        if strict:
+            sys.exit("review: the iOS app is in free-only mode (IOS_STORE_PURCHASE is off)")
+        print("skipped", dst.relative_to(ROOT), "(IOS_STORE_PURCHASE is off: nothing to review)")
+        return
+    page.click("#tile-bubbels")
+    page.wait_for_timeout(400)
+    page.click(".screen.active details.full-fold > summary")
+    page.wait_for_timeout(200)
+    page.locator("#screen-levels .full-fold .level-cell").first.click()
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button")
+    page.wait_for_timeout(400)
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    if labels[:2] != ["For parents: buy", "Restore purchase"]:
+        sys.exit(f"review: the offer card shows {labels}")
+    page.screenshot(path=str(dst))
+    flatten(dst)
+    ctx.close()
+    print("wrote", dst.relative_to(ROOT))
+
+
 def shoot(browser, base, name, size, viewport, lang):
     """The eight scenes of `name` in `lang`: shot raw on the device's screen, then framed."""
     final = OUT / "screenshots" / lang / name
@@ -270,11 +317,6 @@ def shoot(browser, base, name, size, viewport, lang):
     home()
     page.click("#tile-bubbels")
     page.wait_for_timeout(400)
-    if lang == "en" and name.startswith("appstore-iphone"):
-        # not a store shot: the App Store review's picture of where the full version sits (the
-        # level list with its "Full version" fold; store/forms.md, In-app purchase)
-        page.screenshot(path=str(REVIEW_IAP))
-        flatten(REVIEW_IAP)
     tmp = out / "3-pop.png"
     caught = False
     for seed in range(1, 9):
@@ -444,6 +486,12 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=CHROME)
+            if "--review" in sys.argv:
+                make_review(browser, base)
+                browser.close()
+                return
+            if "--feature" not in sys.argv:
+                make_review(browser, base, strict=False)
             for lang in () if "--feature" in sys.argv else ("nl", "en"):
                 for name, (size, viewport) in DEVICES.items():
                     for s in shoot(browser, base, name, size, viewport, lang):

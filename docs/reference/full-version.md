@@ -3,8 +3,8 @@
 Every game has a free part (Bubbels: levels 1-10, declared in `web/games/bubbels/meta.js`). One
 purchase opens everything in every game:
 
-- **in the Android and iOS apps**: the non-consumable in-app product `unlock_all` (€ 1), through
-  Google Play or the App Store;
+- **in the Android and iOS apps**: the non-consumable in-app product `unlock_all`, through
+  Google Play (€ 1,00) or the App Store (€ 0,99, Apple's nearest price point; docs/how-to/ios.md);
 - **on the website** (bazibo.nl and the GitHub Pages copy): a signed code bought through Buy Me a
   Coffee (€1), Mark's decision of 27 Nov 2026 ("ik heb een gebruiker die vraagt of ik in de browser
   kan unlocken. dat via een code doen en buy me a coffee? … ook 1 euro"; "ja, bouw maar"). Never an
