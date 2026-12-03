@@ -206,7 +206,8 @@ issue #163, default no.
     valid code. A code that no longer verifies never relocks a store purchase.
 - **When Google Play cannot be reached.** This covers a restricted profile without Play and a
   device that is offline at start. The store's start answers `no-plugin`, `error` or `no-product`
-  (`storeDown`; also when it has not answered within `START_TIMEOUT_MS`, 15 s). The offer then
+  (`storeDown`; also when a buy or restore waited `START_TIMEOUT_MS`, 15 s, for it; a slow start at
+  launch does not count). The offer then
   shows a calm line ("Kopen via Google Play lukt nu niet op dit apparaat (geen internet,
   of een profiel zonder Google Play, zoals een beperkt kinderprofiel). Heb je al een Bazibo-code?
   Die kun je hier invullen.") with "Code invullen" and "Later". There is no buy button that can only

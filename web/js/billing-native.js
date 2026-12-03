@@ -77,7 +77,7 @@ export function createNativeBilling() {
   // geduld" forever: after START_TIMEOUT_MS it counts as no store (the start goes on behind it).
   const settle = (p) => {
     let timer;
-    const late = new Promise((done) => (timer = setTimeout(() => done({ ok: false, reason: 'error' }), START_TIMEOUT_MS)));
+    const late = new Promise((done) => (timer = setTimeout(() => done({ ok: false, reason: 'timeout' }), START_TIMEOUT_MS)));
     return Promise.race([p, late]).finally(() => clearTimeout(timer));
   };
 
@@ -103,7 +103,11 @@ export function createNativeBilling() {
         // the plugin sets up once only (a second initialize() returns [] and does nothing); a later
         // try asks the store again with update()
         initialized = true;
-        errors = await store.initialize([ios ? { platform, options: { needAppReceipt: false } } : platform]);
+        try {
+          errors = await store.initialize([ios ? { platform, options: { needAppReceipt: false } } : platform]);
+        } catch {
+          errors = [{ code: 'threw' }]; // answered below as 'error'; the next try asks with update()
+        }
       } else {
         try {
           await store.update?.();

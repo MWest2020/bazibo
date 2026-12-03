@@ -700,12 +700,14 @@ function offerUnlock(lead = '') {
 // profile, no internet, no product), so the offer shows the code instead of a buy button that can
 // only fail. An order that did not go through ('failed', 'cancelled') says nothing about that.
 // withCodeEntry's start passes the store's own answer as `store`.
+// A start that took longer than START_TIMEOUT_MS ('timeout') counts when a parent waited for it
+// (buy, restore), not at startup, where a slow first setup would otherwise hide the buy button.
 let storeDown = false;
-const STORE_DOWN = new Set(['no-plugin', 'error', 'no-product', 'not-available']);
-function noteStore(r) {
+const STORE_DOWN = new Set(['no-plugin', 'error', 'no-product', 'not-available', 'timeout']);
+function noteStore(r, { boot = false } = {}) {
   const s = r?.store ?? r;
   if (s?.ok) storeDown = false;
-  else if (s && STORE_DOWN.has(s.reason)) storeDown = true;
+  else if (s && STORE_DOWN.has(s.reason) && !(boot && s.reason === 'timeout')) storeDown = true;
   return r;
 }
 let refreshing = null;
@@ -862,7 +864,7 @@ async function restoreFullVersion() {
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
   else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
-  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'problem.noAnswer'));
+  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -1524,8 +1526,10 @@ async function boot() {
   } else {
     // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
     unlock.start().then((r) => {
-      noteStore(r);
-      if (r?.code === 'revoked') showCodeRefused('revoked');
+      noteStore(r, { boot: true });
+      // only when it closed something, and never over a game the child has started meanwhile
+      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden;
+      if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
     });
   }
 }
