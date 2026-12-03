@@ -1029,7 +1029,7 @@ html, body {
 .full-fold .locked > .lock,
 .full-fold .locked .kleur-badge.lock { display: none; }
 @media (prefers-reduced-motion: reduce) { .full-fold-chevron { transition: none; } }
-/* the app that sells nothing (the iOS app for now, js/free-only.js): the free part is the whole app,
+/* the app that sells nothing (the iOS app with its App Store purchase off, js/free-only.js): the free part is the whole app,
    so no fold, no locked choice, no padlock, no word about buying, no jump to the random boards */
 .free-only .full-fold,
 .free-only .locked,

@@ -434,7 +434,7 @@ export function createTekenen(shell) {
 
   /** The album is full: the free version offers the full one, the full version says so. */
   function albumFull() {
-    // the free-only app (the iOS app for now, js/free-only.js) offers nothing: its album is just full
+    // the free-only app (the iOS app with its App Store purchase off, js/free-only.js) offers nothing: its album is just full
     if (owned() || isFreeOnly()) {
       shell.showOverlay({ title: t('teken.albumFullTitle'), text: t('teken.albumFullText', { max: owned() ? MAX_DRAWINGS : FREE_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
     } else shell.offerUnlock(t('teken.fullLead', { free: FREE_DRAWINGS, max: MAX_DRAWINGS }));

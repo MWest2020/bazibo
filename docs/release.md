@@ -140,7 +140,8 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    `work.westerweel.bazibo`, name "Bazibo: spelen en leren" (English localization "Bazibo:
    play and learn") and primary language Dutch.
 4. **Product.** Under In-App Purchases, create a Non-Consumable with product ID `unlock_all`,
-   price € 1 and the texts from the listings. It goes to review together with the first build.
+   price € 0,99 (the price point nearest to € 1; done on 3 Dec 2026, id `6842342153`, see
+   [iOS](how-to/ios.md)) and the texts from the listings. It goes to review together with the first build.
 5. **Build, option A: your Mac.**
    ```sh
    git clone https://github.com/MWest2020/bazibo && cd bazibo
