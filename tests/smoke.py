@@ -14131,6 +14131,167 @@ def ios_free_only(browser, base, problems):
     ctx.close()
 
 
+# ---------- accessibility (axe-core) ----------
+# axe-core is a test tool, never served or bundled: MPL-2.0, which the app's own licence rule does not
+# allow for shipped code, so it is downloaded here (pinned version, checked against its sha512) into
+# a cache outside the repository, like Playwright's own browser.
+AXE_VERSION = "4.14.1"
+AXE_SHA512 = "FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="
+AXE_BASELINE = ROOT / "tests" / "a11y-baseline.json"
+# WCAG 2.0, 2.1 and 2.2, levels A and AA; a violation of impact serious or critical fails the run
+# (axe's experimental rules only print a note)
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+AXE_FAILS = ("serious", "critical")
+
+
+def axe_source():
+    """axe.min.js of AXE_VERSION from the npm registry, cached in ~/.cache/bazibo-axe/<version>/."""
+    import hashlib
+    import io
+    import tarfile
+    import urllib.request
+    cache = Path(os.environ.get("AXE_CACHE", Path.home() / ".cache" / "bazibo-axe")) / AXE_VERSION
+    js = cache / "axe.min.js"
+    if not js.exists():
+        url = f"https://registry.npmjs.org/axe-core/-/axe-core-{AXE_VERSION}.tgz"
+        with urllib.request.urlopen(url, timeout=60) as r:
+            data = r.read()
+        got = base64.b64encode(hashlib.sha512(data).digest()).decode()
+        if got != AXE_SHA512:
+            raise RuntimeError(f"axe-core {AXE_VERSION}: sha512 {got} is not the pinned one")
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+            body = tar.extractfile("package/axe.min.js").read()
+        cache.mkdir(parents=True, exist_ok=True)
+        js.write_bytes(body)
+    return js.read_text(encoding="utf-8")
+
+
+AXE_RUN_JS = """async (tags) => {
+  const r = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
+  return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, experimental: v.tags.includes('experimental'),
+    nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5), count: v.nodes.length }));
+}"""
+
+
+def axe_check(page, name, src, found):
+    """Run axe on what the page shows now; keep every violation under `name`."""
+    if not page.evaluate("typeof window.axe === 'object'"):
+        page.evaluate(src)
+    found[name] = page.evaluate(AXE_RUN_JS, AXE_TAGS)
+
+
+def a11y(browser, base, problems):
+    """Screen readers work on Bazibo (Mark, 3 Dec 2026: "dit is uniek dit moeten we ook houden"):
+    axe-core (WCAG 2.0-2.2 A and AA) on the home screen in Dutch and English, Settings, Over Bazibo,
+    the parental gate and the offer, the transfer screen, the parents' pages (privacy, terms,
+    plans; NL and EN) and five representative games (Bubbels, Paartjes, Vier op een rij, Klok
+    kijken, Kleurplaten: a canvas game, a card game, a board game, a learning game with a drag, a
+    creative tool), each with its first card (if any) and its menu, and four of them in play; and
+    the first screen of every other game, so a new game is checked from its first PR. A serious or critical
+    violation that is not in tests/a11y-baseline.json fails; a baseline entry no longer found is
+    printed, so the baseline only shrinks. docs/explanation/accessibility.md says why."""
+    src = axe_source()
+    baseline = json.loads(AXE_BASELINE.read_text(encoding="utf-8"))["known"]
+    found = {}
+    for lang in ("nl", "en"):
+        ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
+                                  device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
+        page = ctx.new_page()
+
+        def home():
+            page.goto(base + "/index.html?test")
+            page.wait_for_selector("html[data-ready='1']")
+            page.wait_for_timeout(200)
+
+        home()
+        axe_check(page, f"home-{lang}", src, found)
+        if lang == "en":
+            ctx.close()
+            continue
+        page.click("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        axe_check(page, "settings", src, found)
+        page.click("#btn-about")
+        page.wait_for_selector("#screen-about.active")
+        axe_check(page, "about", src, found)
+        home()
+        page.click("#btn-settings")
+        page.click("#btn-transfer")
+        page.wait_for_selector(".gate-input")
+        axe_check(page, "gate", src, found)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-transfer.active")
+        page.wait_for_timeout(200)
+        axe_check(page, "transfer", src, found)
+        home()
+        page.evaluate("window.__bubbels.offer()")
+        page.wait_for_selector("#overlay:not([hidden])")
+        axe_check(page, "offer", src, found)
+        for gid in ("bubbels", "memory", "vier", "klok", "kleuren"):
+            home()
+            page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{gid}").click()
+            page.wait_for_timeout(400)
+            if page.is_visible("#overlay"):
+                axe_check(page, f"{gid}-card", src, found)
+                page.click("#ov-buttons button >> nth=0")
+                page.wait_for_timeout(300)
+            axe_check(page, gid, src, found)
+            # and one screen in play: the board, the cards, the colouring page, the shooter
+            if gid == "memory":
+                for sel in (".memory-opt.size-2x3", ".memory-opt.theme-fruit", ".memory-opt.mode-solo"):
+                    choose(page, sel)
+                page.click("#memory-play")
+            elif gid == "vier":
+                choose(page, ".option-card.board-small")
+                choose(page, ".option-card.mode-duo")
+                page.click("#vier-play")
+            elif gid == "kleuren":
+                choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
+            elif gid == "bubbels":
+                page.evaluate("window.__bubbels.play(0)")
+            else:
+                continue
+            page.wait_for_timeout(400)
+            axe_check(page, f"{gid}-play", src, found)
+        # every other game's first screen too, so a new game passes the check from its first PR
+        home()
+        rest = [g for g in page.eval_on_selector_all("#tile-groups .tile[data-game]", "els => els.map((e) => e.dataset.game)")
+                if g not in ("bubbels", "memory", "vier", "klok", "kleuren")]
+        for gid in rest:
+            home()
+            page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{gid}").click()
+            page.wait_for_timeout(300)
+            axe_check(page, gid, src, found)
+        for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
+                     "nl/plannen/index.html", "en/roadmap/index.html"):
+            page.goto(f"{base}/{path}")
+            page.wait_for_selector("h1")
+            page.wait_for_timeout(200)
+            axe_check(page, path.split("/index.html")[0], src, found)
+        ctx.close()
+    seen = set()
+    total = 0
+    for name, violations in found.items():
+        for v in violations:
+            total += 1
+            if v["impact"] not in AXE_FAILS or v["experimental"]:
+                # moderate and minor, and axe's experimental rules (off in axe's own defaults; today
+                # label-content-name-mismatch, WCAG 2.5.3): printed, listed in accessibility.md
+                print(f"a11y note: {name}: {v['id']} ({v['impact']}{', experimental' if v['experimental'] else ''}) on {v['count']} element(s): {v['nodes'][:2]}")
+                continue
+            if v["id"] in baseline.get(name, {}):
+                seen.add((name, v["id"]))
+                continue
+            problems.append(f"a11y: {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['count']} element(s): {v['nodes'][:3]}")
+    for name, rules in baseline.items():
+        for rule in rules:
+            if (name, rule) not in seen:
+                print(f"a11y: the baseline's {name}: {rule} is no longer found; take it out of tests/a11y-baseline.json")
+    print(f"a11y: {len(found)} screens checked with axe-core {AXE_VERSION}, {total} violation(s) of any impact")
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -14271,6 +14432,7 @@ def main():
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
             ios_free_only(browser, base, problems)
+            a11y(browser, base, problems)
             browser.close()
     finally:
         httpd.shutdown()
@@ -14313,7 +14475,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
-         "ios": (ios_free_only,)}
+         "ios": (ios_free_only,),
+         "a11y": (a11y,)}
 
 
 def report(problems):
