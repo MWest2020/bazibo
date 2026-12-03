@@ -732,11 +732,13 @@ function askAppCode(lead = '') {
   });
 }
 
-/** Buying or restoring did not work in the Android app: say why calmly and offer the code. */
-function showStoreDown(text) {
+/** Buying or restoring did not work in the Android app: say why calmly and offer the code.
+ *  `then`: the line before "Code invullen" (a restore that found nothing names the website's code,
+ *  in the past tense: someone who already paid there; never a link, a name or a price). */
+function showStoreDown(text, then = t('appCode.orCode')) {
   showOverlay({
     title: t('problem.title'),
-    text: `${text} ${t('appCode.orCode')}`,
+    text: `${text} ${then}`,
     buttons: [
       [t('appCode.enter'), 'big primary', () => askAppCode()],
       [t('common.later'), 'big secondary', hideOverlay],
@@ -763,6 +765,7 @@ function showWebFull() {
     title: t('offer.title'),
     text: t('code.buyText'),
     steps: [t('code.step1'), t('code.step2', price), t('code.step3'), t('code.step4')],
+    note: t('code.where'), // where the code works, before paying (Mark, 3 Dec 2026)
     buttons: [[t('code.buy', price), 'big primary', openPayPage], [t('code.have'), 'big secondary', () => askCode()], later],
   });
 }
@@ -862,7 +865,7 @@ async function restoreFullVersion() {
   showBusy();
   const r = noteStore(await unlock.restore());
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
-  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'));
+  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.webBought'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
   else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
   else showStoreProblem(t('problem.noAnswer'));
@@ -894,10 +897,11 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, buttons = [], field = null, parents = null }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null }) {
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
+  $('#ov-note').textContent = note; // a line under the steps (empty: not shown)
   const list = $('#ov-steps');
   list.textContent = '';
   list.hidden = !steps;
