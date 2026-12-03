@@ -14138,8 +14138,8 @@ def ios_free_only(browser, base, problems):
 AXE_VERSION = "4.14.1"
 AXE_SHA512 = "FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="
 AXE_BASELINE = ROOT / "tests" / "a11y-baseline.json"
-# WCAG 2.0, 2.1 and 2.2, levels A and AA; a violation of impact serious or critical fails the run
-# (axe's experimental rules only print a note)
+# WCAG 2.0, 2.1 and 2.2, levels A and AA; a violation of impact serious or critical fails the run,
+# moderate and minor ones are printed as notes
 AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 AXE_FAILS = ("serious", "critical")
 
@@ -14168,7 +14168,7 @@ def axe_source():
 
 AXE_RUN_JS = """async (tags) => {
   const r = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
-  return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, experimental: v.tags.includes('experimental'),
+  return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help,
     nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5), count: v.nodes.length }));
 }"""
 
@@ -14190,13 +14190,24 @@ def a11y(browser, base, problems):
     the first screen of every other game, so a new game is checked from its first PR. A serious or critical
     violation that is not in tests/a11y-baseline.json fails; a baseline entry no longer found is
     printed, so the baseline only shrinks. docs/explanation/accessibility.md says why."""
-    src = axe_source()
+    try:
+        src = axe_source()
+    except Exception as e:  # keep the rest of the run's report
+        problems.append(f"a11y: could not get axe-core {AXE_VERSION}: {e}")
+        return
     baseline = json.loads(AXE_BASELINE.read_text(encoding="utf-8"))["known"]
+    errors = []
     found = {}
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
         page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
+
+        def opened(gid):
+            # a game screen (or its first card) is up before axe looks, never still the home screen
+            page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=8000)
 
         def home():
             page.goto(base + "/index.html?test")
@@ -14231,7 +14242,8 @@ def a11y(browser, base, problems):
             home()
             page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
             page.locator(f"#tile-{gid}").click()
-            page.wait_for_timeout(400)
+            opened(gid)
+            page.wait_for_timeout(300)
             if page.is_visible("#overlay"):
                 axe_check(page, f"{gid}-card", src, found)
                 page.click("#ov-buttons button >> nth=0")
@@ -14262,6 +14274,7 @@ def a11y(browser, base, problems):
             home()
             page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
             page.locator(f"#tile-{gid}").click()
+            opened(gid)
             page.wait_for_timeout(300)
             axe_check(page, gid, src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
@@ -14276,19 +14289,25 @@ def a11y(browser, base, problems):
     for name, violations in found.items():
         for v in violations:
             total += 1
-            if v["impact"] not in AXE_FAILS or v["experimental"]:
-                # moderate and minor, and axe's experimental rules (off in axe's own defaults; today
-                # label-content-name-mismatch, WCAG 2.5.3): printed, listed in accessibility.md
-                print(f"a11y note: {name}: {v['id']} ({v['impact']}{', experimental' if v['experimental'] else ''}) on {v['count']} element(s): {v['nodes'][:2]}")
+            if v["impact"] not in AXE_FAILS:
+                print(f"a11y note: {name}: {v['id']} ({v['impact']}) on {v['count']} element(s): {v['nodes'][:2]}")
                 continue
-            if v["id"] in baseline.get(name, {}):
+            known = baseline.get(name, {}).get(v["id"])
+            if known and v["count"] <= known["count"]:
                 seen.add((name, v["id"]))
+                if v["count"] < known["count"]:
+                    print(f"a11y: {name}: {v['id']} is down to {v['count']} element(s); lower its count in tests/a11y-baseline.json")
                 continue
             problems.append(f"a11y: {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['count']} element(s): {v['nodes'][:3]}")
     for name, rules in baseline.items():
+        if name not in found:
+            problems.append(f"a11y: the baseline names the screen {name!r}, which was not checked (renamed or misspelt?)")
+            continue
         for rule in rules:
             if (name, rule) not in seen:
                 print(f"a11y: the baseline's {name}: {rule} is no longer found; take it out of tests/a11y-baseline.json")
+    if errors:
+        problems.append(f"a11y: page errors or requests outside the local server: {errors[:3]}")
     print(f"a11y: {len(found)} screens checked with axe-core {AXE_VERSION}, {total} violation(s) of any impact")
 
 

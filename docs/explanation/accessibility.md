@@ -25,7 +25,7 @@ from real buttons with names.
   and Enter in a field never also presses the next card's button. Every control has a visible focus
   ring (`:focus-visible`, `--bz-focus`: ink with a gap). Touch targets are 48 px or more in menus.
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, the bouncing, wiggling and flying
-  animations stop (about 50 style sheets have a block for it); the game still works the same.
+  animations stop (about 35 style sheets have a block for it, and the JS animations ask `matchMedia`); the game still works the same.
 - **Contrast.** The colour tokens are checked: text 4.5:1 or more, accents 3:1 or more, never white
   on the warm accent (`tests/brand.test.js`, `tools/design_audit.py`). Inactive text uses
   `--bz-ink-quiet`, never a faded `opacity` on the words.
@@ -45,10 +45,11 @@ levels A and AA) in headless Chromium, as part of the smoke test in CI. It check
 - the parents' pages: privacy, terms and plans, in Dutch and English;
 - five representative games (Bubbels, Paartjes, Vier op een rij, Klok kijken, Kleurplaten), each
   with its menu, and four of them in play;
-- the first screen of **every other game** in `GAMES`.
+- the first screen of **every other game tile** on the home screen.
 
 A violation of impact *serious* or *critical* fails the run, unless it is listed in
-`tests/a11y-baseline.json` for that screen with a reason. Moderate and minor ones are printed as
+`tests/a11y-baseline.json` for that screen, with the number of elements and a reason. More elements
+than that number fail too, and a baseline screen that was not checked fails. Moderate and minor ones are printed as
 notes. A baseline entry that is no longer found is printed too, so it can be taken out: the baseline
 only shrinks.
 

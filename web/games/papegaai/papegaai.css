@@ -156,7 +156,7 @@
   color: var(--primary-dark);
   box-shadow: 0 4px 0 #c9c1ff, 0 6px 14px rgba(59, 47, 168, 0.12);
   touch-action: manipulation;
-  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 .pg-voice:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9c1ff; }
 .pg-voice:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
