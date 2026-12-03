@@ -733,8 +733,8 @@ function askAppCode(lead = '') {
 }
 
 /** Buying or restoring did not work in the Android app: say why calmly and offer the code.
- *  `then`: the line before "Code invullen" (a restore that found nothing names the website's code,
- *  in the past tense: someone who already paid there; never a link, a name or a price). */
+ *  `then`: the line before "Code invullen" (default `appCode.orCode`; a restore that found nothing
+ *  passes `appCode.restoreNone`). Never the website, a link or a price (Play's Payments policy). */
 function showStoreDown(text, then = t('appCode.orCode')) {
   showOverlay({
     title: t('problem.title'),
