@@ -865,7 +865,7 @@ async function restoreFullVersion() {
   showBusy();
   const r = noteStore(await unlock.restore());
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
-  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.webBought'));
+  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.restoreNone'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
   else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
   else showStoreProblem(t('problem.noAnswer'));
