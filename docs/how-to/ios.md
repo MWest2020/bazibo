@@ -80,11 +80,25 @@ at Apple's price point closest to € 1.
   - the purchase is delivered and finished on the device, with no receipt server
     (`needAppReceipt: false`);
   - ownership comes from the store's own record, and "Aankoop herstellen" is `restorePurchases`.
-- Until then the iOS app (TestFlight and the first App Store version, 1.16.0) is the free part only:
-  `IOS_STORE_PURCHASE = false` in `billing-native.js`.
-  - The iOS app then gets no billing adapter at all (`storePurchaseAllowed`).
-  - There is no buy or restore button, and no full-version block in Settings.
-  - It shows the free part as the whole app (`web/js/free-only.js`, the class `free-only` on
+- The in-app purchase exists since 3 Dec 2026 (App Store Connect id `6842342153`, state Ready to
+  Submit): Non-Consumable `unlock_all`, € 0,99 (Apple has no € 1,00 point in the Netherlands; the
+  other countries are equalised by Apple), Family Sharing on, the same countries as the app, NL and
+  EN texts, a review note and a review screenshot (`store/forms.md`, In-app purchase). Apple reviews
+  a first in-app purchase only together with an app version: it is added to the version that goes
+  to review.
+- The iOS app sells it: `IOS_STORE_PURCHASE = true` in `billing-native.js`. Then the iOS app works
+  like the Android app:
+  - the "Volledige versie" fold and the padlocks; the offer card has "Voor ouders: kopen", "Aankoop
+    herstellen" and "Later", with the price from the App Store (`unlock.price()`);
+  - buying and restoring go through the parental gate; Settings has "Meer over de volledige
+    versie", which leads to the same card, so restoring is always within reach (Apple requires it);
+  - there is no code entry and no link to buying outside the app (`webCodeAllowed`, the Play link
+    is `data-store-links` and hidden in the app).
+  - `tests/purchase.test.js` and the smoke part `ios` (`tests/smoke.py ios`) check this.
+- Switched off (`IOS_STORE_PURCHASE = false`), the iOS app is the free part only:
+  - it gets no billing adapter at all (`storePurchaseAllowed`), so no buy or restore button and no
+    full-version block in Settings;
+  - it shows the free part as the whole app (`web/js/free-only.js`, the class `free-only` on
     `<html>`). Apple reviews visible content that cannot be bought as an incomplete app (guidelines
     2.1 and 3.1.1). So:
     - there is no "Volledige versie" fold, no locked choice and no padlock (`style.css`);
@@ -92,31 +106,15 @@ at Apple's price point closest to € 1.
     - the parents' pages (privacy, terms) leave out their purchase blocks (`data-sales`, hidden by
       `hideSales` in `store-links.js`), and Settings has no link to Plannen;
     - the end of a free part has no "last free round" line;
-    - its "Meer levels" button is called "Kies er nog een" and goes back to the menu, with no offer.
-  - There is no code entry and no link to buying outside the app.
-  - Android and the website are unchanged.
-  - `tests/purchase.test.js`, `tests/free-only.test.js` and the smoke part `ios`
-    (`tests/smoke.py ios`) check this.
-- The App Store listing names no full version either. `store/listing-*.md` has a separate "App
-  Store description" while the purchase is off (`tools/store-to-fastlane.mjs` uses it for iOS).
-- When the purchase is turned on, three things go together:
-  - `IOS_STORE_PURCHASE = true`;
-  - the free-only mode then switches itself off;
-  - the App Store description section is removed, so the App Store gets the normal description
-    again (`tools/store-to-fastlane.mjs` falls back to it; `tests/store.test.js` asks for the
-    section only while the switch is off).
-- Before the purchase can work, Mark does three things in App Store Connect:
-  1. **Business › Agreements**: sign the Paid Apps agreement.
-  2. **Business**: fill in the bank account and the tax forms.
-  3. Enrol in the **App Store Small Business Program**, so Apple takes 15% instead of 30%.
-- After that, the agent does the rest:
-  1. Create the Non-Consumable `unlock_all` in App Store Connect › the app › Monetization ›
-     In-App Purchases, with the price point closest to € 1, Dutch and English texts and a review
-     screenshot.
-  2. Set `IOS_STORE_PURCHASE = true` (one PR), and test buying, restarting and "Aankoop
-     herstellen" in TestFlight with a sandbox account.
+    - its "Meer levels" button is called "Kies er nog een" and goes back to the menu, with no offer;
+  - the App Store listing must then name no full version either: put a separate "App Store
+    description" section back in `store/listing-*.md` (`tools/store-to-fastlane.mjs` uses it for
+    iOS; `tests/store.test.js` asks for it while the switch is off);
+  - `tests/free-only.test.js` and the smoke part `ios` check it.
+- Testing the purchase in TestFlight: a TestFlight build buys in Apple's sandbox, free, with the
+  tester's own Apple ID. Buy, close the app fully and open it again (the full version stays), then
+  delete and reinstall it and use "Aankoop herstellen".
 
-  The purchase goes to review together with the first App Store version.
 - Rule 3.1.3(b) (multiplatform services) would let a code bought on the website also open the
   iOS app, but only if the app offers the in-app purchase too and never links to buying outside
   the app. Today no app accepts a code at all (AGENTS.md hard rule). Changing that is Mark's

@@ -129,23 +129,35 @@ https://bazibo.nl/en/terms/ (Dutch: https://bazibo.nl/nl/voorwaarden/)
 
 ### In-app purchase
 
-- Type: **Non-Consumable**. Product ID: `unlock_all`. Price tier: € 1 (Tier 1 in the EU
-  storefronts; check the current tier table).
+- Type: **Non-Consumable**. Product ID: `unlock_all`. App Store Connect id `6842342153`
+  (made 3 Dec 2026). Reference name "Volledige versie". Family Sharing: on.
+- Price: € 0,99, Apple's price point nearest to € 1 (base country the Netherlands, price point
+  `10010`; Apple equalises the other countries). Google Play sells it at € 1,00.
+- Available in the same 174 countries as the app (all but China), and in new countries.
+- Display name and description (Apple's limits: 30 and 55 characters):
+  - nl-NL: "Volledige versie", "Alle spellen en levels, één keer betalen"
+  - en-US: "Full version", "All games and levels, pay just once"
 - One purchase opens every game in the app. Each game has a free part (Bubbels: levels 1-10; Dogudoku: 10 of its 60 puzzles; Picturedoku: 10 of its 60 puzzles; Vier op een rij: playing together and the easy and medium computer, the hard computer is in the full version; Slangetje: 10 of its 30 levels; Kleurplaten (Colouring): 6 of its 13 pictures and 3 mandalas; Klok kijken (Telling Time): every round of whole hours, half hours and the daily rhythm, the quarter, minute and 24-hour rounds are in the full version; Letters: every round of the first tier in all four kinds, the other tiers in the full version). The full version also adds random play: a "Random" card per difficulty in each game's level list (Bubbels, Dogudoku, Picturedoku, Slangetje, Klok kijken, Letters) makes a new board, puzzle or round on the device each time, and Kleurplaten makes endless new mandalas ("New (7+)" and "New (9+)"); locked without the purchase.
-- **While the iOS app sells nothing** (`IOS_STORE_PURCHASE = false`, docs/how-to/ios.md), the App Store
-  review notes are: "Bazibo is a free app for children of 3 to 10: no ads, no account, no data
-  collected, and it works offline. Everything shown in this version can be played; there is nothing
-  to buy and no link out of the app. A one-time in-app purchase (the full version) will be added in a
-  later version, behind a parental gate. The app follows the device language (Dutch or English);
-  Settings switches it. The microphone is used only by the game Parrot (Papegaai) while the child
-  holds the button, and the camera only by Settings > Move progress to read a QR code; both sit behind
-  a parental gate (a multiplication written in words, for example 'seven times eight' = 56) and
-  nothing leaves the device."
-- The review screenshot for the purchase: `store/review-iap-en.png` (Bubble Shooter's level list on
-  the iPhone, made by `tools/store_shots.py`) shows where the full version sits. Review notes: "Open Bubble Shooter, tap a locked level (11+),
-  then 'For parents: buy'. The parental gate asks a multiplication written in words, for example
-  'seven times eight' = 56 (in Dutch: 'zeven keer acht'). The same offer is in Settings, 'More about
-  the full version'. The app follows the device language (Dutch or English); Settings switches it."
+- App Store review notes for the version (App Review Information): "Bazibo is a free app for
+  children of 3 to 10: no ads, no account, no data collected, and it works offline. Each game has a
+  free part; one non-consumable in-app purchase, 'Full version' (unlock_all), opens everything in
+  every game. Buying and restoring sit behind a parental gate. There is no link out of the app and no
+  other way to pay. The app follows the device language (Dutch or English); Settings switches it.
+  The microphone is used only by the game Parrot (Papegaai) while the child holds the button, and the
+  camera only by Settings > Move progress to read a QR code; both sit behind the parental gate (a
+  multiplication written in words, for example 'seven times eight' = 56) and nothing leaves the
+  device."
+- The purchase's own review note (on the in-app purchase in App Store Connect): "Open Bubble
+  Shooter, tap a locked level (11+), then 'For parents: buy'. The parental gate asks a
+  multiplication written in words, for example 'seven times eight' = 56 (in Dutch: 'zeven keer
+  acht'). The same offer is in Settings, 'More about the full version', which also has 'Restore
+  purchase'. The app follows the device language (Dutch or English); Settings switches it."
+- The purchase's review screenshot: `store/review-iap-en.png`, the offer card in Bubble Shooter on
+  an iPhone 6.9" (1290x2796) with "For parents: buy" and "Restore purchase", made by
+  `tools/store_shots.py --review`.
+- Switched off (`IOS_STORE_PURCHASE = false`, docs/how-to/ios.md), the iOS app sells nothing and
+  the review notes say so instead: "Everything shown in this version can be played; there is nothing
+  to buy and no link out of the app."
 
 ## Screenshots and graphics
 

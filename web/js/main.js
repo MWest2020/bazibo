@@ -263,7 +263,7 @@ function renderSettings() {
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
   $('#full-status').textContent = unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
-  // an app that sells nothing (the iOS app for now) has no full-version setting at all
+  // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
   $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
 }
@@ -908,7 +908,7 @@ async function boot() {
           onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
         })
       : noBilling;
-  // the iOS app while it sells nothing: no locks, no fold, no offer; the free part is the app
+  // the iOS app with its App Store purchase off: no locks, no fold, no offer; the free part is the app
   if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
   unlock = createUnlock({ billing, cache: billing.kind === 'code' ? NO_CACHE : store.fullCache });
   unlock.onChange(() => {
