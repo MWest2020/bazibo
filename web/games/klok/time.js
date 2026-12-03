@@ -557,9 +557,9 @@ export function makeDigRound({ tier, seed, lang = 'nl', round = 0 }) {
 //     day ("kwart over drie ’s middags" is 15:15). The hours of a 24-hour alarm clock go round 0..23.
 
 export const ALARM_TIERS = Object.freeze({
-  t1: Object.freeze({ age: '5-7', steps: Object.freeze([60, 30]), h24: false, clock: true }),
-  t2: Object.freeze({ age: '7-8', steps: Object.freeze([15, 5]), h24: false, clock: false }),
-  t3: Object.freeze({ age: '8-10', steps: Object.freeze([15, 5]), h24: true, clock: false }),
+  t1: Object.freeze({ age: '6-7', steps: Object.freeze([60, 30]), h24: false, clock: true }),
+  t2: Object.freeze({ age: '7-9', steps: Object.freeze([15, 5]), h24: false, clock: false }),
+  t3: Object.freeze({ age: '9-10', steps: Object.freeze([15, 5]), h24: true, clock: false }),
 });
 export const ALARM_TIER_IDS = Object.keys(ALARM_TIERS);
 

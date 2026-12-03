@@ -117,7 +117,7 @@ export function createKlok(shell) {
   // `menuMode` is the kind being shown, or null.
   let menuMode = null;
   const MENU_ORDER = ['day', 'set', 'read', 'alarm', 'dig'];
-  const modeAge = (mode) => (mode === 'day' ? '4-6' : mode === 'dig' ? '7-10' : '5-10');
+  const modeAge = (mode) => (mode === 'day' ? '4-6' : mode === 'dig' ? '7-10' : mode === 'alarm' ? '6-10' : '5-10');
   const tierAge = (mode, tier) => (mode === 'day' ? '4-6' : mode === 'dig' ? DIG_TIERS[tier].age : mode === 'alarm' ? ALARM_TIERS[tier].age : TIERS[tier].age);
   const tierWhat = (mode, tier) => t(mode === 'day' ? 'klok.tier.day' : mode === 'dig' ? `klok.digTier.${tier}` : mode === 'alarm' ? `klok.alarmTier.${tier}` : `klok.tier.${tier}`);
   const lastTier = () => store.loadGameOption(meta.id, 'lastTier', {}) || {};
@@ -747,7 +747,7 @@ export function createKlok(shell) {
       const steps = (part) => {
         const g = document.createElement('div');
         g.className = `klok-steps ${part}`;
-        for (const dir of [-1, 1]) {
+        for (const dir of [1, -1]) {
           const key = `klok.dig.${part}${dir > 0 ? 'Plus' : 'Minus'}`;
           const b = button(dir > 0 ? '+' : '−', `klok-btn round ${part}`, () => digSet(stepDigit(game.cur, part, dir, game.step)), t(key));
           b.dataset.step = `${part}${dir > 0 ? '+' : '-'}`;
@@ -755,7 +755,7 @@ export function createKlok(shell) {
         }
         return g;
       };
-      setter.append(disp, steps('hour'), steps('minute'));
+      setter.append(disp, steps('hour'), steps('minute'), sayLive());
       const check = button(t('klok.check'), 'btn big primary klok-check', check_);
       check.id = 'klok-check';
       const row = document.createElement('div');
@@ -818,6 +818,8 @@ export function createKlok(shell) {
     if (next === game.cur) return;
     game.cur = next;
     showSetter(next);
+    const say = $('#klok-setter-say');
+    if (say) say.textContent = $('#klok-setter-display')?.dataset.time || '';
     sfx.ticktock(tickN++);
     if (game.hint) showHint(); // the highlighted steppers follow what is still wrong
   }
@@ -898,7 +900,7 @@ export function createKlok(shell) {
       const g = document.createElement('div');
       g.className = `klok-steps ${part}`;
       if (part === 'minute' && game.step >= 60) return g; // whole hours: the minutes stay on 00
-      for (const dir of [-1, 1]) {
+      for (const dir of [1, -1]) {
         const key = `klok.alarm.${part}${dir > 0 ? 'Up' : 'Down'}`;
         const b = button('', `klok-btn round arrow ${part}`, () => digSet(stepAlarm(game.cur, part, dir, game.step, h24)), t(key));
         b.innerHTML = dir > 0 ? ARROW_UP : ARROW_DOWN;
@@ -907,7 +909,7 @@ export function createKlok(shell) {
       }
       return g;
     };
-    setter.append(disp, steps('hour'), steps('minute'));
+    setter.append(disp, steps('hour'), steps('minute'), sayLive());
     const check = button(t('klok.check'), 'btn big primary klok-check', check_);
     check.id = 'klok-check';
     const row = document.createElement('div');
@@ -915,6 +917,16 @@ export function createKlok(shell) {
     row.append(setter, check);
     box.appendChild(row);
     showSetter(game.cur);
+  }
+
+  /** A hidden line that screen readers read out when the clock being set changes (an image's name is not). */
+  function sayLive() {
+    const say = document.createElement('span');
+    say.id = 'klok-setter-say';
+    say.className = 'klok-say';
+    say.setAttribute('aria-live', 'polite');
+    say.setAttribute('aria-atomic', 'true');
+    return say;
   }
 
   // ---------- hint ----------
@@ -951,6 +963,7 @@ export function createKlok(shell) {
   document.addEventListener('keydown', (e) => {
     if (!game || !onScreen('klok') || overlayUp() || game.waiting) return;
     if (e.target?.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; // the button itself does it
+    if (stepping() && e.key.startsWith('Arrow')) e.preventDefault(); // the page does not scroll while a clock is set
     if (isAlarm()) {
       const h24 = alarm24();
       if (e.key === 'ArrowUp') digSet(stepAlarm(game.cur, 'hour', 1, game.step, h24));

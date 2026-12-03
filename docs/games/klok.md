@@ -33,7 +33,7 @@ blue minute hand that are easy to tell apart.
     morning, 12-18 afternoon, 18-24 evening. The digital clock is drawn in seven segments (no
     fonts), the hour orange like the short hand and the minutes blue like the long hand; its colon
     blinks calmly. A mistake shows the clock and the digital clock side by side and explains it.
-  - **Wekker zetten / Set the alarm** (mode `alarm`, ages 5-10, Mark, 3 Dec 2026: "alarm zetten
+  - **Wekker zetten / Set the alarm** (mode `alarm`, ages 6-10, Mark, 3 Dec 2026: "alarm zetten
     of zo"): someone wants to wake up at a time given in words ("Bloempje wil wakker worden om
     kwart over zeven" / "Blossom wants to wake up at quarter past seven"); the child sets an alarm
     clock (a yellow clock with two bells and a seven-segment screen, hours orange, minutes blue)
@@ -42,10 +42,10 @@ blue minute hand that are easy to tell apart.
     taps Klaar / Done, and the alarm rings: a soft synthesised "tring tring" (`alarmBell` in
     `web/js/audio.js`, no sound file) and the bells wiggle (not with reduced motion), "Tring tring!
     Bloempje is wakker." in the status line, which screen readers hear (`aria-live`). Three tiers of
-    10 questions (`ALARM_TIERS` in `time.js`): (1) ages 5-7, whole hours (round 1) then half hours,
+    10 questions (`ALARM_TIERS` in `time.js`): (1) ages 6-7, whole hours (round 1) then half hours,
     12-hour, the time in words and on the analogue clock; only the hour arrows for whole hours;
-    (2) ages 7-8, quarters (round 1) then five minutes, 12-hour, the words only ("vijf voor half
-    acht"), with a bed as the picture; (3) ages 8-10, the 24-hour alarm clock (hours 00-23),
+    (2) ages 7-9, quarters (round 1) then five minutes, 12-hour, the words only ("vijf voor half
+    acht"), with a bed as the picture; (3) ages 9-10, the 24-hour alarm clock (hours 00-23),
     quarters then five minutes, the words with the part of the day ("kwart over drie ’s middags"
     is 15:15) and the strip of the day with that part lit. The sleepers are Bloempje, Beer,
     Konijn, Poes, Muis and Opa (Blossom, Bear, Bunny, Kitty, Mouse, Grandpa); on the 24-hour

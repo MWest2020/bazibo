@@ -31,7 +31,7 @@ function reachable(start, moves, done, limit = 1440) {
 }
 
 /** Can this question be finished? Returns a reason when it cannot, else null. */
-function unfinishable(mode, tier, round, q) {
+function unfinishable(mode, tier, round, q, lang = 'nl') {
   if (mode === 'set') {
     // the + and − of the short hand (an hour) and, below whole hours, of the long hand (the step)
     const step = Math.min(T.TIERS[tier].step, 60);
@@ -56,7 +56,8 @@ function unfinishable(mode, tier, round, q) {
   if (!same(right[0].t, q.target)) return 'the right option is not the asked time';
   if (q.options.some((o) => !o.correct && same(o.t, q.target))) return 'a wrong option shows the asked time too';
   if (q.options[0].text !== undefined && new Set(q.options.map((o) => o.text)).size !== q.options.length) return 'two options are written the same';
-  if (mode === 'read' && new Set(q.options.map((o) => T.label(o.t, tier, 'nl'))).size !== q.options.length) return 'two options read the same';
+  if (mode === 'read' && new Set(q.options.map((o) => T.label(o.t, tier, lang))).size !== q.options.length) return 'two options read the same';
+  if (q.kind === 'later' && q.options.some((o) => !o.correct && ((o.t % 1440) + 1440) % 1440 >= ((right[0].t % 1440) + 1440) % 1440)) return 'the right option is not the later time';
   return null;
 }
 
@@ -64,7 +65,7 @@ function check(mode, tier, round, seed, lang, where) {
   const qs = T.makeRound({ mode, tier, seed, lang, round });
   assert.equal(qs.length, T.ROUND_LEN, where);
   qs.forEach((q, i) => {
-    const why = unfinishable(mode, tier, round, q);
+    const why = unfinishable(mode, tier, round, q, lang);
     assert.equal(why, null, `${where} q${i + 1}: ${why}`);
   });
 }
