@@ -10,9 +10,9 @@ snake on a grass board, everything drawn in code.
   - **Letters:** spell a short word that comes with a picture, letter by letter (EI/EGG, ZON/SUN,
     BAL/BALL … WORTEL/CARROT). The words differ per language (`WORDS` in `rules.js`): the first
     eleven of the levels, and since 3 Dec 2026 38 more from the word bank of the word games
-    (`web/games/letters/bank.js`, pictures from `letters/pictures.js`), 49 in all. Random rounds
-    pick by length: up to 4 letters in either language for 3-5 (24 words), up to 6 for 5-7 (41),
-    every word for 7-10.
+    (`web/games/letters/bank.js`, pictures from `letters/pictures.js`), 49 in all, at most 7
+    letters. Random rounds pick by length: up to 4 letters in either language for 3-5 (25 words),
+    up to 6 for 5-7 (44), every word for 7-10.
   - **Kleuren / Colours:** eat only the fruit of the shown colour; every colour also has its own
     shape (the bubble palette, with purple instead of light blue, so no round asks a child to tell
     blue from light blue). In the older levels the colour changes every few fruits.

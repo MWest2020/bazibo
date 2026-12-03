@@ -1,9 +1,9 @@
-// Letters' words and letters. Every word has a picture (art.js), shared by both languages.
+// Letters' words and letters. Every word has a picture (pictures.js), shared by both languages.
 // Lowercase throughout: Dutch schools start with lowercase letters. The capitals option and the
 // case-matching rounds only change how the letters are drawn. The words themselves are the word
 // bank's (bank.js), shared with Egeltje and Slangetje; pairs.js (generated) lists the other words a
 // wrong letter in a gap would spell.
-import { wordsOf, BUILD_WORDS, oddStart } from './bank.js';
+import { wordsOf, BUILD_WORDS, oddStart, plainVowel } from './bank.js';
 import { FIRST, MIDDLE_PAIRS } from './pairs.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
@@ -103,18 +103,18 @@ export const alsoAWord = (lang, word) => ((ALSO_A_WORD[lang] || ALSO_A_WORD.nl)[
  * Every listed word differs from its key in that one letter only (tested).
  */
 export const MIDDLE = MIDDLE_PAIRS;
-const VOWELS = 'aeiou';
 
 /**
- * "Middle letter" by tier, as [word, gaps]: tier 1 the short words (up to 4 letters) with a vowel
- * in the gap, tier 2 words up to 6 letters and every gap, tier 3 every word.
+ * "Middle letter" by tier, as [word, gaps]: tier 1 the short words (up to 4 letters) with a plain
+ * short vowel in the gap (bank.js, plainVowel), tier 2 words up to 6 letters and every gap, tier 3
+ * every word.
  */
 export function middleWords(lang, tier) {
   const table = MIDDLE[lang] || MIDDLE.nl;
   const out = [];
   for (const [word, gaps] of Object.entries(table)) {
     let at = Object.keys(gaps).map(Number);
-    if (tier === 't1') at = word.length <= 4 ? at.filter((k) => VOWELS.includes(word[k])) : [];
+    if (tier === 't1') at = word.length <= 4 ? at.filter((k) => plainVowel(lang, word, k)) : [];
     if (tier === 't2' && word.length > 6) at = [];
     if (at.length) out.push([word, at]);
   }

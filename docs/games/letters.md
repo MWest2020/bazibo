@@ -35,14 +35,14 @@ the questions aloud; Mark dropped it because children did not like the robot voi
     word; tier 3 the same with two look-alikes, one of them mirrored when the word has b, d, p,
     q, n, u, m or w (a d next to "bal"). Extra tiles never sound like a letter of the word.
 - **The words** (Mark, 3 Dec 2026: "de woordspelletjes moeten meer woorden gaan bevatten") are
-  one word bank for Letters, Egeltje and Slangetje: `bank.js`, 112 things a child of 4 to 8 knows,
+  one word bank for Letters, Egeltje and Slangetje: `bank.js`, 114 things a child of 4 to 8 knows,
   each with one picture and its Dutch and English word (19 before). Per tier, Dutch / English:
 
   | | before | tier 1 | tier 2 | tier 3 |
   |---|---|---|---|---|
-  | Beginletter (first letter) | 8 / 9 short, 18 / 19 in all | 41 / 43 | 107 / 104 | 107 / 104 |
-  | Middenletter (middle letter) | 5, 12, 16 / 6, 12, 15 | 24 / 28 | 60 / 71 | 93 / 92 |
-  | Woordje maken (build) | 4 and 8 / 4 and 7 | 13 / 13 | 41 / 38 | 41 / 38 |
+  | Beginletter (first letter) | 8 / 9 short, 18 / 19 in all | 43 / 45 | 104 / 105 | 104 / 105 |
+  | Middenletter (middle letter) | 5, 12, 16 / 6, 12, 15 | 19 / 18 | 61 / 66 | 95 / 88 |
+  | Woordje maken (build) | 4 and 8 / 4 and 7 | 12 / 14 | 40 / 38 | 40 / 38 |
 
   The rules a word keeps are tested in `tests/words.test.js`: a concrete, everyday thing; Dutch as
   the Woordenlijst spells it, English as British schools do (tortoise, torch, biscuit, conker);
@@ -50,24 +50,30 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   to build (it is one letter in Dutch schools); nothing on `BLOCKLIST` (rude, teasing, scary or
   violent words, brand names); every word in both languages with the same picture. Tier 1 builds
   three-letter words with one sound per letter (zon, kip, mok; sun, hen, mug), tiers 2 and 3
-  three or four letters (huis, boot; fish, boat); "first letter" tier 1 takes the words of up to
-  four letters, never one that does not start with the plain sound of its letter (`oddStart`:
-  auto, uil, ei; owl, cheese, phone, onion, the soft g of giraf and giraffe).
+  three or four letters, also words children learn by heart early (huis, boot, hond, krab, egel;
+  fish, boat, kite, ball, soup), with the picture only, so never a picture that could be another
+  word (no door in a tree stump, no haystack). "First letter" tier 1 takes the words of up to four
+  letters, never one that does not start with the plain sound of its letter (`oddStart`: auto, uil,
+  ei, aardbei, eekhoorn, citroen; owl, cheese, phone, onion, circle, the soft g of giraf and
+  giraffe). "Middle letter" tier 1 only leaves out a plain short vowel between two consonants
+  (`plainVowel`: k_t, b_d, c_t, fr_g; never b_ll, s_lt, k_te, li_n, eg_l).
 - **The pictures** are drawings the app already has, from Kleurplaten, Picturedoku, Paartjes,
   Kwartet, Keukentje, Winkeltje, Afval sorteren, Verstoppertje, Kleurenkermis, Ganzenbord,
   Mollentuin, Tijgers en geitjes and Papegaai, re-wrapped in `pictures.js`; four short words got a
-  new drawing in the Picturedoku style (bed, bus, pet / cap, mok / mug). `tools/word-pictures.html`
+  new drawing in the Picturedoku style (bed, bus, pet / cap, mok / mug, jas / coat). `tools/word-pictures.html`
   shows every picture with its two words on one sheet: a picture is used only when it plainly
   shows its word.
 - **The gaps and the pairs**: `gapsOf` in `bank.js` says which letters of a word may be a gap
-  (never the first or last, never half of ui, oo, eeuw, sch, ng, sh, ck, oa, er, a doubled or a
-  silent letter). `tools/gen-word-pairs.mjs` writes `pairs.js`, per word the other words a wrong
+  (never the first or last, never half of ui, oo, eeuw, sch, ng, sh, ck, oa, er, ar, or, a doubled
+  or a silent letter). `tools/gen-word-pairs.mjs` writes `pairs.js`, per word the other words a wrong
   letter would spell in the first letter and in each gap, found in the OpenTaal word list (Dutch,
-  the Woordenlijst's spelling, BSD) and SCOWL (English, size 50 and under; permissive licence;
-  both credited in `CREDITS.md` and in the head of `pairs.js`), plus the rude words of the
-  blocklist; it also fails on a word the lists do not know. Run it after changing the bank; never
-  edit `pairs.js` by hand. The Dutch list has no word frequencies, so a few more letters are left
-  out than strictly needed: safe, and every question still has its full set of tiles (tested).
+  the Woordenlijst's spelling, BSD, its notice kept in the head of `pairs.js`) and 12dicts
+  (English, the British 2of4brif and the American 2of12, public domain; both credited in
+  `CREDITS.md`), plus the rude words of the blocklist (`tests/words.test.js` checks that every
+  blocklist word one wrong letter away is listed); it also fails on a word the lists do not know.
+  Run it after changing the bank; never edit `pairs.js` by hand. The lists have no word
+  frequencies, so a few more letters are left out than strictly needed: safe, and every question
+  still has its full set of tiles (tested).
 - Three tiers: the first letters (a i o m s k), more letters, the whole alphabet. Lowercase by
   default, as Dutch schools start; the "aA" button in the menu bar switches to capitals.
 - "First letter" never offers letters that sound alike at the start of a word (`CONFUSABLE` in

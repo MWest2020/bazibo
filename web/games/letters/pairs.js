@@ -4,19 +4,40 @@
 // offer those letters. Some of these words are rude: they are listed so they are never spelled.
 //
 // Found in two word lists (the lists themselves are not shipped):
-//   OpenTaal Nederlandse woordenlijst (github.com/OpenTaal/opentaal-wordlist, commit b250510).
-//     Copyright (c) 1996-2020 OpenTaal and contributors (Simon Brouwer, Sander van Geloven, Ruud
-//     Baars and others). Used under the Revised BSD License: redistribution and use, with or
-//     without modification, are permitted provided that this copyright notice, this list of
-//     conditions and the disclaimer are kept; neither the name of OpenTaal nor its contributors may
-//     be used to endorse products derived from it. THE LIST IS PROVIDED "AS IS", WITHOUT WARRANTY.
-//   SCOWL 2020.12.07 (wordlist.aspell.net). Copyright 2000-2018 by Kevin Atkinson. Permission to
-//     use, copy, modify, distribute and sell these word lists, the associated scripts, the output
-//     created from the scripts, and its documentation for any purpose is hereby granted without
-//     fee, provided that the above copyright notice appears in all copies and that both that
-//     copyright notice and this permission notice appear in supporting documentation. Kevin
-//     Atkinson makes no representations about the suitability of this array for any purpose. It is
-//     provided "as is" without express or implied warranty.
+//   12dicts 6.0.2, lists 2of4brif and 2of12, compiled by Alan Beale (wordlist.aspell.net/12dicts),
+//     released by him to the public domain; with thanks to Alan Beale.
+//   OpenTaal Nederlandse woordenlijst (https://github.com/OpenTaal/opentaal-wordlist, commit
+//     b250510; creators: © 2020 OpenTaal (Simon Brouwer, Sander van Geloven), © 2006 - 2011
+//     OpenTaal (Ruud Baars, Simon Brouwer), © 2001 - 2005 Simon Brouwer and others, © 1996
+//     Nederlandstalige TeX Gebruikersgroep), used under the Revised BSD License:
+//
+// Copyright (c) 2020, OpenTaal
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// * Redistributions of source code must retain the above copyright notice, this
+//   list of conditions and the following disclaimer.
+//
+// * Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+//
+// * Neither the name of the copyright holder nor the names of its
+//   contributors may be used to endorse or promote products derived from
+//   this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+// DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+// FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+// DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+// SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+// CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+// OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 export const FIRST = Object.freeze({
   nl: {"zon":["bon","don","eon","gon","ion","jon","kon","non","pon","son","ton","won"],
@@ -69,6 +90,8 @@ export const FIRST = Object.freeze({
     "wolk":["bolk","dolk","folk","kolk","molk","polk","tolk","volk"],
     "deur":["beur","geur","keur","leur","meur","peur","zeur"],
     "bed":["eed","led","oed","red","wed"],
+    "pot":["bot","dot","fot","hot","kot","lot","mot","oot","rot","tot","vot","zot"],
+    "jas":["aas","bas","cas","das","gas","kas","las","nas","pas","ras","sas","tas","was"],
     "pet":["bet","det","eet","get","het","iet","jet","ket","let","met","net","set","tet","vet","wet","zet"],
     "bus":["dus","gus","hus","jus","kus","lus","mus","pus","rus","sus","zus"],
     "trein":["brein","drein","grein"],
@@ -86,60 +109,64 @@ export const FIRST = Object.freeze({
     "house":["douse","louse","mouse","rouse","souse"],
     "fish":["dish","wish"],
     "flower":["blower","glower","slower"],
-    "dog":["bog","cog","fog","hog","jog","log","tog"],
-    "car":["bar","ear","far","jar","mar","oar","par","tar","war"],
+    "dog":["bog","cog","fog","hog","jog","log","tog","wog"],
+    "car":["bar","ear","far","gar","jar","mar","oar","par","tar","war"],
     "cat":["bat","eat","fat","hat","mat","oat","pat","rat","sat","tat","vat"],
     "bird":["gird"],
     "boat":["coat","goat","moat"],
     "rocket":["docket","locket","pocket","socket"],
-    "grapes":["crapes","drapes"],
+    "banana":["manana"],
+    "grapes":["drapes"],
     "carrot":["parrot"],
     "pear":["bear","dear","fear","gear","hear","near","rear","sear","tear","wear","year"],
     "ball":["call","fall","gall","hall","mall","pall","tall","wall"],
     "lemon":["demon"],
-    "melon":["felon"],
     "orange":["grange"],
-    "water":["cater","eater","hater","later"],
+    "water":["cater","dater","eater","hater","later","mater","pater","rater","tater"],
     "salt":["halt","malt"],
     "milk":["bilk","silk"],
     "bread":["dread","tread"],
     "leek":["geek","meek","peek","reek","seek","week"],
     "soup":["coup"],
     "pie":["die","fie","hie","lie","tie","vie"],
-    "lolly":["dolly","folly","golly","holly","jolly"],
-    "mug":["bug","dug","hug","jug","lug","pug","rug","tug"],
-    "cow":["bow","how","low","mow","now","row","sow","tow","vow","wow"],
-    "hen":["den","fen","ken","men","pen","ten","wen","yen"],
+    "lolly":["dolly","folly","golly","holly","jolly","molly"],
+    "mug":["bug","dug","fug","hug","jug","lug","pug","rug","tug"],
+    "cow":["bow","how","low","mow","now","pow","row","sow","tow","vow","wow","yow"],
+    "hen":["den","fen","gen","ken","men","pen","ten","wen","yen"],
     "pig":["big","dig","fig","gig","jig","rig","wig"],
+    "piglet":["wiglet"],
     "lamb":["iamb","jamb"],
     "goat":["boat","coat","moat"],
     "goose":["loose","moose","noose"],
     "crab":["drab","grab"],
     "mouse":["douse","house","louse","rouse","souse"],
     "frog":["grog"],
-    "mole":["bole","dole","hole","pole","role","sole","vole"],
+    "mole":["bole","dole","hole","pole","role","sole","tole","vole"],
     "parrot":["carrot"],
     "tree":["free"],
     "leaf":["deaf"],
     "bush":["gush","hush","lush","mush","push","rush","tush"],
     "stone":["atone"],
-    "log":["bog","cog","dog","fog","hog","jog","tog"],
-    "hay":["bay","day","gay","jay","lay","may","nay","pay","ray","say","way"],
+    "log":["bog","cog","dog","fog","hog","jog","tog","wog"],
+    "conker":["honker"],
+    "hay":["bay","cay","day","fay","gay","jay","lay","may","nay","pay","ray","say","way"],
     "moon":["boon","coon","goon","loon","noon","soon"],
     "cloud":["aloud"],
     "drop":["crop","prop"],
     "door":["boor","moor","poor"],
-    "bed":["fed","led","red","wed","zed"],
-    "cap":["gap","lap","map","nap","pap","rap","sap","tap","yap","zap"],
+    "bed":["fed","led","med","red","ted","wed","zed"],
+    "pot":["cot","dot","got","hot","jot","lot","mot","not","rot","sot","tot","wot"],
+    "coat":["boat","goat","moat"],
+    "cap":["bap","gap","hap","lap","map","nap","pap","rap","sap","tap","yap","zap"],
     "bus":["pus"],
     "train":["brain","drain","grain"],
     "book":["cook","gook","hook","kook","look","nook","rook","took"],
-    "box":["cox","fox","lox","pox"],
+    "box":["cox","fox","lox","pox","sox"],
     "bottle":["mottle"],
-    "jar":["bar","car","ear","far","mar","oar","par","tar","war"],
-    "tin":["bin","din","fin","gin","kin","pin","sin","win"],
+    "jar":["bar","car","ear","far","gar","mar","oar","par","tar","war"],
+    "tin":["bin","din","fin","gin","kin","pin","sin","win","yin"],
     "torch":["porch"],
-    "kite":["bite","cite","lite","mite","rite","site"],
+    "kite":["bite","cite","gite","lite","mite","nite","rite","site"],
     "blocks":["clocks","flocks"],
     "dice":["lice","mice","nice","rice","vice"]},
 });
@@ -194,8 +221,13 @@ export const MIDDLE_PAIRS = Object.freeze({
     "citroen":{"1":[],
     "2":[],
     "3":[]},
-    "meloen":{"1":[],
-    "2":[]},
+    "watermeloen":{"1":[],
+    "2":[],
+    "3":[],
+    "4":[],
+    "5":[],
+    "6":[],
+    "7":[]},
     "sinaasappel":{"1":[],
     "2":[],
     "5":[],
@@ -328,6 +360,8 @@ export const MIDDLE_PAIRS = Object.freeze({
     "6":["sneeuwtop"],
     "7":[]},
     "bed":{"1":["bad","bid","bod"]},
+    "pot":{"1":["pat","pet","pit","pst","put"]},
+    "jas":{"1":["jus"]},
     "pet":{"1":["pat","pit","pot","pst","put"]},
     "bus":{"1":["bas","bes","bis","bos","bps"]},
     "trein":{"1":[]},
@@ -395,12 +429,9 @@ export const MIDDLE_PAIRS = Object.freeze({
     "house":{"3":[]},
     "fish":{"1":[]},
     "flower":{"1":[]},
-    "dog":{"1":["dig","dug"]},
-    "car":{"1":["cur"]},
+    "dog":{"1":["dag","dig","dug"]},
     "cat":{"1":["cot","cut"]},
-    "tortoise":{"1":[],
-    "2":[],
-    "3":[]},
+    "tortoise":{"3":[]},
     "elephant":{"1":[],
     "2":[],
     "5":[],
@@ -425,9 +456,12 @@ export const MIDDLE_PAIRS = Object.freeze({
     "lemon":{"1":[],
     "2":[],
     "3":[]},
-    "melon":{"1":[],
+    "watermelon":{"1":[],
     "2":[],
-    "3":[]},
+    "5":[],
+    "6":[],
+    "7":[],
+    "8":[]},
     "orange":{"1":[],
     "2":[]},
     "blueberry":{"1":[],
@@ -437,7 +471,7 @@ export const MIDDLE_PAIRS = Object.freeze({
     "salt":{"1":["silt"],
     "2":[]},
     "milk":{"1":[],
-    "2":["mink"]},
+    "2":["mick","mink"]},
     "bread":{"1":[]},
     "tomato":{"1":[],
     "2":[],
@@ -452,9 +486,7 @@ export const MIDDLE_PAIRS = Object.freeze({
     "pasta":{"1":[],
     "2":[],
     "3":["pasha"]},
-    "garlic":{"1":[],
-    "2":[],
-    "3":[],
+    "garlic":{"3":[],
     "4":[]},
     "broccoli":{"1":[],
     "2":[],
@@ -478,8 +510,8 @@ export const MIDDLE_PAIRS = Object.freeze({
     "lolly":{"1":[]},
     "biscuit":{"1":[],
     "2":[]},
-    "mug":{"1":["meg"]},
-    "hen":{"1":[]},
+    "mug":{"1":["mag"]},
+    "hen":{"1":["hon"]},
     "chick":{"2":["check","chock","chuck"]},
     "pig":{"1":["peg","pug"]},
     "piglet":{"1":[],
@@ -493,13 +525,13 @@ export const MIDDLE_PAIRS = Object.freeze({
     "5":[],
     "6":[]},
     "rabbit":{"1":[],
-    "4":[]},
+    "4":["rabbet"]},
     "crab":{"1":[],
     "2":["crib"]},
     "snail":{"1":[]},
     "mouse":{"3":[]},
     "frog":{"1":["flog"],
-    "2":[]},
+    "2":["frig"]},
     "butterfly":{"1":[],
     "6":[],
     "7":[]},
@@ -525,8 +557,7 @@ export const MIDDLE_PAIRS = Object.freeze({
     "2":["cattle"]},
     "bucket":{"1":[],
     "4":[]},
-    "star":{"1":["scar","sear","soar","spar"],
-    "2":["stir"]},
+    "star":{"1":["scar","sear","soar","spar"]},
     "cloud":{"1":[]},
     "drop":{"1":[],
     "2":["drip"]},
@@ -535,7 +566,8 @@ export const MIDDLE_PAIRS = Object.freeze({
     "snowman":{"1":["showman"],
     "4":[],
     "5":["snowmen"]},
-    "bed":{"1":["bad","bid","bud"]},
+    "bed":{"1":["bad","bid","bod","bud"]},
+    "pot":{"1":["pat","pet","pit","put"]},
     "cap":{"1":["cop","cup"]},
     "bus":{"1":[]},
     "train":{"1":["twain"]},
@@ -556,24 +588,18 @@ export const MIDDLE_PAIRS = Object.freeze({
     "6":[]},
     "box":{"1":[]},
     "bottle":{"1":["battle"]},
-    "jar":{"1":[]},
     "tin":{"1":["tan","ten","ton","tun"]},
-    "torch":{"1":[],
-    "2":["touch"]},
     "phone":{"2":[],
     "3":[]},
     "balloon":{"1":[]},
     "kite":{"1":[],
-    "2":[]},
+    "2":["kike","kine"]},
     "teddy":{"1":["toddy"]},
     "blocks":{"1":[],
     "2":["blacks"]},
-    "dice":{"1":[]},
-    "heart":{"3":[]},
+    "dice":{"1":["dace"]},
     "circle":{"3":[]},
     "triangle":{"1":[],
     "2":[],
-    "3":[]},
-    "square":{"3":["squire"],
-    "4":[]}},
+    "3":[]}},
 });

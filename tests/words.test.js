@@ -5,7 +5,7 @@
 // words of 3 Dec 2026 in every band (Mark: "de woordspelletjes moeten meer woorden gaan bevatten").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BANK, BUILD_WORDS, LONG_WORDS, BLOCKLIST, BLOCKED_PARTS, gapsOf, oddStart, wordsOf } from '../web/games/letters/bank.js';
+import { BANK, BUILD_WORDS, LONG_WORDS, BLOCKLIST, BLOCKED_PARTS, gapsOf, oddStart, plainVowel, wordsOf } from '../web/games/letters/bank.js';
 import { FIRST, MIDDLE_PAIRS } from '../web/games/letters/pairs.js';
 import { WORDS, BUILD, firstWords, middleWords, pictureOf } from '../web/games/letters/words.js';
 import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
@@ -131,15 +131,19 @@ test('per band: length and difficulty', () => {
 test('gaps: never the first or last letter, never half of a sound pair, a doubled or a silent letter', () => {
   const cases = {
     nl: { huis: [], boot: [], peer: [], kat: [1], hond: [1, 2], appel: [3], druiven: [1, 4, 5], schildpad: [3, 4, 5, 6, 7], paddenstoel: [1, 4, 5, 6, 7], auto: [2] },
-    en: { fish: [1], rocket: [1, 4], mushroom: [1, 4], grapes: [1, 2, 3], carrot: [1, 4], castle: [1, 2], bird: [], flower: [1], elephant: [1, 2, 5, 6] },
+    en: { fish: [1], rocket: [1, 4], mushroom: [1, 4], grapes: [1, 2, 3], carrot: [1, 4], castle: [1, 2], bird: [], flower: [1], elephant: [1, 2, 5, 6],
+      star: [1], car: [], torch: [], heart: [], square: [], garlic: [3, 4], parrot: [1, 4], orange: [1, 2] },
   };
   for (const lang of LANGS) {
     for (const [w, want] of Object.entries(cases[lang])) assert.deepEqual(gapsOf(lang, w), want, `${lang} ${w}`);
     for (const [w] of WORDS[lang]) for (const k of gapsOf(lang, w)) assert.ok(k >= 1 && k <= w.length - 2, `${lang} ${w}: ${k}`);
   }
-  for (const w of ['auto', 'uil', 'ei', 'ui', 'giraf']) assert.ok(oddStart('nl', w), w);
-  for (const w of ['owl', 'cheese', 'chick', 'shell', 'phone', 'onion', 'giraffe']) assert.ok(oddStart('en', w), w);
-  for (const w of ['geit', 'gans', 'kat']) assert.ok(!oddStart('nl', w), w);
+  for (const w of ['auto', 'uil', 'ei', 'ui', 'giraf', 'citroen', 'cirkel', 'eekhoorn', 'aardbei', 'aardappel']) assert.ok(oddStart('nl', w), w);
+  for (const w of ['owl', 'cheese', 'chick', 'shell', 'phone', 'onion', 'giraffe', 'circle']) assert.ok(oddStart('en', w), w);
+  for (const w of ['geit', 'gans', 'kat', 'appel', 'egel', 'olifant']) assert.ok(!oddStart('nl', w), w);
+  // middle letter, tier 1: a plain short vowel only
+  for (const [lang, w, k] of [['nl', 'kat', 1], ['nl', 'bed', 1], ['en', 'cat', 1], ['en', 'frog', 2]]) assert.ok(plainVowel(lang, w, k), `${w} ${k}`);
+  for (const [lang, w, k] of [['nl', 'egel', 2], ['en', 'ball', 1], ['en', 'salt', 1], ['en', 'kite', 1], ['en', 'lion', 1], ['en', 'bush', 1], ['en', 'star', 2]]) assert.ok(!plainVowel(lang, w, k), `${w} ${k}`);
 });
 
 test('pairs.js is made from this bank: every word with a first-letter or gap pair is a bank word, every pair differs in one letter', () => {
@@ -159,6 +163,18 @@ test('pairs.js is made from this bank: every word with a first-letter or gap pai
   // the rude words a wrong letter would spell are among the pairs, so that letter is never offered
   assert.ok(MIDDLE_PAIRS.nl.kat[1].includes('kut'));
   assert.ok(FIRST.nl.soep.includes('poep'));
+  for (const lang of LANGS) {
+    for (const [w] of WORDS[lang]) {
+      for (const bad of BLOCKLIST) {
+        if (bad.length !== w.length || bad === w) continue;
+        const diff = [...w].map((c, k) => (c === bad[k] ? -1 : k)).filter((k) => k >= 0);
+        if (diff.length !== 1) continue;
+        const at = diff[0];
+        if (at === 0 && !oddStart(lang, w)) assert.ok((FIRST[lang][w] || []).includes(bad), `${lang} ${w}: a wrong first letter spells "${bad}" (run tools/gen-word-pairs.mjs)`);
+        if (gapsOf(lang, w).includes(at)) assert.ok((MIDDLE_PAIRS[lang][w]?.[at] || []).includes(bad), `${lang} ${w}: a wrong letter in gap ${at} spells "${bad}"`);
+      }
+    }
+  }
 });
 
 test('NL and EN: the same pictures, about as many words in every band, and three times the words of 3 Dec 2026', () => {

@@ -44,9 +44,9 @@ const FIRST_WORDS = Object.freeze({
   carrot: Object.freeze({ nl: 'WORTEL', en: 'CARROT' }),
 });
 /** The word bank's pictures Slangetje adds: things a young child names at once, up to 7 letters. */
-export const MORE_WORDS = Object.freeze(['cat', 'bus', 'bed', 'box', 'cow', 'hen', 'mug', 'cap', 'moon', 'star', 'tree', 'book', 'milk',
-  'crab', 'goat', 'door', 'frog', 'lion', 'owl', 'cloud', 'kite', 'train', 'cheese', 'bread', 'snail', 'mouse', 'lemon', 'house', 'boat',
-  'rocket', 'tomato', 'pizza', 'balloon', 'pencil', 'bucket', 'melon', 'peanut', 'pasta', 'chick']);
+export const MORE_WORDS = Object.freeze(['cat', 'bus', 'bed', 'box', 'cow', 'hen', 'mug', 'cap', 'pot', 'coat', 'moon', 'star', 'tree', 'book',
+  'milk', 'crab', 'goat', 'frog', 'lion', 'owl', 'cloud', 'kite', 'train', 'cheese', 'bread', 'snail', 'mouse', 'lemon', 'house', 'boat',
+  'rocket', 'tomato', 'pizza', 'balloon', 'pencil', 'peanut', 'pasta', 'chick']);
 export const WORDS = Object.freeze({
   ...FIRST_WORDS,
   ...Object.fromEntries(MORE_WORDS.map((id) => {

@@ -11,7 +11,7 @@
 //     words that are built letter by letter (BUILD, Egeltje, Slangetje) have no ij at all (the
 //     lange ij is one letter in Dutch schools, never an i tile and a j tile);
 //   - the picture plainly shows that word to a young child (tools/word-pictures.html).
-// `tools/gen-word-pairs.mjs` checks the spelling against the OpenTaal word list (Dutch) and SCOWL
+// `tools/gen-word-pairs.mjs` checks the spelling against the OpenTaal word list (Dutch) and 12dicts
 // (English) and writes pairs.js: per word the other words a wrong letter in a gap would spell.
 
 /** [picture, Dutch, English]: one line per picture. */
@@ -40,7 +40,7 @@ export const BANK = Object.freeze([
   ['strawberry', 'aardbei', 'strawberry'],
   ['cherries', 'kersen', 'cherries'],
   ['lemon', 'citroen', 'lemon'],
-  ['melon', 'meloen', 'melon'],
+  ['melon', 'watermeloen', 'watermelon'],
   ['orange', 'sinaasappel', 'orange'],
   ['blueberry', 'bosbes', 'blueberry'],
   ['water', 'water', 'water'],
@@ -110,6 +110,8 @@ export const BANK = Object.freeze([
   // things at home and to play with
   ['door', 'deur', 'door'],
   ['bed', 'bed', 'bed'],
+  ['pot', 'pot', 'pot'],
+  ['coat', 'jas', 'coat'],
   ['cap', 'pet', 'cap'],
   ['bus', 'bus', 'bus'],
   ['train', 'trein', 'train'],
@@ -139,23 +141,27 @@ export const BANK = Object.freeze([
 export const wordsOf = (lang) => BANK.map(([pic, nl, en]) => [lang === 'en' ? en : nl, pic]);
 
 /**
- * Words to build letter by letter (Letters' "Woordje maken", Egeltje's tiers 1 and 2): short and
- * spelled the way they sound. Tier 1 three letters, one sound per letter (no ui, oo, sh, ck, ow);
- * tiers 2 and 3 three or four letters, with a few common sound pairs (huis, boot, fish, boat).
- * The old lists are kept as they were: English "car" (an r-controlled vowel) stays in tier 1.
+ * Words to build letter by letter (Letters' "Woordje maken", Egeltje's tiers 1 and 2), with the
+ * picture only from tier 2 on, so only pictures that cannot be read as another word (no door in a
+ * tree stump, no haystack). Tier 1 three letters, one sound per letter (no ui, oo, sh, ck, ow, no
+ * aa-sounding a as in sla, no d that sounds like t as in bed); tiers 2 and 3 three or four letters,
+ * also the words children learn by heart early: common sound pairs (huis, boot, fish, boat), a
+ * final d or b that sounds like t or p (hond, blad, krab), an unstressed e (egel) and English
+ * spellings like kite, mole, ball, salt and soup. English "car" (an r-controlled vowel) stays in
+ * tier 1 from the first list.
  */
 export const BUILD_WORDS = Object.freeze({
   nl: Object.freeze({
-    t1: Object.freeze(['zon', 'vis', 'kat', 'bal', 'sla', 'kip', 'big', 'lam', 'mol', 'mok', 'bed', 'pet', 'bus']),
-    t2: Object.freeze(['zon', 'vis', 'kat', 'bal', 'huis', 'boot', 'hond', 'peer', 'sla', 'kip', 'big', 'lam', 'mol', 'mok', 'bed', 'pet', 'bus',
-      'kaas', 'melk', 'zout', 'soep', 'koe', 'boom', 'blad', 'boek', 'doos', 'fles', 'blik', 'egel', 'krab', 'slak', 'muis', 'uil', 'geit', 'gans',
-      'ster', 'maan', 'wolk', 'hart', 'deur', 'hooi']),
+    t1: Object.freeze(['zon', 'vis', 'kat', 'bal', 'kip', 'big', 'mol', 'mok', 'pet', 'bus', 'pot', 'jas']),
+    t2: Object.freeze(['zon', 'vis', 'kat', 'bal', 'huis', 'boot', 'hond', 'peer', 'kip', 'big', 'mol', 'mok', 'pet', 'bus', 'pot', 'jas',
+      'sla', 'bed', 'kaas', 'melk', 'zout', 'soep', 'koe', 'boom', 'blad', 'boek', 'doos', 'fles', 'blik', 'egel', 'krab', 'slak', 'muis', 'uil',
+      'geit', 'gans', 'ster', 'maan', 'wolk', 'hart']),
   }),
   en: Object.freeze({
-    t1: Object.freeze(['sun', 'cat', 'dog', 'car', 'hen', 'pig', 'box', 'tin', 'log', 'bed', 'bus', 'mug', 'cap']),
+    t1: Object.freeze(['sun', 'cat', 'dog', 'car', 'hen', 'pig', 'box', 'tin', 'log', 'bed', 'bus', 'mug', 'cap', 'pot']),
     t2: Object.freeze(['sun', 'cat', 'dog', 'car', 'fish', 'boat', 'ball', 'hen', 'pig', 'box', 'tin', 'log', 'egg', 'bed', 'bus', 'mug', 'cap',
-      'milk', 'salt', 'soup', 'leek', 'cow', 'tree', 'leaf', 'book', 'crab', 'frog', 'goat', 'owl', 'mole', 'bush', 'star', 'moon', 'kite', 'door',
-      'hay', 'drop', 'jar']),
+      'pot', 'coat', 'milk', 'salt', 'soup', 'leek', 'cow', 'tree', 'leaf', 'book', 'crab', 'frog', 'goat', 'owl', 'mole', 'bush', 'star', 'moon',
+      'kite', 'drop', 'jar']),
   }),
 });
 
@@ -165,11 +171,11 @@ export const BUILD_WORDS = Object.freeze({
  */
 export const LONG_WORDS = Object.freeze({
   nl: Object.freeze(['bloem', 'vogel', 'appel', 'raket', 'wortel', 'banaan', 'olifant', 'kikker', 'tomaat', 'pizza', 'pasta', 'salade',
-    'emmer', 'aardbei', 'citroen', 'meloen', 'ballon', 'potlood', 'vlieger', 'kasteel', 'telefoon', 'flamingo', 'papegaai', 'kuiken',
+    'aardbei', 'citroen', 'ballon', 'potlood', 'vlieger', 'kasteel', 'telefoon', 'flamingo', 'papegaai', 'kuiken',
     'schelp', 'struik', 'trein', 'kersen', 'brood', 'druppel']),
   en: Object.freeze(['flower', 'apple', 'rocket', 'carrot', 'banana', 'grapes', 'elephant', 'rabbit', 'parrot', 'tomato', 'pizza', 'pasta',
-    'salad', 'lemon', 'melon', 'balloon', 'pencil', 'bucket', 'castle', 'potato', 'peanut', 'snail', 'train', 'cloud', 'shell', 'stone',
-    'bread', 'cheese', 'flamingo', 'squirrel']),
+    'salad', 'lemon', 'balloon', 'pencil', 'castle', 'potato', 'peanut', 'snail', 'train', 'cloud', 'shell', 'bread', 'cheese', 'flamingo',
+    'squirrel']),
 });
 
 /**
@@ -193,8 +199,8 @@ export const BLOCKLIST = Object.freeze([
   'youtube', 'tiktok', 'disney', 'nintendo', 'xbox', 'mcdonalds', 'hema', 'albert', 'jumbo', 'smarties', 'oreo', 'kitkat', 'mars', 'twix',
 ]);
 
-/** Parts of a word that are rude or brand names wherever they appear. */
-export const BLOCKED_PARTS = Object.freeze(['fuck', 'shit', 'cunt', 'kut', 'lul', 'nazi', 'sex', 'seks', 'hoer', 'kanker', 'lego', 'cola']);
+/** Parts of a word that are rude wherever they appear (the rest of the blocklist is whole words only: hoera, chocolade). */
+export const BLOCKED_PARTS = Object.freeze(['fuck', 'shit', 'cunt', 'nazi', 'kanker']);
 
 // ---------- the gaps: which letter of a word may be left out ----------
 // A gap is always a sound of its own: never the first or the last letter, never one letter of a
@@ -232,6 +238,11 @@ export function gapsOf(lang, word) {
     // a c or g before e, i or y sounds like s or j
     for (let k = 0; k < word.length - 1; k++) if ('cg'.includes(word[k]) && 'eiy'.includes(word[k + 1])) out.delete(k);
     for (let k = 0; k < word.length; k++) if (word[k] === 'y') out.delete(k);
+    // an r-coloured ar or or (star, torch; not carrot, parrot or orange) and the are of square
+    for (let k = 0; k < word.length - 1; k++) {
+      if ('ao'.includes(word[k]) && word[k + 1] === 'r' && !(word[k + 2] && 'aeiour'.includes(word[k + 2]))) [k, k + 1].forEach((j) => out.delete(j));
+      if (word.startsWith('are', k)) [k, k + 1, k + 2].forEach((j) => out.delete(j));
+    }
   } else {
     // a c sounds like s or k, a y like ie: never a gap of their own in a Dutch word
     for (let k = 0; k < word.length; k++) if ('cy'.includes(word[k])) out.delete(k);
@@ -241,11 +252,26 @@ export function gapsOf(lang, word) {
 }
 
 /**
- * Words that do not start with the plain sound of their first letter (Dutch au, ui, ei, the soft g
- * of giraf; English ow, ch, sh, ph, the o of onion, the soft g of giraffe): never in "first
- * letter".
+ * Words that do not start with the plain sound of their first letter (Dutch au, ui, ei, aa, ee, the
+ * soft g of giraf, the c of citroen; English ow, ch, sh, ph, the o of onion, the soft g of giraffe,
+ * the c of circle): never in "first letter".
  */
 export function oddStart(lang, word) {
-  if (lang === 'en') return /^(ow|ou|oi|ch|sh|th|wh|ph|kn|wr|gi|ge|onion)/.test(word);
-  return /^(au|ui|ei|ij|eu|ou|ch|ie)/.test(word) || word === 'giraf';
+  if (lang === 'en') return /^(ow|ou|oi|ch|sh|th|wh|ph|kn|wr|gi|ge|c[eiy]|onion)/.test(word);
+  return /^(au|ui|ei|ij|eu|ou|ch|ie|aa|ee|oo|uu|oe|c[eiy])/.test(word) || word === 'giraf';
+}
+
+/**
+ * Middle letter, tier 1: may the vowel at `k` be the gap? Only a plain short vowel between two
+ * consonants: never before r, l or w (car, ball, salt), never in a word ending in a silent e (kite,
+ * mole), never next to another vowel (lion), never the e of an unstressed Dutch -el, -en or -er
+ * (egel), never the u of bush.
+ */
+export function plainVowel(lang, word, k) {
+  const V = 'aeiou';
+  if (!V.includes(word[k]) || V.includes(word[k - 1] ?? '#') || V.includes(word[k + 1] ?? '#')) return false;
+  if ('rlwy'.includes(word[k + 1] ?? '#')) return false;
+  if (lang === 'en' && (word.endsWith('e') || word === 'bush')) return false;
+  if (lang === 'nl' && word.length >= 4 && k === word.length - 2 && word[k] === 'e' && 'lnr'.includes(word.at(-1))) return false;
+  return true;
 }

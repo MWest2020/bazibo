@@ -537,10 +537,10 @@ games (Letters, Egeltje, Slangetje) are one word bank, `web/games/letters/bank.j
 2026: "de woordspelletjes moeten meer woorden gaan bevatten"): one line per picture with its Dutch
 and English word, the build lists by tier, Egeltje's long words, the gap rules (`gapsOf`) and a
 `BLOCKLIST` (rude, scary or violent words and brand names never reach a screen). Every picture is
-an existing drawing of another game re-wrapped in `web/games/letters/pictures.js` (four new ones
-there: bed, bus, cap, mug), checked on `tools/word-pictures.html`. A new word goes in `BANK` with a
+an existing drawing of another game re-wrapped in `web/games/letters/pictures.js` (five new ones
+there: bed, bus, cap, mug, coat), checked on `tools/word-pictures.html`. A new word goes in `BANK` with a
 picture that plainly shows it, then `node tools/gen-word-pairs.mjs` (checks the spelling against
-OpenTaal and SCOWL, downloaded pinned into `~/.cache/bazibo-words/`, and writes `pairs.js`: the
+OpenTaal and 12dicts, downloaded pinned into `~/.cache/bazibo-words/`, and writes `pairs.js`: the
 words a wrong letter in a gap would spell, never edited by hand). `tests/words.test.js` holds the
 rules (no doubles, length and difficulty per band, a-z only, no lange ij to build, the blocklist,
 NL and EN about as many per band, at least three times the words of 3 Dec 2026).

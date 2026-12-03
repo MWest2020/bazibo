@@ -2,12 +2,12 @@
 // both languages. Almost every picture is a drawing another game already ships (Kleurplaten,
 // Picturedoku, Paartjes, Kwartet, Keukentje, Winkeltje, Afval sorteren, Verstoppertje,
 // Kleurenkermis, Ganzenbord, Mollentuin, Tijgers en geitjes, Papegaai), so the whole app keeps one
-// drawing style; four short words get a new drawing here in the Picturedoku style (a bed, a bus, a
-// cap and a mug: NEW). Each is re-wrapped in a plain <svg> with the class the word games size it
+// drawing style; five short words get a new drawing here in the Picturedoku style (a bed, a bus, a
+// cap, a mug and a coat: NEW). Each is re-wrapped in a plain <svg> with the class the word games size it
 // by, so no other game's CSS is needed.
 //
 // A picture is only used for a word when it plainly shows that thing to a young child (checked on
-// a contact sheet, `tools/word-pictures.html`); the words themselves are in words.js.
+// a contact sheet, `tools/word-pictures.html`); the words themselves are in bank.js.
 import { wordPictureSvg as letterArt, PICTURE_IDS as LETTER_IDS } from './art.js';
 import { cardPictureSvg } from '../memory/art.js';
 import { pictureSvg as kwartetSvg } from '../kwartet/art.js';
@@ -67,6 +67,12 @@ const NEW = {
     `<path d="M9 17h25v20a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z" fill="#4cc38a" ${LINE}/>` +
     `<circle cx="21.5" cy="29" r="4" fill="#fff" opacity=".85"/><path d="M19.6 29.2l1.4 1.4 2.6-2.8" fill="none" stroke="#e5484d" stroke-width="1.6" stroke-linecap="round"/>`,
 };
+NEW.coat =
+  `<path d="M17 7l-9 5-4 18 6 1.5 3-10V42h22V21.5l3 10 6-1.5-4-18-9-5c-1.6 3-4 4.4-7 4.4S18.6 10 17 7z" fill="#ff8a3d" ${LINE}/>` +
+  `<path d="M24 11.4V42" stroke="${INK}" stroke-width="2"/>` +
+  `<path d="M17 7l7 8 7-8" fill="none" ${LINE}/>` +
+  [20, 27, 34].map((y) => `<circle cx="27.5" cy="${y}" r="1.6" fill="${INK}"/>`).join('') +
+  `<rect x="14" y="28" width="6.5" height="5.5" rx="1.2" fill="#ffb27a" stroke="#c95f17" stroke-width="1.6"/>`;
 const svg48 = (inner) => `<svg viewBox="0 0 48 48">${inner}</svg>`;
 
 const spot = (kind) => () => {
@@ -164,6 +170,7 @@ const SOURCES = {
   castle: spot('castle'),
   log: spot('log'),
   door: spot('door'),
+  pot: spot('pot'),
   // Kleurenkermis, each in its own colour
   chick: () => thingSvg('kuiken', 'geel'),
   orange: () => thingSvg('sinaasappel', 'oranje'),
