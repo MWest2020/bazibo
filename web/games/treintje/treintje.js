@@ -5,13 +5,20 @@
 // is ever "wrong": a step that is not allowed just does not happen (a short line says why). No
 // voice; the sounds are the shell's (plink at a station, chime at the end).
 //
+// Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): every step can be
+// allowed and still leave a track that can never get round (a square cut off behind it, often by a
+// fence). Once the finger lets go, check.js's goodUpTo says how much of the track can stay; when
+// not all of it, an orange ring marks the square to take it back to and the line says so, until
+// the track is back there.
+//
 // Saved (games.treintje): puzzles solved per age (`random`, through recordRandomSolved), the how-to
 // cards seen (`howSeen`) and the last age (`lastAge`). The puzzle in hand is kept while the app
 // stays open ("keep playing").
 import { meta } from './meta.js';
 import { AGES, AGE_IDS, makePuzzle } from './generate.js';
 import { startPath, nextStation, stationCount, cellCount, isSolved, pressAt, dragAlong, cellsOnMove, whyNot, step, route, routeLength, pointAt } from './rules.js';
-import { U, groundSvg, fenceSvg, trackSvg, stationsSvg, headSvg, TRAIN, TRAIN_GAP, trainSvg, ageArt } from './art.js';
+import { U, groundSvg, fenceSvg, trackSvg, stationsSvg, headSvg, backSvg, TRAIN, TRAIN_GAP, trainSvg, ageArt } from './art.js';
+import { goodUpTo } from './check.js';
 import * as store from '../../js/storage.js';
 import { newSeed, generate, makeRandom } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -36,7 +43,8 @@ export function createTreintje(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
 
-  // { age, p (the puzzle), path, done, n (its number in the HUD) }
+  // { age, p (the puzzle), path, done, n (its number in the HUD), back (squares of the track that can
+  //   stay when the rest can never get round, else 0) }
   let game = null;
   let plays = 0; // counts puzzles asked for, so a late answer never replaces a newer puzzle
   let drag = null; // { id, grabbed, x, y } in board units
@@ -154,7 +162,7 @@ export function createTreintje(shell) {
     stopRide();
     clearHint(); // a hint from the puzzle before never stays on a new one
     if (store.loadGameOption(meta.id, 'lastAge', null) !== age) store.saveGameOption(meta.id, 'lastAge', age);
-    game = { age, p, path: startPath(p), done: false, n: (solved()[age] || 0) + 1 };
+    game = { age, p, path: startPath(p), done: false, n: (solved()[age] || 0) + 1, back: 0 };
     drag = null;
     shell.show('treintje');
     drawBase();
@@ -220,7 +228,7 @@ export function createTreintje(shell) {
     $('#tj-track').innerHTML = trackSvg(p.w, path);
     const next = game.done ? 0 : nextStation(p, path);
     $('#tj-stations').innerHTML = stationsSvg(p, path, next);
-    $('#tj-headmark').innerHTML = game.done ? '' : headSvg(p.w, path[path.length - 1]);
+    $('#tj-headmark').innerHTML = game.done ? '' : (game.back ? backSvg(p.w, path[game.back - 1]) : '') + headSvg(p.w, path[path.length - 1]);
     $('#screen-treintje').dataset.age = game.age;
     renderTexts();
   }
@@ -238,6 +246,7 @@ export function createTreintje(shell) {
   function leadText() {
     const { p, path } = game;
     if (game.done) return t('treintje.ride');
+    if (game.back) return t('treintje.lost');
     const next = nextStation(p, path);
     return next === stationCount(p) ? t('treintje.leadLast') : t('treintje.lead', { n: next });
   }
@@ -302,6 +311,7 @@ export function createTreintje(shell) {
     if (path === game.path) return;
     const before = nextStation(game.p, game.path);
     game.path = path;
+    if (game.back && path.length <= game.back) game.back = 0; // taken back far enough: it can get round again
     const after = nextStation(game.p, path);
     if (after !== before && (after > before || after === 0)) sfx.plink(0.7);
     render();
@@ -342,8 +352,22 @@ export function createTreintje(shell) {
     hint(r.why);
   });
   const lift = (e) => {
-    if (drag && drag.id === e.pointerId) drag = null;
+    if (drag && drag.id === e.pointerId) {
+      drag = null;
+      settle();
+    }
   };
+
+  /** The finger let go (or a key laid a piece): can this track still get round? If not, the ring. */
+  function settle() {
+    if (!game || game.done) return;
+    const k = goodUpTo(game.p, game.path);
+    const back = k !== null && k < game.path.length ? k : 0;
+    if (back === game.back) return;
+    game.back = back;
+    if (back) clearHint(); // the ring's line is the one to read now
+    render();
+  }
   board.addEventListener('pointerup', lift);
   board.addEventListener('pointercancel', lift);
 
@@ -361,9 +385,11 @@ export function createTreintje(shell) {
         setPath(step(p, path, go));
         hint(why);
       }
+      settle();
     } else if (e.key === 'Backspace' && path.length > 1) {
       e.preventDefault();
       setPath(path.slice(0, -1));
+      settle();
     }
   });
 
@@ -460,6 +486,7 @@ export function createTreintje(shell) {
             solution: game.p.solution.slice(),
             seed: game.p.seed,
             path: game.path.slice(),
+            back: game.back,
             done: game.done,
             riding: !!ride && !ride.arrived,
             arrived: !!ride?.arrived,

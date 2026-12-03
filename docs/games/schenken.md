@@ -44,6 +44,17 @@ spoken.
   (`table.js`, pure): who has had a drink is read from the glasses, so undo and "Opnieuw" put an
   animal back to waiting, and the glasses, the win check and the solver never see the table. With
   reduced motion nothing flies or moves, the faces and poses still change. Decoration: `aria-hidden`.
+- **Never lost without knowing** (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te
+  spelen"). Every level can be finished, but with six to eight kinds and two empty glasses a pour
+  that is allowed can leave no way to the end (in 8-10 more than half of the children pouring at
+  random get there; 8-10 level 8: pour glass 4 into 9, 7 into 10, 2 into 4 and nothing can be poured
+  any more, while the game only said "Daar zit een andere limonade bovenop"). After every pour, undo
+  and restart, `stepsBack` (the same `solve` that proves the levels, from each earlier position)
+  says how many undos lead back to a position that can be finished; while that is 1 or more the undo
+  button glows orange and the line says "Zo lukt het niet meer. Tik {n} keer op de oranje knop."
+  Under a millisecond. `tests/schenken.solvable.test.js` lets random children play every menu level
+  and checks the count is exactly right (one undo fewer has no way, by the breadth-first
+  `minMoves`); the smoke test (`schenken_lost`) plays the 8-10 level 8 case by real taps.
 - Stars by the number of pours against the level's `par` (the length of the way the solver found;
   not always the shortest, so a child can beat it): at par or better 3, up to half as many again 2,
   else 1. Undone pours still count. Never time.

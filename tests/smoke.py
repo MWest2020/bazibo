@@ -10364,6 +10364,29 @@ def treintje_walls(browser, base, problems):
         page.wait_for_timeout(800)
         page.evaluate("window.__bubbels.back()")
         page.wait_for_timeout(150)
+    # always finishable (Mark, 3 Dec 2026): 8-10 seed 1, a wrong second step up beside the fence 21-22
+    # by a real finger; when it lets go the orange ring marks square 29 and the line says to go back;
+    # a tap on 29 takes the track back and the ring is gone
+    page.evaluate("window.__bubbels.treintje.start('a8', 1)")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    tj_touch_drag(page, cdp, [36, 29, 22])
+    page.wait_for_timeout(100)
+    st = tj_state(page)
+    ring = page.locator("#tj-headmark .tj-back").count()
+    line = page.inner_text("#tj-status").strip()
+    if st["path"] != [36, 29, 22] or st["back"] != 2 or ring != 1 or "oranje rondje" not in line:
+        problems.append(f"treintje lost track: path {st['path']}, back {st['back']}, ring {ring}, line {line!r}")
+    page.screenshot(path=str(SHOTS / "treintje-lost-a8-390x844.png"))
+    x, y = tj_xy(page, 29)
+    pi_touch(cdp, "touchStart", [{"x": x, "y": y}])
+    pi_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(100)
+    st = tj_state(page)
+    if st["path"] != [36, 29] or st["back"] != 0 or page.locator("#tj-headmark .tj-back").count():
+        problems.append(f"treintje lost track: after a tap on the ring the path is {st['path']}, back {st['back']}")
     if errors:
         problems.append(f"treintje walls: page errors {errors[:3]}")
     ctx.close()
@@ -13682,6 +13705,46 @@ def sk_hook_solve(page):
         page.evaluate(f"window.__bubbels.schenken.tap({b})")
 
 
+def schenken_lost(browser, base, problems):
+    """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
+    in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
+    line says how many times to tap the orange button and the undo button glows; tapped that often, it
+    can be finished again (the solver from there) and the glow is gone."""
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(OWNED_APP)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.click("#tile-schenken")
+    page.wait_for_timeout(200)
+    page.evaluate("window.__bubbels.schenken.start('t3-8')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    for a, b in [(3, 8), (6, 9), (1, 3)]:
+        sk_glass_tap(page, a)
+        sk_glass_tap(page, b)
+        page.wait_for_timeout(80)
+    st = page.evaluate(SK_STATE)
+    line = page.inner_text("#sk-status").strip()
+    glow = page.evaluate("document.querySelector('#sk-undo').classList.contains('sk-help')")
+    if st["pours"] != 3 or not st["back"] or not glow or "oranje knop" not in line:
+        problems.append(f"schenken lost: pours {st['pours']}, back {st['back']}, glow {glow}, line {line!r}")
+    page.screenshot(path=str(SHOTS / "schenken-lost-t3-390x844.png"))
+    for _ in range(st["back"] or 0):
+        page.locator("#sk-undo").tap()
+        page.wait_for_timeout(80)
+    st = page.evaluate(SK_STATE)
+    if st["back"] or page.evaluate("document.querySelector('#sk-undo').classList.contains('sk-help')") or not page.evaluate(SK_SOLVE_JS):
+        problems.append(f"schenken lost: after the undos back {st['back']}, still no way through")
+    if errors:
+        problems.append(f"schenken lost: page errors {errors[:3]}")
+    ctx.close()
+
+
 def schenken_flow(browser, base, problems):
     """Limonade under the real CSP (390x844, the web build): the tile in Puzzels, 6-7 and 8-10 in the
     fold offering only OK on the web; level t1-1 (after the how-to card): a pour and undo by real taps,
@@ -14703,6 +14766,7 @@ def main():
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
             schenken_flow(browser, base, problems)
+            schenken_lost(browser, base, problems)
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
             ios_app(browser, base, problems)
@@ -14746,7 +14810,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow,), "beweeg": (beweeg_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
          "ios": (ios_app,),

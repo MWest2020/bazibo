@@ -18,7 +18,7 @@
 //
 // Saved (games.schenken): stars per level (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, tapGlass, pour, isSolved, glassDone, starsFor } from './rules.js';
+import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, tapGlass, pour, isSolved, glassDone, starsFor, stepsBack } from './rules.js';
 import { FLAVOURS, glassSvg, howSvg, seatSvg, CUP_BOX } from './art.js';
 import { seatsFor, seatView, finishedBy, seatRows, FLY_MS, DRINK_MS, YUM_MS, CURIOUS_MS } from './table.js';
 import * as store from '../../js/storage.js';
@@ -138,7 +138,7 @@ export function createSchenken(shell) {
     plays++;
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== level.tier) store.saveGameOption(meta.id, 'lastTier', level.tier);
     tableStill();
-    game = { id, level, glasses: level.glasses.map((g) => g.slice()), history: [], sel: null, pours: 0, done: false, seats: seatsFor(level), drinks: {}, curious: false, party: false, drank: {} };
+    game = { id, level, glasses: level.glasses.map((g) => g.slice()), history: [], sel: null, pours: 0, done: false, seats: seatsFor(level), drinks: {}, curious: false, party: false, drank: {}, back: 0 };
     setLine(null);
     shell.show('schenken');
     build();
@@ -201,6 +201,7 @@ export function createSchenken(shell) {
     game.glasses = game.history.pop();
     game.sel = null;
     setLine(null);
+    settle();
     render();
   }
 
@@ -212,7 +213,19 @@ export function createSchenken(shell) {
     game.history = [];
     game.sel = null;
     setLine(null);
+    settle();
     render();
+  }
+
+  /**
+   * Can the glasses as they are still be finished (Mark, 3 Dec 2026: "games moeten altijd
+   * uitspeelbaar zijn")? A pour can be allowed and still leave no way to the end; then the line says
+   * how many times to tap undo, and the undo button glows, until it can again. rules.js's stepsBack,
+   * the same solver that proves every level.
+   */
+  function settle() {
+    const n = game.done ? 0 : stepsBack(game.history, game.glasses, game.level.cap);
+    game.back = n || 0;
   }
 
   // ---------- drawing ----------
@@ -269,7 +282,8 @@ export function createSchenken(shell) {
     $('#sk-undo').setAttribute('aria-label', t('schenken.undo'));
     $('#sk-restart').setAttribute('aria-label', t('schenken.restart'));
     $('#sk-count').textContent = t('schenken.count', { n: game.pours });
-    $('#sk-status').textContent = line ? t(line) : game.sel !== null ? t('schenken.picked') : t('schenken.lead');
+    $('#sk-undo').classList.toggle('sk-help', !!game.back && !game.done);
+    $('#sk-status').textContent = line ? t(line) : game.back && !game.done ? t(game.back === 1 ? 'schenken.lost1' : 'schenken.lost', { n: game.back }) : game.sel !== null ? t('schenken.picked') : t('schenken.lead');
     $('#sk-status').classList.toggle('why', !!line && line.startsWith('schenken.why'));
     renderTable();
   }
@@ -460,6 +474,7 @@ export function createSchenken(shell) {
       game.glasses = res.glasses;
       game.pours++;
       game.sel = null;
+      settle();
       sfx.plink(0.6 + 0.1 * Math.min(4, res.moved));
       const from = $(`#sk-glasses .sk-glass[data-i="${a}"]`);
       from?.classList.remove('tilt');
@@ -558,6 +573,7 @@ export function createSchenken(shell) {
             sel: game.sel,
             pours: game.pours,
             undos: game.history.length,
+            back: game.back,
             done: game.done,
             line,
             table: view().map((v) => ({ ...v, drinks: game.drank[v.colour] || 0 })),

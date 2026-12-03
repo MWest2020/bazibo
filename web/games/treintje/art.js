@@ -14,6 +14,7 @@ const FENCE = '#8a5527';
 const INK = '#28245c';
 const ACC = '#2a8f88'; // the puzzles group's accent (style.css --bz-puzzles-acc)
 const TINT = '#bfe6df';
+const BACK = '#f08a2c'; // the ring on the square to take the track back to
 const GAP = 0.15; // half the distance between the rails, in squares
 
 const f = (v) => Math.round(v * U * 10) / 10;
@@ -144,6 +145,13 @@ export function headSvg(w, i) {
   const cx = (i % w) * U + U / 2;
   const cy = Math.floor(i / w) * U + U / 2;
   return `<circle class="tj-head" cx="${cx}" cy="${cy}" r="44" fill="none" stroke="${ACC}" stroke-width="5" stroke-dasharray="12 9"/>`;
+}
+
+/** The square to take the track back to (when the rest can never get round): an orange ring. */
+export function backSvg(w, i) {
+  const cx = (i % w) * U + U / 2;
+  const cy = Math.floor(i / w) * U + U / 2;
+  return `<circle class="tj-back" cx="${cx}" cy="${cy}" r="40" fill="none" stroke="${BACK}" stroke-width="9"/>`;
 }
 
 /** Every station of a puzzle for the path laid so far. */
