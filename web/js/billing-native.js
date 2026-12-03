@@ -22,6 +22,16 @@ export function isIosApp(win = window) {
   return isNativeApp(win) && win.Capacitor?.getPlatform?.() === 'ios';
 }
 
+/**
+ * May this app take a Bazibo code bought on the website (Mark, 3 Dec 2026: a parent with a web code
+ * whose child uses an Android restricted profile, where Google Play cannot buy or restore)? The
+ * Android app only, and only next to its Google Play purchase: the code is checked offline and
+ * the app never names a price or a way to buy outside Google Play. Not iOS: issue #163, default no.
+ */
+export function appCodeAllowed(win = window) {
+  return isNativeApp(win) && win.Capacitor?.getPlatform?.() === 'android';
+}
+
 /** May this app sell the full version through its store? Android: Google Play. iOS: only with IOS_STORE_PURCHASE. */
 export function storePurchaseAllowed(win = window, iosOn = IOS_STORE_PURCHASE) {
   return isNativeApp(win) && (!isIosApp(win) || iosOn === true);

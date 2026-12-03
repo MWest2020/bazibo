@@ -8,8 +8,8 @@ import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
-import { createUnlock, noBilling } from './unlock.js';
-import { isNativeApp, storePurchaseAllowed, createNativeBilling } from './billing-native.js';
+import { createUnlock, noBilling, withCodeEntry } from './unlock.js';
+import { isNativeApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
 import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
@@ -266,6 +266,28 @@ function renderSettings() {
   // an app that sells nothing (the iOS app for now) has no full-version setting at all
   $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
+  if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
+}
+
+// The Android app only (unlock.codeEntry): a parent who already has a Bazibo code enters it here,
+// behind the gate, under the full-version card. Built here, never in index.html, so the iOS app and
+// the website carry none of it. No price and no way to buy it: that would steer away from Google Play.
+function appCodeButton() {
+  let b = $('#btn-app-code');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'btn-app-code';
+    b.type = 'button';
+    b.className = 'btn secondary wide';
+    b.addEventListener('click', () => {
+      if (starting()) return;
+      tap();
+      askParent(() => askAppCode());
+    });
+    $('#btn-full').after(b);
+  }
+  b.textContent = t('appCode.link');
+  return b;
 }
 
 // The website only: a parent with a code from the mail (on another device, or before any lock was
@@ -641,6 +663,23 @@ function offerUnlock(lead = '') {
     showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web')), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
+  // the Android app: a small way in for a parent who already has a code (never a price or a link)
+  const codeLink = unlock.codeEntry ? [t('appCode.link'), () => askParent(() => askAppCode())] : null;
+  if (unlock.codeEntry && storeDown) {
+    // Google Play did not answer at startup (a restricted profile without Play, or offline): no buy
+    // button that can only fail; the code instead, and the store is asked again for next time
+    refreshStore();
+    showOverlay({
+      art,
+      title: t('offer.title'),
+      text: join(lead, t('appCode.noStore')),
+      buttons: [
+        [t('appCode.enter'), 'big primary', () => askParent(() => askAppCode())],
+        [t('common.later'), 'big secondary', hideOverlay],
+      ],
+    });
+    return;
+  }
   const price = unlock.price();
   showOverlay({
     art,
@@ -649,6 +688,52 @@ function offerUnlock(lead = '') {
     buttons: [
       [t('offer.buy'), 'big primary', () => askParent(buyFullVersion)],
       [t('offer.restore'), 'big secondary', () => askParent(restoreFullVersion)],
+      [t('common.later'), 'big secondary', hideOverlay],
+    ],
+    parents: codeLink,
+  });
+}
+
+// ---------- the Android app: a code a parent already has (Mark, 3 Dec 2026) ----------
+
+// Google Play's last answer in the Android app: true when it could not be reached (no Play on this
+// profile, no internet), so the offer shows the code instead of a buy button that can only fail.
+let storeDown = false;
+const STORE_DOWN = new Set(['no-plugin', 'error', 'no-product', 'not-available']);
+function noteStore(r) {
+  if (r?.ok) storeDown = false;
+  else if (r && STORE_DOWN.has(r.reason)) storeDown = true;
+  return r;
+}
+let refreshing = null;
+function refreshStore() {
+  if (!refreshing) refreshing = unlock.start().then(noteStore, () => {}).finally(() => (refreshing = null));
+}
+
+/** The code card in the Android app (after the gate): type or paste the code, or scan the QR code
+ *  from the mail. No price, no payment link, no website: only a code the parent already has. */
+function askAppCode(lead = '') {
+  let input = null;
+  const submit = () => redeemCode(input.value, { again: () => askAppCode() });
+  input = showOverlay({
+    title: t('code.title'),
+    text: [lead, t('appCode.text')].filter(Boolean).join(' '),
+    field: { label: t('appCode.label'), onEnter: submit, kind: 'code' },
+    buttons: [
+      [t('code.ok'), 'big primary', submit],
+      [t('code.scan'), 'big secondary', () => games.transfer.receive()],
+      [t('common.cancel'), 'big secondary', hideOverlay],
+    ],
+  });
+}
+
+/** Buying or restoring did not work in the Android app: say why calmly and offer the code. */
+function showStoreDown(text) {
+  showOverlay({
+    title: t('problem.title'),
+    text: `${text} ${t('appCode.orCode')}`,
+    buttons: [
+      [t('appCode.enter'), 'big primary', () => askAppCode()],
       [t('common.later'), 'big secondary', hideOverlay],
     ],
   });
@@ -701,6 +786,8 @@ function askCode(lead = '') {
 }
 
 const CODE_PROBLEM = { revoked: 'code.revoked', limit: 'code.limit', unsupported: 'code.old', invalid: 'code.retry' };
+// in the Android app "too old" is its WebView, not a browser to switch
+const codeProblem = (reason) => (reason === 'unsupported' && unlock.codeEntry ? 'appCode.old' : CODE_PROBLEM[reason] || 'code.bad');
 
 /**
  * Check a code (offline, then the one activation call) and open everything like a purchase.
@@ -730,13 +817,13 @@ async function redeemCode(text, { again = null, after = null } = {}) {
         [t('common.cancel'), 'big secondary', hideOverlay],
       ]
     : [[t('common.ok'), 'big primary', hideOverlay]];
-  showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(CODE_PROBLEM[r.reason] || 'code.bad'), buttons });
+  showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(codeProblem(r.reason)), buttons });
   return r;
 }
 
 /** A kept code that no longer opens anything (revoked, or over the device limit): say so kindly. */
 function showCodeRefused(reason) {
-  showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(CODE_PROBLEM[reason] || 'code.bad'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+  showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(codeProblem(reason)), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 }
 
 function showBusy() {
@@ -758,18 +845,21 @@ function showStoreProblem(text) {
 
 async function buyFullVersion() {
   showBusy();
-  const r = await unlock.buy();
+  const r = noteStore(await unlock.buy());
   if (r.ok && (r.owned || unlock.owned)) showUnlocked(t('unlocked.bought'));
   else if (r.ok && r.pending) showOverlay({ title: t('pending.title'), text: t('pending.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   else if (r.reason === 'cancelled') hideOverlay();
+  else if (unlock.codeEntry) showStoreDown(t('appCode.noBuy'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
 async function restoreFullVersion() {
   showBusy();
-  const r = await unlock.restore();
+  const r = noteStore(await unlock.restore());
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
+  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
+  else if (unlock.codeEntry) showStoreDown(t('appCode.noBuy'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -894,15 +984,22 @@ async function boot() {
   // a saved choice first, then the address (?lang=, for search engines: js/seo.js), then the device
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);
-  // the app: the store (never a code; the iOS app only once its App Store purchase is on, see
-  // billing-native.js); the website: the signed code; anything else: nothing to buy
+  // the app: the store (the iOS app only once its App Store purchase is on, see billing-native.js),
+  // and in the Android app also a code a parent already has, checked offline with no activation call
+  // (Mark, 3 Dec 2026); the website: the signed code; anything else: nothing to buy
+  const codeBilling = (opts) =>
+    createCodeBilling({
+      load: () => store.loadWebUnlock(),
+      keep: (entry) => store.saveWebUnlock(entry),
+      verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
+      ...opts,
+    });
+  const appStore = () =>
+    appCodeAllowed(window) ? withCodeEntry(createNativeBilling(), codeBilling({ activate: async () => 'offline', online: () => false })) : createNativeBilling();
   const billing = isNativeApp()
-    ? storePurchaseAllowed(window) ? createNativeBilling() : noBilling
+    ? storePurchaseAllowed(window) ? appStore() : noBilling
     : WEB_CODE
-      ? createCodeBilling({
-          load: () => store.loadWebUnlock(),
-          keep: (entry) => store.saveWebUnlock(entry),
-          verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
+      ? codeBilling({
           activate: (code) => activate(code, deviceId()),
           online: () => navigator.onLine !== false,
           onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
@@ -1321,8 +1418,8 @@ async function boot() {
     hideOverlay,
     onShow: (fn) => showHooks.push(fn),
     tap,
-    // the website only: a scanned or pasted unlock code (behind the same gate as this screen)
-    onCode: unlock.kind === 'code' ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
+    // the website and the Android app: a scanned or pasted unlock code (behind the same gate as this screen)
+    onCode: unlock.kind === 'code' || unlock.codeEntry ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
   });
   renderLanguage();
   drawTileArt();
@@ -1421,7 +1518,7 @@ async function boot() {
     // the mail's link first; otherwise say kindly why a kept code no longer opens anything
     if (deepCode !== null) redeemCode(deepCode);
     else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
-  } else unlock.start(); // asks the store in the app
+  } else unlock.start().then(noteStore); // asks the store in the app (and checks a kept code, Android)
 }
 
 // Cards that must wait until the home screen is up (a refused activation retry at startup).

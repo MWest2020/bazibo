@@ -256,15 +256,18 @@ test('native hidden: in the app the deep link, the code and the payment link do 
   assert.equal(webCodeAllowed(null), false);
 });
 
-test('native hidden: main.js builds the code adapter only on the website, and the code UI only from it', () => {
+test('native hidden: main.js builds the website\'s code adapter only on the website, and its UI only from it', () => {
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
-  // the store in the app, the code only when not the app, otherwise nothing
-  assert.match(main, /const billing = isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? createNativeBilling\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*createCodeBilling\(/);
+  // the store in the app (Android: with code entry), the website's code only when not the app, otherwise nothing
+  assert.match(main, /const billing = isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(\{\s*activate: \(code\) => activate\(code, deviceId\(\)\)/);
   assert.match(main, /const WEB_CODE = webCodeAllowed\(window\);/);
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
-  // every way to the code UI and the payment link hangs on the code adapter
+  // the Android app: the same offline check, never the activation call, only next to its store purchase
+  assert.match(main, /appCodeAllowed\(window\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(\{ activate: async \(\) => 'offline', online: \(\) => false \}\)\) : createNativeBilling\(\)/);
+  assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'the activation call is the website\'s only');
+  // every way to the website's code UI and the payment link hangs on the code adapter
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the website/);
-  assert.match(main, /onCode: unlock\.kind === 'code' \?/);
+  assert.match(main, /onCode: unlock\.kind === 'code' \|\| unlock\.codeEntry \?/);
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the mail's link first/);
   assert.equal(main.match(/showWebFull\b/g).length, 2, 'showWebFull is defined once and reached once (behind askParent)');
   assert.match(main, /askParent\(showWebFull\)/);
@@ -644,4 +647,130 @@ test('sanitizePayload: only a code of the exact shape gets through; a forged one
   await h.unlock.start();
   assert.equal(h.unlock.owned, false);
   assert.equal(h.entry(), null);
+});
+
+// ---------- the Android app: a code a parent already has (Mark, 3 Dec 2026) ----------
+
+test('app code: only the Android app takes a code; iOS and the website do not (issue #163)', async () => {
+  const { appCodeAllowed } = await import('../web/js/billing-native.js');
+  const app = (platform) => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => platform } });
+  assert.equal(appCodeAllowed(app('android')), true);
+  assert.equal(appCodeAllowed(app('ios')), false);
+  assert.equal(appCodeAllowed(app(undefined)), false);
+  assert.equal(appCodeAllowed({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'android' } }), false);
+  assert.equal(appCodeAllowed({ location: { protocol: 'https:', hostname: 'bazibo.nl' } }), false);
+});
+
+function fakeStore(answers = {}) {
+  const listeners = [];
+  const calls = [];
+  return {
+    calls,
+    available: true,
+    kind: 'store',
+    start: async () => (calls.push('start'), answers.start ?? { ok: true, owned: false }),
+    buy: async () => (calls.push('buy'), answers.buy ?? { ok: true, owned: true }),
+    restore: async () => (calls.push('restore'), answers.restore ?? { ok: true, owned: false }),
+    price: () => '€ 1,00',
+    onOwnedChange: (fn) => listeners.push(fn),
+    emit: (o) => listeners.forEach((fn) => fn(o)),
+  };
+}
+
+async function appHarness({ store = fakeStore(), kept = null, revoked = [], cached = false } = {}) {
+  const { withCodeEntry } = await import('../web/js/unlock.js');
+  let entry = kept;
+  let cache = cached;
+  const acts = [];
+  const code = createCodeBilling({
+    load: () => entry,
+    keep: (e) => (entry = e),
+    verify: (c) => verify(c, { revoked }),
+    activate: async (c) => (acts.push(c), 'offline'),
+    online: () => false,
+  });
+  const billing = withCodeEntry(store, code);
+  const unlock = createUnlock({ billing, cache: { get: () => cache, set: (v) => (cache = v) } });
+  return { unlock, billing, store, acts, entry: () => entry, cache: () => cache };
+}
+
+test('app code: a valid code opens everything offline, no call; kind stays "store" with code entry', async () => {
+  const h = await appHarness();
+  assert.equal(h.unlock.kind, 'store');
+  assert.equal(h.unlock.codeEntry, true);
+  assert.equal(h.unlock.price(), '€ 1,00');
+  const r = await h.unlock.redeem(VALID);
+  assert.equal(r.ok, true);
+  assert.equal(h.unlock.owned, true);
+  assert.equal(h.cache(), true);
+  // the stand-in "activate" of the app never reaches a server; the code is kept as not activated, never retried
+  assert.deepEqual(h.entry(), { code: VALID, activated: false, retried: false });
+  // a wrong or revoked code opens nothing
+  const w = await appHarness({ revoked: [ID_HEX] });
+  assert.equal((await w.unlock.redeem(VALID)).reason, 'revoked');
+  assert.equal((await w.unlock.redeem(flipAt(VALID, 40))).ok, false);
+  assert.equal(w.unlock.owned, false);
+  assert.equal(w.entry(), null);
+  // the website's and the iOS app's adapters have no code entry
+  assert.equal(createUnlock({ billing: fakeStore() }).codeEntry, false);
+  assert.equal(harness().unlock.codeEntry, false);
+});
+
+test('app code: at start the kept code opens even when Google Play never answers (restricted profile)', async () => {
+  const down = fakeStore({ start: { ok: false, reason: 'error' } });
+  const h = await appHarness({ store: down, kept: { code: VALID, activated: false, retried: false } });
+  const r = await h.unlock.start();
+  assert.equal(r.ok, true);
+  assert.equal(h.unlock.owned, true);
+  // without a code and without Play: the cached answer stays (a store purchase from before keeps working)
+  const none = await appHarness({ store: fakeStore({ start: { ok: false, reason: 'no-plugin' } }), cached: true });
+  assert.equal((await none.unlock.start()).reason, 'no-plugin');
+  assert.equal(none.unlock.owned, true);
+  // buying there fails calmly with the store's reason (main.js then offers the code)
+  const b = await appHarness({ store: fakeStore({ start: { ok: false, reason: 'error' }, buy: { ok: false, reason: 'error' } }) });
+  assert.deepEqual(await b.unlock.buy(), { ok: false, reason: 'error' });
+  assert.equal(b.unlock.owned, false);
+});
+
+test('app code: the store saying "not owned" never relocks a valid code; a refund still relocks without one', async () => {
+  const h = await appHarness({ kept: { code: VALID, activated: false, retried: false } });
+  await h.unlock.start(); // store: not owned
+  assert.equal(h.unlock.owned, true);
+  h.store.emit(false); // a receipt update
+  assert.equal(h.unlock.owned, true);
+  const restored = await h.unlock.restore(); // finds nothing in the store
+  assert.equal(restored.owned, true);
+  assert.equal(h.unlock.owned, true);
+  // no code: the store decides alone, as before
+  const s = await appHarness({ cached: true });
+  await s.unlock.start();
+  assert.equal(s.unlock.owned, false);
+  // a store purchase opens and is not relocked by a code that no longer verifies
+  const p = await appHarness({ store: fakeStore({ start: { ok: true, owned: true } }), kept: { code: flipAt(VALID, 40), activated: false, retried: false } });
+  await p.unlock.start();
+  assert.equal(p.unlock.owned, true);
+  assert.equal(p.entry(), null, 'the tampered code is cleared');
+});
+
+test('app code: a revoked kept code closes at the next start, unless the store says owned', async () => {
+  const h = await appHarness({ kept: { code: VALID, activated: false, retried: false }, revoked: [ID_HEX], cached: true });
+  await h.unlock.start();
+  assert.equal(h.unlock.owned, false);
+  assert.equal(h.entry(), null);
+});
+
+test('app code: main.js shows it only through codeEntry, behind the gate, with no price or payment link', () => {
+  const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
+  assert.match(main, /if \(unlock\.codeEntry\) appCodeButton\(\)\.hidden = unlock\.owned;/);
+  assert.match(main, /const codeLink = unlock\.codeEntry \? \[t\('appCode\.link'\), \(\) => askParent\(\(\) => askAppCode\(\)\)\] : null;/);
+  // the app's code card: the code, the scanner, cancel; never the website's steps, price or payment page
+  const card = main.slice(main.indexOf('function askAppCode('), main.indexOf('/** Buying or restoring did not work'));
+  assert.ok(card.length > 100);
+  assert.doesNotMatch(card, /payUrl|openPayPage|WEB_PRICE|showWebFull|code\.step|code\.buy/);
+  const strings = readFileSync(join(WEB, 'js/i18n.js'), 'utf8');
+  for (const m of strings.matchAll(/'appCode\.[a-zA-Z]+': ("[^"]*"|'[^']*')/g)) {
+    assert.doesNotMatch(m[1], /€|\bprice\b|prijs|stripe|bazibo\.nl|website|betalen|kopen op|buy it|pay /i, `${m[0]} names a price or a way to pay`);
+  }
+  const html = readFileSync(join(WEB, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /btn-app-code|appCode\./);
 });

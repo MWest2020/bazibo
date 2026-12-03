@@ -69,9 +69,10 @@ export async function makeReader() {
 }
 
 /**
- * `onCode(text)`: the website only (main.js passes it when the code adapter is in use). A scanned
- * or pasted unlock code goes there instead of being read as progress. In the app it is null, so a
- * code is just "not ours".
+ * `onCode(text)`: the website and the Android app (main.js passes it when a code can be entered:
+ * the website's code adapter, or the Android app's `codeEntry`). A scanned or pasted unlock code
+ * goes there instead of being read as progress, and a code that travels with progress is kept. In
+ * the iOS app it is null, so a code is just "not ours" and never kept.
  */
 export function createTransfer({ t, show, showOverlay, hideOverlay, onShow, tap, onCode = null }) {
   let tab = 'send';

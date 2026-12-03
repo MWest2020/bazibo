@@ -1,0 +1,57 @@
+# Unlock the Android app with a code from the website
+
+Use this when a parent has a Bazibo code from bazibo.nl (`BZB1.…`, from the mail or the page after
+paying) and wants the full version in the **Android app**. The usual case is a device where Google
+Play cannot buy or restore, such as a child's **restricted profile**. A restricted profile is linked
+to the parent's Google account, but has no Google Play and no browser.
+
+How it works and why it is allowed: [Full version › The code in the Android app](../reference/full-version.md#the-code-in-the-android-app).
+
+## What the parent needs
+
+- The Android app from Google Play, in the first version with code entry (the release after 1.16.0;
+  the release notes say so).
+- The code, in one of these forms:
+  - the QR code in the code mail, or on the page shown after paying, on another screen such as the
+    parent's phone;
+  - the code itself as text (114 characters, starting with `BZB1.`);
+  - the mail's link (`https://bazibo.nl/#unlock=…`), pasted whole.
+- On a restricted profile, the camera must be allowed for Bazibo if they want to scan.
+
+The iOS app does not take a code (issue #163).
+
+## Steps for the parent
+
+On the device and profile the child plays on:
+
+1. Open Bazibo.
+2. Tap the gear (Instellingen / Settings).
+3. Under "Volledige versie", tap **"Al een code? Vul hem hier in"** ("Already have a code? Enter it
+   here").
+4. Answer the question for parents (a multiplication written in words).
+5. Do one of these:
+   - tap **"Scan de QR-code"** and hold the camera to the QR code in the mail, on the other screen;
+   - type or paste the code into the field and tap **"Ontgrendelen"**.
+6. "Gelukt! Alles is open." The full version stays open after a restart and offline.
+
+The same link sits under the offer card ("Volledige versie") that appears at the end of a free part.
+If Google Play cannot be reached, the offer shows **"Code invullen"** instead of the buy button.
+
+## When it does not work
+
+| The app says | Why | What to do |
+| --- | --- | --- |
+| "Deze code klopt niet. Kijk of je de hele code hebt gekopieerd." | Part of the code is missing or changed | Scan the QR code instead, or paste the whole link from the mail |
+| "Deze code is ingetrokken…" | The code is in `web/js/revoked.js` | Check with Mark why; a mistake needs a PR that takes it off the list and a new app release |
+| "Dit apparaat kan de code nog niet controleren…" | Android System WebView is older than 137 (no Ed25519 in WebCrypto) | On the main profile, update "Android System WebView" in Google Play, then try again |
+| No "Al een code?" in Settings | An app version from before this change, or the full version is already open | Update the app on the main profile through Google Play |
+
+The code works on the device without our server. The app sends nothing, and it does not count
+devices (issue #174). A parent who lost the code can get their claim link again (homelab runbook
+`bazibo-nl`).
+
+## For support
+
+Send the parent the steps above once the Android version with code entry is live in Play
+production, not before. Google Play's policy is about what the app shows; a reply by mail to a
+parent who has already paid on the website is outside the app.

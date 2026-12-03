@@ -92,8 +92,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   with the code and a random device id (Mark, 27 Nov 2026); if that could not reach the server, it
   is tried once more on a later start, and a code that came in through Voortgang overzetten is
   activated once at the next start of the receiving device (one more device). Never in the app
-  (`web/js/app-csp.js` adds `connect-src 'self'` there, and the app keeps no code from a transfer),
-  never at any other moment. The CSP names that one address, not the whole host. The only
+  (`web/js/app-csp.js` adds `connect-src 'self'` there; the Android app checks a code offline only,
+  issue #174), never at any other moment. The CSP names that one address, not the whole host. The only
   native additions are Capacitor, `@capacitor/preferences`, `@capacitor/app` (back button) and
   `cordova-plugin-purchase` (all MIT), with the store's own billing library. Never add a receipt server, RevenueCat or anything like it.
 - No CDN and no build step. Any library is vendored with its licence and listed in `CREDITS.md`.
@@ -113,11 +113,18 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (`unlock_all`, `web/js/billing-native.js`); on the web also a signed code bought through a
   Stripe Payment Link (Mark, 27 Nov 2026; `PAY_URL`, the live link; empty = "binnenkort"; never a test-mode link;
   price in `WEB_PRICE`; `web/js/unlock-code.js`, checked offline with WebCrypto Ed25519,
-  activated once, revocable in `web/js/revoked.js`); never a code or external payment link inside
-  the app. Both go through `createUnlock` (`web/js/unlock.js`), one `owned` flag; main.js builds
-  the code adapter only when `webCodeAllowed(window)`, and all of its UI hangs on
-  `unlock.kind === 'code'` (`tests/unlock-code.test.js`, smoke part `unlock`). Details and how to
-  revoke a code: `docs/reference/full-version.md`.
+  activated once, revocable in `web/js/revoked.js`); never an external payment link, a price for
+  the code or any way to buy it inside the app (Google Play's Payments policy, section 4). Both go
+  through `createUnlock` (`web/js/unlock.js`), one `owned` flag; main.js builds the website's code
+  adapter only when `webCodeAllowed(window)`, and all of its UI hangs on `unlock.kind === 'code'`
+  (`tests/unlock-code.test.js`, smoke part `unlock`). One exception (Mark, 3 Dec 2026: a parent
+  with a web code whose child uses an Android restricted profile, where Google Play cannot buy):
+  the **Android app only** also takes a code a parent already has ("Al een code? Vul hem hier in",
+  behind the gate, under the offer and in Settings), next to its Play purchase (`appCodeAllowed`,
+  `withCodeEntry`; its UI hangs on `unlock.codeEntry`), checked offline only with no activation
+  call; when Google Play cannot be reached the offer shows the code and a calm line instead of a
+  buy button. The iOS app takes no code (issue #163). Details and how to revoke a code:
+  `docs/reference/full-version.md`; for parents and support: `docs/how-to/app-code.md`.
 - Buying, restoring and any link that leaves the app go through the parental gate
   (`askParent` in `main.js`, logic in `web/js/parental-gate.js`). Store rules for kids' apps
   require it. On the website that includes the payment link and entering a code (the
@@ -146,7 +153,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
 - Voortgang overzetten (`web/js/transfer.js`): anything that comes in through a QR code or pasted
   text is untrusted. It is checked (size, checksum, the shape of every value; `sanitizePayload`)
   before it reaches the save, and the store purchase never travels (the website's unlock code
-  does, as `unlockCode`, checked for its exact shape and verified again on the other device). A new game section with new kinds
+  does, as `unlockCode`, checked for its exact shape and verified again on the other device; the
+  iOS app does not keep it). A new game section with new kinds
   of values needs a rule in `sanitizePayload`, or that part is dropped on transfer.
 - Papegaai's recording never leaves the device and is never saved (Mark, 20 Nov 2026). It lives in
   memory only (`web/games/papegaai/sound.js`) and is dropped when the child leaves the game or the
