@@ -52,6 +52,9 @@ function pluginReady(timeoutMs = 8000) {
   });
 }
 
+/** How long a start may take before it counts as "no store" (the plugin waits 8 s for itself). */
+export const START_TIMEOUT_MS = 15000;
+
 export function createNativeBilling() {
   const listeners = [];
   let C = null;
@@ -69,27 +72,50 @@ export function createNativeBilling() {
     for (const fn of listeners) fn(o);
   };
 
+  let initialized = false;
+  // A start that never answers (a store that never sets up) must not leave a parent on "Even
+  // geduld" forever: after START_TIMEOUT_MS it counts as no store (the start goes on behind it).
+  const settle = (p) => {
+    let timer;
+    const late = new Promise((done) => (timer = setTimeout(() => done({ ok: false, reason: 'error' }), START_TIMEOUT_MS)));
+    return Promise.race([p, late]).finally(() => clearTimeout(timer));
+  };
+
   function start() {
     if (starting) return starting;
     starting = (async () => {
       if (!(await pluginReady())) return { ok: false, reason: 'no-plugin' };
-      C = window.CdvPurchase;
-      store = C.store;
-      store.verbosity = C.LogLevel.WARNING;
-      const ios = window.Capacitor?.getPlatform?.() === 'ios';
-      platform = ios ? C.Platform.APPLE_APPSTORE : C.Platform.GOOGLE_PLAY;
-      store.register([{ id: PRODUCT_ID, type: C.ProductType.NON_CONSUMABLE, platform }]);
-      store
-        .when()
-        // No receipt server: deliver on the device, then finish (on Google Play this
-        // acknowledges the purchase, which must happen within three days or it is refunded).
-        .approved((t) => t.finish())
-        .finished(emit)
-        .receiptUpdated(emit);
-      const errors = await store.initialize([ios ? { platform, options: { needAppReceipt: false } } : platform]);
-      if (errors?.length && !product()) {
-        starting = null; // try again on the next buy or restore
-        return { ok: false, reason: 'error' };
+      let errors = [];
+      if (!initialized) {
+        C = window.CdvPurchase;
+        store = C.store;
+        store.verbosity = C.LogLevel.WARNING;
+        const ios = window.Capacitor?.getPlatform?.() === 'ios';
+        platform = ios ? C.Platform.APPLE_APPSTORE : C.Platform.GOOGLE_PLAY;
+        store.register([{ id: PRODUCT_ID, type: C.ProductType.NON_CONSUMABLE, platform }]);
+        store
+          .when()
+          // No receipt server: deliver on the device, then finish (on Google Play this
+          // acknowledges the purchase, which must happen within three days or it is refunded).
+          .approved((t) => t.finish())
+          .finished(emit)
+          .receiptUpdated(emit);
+        // the plugin sets up once only (a second initialize() returns [] and does nothing); a later
+        // try asks the store again with update()
+        initialized = true;
+        errors = await store.initialize([ios ? { platform, options: { needAppReceipt: false } } : platform]);
+      } else {
+        try {
+          await store.update?.();
+        } catch {
+          /* still no store: answered below */
+        }
+      }
+      // no product and nothing owned: no store to buy from here (a profile without Google Play,
+      // offline at start); try again on the next buy or restore
+      if (!product() && !owned()) {
+        starting = null;
+        return { ok: false, reason: errors?.length ? 'error' : 'no-product' };
       }
       ready = true;
       return { ok: true, owned: owned() };
@@ -100,22 +126,24 @@ export function createNativeBilling() {
   return {
     available: true,
     kind: 'store',
-    start,
+    start: () => settle(start()),
     async buy() {
-      const s = await start();
+      const s = await settle(start());
       if (!s.ok) return s;
       const offer = product()?.getOffer();
       if (!offer) return { ok: false, reason: 'no-product' };
       const err = await store.order(offer);
-      if (err) return { ok: false, reason: err.code === C.ErrorCode.PAYMENT_CANCELLED ? 'cancelled' : 'error' };
+      // 'failed': the store is there but this order did not go through (declined, not allowed);
+      // 'error' and 'no-product' mean no store to buy from at all
+      if (err) return { ok: false, reason: err.code === C.ErrorCode.PAYMENT_CANCELLED ? 'cancelled' : 'failed' };
       const o = owned();
       return { ok: true, owned: o, pending: !o };
     },
     async restore() {
-      const s = await start();
+      const s = await settle(start());
       if (!s.ok) return s;
       const err = await store.restorePurchases();
-      if (err) return { ok: false, reason: 'error' };
+      if (err) return { ok: false, reason: 'failed' };
       return { ok: true, owned: owned() };
     },
     price() {

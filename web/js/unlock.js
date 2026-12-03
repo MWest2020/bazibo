@@ -73,19 +73,24 @@ export function withCodeEntry(store, code) {
     kind: 'store',
     codeEntry: true,
     /** The kept code first (offline, a few ms; it opens at once), then the store, which may take
-     *  seconds or never answer on a device without Google Play. */
+     *  seconds (billing-native.js gives up after START_TIMEOUT_MS). The answer carries the store's
+     *  own as `store` and a refused kept code's reason as `code`, for main.js. */
     async start() {
       const c = await code.start().catch(fail);
       if (c.ok) codeOwned = !!c.owned;
       if (codeOwned) emit();
       const s = await store.start().catch(fail);
+      const extra = { store: s, ...(c.ok && c.reason ? { code: c.reason } : {}) };
       if (s.ok) {
         storeOwned = !!s.owned;
-        return { ...s, owned: storeOwned || codeOwned };
+        return { ok: true, owned: storeOwned || codeOwned, ...extra };
       }
-      // no store (no Google Play on this profile, offline): a valid code still opens; without one
-      // the cached answer stays (createUnlock keeps it on a failed start)
-      return codeOwned ? { ok: true, owned: true, store: s.reason } : s;
+      // no store (no Google Play on this profile, offline): a valid code still opens, and a kept
+      // code that was just refused (revoked, tampered) closes, even with a cached "owned"; without
+      // either, the cached answer stays (createUnlock keeps it on a failed start)
+      if (codeOwned) return { ok: true, owned: true, ...extra };
+      if (c.ok && c.reason) return { ok: true, owned: false, ...extra };
+      return { ...s, ...extra };
     },
     async buy() {
       const r = await store.buy().catch(fail);

@@ -154,7 +154,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   text is untrusted. It is checked (size, checksum, the shape of every value; `sanitizePayload`)
   before it reaches the save, and the store purchase never travels (the website's unlock code
   does, as `unlockCode`, checked for its exact shape and verified again on the other device; the
-  iOS app does not keep it). A new game section with new kinds
+  iOS app does not keep it, the Android app keeps it unactivated and sends its own on). A new game section with new kinds
   of values needs a rule in `sanitizePayload`, or that part is dropped on transfer.
 - Papegaai's recording never leaves the device and is never saved (Mark, 20 Nov 2026). It lives in
   memory only (`web/games/papegaai/sound.js`) and is dropped when the child leaves the game or the

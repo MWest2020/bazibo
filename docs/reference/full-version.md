@@ -140,8 +140,9 @@ one says so). Voortgang overzetten carries the code (`unlockCode` in the payload
 shape passes `sanitizePayload`; the activation state stays behind): on the other device it is kept
 as not yet activated, checked offline at the next start and activated there once, as one more
 device. A device that has its own code keeps it. The iOS app neither keeps nor sends on a code that
-reaches it in a transfer; the Android app keeps it like a code typed in (checked offline at its next
-start) (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The store
+reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The Android app
+keeps it like a code typed in (checked offline at its next start, never counted), and sends its own
+kept code on in a transfer; a website that receives it activates it there as one more device. The store
 purchase never travels.
 
 **Changing the key or the format** clears every kept code at the next start (a kept code that no
@@ -192,7 +193,9 @@ issue #163, default no.
   - the Data safety form says the app sends nothing.
   The code is kept in the save as `webUnlock` with `activated: false`, and is never retried
   (`online: () => false`). Whether the app should count devices too is issue #174 (default no).
-  A code that is shared widely is revoked in `revoked.js` and closes with the next app release.
+  A code that is shared widely is revoked in `revoked.js`. It closes at the first start after the
+  next app release, also when Google Play cannot be reached. A device with both a Play purchase
+  and a revoked code then stays closed until Play answers again.
 - **How it is built.**
   - `appCodeAllowed(window)` (`billing-native.js`) is true for the Android app only.
   - `main.js` then wraps the Play adapter and a `createCodeBilling` without activation in
@@ -202,13 +205,17 @@ issue #163, default no.
   - The store saying "not owned" (a receipt update, a restore that finds nothing) never relocks a
     valid code. A code that no longer verifies never relocks a store purchase.
 - **When Google Play cannot be reached.** This covers a restricted profile without Play and a
-  device that is offline at start. The start answers `no-plugin` or `error` (`storeDown`), and the
-  offer then shows a calm line ("Kopen via Google Play lukt nu niet op dit apparaat (geen internet,
+  device that is offline at start. The store's start answers `no-plugin`, `error` or `no-product`
+  (`storeDown`; also when it has not answered within `START_TIMEOUT_MS`, 15 s). The offer then
+  shows a calm line ("Kopen via Google Play lukt nu niet op dit apparaat (geen internet,
   of een profiel zonder Google Play, zoals een beperkt kinderprofiel). Heb je al een Bazibo-code?
   Die kun je hier invullen.") with "Code invullen" and "Later". There is no buy button that can only
-  fail, and the store is asked again quietly for next time.
-  A buy or restore that fails for any other reason than "cancelled" ends on a card with the same
-  calm reason and "Code invullen" (`showStoreDown`). It never loops back to Play.
+  fail. The store is asked again quietly for next time: the plugin sets up once only, so a later
+  try is `store.update()`, and a store without the product is never reported as ready.
+  A buy or restore that finds no store ends on a card with the same calm reason and "Code
+  invullen" (`showStoreDown`). An order that the store refuses (`failed`: declined, not allowed)
+  says "Kopen via Google Play lukte nu niet. Probeer het later nog eens." with the code too, and
+  leaves the buy button in place for next time. It never loops back to Play.
 - **Google Play's Payments policy** (checked 3 Dec 2026,
   [support.google.com/googleplay/android-developer/answer/9858738](https://support.google.com/googleplay/android-developer/answer/9858738)).
   Section 2 requires Play billing for payment *accepted in the app*. Entering a code bought

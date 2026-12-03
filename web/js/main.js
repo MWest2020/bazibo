@@ -697,12 +697,15 @@ function offerUnlock(lead = '') {
 // ---------- the Android app: a code a parent already has (Mark, 3 Dec 2026) ----------
 
 // Google Play's last answer in the Android app: true when it could not be reached (no Play on this
-// profile, no internet), so the offer shows the code instead of a buy button that can only fail.
+// profile, no internet, no product), so the offer shows the code instead of a buy button that can
+// only fail. An order that did not go through ('failed', 'cancelled') says nothing about that.
+// withCodeEntry's start passes the store's own answer as `store`.
 let storeDown = false;
 const STORE_DOWN = new Set(['no-plugin', 'error', 'no-product', 'not-available']);
 function noteStore(r) {
-  if (r?.ok) storeDown = false;
-  else if (r && STORE_DOWN.has(r.reason)) storeDown = true;
+  const s = r?.store ?? r;
+  if (s?.ok) storeDown = false;
+  else if (s && STORE_DOWN.has(s.reason)) storeDown = true;
   return r;
 }
 let refreshing = null;
@@ -849,7 +852,7 @@ async function buyFullVersion() {
   if (r.ok && (r.owned || unlock.owned)) showUnlocked(t('unlocked.bought'));
   else if (r.ok && r.pending) showOverlay({ title: t('pending.title'), text: t('pending.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   else if (r.reason === 'cancelled') hideOverlay();
-  else if (unlock.codeEntry) showStoreDown(t('appCode.noBuy'));
+  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.buyFailed'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -859,7 +862,7 @@ async function restoreFullVersion() {
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
   else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
-  else if (unlock.codeEntry) showStoreDown(t('appCode.noBuy'));
+  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'problem.noAnswer'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -1518,7 +1521,13 @@ async function boot() {
     // the mail's link first; otherwise say kindly why a kept code no longer opens anything
     if (deepCode !== null) redeemCode(deepCode);
     else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
-  } else unlock.start().then(noteStore); // asks the store in the app (and checks a kept code, Android)
+  } else {
+    // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
+    unlock.start().then((r) => {
+      noteStore(r);
+      if (r?.code === 'revoked') showCodeRefused('revoked');
+    });
+  }
 }
 
 // Cards that must wait until the home screen is up (a refused activation retry at startup).

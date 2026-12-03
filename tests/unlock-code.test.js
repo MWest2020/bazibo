@@ -774,3 +774,54 @@ test('app code: main.js shows it only through codeEntry, behind the gate, with n
   const html = readFileSync(join(WEB, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /btn-app-code|appCode\./);
 });
+
+test('app code: a revoked kept code closes at start even when Google Play is away, and says why', async () => {
+  const h = await appHarness({
+    store: fakeStore({ start: { ok: false, reason: 'error' } }),
+    kept: { code: VALID, activated: false, retried: false },
+    revoked: [ID_HEX],
+    cached: true,
+  });
+  const r = await h.unlock.start();
+  assert.equal(h.unlock.owned, false);
+  assert.equal(r.code, 'revoked');
+  assert.equal(r.store.reason, 'error', 'the store\'s own answer travels for main.js (storeDown)');
+  assert.equal(h.entry(), null);
+});
+
+test('app code: the Play adapter sets up once, asks again with update(), and never reports a store without a product as ready', async () => {
+  const { createNativeBilling } = await import('../web/js/billing-native.js');
+  const calls = [];
+  let product = null;
+  const store = {
+    verbosity: 0,
+    register() {},
+    when() {
+      const o = { approved: () => o, finished: () => o, receiptUpdated: () => o };
+      calls.push('when');
+      return o;
+    },
+    initialize: async () => (calls.push('initialize'), calls.filter((c) => c === 'initialize').length === 1 ? [{ code: 1 }] : []),
+    update: async () => calls.push('update'),
+    owned: () => false,
+    get: () => product,
+    order: async () => ({ code: 7 }),
+    restorePurchases: async () => null,
+  };
+  const saved = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = { CdvPurchase: { LogLevel: { WARNING: 1 }, Platform: { GOOGLE_PLAY: 'gp' }, ProductType: { NON_CONSUMABLE: 'nc' }, ErrorCode: { PAYMENT_CANCELLED: 6 }, store }, Capacitor: { getPlatform: () => 'android' } };
+  globalThis.document = { addEventListener() {} };
+  try {
+    const b = createNativeBilling();
+    assert.deepEqual(await b.start(), { ok: false, reason: 'error' }); // a profile without Google Play
+    assert.deepEqual(await b.start(), { ok: false, reason: 'no-product' }); // asked again: still nothing, never "ok"
+    assert.deepEqual(calls, ['when', 'initialize', 'update'], 'set up and listened to once; the retry is update()');
+    assert.deepEqual(await b.buy(), { ok: false, reason: 'no-product' });
+    product = { pricing: { price: '€ 1,00' }, getOffer: () => ({}) };
+    assert.deepEqual(await b.start(), { ok: true, owned: false });
+    assert.deepEqual(await b.buy(), { ok: false, reason: 'failed' }, 'an order that does not go through is not "no store"');
+  } finally {
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+  }
+});

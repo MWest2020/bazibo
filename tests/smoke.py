@@ -12015,7 +12015,9 @@ def web_unlock_native(browser, base, problems):
 
 # Google Play on a restricted profile (or offline): the store never sets up (no product); or it sets
 # up but every order fails. Both from the same stand-in as UNOWNED_APP.
-NO_PLAY_APP = UNOWNED_APP.replace("initialize: async () => []", "initialize: async () => [{ code: 6777001, message: 'billing unavailable' }]").replace(
+# Like the plugin, initialize() sets up once: a second call returns [] (billing-native.js asks again
+# with update()), and the product never comes.
+NO_PLAY_APP = UNOWNED_APP.replace("initialize: async () => []", "initialize: async function () { if (this.inited) return []; this.inited = true; return [{ code: 6777001, message: 'billing unavailable' }]; }, update: async () => {}").replace(
     "get: () => ({ pricing: { price: '1' }, getOffer: () => ({}) })", "get: () => undefined")
 PLAY_FAILS_APP = UNOWNED_APP.replace("order: async () => null", "order: async () => ({ code: 6777003, message: 'purchase not allowed' })")
 
@@ -12055,6 +12057,8 @@ def web_unlock_android_code(browser, base, problems):
 
     def app(stub):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        # the app's own CSP would stop a call to our server before the route sees it: watch the CSP too
+        ctx.add_init_script(CSP_WATCH)
         ctx.add_init_script(stub)
         ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
         calls = []
@@ -12066,6 +12070,9 @@ def web_unlock_android_code(browser, base, problems):
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_timeout(400)
         return ctx, page, calls, errors
+
+    def server_calls(page, calls):
+        return calls + [c for c in page.evaluate("window.__csp || []") if "westerweel" in c]
 
     # 1. Settings, on a device where Google Play works
     ctx, page, calls, errors = app(UNOWNED_APP)
@@ -12079,28 +12086,33 @@ def web_unlock_android_code(browser, base, problems):
     page.wait_for_timeout(400)
     if not page.evaluate("window.__bubbels.full()"):
         problems.append("unlock android settings: the code did not keep the full version open after a restart")
-    if calls or errors:
-        problems.append(f"unlock android settings: requests to our server {calls}, page errors {errors[:3]}")
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android settings: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
     ctx.close()
 
-    # 2. A restricted profile: Google Play never sets up
+    # 2. A restricted profile: Google Play never sets up, also not when asked again (three offers)
     ctx, page, calls, errors = app(NO_PLAY_APP)
     page.click("#btn-settings")
-    page.click("#btn-full")
-    page.wait_for_timeout(200)
-    labels = page.locator("#ov-buttons button").all_inner_texts()
-    text = page.inner_text("#ov-text")
+    for i in range(3):
+        page.click("#btn-full")
+        page.wait_for_timeout(300)
+        labels = page.locator("#ov-buttons button").all_inner_texts()
+        text = page.inner_text("#ov-text")
+        if labels != ["Code invullen", "Later"] or "beperkt kinderprofiel" not in text:
+            problems.append(f"unlock android no play: offer {i + 1} shows {labels} with {text!r}")
+            break
+        if i < 2:
+            page.click("#ov-buttons button >> nth=1")  # Later
     page.screenshot(path=str(SHOTS / "unlock-android-no-play.png"))
-    if labels != ["Code invullen", "Later"] or "beperkt kinderprofiel" not in text:
-        problems.append(f"unlock android no play: the offer shows {labels} with {text!r}")
-    else:
+    if not problems or not problems[-1].startswith("unlock android no play"):
         page.click("#ov-buttons button >> nth=0")
         app_code_flow(page, codes["c"], problems, "unlock android no play")
-    if calls or errors:
-        problems.append(f"unlock android no play: requests to our server {calls}, page errors {errors[:3]}")
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android no play: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
     ctx.close()
 
-    # 3. Google Play sets up, but buying fails there
+    # 3. Google Play sets up, but this order does not go through: a calm card with the code, not
+    #    "Play is not reachable", and the next offer still has the buy button
     ctx, page, calls, errors = app(PLAY_FAILS_APP)
     page.click("#btn-settings")
     page.click("#btn-full")
@@ -12111,18 +12123,26 @@ def web_unlock_android_code(browser, base, problems):
     labels = page.locator("#ov-buttons button").all_inner_texts()
     text = page.inner_text("#ov-text")
     page.screenshot(path=str(SHOTS / "unlock-android-buy-fails.png"))
-    if labels != ["Code invullen", "Later"] or "niet bereikbaar" not in text or "Bazibo-code" not in text:
+    if labels != ["Code invullen", "Later"] or "lukte nu niet" not in text or "niet bereikbaar" in text or "Bazibo-code" not in text:
         problems.append(f"unlock android buy fails: the card shows {labels} with {text!r}")
     else:
-        page.click("#ov-buttons button >> nth=0")  # straight to the card: the gate was passed
+        page.click("#ov-buttons button >> nth=1")  # Later
+        page.click("#btn-full")
+        page.wait_for_timeout(200)
+        again = page.locator("#ov-buttons button").all_inner_texts()
+        if again != ["Voor ouders: kopen", "Aankoop herstellen", "Later"]:
+            problems.append(f"unlock android buy fails: after one failed order the offer shows {again}")
+        page.click("#ov-parents button")  # Al een code? Vul hem hier in
+        solve_gate(page, "nl")
         page.wait_for_selector(".code-input")
         page.fill(".code-input", codes["d"])
         page.click("#ov-buttons button >> nth=0")
         page.wait_for_timeout(400)
         if not page.evaluate("window.__bubbels.full()"):
             problems.append("unlock android buy fails: the code did not open everything")
-    if calls or errors:
-        problems.append(f"unlock android buy fails: requests to our server {calls}, page errors {errors[:3]}")
+    page.click("#ov-buttons button >> nth=0") if page.is_visible("#overlay") else None
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android buy fails: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
     ctx.close()
 
 
