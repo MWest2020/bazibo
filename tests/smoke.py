@@ -5088,12 +5088,13 @@ def offers_bubbels(browser, base, problems):
         ("gate cancelled", lambda: (page.click("#ov-buttons button >> nth=0"), page.wait_for_selector(".gate-input"), page.click("#ov-buttons button >> nth=1"))),
         ("gate failed", lambda: (page.click("#ov-buttons button >> nth=0"), gate_wrong_until_closed())),
         ("purchase cancelled", lambda: (page.evaluate("window.__storeNext = 'cancel'"), page.click("#ov-buttons button >> nth=0"), gate_pass())),
+        # the Android app's problem cards offer the code first ("Code invullen", then "Later"): leave by the last button
         ("store error", lambda: (page.evaluate("window.__storeNext = 'error'"), page.click("#ov-buttons button >> nth=0"), gate_pass(),
-                                 page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
+                                 page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=-1"))),
         ("purchase pending", lambda: (page.evaluate("window.__storeNext = 'pending'"), page.click("#ov-buttons button >> nth=0"), gate_pass(),
                                       page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
         ("restore finds nothing", lambda: (page.click("#ov-buttons button >> nth=1"), gate_pass(),
-                                           page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
+                                           page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=-1"))),
     ]
     for label, act in steps:
         if not to_offer(label):
