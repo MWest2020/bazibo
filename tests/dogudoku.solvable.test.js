@@ -8,7 +8,8 @@
 // no rule and still not be where the solution has it (or a cross can stand on that square); then a
 // row, column or colour that still needs a puppy is left without a free square, the board shows no
 // clash, and with the hints used up nothing said what to take away. rules.js's stuckMarks (what the
-// game rings orange) must be exactly the marks that do not belong, in exactly that position; taking
+// game rings orange) must be exactly the puppies off the solution and every cross in a shut row,
+// column or colour (never only the solution's square), in exactly that position; taking
 // those away leaves a board the solution finishes; and a child who only puts puppies where no rule
 // is broken always ends at the win or at the ring, never stuck with nothing said.
 //
@@ -79,11 +80,6 @@ test(`every puzzle in puzzles.json and the random ones per size: one solution, p
 function checkRing(p, marks, where) {
   const dogs = dogsOf(marks);
   const ring = stuckMarks(p, marks);
-  const wrong = [];
-  for (const [k, m] of marks) {
-    const [r, c] = k.split(',').map(Number);
-    if ((m === 'dog' && p.solution[r] !== c) || (m === 'cross' && p.solution[r] === c)) wrong.push(k);
-  }
   // a row, column or colour that needs a puppy and has no free square: the test's own look
   const regions = regionGrid(p);
   const cells = [...Array(p.n * p.n).keys()].map((i) => [Math.floor(i / p.n), i % p.n]);
@@ -92,21 +88,35 @@ function checkRing(p, marks, where) {
     ...[...Array(p.n).keys()].map((k) => cells.filter(([, c]) => c === k)),
     ...(p.tier !== 'tiny' && regions ? [...new Set(regions.flat())].map((g) => cells.filter(([r, c]) => regions[r][c] === g)) : []),
   ];
-  const noRoom = groups.some((g) => !g.some(([r, c]) => marks.get(key(r, c)) === 'dog') && !g.some(([r, c]) => !marks.get(key(r, c)) && !attacked(p, dogs, r, c)));
-  if (isSolved(p, dogs) || conflicts(p, dogs).length || !noRoom) {
+  const shut = groups.filter((g) => !g.some(([r, c]) => marks.get(key(r, c)) === 'dog') && !g.some(([r, c]) => !marks.get(key(r, c)) && !attacked(p, dogs, r, c)));
+  if (isSolved(p, dogs) || conflicts(p, dogs).length || !shut.length) {
     assert.deepEqual(ring, [], `${where}: a ring when nothing is stuck`);
     return ring;
   }
   assert.ok(ring.length, `${where}: stuck with no ring`);
-  assert.deepEqual(ring.map((m) => key(m.r, m.c)).sort(), wrong.sort(), `${where}: the ring is not the wrong marks`);
+  // the ring: every puppy off the solution, and every cross in a shut row, column or colour
+  const want = new Set(dogs.filter(([r, c]) => p.solution[r] !== c).map(([r, c]) => key(r, c)));
+  for (const g of shut) for (const [r, c] of g) if (marks.get(key(r, c)) === 'cross') want.add(key(r, c));
+  assert.deepEqual(ring.map((m) => key(m.r, m.c)).sort(), [...want].sort(), `${where}: the ring is not the wrong puppies and the shut crosses`);
   for (const m of ring) assert.equal(marks.get(key(m.r, m.c)), m.mark);
+  // it holds the cause: every shut unit's solution square is ringed or next to / in line with a ringed puppy
+  for (const g of shut) {
+    const [r, c] = g.find(([gr, gc]) => p.solution[gr] === gc);
+    const wrongDogs = ring.filter((m) => m.mark === 'dog').map((m) => [m.r, m.c]);
+    assert.ok(want.has(key(r, c)) || attacked(p, wrongDogs, r, c), `${where}: the ring does not free ${r},${c}`);
+  }
   return ring;
 }
 
-/** Take the ringed marks away by taps; then nothing is stuck and the solution's puppies finish it. */
+/** Take the ringed marks away by taps (again while a ring comes back: another shut unit's crosses);
+ *  then every puppy left is right, and the solution's puppies finish it. */
 function finishFromRing(p, marks, ring, where) {
-  for (const m of ring) tapTo(p, marks, m.r, m.c, null);
-  assert.deepEqual(stuckMarks(p, marks), [], `${where}: still a ring after taking them away`);
+  for (let round = 0; ring.length; round++) {
+    assert.ok(round < p.n * 2, `${where}: the ring keeps coming back`);
+    for (const m of ring) tapTo(p, marks, m.r, m.c, null);
+    ring = stuckMarks(p, marks);
+    for (const m of ring) assert.equal(m.mark, 'cross', `${where}: a wrong puppy left after taking the ring away`);
+  }
   p.solution.forEach((c, r) => tapTo(p, marks, r, c, 'dog'));
   // crosses elsewhere may stay: a crossed square is no puppy
   assert.ok(isSolved(p, dogsOf(marks)), `${where}: not finished after taking the ring away`);
@@ -177,4 +187,16 @@ test('regression: a cross on the only free square of a row, all puppies right: t
   assert.deepEqual(stuckMarks(p, marks), [{ r: last, c: p.solution[last], mark: 'cross' }]);
   tap(p, marks, last, p.solution[last]); // the cross becomes a puppy
   assert.ok(isSolved(p, dogsOf(marks)));
+});
+
+test(`review of #182: crossing a whole row rings every cross in it, never only the solution's square`, () => {
+  for (const p of PUZZLES.filter((x) => x.tier !== 'tiny')) {
+    const marks = new Map();
+    for (let c = 0; c < p.n; c++) if (!bushSet(p).has(c)) tapTo(p, marks, 0, c, 'cross');
+    const ring = stuckMarks(p, marks);
+    const crosses = [...marks.keys()].filter((k) => k.startsWith('0,')).sort();
+    assert.ok(crosses.length >= 2, `${p.id}: a row with one free square`);
+    assert.deepEqual(ring.map((m) => key(m.r, m.c)).filter((k) => k.startsWith('0,')).sort(), crosses, `${p.id}: the ring points at one square of the row`);
+    finishFromRing(p, marks, ring, `${p.id} crossed row`);
+  }
 });

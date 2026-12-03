@@ -6,7 +6,8 @@
 // Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): a puppy can break no
 // rule and still not be the solution's (or a cross can stand on the solution's square), and then a
 // row, column or colour that needs a puppy has no free square left while the board shows no clash.
-// In that position the marks that do not belong get an orange ring and the line says to take them
+// In that position the puppies off the solution and the crosses of the shut row, column or colour
+// get an orange ring and the line says to take them
 // away (rules.js `stuckMarks`), until there is room again.
 import { meta } from './meta.js';
 import { conflicts, isSolved, attacked, nextHint, starsFor, regionGrid, bushSet, rulesOf, stuckMarks } from './rules.js';
@@ -271,7 +272,7 @@ export function createDogudoku(shell) {
     const badCells = new Set(bad.flatMap((x) => x.cells.map(([r, c]) => key(r, c))));
     const sure = placed.filter(([r, c]) => !badCells.has(key(r, c)));
     // always finishable (Mark, 3 Dec 2026): no clash, but a row, column or colour has no free square
-    // left; the marks that do not belong get an orange ring and the line says to take them away
+    // left; the wrong puppies and the shut unit's crosses get an orange ring and the line says so
     const stuck = new Set((solved ? [] : stuckMarks(current, marks)).map((m) => key(m.r, m.c)));
     const autoCross = autoOn();
     for (let r = 0; r < n; r++) {
@@ -344,6 +345,7 @@ export function createDogudoku(shell) {
     const chip = document.querySelector(`#dogu-rules .rule[data-rule="${rule}"]`);
     if (chip) wiggle(chip);
     $('#dogu-status').textContent = t(`dogudoku.oops.${rule}`);
+    $('#dogu-status').classList.remove('wayback');
   }
 
   // ---------- pointer: tap to cycle, drag over empty squares to cross them ----------
@@ -409,6 +411,7 @@ export function createDogudoku(shell) {
     if (!current || solved) return;
     if (hintsUsed >= hintLimit()) {
       $('#dogu-status').textContent = t('dogudoku.noHints');
+      $('#dogu-status').classList.remove('wayback');
       wiggle($('#dogu-hint'));
       return;
     }

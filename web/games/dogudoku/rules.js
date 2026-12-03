@@ -85,9 +85,11 @@ export function attacked(puzzle, dogs, r, c) {
  * break no rule and still not be where the puzzle's one solution has it (or a cross can stand on
  * that square); then sooner or later a row, column or colour that still needs a puppy has no free
  * square left (every square a bush, a cross, or next to / in line with a puppy), while every rule
- * still holds. In that position this gives the marks that are not the solution's, as
- * [{ r, c, mark: 'dog' | 'cross' }], which the game rings orange; it is never empty then (with only
- * right marks the solution's square stays free). Otherwise [] (a clash has its own line).
+ * still holds. In that position this gives what to take away, as [{ r, c, mark: 'dog' | 'cross' }],
+ * which the game rings orange: every puppy that is not the solution's, and every cross in a shut
+ * row, column or colour (all of them, so crossing a whole row never points at the solution's square
+ * for free; review of #182). It always holds the cause: a shut unit's solution square is either
+ * crossed or next to / in line with a wrong puppy. Otherwise [] (a clash has its own line).
  * `marks`: a Map or object of 'r,c' -> 'dog' | 'cross'.
  */
 export function stuckMarks(puzzle, marks) {
@@ -108,13 +110,14 @@ export function stuckMarks(puzzle, marks) {
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) by.set(regions[r][c], [...(by.get(regions[r][c]) || []), [r, c]]);
     units.push(...by.values());
   }
-  const shut = units.some((cells) => !cells.some(([r, c]) => get(r, c) === 'dog') && !cells.some(([r, c]) => free(r, c)));
-  if (!shut) return [];
+  const shut = units.filter((cells) => !cells.some(([r, c]) => get(r, c) === 'dog') && !cells.some(([r, c]) => free(r, c)));
+  if (!shut.length) return [];
+  const crossed = new Set(shut.flat().filter(([r, c]) => get(r, c) === 'cross').map(([r, c]) => r * n + c));
   const out = [];
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const m = get(r, c);
-      if ((m === 'dog' && solution[r] !== c) || (m === 'cross' && solution[r] === c)) out.push({ r, c, mark: m });
+      if ((m === 'dog' && solution[r] !== c) || (m === 'cross' && crossed.has(r * n + c))) out.push({ r, c, mark: m });
     }
   }
   return out;

@@ -294,7 +294,9 @@ finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): a pictur
 no rule and still not be the one solution's, and with the hints used up nothing said what to take
 away. When no rule is broken but a square has nothing left (Picturedoku, `stuckCells`) or a row,
 column or colour that needs a puppy has no free square (Dogudoku, `stuckMarks`: crosses count),
-exactly the marks that do not belong get an orange ring, the line (dark orange, not the clash's red)
+the marks to take away get an orange ring (Picturedoku: the pictures that are not the solution's;
+Dogudoku: the puppies that are not, and every cross in a shut row, column or colour, so crossing
+a row never points at the solution's square for free), the line (dark orange, not the clash's red)
 says to take them away, and the cells' labels say so too. The proofs are
 `tests/picturedoku.solvable.test.js` and `tests/dogudoku.solvable.test.js`: every committed and
 random puzzle played to the win by the game's own taps, random children with the ring checked
