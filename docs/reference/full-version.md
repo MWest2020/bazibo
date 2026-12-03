@@ -220,18 +220,19 @@ issue #163, default no.
   says "Kopen via Google Play lukte nu niet. Probeer het later nog eens." with the code too, and
   leaves the buy button in place for next time. It never loops back to Play.
   A restore that finds no Play purchase says "Er is geen aankoop gevonden bij dit account.
-  Gekocht op de website? Vul dan je code in." (`appCode.webBought`, Mark's words of 3 Dec 2026)
-  with "Code invullen".
+  Heb je al een Bazibo-code? Vul hem hier in." (`appCode.restoreNone`) with "Code invullen". It
+  said "Gekocht op de website? Vul dan je code in." before 1.17.0; Mark agreed on 3 Dec 2026 to
+  drop the word "website" in the app, so the Play review has nothing to read as steering.
 - **Google Play's Payments policy** (checked 3 Dec 2026,
   [support.google.com/googleplay/android-developer/answer/9858738](https://support.google.com/googleplay/android-developer/answer/9858738)).
   Section 2 requires Play billing for payment *accepted in the app*. Entering a code bought
   elsewhere is not a payment in the app. Section 4 forbids *leading* users to another payment
   method "via … In-app webviews, buttons, links, messaging, advertisements, or other calls to
   action". So the app never shows a price for the code, a link, the website's name as a place to
-  buy, or words that encourage buying outside. The one mention of the website is in the past tense,
-  for a parent who already paid there, after a restore found nothing ("Gekocht op de website? Vul
-  dan je code in."): no address, no price, no link, and it leads to the code field, not to a
-  payment. The Payments policy FAQ
+  buy, or words that encourage buying outside. It does not name the website at all: the restore
+  that found nothing asks "Heb je al een Bazibo-code?" and leads to the code field, not to a
+  payment (`tests/unlock-code.test.js` forbids "website" in every `appCode.*` string). The
+  terms pages' website row and paragraph are `data-web-only` and stay hidden in the app. The Payments policy FAQ
   ([answer/10281818](https://support.google.com/googleplay/android-developer/answer/10281818))
   allows apps where users "access content paid for somewhere else", and says "We do not require
   parity across platforms". The Play purchase stays in the app as before.

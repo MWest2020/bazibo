@@ -12357,8 +12357,8 @@ def web_unlock_android_code(browser, base, problems):
     labels = page.locator("#ov-buttons button").all_inner_texts()
     text = page.inner_text("#ov-text")
     page.screenshot(path=str(SHOTS / "unlock-android-restore-none.png"))
-    if labels != ["Code invullen", "Later"] or "geen aankoop gevonden" not in text or "Gekocht op de website? Vul dan je code in." not in text \
-            or any(w in text for w in ("bazibo.nl", "€", "http", "Stripe")):
+    if labels != ["Code invullen", "Later"] or "geen aankoop gevonden" not in text or "Heb je al een Bazibo-code? Vul hem hier in." not in text \
+            or any(w in text.lower() for w in ("bazibo.nl", "€", "http", "stripe", "website")):
         problems.append(f"unlock android restore none: the card shows {labels} with {text!r}")
     else:
         page.click("#ov-buttons button >> nth=0")  # Code invullen
