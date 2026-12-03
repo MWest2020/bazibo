@@ -559,6 +559,8 @@ html, body {
 .ov-steps { margin: -8px 0 20px; padding: 0 0 0 1.6em; text-align: left; font-size: 1.05rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; }
 .ov-steps[hidden] { display: none; }
 .ov-steps li + li { margin-top: 6px; }
+/* a line under the steps (where the website's code works) */
+.card p.ov-note { margin-top: -8px; font-size: 1.05rem; text-align: left; }
 /* Settings: the website's "I have a code" under "More about the full version" */
 #btn-code { margin-top: 12px; }
 .ov-buttons { display: flex; flex-direction: column; align-items: center; gap: 16px; }

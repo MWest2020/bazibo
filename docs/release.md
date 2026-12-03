@@ -32,6 +32,9 @@ Android Studio brings the JDK and the SDK.
    - Android: `fastlane android internal` asks Play for the highest version code and builds with
      the next one. By hand: `./gradlew bundleRelease -PbubbelsVersionCode=<n> -PbubbelsVersionName=<x.y.z>`
      (without them the build is code 1, name 1.0.0).
+     **The next Android release is 1.17.0**, never a 1.16.x: the website's card before paying, the
+     terms pages and the code mail (internetnl-cli) say the code works in the Android app "vanaf
+     versie 1.17" (Mark, 3 Dec 2026), and that release is the first with code entry (#175).
    - iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in Xcode (target App, General).
 4. `npx cap sync` copies `web/` and the plugin into both native projects. The copies are
    gitignored, so a fresh checkout always needs this step.
