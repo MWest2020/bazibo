@@ -6,6 +6,21 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.17.0 (version code 20, 3 Dec 2026)
+
+Since 1.16.0 (2 Dec): entering a Bazibo code a parent already has (#175, wording without the
+website #184), Treintje and Limonade never lost without knowing (#177), one word bank of 114 words
+(#179), Klok kijken: Wekker zetten (#178), where each purchase works (#180), the accessibility
+guard (#176).
+
+nl-NL:
+
+> Nieuw: heb je al een Bazibo-code? Vul hem in onder Instellingen › Al een code? (achter de oudervraag). Treintje en Limonade zijn altijd uit te spelen: loopt het vast, dan wijst een oranje hint hoe je terugkomt. Letters, Egeltje en Slangetje hebben veel meer woorden (114). En in Klok kijken zit een nieuw spel: Wekker zetten, zet de wekker op de tijd dat iemand op wil staan.
+
+en-US:
+
+> New: already have a Bazibo code? Enter it in Settings › Already have a code? (behind the parents' question). Train Tracks and Lemonade can always be finished: if you get stuck, an orange hint shows how to get back. Letters, Little Hedgehog and Snake have many more words (114). And Telling Time has a new game: Set the alarm, set the alarm clock to the time someone wants to wake up.
+
 ## 1.16.0 (version code 19, 2 Dec 2026)
 
 Since 1.15.0 (29 Nov): the games of #136 (#138, #139, #143) with Mark's playtest changes (#142,
