@@ -14310,6 +14310,8 @@ def ios_store(browser, base, problems):
     page.screenshot(path=str(SHOTS / "ios-store-offer.png"))
     if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or "€ 0,99" not in text:
         problems.append(f"ios store: level 11's offer card is {labels} with text {text!r}")
+    if labels and page.is_visible("#ov-parents"):
+        problems.append(f"ios store: the offer has a parents' link {page.inner_text('#ov-parents')!r} (no code entry on iOS)")
     else:
         # restore asks the gate; cancelling it lands back on the list
         page.click("#ov-buttons button >> nth=1")
@@ -14347,6 +14349,8 @@ def ios_store(browser, base, problems):
     page2.wait_for_selector("#screen-settings.active")
     if not page2.is_visible("#btn-full") or page2.locator("#btn-code").count():
         problems.append(f"ios store: Settings full-version button visible {page2.is_visible('#btn-full')}, code button {page2.locator('#btn-code').count()}")
+    if page2.locator("#btn-app-code").count() or "Al een code" in page2.inner_text("body"):
+        problems.append("ios store: the iOS app offers to enter a code (issue #163: web codes stay off iOS)")
     else:
         page2.click("#btn-full")
         page2.wait_for_timeout(200)
