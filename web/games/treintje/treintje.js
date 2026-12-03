@@ -190,6 +190,7 @@ export function createTreintje(shell) {
   function resume() {
     if (!game || game.done) return;
     shell.show('treintje');
+    settle(); // left with a finger still down: the ring is worked out here instead
     render();
   }
 

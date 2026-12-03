@@ -52,6 +52,7 @@ spoken.
   and restart, `stepsBack` (the same `solve` that proves the levels, from each earlier position)
   says how many undos lead back to a position that can be finished; while that is 1 or more the undo
   button glows orange and the line says "Zo lukt het niet meer. Tik {n} keer op de oranje knop."
+  (more than 5 undos: the restart button glows instead and the line says to start again)
   Under a millisecond. `tests/schenken.solvable.test.js` lets random children play every menu level
   and checks the count is exactly right (one undo fewer has no way, by the breadth-first
   `minMoves`); the smoke test (`schenken_lost`) plays the 8-10 level 8 case by real taps.
