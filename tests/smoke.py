@@ -12587,7 +12587,9 @@ def mollen_flow(browser, base, problems):
     only OK on the web; a 3-5 garden after the how-to card: the first tap is always safe and opens an
     area (the garden is made then), a held finger puts up a sign, the spade on a sign takes it away,
     the sign tool takes one down and puts one up by a tap, a tap on a mole only makes it peek (a sign
-    that stays, one peek, a friendly line, never an end), the rest lifted by real taps; the end card (2 stars),
+    that stays, one peek, a friendly line, never an end); a sign on every closed square: the line
+    says to tap one away and those signs glow orange (never the peeked mole's), the spade takes one
+    away and the line goes; the rest lifted by real taps; the end card (2 stars),
     saved per age with the last age; "Nog een tuin", back + keep playing, the Android back button; no
     voice, nothing from outside."""
     label = "mollen"
@@ -12644,8 +12646,34 @@ def mollen_flow(browser, base, problems):
     if ml_state(page)["peeks"] != [m2] or m2 not in ml_state(page)["signs"]:
         problems.append(f"{label}: a peeked mole lost its sign or peeked twice: {ml_state(page)}")
     page.screenshot(path=str(SHOTS / "mollen-peek-390x844.png"))
+    # always finishable (Mark, 3 Dec 2026): a sign on every closed square, so one stands on grass
+    # without a mole; the line says to tap a sign away and those signs glow (never the peeked mole's)
+    page.locator("#ml-tools [data-tool='sign']").tap()
+    page.wait_for_timeout(80)
+    st = ml_state(page)
+    for i in range(25):
+        if i not in st["opened"] and i not in st["signs"]:
+            ml_tap(page, cdp, i)
+    st = ml_state(page)
+    try:
+        page.wait_for_function("document.querySelector('#ml-status').textContent.includes('Onder een van de bordjes')", timeout=3500)
+    except Exception:
+        pass
+    glow = page.evaluate("[...document.querySelectorAll('#ml-board .ml-sq')].map((b) => getComputedStyle(b).outlineStyle === 'solid' && getComputedStyle(b).outlineColor.includes('240, 138, 44'))")
+    safe_signed = [i for i in st["signs"] if i not in st["moles"]]
+    if not st["signsOnly"] or "Tik op een bordje" not in page.inner_text("#ml-status") or not safe_signed:
+        problems.append(f"{label}: a sign on every closed square: signsOnly {st['signsOnly']}, says {page.inner_text('#ml-status')!r}")
+    elif not all(glow[i] for i in safe_signed) or glow[m2] or any(glow[i] for i in st["opened"]):
+        problems.append(f"{label}: the glowing signs are {[i for i, g in enumerate(glow) if g]} (peeked mole {m2}, signs {st['signs']})")
+    page.screenshot(path=str(SHOTS / "mollen-signs-only-390x844.png"))
+    page.locator("#ml-tools [data-tool='dig']").tap()
+    page.wait_for_timeout(80)
+    ml_tap(page, cdp, safe_signed[0] if safe_signed else 0)
+    st = ml_state(page)
+    if st["signsOnly"] or (safe_signed and safe_signed[0] in st["signs"]) or page.locator("#ml-board.ml-signs-only").count():
+        problems.append(f"{label}: the spade on a sign did not end the sign line: {st}")
     k = 0
-    while not ml_state(page)["done"] and k < 30:
+    while not ml_state(page)["done"] and k < 80:
         i = page.evaluate("window.__bubbels.mollen.next()")
         ml_tap(page, cdp, i)
         k += 1
