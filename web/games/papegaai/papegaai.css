@@ -156,7 +156,7 @@
   color: var(--primary-dark);
   box-shadow: 0 4px 0 #c9c1ff, 0 6px 14px rgba(59, 47, 168, 0.12);
   touch-action: manipulation;
-  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 .pg-voice:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9c1ff; }
 .pg-voice:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
@@ -165,7 +165,10 @@
 .pg-voice .pg-lock { position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; fill: var(--ink-soft); display: none; }
 .pg-voice.locked .pg-lock { display: block; }
 .pg-voice.locked .pg-sign { opacity: 0.55; filter: saturate(0.4); }
-.pg-voice.waiting { opacity: 0.55; }
+/* no recording yet: the sign fades, the name stays readable (inactive text in --bz-ink-quiet, 4.5:1
+   or more; a faded name failed axe's contrast check, tests/smoke.py a11y) */
+.pg-voice.waiting .pg-sign { opacity: 0.55; }
+.pg-voice.waiting .pg-voice-name { color: var(--bz-ink-quiet); }
 .pg-voice.on { background: var(--primary-light); box-shadow: 0 0 0 3px var(--primary), 0 4px 0 #c9c1ff; }
 
 /* sideways phones and desktop: the voices beside the parrot */
