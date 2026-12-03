@@ -11843,8 +11843,12 @@ def web_unlock(browser, base, problems):
     # how it works, in plain words, before anyone leaves for the payment page
     steps = page.locator("#ov-steps li").all_inner_texts()
     if page.inner_text("#ov-text") != "Zo werkt het:" or len(steps) != 4 or "Stripe" not in steps[0] or "Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart)" not in steps[1] \
-            or "meteen op het scherm" not in steps[2] or "per mail" not in steps[2] or "Ik heb al een code" not in steps[3] or "tot 10" not in steps[3]:
+            or "meteen op het scherm" not in steps[2] or "per mail" not in steps[2] or "Ik heb al een code" not in steps[3]:
         problems.append(f"unlock: the how-it-works steps are {page.inner_text('#ov-text')!r} {steps}")
+    # where the code works and where not, before paying (Mark, 3 Dec 2026)
+    note = page.inner_text("#ov-note") if page.is_visible("#ov-note") else ""
+    if not all(w in note for w in ("elke recente browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app")):
+        problems.append(f"unlock: the line where the code works is {note!r}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")
     page.screenshot(path=str(SHOTS / "unlock-how.png"))
@@ -12339,6 +12343,30 @@ def web_unlock_android_code(browser, base, problems):
     page.click("#ov-buttons button >> nth=0") if page.is_visible("#overlay") else None
     if server_calls(page, calls) or errors:
         problems.append(f"unlock android buy fails: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
+    ctx.close()
+
+    # 4. "Aankoop herstellen" finds no Play purchase: one calm line for a parent who bought on the
+    #    website (Mark, 3 Dec 2026), and "Code invullen" leads to the code field (no link, no price)
+    ctx, page, calls, errors = app(UNOWNED_APP)
+    page.click("#btn-settings")
+    page.click("#btn-full")
+    page.wait_for_timeout(150)
+    page.click("#ov-buttons button >> nth=1")  # Aankoop herstellen
+    solve_gate(page, "nl")
+    page.wait_for_timeout(400)
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    text = page.inner_text("#ov-text")
+    page.screenshot(path=str(SHOTS / "unlock-android-restore-none.png"))
+    if labels != ["Code invullen", "Later"] or "geen aankoop gevonden" not in text or "Gekocht op de website? Vul dan je code in." not in text \
+            or any(w in text for w in ("bazibo.nl", "€", "http", "Stripe")):
+        problems.append(f"unlock android restore none: the card shows {labels} with {text!r}")
+    else:
+        page.click("#ov-buttons button >> nth=0")  # Code invullen
+        page.wait_for_timeout(150)
+        if not page.is_visible(".code-input"):
+            problems.append("unlock android restore none: 'Code invullen' did not open the code field")
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android restore none: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
     ctx.close()
 
 

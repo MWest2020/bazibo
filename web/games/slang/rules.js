@@ -11,6 +11,8 @@
 // upright phone (cols = short, rows = long) and lies down on a sideways one (cols = long, rows =
 // short). Walls are given for the upright board and turned with it.
 
+import { BANK } from '../letters/bank.js';
+
 export const DIRS = Object.freeze({ up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] });
 export const OPPOSITE = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
 export const MODES = Object.freeze(['count', 'letters', 'colors']);
@@ -25,8 +27,10 @@ export const TIERS = Object.freeze({
 export const START_LENGTH = 3;
 export const MAX_QUEUE = 2; // turns typed ahead (a quick double swipe around a corner)
 
-// The words for the letters rounds, per language, with the picture that goes with them.
-export const WORDS = Object.freeze({
+// The words for the letters rounds, per language, with the picture that goes with them: the first
+// eleven, then more from the word bank of the word games (letters/bank.js), in capitals. Only words
+// without the Dutch lange ij (one letter in Dutch schools, never an I and a J to eat one by one).
+const FIRST_WORDS = Object.freeze({
   egg: Object.freeze({ nl: 'EI', en: 'EGG' }),
   sun: Object.freeze({ nl: 'ZON', en: 'SUN' }),
   ball: Object.freeze({ nl: 'BAL', en: 'BALL' }),
@@ -38,6 +42,17 @@ export const WORDS = Object.freeze({
   grapes: Object.freeze({ nl: 'DRUIVEN', en: 'GRAPES' }),
   banana: Object.freeze({ nl: 'BANAAN', en: 'BANANA' }),
   carrot: Object.freeze({ nl: 'WORTEL', en: 'CARROT' }),
+});
+/** The word bank's pictures Slangetje adds: things a young child names at once, up to 7 letters. */
+export const MORE_WORDS = Object.freeze(['cat', 'bus', 'bed', 'box', 'cow', 'hen', 'mug', 'cap', 'pot', 'coat', 'moon', 'star', 'tree', 'book',
+  'milk', 'crab', 'goat', 'frog', 'lion', 'owl', 'cloud', 'kite', 'train', 'cheese', 'bread', 'snail', 'mouse', 'lemon', 'house', 'boat',
+  'rocket', 'tomato', 'pizza', 'balloon', 'pencil', 'peanut', 'pasta', 'chick']);
+export const WORDS = Object.freeze({
+  ...FIRST_WORDS,
+  ...Object.fromEntries(MORE_WORDS.map((id) => {
+    const [, nl, en] = BANK.find(([pic]) => pic === id);
+    return [id, Object.freeze({ nl: nl.toUpperCase(), en: en.toUpperCase() })];
+  })),
 });
 
 export const tierOf = (level) => TIERS[level.tier] || TIERS.tiny;

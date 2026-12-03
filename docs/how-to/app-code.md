@@ -9,8 +9,9 @@ How it works and why it is allowed: [Full version › The code in the Android ap
 
 ## What the parent needs
 
-- The Android app from Google Play, in the first version with code entry (the release after 1.16.0;
-  the release notes say so).
+- The Android app from Google Play, version 1.17 or later (the first with code entry; the website,
+  the terms and the code mail name 1.17, so that release must be 1.17.0, see
+  [Releasing](../release.md)).
 - The code, in one of these forms:
   - the QR code in the code mail, or on the page shown after paying, on another screen such as the
     parent's phone;
@@ -19,6 +20,18 @@ How it works and why it is allowed: [Full version › The code in the Android ap
 - On a restricted profile, the camera must be allowed for Bazibo if they want to scan.
 
 The iOS app does not take a code (issue #163).
+
+## Where each purchase works
+
+| Bought | Works | Does not work |
+| --- | --- | --- |
+| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?") | The iPhone and iPad app |
+| On Google Play (€1) | The app on every Android device with the same Google account ("Aankoop herstellen") | The browser, iPhone and iPad |
+| On the App Store (€0,99) | The app on every iPhone and iPad with the same Apple account ("Aankoop herstellen") | The browser, Android |
+
+Parents see the same table on the terms page ([Voorwaarden](../../web/nl/voorwaarden/index.html#waar-werkt),
+[Terms](../../web/en/terms/index.html#where-it-works)); the website row there is web-only. The
+website's card before paying, the code mail and the claim page say it in one line.
 
 ## Steps for the parent
 

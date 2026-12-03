@@ -24,6 +24,7 @@
 import { makeMaze, beside, stepFrom, exits, neighbours, distances, firstStep, OPPOSITE } from './maze.js';
 import { rng, hashSeed, starsFor } from '../letters/round.js';
 import { ALPHABET, BUILD, similar, lookalike, pictureOf } from '../letters/words.js';
+import { LONG_WORDS } from '../letters/bank.js';
 
 export { hashSeed, starsFor };
 export const MODES = Object.freeze(['abc', 'word', 'count']);
@@ -61,11 +62,8 @@ const COUNTS = Object.freeze({
   t2: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
   t3: ['2', '4', '6', '8', '10', '12', '14', '16', '18', '20'],
 });
-/** Words of tier 3: longer, each with a picture in Letters' art. */
-export const LONG_WORDS = Object.freeze({
-  nl: ['bloem', 'vogel', 'appel', 'raket', 'wortel', 'banaan', 'olifant'],
-  en: ['flower', 'apple', 'rocket', 'carrot', 'banana', 'grapes', 'elephant'],
-});
+/** Words of tier 3: longer, each with a picture (the word bank's, letters/bank.js). */
+export { LONG_WORDS };
 /** Numbers that look alike (turned, mirrored or the digits swapped). */
 export const NUMBER_LOOKALIKE = Object.freeze({
   1: ['7'], 2: ['5'], 3: ['8'], 4: ['9'], 5: ['2'], 6: ['9'], 7: ['1'], 8: ['3'], 9: ['6', '4'], 10: ['16', '19'],
