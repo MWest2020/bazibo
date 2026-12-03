@@ -35,8 +35,10 @@ so in the app none of it exists. `tests/unlock-code.test.js` and the smoke part 
 works in four numbered steps ("Zo werkt het: 1) Tik op 'Naar betalen': je gaat naar Stripe.
 2) Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart) en vul je e-mailadres in. 3) Na het betalen zie je je code
 meteen op het scherm. Je krijgt hem ook per mail. 4) Tik daar op 'Ontgrendel
-Bazibo' of op de link in de mail, of kies hier 'Ik heb al een code'. Je kunt de code op al je apparaten invullen (tot 10)."; Mark: "als de flow maar duidelijk
-is"), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
+Bazibo' of op de link in de mail, of kies hier 'Ik heb al een code'."; Mark: "als de flow maar duidelijk
+is"), with one line under the steps that says where the code works (`code.where`, Mark 3 Dec 2026,
+after a buyer could not use it in the Android app: "De code werkt in elke browser van je gezin (tot
+10 apparaten) en in de Android-app vanaf versie 1.17, niet in de iPhone- en iPad-app."), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
 cut, never fetched), "Ik heb al een code" (paste the code, or "Scan de QR-code", which opens the
 transfer screen's scanner; it hands a code to the unlock instead of reading it as progress) and
 "Later". The price shown is `WEB_PRICE` (one constant, passed to every string as `{price}`). Settings has a lasting way in too: "Voor ouders: ik heb een code" (`#btn-code`, built by
@@ -217,13 +219,19 @@ issue #163, default no.
   invullen" (`showStoreDown`). An order that the store refuses (`failed`: declined, not allowed)
   says "Kopen via Google Play lukte nu niet. Probeer het later nog eens." with the code too, and
   leaves the buy button in place for next time. It never loops back to Play.
+  A restore that finds no Play purchase says "Er is geen aankoop gevonden bij dit account.
+  Gekocht op de website? Vul dan je code in." (`appCode.webBought`, Mark's words of 3 Dec 2026)
+  with "Code invullen".
 - **Google Play's Payments policy** (checked 3 Dec 2026,
   [support.google.com/googleplay/android-developer/answer/9858738](https://support.google.com/googleplay/android-developer/answer/9858738)).
   Section 2 requires Play billing for payment *accepted in the app*. Entering a code bought
   elsewhere is not a payment in the app. Section 4 forbids *leading* users to another payment
   method "via … In-app webviews, buttons, links, messaging, advertisements, or other calls to
   action". So the app never shows a price for the code, a link, the website's name as a place to
-  buy, or words that encourage buying outside. The Payments policy FAQ
+  buy, or words that encourage buying outside. The one mention of the website is in the past tense,
+  for a parent who already paid there, after a restore found nothing ("Gekocht op de website? Vul
+  dan je code in."): no address, no price, no link, and it leads to the code field, not to a
+  payment. The Payments policy FAQ
   ([answer/10281818](https://support.google.com/googleplay/android-developer/answer/10281818))
   allows apps where users "access content paid for somewhere else", and says "We do not require
   parity across platforms". The Play purchase stays in the app as before.
