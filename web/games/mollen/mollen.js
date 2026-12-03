@@ -4,13 +4,15 @@
 // sign tool. Lifting the grass over a mole only makes it peek out and yawn (a sign goes up, one star
 // less); nothing explodes and nothing is lost. The garden is made after the first tap, which is
 // always safe; every garden can be solved by looking (rules.js). No timers, no voice; the sounds are
-// the shell's.
+// the shell's. Always finishable (Mark, 3 Dec 2026): a sign on grass without a mole only keeps the
+// spade off; when every closed square has a sign and the garden is not done, the line says that one
+// sign stands where no mole sleeps and to tap it away (rules.js `signsOnly`), and the signs glow.
 //
 // Saved (games.mollen): gardens finished per age (`random`, through recordRandomSolved), the how-to
 // cards seen (`howSeen`) and the last age (`lastAge`). The garden in hand is kept while the app stays
 // open ("keep playing").
 import { meta } from './meta.js';
-import { AGES, AGE_IDS, starsFor, makeGarden, newPlay, dig, toggleSign, safeStep } from './rules.js';
+import { AGES, AGE_IDS, starsFor, makeGarden, newPlay, dig, toggleSign, safeStep, signsOnly } from './rules.js';
 import { squareSvg, spadeSvg, toolSignSvg, ageArt, moleSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
@@ -208,6 +210,7 @@ export function createMollen(shell) {
         b.innerHTML = squareSvg({ i, open, count: open ? g.counts[i] : 0, pips, sign: play.signs[i], mole });
         b.classList.toggle('open', open);
         b.classList.toggle('signed', play.signs[i] && !open);
+        b.classList.toggle('peeked', play.peeks.includes(i)); // its sign stays: it never glows
       }
       const r = Math.floor(i / game.w) + 1;
       const c = (i % game.w) + 1;
@@ -216,6 +219,7 @@ export function createMollen(shell) {
       b.disabled = won;
     }
     $('#screen-mollen').dataset.age = game.age;
+    $('#ml-board').classList.toggle('ml-signs-only', signsOnly(g, play));
     $('#ml-sub').textContent = t(`mollen.age.${game.age}`);
     $('#ml-title').textContent = t('mollen.title', { n: game.n });
     $('#ml-board').setAttribute('aria-label', t('mollen.board'));
@@ -242,7 +246,8 @@ export function createMollen(shell) {
   }
 
   function renderLead() {
-    $('#ml-status').textContent = t(game.tool === 'sign' ? 'mollen.leadSign' : 'mollen.lead');
+    const stuck = signsOnly(game.g, game.play);
+    $('#ml-status').textContent = t(stuck ? 'mollen.signsOnly' : game.tool === 'sign' ? 'mollen.leadSign' : 'mollen.lead');
     $('#ml-status').classList.remove('said');
   }
 
@@ -398,6 +403,7 @@ export function createMollen(shell) {
             opened: game.play.opened.map((o, i) => (o ? i : -1)).filter((i) => i >= 0),
             signs: game.play.signs.map((o, i) => (o ? i : -1)).filter((i) => i >= 0),
             peeks: game.play.peeks.slice(),
+            signsOnly: signsOnly(game.g, game.play),
             done: game.play.done,
             tool: game.tool,
             cell,

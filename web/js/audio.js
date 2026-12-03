@@ -265,6 +265,21 @@ export function ticktock(i = 0) {
   hiss(t, 0.02, 0.06, 'bandpass', f * 1.6, f * 1.2, 2);
 }
 
+// Klok kijken, Wekker zetten: the alarm clock rings, friendly: two soft "tring" bursts of a small
+// bell (quick little strikes of two notes a third apart), never a harsh buzzer, about a second.
+export function alarmBell() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  for (const burst of [0, 0.55]) {
+    for (let k = 0; k < 5; k++) {
+      const f = k % 2 ? 1318.51 : 1046.5;
+      const at = t + burst + k * 0.07;
+      tone('sine', f, f, at, 0.16, 0.1, 0.002);
+      tone('triangle', f * 2, f * 2, at, 0.05, 0.02, 0.001);
+    }
+  }
+}
+
 // Piano: a toy-piano / marimba note at `f` Hz. A struck sine with a quick bright overtone (the
 // mallet), a fourth partial that dies fast (the wooden "tok") and a soft body; about a second of
 // tail. No limiter: two fingers may press two keys at the same moment.

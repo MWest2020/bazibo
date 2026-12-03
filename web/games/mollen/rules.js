@@ -192,6 +192,18 @@ export function isWon(g, play) {
   return g.moles.every((m, i) => m || play.opened[i]);
 }
 
+/**
+ * Is every square still under grass signed while the garden is not done (Mark, 3 Dec 2026: "games
+ * moeten altijd uitspeelbaar zijn")? A dig never loses, but a sign on grass without a mole keeps the
+ * spade off it; with a sign on every closed square nothing seems left to tap, and the garden is not
+ * finished. Then at least one sign stands where no mole sleeps (a garden is done when every square
+ * without a mole is open), and the line says to tap a sign away.
+ */
+export function signsOnly(g, play) {
+  if (!g || play.done) return false;
+  return play.opened.every((o, i) => o || play.signs[i]);
+}
+
 /** A sure next step for a child who looks well (the smoke test plays with it): a square that is
  *  safe to open, or null. */
 export function safeStep(g, play) {

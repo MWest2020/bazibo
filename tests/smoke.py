@@ -11,7 +11,7 @@ real stroke, undo, mirror mode and stamps locked on the web, done, "my drawings"
 reload; mirror mode with 8 lines and a stamp on small and sideways phones), play Klok kijken (a "set the clock"
 round by dragging, a "what time is it" round with one mistake, a daily-rhythm round, + and -, the
 hint and "keep playing"; the layout at 320×568 and sideways; the digital rounds: klok_digital and
-klok_digital_layouts, `tests/smoke.py klok`), play Dammen, Tijgers en geitjes and Ganzenbord (see
+klok_digital_layouts; Wekker zetten: klok_alarm and klok_alarm_layouts, `tests/smoke.py klok`), play Dammen, Tijgers en geitjes and Ganzenbord (see
 dammen_flow, baghchal_flow and ganzen_flow; `tests/smoke.py dammen`, `baghchal` or `ganzen` runs only those), end the free
 part of every game and close the offer (offers_bubbels, offers_others; `tests/smoke.py offers`, or
 `bubbels` for Bubbels alone: every way out of the offer lands on the list, never on the finished
@@ -985,8 +985,8 @@ def play_klok(page, name, say, problems):
     page.wait_for_timeout(250)
     page.screenshot(path=str(SHOTS / f"{name}-k1-menu.png"))
     modes = page.eval_on_selector_all("#klok-menu .option-card", "els => els.map(e => e.dataset.mode)")
-    if modes != ["day", "set", "read", "dig"]:
-        problems.append(f"{name}: Klok menu shows the kinds {modes}, expected the daily rhythm first and the digital clock last")
+    if modes != ["day", "set", "read", "alarm", "dig"]:
+        problems.append(f"{name}: Klok menu shows the kinds {modes}, expected the daily rhythm first, the alarm clock and the digital clock last")
     klok_mode(page, "set")
     page.screenshot(path=str(SHOTS / f"{name}-k1-set-menu.png"))
     if page.locator("#klok-menu .random-btn").count() != 1:
@@ -1356,6 +1356,178 @@ def klok_digital_layouts(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"klok-dig-{w}x{h}-{lang}-almost-later.png"))
         if errors:
             problems.append(f"klok dig {w}x{h}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def klok_alarm_set(page, where, problems):
+    """Set the alarm clock by real taps on its arrows (hour, then minutes) to the target."""
+    st = klok_dig_state(page)
+    h24 = st["tier"] == "t3"
+    hours = 24 if h24 else 12
+    span = hours * 60
+    target = st["target"] % span
+    for _ in range(60):
+        cur = klok_dig_state(page)["cur"] % span
+        if cur == target:
+            break
+        dh = (target // 60 - cur // 60) % hours
+        dm = (target % 60 - cur % 60) % 60
+        if dh:
+            page.click("#klok-controls [data-step='hour+']" if dh <= hours // 2 else "#klok-controls [data-step='hour-']")
+        else:
+            page.click("#klok-controls [data-step='minute+']" if dm <= 30 else "#klok-controls [data-step='minute-']")
+    shown = page.get_attribute("#klok-setter-display", "data-time")
+    if shown != klok_hhmm(target, h24):
+        problems.append(f"{where}: the alarm clock shows {shown}, wanted {klok_hhmm(target, h24)}")
+
+
+def klok_alarm(browser, base, problems):
+    """Klok kijken, Wekker zetten, in Dutch and English at 390x844 by real taps: the kind in the
+    menu between "what time is it" and the digital clock, a locked tier on the web offers only OK;
+    tier 1 round 1 played to the end with the arrows (no minute arrows for whole hours), one Klaar
+    too early (its card shows the clock and the alarm clock), the alarm ringing after a right one, 2
+    stars saved; then in the full version tier 2 (words only, a bed) and tier 3 (the 24-hour alarm
+    clock and the day strip), each with 3 stars, the hint lighting an arrow."""
+    for lang in ("nl", "en"):
+        ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.click("#tile-klok")
+        page.wait_for_timeout(200)
+        title = page.inner_text("#klok-menu .option-card[data-mode='alarm']")
+        if ("Wekker zetten" if lang == "nl" else "Set the alarm") not in title:
+            problems.append(f"klok alarm {lang}: the menu card says {title!r}")
+        klok_mode(page, "alarm")
+        page.screenshot(path=str(SHOTS / f"klok-alarm-{lang}-menu.png"))
+        choose(page, ".klok-grid .level-cell[data-round='alarm-t3-1']")
+        page.wait_for_timeout(200)
+        if len(page.locator("#ov-buttons button").all_inner_texts()) != 1 or page.evaluate("window.__bubbels.klok.state()"):
+            problems.append(f"klok alarm {lang}: a locked alarm round did not just offer OK")
+        page.click("#ov-buttons button")
+        choose(page, ".klok-grid .level-cell[data-round='alarm-t1-1']")
+        page.wait_for_timeout(300)
+        if not page.is_visible("#overlay") or ("wekker" if lang == "nl" else "alarm") not in page.inner_text("#ov-text"):
+            problems.append(f"klok alarm {lang}: the how-to card is missing")
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+        if page.locator("#klok-controls [data-step^='minute']").count():
+            problems.append(f"klok alarm {lang}: whole hours show minute arrows")
+        for i in range(10):
+            st = klok_dig_state(page)
+            where = f"klok alarm {lang} t1 q{i}"
+            hm = page.evaluate("[document.querySelector('#kc-hour').getAttribute('transform'), document.querySelector('#kc-minute').getAttribute('transform')]")
+            want = [f"rotate({(st['target'] % 720) / 2:.2f} 100 100)", f"rotate({(st['target'] % 60) * 6:.2f} 100 100)"]
+            if hm != want:
+                problems.append(f"{where}: the clock {hm} does not show the wake-up time ({want})")
+            for b in page.query_selector_all("#klok-controls button"):
+                if not (b.get_attribute("aria-label") or b.inner_text()).strip():
+                    problems.append(f"{where}: a button without a name")
+            if i == 0:
+                page.screenshot(path=str(SHOTS / f"klok-alarm-{lang}-t1.png"))
+                page.click("#klok-check")  # too early: the start is never right
+                page.wait_for_selector("#overlay:not([hidden])", timeout=4000)
+                if not page.locator("#ov-art .klok-svg").count() or not page.locator("#ov-art .klok-alarm").count() or klok_hhmm(st["target"]) not in page.inner_text("#ov-text"):
+                    problems.append(f"{where}: the mistake card {page.inner_text('#ov-text')!r}")
+                page.screenshot(path=str(SHOTS / f"klok-alarm-{lang}-almost.png"))
+                page.click("#ov-buttons button")
+            else:
+                klok_alarm_set(page, where, problems)
+                page.click("#klok-check")
+                if i == 1:
+                    page.wait_for_timeout(120)
+                    status = page.inner_text("#klok-status")
+                    if not page.locator("#klok-setter-display.ringing").count() or ("Tring" if lang == "nl" else "Ring ring") not in status:
+                        problems.append(f"{where}: the alarm did not ring ({status!r})")
+                    page.screenshot(path=str(SHOTS / f"klok-alarm-{lang}-ringing.png"))
+            klok_next(page, i)
+        page.wait_for_selector("#overlay:not([hidden])", timeout=5000)
+        got = page.evaluate("window.__bubbels.klok.stars()").get("alarm-t1-1")
+        if got != 2:
+            problems.append(f"klok alarm {lang}: one mistake should give 2 stars, saved {got}")
+        if errors:
+            problems.append(f"klok alarm {lang}: page errors {errors[:3]}")
+        ctx.close()
+
+        ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(OWNED_APP)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_function("window.__bubbels.full()", timeout=8000)
+        page.click("#tile-klok")
+        page.wait_for_timeout(200)
+        klok_mode(page, "alarm")
+        for rid, face in (("alarm-t2-2", "bed"), ("alarm-t3-2", "strip")):
+            choose(page, f".klok-grid .level-cell[data-round='{rid}']")
+            page.wait_for_timeout(300)
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            if page.get_attribute("#klok-face", "data-face") != face:
+                problems.append(f"klok alarm {lang} {rid}: the picture is {page.get_attribute('#klok-face', 'data-face')}, expected {face}")
+            for i in range(10):
+                where = f"klok alarm {lang} {rid} q{i}"
+                if i == 0:
+                    page.click("#klok-hint")
+                    if not page.locator("#klok-controls .klok-btn.hint").count() or not page.inner_text("#klok-status").strip():
+                        problems.append(f"{where}: the hint lights up nothing")
+                    page.screenshot(path=str(SHOTS / f"klok-alarm-{lang}-{rid}.png"))
+                klok_alarm_set(page, where, problems)
+                page.click("#klok-check")
+                klok_next(page, i)
+            page.wait_for_selector("#overlay:not([hidden])", timeout=5000)
+            got = page.evaluate("window.__bubbels.klok.stars()").get(rid)
+            if got != 3:
+                problems.append(f"klok alarm {lang} {rid}: stars {got}, expected 3")
+            page.click("#ov-buttons button >> nth=-1")
+            page.wait_for_timeout(200)
+        if errors:
+            problems.append(f"klok alarm {lang} (full): page errors {errors[:3]}")
+        ctx.close()
+
+
+def klok_alarm_layouts(browser, base, problems):
+    """Wekker zetten at 320x568, 568x320, 844x390 and desktop: the prompt, the picture, the alarm
+    clock with its arrows and Klaar on screen, every button 48 px or more, no sideways scroll."""
+    for w, h, lang in ((320, 568, "nl"), (568, 320, "en"), (844, 390, "nl"), (1280, 800, "en")):
+        mobile = w < 1000
+        ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
+        ctx.add_init_script(OWNED_APP)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_function("window.__bubbels.full()", timeout=8000)
+        page.click("#tile-klok")
+        page.wait_for_timeout(150)
+        for rid in ("alarm-t1-2", "alarm-t2-2", "alarm-t3-2"):
+            page.evaluate(f"window.__bubbels.klok.start('{rid}')")
+            page.wait_for_timeout(250)
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            where = f"klok alarm {w}x{h} {lang} {rid}"
+            for sel in ("#klok-prompt", "#klok-face", "#klok-controls", "#klok-dots", "#klok-setter-display"):
+                r = page.locator(sel).bounding_box()
+                if not r or r["x"] < -0.5 or r["y"] < -0.5 or r["x"] + r["width"] > w + 0.5 or r["y"] + r["height"] > h + 0.5:
+                    problems.append(f"{where}: {sel} off screen ({r})")
+            disp = page.locator("#klok-setter-display svg").bounding_box()
+            if not disp or disp["width"] < 110:
+                problems.append(f"{where}: the alarm clock is too small ({disp})")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{where}: sideways scroll")
+            bad = page.evaluate(KLOK_DIG_FIT_JS)
+            if bad:
+                problems.append(f"{where}: buttons {bad}")
+            page.screenshot(path=str(SHOTS / f"klok-alarm-{w}x{h}-{lang}-{rid}.png"))
+        if errors:
+            problems.append(f"klok alarm {w}x{h}: page errors {errors[:3]}")
         ctx.close()
 
 
@@ -12615,7 +12787,9 @@ def mollen_flow(browser, base, problems):
     only OK on the web; a 3-5 garden after the how-to card: the first tap is always safe and opens an
     area (the garden is made then), a held finger puts up a sign, the spade on a sign takes it away,
     the sign tool takes one down and puts one up by a tap, a tap on a mole only makes it peek (a sign
-    that stays, one peek, a friendly line, never an end), the rest lifted by real taps; the end card (2 stars),
+    that stays, one peek, a friendly line, never an end); a sign on every closed square: the line
+    says to tap one away and those signs glow orange (never the peeked mole's), the spade takes one
+    away and the line goes; the rest lifted by real taps; the end card (2 stars),
     saved per age with the last age; "Nog een tuin", back + keep playing, the Android back button; no
     voice, nothing from outside."""
     label = "mollen"
@@ -12672,8 +12846,34 @@ def mollen_flow(browser, base, problems):
     if ml_state(page)["peeks"] != [m2] or m2 not in ml_state(page)["signs"]:
         problems.append(f"{label}: a peeked mole lost its sign or peeked twice: {ml_state(page)}")
     page.screenshot(path=str(SHOTS / "mollen-peek-390x844.png"))
+    # always finishable (Mark, 3 Dec 2026): a sign on every closed square, so one stands on grass
+    # without a mole; the line says to tap a sign away and those signs glow (never the peeked mole's)
+    page.locator("#ml-tools [data-tool='sign']").tap()
+    page.wait_for_timeout(80)
+    st = ml_state(page)
+    for i in range(25):
+        if i not in st["opened"] and i not in st["signs"]:
+            ml_tap(page, cdp, i)
+    st = ml_state(page)
+    try:
+        page.wait_for_function("document.querySelector('#ml-status').textContent.includes('Onder een van de bordjes')", timeout=3500)
+    except Exception:
+        pass
+    glow = page.evaluate("[...document.querySelectorAll('#ml-board .ml-sq')].map((b) => getComputedStyle(b).outlineStyle === 'solid' && getComputedStyle(b).outlineColor.includes('240, 138, 44'))")
+    safe_signed = [i for i in st["signs"] if i not in st["moles"]]
+    if not st["signsOnly"] or "Tik op een bordje" not in page.inner_text("#ml-status") or not safe_signed:
+        problems.append(f"{label}: a sign on every closed square: signsOnly {st['signsOnly']}, says {page.inner_text('#ml-status')!r}")
+    elif not all(glow[i] for i in safe_signed) or glow[m2] or any(glow[i] for i in st["opened"]):
+        problems.append(f"{label}: the glowing signs are {[i for i, g in enumerate(glow) if g]} (peeked mole {m2}, signs {st['signs']})")
+    page.screenshot(path=str(SHOTS / "mollen-signs-only-390x844.png"))
+    page.locator("#ml-tools [data-tool='dig']").tap()
+    page.wait_for_timeout(80)
+    ml_tap(page, cdp, safe_signed[0] if safe_signed else 0)
+    st = ml_state(page)
+    if st["signsOnly"] or (safe_signed and safe_signed[0] in st["signs"]) or page.locator("#ml-board.ml-signs-only").count():
+        problems.append(f"{label}: the spade on a sign did not end the sign line: {st}")
     k = 0
-    while not ml_state(page)["done"] and k < 30:
+    while not ml_state(page)["done"] and k < 80:
         i = page.evaluate("window.__bubbels.mollen.next()")
         ml_tap(page, cdp, i)
         k += 1
@@ -14680,6 +14880,14 @@ def a11y(browser, base, problems):
                 choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
             elif gid == "bubbels":
                 page.evaluate("window.__bubbels.play(0)")
+            elif gid == "klok":
+                # Wekker zetten: the alarm clock with its arrows, after its first card
+                klok_mode(page, "alarm")
+                choose(page, ".klok-grid .level-cell[data-round='alarm-t1-1']")
+                page.wait_for_selector("#overlay:not([hidden])")
+                page.wait_for_timeout(300)
+                axe_check(page, "klok-alarm-card", src, found)
+                page.click("#ov-buttons button >> nth=0")
             else:
                 continue
             page.wait_for_timeout(400)
@@ -14783,6 +14991,8 @@ def main():
             klok_touch(browser, base, problems)
             klok_digital(browser, base, problems)
             klok_digital_layouts(browser, base, problems)
+            klok_alarm(browser, base, problems)
+            klok_alarm_layouts(browser, base, problems)
             letters_play(browser, base, problems)
             doolhof_play(browser, base, problems)
             transfer_flow(browser, base, problems)
@@ -14906,7 +15116,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "kaart": (kaart_flow, kaart_layouts),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "doolhof": (doolhof_play,),
-         "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts),
+         "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
          "home": (home_grid,),

@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- The word pictures on one sheet, with their words in both languages: to check that every picture
+     plainly shows its word. Serve the repository root (python3 -m http.server 8090) and open
+     http://127.0.0.1:8090/tools/word-pictures.html. A tool only: never served or bundled. -->
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Woordplaatjes</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 12px; background: #fffaf0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 120px); gap: 8px; }
+  .cell { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 6px; text-align: center; font-size: 13px; }
+  .cell svg { width: 96px; height: 96px; display: block; margin: 0 auto; }
+  .cell b { display: block; }
+  .cell i { color: #666; }
+  .unused { opacity: 0.45; }
+</style>
+</head>
+<body>
+<h1>Woordplaatjes</h1>
+<p id="count"></p>
+<div class="grid" id="grid"></div>
+<script type="module">
+  import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
+  import { WORDS } from '../web/games/letters/words.js';
+  const word = (lang, id) => WORDS[lang].find(([, p]) => p === id)?.[0] || '';
+  const grid = document.getElementById('grid');
+  let used = 0;
+  for (const id of PICTURE_IDS) {
+    const nl = word('nl', id);
+    const en = word('en', id);
+    if (nl) used++;
+    const cell = document.createElement('div');
+    cell.className = `cell${nl ? '' : ' unused'}`;
+    cell.innerHTML = `${wordPictureSvg(id)}<b>${nl || '—'}</b><i>${en || id}</i>`;
+    grid.appendChild(cell);
+  }
+  document.getElementById('count').textContent = `${PICTURE_IDS.length} plaatjes, ${used} met een woord`;
+</script>
+</body>
+</html>

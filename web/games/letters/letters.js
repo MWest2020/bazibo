@@ -7,7 +7,7 @@
 //   Woordje maken   a picture: tap its word's letters in order (seen for a moment, or not), with
 //                   extra tiles that look like the word's letters
 // Three tiers (first letters, more letters, the whole alphabet); a round earns stars by mistakes.
-// The rounds are pure (round.js); the pictures are the app's own drawings (art.js). The shell
+// The rounds are pure (round.js); the word pictures are the app's own drawings (pictures.js). The shell
 // (web/js/main.js) owns the overlay, sound and purchase.
 //
 // Saved (games.letters): stars per round (only ever raised), random rounds done per mode and
@@ -17,7 +17,8 @@
 import { meta } from './meta.js';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
 import { pictureOf } from './words.js';
-import { wordPictureSvg, modeSvg } from './art.js';
+import { modeSvg } from './art.js';
+import { wordPictureSvg } from './pictures.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';

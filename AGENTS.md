@@ -234,7 +234,7 @@ home → Kleurplaten (`tests/smoke.py kleuren`): a locked page offers only OK on
 home → Tekenen: a real stroke, undo, mirror mode and stamps locked on the web (only OK), done, "my drawings", kept after a reload, clear then undo after the autosave, a 4th drawing offers only OK; in the full version 8 mirror lines (a 45-degree copy, by pixel) against 6, a stamp and 44 px targets (colours and tools, upright too) at 320x568, 844x390 and 568x320; a locked device with 4 drawings keeps all 4 after clear and undo; throwing away (`tests/smoke.py tekenen`): 2 drawings by real input, the bin (48 px, on screen) asks "Weggooien?" with the drawing, a double tap deletes nothing, Nee keeps it, Ja throws it away, gone after a reload with the other kept; at the free limit of 3 a bin opens "+" again and a new drawing is kept; the list and card at 320x568, 390x844, 844x390 and in English (Nee first and focused, no bin over its card's middle third, another card or Ja; a tap on the card's centre and near the bin opens the drawing) (screenshots `shots/teken-delete-*`, `shots/kleur-delete-*`);
 home → Piano (`tests/smoke.py piano`): a tap sounds (oscillators counted), two fingers hold two keys, a slide plays every key it passes, a black key; a locked song offers only OK on the web and stays on the list; Vader Jacob played along by tapping the glowing key with one wrong key first (the song waits), 3 stars saved and "More songs" (the offer over the list); Listen lights the keys and a tap stops it; the sound setting followed ("Geluid aan" on the piano); the back arrows and the Android back button; the layout at 320x568, 360x740, 568x320, 844x390 (full version, every song open), 390x844 in English and desktop, every key on screen and the coloured keys 44 px from 390 wide, about 42 at 360, 37 at 320; leaving the app stops Listen and lets go of every key; 7-10: the age buttons, its locked songs offer only OK on the web, free play with a window of 8 of the 15 coloured keys, the map and the turn line, the map slid to the top C, the whole Ode played to the end by taps while the window follows (3 stars, "More songs"), the age kept after a reload and back to 4-6; in the full version Für Elise played to the end by taps on 390x844 and 844x390 (all 15 keys in sight, no map) with every lit key of Listen in sight, and the window at 320x568 and 568x320;
 home → Drumstel (`tests/smoke.py drums`): the tile in Creatief, a tap sounds (oscillators counted), two fingers hit two pads at once; a locked rhythm offers only OK on the web and stays on the list; Rock (4-6) played to the end by tapping the glowing pad after Begin and the count-in, with one wrong pad first (the rhythm waits), 3 stars saved and "More rhythms" (the offer over the list); Rock (7-10) played on the beat with two fingers at once (at least 2 stars); Listen lights the pads, and the background stops it, sends a rhythm back to Begin and lets go of every pad; the back arrows and the Android back button; the sound setting followed; the layout at 320x568, 390x844 in English, 844x390 (full version), 568x320 and desktop, the pads standing like a drum kit (never the grid there) with the stands drawn, standing on the bottom of the stage, a tap in every pad's corner hitting that pad, every pad on screen, 80 px or more and none overlapping, the strip above the kit;
-home → Klok kijken: a locked round offers only OK on the web, a set-the-clock round by dragging the hour hand, a what-time-is-it round with one mistake and its explanation card, a daily-rhythm round, + and -, the hint and "keep playing"; the layout at 320x568 and sideways; Digitaal (`tests/smoke.py klok`): a locked digital tier offers only OK on the web, dig-t1-1 played to the end by real taps with one wrong answer (the card shows both clocks, 2 stars saved), in the full version dig-t2-1 (the digital clock set by real taps on its + and −, to a clock and to words with the clock following, the hint) and dig-t3-1 on the 24-hour clock with 3 stars, analogue and digital agreeing on every question; every kind at 320x568, 390x844 in English, 568x320, 844x390 and desktop, every button 48 px or more;
+home → Klok kijken: a locked round offers only OK on the web, a set-the-clock round by dragging the hour hand, a what-time-is-it round with one mistake and its explanation card, a daily-rhythm round, + and -, the hint and "keep playing"; the layout at 320x568 and sideways; Digitaal (`tests/smoke.py klok`): a locked digital tier offers only OK on the web, dig-t1-1 played to the end by real taps with one wrong answer (the card shows both clocks, 2 stars saved), in the full version dig-t2-1 (the digital clock set by real taps on its + and −, to a clock and to words with the clock following, the hint) and dig-t3-1 on the 24-hour clock with 3 stars, analogue and digital agreeing on every question; every kind at 320x568, 390x844 in English, 568x320, 844x390 and desktop, every button 48 px or more; Wekker zetten (`klok_alarm`, `klok_alarm_layouts`): a locked alarm tier offers only OK, alarm-t1-1 in Dutch and English set by real taps on the arrows with one Klaar too early (the card shows the clock and the alarm clock, 2 stars), the alarm ringing, then alarm-t2-2 (a bed) and alarm-t3-2 (the 24-hour alarm clock and the day strip) with the hint and 3 stars, and the layouts at 320x568, 568x320, 844x390 and desktop;
 home → Letters: one round of each kind played by taps in Dutch and English (the big letter matches its tile, the word with a gap at the start, the word with a gap inside it, the build word shown for a moment), a gentle wrong tap, a locked tier stays locked, tier 1 shows the build word for a moment and again on a tap on the picture, tiers 2 and 3 the picture only with extra tiles; a round with four-letter words built by real taps with the sound on (every word fills its last slot and finishes, no page errors); the layout at 320x568 and sideways (`tests/smoke.py letters`);
 home → Verstoppertje (`tests/smoke.py verstop`): the tile in Puzzels, a locked place (the beach), a locked tier and the random card offer only OK on the web; garden-t1-1 played to the end by real taps with two wrong spots first (each creature peeks out and waves with its hello, then the spot settles back ajar; a second look at a spot is not counted), then the hedgehog (found, it stays in sight), the stars by extra looks saved, the next round (the animal behind another kind of spot), back (the Android back button) + keep playing with the looked spot still ajar, the end of the free part offers only OK and lands on the menu with the save kept, no voice; the layout at 320x568, 390x844 in English, 568x320, 844x390 and desktop for one animal, two animals, look-alikes and the memory question, every spot on screen, 64 px or more and none overlapping; a tier 3 memory round by real taps (a look-alike says what it lacks, every spot closes, the first creature met is asked and answered, no hint shows); the hints at 390x844 and 844x390 (`verstop_hints`): only on the hidden animals' spots (in t3 the look-alikes too, each with its own feature) and inside that spot's button, t1 still and in sight from the start, t2 and t3 coming and going (watched 14 s: each seen and gone, never on a friend's spot), with reduced motion every hint still and in sight, hidden (computed visibility) on a found spot while the other animal's goes on, on an opened look-alike and in the memory question, screenshots `shots/verstop-hint-*`; the pixel matrix of every hint (`verstop_hint_pixels`, numbers in `shots/verstop-hint-pixels.json`);
 home → Treintje (`tests/smoke.py treintje`): the tile in Puzzels, 6-7 and 8-10 in the fold offering only OK on the web; a 3-5 puzzle (after the how-to card) laid by real drags with one blocked step first (nothing happens, the line says why) and one take-back by dragging back, the rest by a finger (touch events); a tap on the track takes it back to there; one fast move over station 2 onto station 4 says "Eerst station 3!" and a new puzzle clears that line; the little train rides to the last station, the end card, saved per age with the last age, "Nog een" gives a new puzzle; back + keep playing with the track kept, the Android back button; the layout at 320x568, 390x844 in English (Train Tracks), 568x320, 844x390 and desktop for every age on its biggest board, every square 44 px or more and on screen, a first step by a real drag; a real drag into a fence of a 3-5 puzzle (2 fences) lays nothing, says "Daar staat een hekje." and shakes it (`shots/treintje-fence-*`); a puzzle laid and ridden under the real CSP (no violation, `shots/treintje-csp-*`); with fences in every age (`treintje_walls`, full version): the fences drawn are the puzzle's, each on its side, the checker in the page finds the same way, and one finger that rounds the bends lays the whole railway on the biggest board of 3-5, 6-7 and 8-10 until the train arrives (`shots/treintje-walls-*`); screenshots `shots/treintje-*`;
@@ -486,8 +486,14 @@ Slangetje: rules in `web/games/slang/rules.js` (pure; `pathDirection` is the pat
 and the smoke test play with), 30 levels in `levels.json` (`size` is [short, long]; walls are
 given for the upright board and turned on a sideways one). `npm test` plays every level to the
 end in both languages and orientations; a new level or word must pass that. The youngest tiers
-must never be losable (wrap-around, no bump into yourself, no walls). New words go in `WORDS` for
-every language, with a picture in `art.js`.
+must never be losable (wrap-around, no bump into yourself, no walls). `WORDS` is the first eleven
+plus `MORE_WORDS`, ids from the word bank (`letters/bank.js`, in capitals, at most 7 letters, no
+lange ij); the random rounds pick by length (`WORDS_BY_TIER`: up to 4 letters for the youngest, up
+to 6, then all), and `tests/slang.solvable.test.js` eats every word up. That file is also the
+always-finishable proof (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): every level
+and `SOLVABLE_SEEDS` random rounds per kind and tier on every board eaten up (the oldest tier by a
+guide that keeps its tail in reach), and random children on all of them: the next thing always on
+the board where the head can get to it, and every round ending, won or bumped (the try-again card).
 Kleurplaten: every region must be one closed path with a unique id (`npm test` checks every
 picture and hundreds of mandala seeds); a mandala region's `g` is its symmetry group. New pictures
 go in `PICTURES` in difficulty order (few large parts first) with a name in `strings.js`. Pages are
@@ -537,6 +543,13 @@ face and option is drawn from the one time, so analogue and digital always agree
 kind). The digital clock is seven segments in `art.js` (no fonts), hours orange like the short
 hand, minutes blue like the long hand, the colon blinking calmly. Every target 48 px or more. No
 voice. Free: digital tier 1 (`meta.freeDigTiers`), like the whole and half hours on the clock.
+Wekker zetten (mode `alarm`, `ALARM_TIERS`): an alarm clock set with up and down arrows
+(`stepAlarm`: the hour goes round 1-12, or 0-23 on the 24-hour alarm clock of t3, the minutes round
+on their own; no minute arrows for whole hours) to a wake-up time in words (`alarmPhrase`; t1 also
+on the analogue clock), checked with `alarmRight`; a right one rings softly (`alarmBell`, the bells
+wiggle only without reduced motion). Evening and night times on the 24-hour clock are for the owl
+and the hedgehog only. Free: alarm tier 1 (`meta.freeAlarmTiers`). `tests/klok.solvable.test.js`
+proves every question of every kind can be finished.
 Letters: nothing is spoken, every question is seen (a big letter, a picture with its word and a
 gap at the start or inside it, a word to build); the rounds are pure in
 `web/games/letters/round.js`, tested per mode and tier. Four kinds: `tap`, `first`, `middle`,
@@ -544,8 +557,18 @@ gap at the start or inside it, a word to build); the rounds are pure in
 mirrors in `LOOKALIKE` from tier 3, the other case) and how much of the word is given, never by
 the number of tiles (Mark, 18 Nov 2026). Keep `first` as it is (Mark's children like it). A word
 in `middle` needs its gaps in `MIDDLE` with the words a wrong letter would spell there. The Piper voice was removed on Mark's word (13 Nov 2026: children did not like the robot
-voice); do not add speech back, recorded or generated, without him. New words go in `WORDS` (both
-languages, with a picture that exists in `art.js`).
+voice); do not add speech back, recorded or generated, without him. The words of all three word
+games (Letters, Egeltje, Slangetje) are one word bank, `web/games/letters/bank.js` (Mark, 3 Dec
+2026: "de woordspelletjes moeten meer woorden gaan bevatten"): one line per picture with its Dutch
+and English word, the build lists by tier, Egeltje's long words, the gap rules (`gapsOf`) and a
+`BLOCKLIST` (rude, scary or violent words and brand names never reach a screen). Every picture is
+an existing drawing of another game re-wrapped in `web/games/letters/pictures.js` (five new ones
+there: bed, bus, cap, mug, coat), checked on `tools/word-pictures.html`. A new word goes in `BANK` with a
+picture that plainly shows it, then `node tools/gen-word-pairs.mjs` (checks the spelling against
+OpenTaal and 12dicts, downloaded pinned into `~/.cache/bazibo-words/`, and writes `pairs.js`: the
+words a wrong letter in a gap would spell, never edited by hand). `tests/words.test.js` holds the
+rules (no doubles, length and difficulty per band, a-z only, no lange ij to build, the blocklist,
+NL and EN about as many per band, at least three times the words of 3 Dec 2026).
 Verstoppertje (Hide and Seek, id `verstop`): Mark's search game (20 Nov 2026: "find a little animal
 and where it can be, lift a little stone or look behind a little tree; if it is not there another
 little figure waves"). "Verstoppertje" / "Hide and Seek" are generic words; never use "Waar is
@@ -845,7 +868,10 @@ board keeps every letter reachable without walking over another after every step
 greedy child, a cautious one that never steps into a crow and one that keeps to the short way and
 turns back to it after a detour, each within a step budget, the
 wrong-letter and crow rules, crows never onto the hedgehog, next to it, a tile or each other).
-There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
+The completability proof is `tests/doolhof.solvable.test.js` (Mark, 3 Dec 2026: "games moeten
+altijd uitspeelbaar zijn"): random children walk every kind, tier, language, orientation and round,
+bumping into hedges, wrong letters and crows, with these promises checked on every step, and the
+guide finishes from wherever they stop. The letter to find is always placed: when no cell can take it, `refill` lets wrong tiles (then letters further on) make room (review of #181). There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
 the right tile that no crow stands on (`hasFreeWay`, checked on every step of every tested round).
 A crow never takes a step that makes that way longer or cuts it (`freeDistance`) and never steps
 next to the hedgehog; a crow that has stood still `STILL_FLY` crow steps on the hedgehog's short
@@ -865,8 +891,8 @@ drawn only), no step back, nothing lost, no mistake; crows never cost stars.
 Tier 1 wrong tiles are plain (`plainOk`: never a look-alike either way round of what is asked, also
 after a word changes; tested on every step). Tiers are harder by
 what must be told apart (Letters' `SIMILAR`/`LOOKALIKE`, `NUMBER_LOOKALIKE`) and how much of a word
-is shown (`WORD_HINT`), not by speed. Words and pictures come from Letters (`BUILD`, `LONG_WORDS`
-must have a picture in Letters' `art.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).
+is shown (`WORD_HINT`), not by speed. Words and pictures come from the word bank
+(`letters/bank.js`: `BUILD` for tiers 1-2, `LONG_WORDS` for tier 3; pictures in `letters/pictures.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).
 Kaartpuzzel (Map Puzzle, id `kaart`): the maps are data made by `tools/gen-kaart.mjs` from
 Natural Earth (public domain; source, version and files in CREDITS.md); never hand-edit
 `web/games/kaart/packs/*.js` and never commit the raw GeoJSON. Europe uses Natural Earth's Dutch
@@ -984,7 +1010,10 @@ every age and never speeds up (a falling shape needs a pace, like Slangetje's sn
 timer on the child and never faster with progress); it stops on any card, the menu and in the
 background. Never lost: a shape with no room gently empties the well (`lock` `emptied`, `helps`), and
 only that costs a star. A tap turns, a slide moves, a swipe down drops; the buttons act on
-`pointerdown`; the well prevents touch defaults so no fling eats the next tap's click. Free: ages 3-5
+`pointerdown`; the well prevents touch defaults so no fling eats the next tap's click. The
+completability proof is `tests/blokken.solvable.test.js`: the careful player over `SOLVABLE_SEEDS` seeds
+per age, and random children tapping, swiping and dropping: never a stuck well, and the goal from
+wherever they stop. Free: ages 3-5
 (`meta.freeAges`). Saved: rounds finished per age (`random`), `howSeen`, `lastAge`.
 Mollentuin (Mole Garden, id `mollen`; Mark, 1 Dec 2026: "Minesweeper"): an original logic garden.
 Never use the name "Minesweeper" or its look (no mines, bombs, explosions, flags, smiley button, grey
@@ -992,7 +1021,7 @@ raised tiles or coloured digits); our own: moles that sleep, signs with a moon, 
 dots for 3-5. The garden is made after the first tap (`makeGarden`: no mole on it or around it) and
 kept only if a child's reasoning solves it (`solvable`: single numbers and one number inside
 another; tested over 200 seeds per age), and never one the first tap finishes on its own. A tap on a mole only makes it peek (`peeks`, stars), never
-an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Free: 3-5.
+an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): with a sign on every closed square and the garden not done, one sign stands where no mole sleeps; `signsOnly` says so, the line asks to tap a sign away and the signs that can come away glow orange. The completability proof is `tests/mollen.solvable.test.js`: every first tap of every age over `SOLVABLE_SEEDS` seeds cleared by a looking child through `dig`, and random children with the sign line checked on every move and the garden finished from where they are. Free: 3-5.
 Saved: gardens per age (`random`), `howSeen`, `lastAge`.
 Steen, papier, schaar (Rock, Paper, Scissors, id `sps`; Mark, 1 Dec 2026): the traditional game,
 against the otter (random), the owl (loves the stone) or the frog (copies your last hand), habits in
