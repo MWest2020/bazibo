@@ -26,6 +26,7 @@ import { PALETTE } from '../web/games/kleuren/art.js';
 import '../web/games/tekenen/strings.js';
 import { STAMPS } from '../web/games/tekenen/drawing.js';
 import '../web/games/klok/strings.js';
+import { SLEEPERS as KLOK_SLEEPERS } from '../web/games/klok/time.js';
 import '../web/games/letters/strings.js';
 import '../web/games/verstop/strings.js';
 import { SCENE_IDS as VZ_SCENES, ANIMAL_IDS as VZ_ANIMALS, CREATURE_IDS as VZ_CREATURES, FEATURE_IDS as VZ_FEATURES, SPOT_KINDS as VZ_SPOTS, TIER_IDS as VZ_TIERS } from '../web/games/verstop/rules.js';
@@ -156,7 +157,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const p of PICTURES) used.add(`kleur.pic.${p.name}`); // built as t(`kleur.pic.${name}`)
   for (let c = 0; c < PALETTE.length; c++) used.add(`kleur.colour.${c}`);
   for (const s of STAMPS) used.add(`teken.stamp.${s}`); // built as t(`teken.stamp.${name}`)
-  for (const m of ['set', 'read', 'day', 'dig']) used.add(`klok.mode.${m}`).add(`klok.mode.${m}Sub`).add(`klok.how.${m}`);
+  for (const m of ['set', 'read', 'day', 'dig', 'alarm']) used.add(`klok.mode.${m}`).add(`klok.mode.${m}Sub`).add(`klok.how.${m}`);
+  for (const k of ['t1', 't2', 't3']) used.add(`klok.alarmTier.${k}`);
+  for (const w of KLOK_SLEEPERS) used.add(`klok.alarm.who.${w}`); // built as t(`klok.alarm.who.${who}`)
+  for (const p of ['hour', 'minute']) used.add(`klok.alarm.${p}Up`).add(`klok.alarm.${p}Down`);
   for (const k of ['t1', 't2', 't3', 't4', 't5', 'day']) used.add(`klok.tier.${k}`);
   for (const k of ['t1', 't2', 't3']) used.add(`klok.digTier.${k}`);
   for (const k of ['d2a', 'a2d', 'setA', 'say', 'later']) used.add(`klok.dig.${k}`); // the one-line digital questions
