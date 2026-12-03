@@ -89,3 +89,25 @@ for (const mode of R.MODES) {
     console.log(`doolhof ${mode}: ${rounds} rounds by random children (${seen.eat} letters picked up, ${seen.wrong} wrong bumps, ${seen.crow} crows walked into), every one finished`);
   });
 }
+
+test('the letter to find is always placed: with no cell left that can take it, wrong tiles make room (review of #181)', () => {
+  // the reviewer's round (abc t2 nl sideways round 1), where after a pick-up no free cell could take
+  // a tile; a letter further on missed out then, never yet the one to find, but nothing stopped that
+  for (const r of [{ mode: 'abc', tier: 't2', lang: 'nl', landscape: true, round: 1, seed: 2654435769 }, { mode: 'word', tier: 't3', lang: 'en', landscape: false, round: 0, seed: 77 }, { mode: 'count', tier: 't3', lang: 'nl', landscape: true, round: 2, seed: 5 }]) {
+    const s = R.createRound(r);
+    const want = R.expected(s);
+    s.tiles = s.tiles.filter((t) => t.value !== want);
+    // stones on every cell that could still take a tile
+    for (let k = 0; ; k++) {
+      const free = [...Array(s.cols * s.rows).keys()].filter((c) => c !== s.hog && !R.tileAt(s, c) && R.placementOk(s, c));
+      if (!free.length) break;
+      s.tiles.push({ cell: free[0], value: `#${k}` });
+    }
+    assert.equal(R.targetTile(s), null);
+    R.refill(s);
+    R.keepWay(s); // as stepHog does after every refill: a crow on the new way flies off
+    assert.ok(R.targetTile(s), `${r.mode} ${r.tier}: ${want} is still not on the board`);
+    promises(s, `${r.mode} ${r.tier} after refill`);
+    guideHome(s, `${r.mode} ${r.tier} after refill`);
+  }
+});

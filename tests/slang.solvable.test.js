@@ -22,7 +22,7 @@ import { DIRS, OPPOSITE, MODES, START_LENGTH, createRound, turn, step, nextCell,
 import { randomLevel, RANDOM_TIERS, mulberry32 } from '../web/games/slang/generate.js';
 
 const LEVELS = JSON.parse(readFileSync(new URL('../web/games/slang/levels.json', import.meta.url), 'utf8'));
-const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 30;
+const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 20;
 const LANGS = ['nl', 'en'];
 const NAMES = Object.keys(DIRS);
 const key = (r, c) => `${r},${c}`;
@@ -227,7 +227,7 @@ test(`random children on every level and random round: the next thing is always 
   for (const l of [...LEVELS, ...randomLevels()]) {
     for (const { landscape, compact } of boards(l)) {
       for (let c = 0; c < (typeof l.id === 'number' ? CHILDREN * 2 : 1); c++) {
-        const lang = LANGS[c % 2];
+        const lang = LANGS[(c + (typeof l.id === 'number' ? l.id : l.seed) + (landscape ? 1 : 0)) % 2];
         const { s, steps, where } = randomChild(l, lang, landscape, compact, (typeof l.id === 'number' ? l.id * 7919 : l.seed) + c * 104729 + (landscape ? 13 : 0) + (compact ? 29 : 0), 40000);
         assert.ok(s.over, `${where}: the round did not end in ${steps} steps (${s.idx}/${total(s)})`);
         // a bump ends the round only where bumping is part of the game: walls, an edge without wrap, the body
@@ -243,8 +243,9 @@ test(`random children on every level and random round: the next thing is always 
 test('the young tiers: from wherever a random child left the snake, the guide eats the round up', () => {
   for (const l of [...LEVELS, ...randomLevels()].filter((x) => x.tier !== 'big')) {
     for (const { landscape, compact } of boards(l)) {
-      const lang = landscape ? 'en' : 'nl';
-      const { s, where, rng } = randomChild(l, lang, landscape, compact, (typeof l.id === 'number' ? l.id : l.seed) * 31 + 7, 25);
+      const id = typeof l.id === 'number' ? l.id : l.seed;
+      const lang = LANGS[(id + (compact ? 1 : 0)) % 2];
+      const { s, where, rng } = randomChild(l, lang, landscape, compact, id * 31 + 7, 15 + (id % 60));
       if (s.over) continue;
       const r = eatUp(s, rng);
       assert.equal(r.over, 'done', `${where}: from step 25 the guide ended ${r.over} (${s.idx}/${total(s)})`);

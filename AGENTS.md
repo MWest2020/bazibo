@@ -840,7 +840,7 @@ wrong-letter and crow rules, crows never onto the hedgehog, next to it, a tile o
 The completability proof is `tests/doolhof.solvable.test.js` (Mark, 3 Dec 2026: "games moeten
 altijd uitspeelbaar zijn"): random children walk every kind, tier, language, orientation and round,
 bumping into hedges, wrong letters and crows, with these promises checked on every step, and the
-guide finishes from wherever they stop. There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
+guide finishes from wherever they stop. The letter to find is always placed: when no cell can take it, `refill` lets wrong tiles (then letters further on) make room (review of #181). There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
 the right tile that no crow stands on (`hasFreeWay`, checked on every step of every tested round).
 A crow never takes a step that makes that way longer or cuts it (`freeDistance`) and never steps
 next to the hedgehog; a crow that has stood still `STILL_FLY` crow steps on the hedgehog's short

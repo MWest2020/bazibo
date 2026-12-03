@@ -249,7 +249,6 @@ export function createMollen(shell) {
     const stuck = signsOnly(game.g, game.play);
     $('#ml-status').textContent = t(stuck ? 'mollen.signsOnly' : game.tool === 'sign' ? 'mollen.leadSign' : 'mollen.lead');
     $('#ml-status').classList.remove('said');
-    $('#ml-status').classList.toggle('help', stuck);
   }
 
   function say(text) {
