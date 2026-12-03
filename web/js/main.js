@@ -733,8 +733,8 @@ function askAppCode(lead = '') {
 }
 
 /** Buying or restoring did not work in the Android app: say why calmly and offer the code.
- *  `then`: the line before "Code invullen" (a restore that found nothing names the website's code,
- *  in the past tense: someone who already paid there; never a link, a name or a price). */
+ *  `then`: the line before "Code invullen" (default `appCode.orCode`; a restore that found nothing
+ *  passes `appCode.restoreNone`). Never the website, a link or a price (Play's Payments policy). */
 function showStoreDown(text, then = t('appCode.orCode')) {
   showOverlay({
     title: t('problem.title'),
@@ -865,7 +865,7 @@ async function restoreFullVersion() {
   showBusy();
   const r = noteStore(await unlock.restore());
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
-  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.webBought'));
+  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.restoreNone'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
   else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
   else showStoreProblem(t('problem.noAnswer'));
