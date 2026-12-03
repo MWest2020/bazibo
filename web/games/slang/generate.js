@@ -13,11 +13,14 @@ export const WALL_LAYOUTS = Object.freeze([
   Object.freeze({ walls: [[2, 2], [2, 3], [3, 2], [2, 10], [2, 9], [3, 10], [13, 2], [13, 3], [12, 2], [13, 10], [13, 9], [12, 10]], wrapOk: true }),
   Object.freeze({ walls: [[4, 2], [4, 3], [4, 4], [4, 8], [4, 9], [4, 10], [12, 2], [12, 3], [12, 4], [12, 8], [12, 9], [12, 10]], wrapOk: false }),
 ]);
-const WORDS_BY_TIER = {
-  tiny: ['egg', 'sun', 'ball'],
-  small: ['fish', 'dog', 'pear', 'sun', 'apple', 'ball', 'egg'],
-  big: Object.keys(WORDS),
-};
+// the words by age: the youngest one short word (up to four letters in either language), then up to
+// six letters, the oldest every word
+const longestOf = (w) => Math.max(WORDS[w].nl.length, WORDS[w].en.length);
+export const WORDS_BY_TIER = Object.freeze({
+  tiny: Object.freeze(Object.keys(WORDS).filter((w) => longestOf(w) <= 4)),
+  small: Object.freeze(Object.keys(WORDS).filter((w) => longestOf(w) <= 6)),
+  big: Object.freeze(Object.keys(WORDS)),
+});
 const MAX_LETTERS = { tiny: 4, small: 8, big: 13 };
 
 export function mulberry32(seed) {

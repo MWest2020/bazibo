@@ -29,7 +29,9 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
   - **Het alfabet / The alphabet**: a-e (4-5, plain wrong letters such as an x or an s, one crow),
     ten in a row (5-6, look-alikes of the letters on the board: a d or a q next to the b), the whole
     alphabet (6-8, mirrored b/d/p/q first, two crows).
-  - **Woordjes / Words**: three pictured words a round, from Letters' word lists and pictures.
+  - **Woordjes / Words**: three pictured words a round, from the word bank of the word games
+    (`web/games/letters/bank.js`: Letters' build lists for tiers 1 and 2, 13 and 41 Dutch words,
+    13 and 38 English; 30 long words per language for tier 3; pictures from `letters/pictures.js`).
     Tier 1 three-letter words with every letter shown faintly and the next one big, tier 2 the
     word shown with look-alike wrong letters, tier 3 long words with the picture only (empty
     slots) and mirrored look-alikes.

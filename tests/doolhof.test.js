@@ -6,7 +6,7 @@ import { hogSvg, crowSvg, modeSvg, tileSvg, glyphPx } from '../web/games/doolhof
 import { meta } from '../web/games/doolhof/meta.js';
 import { rng } from '../web/games/letters/round.js';
 import { ALPHABET, lookalike, similar, pictureOf } from '../web/games/letters/words.js';
-import { PICTURE_IDS } from '../web/games/letters/art.js';
+import { PICTURE_IDS } from '../web/games/letters/pictures.js';
 
 const SEEDS = 200;
 const LANGS = ['nl', 'en'];

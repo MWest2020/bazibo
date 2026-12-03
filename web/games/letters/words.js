@@ -1,6 +1,10 @@
 // Letters' words and letters. Every word has a picture (art.js), shared by both languages.
 // Lowercase throughout: Dutch schools start with lowercase letters. The capitals option and the
-// case-matching rounds only change how the letters are drawn.
+// case-matching rounds only change how the letters are drawn. The words themselves are the word
+// bank's (bank.js), shared with Egeltje and Slangetje; pairs.js (generated) lists the other words a
+// wrong letter in a gap would spell.
+import { wordsOf, BUILD_WORDS, oddStart } from './bank.js';
+import { FIRST, MIDDLE_PAIRS } from './pairs.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
@@ -12,38 +16,21 @@ export const LETTER_SETS = Object.freeze({
 });
 
 /**
- * [word, picture] per language. The picture names one drawing in art.js, shared by both languages
- * (the Dutch "hond" and the English "dog" are the same puppy).
+ * [word, picture] per language, from the word bank (bank.js). The picture names one drawing in
+ * pictures.js, shared by both languages (the Dutch "hond" and the English "dog" are the same puppy).
  */
-export const WORDS = Object.freeze({
-  nl: [
-    ['zon', 'sun'], ['huis', 'house'], ['vis', 'fish'], ['bloem', 'flower'], ['hond', 'dog'],
-    ['auto', 'car'], ['kat', 'cat'], ['vogel', 'bird'], ['boot', 'boat'], ['schildpad', 'turtle'],
-    ['olifant', 'elephant'], ['raket', 'rocket'], ['appel', 'apple'], ['banaan', 'banana'],
-    ['druiven', 'grapes'], ['wortel', 'carrot'], ['peer', 'pear'], ['paddenstoel', 'mushroom'],
-    ['bal', 'ball'],
-  ],
-  en: [
-    ['sun', 'sun'], ['house', 'house'], ['fish', 'fish'], ['flower', 'flower'], ['dog', 'dog'],
-    ['car', 'car'], ['cat', 'cat'], ['bird', 'bird'], ['boat', 'boat'], ['tortoise', 'turtle'],
-    ['elephant', 'elephant'], ['rocket', 'rocket'], ['apple', 'apple'], ['banana', 'banana'],
-    ['grapes', 'grapes'], ['carrot', 'carrot'], ['pear', 'pear'], ['mushroom', 'mushroom'],
-    ['ball', 'ball'],
-  ],
-});
+export const WORDS = Object.freeze({ nl: Object.freeze(wordsOf('nl')), en: Object.freeze(wordsOf('en')) });
 
 /**
- * Words to build letter by letter: short and as regular as the pictures allow. Tier 1 has three
- * letters only. Not every word is spelled the way it sounds: English "car" (an r-controlled vowel)
- * is kept because it is one of only four three-letter words with a picture; "bird" and "pear" were
- * left out for that reason. Dutch "auto" (au) is left out too.
+ * Words to build letter by letter: short and as regular as the pictures allow (bank.js). Tier 1
+ * three letters only; tiers 2 and 3 three or four. Not every word is spelled the way it sounds:
+ * English "car" (an r-controlled vowel) is kept from the first list; "bird" and "pear" stay out
+ * for that reason, and Dutch "auto" (au) too.
  */
 export const BUILD = Object.freeze({
-  nl: { t1: ['zon', 'vis', 'kat', 'bal'], t2: ['zon', 'vis', 'kat', 'bal', 'huis', 'boot', 'hond', 'peer'] },
-  en: { t1: ['sun', 'cat', 'dog', 'car'], t2: ['sun', 'cat', 'dog', 'car', 'fish', 'boat', 'ball'] },
+  nl: Object.freeze({ t1: BUILD_WORDS.nl.t1, t2: BUILD_WORDS.nl.t2, t3: BUILD_WORDS.nl.t2 }),
+  en: Object.freeze({ t1: BUILD_WORDS.en.t1, t2: BUILD_WORDS.en.t2, t3: BUILD_WORDS.en.t2 }),
 });
-BUILD.nl.t3 = BUILD.nl.t2;
-BUILD.en.t3 = BUILD.en.t2;
 
 /**
  * Letters that sound alike at the start of a word, per language. In "first letter" they are never
@@ -52,7 +39,7 @@ BUILD.en.t3 = BUILD.en.t2;
  */
 export const CONFUSABLE = Object.freeze({
   nl: { k: ['c', 'q'], c: ['k', 's'], q: ['k'], v: ['f'], f: ['v'], z: ['s'], s: ['z', 'c'] },
-  en: { c: ['k', 's'], k: ['c'], s: ['c'] },
+  en: { c: ['k', 's'], k: ['c'], s: ['c'], g: ['j'], j: ['g'] },
 });
 export const confusable = (lang, letter) => (CONFUSABLE[lang] || CONFUSABLE.nl)[letter] || [];
 
@@ -99,85 +86,23 @@ const CASE_CLASH = Object.freeze({ i: ['l'], l: ['i'] });
 export const caseClash = (letter) => CASE_CLASH[letter] || [];
 
 /**
- * "First letter": other common words a wrong letter in the gap would spell (kat -> mat). Those
- * letters are never offered for that word, or a wrong tap would be a fair answer. Every listed
- * word differs from its key in the first letter only (tested).
+ * "First letter": other words a wrong letter in the gap would spell (kat -> mat), from pairs.js.
+ * Those letters are never offered for that word, or a wrong tap would be a fair answer. Every
+ * listed word differs from its key in the first letter only (tested).
  */
-export const ALSO_A_WORD = Object.freeze({
-  nl: {
-    zon: ['bon', 'kon', 'ton', 'won'],
-    huis: ['muis', 'luis', 'buis', 'ruis'],
-    hond: ['mond', 'bond', 'rond', 'pond'],
-    kat: ['mat', 'lat', 'rat', 'zat', 'wat', 'nat', 'gat', 'vat', 'dat', 'pat'],
-    vogel: ['kogel'],
-    boot: ['noot', 'poot', 'goot', 'loot'],
-    peer: ['beer', 'meer', 'veer', 'keer', 'heer', 'weer', 'teer', 'leer'],
-    bal: ['aal', 'dal', 'mal', 'val', 'zal', 'wal', 'hal', 'pal'],
-  },
-  en: {
-    sun: ['bun', 'fun', 'gun', 'nun', 'run', 'pun'],
-    house: ['mouse', 'louse', 'rouse'],
-    fish: ['dish', 'wish'],
-    flower: ['glower', 'slower'],
-    dog: ['log', 'fog', 'hog', 'jog', 'bog', 'cog'],
-    car: ['bar', 'ear', 'far', 'jar', 'mar', 'oar', 'par', 'tar', 'war'],
-    cat: ['bat', 'eat', 'fat', 'hat', 'mat', 'oat', 'pat', 'rat', 'sat', 'vat'],
-    boat: ['coat', 'goat', 'moat'],
-    rocket: ['locket', 'pocket', 'socket', 'docket'],
-    grapes: ['drapes'],
-    carrot: ['parrot'],
-    pear: ['bear', 'dear', 'fear', 'gear', 'hear', 'near', 'rear', 'sear', 'tear', 'wear', 'year'],
-    ball: ['call', 'fall', 'gall', 'hall', 'mall', 'tall', 'wall'],
-  },
-});
+export const ALSO_A_WORD = FIRST;
 /** The letters that would turn `word` into another word on the list. */
 export const alsoAWord = (lang, word) => ((ALSO_A_WORD[lang] || ALSO_A_WORD.nl)[word] || []).map((w) => w[0]);
 
 /**
- * "Middle letter": per word, the letters inside it that may be left out, each with the letters that
- * would spell another common word in that gap (kat: k_t could be kit, kot or kut, so never i, o or
- * u). Never the first or the last letter, and never one half of a pair that makes one sound (the
- * ui in huis, the oo in boot, the ee in peer, the ea in pear, the sh in fish, the ck in rocket), so
- * the gap is always a sound of its own. Words without such a letter are left out. Every listed
- * word differs from its key in that one letter only (tested).
+ * "Middle letter": per word, the letters inside it that may be left out (bank.js, gapsOf), each with
+ * the words a different letter in that gap would spell (kat: k_t could be kit, kot or kut, so never
+ * i, o or u). Never the first or the last letter, and never one half of a pair that makes one
+ * sound (the ui in huis, the oo in boot, the ee in peer, the ea in pear, the sh in fish, the ck in
+ * rocket), so the gap is always a sound of its own. Words without such a letter are left out.
+ * Every listed word differs from its key in that one letter only (tested).
  */
-export const MIDDLE = Object.freeze({
-  nl: {
-    zon: { 1: ['zin', 'zen'] },
-    vis: { 1: ['vos'] },
-    kat: { 1: ['kit', 'kot', 'kut'] },
-    bal: { 1: ['bel', 'bil', 'bol', 'bul'] },
-    hond: { 1: ['hand', 'hind'], 2: ['hoed', 'houd'] },
-    bloem: { 1: [] },
-    vogel: { 1: [], 2: [], 3: [] },
-    auto: { 2: [] },
-    raket: { 1: [], 2: [], 3: [] },
-    appel: { 3: [] },
-    banaan: { 1: [], 2: [] },
-    wortel: { 1: ['wartel'], 2: [], 3: [], 4: [] },
-    druiven: { 1: [], 4: [], 5: [] },
-    olifant: { 1: [], 2: [], 3: [], 4: [], 5: [] },
-    schildpad: { 3: [], 4: [], 5: [], 6: [], 7: [] },
-    paddenstoel: { 1: [], 4: [], 5: [], 6: [], 7: [] },
-  },
-  en: {
-    sun: { 1: ['sin', 'son'] },
-    cat: { 1: ['cut', 'cot'] },
-    dog: { 1: ['dig', 'dug', 'dag'] },
-    car: { 1: ['cur'] },
-    fish: { 1: [] },
-    ball: { 1: ['bell', 'bill', 'bull'] },
-    flower: { 1: [] },
-    apple: { 3: [] },
-    rocket: { 1: ['racket'], 4: [] },
-    grapes: { 1: [], 2: ['gripes', 'gropes'], 3: ['grades', 'grazes', 'graves', 'grates', 'graces'] },
-    carrot: { 1: [], 4: [] },
-    banana: { 1: [], 2: [], 3: [], 4: [] },
-    tortoise: { 1: [], 2: [], 3: [] },
-    elephant: { 1: [], 2: [], 5: [], 6: [] },
-    mushroom: { 1: [], 4: [] },
-  },
-});
+export const MIDDLE = MIDDLE_PAIRS;
 const VOWELS = 'aeiou';
 
 /**
@@ -198,12 +123,12 @@ export function middleWords(lang, tier) {
 /** The letters that would turn `word` into another word with `at` changed. */
 export const middleAlso = (lang, word, at) => (((MIDDLE[lang] || MIDDLE.nl)[word] || {})[at] || []).map((w) => w[at]);
 
-/** Words that do not start with the sound of their first letter on its own (au, ...). */
-const NOT_FOR_FIRST = Object.freeze({ nl: ['auto'], en: [] });
-
-/** Words for "first letter" by tier: tier 1 the short ones, then all of them. */
+/**
+ * Words for "first letter" by tier: tier 1 the short ones, then all of them; never a word that does
+ * not start with the plain sound of its first letter (auto, uil, cheese: bank.js, oddStart).
+ */
 export function firstWords(lang, tier) {
-  const all = (WORDS[lang] || WORDS.nl).filter(([w]) => !(NOT_FOR_FIRST[lang] || []).includes(w));
+  const all = (WORDS[lang] || WORDS.nl).filter(([w]) => !oddStart(lang, w));
   return tier === 't1' ? all.filter(([w]) => w.length <= 4) : all;
 }
 

@@ -4,6 +4,7 @@
 // has its own shape (circle, star, triangle, diamond, heart, square), so colour is never the only cue.
 import { COLORS, drawBubble } from '../../js/bubble-art.js';
 import { pictureSvg } from '../picturedoku/art.js';
+import { wordPictureSvg as sharedPictureSvg } from '../letters/pictures.js';
 import { dogSvg } from '../dogudoku/art.js';
 
 const TAU = Math.PI * 2;
@@ -114,8 +115,8 @@ export function wordPictureSvg(id, { cls = '' } = {}) {
   const fromPicturedoku = { apple: 1, banana: 2, grapes: 3, carrot: 4, pear: 5, flower: 7, fish: 8, ball: 9 };
   if (id === 'dog') return dogSvg(0, { cls: `word-pic ${cls}` });
   if (fromPicturedoku[id]) return pictureSvg(fromPicturedoku[id], { cls: `word-pic ${cls}` });
-  const art = id === 'sun' ? SUN : EGG;
-  return `<svg class="pic word-pic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${art}</svg>`;
+  if (id === 'sun' || id === 'egg') return `<svg class="pic word-pic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${id === 'sun' ? SUN : EGG}</svg>`;
+  return sharedPictureSvg(id, { cls: `word-pic ${cls}` }); // the word bank's pictures (letters/pictures.js)
 }
 
 /** The picture for a kind of round in the menu. */

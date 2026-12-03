@@ -472,8 +472,10 @@ Slangetje: rules in `web/games/slang/rules.js` (pure; `pathDirection` is the pat
 and the smoke test play with), 30 levels in `levels.json` (`size` is [short, long]; walls are
 given for the upright board and turned on a sideways one). `npm test` plays every level to the
 end in both languages and orientations; a new level or word must pass that. The youngest tiers
-must never be losable (wrap-around, no bump into yourself, no walls). New words go in `WORDS` for
-every language, with a picture in `art.js`.
+must never be losable (wrap-around, no bump into yourself, no walls). `WORDS` is the first eleven
+plus `MORE_WORDS`, ids from the word bank (`letters/bank.js`, in capitals, at most 7 letters, no
+lange ij); the random rounds pick by length (`WORDS_BY_TIER`: up to 4 letters for the youngest, up
+to 6, then all), and `tests/slang.solvable.test.js` eats every word up.
 Kleurplaten: every region must be one closed path with a unique id (`npm test` checks every
 picture and hundreds of mandala seeds); a mandala region's `g` is its symmetry group. New pictures
 go in `PICTURES` in difficulty order (few large parts first) with a name in `strings.js`. Pages are
@@ -530,8 +532,18 @@ gap at the start or inside it, a word to build); the rounds are pure in
 mirrors in `LOOKALIKE` from tier 3, the other case) and how much of the word is given, never by
 the number of tiles (Mark, 18 Nov 2026). Keep `first` as it is (Mark's children like it). A word
 in `middle` needs its gaps in `MIDDLE` with the words a wrong letter would spell there. The Piper voice was removed on Mark's word (13 Nov 2026: children did not like the robot
-voice); do not add speech back, recorded or generated, without him. New words go in `WORDS` (both
-languages, with a picture that exists in `art.js`).
+voice); do not add speech back, recorded or generated, without him. The words of all three word
+games (Letters, Egeltje, Slangetje) are one word bank, `web/games/letters/bank.js` (Mark, 3 Dec
+2026: "de woordspelletjes moeten meer woorden gaan bevatten"): one line per picture with its Dutch
+and English word, the build lists by tier, Egeltje's long words, the gap rules (`gapsOf`) and a
+`BLOCKLIST` (rude, scary or violent words and brand names never reach a screen). Every picture is
+an existing drawing of another game re-wrapped in `web/games/letters/pictures.js` (four new ones
+there: bed, bus, cap, mug), checked on `tools/word-pictures.html`. A new word goes in `BANK` with a
+picture that plainly shows it, then `node tools/gen-word-pairs.mjs` (checks the spelling against
+OpenTaal and SCOWL, downloaded pinned into `~/.cache/bazibo-words/`, and writes `pairs.js`: the
+words a wrong letter in a gap would spell, never edited by hand). `tests/words.test.js` holds the
+rules (no doubles, length and difficulty per band, a-z only, no lange ij to build, the blocklist,
+NL and EN about as many per band, at least three times the words of 3 Dec 2026).
 Verstoppertje (Hide and Seek, id `verstop`): Mark's search game (20 Nov 2026: "find a little animal
 and where it can be, lift a little stone or look behind a little tree; if it is not there another
 little figure waves"). "Verstoppertje" / "Hide and Seek" are generic words; never use "Waar is
@@ -851,8 +863,8 @@ drawn only), no step back, nothing lost, no mistake; crows never cost stars.
 Tier 1 wrong tiles are plain (`plainOk`: never a look-alike either way round of what is asked, also
 after a word changes; tested on every step). Tiers are harder by
 what must be told apart (Letters' `SIMILAR`/`LOOKALIKE`, `NUMBER_LOOKALIKE`) and how much of a word
-is shown (`WORD_HINT`), not by speed. Words and pictures come from Letters (`BUILD`, `LONG_WORDS`
-must have a picture in Letters' `art.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).
+is shown (`WORD_HINT`), not by speed. Words and pictures come from the word bank
+(`letters/bank.js`: `BUILD` for tiers 1-2, `LONG_WORDS` for tier 3; pictures in `letters/pictures.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).
 Kaartpuzzel (Map Puzzle, id `kaart`): the maps are data made by `tools/gen-kaart.mjs` from
 Natural Earth (public domain; source, version and files in CREDITS.md); never hand-edit
 `web/games/kaart/packs/*.js` and never commit the raw GeoJSON. Europe uses Natural Earth's Dutch

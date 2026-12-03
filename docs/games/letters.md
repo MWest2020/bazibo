@@ -1,8 +1,8 @@
 # Letters
 
 Learn the letters by sight, in `web/games/letters/` (ages 4-7; the rounds in `round.js` and the
-words in `words.js`, pure and tested; the pictures in `art.js`, which colours in the Kleurplaten
-drawings and reuses the Picturedoku fruit; the screens in `letters.js`). Nothing is spoken: every
+words in `words.js`, pure and tested; the word pictures in `pictures.js`; the mode pictures and
+the tile in `art.js`; the screens in `letters.js`). Nothing is spoken: every
 question is a big letter, a picture or a word to look at. (Until 13 Nov 2026 a Piper voice read
 the questions aloud; Mark dropped it because children did not like the robot voice.)
 
@@ -25,8 +25,8 @@ the questions aloud; Mark dropped it because children did not like the robot voi
     be two words (puppy or dog) is never a guess. Unchanged: Mark's children like it as it is.
   - **Middenletter / Middle letter**: the same with a letter inside the word left out ("k_t"),
     never the first or last letter and never one half of a pair that makes one sound (ui, oo, ee,
-    sh, ck), so the gap is a sound of its own (`MIDDLE` in `words.js`, with per gap the words a
-    wrong letter would spell: k_t never offers i, o or u for kit, kot, kut). Tier 1 a vowel in a
+    sh, ck), so the gap is a sound of its own (`MIDDLE` in `words.js`, from `pairs.js`, with per
+    gap the words a wrong letter would spell: k_t never offers i, o or u for kit, kot, kut). Tier 1 a vowel in a
     short word; tier 2 words up to 6 letters, any listed gap, with a look-alike among the
     choices; tier 3 every word with two look-alikes, mirrored first.
   - **Woordje maken / Build a word**: a picture, tap the word's letters in order. Tier 1 shows the
@@ -34,11 +34,45 @@ the questions aloud; Mark dropped it because children did not like the robot voi
     tier 2 has the picture only, with two extra tiles of which one looks like a letter of the
     word; tier 3 the same with two look-alikes, one of them mirrored when the word has b, d, p,
     q, n, u, m or w (a d next to "bal"). Extra tiles never sound like a letter of the word.
+- **The words** (Mark, 3 Dec 2026: "de woordspelletjes moeten meer woorden gaan bevatten") are
+  one word bank for Letters, Egeltje and Slangetje: `bank.js`, 112 things a child of 4 to 8 knows,
+  each with one picture and its Dutch and English word (19 before). Per tier, Dutch / English:
+
+  | | before | tier 1 | tier 2 | tier 3 |
+  |---|---|---|---|---|
+  | Beginletter (first letter) | 8 / 9 short, 18 / 19 in all | 41 / 43 | 107 / 104 | 107 / 104 |
+  | Middenletter (middle letter) | 5, 12, 16 / 6, 12, 15 | 24 / 28 | 60 / 71 | 93 / 92 |
+  | Woordje maken (build) | 4 and 8 / 4 and 7 | 13 / 13 | 41 / 38 | 41 / 38 |
+
+  The rules a word keeps are tested in `tests/words.test.js`: a concrete, everyday thing; Dutch as
+  the Woordenlijst spells it, English as British schools do (tortoise, torch, biscuit, conker);
+  the letters a-z only, never a Dutch word starting with the lange ij and no ij at all in a word
+  to build (it is one letter in Dutch schools); nothing on `BLOCKLIST` (rude, teasing, scary or
+  violent words, brand names); every word in both languages with the same picture. Tier 1 builds
+  three-letter words with one sound per letter (zon, kip, mok; sun, hen, mug), tiers 2 and 3
+  three or four letters (huis, boot; fish, boat); "first letter" tier 1 takes the words of up to
+  four letters, never one that does not start with the plain sound of its letter (`oddStart`:
+  auto, uil, ei; owl, cheese, phone, onion, the soft g of giraf and giraffe).
+- **The pictures** are drawings the app already has, from Kleurplaten, Picturedoku, Paartjes,
+  Kwartet, Keukentje, Winkeltje, Afval sorteren, Verstoppertje, Kleurenkermis, Ganzenbord,
+  Mollentuin, Tijgers en geitjes and Papegaai, re-wrapped in `pictures.js`; four short words got a
+  new drawing in the Picturedoku style (bed, bus, pet / cap, mok / mug). `tools/word-pictures.html`
+  shows every picture with its two words on one sheet: a picture is used only when it plainly
+  shows its word.
+- **The gaps and the pairs**: `gapsOf` in `bank.js` says which letters of a word may be a gap
+  (never the first or last, never half of ui, oo, eeuw, sch, ng, sh, ck, oa, er, a doubled or a
+  silent letter). `tools/gen-word-pairs.mjs` writes `pairs.js`, per word the other words a wrong
+  letter would spell in the first letter and in each gap, found in the OpenTaal word list (Dutch,
+  the Woordenlijst's spelling, BSD) and SCOWL (English, size 50 and under; permissive licence;
+  both credited in `CREDITS.md` and in the head of `pairs.js`), plus the rude words of the
+  blocklist; it also fails on a word the lists do not know. Run it after changing the bank; never
+  edit `pairs.js` by hand. The Dutch list has no word frequencies, so a few more letters are left
+  out than strictly needed: safe, and every question still has its full set of tiles (tested).
 - Three tiers: the first letters (a i o m s k), more letters, the whole alphabet. Lowercase by
   default, as Dutch schools start; the "aA" button in the menu bar switches to capitals.
 - "First letter" never offers letters that sound alike at the start of a word (`CONFUSABLE` in
-  `words.js`: English c/k/s, Dutch k/c/q, v/f, z/s), nor a letter that would spell another word in
-  the gap (`ALSO_A_WORD`: kat/mat, huis/muis, pear/bear). A new word goes on that list too. The
+  `words.js`: English c/k/s and g/j, Dutch k/c/q, v/f, z/s), nor a letter that would spell another
+  word in the gap (`ALSO_A_WORD`, from `pairs.js`: kat/mat, huis/muis, pear/bear). The
   wrong choices come from the tier's letters plus the first letters of its words, so in tier 1
   the answer is not simply the one letter from outside a i o m s k.
 - Sounds are ambient (`AVAudioSession` `.ambient` in `ios/App/App/AppDelegate.swift`,
@@ -52,3 +86,6 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   in the full version (`meta.js`).
 - Saved under `games.letters`: stars per round, random rounds done, how-to cards seen, the last
   tier per kind and the capitals option.
+- Completability: `tests/letters.solvable.test.js` plays every question of every menu round (both
+  languages, small letters and capitals) and 300 random rounds per kind, tier and language by the
+  game's own rules, and checks that together they ask every word of every list.

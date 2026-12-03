@@ -17,7 +17,8 @@
 import { meta } from './meta.js';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
 import { pictureOf } from './words.js';
-import { wordPictureSvg, modeSvg } from './art.js';
+import { modeSvg } from './art.js';
+import { wordPictureSvg } from './pictures.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
