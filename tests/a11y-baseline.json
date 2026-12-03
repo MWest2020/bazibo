@@ -1,0 +1,53 @@
+{
+  "comment": "Known serious or critical axe-core violations per screen (tests/smoke.py a11y), each with how many elements and why it is still there; more elements than the count fail too. It only ever shrinks: a new game or screen passes the check without an entry here (docs/explanation/accessibility.md). Found on 3 Dec 2026 with axe-core 4.14.1.",
+  "known": {
+    "legpuzzel": {
+      "label-content-name-mismatch": {
+        "count": 3,
+        "why": "The size cell's aria-label is '9 stukjes, vanaf 3 jaar' where the cell shows '9' and 'vanaf 3 jaar' (WCAG 2.5.3). Fix: show 'stukjes' or label it '9, vanaf 3 jaar, stukjes'."
+      }
+    },
+    "treintje": {
+      "label-content-name-mismatch": {
+        "count": 1,
+        "why": "The card's aria-label joins its visible lines with ':' and adds the count ('3-5 jaar: 5 bij 5, ... Tuinen klaar: 0.'), so the visible text is not one unbroken part of the name (WCAG 2.5.3, label in name). A screen reader reads it well; voice control by the visible words may miss it. Fix: build the label as the visible text first, then the count. Treintje also has drawn digits (1 2 3) on the card that need aria-hidden."
+      }
+    },
+    "mollen": {
+      "label-content-name-mismatch": {
+        "count": 1,
+        "why": "The card's aria-label joins its visible lines with ':' and adds the count ('3-5 jaar: 5 bij 5, ... Tuinen klaar: 0.'), so the visible text is not one unbroken part of the name (WCAG 2.5.3, label in name). A screen reader reads it well; voice control by the visible words may miss it. Fix: build the label as the visible text first, then the count."
+      }
+    },
+    "sps": {
+      "label-content-name-mismatch": {
+        "count": 1,
+        "why": "The opponent card's aria-label is 'Tegen Otter: Kiest zomaar iets. 0 keer gewonnen.' where the card shows 'Otter' and 'Kiest zomaar iets' (WCAG 2.5.3). Fix: start the label with the visible text."
+      }
+    },
+    "blokken": {
+      "label-content-name-mismatch": {
+        "count": 1,
+        "why": "The card's aria-label joins its visible lines with ':' and adds the count ('3-5 jaar: 5 bij 5, ... Tuinen klaar: 0.'), so the visible text is not one unbroken part of the name (WCAG 2.5.3, label in name). A screen reader reads it well; voice control by the visible words may miss it. Fix: build the label as the visible text first, then the count."
+      }
+    },
+    "ganzen": {
+      "label-content-name-mismatch": {
+        "count": 2,
+        "why": "The player slot's aria-label ('Speler 2: de computer. Tik om te wisselen.' / 'Witte gans: een kind. ...') does not contain the visible name and lines in order (Kwartet shows 'Robo', 'de computer'), WCAG 2.5.3. Fix: start the label with the visible text."
+      }
+    },
+    "pachisi": {
+      "label-content-name-mismatch": {
+        "count": 2,
+        "why": "The player slot's aria-label ('Speler 2: de computer. Tik om te wisselen.' / 'Witte gans: een kind. ...') does not contain the visible name and lines in order (Kwartet shows 'Robo', 'de computer'), WCAG 2.5.3. Fix: start the label with the visible text."
+      }
+    },
+    "kwartet": {
+      "label-content-name-mismatch": {
+        "count": 3,
+        "why": "The player slot's aria-label ('Speler 2: de computer. Tik om te wisselen.' / 'Witte gans: een kind. ...') does not contain the visible name and lines in order (Kwartet shows 'Robo', 'de computer'), WCAG 2.5.3. Fix: start the label with the visible text."
+      }
+    }
+  }
+}

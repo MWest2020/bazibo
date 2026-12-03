@@ -76,6 +76,8 @@ row in the README's games table.
 
 - [About Bazibo](explanation/about.md): what the app is, the brand name and logo, how the website
   is published.
+- [Accessibility](explanation/accessibility.md): what makes Bazibo work with a screen reader, the
+  axe-core check in the smoke test, and the rule that a new game passes it.
 
 ## Design
 

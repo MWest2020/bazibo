@@ -139,6 +139,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   goes for `data-web-only` blocks (the web code on the privacy and terms pages). The
   home screen's link goes through the parental gate too. `tests/store-links.test.js` checks that
   every Play link in `web/` ships hidden; an App Store link waits until the app is live there.
+- Screen readers work (Mark, 3 Dec 2026: "dit is uniek dit moeten we ook houden"): real buttons
+  with names, pictures `aria-hidden`, `aria-live` for what changes in play, visible focus, reduced
+  motion, inactive text in `--bz-ink-quiet` (never faded text). The smoke part `a11y` (axe-core)
+  checks every game's first screen and more; a new game or screen passes it without an entry in
+  `tests/a11y-baseline.json`, which only shrinks (`docs/explanation/accessibility.md`).
 - Calm: no timers, nothing harder by speed, never "wrong" (every game; stars count mistakes or
   extra tries, never time). The one documented exception is Kleurenkermis's Race mode (Mark, 26 Nov
   2026: race as an option in this game only, "we kunnen de race een speloptie maken"): picked in its

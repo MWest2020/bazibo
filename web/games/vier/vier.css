@@ -140,14 +140,17 @@
   border-radius: 999px;
   border: 3px solid transparent;
   background: rgba(255, 255, 255, 0.7);
-  color: var(--ink-soft);
+  color: var(--bz-ink-quiet);
   font-weight: 900;
-  opacity: 0.6;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s ease;
 }
-.vier-chip .token { width: 44px; height: 44px; flex: none; }
+/* whose turn it is not: the token fades, the name stays readable (inactive text in --bz-ink-quiet,
+   4.5:1 or more; a faded name failed axe's contrast check, tests/smoke.py a11y) */
+.vier-chip .token { width: 44px; height: 44px; flex: none; opacity: 0.6; transition: opacity 0.15s ease; }
+.vier-chip.on .token, .vier-chip.winner .token { opacity: 1; }
+.vier-chip:not(.on):not(.winner) .name svg { opacity: 0.6; }
 .vier-chip .name { display: inline-flex; align-items: center; gap: 4px; }
-.vier-chip.on, .vier-chip.winner { opacity: 1; background: #fff; color: var(--primary-dark); border-color: var(--gold); transform: scale(1.08); box-shadow: 0 4px 0 #f0d98a; }
+.vier-chip.on, .vier-chip.winner { background: #fff; color: var(--primary-dark); border-color: var(--gold); transform: scale(1.08); box-shadow: 0 4px 0 #f0d98a; }
 .vier-chip.on .arrow {
   position: absolute;
   left: 22px;
