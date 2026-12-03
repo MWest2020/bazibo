@@ -31,7 +31,7 @@ fails; axe-core is downloaded at a pinned version and sha512 into `~/.cache/bazi
 vendored; about 1.5 minutes; see [Accessibility](../explanation/accessibility.md)), `offers` (every game's free part ended and its offer closed, and for Bubbels every way out of the
 offer in a stand-in app, from "Later" to a purchase; the player always lands on the game's list
 with the save kept), `bubbels` (that Bubbels part alone, about 20 s) or `unlock` (the website's
-unlock code, `web_unlock` and `web_unlock_native`, about a minute: under the real CSP, test codes
+unlock code, `web_unlock`, `web_unlock_native` and `web_unlock_android_code`, about a minute: under the real CSP, test codes
 signed in the page with a key made there, the parents' way in under the offer's OK and the gate,
 the four how-it-works steps and the payment link opened (a `?test` stand-in, never fetched), the
 "binnenkort" card without a payment link (`web_unlock_soon`), garbled, forged, changed and revoked codes refused
@@ -40,8 +40,13 @@ network, every game's first screen with nothing locked, kept after a reload with
 tampered and a revoked kept code closed again, the `#unlock=` link (new load and `hashchange`) and
 the older `?unlock=` link removed from the address, one quiet retry on the next start and no call
 after it, a code through the transfer screen's scanner; no request outside the origin but the
-activation; in a stand-in app no parents' link, no code entry, no payment link, the deep link ignored,
-the scanner ignoring a code and the app's own CSP blocking the activation address; Settings' "Voor
+activation; in a stand-in Android app no payment link, no price and none of the website's code card,
+the deep link ignored, "Al een code? Vul hem hier in" under the offer and in Settings, a code through
+the scanner opening everything with no call, and the app's own CSP blocking the activation address;
+`web_unlock_android_code`: the Android app's code card from Settings (a wrong code, then the right
+one, still open after a restart, no request to our server), a restricted profile where Google Play
+never sets up (the offer shows "Code invullen" and a calm line, no buy button) and a store whose
+orders fail (a calm card with the code, not back to Play); Settings' "Voor
 ouders: ik heb een code" behind the gate (gone once open, absent in the app); `sw_update`, on its
 own server over a copy of `web/`: the build from before the update fix, opened from a `#unlock=`
 link, replaced by a new one (the worker reloads the old page itself and the code comes along as

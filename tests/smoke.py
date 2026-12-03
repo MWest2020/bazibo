@@ -5088,12 +5088,13 @@ def offers_bubbels(browser, base, problems):
         ("gate cancelled", lambda: (page.click("#ov-buttons button >> nth=0"), page.wait_for_selector(".gate-input"), page.click("#ov-buttons button >> nth=1"))),
         ("gate failed", lambda: (page.click("#ov-buttons button >> nth=0"), gate_wrong_until_closed())),
         ("purchase cancelled", lambda: (page.evaluate("window.__storeNext = 'cancel'"), page.click("#ov-buttons button >> nth=0"), gate_pass())),
+        # the Android app's problem cards offer the code first ("Code invullen", then "Later"): leave by the last button
         ("store error", lambda: (page.evaluate("window.__storeNext = 'error'"), page.click("#ov-buttons button >> nth=0"), gate_pass(),
-                                 page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
+                                 page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=-1"))),
         ("purchase pending", lambda: (page.evaluate("window.__storeNext = 'pending'"), page.click("#ov-buttons button >> nth=0"), gate_pass(),
                                       page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
         ("restore finds nothing", lambda: (page.click("#ov-buttons button >> nth=1"), gate_pass(),
-                                           page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=0"))),
+                                           page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button"), page.click("#ov-buttons button >> nth=-1"))),
     ]
     for label, act in steps:
         if not to_offer(label):
@@ -11952,9 +11953,11 @@ UNOWNED_APP = OWNED_APP.replace("owned: () => true", "owned: () => false")
 
 
 def web_unlock_native(browser, base, problems):
-    """In a stand-in app (the Capacitor bridge) nothing of the web code exists: the deep link is
-    ignored, the offer is the store's with no parents' link, no code entry and no BMC link anywhere,
-    the scanner ignores a code, and the app's own CSP blocks the activation address."""
+    """In a stand-in Android app (the Capacitor bridge) nothing of the website's code card exists:
+    the deep link is ignored, the offer is the store's, no payment link, no price for a code and no
+    "Ik heb al een code" anywhere, and the app's own CSP blocks the activation address. What it has
+    (Mark, 3 Dec 2026) is "Al een code? Vul hem hier in" under the offer and in Settings; a code
+    scanned on the transfer screen opens everything offline, with no call to our server."""
     codes = unlock_codes(browser, base)
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(CSP_WATCH)
@@ -11974,17 +11977,20 @@ def web_unlock_native(browser, base, problems):
     if "unlock=" not in page.url:
         problems.append("unlock native: the app touched its address")
     page.click("#btn-settings")
+    if not page.is_visible("#btn-app-code") or page.inner_text("#btn-app-code").strip() != "Al een code? Vul hem hier in":
+        problems.append("unlock native: Settings has no \"Al een code?\" under the full version")
     page.click("#btn-full")
     page.wait_for_timeout(150)
     labels = page.locator("#ov-buttons button").all_inner_texts()
-    if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or page.is_visible("#ov-parents") or page.locator("#ov-parents button").count():
-        problems.append(f"unlock native: the offer shows {labels}, parents' link visible {page.is_visible('#ov-parents')}")
+    parents = page.locator("#ov-parents button").all_inner_texts() if page.is_visible("#ov-parents") else []
+    if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or parents != ["Al een code? Vul hem hier in"]:
+        problems.append(f"unlock native: the offer shows {labels}, parents' link {parents}")
     page.screenshot(path=str(SHOTS / "unlock-native-offer.png"))
     page.click("#ov-buttons button >> nth=2")
     dom = page.evaluate("document.documentElement.outerHTML + document.body.innerText")
     if page.locator("#btn-code").count():
         problems.append("unlock native: Settings has the website's code button")
-    for word in ("buymeacoffee", "Buy Me a Coffee", "stripe", "Stripe", "Naar betalen", "Ik heb al een code", "ik heb een code", "code-input", "btn-code", "Voor ouders: volledige versie"):
+    for word in ("buymeacoffee", "Buy Me a Coffee", "stripe", "Stripe", "Naar betalen", "Ik heb al een code", "ik heb een code", "btn-code", "Voor ouders: volledige versie"):
         if word in dom:
             problems.append(f"unlock native: {word!r} is in the app's page")
     page.click("#btn-transfer")
@@ -11993,9 +11999,9 @@ def web_unlock_native(browser, base, problems):
     page.click("[data-transfer='receive']")
     page.wait_for_timeout(200)
     page.evaluate("(c) => window.__bubbels.transfer.take(c)", codes["a"])
-    page.wait_for_timeout(300)
-    if page.evaluate("window.__bubbels.full()") or "Alles is open" in (page.inner_text("#ov-text") if page.is_visible("#overlay") else ""):
-        problems.append("unlock native: the app's scanner took a code")
+    page.wait_for_timeout(400)
+    if not page.evaluate("window.__bubbels.full()") or "Alles is open" not in (page.inner_text("#ov-text") if page.is_visible("#overlay") else ""):
+        problems.append("unlock native: a code scanned in the Android app did not open everything")
     if not page.evaluate("!!document.querySelector('meta[data-app-csp]')"):
         problems.append("unlock native: the app's own CSP is missing")
     page.evaluate("""() => fetch('https://api.westerweel.work/bazibo/activate', { method: 'POST' }).then(() => 'reached', () => 'blocked')""")
@@ -12005,6 +12011,139 @@ def web_unlock_native(browser, base, problems):
         problems.append(f"unlock native: the activation address was not blocked by the app's CSP: {csp}, calls {calls}")
     if errors:
         problems.append(f"unlock native: page errors {errors[:3]}")
+    ctx.close()
+
+
+# Google Play on a restricted profile (or offline): the store never sets up (no product); or it sets
+# up but every order fails. Both from the same stand-in as UNOWNED_APP.
+# Like the plugin, initialize() sets up once: a second call returns [] (billing-native.js asks again
+# with update()), and the product never comes.
+NO_PLAY_APP = UNOWNED_APP.replace("initialize: async () => []", "initialize: async function () { if (this.inited) return []; this.inited = true; return [{ code: 6777001, message: 'billing unavailable' }]; }, update: async () => {}").replace(
+    "get: () => ({ pricing: { price: '1' }, getOffer: () => ({}) })", "get: () => undefined")
+PLAY_FAILS_APP = UNOWNED_APP.replace("order: async () => null", "order: async () => ({ code: 6777003, message: 'purchase not allowed' })")
+
+
+def app_code_flow(page, code, problems, where):
+    """From the gate on: the app's code card, a wrong code first, then the right one."""
+    solve_gate(page, "nl")
+    page.wait_for_selector(".code-input")
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    text = page.inner_text("#ov-text")
+    if labels != ["Ontgrendelen", "Scan de QR-code", "Annuleren"] or page.is_visible("#ov-steps") or re.search(r"€|stripe|betalen|bazibo\.nl", text, re.I):
+        problems.append(f"{where}: the code card shows {labels}, steps {page.is_visible('#ov-steps')}, text {text!r}")
+    page.screenshot(path=str(SHOTS / f"{where.replace(' ', '-')}-card.png"))
+    page.fill(".code-input", "BZB1.nietgoed")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    if page.inner_text("#ov-title").strip() != "Dat lukte niet":
+        problems.append(f"{where}: a wrong code got {page.inner_text('#ov-title')!r}")
+    page.click("#ov-buttons button >> nth=0")  # Opnieuw proberen
+    page.wait_for_selector(".code-input")
+    page.fill(".code-input", code)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(400)
+    if not page.evaluate("window.__bubbels.full()") or page.inner_text("#ov-title").strip() != "Gelukt!":
+        problems.append(f"{where}: the right code did not open everything ({page.inner_text('#ov-title')!r})")
+    page.click("#ov-buttons button >> nth=0")
+
+
+def web_unlock_android_code(browser, base, problems):
+    """The Android app takes a Bazibo code a parent already has (Mark, 3 Dec 2026): Settings, "Al
+    een code? Vul hem hier in", the gate, the code card (no price, no payment link, no steps), a
+    wrong code says so kindly, the right one opens everything offline with no request to our server,
+    and after a restart it is still open. A restricted profile (Google Play never sets up) gets a
+    calm offer with the code instead of a buy button; a store whose orders fail gets a calm card
+    with the code, not a loop back to Play."""
+    codes = unlock_codes(browser, base)
+
+    def app(stub):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        # the app's own CSP would stop a call to our server before the route sees it: watch the CSP too
+        ctx.add_init_script(CSP_WATCH)
+        ctx.add_init_script(stub)
+        ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
+        calls = []
+        ctx.route(ACTIVATE_URL, lambda route: (calls.append(route.request.method), route.abort()))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"{base}/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(400)
+        return ctx, page, calls, errors
+
+    def server_calls(page, calls):
+        return calls + [c for c in page.evaluate("window.__csp || []") if "westerweel" in c]
+
+    # 1. Settings, on a device where Google Play works
+    ctx, page, calls, errors = app(UNOWNED_APP)
+    page.click("#btn-settings")
+    page.click("#btn-app-code")
+    app_code_flow(page, codes["b"], problems, "unlock android settings")
+    if page.is_visible("#btn-app-code") or page.is_visible("#btn-full"):
+        problems.append("unlock android settings: the code and buy buttons still show with the full version")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(400)
+    if not page.evaluate("window.__bubbels.full()"):
+        problems.append("unlock android settings: the code did not keep the full version open after a restart")
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android settings: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
+    ctx.close()
+
+    # 2. A restricted profile: Google Play never sets up, also not when asked again (three offers)
+    ctx, page, calls, errors = app(NO_PLAY_APP)
+    page.click("#btn-settings")
+    for i in range(3):
+        page.click("#btn-full")
+        page.wait_for_timeout(300)
+        labels = page.locator("#ov-buttons button").all_inner_texts()
+        text = page.inner_text("#ov-text")
+        if labels != ["Code invullen", "Later"] or "beperkt kinderprofiel" not in text:
+            problems.append(f"unlock android no play: offer {i + 1} shows {labels} with {text!r}")
+            break
+        if i < 2:
+            page.click("#ov-buttons button >> nth=1")  # Later
+    page.screenshot(path=str(SHOTS / "unlock-android-no-play.png"))
+    if not problems or not problems[-1].startswith("unlock android no play"):
+        page.click("#ov-buttons button >> nth=0")
+        app_code_flow(page, codes["c"], problems, "unlock android no play")
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android no play: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
+    ctx.close()
+
+    # 3. Google Play sets up, but this order does not go through: a calm card with the code, not
+    #    "Play is not reachable", and the next offer still has the buy button
+    ctx, page, calls, errors = app(PLAY_FAILS_APP)
+    page.click("#btn-settings")
+    page.click("#btn-full")
+    page.wait_for_timeout(150)
+    page.click("#ov-buttons button >> nth=0")  # Voor ouders: kopen
+    solve_gate(page, "nl")
+    page.wait_for_timeout(400)
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    text = page.inner_text("#ov-text")
+    page.screenshot(path=str(SHOTS / "unlock-android-buy-fails.png"))
+    if labels != ["Code invullen", "Later"] or "lukte nu niet" not in text or "niet bereikbaar" in text or "Bazibo-code" not in text:
+        problems.append(f"unlock android buy fails: the card shows {labels} with {text!r}")
+    else:
+        page.click("#ov-buttons button >> nth=1")  # Later
+        page.click("#btn-full")
+        page.wait_for_timeout(200)
+        again = page.locator("#ov-buttons button").all_inner_texts()
+        if again != ["Voor ouders: kopen", "Aankoop herstellen", "Later"]:
+            problems.append(f"unlock android buy fails: after one failed order the offer shows {again}")
+        page.click("#ov-parents button")  # Al een code? Vul hem hier in
+        solve_gate(page, "nl")
+        page.wait_for_selector(".code-input")
+        page.fill(".code-input", codes["d"])
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(400)
+        if not page.evaluate("window.__bubbels.full()"):
+            problems.append("unlock android buy fails: the code did not open everything")
+    page.click("#ov-buttons button >> nth=0") if page.is_visible("#overlay") else None
+    if server_calls(page, calls) or errors:
+        problems.append(f"unlock android buy fails: requests to our server {server_calls(page, calls)}, page errors {errors[:3]}")
     ctx.close()
 
 
@@ -14090,6 +14229,8 @@ def ios_free_only(browser, base, problems):
         problems.append(f"ios free-only: Settings shows {st}, full-version button visible: {page.is_visible('#btn-full')}")
     if page.is_visible("#roadmap-link"):
         problems.append("ios free-only: Settings links to Plannen (full of the full version)")
+    if page.locator("#btn-app-code").count() or "Al een code" in page.inner_text("body"):
+        problems.append("ios free-only: the iOS app offers to enter a code (issue #163: web codes stay off iOS)")
     page.click("#btn-about")
     page.wait_for_selector("#screen-about.active")
     st = page.evaluate(seen)
@@ -14170,6 +14311,8 @@ def ios_store(browser, base, problems):
     page.screenshot(path=str(SHOTS / "ios-store-offer.png"))
     if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or "€ 0,99" not in text:
         problems.append(f"ios store: level 11's offer card is {labels} with text {text!r}")
+    if labels and page.is_visible("#ov-parents"):
+        problems.append(f"ios store: the offer has a parents' link {page.inner_text('#ov-parents')!r} (no code entry on iOS)")
     else:
         # restore asks the gate; cancelling it lands back on the list
         page.click("#ov-buttons button >> nth=1")
@@ -14207,6 +14350,8 @@ def ios_store(browser, base, problems):
     page2.wait_for_selector("#screen-settings.active")
     if not page2.is_visible("#btn-full") or page2.locator("#btn-code").count():
         problems.append(f"ios store: Settings full-version button visible {page2.is_visible('#btn-full')}, code button {page2.locator('#btn-code').count()}")
+    if page2.locator("#btn-app-code").count() or "Al een code" in page2.inner_text("body"):
+        problems.append("ios store: the iOS app offers to enter a code (issue #163: web codes stay off iOS)")
     else:
         page2.click("#btn-full")
         page2.wait_for_timeout(200)
@@ -14551,6 +14696,7 @@ def main():
             web_unlock(browser, base, problems)
             web_unlock_soon(browser, base, problems)
             web_unlock_native(browser, base, problems)
+            web_unlock_android_code(browser, base, problems)
             sw_update(browser, base, problems)
             home_grid(browser, base, problems)
             disco_flow(browser, base, problems)
@@ -14596,7 +14742,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts),
          "store": (store_links, home_targets, home_calm),
-         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, sw_update),
+         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),

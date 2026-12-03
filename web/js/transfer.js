@@ -492,8 +492,9 @@ export function sanitizePayload(doc) {
 }
 
 /** The code that came in, kept as one that still has to be counted on this device; never over a
- *  code this device already has, and never in the app (`withCode: false`: transfer-ui.js passes it
- *  there, so the app neither keeps nor sends on a web code). */
+ *  code this device already has, and never in the iOS app (`withCode: false`: transfer-ui.js passes
+ *  it where no code can be entered). The Android app keeps it (Mark, 3 Dec 2026) and checks it
+ *  offline at its next start, like a code typed in. */
 function withCode(out, stored, payload, keep = true) {
   if (keep && typeof payload.unlockCode === 'string' && !(typeof stored?.webUnlock?.code === 'string')) out.webUnlock = { code: payload.unlockCode, activated: false, retried: false };
   return out;

@@ -72,8 +72,9 @@ The plan (Mark, 2 Dec 2026) is the same as on Google Play. Bazibo is a free app 
 non-consumable in-app purchase, "Volledige versie" (product ID `unlock_all`, the same as on Play),
 at Apple's price point closest to € 1.
 
-- A digital unlock in an iOS app must use Apple's In-App Purchase. The website's code and the
-  Stripe link are web only, and they are never in any app (`webCodeAllowed`, `app-csp.js`).
+- A digital unlock in an iOS app must use Apple's In-App Purchase. The Stripe link is web only and
+  never in any app (`webCodeAllowed`, `app-csp.js`). The Android app takes a code a parent already
+  has (3 Dec 2026, `appCodeAllowed`); the iOS app does not (issue #163, default no).
 - The purchase code is already there. `web/js/billing-native.js` uses `cordova-plugin-purchase`
   (MIT), which talks to StoreKit on iOS:
   - the product is `APPLE_APPSTORE`, `unlock_all`, `NON_CONSUMABLE`;

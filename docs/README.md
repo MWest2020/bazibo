@@ -54,6 +54,8 @@ row in the README's games table.
 - [Release](release.md): step by step to Google Play and the App Store, signing, save data.
 - [iOS: build and TestFlight](how-to/ios.md): the `ios` workflow on a macOS runner, signing, the
   one App Store Connect step for Mark, and the full version on iOS.
+- [Unlock the Android app with a code](how-to/app-code.md): a parent with a code from bazibo.nl
+  enters it in the Android app (a restricted profile without Google Play), step by step.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
   and promoting to bazibo.nl and GitHub Pages on Mark's word.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`

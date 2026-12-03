@@ -4,7 +4,8 @@
 // Store, opens every game. Each game declares its own free tier in its meta.js (Bubbels: levels
 // 1-10). The store talks through a billing adapter (billing-native.js in the Android/iOS app). On
 // the website the adapter is the signed code bought through a Stripe Payment Link (unlock-code.js,
-// `kind: 'code'`, Mark 27 Nov 2026); never inside the app. Nothing is ever faked: "owned" only
+// `kind: 'code'`, Mark 27 Nov 2026). The Android app also takes a code a parent already has
+// (withCodeEntry, Mark 3 Dec 2026), checked offline, never with a price or a way to buy it. Nothing is ever faked: "owned" only
 // comes from the store's answer or from a code whose signature checks out.
 //
 // Ownership only becomes true when the store reports the product as owned. The last answer is
@@ -44,6 +45,77 @@ export const noBilling = {
 };
 
 /**
+ * The Android app's adapter: its Google Play purchase plus a Bazibo code a parent already has
+ * (Mark, 3 Dec 2026; billing-native.js `appCodeAllowed`). Owned when either says so. `kind` stays
+ * 'store' (the app's offer, never the website's payment card); `redeem` is what makes the shell
+ * show "Al een code?". The store's answer never relocks a valid code, and a code that no longer
+ * verifies never relocks a store purchase.
+ *   store: createNativeBilling()      code: createCodeBilling() without activation (offline only)
+ */
+export function withCodeEntry(store, code) {
+  let storeOwned = false;
+  let codeOwned = false;
+  const listeners = [];
+  const emit = () => {
+    for (const fn of listeners) fn(storeOwned || codeOwned);
+  };
+  store.onOwnedChange((o) => {
+    storeOwned = !!o;
+    emit();
+  });
+  code.onOwnedChange((o) => {
+    codeOwned = !!o;
+    emit();
+  });
+  const fail = () => ({ ok: false, reason: 'error' });
+  return {
+    available: true,
+    kind: 'store',
+    codeEntry: true,
+    /** The kept code first (offline, a few ms; it opens at once), then the store, which may take
+     *  seconds (billing-native.js gives up after START_TIMEOUT_MS). The answer carries the store's
+     *  own as `store` and a refused kept code's reason as `code`, for main.js. */
+    async start() {
+      const c = await code.start().catch(fail);
+      if (c.ok) codeOwned = !!c.owned;
+      if (codeOwned) emit();
+      const s = await store.start().catch(fail);
+      const extra = { store: s, ...(c.ok && c.reason ? { code: c.reason } : {}) };
+      if (s.ok) {
+        storeOwned = !!s.owned;
+        return { ok: true, owned: storeOwned || codeOwned, ...extra };
+      }
+      // no store (no Google Play on this profile, offline): a valid code still opens, and a kept
+      // code that was just refused (revoked, tampered) closes, even with a cached "owned"; without
+      // either, the cached answer stays (createUnlock keeps it on a failed start)
+      if (codeOwned) return { ok: true, owned: true, ...extra };
+      if (c.ok && c.reason) return { ok: true, owned: false, ...extra };
+      return { ...s, ...extra };
+    },
+    async buy() {
+      const r = await store.buy().catch(fail);
+      if (r.ok && r.owned) storeOwned = true;
+      return r;
+    },
+    async restore() {
+      const r = await store.restore().catch(fail);
+      if (!r.ok) return r;
+      storeOwned = !!r.owned;
+      return { ...r, owned: storeOwned || codeOwned };
+    },
+    async redeem(input) {
+      const r = await code.redeem(input).catch(fail);
+      if (r.ok && r.owned) codeOwned = true;
+      return r;
+    },
+    price: () => store.price(),
+    onOwnedChange(fn) {
+      listeners.push(fn);
+    },
+  };
+}
+
+/**
  * Purchase state around a billing adapter.
  * adapter: { available, kind, start(), buy(), restore(), price(), onOwnedChange(fn), redeem?(code) }
  *   start/restore resolve { ok, owned?, reason? }; buy resolves { ok, owned?, pending?, reason? };
@@ -72,6 +144,10 @@ export function createUnlock({ billing = noBilling, cache = { get: () => false, 
     },
     get kind() {
       return billing.kind || (billing.available ? 'store' : 'none');
+    },
+    /** The Android app takes a code a parent already has, next to its store purchase (withCodeEntry). */
+    get codeEntry() {
+      return billing.codeEntry === true && typeof billing.redeem === 'function';
     },
     price: () => billing.price() || '',
     onChange(fn) {

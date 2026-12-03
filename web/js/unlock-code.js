@@ -1,8 +1,12 @@
 // The full version on the website: a signed code bought through a Stripe Payment Link (Mark, 27 Nov
 // 2026: first "dat via een code doen en buy me a coffee? … ook 1 euro", then Stripe at €1, because
-// Buy Me a Coffee sent no webhook for its Extra and its coffee price cannot be €1). WEB ONLY: inside the Android or iOS
-// app none of this is shown or run (Google Play's payments policy: no external payment for digital
-// goods in the app). main.js only builds the code adapter when `webCodeAllowed(window)` is true.
+// Buy Me a Coffee sent no webhook for its Extra and its coffee price cannot be €1). The payment
+// link, the price and the activation call are WEB ONLY: inside the Android or iOS app none of that is
+// shown or run (Google Play's payments policy: never lead to another way to pay for digital goods in
+// the app). main.js builds the website's code adapter only when `webCodeAllowed(window)` is true.
+// The Android app (billing-native.js `appCodeAllowed`, Mark 3 Dec 2026) builds one too, for a code a
+// parent already has: the same offline check (parseCode, verifyCode, the revocation list), no
+// activation call (its CSP allows none), wrapped with its store purchase in unlock.js `withCodeEntry`.
 //
 // The code (format v1, shared with the issuer; FORMAT.md beside the private key, never in a repo):
 //   code    = "BZB1." + b64url(payload) + "." + b64url(sig)          (base64url, no padding)

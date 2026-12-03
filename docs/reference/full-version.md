@@ -7,9 +7,11 @@ purchase opens everything in every game:
   Google Play (€ 1,00) or the App Store (€ 0,99, Apple's nearest price point; docs/how-to/ios.md);
 - **on the website** (bazibo.nl and the GitHub Pages copy): a signed code bought through Buy Me a
   Coffee (€1), Mark's decision of 27 Nov 2026 ("ik heb een gebruiker die vraagt of ik in de browser
-  kan unlocken. dat via een code doen en buy me a coffee? … ook 1 euro"; "ja, bouw maar"). Never a
-  code, a code field or an external payment link inside the app: Google Play's payments policy
-  forbids steering to another way to pay for digital goods in the app.
+  kan unlocken. dat via een code doen en buy me a coffee? … ook 1 euro"; "ja, bouw maar"). Never an
+  external payment link, a price for the code or a way to buy it inside the app: Google Play's
+  Payments policy forbids leading users to another way to pay for digital goods in the app;
+- **a code a parent already has, in the Android app** (Mark, 3 Dec 2026): entered behind the gate,
+  checked offline, next to the Play purchase. See [the code in the Android app](#the-code-in-the-android-app).
 
 `web/js/unlock.js` keeps the state for both (`createUnlock`, one `owned` flag that every game
 listens to). It becomes "owned" only when the store says so (`web/js/billing-native.js`, the
@@ -19,7 +21,7 @@ offer appears at the end of a free part and in Settings. Buying, restoring and e
 behind the parental gate (`web/js/parental-gate.js`): a multiplication written in words (Dutch or
 English), with a typed answer.
 
-## The web code (website only)
+## The web code on the website
 
 Which adapter `main.js` builds decides everything: `createNativeBilling()` in the app
 (`isNativeApp()`), `createCodeBilling()` only when `webCodeAllowed(window)` (not the app: no
@@ -137,8 +139,10 @@ draw their menus. A tampered, forged or revoked kept code is cleared and opens n
 one says so). Voortgang overzetten carries the code (`unlockCode` in the payload, only the exact
 shape passes `sanitizePayload`; the activation state stays behind): on the other device it is kept
 as not yet activated, checked offline at the next start and activated there once, as one more
-device. A device that has its own code keeps it. The app neither keeps nor sends on a code that
-reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The store
+device. A device that has its own code keeps it. The iOS app neither keeps nor sends on a code that
+reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The Android app
+keeps it like a code typed in (checked offline at its next start, never counted), and sends its own
+kept code on in a transfer; a website that receives it activates it there as one more device. The store
 purchase never travels.
 
 **Changing the key or the format** clears every kept code at the next start (a kept code that no
@@ -158,6 +162,74 @@ nothing is fetched.
 edits the page can open it without paying; the code, the device count and the revocation list keep
 honest people honest and make a code shared on a large scale useless, not more. The app's store
 purchase is unaffected.
+
+## The code in the Android app
+
+**Why** (Mark, 3 Dec 2026). A parent bought the web code. Her child plays the Android app on a
+**restricted profile**: linked to her Google account, but with no Google Play and no browser. The
+Play purchase cannot be made or restored there, and the app had no way to enter the code. Mark: "of
+kunnen we dan gewoon een code sturen naar Joelle? Mag je doen van mij."
+
+**What the Android app does.** It also takes a Bazibo code the parent already has. iOS does not:
+issue #163, default no.
+
+- **Where.** "Al een code? Vul hem hier in" / "Already have a code? Enter it here", always behind
+  the parental gate:
+  - as a small link under the app's offer (`parents` in `showOverlay`);
+  - as a button under the full-version card in Settings (`#btn-app-code`, built by `main.js`,
+    hidden once the full version is open).
+- **The card.** "Code invoeren", one field (typed, pasted, or a link with `#unlock=`), "Scan de
+  QR-code" (the transfer screen's scanner, which hands a code to the unlock; a code that travels
+  with progress is kept too), and "Annuleren". No price, no steps, no payment link, no website: only
+  a code the parent already has.
+- **The check.** The same `parseCode` and `verifyCode` as the website: the `BZB1.` shape, the
+  Ed25519 signature against `UNLOCK_PUBLIC_KEY`, and the revocation list in `revoked.js`. It runs
+  offline, in the WebView's WebCrypto (Android System WebView 137 or newer). An older WebView
+  gets "Werk op het hoofdprofiel 'Android System WebView' bij via Google Play" (`appCode.old`)
+  instead of the website's "probeer Chrome".
+- **No device count in the app.** The app never sends the code anywhere:
+  - `app-csp.js` keeps `connect-src 'self'`;
+  - the issuer would refuse the app's origin anyway;
+  - the Data safety form says the app sends nothing.
+  The code is kept in the save as `webUnlock` with `activated: false`, and is never retried
+  (`online: () => false`). Whether the app should count devices too is issue #174 (default no).
+  A code that is shared widely is revoked in `revoked.js`. It closes at the first start after the
+  next app release, also when Google Play cannot be reached. A device with both a Play purchase
+  and a revoked code then stays closed until Play answers again.
+- **How it is built.**
+  - `appCodeAllowed(window)` (`billing-native.js`) is true for the Android app only.
+  - `main.js` then wraps the Play adapter and a `createCodeBilling` without activation in
+    `withCodeEntry` (`unlock.js`). That adapter is owned when either part says so. `kind` stays
+    `'store'`, so the website's payment card never appears, and `unlock.codeEntry` is true.
+  - The kept code is checked first at start (a few ms), then the store.
+  - The store saying "not owned" (a receipt update, a restore that finds nothing) never relocks a
+    valid code. A code that no longer verifies never relocks a store purchase.
+- **When Google Play cannot be reached.** This covers a restricted profile without Play and a
+  device that is offline at start. The store's start answers `no-plugin`, `error` or `no-product`
+  (`storeDown`; also when a buy or restore waited `START_TIMEOUT_MS`, 15 s, for it; a slow start at
+  launch does not count). The offer then
+  shows a calm line ("Kopen via Google Play lukt nu niet op dit apparaat (geen internet,
+  of een profiel zonder Google Play, zoals een beperkt kinderprofiel). Heb je al een Bazibo-code?
+  Die kun je hier invullen.") with "Code invullen" and "Later". There is no buy button that can only
+  fail. The store is asked again quietly for next time: the plugin sets up once only, so a later
+  try is `store.update()`, and a store without the product is never reported as ready.
+  A buy or restore that finds no store ends on a card with the same calm reason and "Code
+  invullen" (`showStoreDown`). An order that the store refuses (`failed`: declined, not allowed)
+  says "Kopen via Google Play lukte nu niet. Probeer het later nog eens." with the code too, and
+  leaves the buy button in place for next time. It never loops back to Play.
+- **Google Play's Payments policy** (checked 3 Dec 2026,
+  [support.google.com/googleplay/android-developer/answer/9858738](https://support.google.com/googleplay/android-developer/answer/9858738)).
+  Section 2 requires Play billing for payment *accepted in the app*. Entering a code bought
+  elsewhere is not a payment in the app. Section 4 forbids *leading* users to another payment
+  method "via … In-app webviews, buttons, links, messaging, advertisements, or other calls to
+  action". So the app never shows a price for the code, a link, the website's name as a place to
+  buy, or words that encourage buying outside. The Payments policy FAQ
+  ([answer/10281818](https://support.google.com/googleplay/android-developer/answer/10281818))
+  allows apps where users "access content paid for somewhere else", and says "We do not require
+  parity across platforms". The Play purchase stays in the app as before.
+- **Tests.** `tests/unlock-code.test.js` (the `app code:` tests) and the smoke parts
+  `web_unlock_native` and `web_unlock_android_code` (`tests/smoke.py unlock`) cover it. The iOS
+  stand-in in `ios_free_only` checks that iOS has no code entry.
 
 ## Random play (full version)
 

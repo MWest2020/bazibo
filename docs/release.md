@@ -176,8 +176,10 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
     cache.
 
   On the website there is no store; there a signed code bought through a Stripe Payment Link opens the
-  same `owned` flag (`web/js/unlock-code.js`, never in the app; see
-  [Full version](reference/full-version.md#the-web-code-website-only)).
+  same `owned` flag (`web/js/unlock-code.js`; see
+  [Full version](reference/full-version.md#the-web-code-on-the-website)). The Android app also
+  takes a code a parent already has, checked offline, never with a price or a link to buy it
+  ([the code in the Android app](reference/full-version.md#the-code-in-the-android-app)).
 - `web/js/billing-native.js` is the adapter on `cordova-plugin-purchase`. After a purchase it
   calls `finish()`, which on Google Play acknowledges the purchase (required within 3 days).
 - `web/js/parental-gate.js` sits in front of buying and restoring. It asks a multiplication

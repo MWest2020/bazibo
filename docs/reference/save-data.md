@@ -13,8 +13,8 @@ games' sections, the settings and the website's unlock code, never the store pur
 codes; the other scans them with the camera or takes the code as pasted text. No server and no
 internet. The unlock code (`unlockCode`, only its exact shape passes `sanitizePayload`) is kept on
 the receiver as not yet activated and checked again there at the next start
-([Full version](full-version.md#the-web-code-website-only)); on the website the receive tab also
-takes an unlock code's QR or text directly.
+([Full version](full-version.md#the-web-code-on-the-website)); on the website and in the Android
+app the receive tab also takes an unlock code's QR or text directly. The iOS app keeps no code.
 
 - `web/js/transfer.js` (pure, tested in `tests/transfer.test.js`): the save as JSON, deflated
   (`CompressionStream` where there is one; unpacked with `DecompressionStream` or, on iOS before
