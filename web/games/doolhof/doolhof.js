@@ -13,7 +13,7 @@ import { meta } from './meta.js';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, AGES, CROW_MS, WORD_HINT, createRound, roundSeed, stepHog, continueDir, stepCrows, expected, targetTile, currentWord, helpOn, pathDirection, tileAt, crowAt, placementOk, starsFor } from './rules.js';
 import { isOpen, beside, exits, rowOf, colOf, DIR_NAMES } from './maze.js';
 import { hogSvg, crowSvg, modeSvg, drawGarden, drawStone, drawHog, drawCrow, glyphPx } from './art.js';
-import { wordPictureSvg } from '../letters/art.js';
+import { wordPictureSvg } from '../letters/pictures.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';

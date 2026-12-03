@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Writes web/games/letters/pairs.js: for every word of the word bank (web/games/letters/bank.js),
+// the other words a different letter in its gap would spell, so the word games never offer that
+// letter ("kat": no m for "mat"; "k_t": no i, o or u for "kit", "kot", "kut"). Also checks the
+// spelling of every word: Dutch against the OpenTaal word list (which follows the Woordenlijst, the
+// Groene Boekje), English against 12dicts. A tool only: the lists are downloaded into
+// ~/.cache/bazibo-words/ at a pinned version and checksum, never vendored or served.
+//
+//   node tools/gen-word-pairs.mjs           write pairs.js, fail on a word the lists do not know
+//   node tools/gen-word-pairs.mjs --check   the same without writing (pairs.js must be current)
+//
+// Sources (credited in CREDITS.md and in the header of pairs.js):
+//   OpenTaal, Nederlandse woordenlijst, github.com/OpenTaal/opentaal-wordlist, commit b250510,
+//     Revised BSD License (chosen of BSD-3-Clause / CC BY 3.0)
+//   12dicts 6.0.2 by Alan Beale (wordlist.aspell.net/12dicts), its lists 2of4brif (British, with
+//     inflections) and 2of12 (American): released to the public domain by the author, who asks to
+//     be acknowledged (2of12inf and the 2+2+3 lists are not public domain and are not used)
+// Neither list has word frequencies, so a few more letters are left out than strictly needed,
+// which is safe. Both get the rude words of BLOCKLIST on top, whatever the lists say.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BANK, BLOCKLIST, gapsOf, oddStart } from '../web/games/letters/bank.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OUT = join(ROOT, 'web/games/letters/pairs.js');
+const CACHE = join(homedir(), '.cache', 'bazibo-words');
+const SOURCES = {
+  opentaal: {
+    url: 'https://raw.githubusercontent.com/OpenTaal/opentaal-wordlist/b250510dda431785f962019167d1415198ff3905/wordlist.txt',
+    file: 'opentaal-wordlist-b250510.txt',
+    sha256: '12e5fb5e3c73840b583b30016926d1f63a75e9bf1652a3a6634b2ba7c49ad7be',
+  },
+  twelvedicts: {
+    url: 'https://downloads.sourceforge.net/wordlist/12dicts-6.0.2.zip',
+    file: '12dicts-6.0.2.zip',
+    sha256: '64ac1d35acb66b550c7ebc56e080b62e0bad8f5984d72059dc2e05ac48780e52',
+  },
+};
+
+function fetchPinned({ url, file, sha256 }) {
+  mkdirSync(CACHE, { recursive: true });
+  const path = join(CACHE, file);
+  if (!existsSync(path)) execFileSync('curl', ['-sSfL', '-m', '120', '-o', path, url], { stdio: 'inherit' });
+  const got = createHash('sha256').update(readFileSync(path)).digest('hex');
+  if (got !== sha256) throw new Error(`${file}: sha256 ${got}, expected ${sha256}`);
+  return path;
+}
+
+const plain = (w) => /^[a-z]+$/.test(w);
+
+function dutch() {
+  const text = readFileSync(fetchPinned(SOURCES.opentaal), 'utf8');
+  return new Set(text.split('\n').map((w) => w.trim()).filter(plain));
+}
+
+/** 12dicts' public-domain lists: 2of4brif (British) and 2of12 (American). */
+function english() {
+  const zip = fetchPinned(SOURCES.twelvedicts);
+  const dir = join(CACHE, '12dicts-6.0.2');
+  if (!existsSync(dir)) execFileSync('unzip', ['-q', '-o', zip, '-d', dir]);
+  const out = new Set();
+  for (const f of ['International/2of4brif.txt', 'American/2of12.txt']) {
+    for (const w of readFileSync(join(dir, f), 'latin1').split(/\r?\n/)) if (plain(w.trim())) out.add(w.trim());
+  }
+  return out;
+}
+
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+
+/** The words of `dict` that differ from `word` only at index `at`. */
+function swaps(word, at, dict) {
+  const out = [];
+  for (const c of ALPHABET) {
+    if (c === word[at]) continue;
+    const w = word.slice(0, at) + c + word.slice(at + 1);
+    if (dict.has(w)) out.push(w);
+  }
+  return out;
+}
+
+const nl = dutch();
+const en = english();
+for (const w of BLOCKLIST) {
+  nl.add(w);
+  en.add(w);
+}
+
+const problems = [];
+const first = { nl: {}, en: {} };
+const middle = { nl: {}, en: {} };
+for (const [, nlWord, enWord] of BANK) {
+  for (const [lang, word, known, dict] of [['nl', nlWord, nl, nl], ['en', enWord, en, en]]) {
+    if (!known.has(word)) problems.push(`${lang} "${word}" is not in the ${lang === 'nl' ? 'OpenTaal' : '12dicts'} list: check the spelling`);
+    if (!oddStart(lang, word)) {
+      const alts = swaps(word, 0, dict);
+      if (alts.length) first[lang][word] = alts;
+    }
+    const gaps = {};
+    for (const at of gapsOf(lang, word)) gaps[at] = swaps(word, at, dict);
+    if (Object.keys(gaps).length) middle[lang][word] = gaps;
+  }
+}
+
+const json = (o) => JSON.stringify(o, null, 0).replace(/\],"/g, '],\n    "').replace(/\},"/g, '},\n    "');
+const text = `// GENERATED by tools/gen-word-pairs.mjs from web/games/letters/bank.js: do not edit by hand.
+// Per word of the word bank, the other words a different letter would spell: in its first letter
+// (FIRST) and in each gap it may have (MIDDLE, by the index of the gap). The word games never
+// offer those letters. Some of these words are rude: they are listed so they are never spelled.
+//
+// Found in two word lists (the lists themselves are not shipped):
+//   12dicts 6.0.2, lists 2of4brif and 2of12, compiled by Alan Beale (wordlist.aspell.net/12dicts),
+//     released by him to the public domain; with thanks to Alan Beale.
+//   OpenTaal Nederlandse woordenlijst (https://github.com/OpenTaal/opentaal-wordlist, commit
+//     b250510; creators: © 2020 OpenTaal (Simon Brouwer, Sander van Geloven), © 2006 - 2011
+//     OpenTaal (Ruud Baars, Simon Brouwer), © 2001 - 2005 Simon Brouwer and others, © 1996
+//     Nederlandstalige TeX Gebruikersgroep), used under the Revised BSD License:
+//
+// Copyright (c) 2020, OpenTaal
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// * Redistributions of source code must retain the above copyright notice, this
+//   list of conditions and the following disclaimer.
+//
+// * Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+//
+// * Neither the name of the copyright holder nor the names of its
+//   contributors may be used to endorse or promote products derived from
+//   this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+// DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+// FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+// DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+// SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+// CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+// OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+export const FIRST = Object.freeze({
+  nl: ${json(first.nl)},
+  en: ${json(first.en)},
+});
+
+export const MIDDLE_PAIRS = Object.freeze({
+  nl: ${json(middle.nl)},
+  en: ${json(middle.en)},
+});
+`;
+
+for (const p of problems) console.error(`spelling: ${p}`);
+const check = process.argv.includes('--check');
+if (check) {
+  const now = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
+  if (now !== text) problems.push('web/games/letters/pairs.js is not current: run node tools/gen-word-pairs.mjs');
+} else writeFileSync(OUT, text);
+const count = (o) => Object.values(o).reduce((n, v) => n + (Array.isArray(v) ? v.length : Object.values(v).reduce((m, x) => m + x.length, 0)), 0);
+console.log(`word pairs: first ${count(first.nl)} nl / ${count(first.en)} en, middle ${count(middle.nl)} nl / ${count(middle.en)} en; ${problems.length} problem(s)`);
+if (problems.length) process.exit(1);
