@@ -360,19 +360,19 @@ export function dayOptions(activityId, rng, { easy = false } = {}) {
 
 // ---------- rounds ----------
 
-export const MODES = Object.freeze(['set', 'read', 'day', 'dig']);
+export const MODES = Object.freeze(['set', 'read', 'day', 'dig', 'alarm']);
 export const ROUND_LEN = 10;
 export const ROUNDS_PER_TIER = 3;
 
-/** The tiers of a kind of round: the daily rhythm has one, the digital clock three, the rest five. */
+/** The tiers of a kind of round: the daily rhythm has one, the digital clock and the alarm three, the rest five. */
 export function tiersOf(mode) {
-  return mode === 'day' ? ['t1'] : mode === 'dig' ? DIG_TIER_IDS : TIER_IDS;
+  return mode === 'day' ? ['t1'] : mode === 'dig' ? DIG_TIER_IDS : mode === 'alarm' ? ALARM_TIER_IDS : TIER_IDS;
 }
 
 /** The fixed rounds: 3 per tier of every kind. */
 export function roundIds() {
   const ids = [];
-  for (const mode of ['set', 'read', 'day', 'dig']) for (const tier of tiersOf(mode)) for (let r = 1; r <= ROUNDS_PER_TIER; r++) ids.push(`${mode}-${tier}-${r}`);
+  for (const mode of MODES) for (const tier of tiersOf(mode)) for (let r = 1; r <= ROUNDS_PER_TIER; r++) ids.push(`${mode}-${tier}-${r}`);
   return ids;
 }
 
@@ -384,9 +384,11 @@ export function parseRoundId(id) {
 /**
  * The questions of a round. Fixed rounds use a seed from their id, random practice a fresh seed.
  * set:  { target, start }   read: { target, options }   day: { activity, target, options }
+ * alarm: { kind: 'alarm', target, start, who }
  */
 export function makeRound({ mode, tier, seed, lang = 'nl', round = 0 }) {
   if (mode === 'dig') return makeDigRound({ tier, seed, lang, round });
+  if (mode === 'alarm') return makeAlarmRound({ tier, seed, round });
   const rng = mulberry32(seed);
   const qs = [];
   if (mode === 'day') {
@@ -542,6 +544,90 @@ export function makeDigRound({ tier, seed, lang = 'nl', round = 0 }) {
     } else {
       qs.push({ kind, target, options: optionsOn(target, grid, rng, (x) => digLabel(kind, x, lang)) });
     }
+  }
+  return qs;
+}
+
+// ---------- Wekker zetten: setting an alarm clock ----------
+// A sleeper wants to wake up at a time given in words; the child sets the alarm clock with up and
+// down buttons for the hours and the minutes, and when it is right the alarm rings (softly).
+// t1: whole hours (round 1) and half hours, 12-hour, the time in words AND on an analogue clock.
+// t2: quarters (round 1) and five minutes, 12-hour, the words only ("vijf voor half acht").
+// t3: the 24-hour alarm clock, quarters (round 1) and five minutes, the words with the part of the
+//     day ("kwart over drie ’s middags" is 15:15). The hours of a 24-hour alarm clock go round 0..23.
+
+export const ALARM_TIERS = Object.freeze({
+  t1: Object.freeze({ age: '5-7', steps: Object.freeze([60, 30]), h24: false, clock: true }),
+  t2: Object.freeze({ age: '7-8', steps: Object.freeze([15, 5]), h24: false, clock: false }),
+  t3: Object.freeze({ age: '8-10', steps: Object.freeze([15, 5]), h24: true, clock: false }),
+});
+export const ALARM_TIER_IDS = Object.keys(ALARM_TIERS);
+
+/** The sleepers, by id (their names are strings: klok.alarm.who.<id>). Night animals wake up in the evening. */
+export const SLEEPERS = Object.freeze(['flower', 'bear', 'rabbit', 'cat', 'mouse', 'grandpa', 'owl', 'hedgehog']);
+const NIGHT_SLEEPERS = Object.freeze(['owl', 'hedgehog']);
+
+/** The minute grid of an alarm round: round 1 the easier one, rounds 2-3 and random the finer one. */
+export function alarmStep(tierId, round = 0) {
+  const { steps } = ALARM_TIERS[tierId];
+  return round === 1 ? steps[0] : steps[1];
+}
+
+/**
+ * The alarm clock's buttons: the hour goes round on its own (1..12, or 0..23 on a 24-hour alarm
+ * clock), the minutes round 00..55 on their own by `step`, as on a real alarm clock.
+ */
+export function stepAlarm(t, part, dir, step = 5, h24 = false) {
+  const span = h24 ? DAY : FACE;
+  const x = mod(t, span);
+  const h = Math.floor(x / 60);
+  const m = x % 60;
+  if (part === 'hour') return mod(h + dir, span / 60) * 60 + m;
+  return h * 60 + mod(m + dir * Math.min(step, 60), 60);
+}
+
+/** Is the alarm clock set right? 12-hour: the same on the face; 24-hour: the same time of day. */
+export function alarmRight(cur, target, h24 = false) {
+  return h24 ? mod(cur, DAY) === mod(target, DAY) : sameFace(cur, target);
+}
+
+/** The alarm clock's display: "07:15" (12-hour, two digits) or "15:15". */
+export function alarmDisplay(t, h24 = false) {
+  return h24 ? digital(t, { h24: true }) : digital12(t);
+}
+
+/** The wake-up time in words: "kwart over zeven", or with the part of the day on the 24-hour clock. */
+export function alarmPhrase(t, h24 = false, lang = 'nl') {
+  return h24 ? phrase24(t, lang) : phrase(t, lang);
+}
+
+/**
+ * The questions of an alarm round: { target, start, who }. The start differs from the target in the
+ * hour and (where the grid has minutes) in the minutes, so both buttons are needed; no target twice.
+ */
+export function makeAlarmRound({ tier, seed, round = 0 }) {
+  const info = ALARM_TIERS[tier];
+  const rng = mulberry32(seed);
+  const step = alarmStep(tier, round);
+  const span = info.h24 ? DAY : FACE;
+  const grid = { step, digital24: info.h24 };
+  const used = new Set();
+  const qs = [];
+  let prevWho = null;
+  for (let i = 0; i < ROUND_LEN; i++) {
+    let target = mod(randomOn(grid, rng), span);
+    for (let g = 0; g < 80 && used.has(target); g++) target = mod(randomOn(grid, rng), span);
+    used.add(target);
+    let start = mod(randomOn(grid, rng), span);
+    for (let g = 0; g < 80 && (alarmRight(start, target, info.h24) || Math.floor(start / 60) === Math.floor(target / 60) || (step < 60 && minuteOf(start) === minuteOf(target))); g++) {
+      start = mod(randomOn(grid, rng), span);
+    }
+    const night = info.h24 && (dayPart(target) === 'evening' || dayPart(target) === 'night');
+    const pool = night ? NIGHT_SLEEPERS : SLEEPERS.filter((s) => !info.h24 || !NIGHT_SLEEPERS.includes(s));
+    let who = pick(rng, pool);
+    for (let g = 0; g < 10 && who === prevWho; g++) who = pick(rng, pool);
+    prevWho = who;
+    qs.push({ kind: 'alarm', target, start, who });
   }
   return qs;
 }

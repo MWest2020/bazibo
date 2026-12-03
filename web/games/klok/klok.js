@@ -4,6 +4,8 @@
 //   Dagritme       (youngest) pick the clock for breakfast, school, bedtime, with a sun or a moon
 //   Digitaal       digital clocks: to and from the analogue clock, set one with steppers, say it
 //                  in words, the 24-hour clock with the parts of the day (three tiers, time.js)
+//   Wekker zetten  set an alarm clock with up and down buttons to the time someone wants to wake
+//                  up, given in words (and on a clock for the youngest); then it rings, softly
 // Five tiers from whole hours to single minutes and the 24-hour clock; a round is 10 questions and
 // earns stars by mistakes. The time logic lives in time.js, the pictures in art.js; the shell
 // (web/js/main.js) owns the overlay card, the sound settings and the purchase, passed in as `shell`.
@@ -44,8 +46,14 @@ import {
   partWord,
   dayPart,
   stepDigit,
+  ALARM_TIERS,
+  alarmStep,
+  stepAlarm,
+  alarmRight,
+  alarmDisplay,
+  alarmPhrase,
 } from './time.js';
-import { clockSvg, setHands, modeSvg, activitySvg, digitalSvg, dayStripSvg } from './art.js';
+import { clockSvg, setHands, modeSvg, activitySvg, digitalSvg, dayStripSvg, alarmClockSvg } from './art.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
@@ -55,6 +63,9 @@ import { optionCard, menuLine, levelCell } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+// the alarm clock's arrows: up (later) and down (earlier)
+const ARROW_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5 12 8l7 7.5z" fill="currentColor"/></svg>';
+const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5 12 16l7-7.5z" fill="currentColor"/></svg>';
 const BULB = '<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>';
 
 export function createKlok(shell) {
@@ -77,6 +88,10 @@ export function createKlok(shell) {
   const q = () => game.qs[game.i];
   const isDig = () => game?.mode === 'dig';
   const digSetting = () => isDig() && DIG_SET_KINDS.includes(q()?.kind);
+  const isAlarm = () => game?.mode === 'alarm';
+  const alarm24 = () => ALARM_TIERS[game.tier].h24;
+  /** A question answered by setting a clock with its buttons: the digital set kinds and the alarm. */
+  const stepping = () => digSetting() || isAlarm();
 
   shell.unlock.onChange(() => {
     if (onScreen('klok-menu')) renderMenu();
@@ -101,10 +116,10 @@ export function createKlok(shell) {
   // youngest; the digital clock last, for the oldest), then the rounds of one kind by age.
   // `menuMode` is the kind being shown, or null.
   let menuMode = null;
-  const MENU_ORDER = ['day', 'set', 'read', 'dig'];
+  const MENU_ORDER = ['day', 'set', 'read', 'alarm', 'dig'];
   const modeAge = (mode) => (mode === 'day' ? '4-6' : mode === 'dig' ? '7-10' : '5-10');
-  const tierAge = (mode, tier) => (mode === 'day' ? '4-6' : mode === 'dig' ? DIG_TIERS[tier].age : TIERS[tier].age);
-  const tierWhat = (mode, tier) => t(mode === 'day' ? 'klok.tier.day' : mode === 'dig' ? `klok.digTier.${tier}` : `klok.tier.${tier}`);
+  const tierAge = (mode, tier) => (mode === 'day' ? '4-6' : mode === 'dig' ? DIG_TIERS[tier].age : mode === 'alarm' ? ALARM_TIERS[tier].age : TIERS[tier].age);
+  const tierWhat = (mode, tier) => t(mode === 'day' ? 'klok.tier.day' : mode === 'dig' ? `klok.digTier.${tier}` : mode === 'alarm' ? `klok.alarmTier.${tier}` : `klok.tier.${tier}`);
   const lastTier = () => store.loadGameOption(meta.id, 'lastTier', {}) || {};
 
   function renderMenu() {
@@ -236,7 +251,7 @@ export function createKlok(shell) {
     clearTimer();
     const round = roundId ? Number(roundId.split('-')[2]) : 0;
     const qs = makeRound({ mode, tier, seed, lang: getLang(), round });
-    const step = mode === 'dig' ? digStep(tier, round) : TIERS[tier].step; // the minute steppers of the digital clock
+    const step = mode === 'dig' ? digStep(tier, round) : mode === 'alarm' ? alarmStep(tier, round) : TIERS[tier].step; // the minute steppers of the digital clock
     game = { mode, tier, roundId, seed, qs, step, i: 0, cur: qs[0].start ?? 0, mistakes: 0, results: [], waiting: false, done: false, hint: false };
     shell.show('klok');
     render();
@@ -295,7 +310,15 @@ export function createKlok(shell) {
     const lang = getLang();
     const it = q();
     if (isDig()) renderDigPrompt(box, it, lang);
-    else if (game.mode === 'set') {
+    else if (isAlarm()) {
+      const lead = document.createElement('span');
+      lead.className = 'klok-lead';
+      lead.textContent = t('klok.alarm.wants', { who: t(`klok.alarm.who.${it.who}`) });
+      const big = document.createElement('span');
+      big.className = 'klok-target';
+      big.textContent = capital(alarmPhrase(it.target, alarm24(), lang));
+      box.append(lead, big);
+    } else if (game.mode === 'set') {
       const lead = document.createElement('span');
       lead.className = 'klok-lead';
       lead.textContent = t('klok.setTo');
@@ -334,6 +357,7 @@ export function createKlok(shell) {
     const it = q();
     face.dataset.face = '';
     if (isDig()) renderDigFace(face, it);
+    else if (isAlarm()) renderAlarmFace(face, it);
     else if (game.mode === 'set') {
       face.innerHTML = clockSvg(game.cur, { id: 'kc' });
       face.setAttribute('aria-label', t('klok.clockAria'));
@@ -347,7 +371,7 @@ export function createKlok(shell) {
       face.setAttribute('aria-label', t(`klok.act.${it.activity}`));
       face.classList.remove('interactive');
     }
-    face.classList.toggle('activity', game.mode === 'day');
+    face.classList.toggle('activity', game.mode === 'day' || face.dataset.face === 'bed');
     face.classList.toggle('hinting', false);
   }
 
@@ -358,6 +382,7 @@ export function createKlok(shell) {
     const lang = getLang();
     const it = q();
     if (isDig()) renderDigControls(box, it, lang);
+    else if (isAlarm()) renderAlarmControls(box);
     else if (game.mode === 'set') {
       const step = Math.min(tierInfo().step, 60);
       const group = (hand, labelKey, minusKey, plusKey, by) => {
@@ -442,6 +467,7 @@ export function createKlok(shell) {
   // ---------- setting the clock ----------
 
   function setTime(next) {
+    if (isAlarm()) return digSet(((next % 1440) + 1440) % (alarm24() ? 1440 : 720));
     if (digSetting()) return digSet(((next % 720) + 720) % 720);
     if (!game || game.mode !== 'set' || game.waiting) return;
     if (next === game.cur) return;
@@ -453,6 +479,12 @@ export function createKlok(shell) {
 
   function check_() {
     if (!game || game.waiting) return;
+    if (isAlarm()) {
+      const it = q();
+      if (alarmRight(game.cur, it.target, alarm24())) correct();
+      else wrong(() => showSetter(it.target));
+      return;
+    }
     if (digSetting()) {
       const it = q();
       if (sameFace(game.cur, it.target)) correct();
@@ -518,7 +550,7 @@ export function createKlok(shell) {
   // ---------- answering ----------
 
   function answer(k) {
-    if (!game || game.mode === 'set' || digSetting() || game.waiting) return;
+    if (!game || game.mode === 'set' || stepping() || game.waiting) return;
     const it = q();
     const o = it.options[k];
     const buttons = [...document.querySelectorAll('#klok-controls .klok-option')];
@@ -536,9 +568,17 @@ export function createKlok(shell) {
   function correct() {
     game.results[game.i] = true;
     game.waiting = true;
-    sfx.chime();
-    setStatus(t('klok.good'));
-    $('#klok-face').classList.add('happy');
+    const ring = isAlarm();
+    if (ring) {
+      // the alarm goes off: a soft "tring tring" and the bells wiggle (not with reduced motion)
+      sfx.alarmBell();
+      setStatus(t('klok.alarm.rings', { who: t(`klok.alarm.who.${q().who}`) }));
+      $('#klok-setter-display')?.classList.add('ringing');
+    } else {
+      sfx.chime();
+      setStatus(t('klok.good'));
+      $('#klok-face').classList.add('happy');
+    }
     renderDots();
     const token = plays;
     timer = setTimeout(() => {
@@ -546,7 +586,7 @@ export function createKlok(shell) {
       if (token !== plays) return;
       $('#klok-face').classList.remove('happy');
       nextQuestion();
-    }, 900);
+    }, ring ? 1600 : 900);
   }
 
   function wrong(showRight = () => {}) {
@@ -558,7 +598,7 @@ export function createKlok(shell) {
     showRight();
     const it = q();
     const lang = getLang();
-    const dig = isDig() ? digWhy(it, lang) : null;
+    const dig = isDig() || isAlarm() ? digWhy(it, lang) : null;
     const time = game.mode === 'day' ? `${phrase(it.target, lang)} ${dayPartWord(it.target)}` : tierInfo().digital24 ? digital(it.target, { h24: true }) : phrase(it.target, lang);
     const text = dig ? dig.text : game.mode === 'day' ? t('klok.whyDay', { what: t(`klok.act.${it.activity}`), time }) : `${t('klok.itIs', { time })} ${explain(it.target)}`;
     const token = plays;
@@ -760,7 +800,12 @@ export function createKlok(shell) {
   /** The digital clock being set shows `x` (and the analogue clock follows it when it is not the question). */
   function showSetter(x) {
     const disp = $('#klok-setter-display');
-    if (disp) {
+    if (disp && isAlarm()) {
+      const text = alarmDisplay(x, alarm24());
+      disp.innerHTML = alarmClockSvg(text, { labels: digLabels() });
+      disp.setAttribute('aria-label', `${t('klok.alarm.clockAria')}: ${text}`);
+      disp.dataset.time = text;
+    } else if (disp) {
       disp.innerHTML = digitalSvg(digital12(x), { labels: digLabels() });
       disp.setAttribute('aria-label', `${t('klok.dig.clockAria')}: ${digital12(x)}`);
       disp.dataset.time = digital12(x);
@@ -769,7 +814,7 @@ export function createKlok(shell) {
   }
 
   function digSet(next) {
-    if (!game || !digSetting() || game.waiting) return;
+    if (!game || !stepping() || game.waiting) return;
     if (next === game.cur) return;
     game.cur = next;
     showSetter(next);
@@ -788,8 +833,8 @@ export function createKlok(shell) {
         art: `<span class="klok-ov strip">${dayStripSvg({ marks: [{ t: early, text: d24(early) }, { t: it.target, text: d24(it.target), good: true }] })}</span>`,
       };
     }
-    const pair = (text) => `<span class="klok-ov pair">${clockSvg(it.target, { small: true })}${digitalSvg(text)}</span>`;
-    if (digIs24(k)) {
+    const pair = (text) => `<span class="klok-ov pair">${clockSvg(it.target, { small: true })}${k === 'alarm' ? alarmClockSvg(text) : digitalSvg(text)}</span>`;
+    if (k === 'alarm' ? alarm24() : digIs24(k)) {
       const am = it.target % 720;
       const pm = am + 720;
       const why = t('klok.why24', { a: d24(am), aPart: dayPartWord(am), b: d24(pm), bPart: dayPartWord(pm) });
@@ -801,7 +846,7 @@ export function createKlok(shell) {
   function digHint(face) {
     const k = q().kind;
     document.querySelectorAll('#klok-controls [data-step]').forEach((b) => b.classList.remove('hint'));
-    if (DIG_SET_KINDS.includes(k)) {
+    if (DIG_SET_KINDS.includes(k) || k === 'alarm') {
       const part = hintHand(game.cur, q().target);
       document.querySelectorAll(`#klok-controls [data-step^="${part}"]`).forEach((b) => b.classList.add('hint'));
       setStatus(t(part === 'minute' ? 'klok.dig.hintMinute' : 'klok.dig.hintHour'));
@@ -819,13 +864,66 @@ export function createKlok(shell) {
     }
   }
 
+  // ---------- Wekker zetten: the alarm clock ----------
+
+  /** The question's picture: the clock for the youngest, a bed (12-hour) or the day (24-hour). */
+  function renderAlarmFace(face, it) {
+    const info = ALARM_TIERS[game.tier];
+    face.classList.remove('interactive');
+    if (info.clock) {
+      face.innerHTML = clockSvg(it.target, { id: 'kc' });
+      face.setAttribute('aria-label', `${t('klok.readAria')}: ${phrase(it.target, getLang())}`);
+      face.dataset.face = 'analog';
+    } else if (info.h24) {
+      face.innerHTML = dayStripSvg({ part: dayPart(it.target) });
+      face.setAttribute('aria-label', `${t('klok.dig.stripAria')}: ${partWord(it.target, getLang())}`);
+      face.dataset.face = 'strip';
+    } else {
+      face.innerHTML = activitySvg('bed');
+      face.setAttribute('aria-label', t('klok.alarm.asleep', { who: t(`klok.alarm.who.${it.who}`) }));
+      face.dataset.face = 'bed';
+    }
+  }
+
+  /** The alarm clock with an up and a down button for the hours (left) and the minutes (right). */
+  function renderAlarmControls(box) {
+    const h24 = alarm24();
+    const setter = document.createElement('div');
+    setter.className = 'klok-setter alarm';
+    const disp = document.createElement('div');
+    disp.id = 'klok-setter-display';
+    disp.className = 'klok-setter-display';
+    disp.setAttribute('role', 'img');
+    const steps = (part) => {
+      const g = document.createElement('div');
+      g.className = `klok-steps ${part}`;
+      if (part === 'minute' && game.step >= 60) return g; // whole hours: the minutes stay on 00
+      for (const dir of [-1, 1]) {
+        const key = `klok.alarm.${part}${dir > 0 ? 'Up' : 'Down'}`;
+        const b = button('', `klok-btn round arrow ${part}`, () => digSet(stepAlarm(game.cur, part, dir, game.step, h24)), t(key));
+        b.innerHTML = dir > 0 ? ARROW_UP : ARROW_DOWN;
+        b.dataset.step = `${part}${dir > 0 ? '+' : '-'}`;
+        g.appendChild(b);
+      }
+      return g;
+    };
+    setter.append(disp, steps('hour'), steps('minute'));
+    const check = button(t('klok.check'), 'btn big primary klok-check', check_);
+    check.id = 'klok-check';
+    const row = document.createElement('div');
+    row.className = 'klok-setrow';
+    row.append(setter, check);
+    box.appendChild(row);
+    showSetter(game.cur);
+  }
+
   // ---------- hint ----------
 
   function showHint() {
     if (!game || game.waiting) return;
     const face = $('#klok-face');
     face.querySelectorAll('.klok-hand, .klok-dig-part').forEach((h) => h.classList.remove('hint'));
-    if (isDig()) digHint(face);
+    if (isDig() || isAlarm()) digHint(face);
     else if (game.mode === 'set') {
       const hand = hintHand(game.cur, q().target);
       face.querySelector(`#kc-${hand}`)?.classList.add('hint');
@@ -853,7 +951,14 @@ export function createKlok(shell) {
   document.addEventListener('keydown', (e) => {
     if (!game || !onScreen('klok') || overlayUp() || game.waiting) return;
     if (e.target?.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; // the button itself does it
-    if (digSetting()) {
+    if (isAlarm()) {
+      const h24 = alarm24();
+      if (e.key === 'ArrowUp') digSet(stepAlarm(game.cur, 'hour', 1, game.step, h24));
+      else if (e.key === 'ArrowDown') digSet(stepAlarm(game.cur, 'hour', -1, game.step, h24));
+      else if (e.key === 'ArrowRight' && game.step < 60) digSet(stepAlarm(game.cur, 'minute', 1, game.step, h24));
+      else if (e.key === 'ArrowLeft' && game.step < 60) digSet(stepAlarm(game.cur, 'minute', -1, game.step, h24));
+      else if (e.key === 'Enter') check_();
+    } else if (digSetting()) {
       if (e.key === 'ArrowUp') digSet(stepDigit(game.cur, 'hour', 1));
       else if (e.key === 'ArrowDown') digSet(stepDigit(game.cur, 'hour', -1));
       else if (e.key === 'ArrowRight') digSet(stepDigit(game.cur, 'minute', 1, game.step));
@@ -892,6 +997,8 @@ export function createKlok(shell) {
             cur: game.cur,
             target: game.qs[game.i]?.target,
             correctOption: game.qs[game.i]?.options?.findIndex((o) => o.correct),
+            who: game.qs[game.i]?.who || null,
+            step: game.step,
             mistakes: game.mistakes,
             done: game.done,
             waiting: game.waiting,

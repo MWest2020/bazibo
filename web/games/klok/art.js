@@ -132,6 +132,10 @@ export function modeSvg(mode) {
   if (mode === 'read') {
     return `<svg viewBox="0 0 70 52" aria-hidden="true"><circle cx="26" cy="27" r="22" fill="${FACE}" stroke="${RIM}" stroke-width="4"/><path d="M26 27 L26 12" stroke="${MINUTE}" stroke-width="4" stroke-linecap="round"/><path d="M26 27 L16 33" stroke="${HOUR}" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="27" r="3" fill="${GOLD}"/><text x="58" y="36" text-anchor="middle" font-size="26" font-weight="900" fill="${RIM}" font-family="ui-rounded, Nunito, system-ui, sans-serif">?</text></svg>`;
   }
+  if (mode === 'alarm') {
+    // the alarm clock: two bells, a little hammer, the screen with 7:00
+    return `<svg viewBox="0 0 70 52" aria-hidden="true">${alarmBells(35, 15, 0.42)}<rect x="6" y="13" width="58" height="34" rx="11" fill="${GOLD}" stroke="${INK}" stroke-width="2.5"/><rect x="11" y="18" width="48" height="23" rx="5" fill="${FACE}"/><g transform="translate(14.5 20.5) scale(0.17)">${digitsInner('07:00', { off: false })}</g></svg>`;
+  }
   if (mode === 'dig') {
     return `<svg viewBox="0 0 70 52" aria-hidden="true"><rect x="3" y="9" width="64" height="34" rx="9" fill="${RIM}" stroke="${INK}" stroke-width="2.5"/><rect x="8" y="14" width="54" height="24" rx="5" fill="${FACE}"/><g transform="translate(12.5 17) scale(0.19)">${digitsInner('12:30', { off: false })}</g></svg>`;
   }
@@ -289,4 +293,46 @@ function partIcon(id, cx, cy) {
     return `${rays}<circle cx="${cx}" cy="${cy}" r="8.5" fill="${GOLD}" stroke="${HOUR}" stroke-width="2"/>`;
   }
   return `<path d="M${cx - 15} ${cy + 14} a15 15 0 0 1 30 0 z" fill="${HOUR}" stroke="#c2410c" stroke-width="2"/><circle cx="${cx + 16}" cy="${cy - 12}" r="1.8" fill="#fff"/>`;
+}
+
+// ---------- Wekker zetten: the alarm clock ----------
+
+/** Two round bells with a little hammer between them, centred on (cx, cy), scaled by s. */
+function alarmBells(cx, cy, s = 1) {
+  const bell = (x, deg) =>
+    `<g transform="translate(${x} 0) rotate(${deg})"><path d="M-17 6 a17 17 0 0 1 34 0 z" fill="${HOUR}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+    `<circle cx="0" cy="-13" r="3.6" fill="${HOUR}" stroke="${INK}" stroke-width="2.4"/><path d="M-8 -4 a10 10 0 0 1 7 -4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/></g>`;
+  return (
+    `<g transform="translate(${cx} ${cy}) scale(${s})">` +
+    `<g class="klok-bell left">${bell(-50, -18)}</g><g class="klok-bell right">${bell(50, 18)}</g>` +
+    `<path d="M0 8 v-16" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-10" r="5" fill="${GOLD}" stroke="${INK}" stroke-width="2.4"/>` +
+    `</g>`
+  );
+}
+
+/**
+ * The alarm clock of Wekker zetten: a round yellow case with two orange bells on top, little feet,
+ * and a digital screen with "HH:MM" (hours orange, minutes blue, as on the analogue clock), with
+ * "uur" and "minuten" under the digits when `labels` are given. The bells wiggle while it rings
+ * (CSS class `ringing` on a parent; never with reduced motion).
+ */
+export function alarmClockSvg(text, { labels = null, cls = '' } = {}) {
+  const extra = labels ? 22 : 0;
+  const words = labels
+    ? `<text x="54" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[0]}</text>` +
+      `<text x="182" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_MIN}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[1]}</text>`
+    : '';
+  const bottom = 91 + extra;
+  const foot = (x) => `<path d="M${x - 9} ${bottom - 2} h18 l-4 12 h-10 z" fill="${RIM}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  return (
+    `<svg class="klok-alarm ${cls}" viewBox="-20 -52 268 ${166 + extra}" aria-hidden="true">` +
+    alarmBells(114, -26, 1) +
+    foot(20) +
+    foot(208) +
+    `<rect x="-17" y="-15" width="262" height="${106 + extra}" rx="30" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>` +
+    `<rect x="-7" y="-6" width="242" height="${88 + extra}" rx="16" fill="${FACE}" stroke="${INK}" stroke-width="2"/>` +
+    digitsInner(text) +
+    words +
+    `</svg>`
+  );
 }
