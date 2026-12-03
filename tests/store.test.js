@@ -9,7 +9,7 @@ for (const lang of Object.keys(LOCALES)) {
     const f = listing(lang);
     assert.deepEqual(check(f, lang), []);
     assert.ok(f.full.length > 200);
-    // the App Store text: the iOS app sells nothing yet, so no word about a full version or buying,
+    // the App Store text while the iOS purchase is off: no word about a full version or buying,
     // and the note above it in the listing file is not part of it
     // (only while the switch is off; with it on, the section goes and iOS gets the normal text)
     if (!IOS_STORE_PURCHASE) {

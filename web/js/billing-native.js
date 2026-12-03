@@ -9,13 +9,13 @@ export function isNativeApp(win = window) {
   return !!win?.Capacitor?.isNativePlatform?.();
 }
 
-// The App Store purchase in the iOS app. Off until Mark decides how the full version is sold on
-// the iPhone (Apple In-App Purchase, or free part only for now; docs/how-to/ios.md). Off, the iOS
-// app gets no billing adapter at all: it shows the free part, no buy or restore button, and never
-// a way to the website's code or payment link (that is web only, and Apple allows only its own
-// purchase for a digital unlock). Turning it on needs the Non-Consumable `unlock_all` in App Store
-// Connect and the Paid Apps agreement first.
-export const IOS_STORE_PURCHASE = false;
+// The App Store purchase in the iOS app: on since 3 Dec 2026 (Mark: the Non-Consumable `unlock_all`
+// at € 0,99, docs/how-to/ios.md). On, the iOS app sells the full version like the Android app: the
+// fold, the locks, "Voor ouders: kopen" and "Aankoop herstellen", both behind the parental gate.
+// Never the website's code or payment link (web only; Apple allows only its own purchase for a
+// digital unlock). Off, the iOS app gets no billing adapter and shows the free part as the whole
+// app (free-only.js).
+export const IOS_STORE_PURCHASE = true;
 
 /** Is this the iOS app (not Android, not the website)? */
 export function isIosApp(win = window) {
