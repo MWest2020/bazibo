@@ -203,7 +203,7 @@ window.CdvPurchase = { LogLevel: {WARNING: 1}, Platform: {GOOGLE_PLAY: 'gp', APP
 """
 
 
-def make_review(browser, base, dst=REVIEW_IAP):
+def make_review(browser, base, dst=REVIEW_IAP, strict=True):
     """The App Store review's picture of the purchase (1290x2796, an iPhone 6.9" at 3x): Bubble
     Shooter's level 11, in the "Full version" fold, opens the offer card."""
     ctx = browser.new_context(bypass_csp=True, viewport={"width": 430, "height": 932}, device_scale_factor=3,
@@ -215,7 +215,11 @@ def make_review(browser, base, dst=REVIEW_IAP):
     page.goto(base + "/index.html?test=1")
     page.wait_for_selector("html[data-ready='1']")
     if "free-only" in (page.get_attribute("html", "class") or ""):
-        sys.exit("review: the iOS app is in free-only mode (IOS_STORE_PURCHASE is off)")
+        ctx.close()
+        if strict:
+            sys.exit("review: the iOS app is in free-only mode (IOS_STORE_PURCHASE is off)")
+        print("skipped", dst.relative_to(ROOT), "(IOS_STORE_PURCHASE is off: nothing to review)")
+        return
     page.click("#tile-bubbels")
     page.wait_for_timeout(400)
     page.click(".screen.active details.full-fold > summary")
@@ -487,7 +491,7 @@ def main():
                 browser.close()
                 return
             if "--feature" not in sys.argv:
-                make_review(browser, base)
+                make_review(browser, base, strict=False)
             for lang in () if "--feature" in sys.argv else ("nl", "en"):
                 for name, (size, viewport) in DEVICES.items():
                     for s in shoot(browser, base, name, size, viewport, lang):

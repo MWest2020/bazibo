@@ -14134,6 +14134,7 @@ def ios_free_only(browser, base, problems):
 # The iOS app with its App Store purchase on: the store stand-in of the offer tests on iOS, with the
 # App Store's Dutch price (€ 0,99, the price point nearest to € 1).
 IOS_STORE_APP = STORE_APP.replace("getPlatform: () => 'android'", "getPlatform: () => 'ios'").replace("'€ 1,00'", "'€ 0,99'")
+assert "'ios'" in IOS_STORE_APP and "'€ 0,99'" in IOS_STORE_APP, "IOS_STORE_APP: STORE_APP changed, the stand-in is not iOS"
 
 
 def ios_store(browser, base, problems):
@@ -14213,15 +14214,17 @@ def ios_store(browser, base, problems):
         if "Aankoop herstellen" not in got:
             problems.append(f"ios store: Settings' full-version card is {got}, no restore")
     # the parents' pages: their purchase blocks shown, never the website's code or a payment link
-    for path in ("nl/voorwaarden/index.html", "en/terms/index.html", "nl/privacy/index.html", "en/privacy/index.html"):
+    for path in ("nl/voorwaarden/index.html", "en/terms/index.html", "nl/privacy/index.html", "en/privacy/index.html",
+                 "nl/plannen/index.html", "en/roadmap/index.html"):
         page2.goto(f"{base}/{path}")
         page2.wait_for_selector("h1")
         page2.wait_for_timeout(300)
         bad = page2.evaluate(r"""() => [document.body.innerText.match(/stripe|ideal/gi) || [],
             [...document.querySelectorAll('a[href^="http"]')].filter((a) => a.getClientRects().length).map((a) => a.href)
-              .filter((h) => !/^https:\/\/(bazibo\.nl|github\.com\/MWest2020)/.test(h))]""")
-        if bad[0] or bad[1]:
-            problems.append(f"ios store: {path} shows {bad[0][:2]} / links {bad[1][:3]}")
+              .filter((h) => !/^https:\/\/github\.com\/MWest2020\//.test(h)),
+            [...document.querySelectorAll('[data-sales]')].filter((el) => !el.getClientRects().length).length]""")
+        if bad[0] or bad[1] or bad[2]:
+            problems.append(f"ios store: {path} shows {bad[0][:2]} / links {bad[1][:3]} / {bad[2]} purchase blocks hidden")
     if errors:
         problems.append(f"ios store: page errors {errors[:2]}")
     ctx2.close()

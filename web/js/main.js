@@ -632,7 +632,7 @@ function offerUnlock(lead = '') {
     return;
   }
   if (!unlock.available && isNativeApp()) {
-    // an app without a store purchase (the iOS app for now): its free part is the whole app
+    // an app without a store purchase (the iOS app with its App Store purchase off): its free part is the whole app
     // (free-only.js), so there is nothing to offer; a "more" button just lands on the menu
     hideOverlay();
     return;

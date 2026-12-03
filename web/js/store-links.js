@@ -38,8 +38,8 @@ const iosApp = (win) => win?.Capacitor?.getPlatform?.() === 'ios' || win?.locati
  * the parents' pages leave out what they say about buying (`data-sales`): the app has nothing to
  * buy. Returns how many blocks were hidden.
  */
-export function hideSales(doc, win, sells = !iosApp(win) || IOS_STORE_PURCHASE) {
-  if (!doc || !inApp(win) || sells) return 0;
+export function hideSales(doc, win, iosOn = IOS_STORE_PURCHASE) {
+  if (!doc || !inApp(win) || !iosApp(win) || iosOn) return 0;
   const els = [...doc.querySelectorAll('[data-sales]')];
   for (const el of els) el.hidden = true;
   return els.length;

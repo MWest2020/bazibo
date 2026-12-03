@@ -95,6 +95,11 @@ at Apple's price point closest to € 1.
   - there is no code entry and no link to buying outside the app (`webCodeAllowed`, the Play link
     is `data-store-links` and hidden in the app).
   - `tests/purchase.test.js` and the smoke part `ios` (`tests/smoke.py ios`) check this.
+  - The App Store listing names the full version again: `store/listing-*.md` has no separate App
+    Store description any more, so `tools/store-to-fastlane.mjs` gives iOS the normal description.
+    The version in App Store Connect must carry that text before it goes to review (guideline 2.3.2:
+    the listing names what the app sells). For 1.16.0 the agent set it through the API on 3 Dec 2026
+    (`appStoreVersionLocalizations`, `description`, nl-NL and en-US).
 - Switched off (`IOS_STORE_PURCHASE = false`), the iOS app is the free part only:
   - it gets no billing adapter at all (`storePurchaseAllowed`), so no buy or restore button and no
     full-version block in Settings;
