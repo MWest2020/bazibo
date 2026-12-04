@@ -42,6 +42,7 @@ no age band of its own.
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
 | [Woordzoeker / Word Search](docs/games/woordzoeker.md) | Puzzles | 4-10 | Find the words in a letter grid: pictures for the youngest, written words later. |
+| [Zweedse puzzel / Picture Crossword](docs/games/zweeds.md) | Puzzles | 4-10 | A small crossword with pictures (later little sentences) as clues, typed on big keys. |
 | [Vier op een rij / Four in a Row](docs/games/vier.md) | Board games | 3+ | Together or against the computer; a small board where three in a row wins. |
 | [Dammen / Checkers](docs/games/dammen.md) | Board games | - | Checkers on 8×8 and 10×10, together or against the computer. |
 | [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](docs/games/baghchal.md) | Board games | - | Bagh-Chal from Nepal: goats hem the tigers in, tigers jump goats. |

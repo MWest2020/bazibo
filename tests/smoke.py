@@ -15246,6 +15246,270 @@ def woordzoeker_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Zweedse puzzel (Picture Crossword) ----------
+
+def zw_state(page):
+    return page.evaluate("window.__bubbels.zweeds.state()")
+
+
+def zw_kept(st):
+    kept = set(st["given"])
+    for i in st["right"]:
+        for r, c in st["words"][i]["cells"]:
+            kept.add(f"{r},{c}")
+    return kept
+
+
+def zw_tap(page, cdp, sel):
+    b = page.locator(sel).first.bounding_box()
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)], steps=1)
+    page.wait_for_timeout(40)
+
+
+def zw_type_word(page, cdp, i, wrong_first=None):
+    """Pick word i by a real tap on its clue square, then tap its letters on the big keys (squares
+    already kept are skipped, as the game skips them). `wrong_first`: a key to tap instead of the
+    first open letter."""
+    st = zw_state(page)
+    w = st["words"][i]
+    zw_tap(page, cdp, f"#zw-grid .zw-clue[data-i='{i}']")
+    kept = zw_kept(st)
+    first = True
+    for k, (r, c) in enumerate(w["cells"]):
+        if f"{r},{c}" in kept:
+            continue
+        ch = wrong_first if first and wrong_first else w["word"][k]
+        first = False
+        zw_tap(page, cdp, f"#zw-keys .zw-key[data-ch='{ch}']")
+
+
+def zw_end_card(page):
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+
+
+def zweeds_flow(browser, base, problems):
+    """Zweedse puzzel at 390x844 by real touch: the tile in Puzzels, the 4-5 minis and two 6-7 puzzles
+    free, the rest and the random card in the fold offering only OK on the web; t1-1 after the how-to
+    card: a word typed on the big keys turns green, the next word picked by itself; a word typed with
+    one wrong letter says "Bijna!", Help marks that letter orange, Help again puts it right; the end
+    card with 2 stars saved; the next puzzle, a crossing square tapped twice switches word, back +
+    keep puzzling (letters kept), the Android back button; a puzzle typed on the device keyboard with a
+    Backspace; back during the moment before the card keeps the stars; the last free puzzle offers
+    only OK."""
+    label = "zweeds"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "zweeds", "Zweedse puzzel", "Puzzels", label, problems)
+    if where(page) != ["zweeds-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#zweeds-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    free = [c[0] for c in cells if not c[1]]
+    if free != [f"t1-{n}" for n in range(1, 7)] + ["t2-1", "t2-2"] or any(not c[2] for c in cells if c[1]) or len(cells) != 18:
+        problems.append(f"{label}: the puzzles are {cells}")
+    page.screenshot(path=str(SHOTS / "zweeds-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#zweeds-menu .level-cell[data-round='t2-3']", "zweeds-menu", label, problems)
+    bz_locked_offers_ok(page, "#zweeds-menu .random-btn", "zweeds-menu", label, problems)
+    page.locator("#zweeds-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Zweedse puzzel":
+        problems.append(f"{label}: the first puzzle opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "zweeds-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = zw_state(page)
+    if len(st["words"]) != 2 or any(len(w["word"]) != 3 or not w["pic"] for w in st["words"]) or len(st["keys"][0]) > 8:
+        problems.append(f"{label}: the 4-5 mini is {st['words']} with keys {st['keys'][0]}")
+    page.screenshot(path=str(SHOTS / "zweeds-t1-390x844.png"))
+    if st["words"][st["sel"]]["dir"] != "A":
+        problems.append(f"{label}: the mini starts on a word {st['words'][st['sel']]['dir']}, not across")
+    # a picture clue's word is said in the clue bar (a screen reader cannot see the picture)
+    if st["words"][st["sel"]]["word"] not in page.text_content("#zw-bar .zw-sr"):
+        problems.append(f"{label}: the clue bar says {page.text_content('#zw-bar .zw-sr')!r}")
+    zw_type_word(page, cdp, 0)
+    st = zw_state(page)
+    if st["right"] != [0] or page.locator("#zw-grid .zw-cell.right").count() != 3 or not page.inner_text("#zw-status").startswith("Goed:") or "Nog 1" not in page.inner_text("#zw-status") or st["sel"] != 1:
+        problems.append(f"{label}: the first word typed: right {st['right']}, sel {st['sel']}, says {page.inner_text('#zw-status')!r}")
+    page.screenshot(path=str(SHOTS / "zweeds-right-390x844.png"))
+    if not (page.text_content("#zw-say") or "").startswith("Goed:") or page.get_attribute("#zw-say", "aria-live") != "polite" or page.get_attribute("#zw-status", "aria-live"):
+        problems.append(f"{label}: the spoken line says {page.text_content('#zw-say')!r} (the line on screen is no live region)")
+    w1 = st["words"][1]
+    kept = zw_kept(st)
+    open_k = [k for k, (r, c) in enumerate(w1["cells"]) if f"{r},{c}" not in kept]
+    wrong = next(ch for ch in st["keys"][1] if ch != w1["word"][open_k[0]])
+    zw_type_word(page, cdp, 1, wrong_first=wrong)
+    st = zw_state(page)
+    if st["right"] != [0] or "Bijna" not in page.inner_text("#zw-status") or st["done"]:
+        problems.append(f"{label}: a word with one wrong letter: right {st['right']}, says {page.inner_text('#zw-status')!r}")
+    page.screenshot(path=str(SHOTS / "zweeds-almost-390x844.png"))
+    page.locator("#zw-help").tap()
+    page.wait_for_timeout(80)
+    st = zw_state(page)
+    r0, c0 = w1["cells"][open_k[0]]
+    if st["marks"] != [f"{r0},{c0}"] or not page.locator(f"#zw-grid .zw-cell.off[data-r='{r0}'][data-c='{c0}']").count() or "oranje" not in page.inner_text("#zw-status"):
+        problems.append(f"{label}: Help marks {st['marks']}, says {page.inner_text('#zw-status')!r}")
+    page.screenshot(path=str(SHOTS / "zweeds-help-390x844.png"))
+    page.locator("#zw-help").tap()
+    page.wait_for_timeout(80)
+    st = zw_state(page)
+    if not st["done"] or st["hints"] != 2:
+        problems.append(f"{label}: Help again did not put the letter right: {st}")
+    zw_end_card(page)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende puzzel", "Nog een keer", "Puzzels"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "zweeds-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.zweeds.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1" or not saved["howSeen"].get("t1"):
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["zweeds", False] or zw_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende puzzel opened {where(page)}")
+    # a crossing square tapped twice: the other word
+    st = zw_state(page)
+    a, b = st["words"][0]["cells"], st["words"][1]["cells"]
+    cross = next(x for x in a if x in b)
+    zw_tap(page, cdp, f"#zw-grid .zw-cell[data-r='{cross[0]}'][data-c='{cross[1]}']")
+    s1 = zw_state(page)["sel"]
+    zw_tap(page, cdp, f"#zw-grid .zw-cell[data-r='{cross[0]}'][data-c='{cross[1]}']")
+    if zw_state(page)["sel"] == s1:
+        problems.append(f"{label}: a second tap on the crossing kept word {s1}")
+    zw_tap(page, cdp, f"#zw-keys .zw-key[data-ch='{zw_state(page)['words'][zw_state(page)['sel']]['word'][zw_state(page)['k']]}']")
+    filled = {k: v for k, v in zw_state(page)["fill"].items() if v}
+    page.locator("#zweeds-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["zweeds-menu", False] or not page.locator("#zweeds-continue").count():
+        problems.append(f"{label}: back from a puzzle went to {where(page)} without Verder puzzelen")
+    else:
+        page.locator("#zweeds-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["zweeds", False] or {k: v for k, v in zw_state(page)["fill"].items() if v} != filled:
+            problems.append(f"{label}: Verder puzzelen lost the letters")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["zweeds-menu", False]:
+        problems.append(f"{label}: the Android back button in a puzzle went to {where(page)}")
+    # the device keyboard, with a Backspace
+    page.evaluate("window.__bubbels.zweeds.start('t1-3')")
+    page.wait_for_timeout(150)
+    st = zw_state(page)
+    page.keyboard.press("q")
+    page.keyboard.press("Backspace")
+    for i in range(2):
+        st = zw_state(page)
+        if st["done"]:
+            break
+        w = st["words"][st["sel"]]
+        kept = zw_kept(st)
+        for k, (r, c) in enumerate(w["cells"]):
+            if f"{r},{c}" not in kept:
+                page.keyboard.press(w["word"][k])
+        page.wait_for_timeout(60)
+    if not zw_state(page)["done"]:
+        problems.append(f"{label}: the device keyboard did not finish t1-3: {zw_state(page)}")
+    zw_end_card(page)
+    if page.inner_text("#ov-title") != "Super!":
+        problems.append(f"{label}: no help gives {page.inner_text('#ov-title')!r}")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(120)
+    # back during the moment before the card: the stars are kept
+    page.evaluate("window.__bubbels.zweeds.start('t1-4')")
+    page.wait_for_timeout(150)
+    zw_type_word(page, cdp, 0)
+    zw_type_word(page, cdp, 1)
+    page.locator("#zweeds-back").tap()
+    page.wait_for_timeout(1200)
+    if where(page) != ["zweeds-menu", False] or page.evaluate("window.__bubbels.zweeds.saved().stars['t1-4']") != 3:
+        problems.append(f"{label}: back right after the last word: {where(page)}, saved {page.evaluate('window.__bubbels.zweeds.saved()')['stars']}")
+    # the last free puzzle (6-7, puzzle 2)
+    page.evaluate("window.__bubbels.zweeds.start('t2-2')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    page.screenshot(path=str(SHOTS / "zweeds-t2-390x844.png"))
+    for i in range(len(zw_state(page)["words"])):
+        if i not in zw_state(page)["right"]:
+            zw_type_word(page, cdp, i)
+    zw_end_card(page)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer puzzels":
+        problems.append(f"{label}: the last free puzzle ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer puzzels offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["zweeds-menu", False] or page.evaluate("window.__bubbels.zweeds.saved().stars['t2-2']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.zweeds.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def zweeds_layouts(browser, base, problems):
+    """Every age (the full version) at 320x568, 390x844 in English (under the real CSP), 844x390 and
+    desktop: every square on screen, square and big enough for its age, the clue bar and every key on
+    screen and clear of the grid, keys 44 px or more, no sideways scroll, a sentence clue in the bar
+    for 8-10; the 8-10 puzzle typed to the end card on the big keys at 390x844 and 844x390."""
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
+        touch = w < 1000
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
+        label = f"zweeds {w}x{h} {lang}"
+        if lang == "en" and page.inner_text("#tile-zweeds .tile-name").strip() != "Picture Crossword":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-zweeds .tile-name')!r}")
+        page.click("#tile-zweeds")
+        page.wait_for_timeout(150)
+        if page.locator("#zweeds-menu .locked").count():
+            problems.append(f"{label}: something locked in the full version")
+        for tier in ("t1", "t2", "t3"):
+            page.evaluate(f"window.__bubbels.zweeds.start('{tier}-1')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            st = zw_state(page)
+            if st["lang"] != lang:
+                problems.append(f"{label} {tier}: the puzzle is in {st['lang']}")
+            sq = page.eval_on_selector_all("#zw-grid .zw-cell, #zw-grid .zw-clue", "els => els.map((e) => { const r = e.getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; })")
+            min_sq = {"t1": 44, "t2": 30, "t3": 26}[tier]
+            gb = page.locator("#zw-grid").bounding_box()
+            for b in sq:
+                if not bz_on_screen(b, w, h) or b["width"] < min_sq or abs(b["width"] - b["height"]) > 1:
+                    problems.append(f"{label} {tier}: a square {b} (want {min_sq}+ and on screen)")
+                    break
+            keys = page.eval_on_selector_all("#zw-keys .zw-key", "els => els.map((e) => { const r = e.getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; })")
+            for b in keys:
+                if not bz_on_screen(b, w, h) or b["width"] < 44 or b["height"] < 44 or bz_overlap(b, gb):
+                    problems.append(f"{label} {tier}: a key {b}")
+                    break
+            bar = page.locator("#zw-bar").bounding_box()
+            if not bz_on_screen(bar, w, h) or bz_overlap(bar, gb):
+                problems.append(f"{label} {tier}: the clue bar {bar}")
+            hb = page.locator("#zw-help").bounding_box()
+            if not bz_on_screen(hb, w, h) or hb["height"] < 44:
+                problems.append(f"{label} {tier}: Help {hb}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {tier}: sideways scroll")
+            if tier == "t3":
+                k = next((i for i, x in enumerate(st["words"]) if x["clue"]), None)
+                if k is not None:
+                    page.click(f"#zw-grid .zw-clue[data-i='{k}']")
+                    page.wait_for_timeout(80)
+                    if len(page.inner_text("#zw-bar .zw-bar-text")) < 8:
+                        problems.append(f"{label}: the sentence clue is not in the bar")
+            page.screenshot(path=str(SHOTS / f"zweeds-{tier}-{w}x{h}-{lang}.png"))
+            if tier == "t3" and (w, h) in ((390, 844), (844, 390)):
+                for i in range(len(st["words"])):
+                    if i not in zw_state(page)["right"]:
+                        zw_type_word(page, cdp, i)
+                if not zw_state(page)["done"]:
+                    problems.append(f"{label}: the 8-10 puzzle not done on the keys: right {zw_state(page)['right']}")
+                zw_end_card(page)
+                page.screenshot(path=str(SHOTS / f"zweeds-t3-win-{w}x{h}-{lang}.png"))
+                page.click("#ov-buttons button >> nth=-1")
+                page.wait_for_timeout(120)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 AXE_BASELINE = ROOT / "tests" / "a11y-baseline.json"
 # WCAG 2.0, 2.1 and 2.2, levels A and AA; a violation of impact serious or critical fails the run,
 # moderate and minor ones are printed as notes
@@ -15415,6 +15679,18 @@ def a11y(browser, base, problems):
         page.click("#wz-help")
         page.wait_for_timeout(200)
         axe_check(page, "woordzoeker-play", src, found)
+        # Zweedse puzzel in play (letter squares, picture clues, the clue bar, the keys, a right word)
+        home()
+        page.evaluate("window.__bubbels.zweeds.start('t1-1')")
+        page.wait_for_selector("#overlay:not([hidden])")
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(200)
+        zst = page.evaluate("window.__bubbels.zweeds.state()")
+        for ch in zst["words"][zst["sel"]]["word"]:
+            page.click(f"#zw-keys .zw-key[data-ch='{ch}']")
+        page.click("#zw-help")  # on the other word: its first letter given (violet)
+        page.wait_for_timeout(200)
+        axe_check(page, "zweeds-play", src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
                      "nl/plannen/index.html", "en/roadmap/index.html"):
             page.goto(f"{base}/{path}")
@@ -15556,6 +15832,8 @@ def main():
             kralen_layouts(browser, base, problems)
             woordzoeker_flow(browser, base, problems)
             woordzoeker_layouts(browser, base, problems)
+            zweeds_flow(browser, base, problems)
+            zweeds_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -15627,6 +15905,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
+         "zweeds": (zweeds_flow, zweeds_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),

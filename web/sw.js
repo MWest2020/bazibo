@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a3e3b8cf4b';
+const VERSION = 'bubbels-836b25013e';
 const ASSETS = [
   './',
   'index.html',
@@ -231,6 +231,13 @@ const ASSETS = [
   'games/woordzoeker/strings.js',
   'games/woordzoeker/woordzoeker.css',
   'games/woordzoeker/woordzoeker.js',
+  'games/zweeds/art.js',
+  'games/zweeds/clues.js',
+  'games/zweeds/meta.js',
+  'games/zweeds/rules.js',
+  'games/zweeds/strings.js',
+  'games/zweeds/zweeds.css',
+  'games/zweeds/zweeds.js',
   'games/kermis/art.js',
   'games/kermis/colours.js',
   'games/kermis/kermis.css',
