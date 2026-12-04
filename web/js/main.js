@@ -1469,6 +1469,16 @@ async function boot() {
     tap,
   });
   games.verf = createVerf({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.woordzoeker = createWoordzoeker({
     t,
     show,
