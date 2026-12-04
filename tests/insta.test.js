@@ -599,6 +599,12 @@ test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval
   assert.ok(hashtagCount(p.caption) >= 5 && hashtagCount(p.caption) <= 10);
   assert.match(p.caption, /worldofnines\.com/);
   assert.doesNotMatch(p.caption, /€|\b1 euro\b/); // the unlock is not on sale anywhere yet
+  // Mark, 4 Dec 2026: "voor mensen die van terminals houden, of het moeten voor hun werk. Nooit mensen zoals ik"
+  for (const text of [p.caption, ...p.images.map((im) => im.alt)]) assert.doesNotMatch(text, /zoals ik|like me/i);
+  assert.match(p.caption, /voor mensen die van terminals houden, of er voor hun werk mee moeten werken/);
+  // and it waits for Nines' €1 wall in Play production: a draft in git, the hold said in the note
+  assert.equal(p.status, 'draft');
+  assert.match(p.note, /^Wacht op Nines' €1-wall in Play-productie/);
   for (const im of p.images) assert.deepEqual(Object.values(jpegInfo(readFileSync(join(MW_IMG, im.file)))).slice(0, 2), [1350, 1080], im.file);
 });
 
