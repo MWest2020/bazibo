@@ -12545,8 +12545,8 @@ def fav_flow(browser, base, problems):
     page.wait_for_timeout(100)
     if "Letters staat bij Mijn spelletjes" not in page.inner_text("#fav-status"):
         problems.append(f"{label}: the live region says {page.inner_text('#fav-status')!r}")
-    if fav_name(page, "#tile-treintje") != "Haal Treintje weg uit Mijn spelletjes":
-        problems.append(f"{label}: a starred Treintje is named {fav_name(page, '#tile-treintje')!r}")
+    if fav_name(page, "#tile-treintje") != "Zet Treintje bij Mijn spelletjes":
+        problems.append(f"{label}: a starred Treintje is named {fav_name(page, '#tile-treintje')!r} (one name, pressed says the state)")
     # the keyboard: Space stars, Escape is Klaar
     page.focus("#tile-klok")
     page.keyboard.press("Space")
@@ -12593,15 +12593,22 @@ def fav_flow(browser, base, problems):
     # unstar them all (one from Mijn spelletjes itself, the others in their own sections), Klaar: no section
     page.tap("#btn-fav-edit")
     page.wait_for_timeout(100)
+    before = page.locator("#fav-tile-piano").bounding_box()
     page.tap("#fav-tile-piano")
     page.wait_for_timeout(100)
+    # while choosing an unstarred tile stays put under Mijn spelletjes (a second tap stars it again,
+    # never the next game), unpressed; it goes at Klaar
+    after = page.locator("#fav-tile-piano").bounding_box() if page.locator("#fav-tile-piano").count() else None
+    if not after or abs(after["x"] - before["x"]) > 1 or abs(after["y"] - before["y"]) > 1 or page.get_attribute("#fav-tile-piano", "aria-pressed") != "false":
+        problems.append(f"{label}: unstarring Piano under Mijn spelletjes moved or removed it while choosing ({before} -> {after})")
     for gid in ("treintje", "letters"):
         page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
         page.tap(f"#tile-{gid}")
         page.wait_for_timeout(100)
-    page.locator("#btn-fav-edit").scroll_into_view_if_needed()
-    page.tap("#btn-fav-edit")
+    page.tap("#btn-fav-edit")  # the bar stays on screen while choosing
     page.wait_for_timeout(150)
+    if page.evaluate("document.getElementById('screen-home').scrollTop") > 1:
+        problems.append(f"{label}: Klaar did not go back to the top")
     if page.locator("#fav-group").count():
         problems.append(f"{label}: Mijn spelletjes is still there with nothing starred")
     saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.favorites")
@@ -12621,8 +12628,8 @@ def fav_flow(browser, base, problems):
     page.locator("#tile-treintje").scroll_into_view_if_needed()
     page.tap("#tile-treintje")
     page.wait_for_timeout(150)
-    if fav_name(page, "#tile-treintje") != "Remove Train Tracks from My games":
-        problems.append(f"{label}: a starred Train Tracks is named {fav_name(page, '#tile-treintje')!r}")
+    if fav_name(page, "#tile-treintje") != "Add Train Tracks to My games" or page.get_attribute("#tile-treintje", "aria-pressed") != "true":
+        problems.append(f"{label}: a starred Train Tracks is {fav_name(page, '#tile-treintje')!r}, pressed {page.get_attribute('#tile-treintje', 'aria-pressed')}")
     over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if over > 1:
         problems.append(f"{label}: the page scrolls sideways by {over}px")

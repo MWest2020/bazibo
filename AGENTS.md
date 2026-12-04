@@ -53,10 +53,11 @@ puts a small second line under the name (Ludo); a section's name stands beside i
 `tests/favorites.test.js`) keeps `settings.favorites` (game ids in the order they were starred; ids
 this version does not know stay stored and are not shown; it travels in Voortgang overzetten).
 Choosing is a mode, never a small button on every tile: "Mijn spelletjes kiezen" (`#btn-fav-edit`)
-turns every tile into a star toggle (`aria-pressed`, named "Zet Treintje bij Mijn spelletjes" /
-"Haal Treintje weg uit Mijn spelletjes" by hidden words around the visible name, a live region
-says each change) until Klaar or Escape or the Android back; the whole tile is the target, a tap
-then never opens the game, and outside the mode a tap always opens it and never stars it. The
+turns every tile into a star toggle (`aria-pressed`, one name in both states, "Zet Treintje bij
+Mijn spelletjes", from hidden words around the visible name; a live region says each change)
+until Klaar or Escape or the Android back; the whole tile is the target, a tap then never opens
+the game, and outside the mode a tap always opens it and never stars it. While choosing, an
+unstarred tile stays in the section (empty star) until Klaar, so nothing moves under a finger. The
 section `#fav-group` stands first in `#tile-groups` only with a starred game (or while choosing),
 holds copies of the tiles (`fav-tile-<id>`, the drawing copied), takes part in the balanced grid,
 and the games stay in their own sections with a small gold star. Smoke parts `favorites` and `home`.

@@ -487,8 +487,9 @@ export function sanitizePayload(doc) {
   const s = isObj(doc.settings) ? doc.settings : {};
   const lang = s.lang === 'nl' || s.lang === 'en' ? s.lang : null;
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
-  // "Mijn spelletjes": game ids of the right shape, each once (readFavorites); only when it came along
-  if (Array.isArray(s.favorites)) out.settings.favorites = readFavorites(s.favorites);
+  // "Mijn spelletjes": game ids of the right shape, each once (readFavorites)
+  const favorites = readFavorites(s.favorites); // an empty list never clears the receiver's (payloadOf sends none)
+  if (favorites.length) out.settings.favorites = favorites;
   // the website's code: only its exact shape (prefix, lengths, version, product, base64url); the
   // signature is checked at the next start, so a forged one never opens anything
   const code = typeof doc.unlockCode === 'string' && doc.unlockCode.length <= 200 ? parseCode(doc.unlockCode) : null;

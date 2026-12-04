@@ -658,10 +658,14 @@ $('#tile-groups').addEventListener('click', (e) => {
 // starred, and stay in their own sections too (with a small gold star there).
 
 let favEditing = false;
-const gameName = (id) => t(GAMES.find((g) => g.id === id)?.titleKey || id).replace(/\u00AD/g, '');
+// While choosing, the section keeps every tile it showed (an unstarred one stays, with an empty
+// star, until Klaar): nothing moves under a finger that taps twice, and focus stays on its tile.
+let favPinned = [];
+let favSayTimer = 0;
+const gameName = (id) => t(GAMES.find((g) => g.id === id)?.titleKey || id).replace(/­/g, '');
 
 /** A copy of a game's tile for Mijn spelletjes: the same drawing (a canvas copied pixel by pixel),
- *  its own id and ids inside (Legpuzzel's clip paths stay unique). */
+ *  its own id and its own ids inside (Legpuzzel's clip paths), with every reference to them. */
 function favCopy(src) {
   const tile = src.cloneNode(true);
   tile.id = `fav-${src.id}`;
@@ -669,7 +673,11 @@ function favCopy(src) {
   tile.classList.add('fav-copy');
   for (const el of tile.querySelectorAll('[id]')) el.id = `fav-${el.id}`;
   for (const el of tile.querySelectorAll('*')) {
-    for (const a of [...el.attributes]) if (a.value.includes('url(#')) el.setAttribute(a.name, a.value.replace(/url\(#/g, 'url(#fav-'));
+    for (const a of [...el.attributes]) {
+      let v = a.value.replace(/url\((['"]?)#/g, 'url($1#fav-');
+      if (a.localName === 'href' && v.startsWith('#')) v = `#fav-${v.slice(1)}`;
+      if (v !== a.value) el.setAttributeNS(a.namespaceURI, a.name, v);
+    }
   }
   const from = src.querySelectorAll('canvas');
   tile.querySelectorAll('canvas').forEach((c, i) => {
@@ -687,7 +695,9 @@ function favCopy(src) {
 function renderFavorites() {
   const box = $('#tile-groups');
   const list = store.loadFavorites(); // empty until boot() has loaded the save
-  const shown = shownFavorites(list, GAMES.map((g) => g.id));
+  const shown = shownFavorites(favEditing ? favPinned : list, GAMES.map((g) => g.id));
+  // the focus on a tile of the old section goes to the same tile of the new one
+  const focused = document.activeElement?.closest?.('#fav-group [data-game]')?.dataset.game;
   $('#fav-group')?.remove();
   if (shown.length || favEditing) {
     const section = document.createElement('section');
@@ -728,20 +738,23 @@ function renderFavorites() {
     const on = list.includes(tile.dataset.game);
     tile.classList.toggle('fav', on);
     if (favEditing) {
+      // one name in both states ("Zet Treintje bij Mijn spelletjes"); pressed says whether it is there
       tile.setAttribute('aria-pressed', String(on));
       const [before, after] = tile.querySelectorAll('.fav-words');
-      before.textContent = `${t(on ? 'fav.removeBefore' : 'fav.addBefore')} `;
-      after.textContent = ` ${t(on ? 'fav.removeAfter' : 'fav.addAfter')}`;
+      before.textContent = `${t('fav.addBefore')} `;
+      after.textContent = ` ${t('fav.addAfter')}`;
     } else {
       tile.removeAttribute('aria-pressed');
     }
   }
   box.classList.toggle('fav-editing', favEditing);
+  $('#screen-home').classList.toggle('fav-choosing', favEditing);
+  if (focused) ($(`#fav-tile-${focused}`) || $(`#tile-${focused}`))?.focus({ preventScroll: true });
   layoutTiles();
 }
 
 /** Star or unstar the game of this tile, say so, and keep the tapped tile where it was on the
- *  screen (the section at the top grows or shrinks above it). */
+ *  screen (a new star can add a row to the section above it). */
 function toggleFav(tile) {
   const id = tile.dataset.game;
   const inMine = !!tile.closest('#fav-group');
@@ -749,14 +762,13 @@ function toggleFav(tile) {
   const y = tile.getBoundingClientRect().top;
   const list = toggleFavorite(store.loadFavorites(), id);
   store.saveFavorites(list);
-  renderFavorites();
   const on = list.includes(id);
-  const again = inMine ? $(`#fav-tile-${id}`) : $(`#tile-${id}`);
+  if (on && !favPinned.includes(id)) favPinned = [...favPinned, id];
+  renderFavorites();
+  const again = (inMine && $(`#fav-tile-${id}`)) || $(`#tile-${id}`);
   if (again) {
     scroller.scrollTop += again.getBoundingClientRect().top - y;
     again.focus({ preventScroll: true });
-  } else {
-    $(`#tile-${id}`)?.focus({ preventScroll: true }); // unstarred under Mijn spelletjes: its own tile
   }
   favSay(t(on ? 'fav.added' : 'fav.removed', { name: gameName(id) }));
 }
@@ -764,12 +776,14 @@ function toggleFav(tile) {
 function favSay(text) {
   const live = $('#fav-status');
   live.textContent = '';
-  setTimeout(() => (live.textContent = text), 30); // the same words twice are still read
+  clearTimeout(favSayTimer);
+  favSayTimer = setTimeout(() => (live.textContent = text), 30); // the same words twice are still read
 }
 
 function setFavEditing(on) {
   if (favEditing === on) return;
   favEditing = on;
+  favPinned = on ? store.loadFavorites() : [];
   $('#fav-bar').classList.toggle('editing', on);
   $('#fav-hint').hidden = !on;
   const text = $('#fav-edit-text');
@@ -781,19 +795,31 @@ function setFavEditing(on) {
   if (on) favSay(t('fav.hint'));
 }
 
+/** Klaar (the button, Escape or the Android back): back to the top, where Mijn spelletjes now
+ *  shows what was chosen and the button (with the focus) is on screen again. */
+function endFavEditing() {
+  if (!favEditing) return;
+  setFavEditing(false);
+  $('#screen-home').scrollTop = 0;
+  if (document.activeElement === document.body || !document.activeElement?.isConnected) $('#btn-fav-edit').focus({ preventScroll: true });
+}
+
 $('#btn-fav-edit').addEventListener('click', () => {
   if (starting()) return;
   tap();
-  setFavEditing(!favEditing);
+  if (favEditing) endFavEditing();
+  else setFavEditing(true);
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && favEditing && $('#screen-home').classList.contains('active')) setFavEditing(false);
+  if (e.key !== 'Escape' || e.defaultPrevented || !favEditing || currentScreen() !== 'home' || overlayState() !== 'none') return;
+  e.preventDefault();
+  endFavEditing();
 });
 // leaving the home screen (the gear, a game) ends choosing
 showHooks.push((name) => {
   if (name !== 'home') setFavEditing(false);
 });
-onLangChange(() => renderFavorites());
+onLangChange(() => renderFavorites()); // a hidden home screen gets its grid when it shows (layoutTiles' observer)
 
 // ---------- the full version ----------
 
@@ -1724,7 +1750,7 @@ function overlayState() {
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
   if (favEditing && currentScreen() === 'home' && overlayState() === 'none') {
-    setFavEditing(false); // choosing Mijn spelletjes: back is Klaar
+    endFavEditing(); // choosing Mijn spelletjes: back is Klaar
     return;
   }
   const action = backAction({ screen: currentScreen(), overlay: overlayState() });

@@ -428,3 +428,12 @@ test('Mijn spelletjes travels: replace takes the list, merge adds the new ones a
   assert.deepEqual(odd.settings.favorites, ['piano', 'kwartet']);
   assert.equal('favorites' in sanitizePayload({ v: 1, games: {}, settings: { favorites: 'piano' } }).settings, false);
 });
+
+test('Mijn spelletjes: an empty or all-rubbish list in a code never clears the receiver\'s on replace', () => {
+  const mine = { version: 1, games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels'] }, purchase: { owned: false } };
+  for (const favorites of [[], ['__proto__', 5]]) {
+    const incoming = sanitizePayload({ v: 1, games: {}, settings: { favorites } });
+    assert.equal('favorites' in incoming.settings, false);
+    assert.deepEqual(replaceTransfer(mine, incoming).settings.favorites, ['bubbels']);
+  }
+});

@@ -67,9 +67,9 @@ test('persist: the list is kept in the save (settings.favorites), survives a res
   assert.deepEqual(store.loadFavorites(), ['piano']);
 });
 
-test('mergeSaves: the session\'s list only when it starred something (it starts without one)', () => {
-  const stored = { version: 1, games: {}, settings: { muted: false, lang: 'nl', favorites: ['piano'] }, purchase: {} };
-  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: 'en' } }, true).settings.favorites, ['piano']);
-  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels'] } }, true).settings.favorites, ['bubbels']);
-  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels'] } }, false).settings.favorites, ['piano']);
+test('mergeSaves: the session\'s list only when it starred something (it starts without one), never its sound or language with it', () => {
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en', favorites: ['piano'] }, purchase: {} };
+  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: 'nl' } }, true).settings.favorites, ['piano']);
+  const starred = store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: null, favorites: ['bubbels'] } }, false);
+  assert.deepEqual(starred.settings, { muted: true, lang: 'en', favorites: ['bubbels'] });
 });

@@ -270,8 +270,9 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
-  // "Mijn spelletjes" changed in the session (it starts without the list): the session's list
-  if (sessionSettingsChanged && Array.isArray(session.settings?.favorites)) out.settings = { ...out.settings, favorites: readFavorites(session.settings.favorites) };
+  // "Mijn spelletjes" starred in the session (it starts without the list): the session's list, on
+  // its own like micGate, so a star never brings the session's default sound and language along
+  if (Array.isArray(session.settings?.favorites)) out.settings = { ...out.settings, favorites: readFavorites(session.settings.favorites) };
   return out;
 }
 
@@ -434,7 +435,6 @@ export function loadFavorites() {
 
 export function saveFavorites(list) {
   save.settings = { ...save.settings, favorites: readFavorites(list) };
-  settingsTouched = true;
   persist();
 }
 

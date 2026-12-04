@@ -341,13 +341,15 @@ html, body {
    in its own section; the section Mijn spelletjes (brand tint) stands at the top of the tiles. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .fav-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; max-width: 100%; margin: -14px 0 -6px; }
-.fav-edit { min-height: var(--bz-target); padding: 6px 22px; font-size: 1.05rem; font-weight: 800; gap: 8px; }
+.fav-edit { min-height: var(--bz-target); max-width: 100%; padding: 6px 22px; font-size: 1.05rem; font-weight: 800; gap: 8px; }
+/* while choosing, a tile reached by the keyboard never hides under the bar at the top */
+#screen-home.fav-choosing { scroll-padding-top: 150px; }
 .fav-edit svg { width: 24px; height: 24px; }
 .fav-bar.editing {
   position: sticky;
   top: 8px;
   z-index: 5;
-  padding: 8px 8px 8px 18px;
+  padding: 8px 14px;
   border-radius: var(--bz-radius-xl);
   background: var(--bz-surface);
   box-shadow: 0 0 0 3px var(--bz-star-edge), var(--bz-shadow);
