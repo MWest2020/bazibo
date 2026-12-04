@@ -50,6 +50,8 @@
 //   a Woordzoeker puzzle (or its card) -> its menu (the puzzle is kept: "keep searching")
 //   a Zweedse puzzel (or its card)     -> its menu (the puzzle is kept: "keep puzzling")
 //   a Beweegdisco session (or its card) -> its menu (the session waits: "keep moving")
+//   Aankleden's dressing room          -> its menu (who to dress; every outfit is kept)
+//   colouring an own piece in Aankleden -> the dressing room (the colours are kept)
 //   Voortgang overzetten               -> the settings (a card there: cancel, or reload after "Klaar")
 //   Over Bazibo                        -> the settings
 //   a level or puzzle list, settings   -> the home screen
@@ -87,6 +89,8 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'kralen') return 'kralen-menu';
   if (screen === 'woordzoeker') return 'woordzoeker-menu';
   if (screen === 'zweeds') return 'zweeds-menu';
+  if (screen === 'aankleden') return 'aankleden-menu';
+  if (screen === 'aankleden-kleur') return 'aankleden-room';
   if (screen === 'sps') return 'sps-menu';
   if (screen === 'mollen') return 'mollen-menu';
   if (screen === 'blokken') return 'blokken-menu';

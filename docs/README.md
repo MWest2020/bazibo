@@ -30,6 +30,7 @@ row in the README's games table.
 - [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
+- [Aankleden / Dress Up](games/aankleden.md) (`aankleden`)
 - [Piano / Piano](games/piano.md) (`piano`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)

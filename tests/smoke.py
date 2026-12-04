@@ -15517,6 +15517,280 @@ AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 AXE_FAILS = ("serious", "critical")
 
 
+# ---------- Aankleden (Dress Up) ----------
+
+def ak_state(page):
+    return page.evaluate("window.__bubbels.aankleden.state()")
+
+
+def ak_item(page, iid):
+    return page.locator(f"#ak-items .ak-item[data-item='{iid}']")
+
+
+def ak_tab(page, tab):
+    page.locator(f"#ak-tabs .ak-tab[data-tab='{tab}']").tap()
+    page.wait_for_timeout(60)
+
+
+def ak_drawn(page):
+    return sorted(set(page.eval_on_selector_all("#ak-friend svg [data-item]", "els => els.map((e) => e.dataset.item)")))
+
+
+def aankleden_flow(browser, base, problems):
+    """Aankleden at 390x844 under the real CSP by real touch: the tile in Creatief, the menu with the
+    three friends, the how-to card; a piece put on by a tap (its button pressed, the live line), a
+    second top in its place, trousers dragged onto the friend by a finger, a dress taking off the top
+    and the trousers, a tap taking it off again, a piece with the keyboard (Enter, Space); a locked
+    piece offering only OK; Kleur zelf: a colour and a part tapped on the page, a part's button, undo,
+    Klaar putting it on; the outfit and colours kept after a reload; back and the Android back button.
+    Then the full version: every piece of every tab on and off by real taps, each drawn on the friend
+    and gone again; and the dressing room and colouring at 320x568, 390x844 in English, 568x320,
+    844x390, 768x1024 and desktop, with reduced motion still."""
+    label = "aankleden"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    bz_tile(page, "aankleden", "Aankleden", "Creatief", label, problems)
+    if where(page) != ["aankleden-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    friends = page.eval_on_selector_all("#aankleden-menu .ak-friend", "els => els.map((e) => [e.dataset.friend, e.getAttribute('aria-label')])")
+    if [f[0] for f in friends] != ["blokje", "bol", "punt"] or friends[1][1] != "Bol aankleden":
+        problems.append(f"{label}: the friends in the menu are {friends}")
+    page.screenshot(path=str(SHOTS / "aankleden-menu-390x844.png"))
+    page.locator("#aankleden-menu .ak-friend[data-friend='bol']").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["aankleden", True] or page.inner_text("#ov-title") != "Aankleden":
+        problems.append(f"{label}: Bol opens {where(page)} without the how-to card")
+    page.screenshot(path=str(SHOTS / "aankleden-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if ak_state(page)["friend"] != "bol" or ak_drawn(page):
+        problems.append(f"{label}: the room: {ak_state(page)['friend']} wears {ak_drawn(page)}")
+    # a tap puts the T-shirt on
+    ak_item(page, "tshirt").tap()
+    page.wait_for_timeout(80)
+    if ak_state(page)["worn"] != ["tshirt"] or ak_drawn(page) != ["tshirt"] or ak_item(page, "tshirt").get_attribute("aria-pressed") != "true":
+        problems.append(f"{label}: a tap on the T-shirt: worn {ak_state(page)['worn']} drawn {ak_drawn(page)}")
+    if page.inner_text("#ak-say").strip() != "Bol heeft nu het T-shirt aan." or page.get_attribute("#ak-say", "aria-live") != "polite":
+        problems.append(f"{label}: the live line says {page.inner_text('#ak-say')!r}")
+    # another top takes its place
+    ak_item(page, "streep").tap()
+    page.wait_for_timeout(80)
+    if ak_state(page)["worn"] != ["streep"] or ak_item(page, "tshirt").get_attribute("aria-pressed") != "false":
+        problems.append(f"{label}: a second top: worn {ak_state(page)['worn']}")
+    if "in plaats van het T-shirt" not in page.inner_text("#ak-say"):
+        problems.append(f"{label}: the swap says {page.inner_text('#ak-say')!r}")
+    # trousers by a finger dragged from the catalog onto Bol
+    ak_tab(page, "bottoms")
+    if page.inner_text("#ak-tabname") != "Broeken en rokjes":
+        problems.append(f"{label}: the tab's name is {page.inner_text('#ak-tabname')!r}")
+    b = ak_item(page, "broek").bounding_box()
+    s = page.locator("#ak-friend").bounding_box()
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] + b["width"] / 2, b["y"] - 30), (s["x"] + s["width"] / 2, s["y"] + s["height"] / 2)], steps=8)
+    page.wait_for_timeout(300)
+    if sorted(ak_state(page)["worn"]) != ["broek", "streep"] or page.locator(".ak-ghost").count():
+        problems.append(f"{label}: trousers dragged onto Bol: worn {ak_state(page)['worn']}, ghost left {page.locator('.ak-ghost').count()}")
+    page.screenshot(path=str(SHOTS / "aankleden-dragged-390x844.png"))
+    # a drag that ends off the friend puts nothing on
+    b = ak_item(page, "rok").bounding_box()
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] + b["width"] / 2, b["y"] - 24), (b["x"] + b["width"] / 2, b["y"] - 6)], steps=6)
+    page.wait_for_timeout(300)
+    if "rok" in ak_state(page)["worn"]:
+        problems.append(f"{label}: a drag dropped off the friend put the skirt on")
+    # a dress takes the top and the trousers off; a tap again takes it off
+    ak_tab(page, "dresses")
+    ak_item(page, "jurk").tap()
+    page.wait_for_timeout(80)
+    if ak_state(page)["worn"] != ["jurk"]:
+        problems.append(f"{label}: the dress: worn {ak_state(page)['worn']}")
+    ak_item(page, "jurk").tap()
+    page.wait_for_timeout(80)
+    if ak_state(page)["worn"] != [] or "uitgedaan" not in page.inner_text("#ak-say"):
+        problems.append(f"{label}: the dress off again: worn {ak_state(page)['worn']}, says {page.inner_text('#ak-say')!r}")
+    # the keyboard: Enter and Space on a piece
+    ak_tab(page, "extras")
+    ak_item(page, "kroon").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(60)
+    ak_item(page, "bril").focus()
+    page.keyboard.press(" ")
+    page.wait_for_timeout(60)
+    if sorted(ak_state(page)["worn"]) != ["bril", "kroon"]:
+        problems.append(f"{label}: Enter and Space: worn {ak_state(page)['worn']}")
+    names = page.eval_on_selector_all("#ak-items .ak-item", "els => els.map((e) => e.querySelector('.ak-item-name').textContent)")
+    if "Stropdas" not in names or "Haarclipjes" not in names:
+        problems.append(f"{label}: the accessories' names: {names}")
+    # a locked piece offers only OK on the web, and the child stays in the room
+    ak_item(page, "pet").tap()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the locked cap offers {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    if where(page) != ["aankleden", False] or "pet" in ak_state(page)["worn"]:
+        problems.append(f"{label}: after OK on the cap: {where(page)} {ak_state(page)['worn']}")
+    page.screenshot(path=str(SHOTS / "aankleden-room-390x844.png"))
+    # Kleur zelf: colour my top
+    ak_tab(page, "own")
+    page.locator(".ak-colour-btn[data-colour='mijnshirt']").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["aankleden-kleur", False] or page.locator("#ak-palette .swatch").count() != 16:
+        problems.append(f"{label}: Kleur zelf opens {where(page)} with {page.locator('#ak-palette .swatch').count()} colours")
+    page.locator("#ak-palette .swatch[data-c='7']").tap()  # blue
+    box = page.locator("#ak-kleur-page path[data-r='romp']").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.55)
+    page.wait_for_timeout(80)
+    page.locator("#ak-palette .swatch[data-c='2']").tap()  # yellow
+    page.locator("#ak-parts .ak-part[data-part='mouw-l']").tap()
+    page.locator("#ak-parts .ak-part[data-part='band']").tap()
+    page.wait_for_timeout(80)
+    st = ak_state(page)
+    if st["own"]["mijnshirt"] != {"romp": 7, "mouw-l": 2, "band": 2}:
+        problems.append(f"{label}: coloured {st['own']['mijnshirt']}")
+    if page.inner_text("#ak-kleur-say").strip() != "de band: geel.":
+        problems.append(f"{label}: the colouring line says {page.inner_text('#ak-kleur-say')!r}")
+    page.locator("#ak-undo").tap()
+    page.wait_for_timeout(60)
+    if ak_state(page)["own"]["mijnshirt"] != {"romp": 7, "mouw-l": 2}:
+        problems.append(f"{label}: undo left {ak_state(page)['own']['mijnshirt']}")
+    if "#3a6fe8" not in page.inner_html("#ak-kleur-preview"):
+        problems.append(f"{label}: the friend beside the page does not show the blue")
+    page.screenshot(path=str(SHOTS / "aankleden-kleur-390x844.png"))
+    page.locator("#ak-done").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["aankleden", False] or "mijnshirt" not in ak_state(page)["worn"]:
+        problems.append(f"{label}: Klaar: {where(page)} wears {ak_state(page)['worn']}")
+    # kept after a reload
+    worn = sorted(ak_state(page)["worn"])
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-aankleden").scroll_into_view_if_needed()
+    page.locator("#tile-aankleden").tap()
+    page.wait_for_timeout(150)
+    if "3 dingen aan" not in page.inner_text("#aankleden-menu .ak-friend[data-friend='bol']"):
+        problems.append(f"{label}: the menu after a reload: {page.inner_text('#aankleden-menu .ak-friend[data-friend=bol]')!r}")
+    page.locator("#aankleden-menu .ak-friend[data-friend='bol']").tap()
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        problems.append(f"{label}: the how-to card again after a reload")
+        page.click("#ov-buttons button")
+    st = ak_state(page)
+    if sorted(st["worn"]) != worn or st["own"]["mijnshirt"] != {"romp": 7, "mouw-l": 2}:
+        problems.append(f"{label}: after a reload: worn {st['worn']} (was {worn}), colours {st['own']['mijnshirt']}")
+    # Alles uit, a tap on the friend says what it wears, back and the Android back button
+    page.locator("#ak-friend").tap()
+    page.wait_for_timeout(60)
+    if not page.inner_text("#ak-say").startswith("Bol heeft aan:"):
+        problems.append(f"{label}: a tap on Bol says {page.inner_text('#ak-say')!r}")
+    page.locator("#ak-alloff").tap()
+    page.wait_for_timeout(60)
+    if ak_state(page)["worn"] or ak_drawn(page) or not page.is_disabled("#ak-alloff"):
+        problems.append(f"{label}: Alles uit left {ak_state(page)['worn']}")
+    page.evaluate("window.__bubbels.aankleden.colour('mijnbroek')")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["aankleden", False]:
+        problems.append(f"{label}: the Android back button from colouring went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["aankleden-menu", False]:
+        problems.append(f"{label}: the Android back button from the room went to {where(page)}")
+    page.locator("#aankleden-menu-back").tap()
+    page.wait_for_timeout(100)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: back from the menu went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # the full version: every piece of every tab on and off by real taps
+    label = "aankleden full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True)
+    page.evaluate("window.__bubbels.aankleden.open('punt')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    items = page.evaluate("window.__bubbels.aankleden.items()")
+    if any(i["locked"] for i in items):
+        problems.append(f"{label}: locked in the full version: {[i['id'] for i in items if i['locked']]}")
+    for tab in ("tops", "bottoms", "dresses", "extras", "wings", "shoes", "own"):
+        ak_tab(page, tab)
+        for iid in [i["id"] for i in items if i["tab"] == tab]:
+            ak_item(page, iid).scroll_into_view_if_needed()
+            ak_item(page, iid).tap()
+            page.wait_for_timeout(40)
+            if iid not in ak_state(page)["worn"] or iid not in ak_drawn(page):
+                problems.append(f"{label}: {iid} did not go on Punt ({ak_state(page)['worn']})")
+            ak_item(page, iid).tap()
+            page.wait_for_timeout(40)
+            if iid in ak_state(page)["worn"] or iid in ak_drawn(page):
+                problems.append(f"{label}: {iid} did not come off again")
+    for iid in ("feest", "veren", "zonnehoed", "zonnebril", "laarzen", "eenhoorn"):
+        page.evaluate(f"window.__bubbels.aankleden.toggle('{iid}')")
+    page.wait_for_timeout(100)
+    page.locator("#ak-friend").screenshot(path=str(SHOTS / "aankleden-punt-full.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def aankleden_layouts(browser, base, problems):
+    """The dressing room and colouring at every size: the friend in sight, every tab and piece 44 px
+    or more, the pieces in sight within their scroller, no sideways scroll of the page; colouring:
+    every colour and part 44 px or more and on screen (after scrolling to it). Reduced motion: the
+    friend never hops."""
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "en"), (1280, 800, "nl")):
+        label = f"aankleden {w}x{h} {lang}"
+        ctx = browser.new_context(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=1,
+                                  is_mobile=w < 1000, has_touch=w < 1000, reduced_motion="reduce")
+        ctx.add_init_script(OWNED_APP)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.evaluate("window.__bubbels.aankleden.open('blokje')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        for iid in ("streep", "broek", "strik", "kroon", "vlinder", "gympen"):
+            page.evaluate(f"window.__bubbels.aankleden.toggle('{iid}')")
+        page.wait_for_timeout(150)
+        fb = page.locator("#ak-friend").bounding_box()
+        if not bz_on_screen(fb, w, h) or fb["height"] < 110:
+            problems.append(f"{label}: the friend {fb}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            problems.append(f"{label}: the page scrolls sideways")
+        if page.evaluate("document.getAnimations().filter((a) => a.playState === 'running').length"):
+            problems.append(f"{label}: something moves with reduced motion")
+        for tab in ("tops", "extras", "own"):
+            page.evaluate(f"window.__bubbels.aankleden.tab('{tab}')")
+            page.wait_for_timeout(60)
+            small = page.eval_on_selector_all("#ak-tabs .ak-tab, #ak-items .ak-item, #ak-items .ak-colour-btn, #ak-alloff, #ak-back", "els => els.map((e) => [e.dataset.item || e.dataset.tab || e.id || e.className, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, a, b]) => a < 44 || b < 44)")
+            if small:
+                problems.append(f"{label}: under 44 px in {tab}: {small}")
+            first = page.locator("#ak-items .ak-item >> nth=0").bounding_box()
+            if not bz_on_screen(first, w, h) or bz_overlap(first, fb):
+                problems.append(f"{label}: the first piece of {tab} {first} (friend {fb})")
+        page.screenshot(path=str(SHOTS / f"aankleden-room-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.aankleden.colour('mijnjurk')")
+        page.wait_for_timeout(200)
+        pb = page.locator("#ak-kleur-page").bounding_box()
+        if not pb or pb["height"] < 100 or not bz_on_screen(pb, w, h):
+            problems.append(f"{label}: the colouring page {pb}")
+        for sel in ("#ak-palette .swatch", "#ak-parts .ak-part", "#ak-undo", "#ak-done"):
+            for k in range(page.locator(sel).count()):
+                el = page.locator(f"{sel} >> nth={k}")
+                el.scroll_into_view_if_needed()
+                bb = el.bounding_box()
+                if bb["width"] < 44 or bb["height"] < 44 or not bz_on_screen(bb, w, h):
+                    problems.append(f"{label}: {sel} #{k} {bb}")
+        page.screenshot(path=str(SHOTS / f"aankleden-kleur-{w}x{h}-{lang}.png"))
+        if errors:
+            problems.append(f"{label}: page errors {errors[:3]}")
+        ctx.close()
+
+
 def axe_source():
     """axe.min.js of AXE_VERSION from the npm registry, cached in ~/.cache/bazibo-axe/<version>/."""
     import hashlib
@@ -15691,6 +15965,21 @@ def a11y(browser, base, problems):
         page.click("#zw-help")  # on the other word: its first letter given (violet)
         page.wait_for_timeout(200)
         axe_check(page, "zweeds-play", src, found)
+        # Aankleden in play (the friend, the tabs, pieces worn and locked, the live line) and colouring an own piece
+        home()
+        page.evaluate("window.__bubbels.aankleden.open('bol')")
+        page.wait_for_selector("#overlay:not([hidden])")
+        axe_check(page, "aankleden-card", src, found)
+        page.click("#ov-buttons button >> nth=0")
+        page.click("#ak-items .ak-item[data-item='tshirt']")
+        page.click("#ak-tabs .ak-tab[data-tab='extras']")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-play", src, found)
+        page.click("#ak-tabs .ak-tab[data-tab='own']")
+        page.click(".ak-colour-btn[data-colour='mijnshirt']")
+        page.click("#ak-parts .ak-part[data-part='romp']")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-kleur", src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
                      "nl/plannen/index.html", "en/roadmap/index.html"):
             page.goto(f"{base}/{path}")
@@ -15834,6 +16123,8 @@ def main():
             woordzoeker_layouts(browser, base, problems)
             zweeds_flow(browser, base, problems)
             zweeds_layouts(browser, base, problems)
+            aankleden_flow(browser, base, problems)
+            aankleden_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -15906,6 +16197,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "kralen": (kralen_flow, kralen_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
+         "aankleden": (aankleden_flow, aankleden_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),

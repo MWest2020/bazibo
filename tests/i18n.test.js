@@ -71,6 +71,9 @@ import '../web/games/beweeg/strings.js';
 import '../web/games/woordzoeker/strings.js';
 import { TIER_IDS as WZ_TIERS } from '../web/games/woordzoeker/rules.js';
 import '../web/games/zweeds/strings.js';
+import '../web/games/aankleden/strings.js';
+import { ITEM_IDS as AK_ITEMS, TABS as AK_TABS, OWN_ITEMS as AK_OWN } from '../web/games/aankleden/catalog.js';
+import { ownRegions as akRegions } from '../web/games/aankleden/art.js';
 import { TIER_IDS as ZW_TIERS, CLUE_IDS as ZW_CLUES } from '../web/games/zweeds/rules.js';
 import { MOVE_IDS as BEWEEG_MOVES, LENGTH_IDS as BEWEEG_LENGTHS, MODES as BEWEEG_MODES } from '../web/games/beweeg/plan.js';
 import '../web/js/random.js';
@@ -267,6 +270,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['pause', 'play']) used.add(`beweeg.${k}`);
   for (const id of WZ_TIERS) used.add(`woordzoeker.tier.${id}`).add(`woordzoeker.short.${id}`).add(`woordzoeker.how.${id}`);
   for (const n of [1, 2, 3]) used.add(`woordzoeker.win${n}`);
+  for (const id of AK_ITEMS) used.add(`aankleden.item.${id}`).add(`aankleden.the.${id}`);
+  for (const tb of AK_TABS) used.add(`aankleden.tab.${tb.id}`);
+  for (const id of AK_OWN) for (const r of akRegions(id)) used.add(`aankleden.part.${r}`);
+  for (const k of ['count', 'countOne', 'friendWears', 'friendWearsOne', 'wearsNothing', 'wearsList', 'onSwap', 'painted', 'cleared']) used.add(`aankleden.${k}`); // built as t(cond ? a : b)
   for (const id of ZW_TIERS) used.add(`zweeds.tier.${id}`).add(`zweeds.short.${id}`).add(`zweeds.how.${id}`);
   for (const n of [1, 2, 3]) used.add(`zweeds.win${n}`);
   for (const id of ZW_CLUES) used.add(`zweeds.clue.${id}`);
