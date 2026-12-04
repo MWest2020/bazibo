@@ -370,8 +370,9 @@ export function createWoordzoeker(shell) {
     const side = Math.floor(Math.min(w, h, 640));
     $('#wz-board').style.width = `${side}px`;
     $('#wz-board').style.height = `${side}px`;
-    // upright, the word list sits right under the grid (not at the bottom of the screen)
-    if (getComputedStyle($('#wz-stage')).flexDirection === 'column') {
+    // upright with room to spare below a grid as wide as the screen, the word list sits right under
+    // it (not at the bottom of the screen); a grid as tall as its room keeps the flexible box
+    if (getComputedStyle($('#wz-stage')).flexDirection === 'column' && w < h) {
       stage.style.flex = '0 0 auto';
       stage.style.height = `${side}px`;
     }

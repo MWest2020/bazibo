@@ -43,6 +43,25 @@ test('the ages as Mark asked: 5x5 at 4-5 across and down, its hardest also diago
   for (let k = 1; k < TIER_IDS.length; k++) assert.ok(TIERS[TIER_IDS[k]].size >= TIERS[TIER_IDS[k - 1]].size, 'grids grow with age');
 });
 
+test('problems: a 4-5 puzzle without a word across, puzzles 1-4 without a word down or with a diagonal, puzzles 5-6 with none or two diagonals are refused', () => {
+  const p1 = makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-1', 'nl'), round: 1 });
+  assert.deepEqual(problems(p1), []);
+  const across = p1.words.find((w) => w.dir === 'E');
+  const down = p1.words.find((w) => w.dir === 'S');
+  // the same words read as another direction: only the direction checks are of interest here
+  const as = (p, w, dir) => problems({ ...p, words: p.words.map((x) => (x === w ? { ...x, dir } : x)) });
+  assert.ok(as(p1, across, 'S').some((m) => m.includes('no word across')) || p1.words.filter((w) => w.dir === 'E').length > 1);
+  if (p1.words.filter((w) => w.dir === 'S').length === 1) assert.ok(as(p1, down, 'E').some((m) => m.includes('no word S')), 'puzzle 1 needs a word down');
+  assert.ok(as(p1, down, 'SE').some((m) => m.includes('direction SE is not for 4-5')), 'no diagonal before puzzle 5');
+  const p5 = makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-5', 'nl'), round: 5 });
+  assert.deepEqual(problems(p5), []);
+  const diag = p5.words.find((w) => w.dir === 'SE');
+  assert.ok(as(p5, diag, 'E').some((m) => m.includes('no word SE')), 'puzzle 5 needs a diagonal');
+  const other = p5.words.find((w) => w.dir !== 'SE' && w !== p5.words.find((x) => x.dir === 'E'));
+  if (other) assert.ok(as(p5, other, 'SE').some((m) => m.includes('diagonal words at 4-5')), 'two diagonals are too many');
+  assert.ok(problems({ ...p5, round: 2 }).some((m) => m.includes('direction SE')), 'the same puzzle as puzzle 2 is refused');
+});
+
 test('lines: across, down and diagonal only; a drag snaps to the nearest of eight directions inside the grid', () => {
   assert.deepEqual(lineCells([0, 0], [0, 2]), [[0, 0], [0, 1], [0, 2]]);
   assert.deepEqual(lineCells([2, 2], [0, 0]), [[2, 2], [1, 1], [0, 0]]);

@@ -15580,7 +15580,7 @@ def woordzoeker_flow(browser, base, problems):
     st = wz_state(page)
     if [w["dir"] for w in st["words"]].count("SE") != 1:
         problems.append(f"{label}: puzzle 5 has {[w['dir'] for w in st['words']]}, not one diagonal word")
-    k = next(i for i, w in enumerate(st["words"]) if w["dir"] == "SE")
+    k = next((i for i, w in enumerate(st["words"]) if w["dir"] == "SE"), 0)
     wz_find(page, cdp, k)
     if wz_state(page)["found"] != [k]:
         problems.append(f"{label}: the diagonal word by a real drag: {wz_state(page)['found']}")
@@ -15614,7 +15614,7 @@ def woordzoeker_layouts(browser, base, problems):
     it sideways, the clues on screen and clear of the grid and of each other, the picture clues 48 px or more, Help 44 px or more, no sideways scroll; the
     9-10 puzzle (backwards and diagonal words) found by real drags (the mouse on desktop) to the end
     card, under the real CSP at 390x844."""
-    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl"), (1024, 600, "nl")):
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
         label = f"woordzoeker {w}x{h} {lang}"
@@ -15653,6 +15653,10 @@ def woordzoeker_layouts(browser, base, problems):
             names = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map((e) => (e.querySelector('.wz-clue-btn')?.getAttribute('aria-label') || e.querySelector('.wz-sr')?.textContent || '').trim())")
             if names != [x["word"] for x in st["words"]]:
                 problems.append(f"{label} {tier}: the clues are named {names}")
+            # 4-5: every letter box inside its picture's button
+            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(), s = b.querySelector('.wz-slots').getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }).length")
+            if spill:
+                problems.append(f"{label} {tier}: letter boxes spill out of {spill} picture clues")
             # the word list: under the grid when upright, beside it when sideways
             lb = page.locator("#wz-list").bounding_box()
             below = lb["y"] >= board["y"] + board["height"] - 0.5

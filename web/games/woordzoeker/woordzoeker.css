@@ -106,8 +106,8 @@
 .wz-clue .wz-pic svg { width: 100%; height: 100%; display: block; }
 .wz-word { white-space: nowrap; font-size: 1.05rem; font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; }
 /* 4-5: a box per letter; the letters only show once found or for a moment after a tap */
-.wz-slots { display: flex; gap: 3px; letter-spacing: 0; }
-.wz-slot { width: 1.15em; height: 1.3em; display: flex; align-items: center; justify-content: center; border-bottom: 3px solid var(--bz-ink-quiet); font-size: 1.05rem; }
+.wz-slots { display: flex; gap: 2px; max-width: 100%; letter-spacing: 0; }
+.wz-slot { flex: 0 1 1.05em; min-width: 0; height: 1.3em; display: flex; align-items: center; justify-content: center; border-bottom: 3px solid var(--bz-ink-quiet); font-size: 1.05rem; }
 .wz-slots.hidden-word .wz-ch { visibility: hidden; }
 .wz-clue.got .wz-clue-btn,
 .wz-clue.got.wz-clue-both,
@@ -178,7 +178,7 @@
 }
 /* short upright phones: a smaller line on top, so the grid keeps its room */
 @media (orientation: portrait) and (max-height: 640px) {
-  .wz-status { min-height: 1.4em; font-size: 1rem; }
+  .wz-status { font-size: 0.95rem; line-height: 1.2; }
   .wz-list { padding: 4px 8px 8px; }
   .wz-list-head { font-size: 0.9rem; margin-bottom: 4px; }
   .wz-clues { gap: 4px; }
@@ -198,11 +198,12 @@
   .wz-clue-both .wz-word, .wz-clue-word .wz-word { font-size: 0.95rem; }
   .wz-clue-btn { min-height: 52px; }
   .wz-clue-btn .wz-pic { width: 40px; height: 40px; }
+  .wz-slot { font-size: 0.9rem; }
 }
 /* wide screens (tablets sideways, desktop): the word list as a column beside the grid */
 @media (orientation: landscape) and (min-height: 521px) and (min-width: 900px) {
   #wz-stage { flex-direction: row; justify-content: center; align-items: stretch; gap: 24px; padding: 12px 24px 24px; }
-  .wz-side { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 280px; flex: none; order: 2; padding-top: 4px; }
+  .wz-side { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 280px; flex: none; order: 2; padding-top: 4px; min-height: 0; overflow-y: auto; }
   #wz-boardbox { width: auto; flex: 0 1 auto; height: 100%; aspect-ratio: 1; order: 1; align-items: center; }
   .wz-status { justify-content: flex-start; text-align: left; }
   .wz-list { width: 100%; padding: 10px 12px 12px; }
@@ -214,4 +215,10 @@
   .wz-clue-btn { flex-direction: row; justify-content: flex-start; min-height: 68px; padding: 6px 10px; }
   .wz-clue-btn .wz-check { position: static; }
   .wz-clue-word .wz-word { font-size: 1.2rem; }
+}
+/* wide but not tall (1024x600, a window on a laptop): the long lists two words a row */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 720px) and (min-width: 900px) {
+  .wz-list[data-clue='word'] .wz-clues { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .wz-list[data-clue='word'] .wz-clue-word { min-height: 40px; }
+  .wz-list[data-clue='word'] .wz-clue-word .wz-word { font-size: 1.05rem; }
 }

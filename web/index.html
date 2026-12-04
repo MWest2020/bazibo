@@ -1358,6 +1358,12 @@
         <button id="wz-help" class="btn secondary wz-help" type="button">Help</button>
       </header>
       <div id="wz-stage">
+        <div id="wz-boardbox">
+          <div id="wz-board">
+            <svg id="wz-marks" aria-hidden="true" preserveAspectRatio="none"></svg>
+            <div id="wz-grid" role="group" aria-label="Letterrooster"></div>
+          </div>
+        </div>
         <!-- the line above the grid; the word list below it on upright phones, beside it when there is room -->
         <div class="wz-side">
           <p id="wz-status" class="wz-status" aria-live="polite"></p>
@@ -1365,12 +1371,6 @@
             <h2 class="wz-list-head"><span id="wz-list-title" data-i18n="woordzoeker.listTitle">Woordenlijst</span><span id="wz-count" class="wz-count" aria-hidden="true"></span></h2>
             <ul id="wz-clues" class="wz-clues" aria-labelledby="wz-list-title"></ul>
             <p id="wz-progress" class="wz-sr"></p>
-          </div>
-        </div>
-        <div id="wz-boardbox">
-          <div id="wz-board">
-            <svg id="wz-marks" aria-hidden="true" preserveAspectRatio="none"></svg>
-            <div id="wz-grid" role="group" aria-label="Letterrooster"></div>
           </div>
         </div>
       </div>
