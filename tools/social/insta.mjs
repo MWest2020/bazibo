@@ -107,9 +107,9 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   switch (cmd) {
     case 'status': {
       const dates = Object.fromEntries(plan(q, state, now).map((p) => [p.id, p.date]));
-      const rows = views(q, state).map((v) => ({ id: v.id, title: v.title, status: v.status, images: v.images.length, earliest: dates[v.id] || null, ig_media_id: v.ig_media_id, permalink: v.permalink }));
+      const rows = views(q, state).map((v) => ({ id: v.id, title: v.title, status: v.status, hold: v.hold || null, images: v.images.length, earliest: dates[v.id] || null, ig_media_id: v.ig_media_id, permalink: v.permalink }));
       if (o.json) { out(JSON.stringify(rows, null, 2)); return 0; }
-      for (const r of rows) out(`${r.id.padEnd(16)} ${r.status.padEnd(17)} ${String(r.images).padStart(2)} img  ${r.earliest ? `from ${r.earliest}` : r.ig_media_id ? `media ${r.ig_media_id}` : ''}`);
+      for (const r of rows) out(`${r.id.padEnd(16)} ${r.status.padEnd(17)} ${String(r.images).padStart(2)} img  ${r.hold ? `on hold: ${r.hold}` : r.earliest ? `from ${r.earliest}` : r.ig_media_id ? `media ${r.ig_media_id}` : ''}`);
       const every = q.pacing.min_days_between === 1 ? 'one post a day at most (a carousel is one post)' : `one post per ${q.pacing.min_days_between} days at most`;
       out(`\nstate: ${stateFile}; pacing: ${every}, weekdays ${q.pacing.weekdays.join(',')} from ${q.pacing.time} (${q.pacing.timezone})`);
       return 0;
