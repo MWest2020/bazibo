@@ -50,6 +50,9 @@ import '../web/games/mollen/strings.js';
 import { AGE_IDS as MOLLEN_AGES } from '../web/games/mollen/rules.js';
 import '../web/games/sps/strings.js';
 import { HANDS as SPS_HANDS, FRIENDS as SPS_FRIENDS, BEST as SPS_BEST, WHY as SPS_WHY } from '../web/games/sps/rules.js';
+import '../web/games/verf/strings.js';
+import { TIER_IDS as VERF_TIERS, THING_IDS as VERF_THINGS } from '../web/games/verf/rules.js';
+import { HUES as VERF_HUES, TONES as VERF_TONES, POT_IDS as VERF_POTS } from '../web/games/verf/mix.js';
 import '../web/games/kralen/strings.js';
 import { TIER_IDS as KRALEN_TIERS, COLOUR_IDS as KRALEN_COLOURS, SHAPES as KRALEN_SHAPES, SIZES as KRALEN_SIZES } from '../web/games/kralen/rules.js';
 import '../web/games/piano/strings.js';
@@ -196,6 +199,15 @@ test('every key used in index.html and in the code exists', () => {
   for (const z of KRALEN_SIZES) used.add(`kralen.z.${z}`);
   for (const k of ['right', 'try', 'help']) used.add(`kralen.${k}`); // the line under the HUD, built as t(game.said)
   for (const n of [1, 2, 3]) used.add(`kralen.win${n}`);
+  // Verf mengen: built as t(`verf.<kind>.${id}`) and the lines as t(game.said[0])
+  for (const id of VERF_TIERS) used.add(`verf.tier.${id}`).add(`verf.short.${id}`).add(`verf.how.${id}`);
+  used.add('verf.how.studio');
+  for (const id of [...VERF_HUES, ...VERF_POTS, 'wit', 'zwart', 'grijs', 'roze']) used.add(`verf.c.${id}`);
+  for (const k of VERF_TONES.filter(Boolean)) used.add(`verf.tone.${k}`);
+  for (const id of VERF_THINGS) used.add(`verf.the.${id}`);
+  for (const n of [1, 2, 3, 4, 5]) used.add(`verf.meter.${n}`);
+  for (const n of [1, 2, 3]) used.add(`verf.win${n}`);
+  for (const k of ['see.one', 'see.done', 'goal.one', 'goal.right', 'goal.try', 'goal.help', 'brown.right', 'brown.try', 'brown.help', 'wheel.right', 'wheel.try', 'wheel.help', 'mix.full', 'mix.now', 'mix.right', 'mix.cleaned', 'line']) used.add(`verf.${k}`);
   for (const id of PIANO_SONGS) used.add(`piano.song.${id}`); // built as t(`piano.song.${id}`)
   for (const id of PIANO_KEYS) used.add(`piano.note.${id}`);
   for (const n of [1, 2, 3]) used.add(`piano.win${n}`);

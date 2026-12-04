@@ -29,6 +29,7 @@ import { meta as kermis } from '../games/kermis/meta.js';
 import { meta as doolhof } from '../games/doolhof/meta.js';
 import { meta as kaart } from '../games/kaart/meta.js';
 import { meta as kralen } from '../games/kralen/meta.js';
+import { meta as verf } from '../games/verf/meta.js';
 import { meta as woordzoeker } from '../games/woordzoeker/meta.js';
 import { meta as zweeds } from '../games/zweeds/meta.js';
 import { meta as sps } from '../games/sps/meta.js';
@@ -82,6 +83,7 @@ export const GAMES = [
   { ...beweeg, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
+  { ...verf, status: 'ready' },
   { ...aankleden, status: 'ready' },
   { ...piano, status: 'ready' },
   { ...drums, status: 'ready' },

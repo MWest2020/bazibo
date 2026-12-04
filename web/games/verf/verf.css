@@ -1,0 +1,274 @@
+/* Verf mengen (Mixing Paint): home tile, menu pictures, the card (goal, target, wheel), the palette
+   with its swirl, the name under it, the pots, the options of 8-10, Eentje terug and Schoonmaken,
+   the drop that follows the finger. Shared look lives in css/style.css; the HUD is Dogudoku's. */
+
+#tile-verf .tile-art { display: flex; align-items: center; justify-content: center; }
+.vm-tile-svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.vm-tier-art { display: flex; justify-content: center; margin: 0 0 var(--bz-space-2); }
+.vm-mini-svg { width: min(100%, 260px); height: auto; display: block; }
+.vm-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+.vm-studio-art { width: 100%; height: 100%; display: block; }
+
+/* ---------- a round ---------- */
+#vm-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  justify-content: center;
+}
+.vm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.vm-tools[hidden], .vm-counts[hidden], .vm-dots[hidden] { display: none; }
+.vm-top { flex: none; width: min(100%, 640px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.vm-status {
+  margin: 0;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+.vm-status.said { color: var(--bz-group-ink); }
+.vm-dots { display: flex; gap: 6px; margin: 0; }
+.vm-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--bz-group-acc); }
+.vm-dots i.on { background: var(--bz-group-acc); }
+.vm-dots i.now:not(.on) { box-shadow: 0 0 0 3px var(--bz-group-tint); }
+
+.vm-work { flex: 0 1 auto; min-height: 0; width: min(100%, 720px); display: flex; gap: 8px; align-items: stretch; justify-content: center; }
+.vm-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+  text-align: center;
+}
+.vm-card-name { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.15; }
+.vm-card-desc { margin: 0; font-size: var(--bz-text-s, 1rem); font-weight: 700; color: var(--bz-ink-soft); line-height: 1.25; }
+.vm-tip { margin: 2px 0 0; padding: 4px 10px; border-radius: 999px; background: var(--bz-group-tint); color: var(--bz-group-ink); font-weight: 800; font-size: 0.95rem; line-height: 1.25; }
+.vm-card-pair { display: flex; align-items: center; gap: 4px; }
+.vm-card-pair .vm-swatch { width: 52px; height: 52px; }
+.vm-sign { font-size: 1.6rem; font-weight: 900; color: var(--bz-ink); }
+.vm-q { width: 52px; height: 52px; border-radius: 50%; border: 3px dashed var(--bz-ink-quiet); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 900; color: var(--bz-ink); }
+.vm-swatch { width: 48px; height: 48px; display: block; flex: none; }
+.vm-swatch-s { width: 30px; height: 30px; }
+.vm-swatch-l { width: 76px; height: 76px; }
+.vm-thing-box { width: min(100%, 120px); aspect-ratio: 1; }
+.vm-thing-box .kk-thing { width: 100%; height: 100%; display: block; }
+.vm-target { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.vm-wheel-svg { display: block; }
+.vm-wheel-s { width: 84px; height: 84px; }
+.vm-wheel-l { width: min(100%, 150px); height: auto; aspect-ratio: 1; }
+.vm-wheel-gap { animation: vm-pulse 1.6s ease-in-out infinite; }
+@keyframes vm-pulse { 50% { opacity: 0.45; } }
+
+/* the calm meter: five steps, the words beside it (never red, never "wrong") */
+.vm-meter { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 2px; }
+.vm-meter-bar { display: flex; gap: 3px; }
+.vm-meter-bar i { width: 14px; height: 18px; border-radius: 4px; border: 2.5px solid var(--bz-group-acc); background: var(--bz-surface); }
+.vm-meter-bar i.on { background: var(--bz-group-acc); }
+.vm-meter[data-level='5'] .vm-meter-bar i.on { background: var(--bz-group-ink); border-color: var(--bz-group-ink); }
+.vm-meter-text { min-height: 1.2em; text-align: center; font-weight: 800; color: var(--bz-group-ink); }
+
+.vm-palette-col { flex: 1.2 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+#vm-palette { width: 100%; max-width: 340px; aspect-ratio: 3 / 2; }
+.vm-palette-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.vm-name { margin: 0; min-height: 1.3em; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); color: var(--bz-ink); text-align: center; line-height: 1.2; }
+.vm-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0; font-weight: 800; color: var(--bz-ink); }
+.vm-count { display: inline-flex; align-items: center; gap: 2px; }
+.vm-count-drop { width: 18px; height: 22px; display: block; }
+
+/* the swirl: the last two colours turn once into the mix */
+#vm-palette .vm-swirl { opacity: 0; transform-box: fill-box; transform-origin: center; }
+#vm-palette.swirling .vm-swirl { animation: vm-swirl 1s ease-out 1; }
+#vm-palette.swirling .vm-mix-blob { animation: vm-pop 0.6s ease-out 1; transform-box: fill-box; transform-origin: center; }
+@keyframes vm-swirl { 0% { opacity: 0.95; transform: rotate(0) scale(0.9); } 100% { opacity: 0; transform: rotate(300deg) scale(0.55); } }
+@keyframes vm-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+/* the pots and the options */
+.vm-pots { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(100%, 640px); }
+.vm-pots[data-pick] { flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.vm-pot {
+  width: 64px;
+  min-height: 96px;
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  color: var(--bz-ink);
+}
+.vm-pot-svg { width: 50px; height: 56px; display: block; pointer-events: none; }
+.vm-pot-name { font-size: 0.95rem; font-weight: 800; line-height: 1.1; pointer-events: none; }
+.vm-pot:focus-visible, .vm-opt:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.vm-pot:disabled { cursor: default; }
+.vm-pot.on-palette { box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
+.vm-pot.lifted { opacity: 0.4; }
+.vm-pot.glow, .vm-opt.glow { box-shadow: 0 0 0 4px var(--bz-group-acc), var(--bz-shadow-s); animation: vm-glow 1.4s ease-in-out infinite; }
+@keyframes vm-glow { 50% { box-shadow: 0 0 0 8px var(--bz-group-tint), var(--bz-shadow-s); } }
+.vm-opt {
+  flex: none;
+  width: min(100%, 340px);
+  min-height: 60px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bz-ink);
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: left;
+}
+.vm-opt-art { display: flex; align-items: center; gap: 2px; flex: none; }
+.vm-opt-art .vm-swatch { width: 40px; height: 40px; }
+.vm-opt-art .vm-sign { font-size: 1.1rem; }
+.vm-opt.tried { box-shadow: none; background: var(--bz-base); color: var(--bz-ink-quiet); }
+.vm-opt.chosen { box-shadow: inset 0 0 0 3px var(--bz-group-acc); background: var(--bz-group-tint); color: var(--bz-group-ink); }
+.vm-tools { flex: none; display: flex; gap: 10px; justify-content: center; }
+.vm-tools .btn { min-height: 48px; padding: 6px 16px; display: inline-flex; align-items: center; gap: 6px; }
+.vm-tools .btn svg { width: 22px; height: 22px; }
+.vm-drag { position: fixed; left: 0; top: 0; z-index: 60; width: 40px; height: 50px; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(40, 36, 92, 0.3)); }
+.vm-drag svg { width: 100%; height: 100%; display: block; }
+
+.ov-art .vm-ov-end { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ov-art .vm-ov-stars { display: flex; gap: 6px; }
+.ov-art .vm-ov-blobs { width: 150px; height: 52px; display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  #vm-palette.swirling .vm-swirl { animation: none; display: none; }
+  #vm-palette.swirling .vm-mix-blob, .vm-pot.glow, .vm-opt.glow, .vm-wheel-gap { animation: none; }
+}
+
+/* tall upright screens: the card over the palette, both bigger */
+@media (orientation: portrait) and (min-height: 700px) {
+  .vm-work { flex-direction: column; align-items: center; gap: 10px; }
+  .vm-card { flex: none; width: min(100%, 460px); padding: 10px 12px; }
+  .vm-palette-col { flex: none; width: min(100%, 360px); }
+  .vm-swatch-l { width: 84px; height: 84px; }
+  .vm-wheel-s { width: 96px; height: 96px; }
+  .vm-wheel-l { width: min(100%, 170px); }
+  .vm-pot { width: 66px; }
+}
+
+/* tablets and desktops: bigger pots, card and palette */
+@media (min-width: 700px) and (min-height: 700px) {
+  .vm-status { font-size: 1.35rem; }
+  .vm-pot { width: 84px; min-height: 120px; }
+  .vm-pot-svg { width: 64px; height: 72px; }
+  .vm-pot-name { font-size: 1.05rem; }
+  .vm-pots { gap: 10px; }
+  .vm-card { max-width: 520px; }
+  #vm-palette { max-width: 420px; }
+  .vm-card-name, .vm-name { font-size: 1.4rem; }
+  .vm-card-desc { font-size: 1.1rem; }
+  .vm-swatch-l { width: 100px; height: 100px; }
+  .vm-wheel-s { width: 120px; height: 120px; }
+  .vm-wheel-l { width: min(100%, 220px); }
+  .vm-thing-box { width: min(100%, 150px); }
+  .vm-opt { width: min(100%, 420px); min-height: 68px; font-size: 1.15rem; }
+}
+
+/* short upright phones (320x568): smaller pictures and pots, so everything stays on screen */
+@media (orientation: portrait) and (max-height: 620px) {
+  #vm-stage { gap: 6px; padding: 0 6px 8px; justify-content: flex-start; }
+  .vm-work { flex: none; gap: 6px; }
+  .vm-card { flex: 1.15 1 0; padding: 6px; gap: 3px; }
+  .vm-status { min-height: 2.4em; font-size: 1rem; }
+  .vm-pots { gap: 5px; }
+  .vm-pot { width: 54px; min-height: 80px; padding: 3px 1px 5px; }
+  .vm-pot-svg { width: 40px; height: 44px; }
+  .vm-pot-name { font-size: 0.8rem; }
+  .vm-swatch-l { width: 44px; height: 44px; }
+  .vm-wheel-s { width: 56px; height: 56px; }
+  .vm-thing-box { width: min(100%, 80px); }
+  .vm-card-name, .vm-name { font-size: 1rem; }
+  .vm-card-desc { font-size: 0.85rem; }
+  .vm-meter-bar i { width: 10px; height: 14px; border-width: 2px; }
+  .vm-meter-text { font-size: 0.9rem; }
+  .vm-card-pair .vm-swatch, .vm-q { width: 36px; height: 36px; }
+  .vm-q, .vm-sign { font-size: 1.2rem; }
+  .vm-tools .btn { min-height: 48px; padding: 4px 12px; font-size: 0.95rem; }
+  .vm-opt { min-height: 54px; }
+}
+
+/* sideways phones: the card and palette on the left, the line, pots and tools on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-verf { flex-direction: row; }
+  #vm-stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: 'work .' 'work top' 'work pots' 'work tools' 'work .'; column-gap: 12px; row-gap: 8px; align-items: center; padding: 6px 10px 8px; }
+  .vm-top { grid-area: top; }
+  .vm-work { grid-area: work; align-items: center; }
+  .vm-card { align-self: center; }
+  .vm-pots { grid-area: pots; }
+  .vm-tools { grid-area: tools; }
+  .vm-status { min-height: 0; font-size: 1.05rem; }
+  .vm-pot { width: 56px; min-height: 80px; }
+  .vm-pot-svg { width: 40px; height: 44px; }
+  .vm-pot-name { font-size: 0.8rem; }
+  .vm-pots { gap: 5px; }
+  .vm-tools .btn { min-height: 48px; padding: 4px 12px; font-size: 0.95rem; }
+  .vm-swatch-l { width: 52px; height: 52px; }
+  .vm-wheel-s { width: 60px; height: 60px; }
+  .vm-wheel-l { width: min(100%, 120px); }
+  .vm-thing-box { width: min(100%, 80px); }
+  .vm-card-name, .vm-name { font-size: 1.05rem; }
+  .vm-opt { min-height: 52px; }
+  .vm-pots[data-pick] { gap: 6px; }
+  .ov-art .vm-ov-end { flex-direction: row; gap: 10px; }
+  .ov-art .vm-ov-blobs { width: 110px; height: 38px; }
+  .vm-card-pair .vm-swatch, .vm-q { width: 34px; height: 34px; }
+  .vm-q, .vm-sign { font-size: 1.2rem; }
+}
+
+/* very short sideways phones (568x320): more room for the card, the pots in two rows, the tools as
+   icons (their words stay for screen readers), only "red + blue" on the card */
+@media (orientation: landscape) and (max-height: 360px) {
+  #vm-stage { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 8px; row-gap: 5px; padding: 4px 8px 6px 0; }
+  .vm-palette-col { flex: 1 1 0; }
+  .vm-card { padding: 5px; }
+  .vm-status { font-size: 0.9rem; line-height: 1.2; }
+  .vm-pot { width: 54px; min-height: 70px; padding: 2px 1px 4px; }
+  .vm-pot-svg { width: 34px; height: 38px; }
+  .vm-swatch-l { width: 40px; height: 40px; }
+  .vm-wheel-s { width: 48px; height: 48px; }
+  .vm-wheel-l { width: min(100%, 100px); }
+  .vm-card-name, .vm-name { font-size: 0.95rem; }
+  .vm-card-desc { font-size: 0.8rem; }
+  .vm-meter-bar i { width: 9px; height: 12px; border-width: 2px; }
+  .vm-meter-text { font-size: 0.85rem; }
+  .vm-counts { display: none; }
+  .vm-card-pair .vm-swatch { width: 30px; height: 30px; }
+  .vm-card-pair .vm-q, .vm-card-pair .vm-sign + .vm-q, .vm-card-pair .vm-sign:nth-of-type(2) { display: none; }
+  .vm-tools .btn { width: 56px; min-width: 48px; padding: 0; justify-content: center; }
+  .vm-tools .btn span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vm-opt { min-height: 48px; padding: 4px 8px; font-size: 0.9rem; }
+  .vm-opt-art .vm-swatch { width: 32px; height: 32px; }
+}
