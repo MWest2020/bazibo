@@ -661,6 +661,10 @@ html, body {
 .btn.link.ov-parents-btn:active { transform: none; box-shadow: none; }
 .small-links { margin: 28px 0 8px; text-align: center; font-size: 0.95rem; font-weight: 700; }
 .small-links a { color: var(--bz-ink-soft); }
+/* "© 2026 westerweel.work": the maker, small at the foot of the home screen and of Settings */
+.made-by { margin: 4px 0 12px; text-align: center; font-size: 0.85rem; font-weight: 700; }
+.made-by-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; color: var(--bz-ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.made-by-link:focus-visible { outline: 3px solid var(--bz-ink); outline-offset: 2px; border-radius: 6px; }
 
 @keyframes pop-in { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes star-in { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }

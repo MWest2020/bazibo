@@ -57,4 +57,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/terms/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/terms/"/>
   </url>
+  <url>
+    <loc>https://bazibo.nl/nl/vragen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/vragen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/help/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/help/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/help/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/vragen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/help/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/help/"/>
+  </url>
 </urlset>

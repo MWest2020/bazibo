@@ -189,6 +189,16 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   only as "mijn zoon", nothing he did not say (`docs/explanation/about.md`). The mail address is
   plain text, never a `mailto:` link; the privacy link is a page of the app itself. Not behind the
   gate (the settings are not either). Smoke part `about`.
+- **Vragen en klachten / Questions and complaints** (`web/nl/vragen/`, `web/en/help/`; Mark, 4 Dec
+  2026: "bij privacy etc mag een klachtenprocedure, een eventuele FAQ"): a parents' page with a short
+  FAQ and the complaints procedure (mail hallo@bazibo.nl as plain text, an answer within 5 working
+  days, refunds through the store or through us), linked from Settings ("Vragen en klachten",
+  `#help-link`), the privacy and terms pages. What it says about buying is `data-sales`, about the
+  website's code `data-web-only` (the answer "Mijn code werkt niet op een ander apparaat", fixed from
+  Android 1.17.0, is website only: no word about the website in the app, as after #184). The foot of
+  the home screen and of Settings says "© 2026 westerweel.work" (`footer.madeBy`), a button (no bare
+  link out of the app, kids' store rules) that opens westerweel.work only through `askParent`; in the app it leaves as a top-level navigation, which Capacitor
+  hands to the system browser (never `window.open`). Smoke part `maker`.
 - **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
   puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability
   test, `tests/<id>.solvable.test.js`, that proves **every** level it ships or generates can be
@@ -212,7 +222,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   that page says.
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
-the heads of `index.html` and the six parents' pages a title, a description, the canonical address,
+the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
 hreflang (Dutch, English, x-default) and on the home page and Plannen / Roadmap Open Graph with
 `web/img/share.png` (the Dutch feature graphic on 1200x630, made by `tools/store_shots.py`). The home page also carries one
 schema.org `MobileApplication` block (`application/ld+json`: a data block, never run, so the CSP

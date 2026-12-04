@@ -43,6 +43,8 @@ const PAGES = {
   'en/terms/': 'en',
   'nl/plannen/': 'nl',
   'en/roadmap/': 'en',
+  'nl/vragen/': 'nl',
+  'en/help/': 'en',
 };
 const REDIRECTS = ['privacy/index.html', 'privacy/en.html', 'plannen/index.html', 'roadmap/index.html', 'terms/index.html', 'voorwaarden/index.html'];
 
@@ -57,7 +59,7 @@ test('robots.txt lets every crawler in and names the sitemap', () => {
 test('the sitemap lists every page once, on bazibo.nl, each with the same languages as the page', () => {
   const locs = entries.map((e) => e.loc);
   assert.equal(new Set(locs).size, locs.length, 'a page is listed twice');
-  assert.equal(entries.length, 9);
+  assert.equal(entries.length, 11);
   for (const { loc, alt } of entries) {
     assert.ok(loc.startsWith(SITE), loc);
     assert.ok(existsSync(join(WEB, fileFor(loc))), `${loc}: no file ${fileFor(loc)}`);

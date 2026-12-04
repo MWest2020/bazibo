@@ -333,7 +333,8 @@ def run(browser, base, name, context_args, problems, lang="nl"):
         problems.append(f"{name}: roadmap link does not follow the language")
 
     # privacy pages: served next to the game, no scripts, no outside requests
-    for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html", "nl/plannen/index.html", "en/roadmap/index.html"):
+    for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html", "nl/plannen/index.html", "en/roadmap/index.html",
+                 "nl/vragen/index.html", "en/help/index.html"):
         r = page.goto(f"{base}/{path}")
         if not r or r.status != 200 or "hallo@bazibo.nl" not in page.content():
             problems.append(f"{name}: {path} missing or incomplete")
@@ -9902,6 +9903,99 @@ def papegaai_layouts(browser, base, problems):
 APP_ONLY = "window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {} };"
 
 
+MAKER_URL = "https://westerweel.work"
+HELP = {"nl": {"path": "nl/vragen/index.html", "h1": "Vragen en klachten", "days": "Binnen 5 werkdagen", "link": "Vragen en klachten"},
+        "en": {"path": "en/help/index.html", "h1": "Questions and complaints", "days": "Within 5 working days", "link": "Questions and complaints"}}
+
+
+def maker_and_help(browser, base, problems):
+    """"© 2026 westerweel.work" at the foot of the home screen and of Settings (Mark, 4 Dec 2026),
+    and the page Vragen en klachten / Questions and complaints: on the website at 390x844 (Dutch)
+    and 320x568 (English) the line is shown, 44 px tall, a button (never a bare link out of the app)
+    that opens westerweel.work only through the parental gate (a cancelled gate opens nothing; a new tab after the right answer);
+    Settings links the page in the right language, which has the FAQ (the code on another device and
+    version 1.17.0 on the website), the complaints procedure with the 5 working days and the mail as
+    plain text. In a stand-in Android app the line goes through the gate too and then leaves as a
+    top-level navigation (handed to the system browser by Capacitor), never window.open, and the
+    page shows nothing of the website's code."""
+    for label, w, h, lang, app in (("390x844", 390, 844, "nl", False), ("320x568-en", 320, 568, "en", False), ("app-390x844", 390, 844, "nl", True)):
+        name = f"maker {label}"
+        ctx = browser.new_context(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
+                                  device_scale_factor=2, is_mobile=True, has_touch=True)
+        if app:
+            ctx.add_init_script(APP_ONLY)
+        left = []
+        ctx.route(MAKER_URL + "/**", lambda route: (left.append(route.request.url), route.fulfill(status=200, content_type="text/html", body="<p>maker</p>")))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
+        for where_, sel in (("home", "#made-by-home"), ("settings", "#made-by-settings")):
+            if where_ == "settings":
+                page.tap("#btn-settings")
+                page.wait_for_selector("#screen-settings.active")
+            link = page.locator(sel)
+            link.scroll_into_view_if_needed()
+            box = link.bounding_box()
+            if link.inner_text().strip() != "© 2026 westerweel.work" or link.evaluate("e => e.tagName") != "BUTTON" or not box or box["height"] < 44 \
+                    or box["x"] < 0 or box["x"] + box["width"] > w or box["y"] + box["height"] > h + 0.5:
+                problems.append(f"{name} {where_}: the line is {link.inner_text()!r} {link.evaluate('e => e.tagName')} {box}")
+            page.screenshot(path=str(SHOTS / f"maker-{label}-{where_}.png"))
+            page.evaluate("() => { window.__opened = []; }")
+            link.tap()
+            page.wait_for_timeout(200)
+            if not page.is_visible("#overlay") or not page.locator(".gate-input").count():
+                problems.append(f"{name} {where_}: the link opened without the parental gate")
+                continue
+            page.click("#ov-buttons .btn.secondary")  # cancel: nothing opens
+            page.wait_for_timeout(200)
+            if page.evaluate("window.__opened.length") or left:
+                problems.append(f"{name} {where_}: a cancelled gate still opened {page.evaluate('window.__opened')} {left}")
+            if app and where_ == "home":
+                continue  # the app leaves the page on the right answer: tried once, from Settings
+            link.tap()
+            solve_gate(page, lang)
+            page.wait_for_timeout(400)
+            if app:
+                if left[:1] != [MAKER_URL + "/"] or page.evaluate("window.__opened || []"):
+                    problems.append(f"{name} {where_}: after the gate the app went to {left} (window.open {page.evaluate('window.__opened || []')})")
+            else:
+                opened = page.evaluate("window.__opened")
+                if opened[-1:] != [[MAKER_URL, "_blank"]] or page.is_visible("#overlay"):
+                    problems.append(f"{name} {where_}: after the gate {opened!r}, overlay {page.is_visible('#overlay')}")
+        # the page Vragen en klachten from Settings
+        if app:
+            page.goto(base + "/index.html?test")
+            page.wait_for_selector("html[data-ready='1']")
+            page.tap("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+        hl = page.locator("#help-link")
+        if hl.get_attribute("href") != HELP[lang]["path"] or hl.inner_text().strip() != HELP[lang]["link"]:
+            problems.append(f"{name}: the help link is {hl.inner_text()!r} {hl.get_attribute('href')!r}")
+        hl.scroll_into_view_if_needed()
+        hl.tap()
+        page.wait_for_url("**/" + HELP[lang]["path"])
+        page.wait_for_timeout(300)
+        st = page.evaluate("""() => ({ h1: document.querySelector('h1').textContent, text: document.body.innerText,
+            mailto: document.querySelectorAll('a[href^="mailto:"]').length,
+            out: [...document.querySelectorAll('a[href^="http"]')].filter((a) => a.getClientRects().length).map((a) => a.href),
+            wide: document.scrollingElement.scrollWidth - innerWidth })""")
+        if st["h1"] != HELP[lang]["h1"] or HELP[lang]["days"] not in st["text"] or "hallo@bazibo.nl" not in st["text"] or st["mailto"] or st["out"] or st["wide"] > 0:
+            problems.append(f"{name}: the help page h1 {st['h1']!r}, mailto {st['mailto']}, links out {st['out']}, {st['wide']}px too wide")
+        if app:
+            bad = [w_ for w_ in ("1.17.0", "Stripe", "website", "browser", "bazibo.nl/") if w_ in st["text"]]
+            if bad:
+                problems.append(f"{name}: the help page in the app says {bad}")
+        elif "1.17.0" not in st["text"]:
+            problems.append(f"{name}: the help page on the website has no answer about the code on another device")
+        page.screenshot(path=str(SHOTS / f"help-{label}.png"), full_page=True)
+        if errors:
+            problems.append(f"{name}: page errors {errors[:2]}")
+        ctx.close()
+
+
 def store_links(browser, base, problems):
     """The Google Play link and "App Store: coming soon" on the home screen and the parents' pages of
     the website, in Dutch and English and at 320 px; the home link asks the parental gate first.
@@ -15195,7 +15289,7 @@ def ios_free_only(browser, base, problems):
     if st["words"]:
         problems.append(f"ios free-only: Over Bazibo says {st['words']}")
     # the parents' pages the app opens: nothing about buying
-    for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html"):
+    for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html", "nl/vragen/index.html", "en/help/index.html"):
         page.goto(f"{base}/{path}")
         page.wait_for_selector("h1")
         page.wait_for_timeout(300)
@@ -15318,7 +15412,7 @@ def ios_store(browser, base, problems):
             problems.append(f"ios store: Settings' full-version card is {got}, no restore")
     # the parents' pages: their purchase blocks shown, never the website's code or a payment link
     for path in ("nl/voorwaarden/index.html", "en/terms/index.html", "nl/privacy/index.html", "en/privacy/index.html",
-                 "nl/plannen/index.html", "en/roadmap/index.html"):
+                 "nl/plannen/index.html", "en/roadmap/index.html", "nl/vragen/index.html", "en/help/index.html"):
         page2.goto(f"{base}/{path}")
         page2.wait_for_selector("h1")
         page2.wait_for_timeout(300)
@@ -16088,7 +16182,7 @@ def a11y(browser, base, problems):
         page.wait_for_timeout(200)
         axe_check(page, "zweeds-play", src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
-                     "nl/plannen/index.html", "en/roadmap/index.html"):
+                     "nl/plannen/index.html", "en/roadmap/index.html", "nl/vragen/index.html", "en/help/index.html"):
             page.goto(f"{base}/{path}")
             page.wait_for_selector("h1")
             page.wait_for_timeout(200)
@@ -16273,6 +16367,7 @@ def main():
             doku_stuck(browser, base, problems)
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
+            maker_and_help(browser, base, problems)
             ios_app(browser, base, problems)
             a11y(browser, base, problems)
             browser.close()
@@ -16321,6 +16416,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
+         "maker": (maker_and_help,),
          "ios": (ios_app,),
          "a11y": (a11y,)}
 
