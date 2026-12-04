@@ -1,0 +1,49 @@
+# Aankleden / Dress Up
+
+Dressing up Disco's three friends, in `web/games/aankleden/` (id `aankleden`, in Creatief). Mark
+asked for it on 4 Dec 2026: "Die ene poppetjes die je hebt kan je kleren voor maken en kinderen
+kunnen hem verschillende broekjes, shirts, jurken of accessoires (stropdas, strikjes, haarclipjes,
+vleugels, staarten, etc) bijvoorbeeld geven. Bij de catalog kan je ook doen dat er een optie is om
+je eigen shirt of broek in te kleuren voor je poppetje." Free play: nothing to win, nothing wrong,
+no timers, nothing spoken.
+
+- **The friends:** Blokje the cube, Bol the ball and Punt the triangle, the dancers of
+  [Disco](disco.md) and the friend of [Beweegdisco](beweeg.md), drawn from the same parts
+  (`dancerParts` and `BUILD` in `web/games/disco/art.js`), so they look the same in all three games.
+  The menu asks "Wie ga je aankleden?" with the three, each in the outfit they wear now.
+- **The catalog:** seven tabs (tops, trousers and skirts, dresses, accessories, wings and tails,
+  shoes, and "Kleur zelf"), 34 ready-made pieces and three of your own. A tap on a piece puts it on,
+  a tap again takes it off; or drag it onto the friend. One piece per slot: a new top takes the old
+  one off, a dress takes off the top and the trousers (and the other way round), a crown and hair
+  clips can go together. "Alles uit" takes everything off. A tap on the friend makes it hop and says
+  what it wears.
+- **For everyone:** any piece on any friend; the catalog is sorted by kind of clothing, never by
+  "boys" and "girls" (tested: no such words in the strings, and no "zijn" or "haar" for a friend).
+- **Kleur zelf:** "Mijn shirt", "Mijn broek" and "Mijn jurk" are colouring pages with Kleurplaten's
+  palette, swatches and colour names (`web/games/kleuren/colour-in.js`, shared with Kleurplaten).
+  Tap a colour, then a part on the big page or its button below (the buttons are for the keyboard
+  and screen readers too); the friend beside the page shows it at once. Undo, and Klaar puts it on.
+- **The art:** the body-fitted pieces (tops, trousers, skirts, dresses, the own clothes) are cut by
+  `fit.js` from each friend's own outline (`halfWidth`): a shirt starts at the arm line with a
+  neckline under the face, so the cheeks and smile stay free; sleeves start at the body's edge on the
+  arm; trousers follow the legs. The accessories (hats, bows, clips, glasses, ties, scarf, wings,
+  cape, tails, shoes) were drawn by agy (Google Antigravity) from our brief in the house style, each
+  in its own small frame (`items-art.js`), then checked on all three friends and placed at each
+  friend's anchors (`ANCHORS`). Tested: glasses on the eyes, hats on the head, shoes on the ankles,
+  shirts inside the body and under the smile, nothing outside the dressing room's window, no ids,
+  `url(#)`, styles or text.
+- **Screen readers and keyboard:** every piece is a real button with its name visible under its
+  picture and `aria-pressed` while worn; a locked piece says "volledige versie". A live line says each
+  change ("Blokje heeft nu de stropdas aan."). The friend is a button that says the whole outfit. The
+  hop is off with reduced motion.
+- **Completability** (`tests/aankleden.solvable.test.js`): every piece goes on every friend and comes
+  off again, over every other piece too, and random children (200 seeds per friend, 60 taps each)
+  never reach an outfit that breaks a rule or a piece that cannot come off.
+- **Free:** the three friends, 13 ready-made pieces (two tops, trousers and a skirt, a dress, a hair
+  bow, clips, a crown, a tie, a bow tie, glasses, butterfly wings, a cat tail, trainers) and colouring
+  your own top, trousers and dress. The full version adds the other 21. The catalog is a tool on the
+  play screen (like Tekenen's stamps): locked pieces come after the free ones in their tab, with a
+  padlock; a tap offers the full version.
+- **Saved** under `games.aankleden`: `outfits` (per friend, the piece ids; a piece locked after a
+  refund is kept but not drawn), `lastFriend`, `howSeen`, and the own clothes' colours as colouring
+  pages (`art`, through `saveArt`, so a transfer and a merge treat them like Kleurplaten's).

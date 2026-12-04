@@ -13,13 +13,25 @@ export const LOOK = Object.freeze({
 
 const INK = '#28245c';
 
-function face(cx, cy, cheek, s = 1) {
+/** A face centred at (cx, cy), scaled by s: two eyes with a glint, rosy cheeks and a smile. */
+export function face(cx, cy, cheek, s = 1) {
   const e = 5 * s;
   return `<circle cx="${cx - 11 * s}" cy="${cy}" r="${e}" fill="${INK}"/><circle cx="${cx + 11 * s}" cy="${cy}" r="${e}" fill="${INK}"/>
 <circle cx="${cx - 12.5 * s}" cy="${cy - 2 * s}" r="${1.8 * s}" fill="#fff"/><circle cx="${cx + 9.5 * s}" cy="${cy - 2 * s}" r="${1.8 * s}" fill="#fff"/>
 <circle cx="${cx - 19 * s}" cy="${cy + 9 * s}" r="${4.5 * s}" fill="${cheek}" opacity="0.7"/><circle cx="${cx + 19 * s}" cy="${cy + 9 * s}" r="${4.5 * s}" fill="${cheek}" opacity="0.7"/>
 <path d="M${cx - 9 * s} ${cy + 9 * s}Q${cx} ${cy + 18 * s} ${cx + 9 * s} ${cy + 9 * s}" fill="none" stroke="${INK}" stroke-width="${3.5 * s}" stroke-linecap="round"/>`;
 }
+
+/**
+ * Each dancer's build in the viewBox 0 0 100 140 (Aankleden dresses the same three, so its clothes
+ * are fitted to these numbers): where the arms start (`shoulderY`, at x 20 and 80), the hips
+ * (`hipX` from the middle, `hipY`), the face (`face`: x, y, scale) and the body's top and bottom.
+ */
+export const BUILD = Object.freeze({
+  blokje: Object.freeze({ shoulderY: 56, hipX: 15, hipY: 94, face: Object.freeze([50, 58, 1]), top: 28, bottom: 94 }),
+  bol: Object.freeze({ shoulderY: 58, hipX: 14, hipY: 92, face: Object.freeze([50, 60, 1]), top: 28, bottom: 96 }),
+  punt: Object.freeze({ shoulderY: 66, hipX: 16, hipY: 96, face: Object.freeze([50, 70, 0.85]), top: 14, bottom: 96 }),
+});
 
 function limbs(look, shoulderY, hipX, hipY) {
   const arm = (side) => {
@@ -31,22 +43,27 @@ function limbs(look, shoulderY, hipX, hipY) {
   return { arms: arm(-1) + arm(1), legs: leg(-1) + leg(1) };
 }
 
+/** A dancer's body without its face (the shape, its edge and the shine). */
+export function bodyShape(id) {
+  const look = LOOK[id] || LOOK.blokje;
+  if (id === 'bol') return `<circle cx="50" cy="62" r="34" fill="${look.body}" stroke="${look.edge}" stroke-width="4"/><path d="M28 46Q36 34 50 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>`;
+  if (id === 'punt') return `<path d="M50 20L86 96H14Z" fill="${look.body}" stroke="${look.edge}" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="20" r="6" fill="#ffd166" stroke="${look.edge}" stroke-width="3"/>`;
+  return `<rect x="17" y="28" width="66" height="66" rx="12" fill="${look.body}" stroke="${look.edge}" stroke-width="4"/><path d="M17 40Q17 28 29 28H71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>`;
+}
+
+/** A dancer in parts, so clothes can go between them: { legs, arms, body, face } (SVG strings). */
+export function dancerParts(id) {
+  const key = BUILD[id] ? id : 'blokje';
+  const look = LOOK[key];
+  const b = BUILD[key];
+  const l = limbs(look, b.shoulderY, b.hipX, b.hipY);
+  return { legs: l.legs, arms: l.arms, body: bodyShape(key), face: face(b.face[0], b.face[1], look.cheek, b.face[2]) };
+}
+
 /** A dancer, standing (viewBox 0 0 100 140, its feet at the bottom). */
 export function dancerSvg(id) {
-  const look = LOOK[id] || LOOK.blokje;
-  let body;
-  let l;
-  if (id === 'bol') {
-    l = limbs(look, 58, 14, 92);
-    body = `<circle cx="50" cy="62" r="34" fill="${look.body}" stroke="${look.edge}" stroke-width="4"/><path d="M28 46Q36 34 50 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>${face(50, 60, look.cheek)}`;
-  } else if (id === 'punt') {
-    l = limbs(look, 66, 16, 96);
-    body = `<path d="M50 20L86 96H14Z" fill="${look.body}" stroke="${look.edge}" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="20" r="6" fill="#ffd166" stroke="${look.edge}" stroke-width="3"/>${face(50, 70, look.cheek, 0.85)}`;
-  } else {
-    l = limbs(look, 56, 15, 94);
-    body = `<rect x="17" y="28" width="66" height="66" rx="12" fill="${look.body}" stroke="${look.edge}" stroke-width="4"/><path d="M17 40Q17 28 29 28H71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>${face(50, 58, look.cheek)}`;
-  }
-  return `<svg class="dn-svg" viewBox="0 0 100 140" aria-hidden="true">${l.legs}<g class="dn-body">${l.arms}${body}</g></svg>`;
+  const p = dancerParts(id);
+  return `<svg class="dn-svg" viewBox="0 0 100 140" aria-hidden="true">${p.legs}<g class="dn-body">${p.arms}${p.body}${p.face}</g></svg>`;
 }
 
 /** The disco ball on its string, with sparkles round it (`dc-sparkles` turns slowly while the music plays). */
