@@ -58,7 +58,7 @@
 }
 .wz-clue-btn { width: 88px; min-height: 88px; padding: 4px; cursor: pointer; }
 .wz-clue-btn:focus-visible { outline: 3px solid var(--bz-group-acc); outline-offset: 2px; }
-.wz-clue-both { width: 76px; padding: 4px 2px; }
+.wz-clue-both { min-width: 76px; padding: 4px 8px; }
 .wz-clue-word { min-height: 40px; padding: 4px 12px; }
 .wz-clue .wz-pic { width: 56px; height: 56px; display: block; }
 .wz-clue-both .wz-pic { width: 46px; height: 46px; }
@@ -73,7 +73,7 @@
 .wz-tick { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; }
 
 /* the grid: a square of letter buttons over the found words' capsules */
-#wz-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; }
+#wz-boardbox { flex: 1; min-height: 0; min-width: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; }
 @media (orientation: landscape) { #wz-boardbox { align-items: center; } }
 #wz-board {
   position: relative;
@@ -125,7 +125,7 @@
   .wz-side { width: auto; flex: 1 1 0; min-width: 0; order: 2; }
   #wz-boardbox { width: auto; flex: 0 0 auto; height: 100%; aspect-ratio: 1; order: 1; }
   .wz-status { min-height: 0; font-size: 1rem; }
-  .wz-clue-btn { width: 70px; min-height: 70px; }
+  .wz-clue-btn { width: auto; min-width: 70px; min-height: 70px; }
   .wz-clue .wz-pic { width: 44px; height: 44px; }
 }
 /* wide screens (tablets sideways, desktop): the clues beside the grid too */

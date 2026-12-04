@@ -4,7 +4,7 @@
 // pools per language, the colours of found words under ink letters, the free part and the save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, LANGS, ROUNDS_PER_TIER, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, DIRS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
 import { meta } from '../web/games/woordzoeker/meta.js';
 import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
 import { PICTURE_IDS } from '../web/games/letters/pictures.js';
@@ -123,4 +123,14 @@ test('the free part is 4-5; a transfer keeps stars, random puzzles and the last 
   assert.deepEqual(out.games.woordzoeker.stars, { 't1-1': 3 });
   assert.deepEqual(out.games.woordzoeker.random, { t3: 2 });
   assert.equal(out.games.woordzoeker.lastTier, 't3');
+});
+
+test('the grid blocklist: the words agy found in filler are on it, and a placed word may hold one only read its own way', () => {
+  for (const w of ['anal', 'isis', 'fck', 'fuk', 'kike', 'ruk', 'teef', 'neuk', 'trut', 'drol', 'kots', 'porn', 'anus', 'twat', 'turd', 'wank', 'shag', 'kkk', 'gvd', 'spic', 'tard', 'suck', 'slag']) {
+    assert.ok(GRID_BLOCK.includes(w), w);
+  }
+  assert.ok(blockedAt('xxneukxx').length && !blockedAt('zonvis').length);
+  for (const w of ['grapes', 'cucumber', 'schelp']) assert.ok(usable(w), `${w}: may be hidden (its blocked part is read only its own way)`);
+  const p = makePuzzle({ tier: 't4', lang: 'en', seed: 11 });
+  assert.deepEqual(problems(p), []);
 });

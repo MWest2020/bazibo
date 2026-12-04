@@ -14869,6 +14869,10 @@ def woordzoeker_flow(browser, base, problems):
     if page.text_content("#wz-progress") != "1 van 3 gevonden":
         problems.append(f"{label}: the progress line says {page.text_content('#wz-progress')!r}")
     page.screenshot(path=str(SHOTS / "woordzoeker-found-390x844.png"))
+    # the same word again: "already found", never a miss
+    wz_find(page, cdp, 0)
+    if wz_state(page)["misses"] != 0 or "al gevonden" not in page.inner_text("#wz-status"):
+        problems.append(f"{label}: a found word dragged again: misses {wz_state(page)['misses']}, says {page.inner_text('#wz-status')!r}")
     # the second word by two taps
     w1 = st["words"][1]
     wz_tap(page, cdp, w1["cells"][0])
@@ -14931,6 +14935,11 @@ def woordzoeker_flow(browser, base, problems):
             page.keyboard.press("ArrowRight" if to[1] > at[1] else "ArrowLeft")
         at = list(to)
 
+    # Enter on a letter, then Escape: the start is let go
+    page.keyboard.press("Enter")
+    page.keyboard.press("Escape")
+    if wz_state(page)["pending"] is not None or page.locator("#wz-grid .wz-cell.start").count():
+        problems.append(f"{label}: Escape did not let the first letter go ({wz_state(page)['pending']})")
     for k, w in enumerate(st["words"]):
         walk(w["cells"][0])
         page.keyboard.press("Enter")
@@ -14965,6 +14974,15 @@ def woordzoeker_flow(browser, base, problems):
     if "glow" not in (page.get_attribute("#wz-help", "class") or "") or "Help" not in page.inner_text("#wz-status") or wz_state(page)["hints"]:
         problems.append(f"{label}: after three empty drags Help is {page.get_attribute('#wz-help', 'class')!r}, the line {page.inner_text('#wz-status')!r}")
     page.screenshot(path=str(SHOTS / "woordzoeker-nudge-390x844.png"))
+    # back during the moment before the end card: the stars are kept
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-5')")
+    page.wait_for_timeout(150)
+    for k in range(3):
+        wz_find(page, cdp, k)
+    page.locator("#woordzoeker-back").tap()
+    page.wait_for_timeout(1200)
+    if where(page) != ["woordzoeker-menu", False] or page.evaluate("window.__bubbels.woordzoeker.saved().stars['t1-5']") != 3:
+        problems.append(f"{label}: back right after the last word: {where(page)}, saved {page.evaluate('window.__bubbels.woordzoeker.saved()')['stars']}")
     # the end of the free part
     page.evaluate("window.__bubbels.woordzoeker.start('t1-6')")
     page.wait_for_timeout(150)
@@ -15027,6 +15045,9 @@ def woordzoeker_layouts(browser, base, problems):
                         problems.append(f"{label} {tier}: clues overlap {b} {b2}")
                 if tier == "t1" and (b["width"] < 48 or b["height"] < 48):
                     problems.append(f"{label} {tier}: a picture clue of {b['width']:.0f}x{b['height']:.0f}")
+            names = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map((e) => (e.querySelector('.wz-clue-btn')?.getAttribute('aria-label') || e.querySelector('.wz-sr')?.textContent || '').trim())")
+            if names != [x["word"] for x in st["words"]]:
+                problems.append(f"{label} {tier}: the clues are named {names}")
             hb = page.locator("#wz-help").bounding_box()
             if not bz_on_screen(hb, w, h) or hb["height"] < 44 or hb["width"] < 44 or bz_overlap(hb, board):
                 problems.append(f"{label} {tier}: Help {hb}")

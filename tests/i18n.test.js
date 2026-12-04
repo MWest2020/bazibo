@@ -265,7 +265,7 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['pause', 'play']) used.add(`beweeg.${k}`);
   for (const id of WZ_TIERS) used.add(`woordzoeker.tier.${id}`).add(`woordzoeker.short.${id}`).add(`woordzoeker.how.${id}`);
   for (const n of [1, 2, 3]) used.add(`woordzoeker.win${n}`);
-  for (const k of ['found', 'none', 'nudge', 'hint1', 'hint2', 'cell', 'cellFound', 'clueWord', 'clueWordFound']) used.add(`woordzoeker.${k}`); // built as t(game.said) or t(cond ? a : b)
+  for (const k of ['found', 'none', 'none2', 'nudge', 'nudge2', 'already', 'hint1', 'hint2', 'cell', 'cellFound', 'cellHint', 'clueWord', 'clueWordFound']) used.add(`woordzoeker.${k}`); // built as t(game.said) or t(cond ? a : b)
   for (const key of used) assert.ok(key in tables.nl, `"${key}" is used but has no text`);
 });
 

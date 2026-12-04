@@ -2,14 +2,17 @@
 // puzzle of every age in both languages, and SOLVABLE_SEEDS random puzzles per age and language:
 //   - every word lies in the grid exactly once, in a direction its age allows, read with a scanner
 //     of its own here (not the rules module's), and no other copy can be read in any direction;
-//   - no BLOCKLIST word or BLOCKED_PART can be read anywhere, in any of the eight directions;
+//   - no BLOCKLIST word or BLOCKED_PART can be read anywhere, in any of the eight directions, and no
+//     GRID_BLOCK word (rude words and slurs filler could spell) except inside a placed word read its
+//     own way ("rape" in "grapes");
+//   - the age's newest direction is in every puzzle (down 6-7, diagonal 8-10, backwards 9-10);
 //   - for 4-5 the filler holds no first letter of a word;
 //   - played to the end with the game's own rules: a child who drags each word (from either end)
 //     finds them all, and a child who only asks for help is always led to a word it can then drag,
 //     so nobody is ever stuck. A drag that finds nothing changes nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LANGS, ROUNDS_PER_TIER, makePuzzle, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
 import { BLOCKLIST, BLOCKED_PARTS } from '../web/games/letters/bank.js';
 
 const SOLVABLE_SEEDS = 200;
@@ -41,10 +44,19 @@ function check(p, where) {
     assert.ok(T.dirs.includes(one.dir), `${where}: "${w.word}" runs ${one.dir}, not allowed at ${T.age}`);
     assert.deepEqual([one.r, one.c], w.cells[0], `${where}: "${w.word}" starts where the game thinks`);
   }
+  const own = (x, len) => p.words.some((w) => {
+    // the run from (x.r, x.c) in x.dir of `len` letters lies inside w, read w's own way
+    if (w.dir !== x.dir) return false;
+    const i = w.cells.findIndex(([r, c]) => r === x.r && c === x.c);
+    return i >= 0 && i + len <= w.cells.length;
+  });
   for (const x of reads) {
     for (const b of BLOCKLIST) assert.ok(!x.s.startsWith(b), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`);
     for (const b of BLOCKED_PARTS) assert.ok(!x.s.includes(b), `${where}: "${b}"`);
+    for (const b of GRID_BLOCK) assert.ok(!x.s.startsWith(b) || own(x, b.length), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`);
   }
+  const NEW = { t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
+  if (NEW) assert.ok(p.words.some((w) => NEW.includes(w.dir)), `${where}: no word ${NEW.join('/')}`);
   if (p.tier === 't1') {
     const firsts = new Set(p.words.map((w) => w.word[0]));
     const inWord = new Set(p.words.flatMap((w) => w.cells.map(([r, c]) => `${r},${c}`)));

@@ -53,12 +53,13 @@ export function tileSvg() {
     `<path d="M95 52l-3 9 7-5 5 8 4-3-5-8 8-1z" fill="#ffffff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 }
 
-/** The how-to picture: the sun, and a finger dragging from the z to the n of "zon". */
-export function howSvg() {
+/** The how-to picture: the sun, and a finger's way from the first letter to the last of its word. */
+export function howSvg(lang = 'nl') {
+  const rows = lang === 'en' ? ['ksunp', 'aemti'] : ['kzonp', 'aemti'];
   return `<svg class="wz-how-svg" viewBox="0 0 300 130" aria-hidden="true">${sun(40, 62, 20)}` +
-    `${letterGrid(['kzonp', 'aemti'], 90, 30, 36, [0, 1, 3])}` +
-    `<path d="M140 110c40 6 80 6 112-4" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6"/>` +
-    `<path d="M244 98l10 8-11 6" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    `${letterGrid(rows, 90, 24, 36, [0, 1, 3])}` +
+    `<path d="M132 118H222" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6"/>` +
+    `<path d="M216 111l9 7-9 7" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 /** A tick for a found word's picture. */

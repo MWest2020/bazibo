@@ -66,7 +66,8 @@ export function createWoordzoeker(shell) {
       // the words are the language's own: the same round in the new language, from the start
       const L = lang();
       const seed = game.roundId ? roundSeed(game.roundId, L) : game.seed;
-      Object.assign(game, { lang: L, seed, p: makePuzzle({ tier: game.tier, lang: L, seed }), found: [], hint: null, misses: 0, said: null, pending: null, peek: -1 });
+      clearTimeout(peekTimer);
+      Object.assign(game, { lang: L, seed, p: makePuzzle({ tier: game.tier, lang: L, seed }), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
   });
@@ -172,7 +173,7 @@ export function createWoordzoeker(shell) {
     render();
     if (!seenHow()[tier]) {
       shell.showOverlay({
-        art: howSvg(),
+        art: howSvg(L),
         title: t('woordzoeker.howTitle'),
         text: t(`woordzoeker.how.${tier}`),
         buttons: [
@@ -253,7 +254,7 @@ export function createWoordzoeker(shell) {
         b.classList.toggle('start', !!pend);
         if (pend) b.setAttribute('aria-pressed', 'true');
         b.tabIndex = game.cursor[0] === r && game.cursor[1] === c ? 0 : -1;
-        b.setAttribute('aria-label', t(f ? 'woordzoeker.cellFound' : 'woordzoeker.cell', { ch, r: r + 1, c: c + 1 }));
+        b.setAttribute('aria-label', t(f ? 'woordzoeker.cellFound' : hint.has(`${r},${c}`) ? 'woordzoeker.cellHint' : 'woordzoeker.cell', { ch, r: r + 1, c: c + 1 }));
         box.appendChild(b);
       }
     }
@@ -300,8 +301,8 @@ export function createWoordzoeker(shell) {
         b.addEventListener('click', () => peek(k));
         li.appendChild(b);
       } else {
-        li.setAttribute('aria-label', label);
-        li.innerHTML = inner;
+        li.innerHTML = `${inner}<span class="wz-sr"></span>`;
+        li.querySelector('.wz-sr').textContent = label;
       }
       box.appendChild(li);
     });
@@ -310,23 +311,33 @@ export function createWoordzoeker(shell) {
 
   /** 4-5: a tap on a picture shows its word for a moment (not counted as help). */
   function peek(k) {
-    if (!game || game.done) return;
+    if (!game || game.done || game.found.includes(k)) return;
     tap();
     game.peek = k;
-    renderClues();
+    showPeek();
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
       if (game && game.peek === k) {
         game.peek = -1;
-        renderClues();
+        showPeek();
       }
     }, PEEK_MS);
+  }
+
+  /** Show or hide the peeked words in place (the buttons keep their focus). */
+  function showPeek() {
+    for (const li of document.querySelectorAll('#wz-clues .wz-clue')) {
+      const k = Number(li.dataset.k);
+      li.querySelector('.wz-word')?.classList.toggle('hidden-word', !(game.found.includes(k) || game.peek === k));
+    }
   }
 
   /** The board is a square that fits the room left for it. */
   function fitBoard() {
     if (!game) return;
     const stage = $('#wz-boardbox');
+    $('#wz-board').style.width = '0px';
+    $('#wz-board').style.height = '0px';
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (w <= 0 || h <= 0) return;
@@ -357,6 +368,15 @@ export function createWoordzoeker(shell) {
     if (!playing()) return;
     game.pending = null;
     const k = judge(game.p, game.found, a, b);
+    if (k < 0 && judge(game.p, [], a, b) >= 0) {
+      // a word found before: say so, never a miss
+      game.said = 'woordzoeker.already';
+      game.sayArgs = {};
+      drawMarks();
+      renderGridMarksOnly();
+      say(t('woordzoeker.already'));
+      return;
+    }
     if (k >= 0) {
       game.found.push(k);
       game.misses = 0;
@@ -367,9 +387,10 @@ export function createWoordzoeker(shell) {
       sfx.chime();
       render();
       const extra = left === 0 ? '' : left === 1 ? t('woordzoeker.leftOne') : t('woordzoeker.left', { n: left });
-      $('#wz-status').textContent = `${t('woordzoeker.found', { word: game.p.words[k].word })}${extra ? ` ${extra}` : ''}`;
+      say(`${t('woordzoeker.found', { word: game.p.words[k].word })}${extra ? ` ${extra}` : ''}`);
       if (left === 0) {
         game.done = true;
+        record(game); // saved at once: leaving during the moment before the card keeps the stars
         const token = plays;
         clearTimeout(timer);
         timer = setTimeout(() => {
@@ -380,12 +401,28 @@ export function createWoordzoeker(shell) {
     }
     if (a[0] === b[0] && a[1] === b[1]) return; // one letter: nothing to judge
     game.misses += 1;
-    game.said = game.misses >= NUDGE_AFTER ? 'woordzoeker.nudge' : 'woordzoeker.none';
+    game.said = game.misses >= NUDGE_AFTER ? (game.misses % 2 ? 'woordzoeker.nudge' : 'woordzoeker.nudge2') : game.misses % 2 ? 'woordzoeker.none' : 'woordzoeker.none2';
     game.sayArgs = {};
     sfx.click();
     drawMarks();
     renderStatus();
     renderGridMarksOnly();
+  }
+
+  /** A first letter picked and then let go (the same letter again, or Escape). */
+  function cancelPending() {
+    game.pending = null;
+    game.said = null;
+    renderGridMarksOnly();
+    drawMarks();
+    renderStatus();
+  }
+
+  /** The live line: cleared first, so the same words twice are said twice. */
+  function say(text) {
+    const el = $('#wz-status');
+    if (el.textContent === text) el.textContent = '';
+    el.textContent = text;
   }
 
   /** Only the start mark changed: no need to rebuild the buttons (keeps the keyboard focus). */
@@ -403,17 +440,16 @@ export function createWoordzoeker(shell) {
     if (!game.pending) {
       game.pending = [r, c];
       renderGridMarksOnly();
+      drawMarks();
       const b = cellBtn(r, c);
       b?.classList.add('start');
       b?.setAttribute('aria-pressed', 'true');
-      $('#wz-status').textContent = t('woordzoeker.start', { ch: game.p.grid[r][c] });
+      say(t('woordzoeker.start', { ch: game.p.grid[r][c] }));
       return;
     }
     const a = game.pending;
     if (a[0] === r && a[1] === c) {
-      game.pending = null;
-      renderGridMarksOnly();
-      renderStatus();
+      cancelPending();
       return;
     }
     const [, end] = snapLine(n(), a, [r, c]);
@@ -423,6 +459,7 @@ export function createWoordzoeker(shell) {
 
   const board = $('#wz-board');
   let eat = false;
+  let eatTimer = null;
   board.addEventListener('pointerdown', (e) => {
     if (!playing() || drag || (e.button ?? 0) > 0) return;
     const cell = cellAtPoint(e.clientX, e.clientY);
@@ -450,7 +487,8 @@ export function createWoordzoeker(shell) {
     const d = drag;
     endDrag();
     eat = true;
-    setTimeout(() => (eat = false), 400);
+    clearTimeout(eatTimer);
+    eatTimer = setTimeout(() => (eat = false), 400);
     if (!d.moving || (d.a[0] === d.end[0] && d.a[1] === d.end[1])) {
       pick(d.a[0], d.a[1]);
       return;
@@ -458,17 +496,22 @@ export function createWoordzoeker(shell) {
     game.cursor = d.end;
     choose(d.a, d.end);
   });
-  board.addEventListener('pointercancel', () => {
+  const dropDrag = (e) => {
+    if (!drag || (e && e.pointerId !== undefined && drag.id !== e.pointerId)) return;
     endDrag();
     if (game) drawMarks();
-  });
+  };
+  board.addEventListener('pointercancel', dropDrag);
+  board.addEventListener('lostpointercapture', (e) => setTimeout(() => dropDrag(e), 0)); // after a pointerup, nothing is left to drop
+  document.addEventListener('visibilitychange', () => dropDrag());
+  globalThis.addEventListener?.('blur', () => dropDrag());
   for (const type of ['touchstart', 'touchmove']) board.addEventListener(type, (e) => e.cancelable && e.preventDefault(), { passive: false });
 
   // the keyboard: a click without a pointer before it (Enter or Space on a cell) picks it
   $('#wz-grid').addEventListener('click', (e) => {
     const b = e.target.closest('.wz-cell');
     if (!b) return;
-    if (eat) {
+    if (eat && e.detail !== 0) {
       eat = false;
       return;
     }
@@ -477,6 +520,11 @@ export function createWoordzoeker(shell) {
   $('#wz-grid').addEventListener('keydown', (e) => {
     const b = e.target.closest('.wz-cell');
     if (!b || !game) return;
+    if (e.key === 'Escape' && game.pending) {
+      e.preventDefault();
+      cancelPending();
+      return;
+    }
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (!step) return;
     e.preventDefault();
@@ -505,8 +553,9 @@ export function createWoordzoeker(shell) {
     game.hint = h;
     game.hints += 1;
     game.misses = 0;
+    const [a, b] = [h.cells[0], h.cells[h.cells.length - 1]];
     game.said = h.step === 1 ? 'woordzoeker.hint1' : 'woordzoeker.hint2';
-    game.sayArgs = {};
+    game.sayArgs = { r: a[0] + 1, c: a[1] + 1, r2: b[0] + 1, c2: b[1] + 1 };
     render();
   });
 
@@ -519,11 +568,18 @@ export function createWoordzoeker(shell) {
     return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
   }
 
+  /** Save a finished puzzle (once). */
+  function record(g) {
+    if (g.recorded) return;
+    g.recorded = true;
+    if (g.roundId) store.recordStars(meta.id, g.roundId, starsFor(g.hints));
+    else store.recordRandomSolved(meta.id, g.tier);
+  }
+
   function finish() {
     const g = game;
     const k = starsFor(g.hints);
-    if (g.roundId) store.recordStars(meta.id, g.roundId, k);
-    else store.recordRandomSolved(meta.id, g.tier);
+    record(g);
     const buttons = [];
     let text = t('woordzoeker.winText', { total: g.p.words.length });
     if (!g.roundId) {

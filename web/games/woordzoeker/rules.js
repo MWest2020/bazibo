@@ -8,8 +8,10 @@
 // A puzzle is made from a seed (`makePuzzle`) and is only kept when `problems` finds nothing:
 //   - every word lies in the grid once, in a direction its age allows, and nowhere else in any of
 //     the eight directions (no second copy by accident, also not backwards);
-//   - no word of the bank's BLOCKLIST (rude, scary, brands) can be read anywhere, in any direction,
-//     and no BLOCKED_PARTS: the filler letters are drawn again until none forms one;
+//   - no word of the bank's BLOCKLIST (rude, scary, brands), no BLOCKED_PARTS and no GRID_BLOCK word
+//     (more rude words and slurs a run of letters could spell) can be read anywhere, in any direction,
+//     except a GRID_BLOCK word inside a placed word read its own way: the filler is drawn again;
+//   - the age's newest direction is in every puzzle;
 //   - for the youngest the filler never holds a word's first letter, so every start is a real one.
 // Tiers are harder by the grid, the number of words, the directions and the clue (picture, picture
 // with word, word), never by time. Help shows a word's first letter, then the whole word: a child is
@@ -81,8 +83,41 @@ export function holdsBlocked(s) {
   return false;
 }
 
+/**
+ * Words that must never be readable in a grid of letters by accident, on top of the bank's BLOCKLIST:
+ * rude, sexual and teasing words, slurs, swearing and scary names, in Dutch and English, that a
+ * random run of filler letters could spell (found by scanning many grids). A placed word may hold
+ * one inside itself, read its own way ("rape" in "grapes", "cum" in "cucumber", "hel" in "schelp"):
+ * that is the word the child looks for, already in the bank. Read any other way, or across filler,
+ * the puzzle is drawn again.
+ */
+export const GRID_BLOCK = Object.freeze([
+  // Dutch
+  'anaal', 'anus', 'neuk', 'trut', 'drol', 'kots', 'zeik', 'teef', 'gvd', 'ruk', 'bef', 'lul', 'pik', 'kut', 'piemel', 'snol', 'flikker',
+  'mof', 'nikker', 'neger', 'pedo', 'hitler', 'satan', 'duivel', 'hel', 'godver', 'tyf', 'kolere', 'klere', 'kloot', 'aars', 'geil',
+  'porno', 'idioot', 'debiel', 'spast', 'mongol', 'pest', 'flik', 'hoer', 'slet', 'pis', 'kak', 'poep', 'dood', 'lijk', 'graf', 'gif',
+  // English
+  'anal', 'porn', 'twat', 'turd', 'wank', 'shag', 'slag', 'suck', 'bitch', 'kike', 'spic', 'tard', 'retard', 'nig', 'fuk', 'fck', 'fuc',
+  'cum', 'jizz', 'dildo', 'rape', 'penis', 'vagina', 'boner', 'horny', 'bastard', 'bollock', 'bugger', 'sod', 'prick', 'knob', 'tosser',
+  'hoe', 'thot', 'milf', 'kys', 'chink', 'gook', 'paki', 'coon', 'wop', 'jap', 'devil', 'satan', 'xxx', 'kkk', 'isis', 'sex', 'nude',
+  'arse', 'piss', 'poo', 'crap', 'tit', 'cock', 'dick', 'fag', 'gay', 'die', 'kill', 'gun', 'war',
+]);
+const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
+
+/** Every place in `s` where a GRID_BLOCK word (or a bank-blocked word) starts, as [index, length]. */
+export function blockedAt(s) {
+  const out = [];
+  for (const b of GRID_BLOCKED) for (let i = s.indexOf(b); i >= 0; i = s.indexOf(b, i + 1)) out.push([i, b.length]);
+  for (const p of BLOCKED_PARTS) for (let i = s.indexOf(p); i >= 0; i = s.indexOf(p, i + 1)) out.push([i, p.length]);
+  for (let i = 0; i < s.length; i++) {
+    for (let n = 3; n <= BLOCK_MAX && i + n <= s.length; n++) if (BLOCKED.has(s.slice(i, i + n))) out.push([i, n]);
+  }
+  return out;
+}
+
 /** May this word be hidden at all? a-z, no lange ij, not the same backwards, nothing blocked either way. */
-export const usable = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w !== reverse(w) && !holdsBlocked(w) && !holdsBlocked(reverse(w));
+export const usable = (w) =>
+  /^[a-z]+$/.test(w) && !w.includes('ij') && w !== reverse(w) && !holdsBlocked(w) && !holdsBlocked(reverse(w)) && !blockedAt(reverse(w)).length;
 
 /**
  * The words of a tier in a language, as { word, pic } (pic: the bank's picture id, or null for an
@@ -227,10 +262,21 @@ export function problems(p) {
       seen.add(`${r},${c}`);
     }
   }
+  // nothing blocked can be read anywhere, except inside a placed word read its own way
+  const inside = (cells) => p.words.some((w) => {
+    const i = w.cells.findIndex(([r, c]) => r === cells[0][0] && c === cells[0][1]);
+    return i >= 0 && i + cells.length <= w.cells.length && cells.every(([r, c], k) => w.cells[i + k][0] === r && w.cells[i + k][1] === c);
+  });
   for (const line of lines(p.grid)) {
     const s = line.map(([r, c]) => p.grid[r][c]).join('');
-    if (holdsBlocked(s)) out.push(`a blocked word can be read in "${s}"`);
+    for (const [i, len] of blockedAt(s)) {
+      const cells = line.slice(i, i + len);
+      if (!inside(cells) || holdsBlocked(s.slice(i, i + len))) out.push(`"${s.slice(i, i + len)}" can be read in "${s}"`);
+    }
   }
+  // the age's newest direction is in every puzzle (down at 6-7, diagonal at 8-10, backwards at the top)
+  const NEW = { t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
+  if (NEW && !p.words.some((w) => NEW.includes(w.dir))) out.push(`no word ${NEW.join(' or ')} at ${T.age}`);
   if (p.tier === 't1') {
     const starts = new Set(p.words.map((w) => `${w.cells[0][0]},${w.cells[0][1]}`));
     const firsts = new Set(words.map((w) => w[0]));
@@ -259,8 +305,13 @@ function place(r, T, pool) {
     let spot = null;
     for (let tries = 0; tries < 60 && !spot; tries++) {
       const dir = T.dirs[Math.floor(r() * T.dirs.length)];
-      const rr = Math.floor(r() * n);
-      const cc = Math.floor(r() * n);
+      // a start from which the word fits (so diagonals are as likely as the rest)
+      const [dr, dc] = DIRS[dir];
+      const span = (d) => (d > 0 ? [0, n - w.length] : d < 0 ? [w.length - 1, n - 1] : [0, n - 1]);
+      const [r0, r1] = span(dr);
+      const [c0, c1] = span(dc);
+      const rr = r0 + Math.floor(r() * (r1 - r0 + 1));
+      const cc = c0 + Math.floor(r() * (c1 - c0 + 1));
       const cells = cellsOf(n, rr, cc, dir, w.length);
       if (!cells) continue;
       if (cells.every(([a, b], k) => grid[a][b] === '' || (T.overlap && grid[a][b] === w[k]))) spot = { dir, cells };
