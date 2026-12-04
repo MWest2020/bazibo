@@ -9925,7 +9925,8 @@ def maker_and_help(browser, base, problems):
         if app:
             ctx.add_init_script(APP_ONLY)
         left = []
-        ctx.route(MAKER_URL + "/**", lambda route: (left.append(route.request.url), route.fulfill(status=200, content_type="text/html", body="<p>maker</p>")))
+        # a 204 answer cancels the navigation, so the page stays and what it did can be read
+        ctx.route(MAKER_URL + "/**", lambda route: (left.append(route.request.url), route.fulfill(status=204, body="")))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -9944,6 +9945,7 @@ def maker_and_help(browser, base, problems):
                 problems.append(f"{name} {where_}: the line is {link.inner_text()!r} {link.evaluate('e => e.tagName')} {box}")
             page.screenshot(path=str(SHOTS / f"maker-{label}-{where_}.png"))
             page.evaluate("() => { window.__opened = []; }")
+            left.clear()
             link.tap()
             page.wait_for_timeout(200)
             if not page.is_visible("#overlay") or not page.locator(".gate-input").count():
@@ -9953,14 +9955,12 @@ def maker_and_help(browser, base, problems):
             page.wait_for_timeout(200)
             if page.evaluate("window.__opened.length") or left:
                 problems.append(f"{name} {where_}: a cancelled gate still opened {page.evaluate('window.__opened')} {left}")
-            if app and where_ == "home":
-                continue  # the app leaves the page on the right answer: tried once, from Settings
             link.tap()
             solve_gate(page, lang)
             page.wait_for_timeout(400)
             if app:
-                if left[:1] != [MAKER_URL + "/"] or page.evaluate("window.__opened || []"):
-                    problems.append(f"{name} {where_}: after the gate the app went to {left} (window.open {page.evaluate('window.__opened || []')})")
+                if left[:1] != [MAKER_URL + "/"] or page.evaluate("window.__opened") or page.is_visible("#overlay"):
+                    problems.append(f"{name} {where_}: after the gate the app went to {left} (window.open {page.evaluate('window.__opened')}, overlay {page.is_visible('#overlay')})")
             else:
                 opened = page.evaluate("window.__opened")
                 if opened[-1:] != [[MAKER_URL, "_blank"]] or page.is_visible("#overlay"):
@@ -9985,11 +9985,19 @@ def maker_and_help(browser, base, problems):
         if st["h1"] != HELP[lang]["h1"] or HELP[lang]["days"] not in st["text"] or "hallo@bazibo.nl" not in st["text"] or st["mailto"] or st["out"] or st["wide"] > 0:
             problems.append(f"{name}: the help page h1 {st['h1']!r}, mailto {st['mailto']}, links out {st['out']}, {st['wide']}px too wide")
         if app:
-            bad = [w_ for w_ in ("1.17.0", "Stripe", "website", "browser", "bazibo.nl/") if w_ in st["text"]]
+            bad = [w_ for w_ in ("1.17.0", "Stripe", "website", "browser", "bazibo.nl/", "Bazibo-code", "Bazibo code", "codemail", "code email", "€") if w_ in st["text"]]
             if bad:
                 problems.append(f"{name}: the help page in the app says {bad}")
-        elif "1.17.0" not in st["text"]:
-            problems.append(f"{name}: the help page on the website has no answer about the code on another device")
+        else:
+            if "1.17.0" not in st["text"]:
+                problems.append(f"{name}: the help page on the website has no answer about the code on another device")
+            # the link to "Waar werkt mijn aankoop?" lands on that table
+            anchor = page.evaluate("() => document.querySelector('a[href*=\"#w\"]')?.getAttribute('href')")
+            page.goto(page.url.rsplit("/", 1)[0] + "/" + anchor)
+            page.wait_for_selector("h1")
+            if not anchor or not page.evaluate(f"() => !!document.getElementById({json.dumps(anchor.split('#')[1])})"):
+                problems.append(f"{name}: the link {anchor!r} lands on no table")
+            page.go_back()
         page.screenshot(path=str(SHOTS / f"help-{label}.png"), full_page=True)
         if errors:
             problems.append(f"{name}: page errors {errors[:2]}")
