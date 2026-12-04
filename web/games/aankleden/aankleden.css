@@ -1,0 +1,230 @@
+/* Aankleden (Dress Up): home tile, the friends in the menu, the dressing room (the friend, the
+   catalog tabs and pieces) and colouring your own piece (Kleurplaten's palette and tools). Shared
+   look lives in css/style.css; the HUD is Dogudoku's. */
+
+#tile-aankleden .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-aankleden .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+
+/* the menu: three friends */
+.ak-friends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+
+.ak-hud .ak-alloff { min-height: 48px; padding: 0 12px; gap: 6px; font-size: var(--bz-text-s, 15px); }
+.ak-hud .ak-alloff svg { width: 18px; height: 18px; flex: none; }
+.ak-hud .ak-alloff:disabled { opacity: 1; color: var(--bz-ink-quiet); box-shadow: none; }
+
+/* the dressing room: the friend above the catalog (upright), beside it (sideways) */
+#ak-room {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+#ak-room.side { flex-direction: row; }
+.ak-stagebox { flex: 1 1 46%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#ak-room.side .ak-stagebox { flex: 1 1 42%; min-width: 0; }
+.ak-stage {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 120px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bz-radius-xl);
+  background:
+    radial-gradient(ellipse 60% 10% at 50% 92%, rgba(40, 36, 92, 0.12), transparent 70%),
+    linear-gradient(#fff9f2, var(--bz-group-tint, #fae4ef));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ak-stage:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.ak-stage.drop-ready { box-shadow: inset 0 0 0 3px var(--bz-group-acc, #c8508a); }
+.ak-stage.drop-over { box-shadow: inset 0 0 0 5px var(--bz-group-acc, #c8508a); }
+.ak-friend-svg { height: 100%; max-height: 520px; width: auto; max-width: 100%; display: block; }
+.ak-stage.hop .ak-friend-svg { animation: ak-hop 0.5s ease-out; }
+@keyframes ak-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4%); }
+  70% { transform: translateY(0.5%); }
+}
+@media (prefers-reduced-motion: reduce) { .ak-stage.hop .ak-friend-svg { animation: none; } }
+.ak-say {
+  flex: none;
+  margin: 0;
+  min-height: 2.5em;
+  text-align: center;
+  font-size: var(--bz-text-s, 15px);
+  font-weight: var(--bz-weight-head, 700);
+  color: var(--bz-ink);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.ak-catalog { flex: 1 1 54%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#ak-room.side .ak-catalog { flex: 1 1 58%; min-width: 0; }
+.ak-tabs { flex: none; display: flex; gap: 4px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; }
+.ak-tab {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 60px;
+  height: 52px;
+  padding: 5px;
+  border-radius: var(--bz-radius-m);
+  background: var(--bz-surface);
+  border: 3px solid transparent;
+  box-shadow: var(--bz-shadow, 0 2px 6px rgba(43, 35, 112, 0.12));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ak-tab svg { width: 100%; height: 100%; display: block; }
+.ak-tab[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); border-color: var(--bz-group-acc, #c8508a); }
+.ak-tab:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.ak-tabname { flex: none; margin: 0; font-size: var(--bz-text-m, 17px); color: var(--bz-group-ink, var(--bz-ink)); }
+
+/* the pieces: two rows that scroll sideways when upright; a grid that scrolls down when sideways */
+.ak-items {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(92px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+}
+.ak-items > * { scroll-snap-align: start; }
+#ak-room.side .ak-items {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-auto-rows: 112px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.ak-own { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.ak-item {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px 4px;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  border: 3px solid transparent;
+  box-shadow: var(--bz-shadow, 0 2px 6px rgba(43, 35, 112, 0.12));
+  cursor: grab;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#ak-room.side .ak-item { touch-action: pan-y; }
+.ak-item[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); border-color: var(--bz-group-acc, #c8508a); }
+.ak-item:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.ak-item-art { flex: 1; min-height: 34px; width: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ak-item-art svg { width: auto; height: 100%; max-width: 100%; max-height: 64px; display: block; }
+.ak-item-name {
+  flex: none;
+  font-size: 13px;
+  font-weight: var(--bz-weight-head, 700);
+  line-height: 1.15;
+  text-align: center;
+  color: var(--bz-ink);
+  pointer-events: none;
+}
+.ak-item.locked .ak-item-name { color: var(--bz-ink-quiet); }
+.ak-item.locked .ak-item-art { opacity: 0.55; }
+.ak-lock { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; fill: var(--bz-ink-quiet); }
+.ak-colour-btn { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; font-size: 14px; }
+.ak-colour-btn svg { width: 18px; height: 18px; flex: none; }
+
+/* the piece that follows the finger */
+.ak-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+  z-index: 50;
+  filter: drop-shadow(0 4px 6px rgba(40, 36, 92, 0.25));
+}
+.ak-ghost svg { width: 100%; height: 100%; display: block; }
+
+/* colouring your own piece */
+#ak-kleur-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+}
+.ak-kleur-pics { flex: 1; min-height: 150px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ak-kleur-page { flex: 1 1 64%; height: 100%; min-height: 0; max-width: 360px; display: flex; align-items: center; justify-content: center; }
+.ak-kleur-svg { width: 100%; height: 100%; max-height: 360px; display: block; }
+.ak-kleur-svg path { cursor: pointer; }
+.ak-kleur-preview { flex: 1 1 36%; height: 100%; min-height: 0; max-width: 200px; display: flex; align-items: center; justify-content: center; }
+.ak-preview-svg { width: 100%; height: 100%; max-height: 260px; display: block; }
+.ak-parts { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ak-part {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 4px 12px 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--bz-radius-pill);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow, 0 2px 6px rgba(43, 35, 112, 0.12));
+  font-size: 14px;
+  font-weight: var(--bz-weight-head, 700);
+  color: var(--bz-ink);
+  cursor: pointer;
+}
+.ak-part:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.ak-part-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--ak-dot, #fff); border: 2px solid var(--bz-ink); flex: none; }
+.ak-kleur-side { width: min(100%, 460px); }
+
+/* the own pieces: one row, so each has room for its picture and its Kleuren button */
+.ak-items[data-tab="own"] { grid-template-rows: minmax(0, 1fr); }
+#ak-room.side .ak-items[data-tab="own"] { grid-auto-rows: 168px; }
+
+/* short sideways phones: the HUD becomes a column on the left (Dogudoku's), the room beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-aankleden, #screen-aankleden-kleur { flex-direction: row; }
+  .ak-hud .ak-alloff { padding: 0; width: 54px; min-width: 54px; height: 54px; justify-content: center; }
+  .ak-hud .ak-alloff .ak-alloff-text { display: none; }
+  #ak-room { padding-top: 8px; }
+  .ak-say { min-height: 0; font-size: 13px; }
+  #ak-kleur-stage { padding-top: 8px; }
+  .ak-kleur-pics { min-height: 120px; }
+}
+
+/* sideways: the page and the friend on the left, the colours, parts and tools beside them */
+@media (orientation: landscape) and (max-height: 760px) {
+  #ak-kleur-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; overflow: hidden; }
+  .ak-kleur-pics { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+  #ak-kleur-say { grid-column: 2; grid-row: 2; }
+  .ak-kleur-side { grid-column: 2; grid-row: 1; width: 100%; max-height: 100%; overflow-y: auto; padding: 4px; }
+  .ak-kleur-side .kleur-palette { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+}

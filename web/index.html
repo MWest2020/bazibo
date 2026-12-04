@@ -96,6 +96,7 @@
   <link rel="stylesheet" href="games/verf/verf.css">
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/zweeds/zweeds.css">
+  <link rel="stylesheet" href="games/aankleden/aankleden.css">
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
@@ -1370,6 +1371,72 @@
           <div id="wz-board">
             <svg id="wz-marks" aria-hidden="true" preserveAspectRatio="none"></svg>
             <div id="wz-grid" role="group" aria-label="Letterrooster"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aankleden: who will you dress up? (Disco's three friends) -->
+    <section id="screen-aankleden-menu" class="screen" data-i18n-aria="games.aankleden" aria-label="Aankleden">
+      <header class="bar">
+        <button id="aankleden-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="aankleden.menu">Aankleden</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="aankleden-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Aankleden: the dressing room (tap or drag a piece onto the friend; nothing is wrong) -->
+    <section id="screen-aankleden" class="screen" data-i18n-aria="games.aankleden" aria-label="Aankleden">
+      <header class="bar dogu-hud ak-hud">
+        <button id="ak-back" class="btn icon" type="button" data-i18n-aria="aankleden.menuBtn" aria-label="Kies een ander vriendje">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ak-sub" class="hud-level"></div>
+          <div id="ak-title" class="dogu-title"></div>
+        </div>
+        <button id="ak-alloff" class="btn secondary ak-alloff" type="button" aria-label="Alles uit"><span class="ak-alloff-text">Alles uit</span></button>
+      </header>
+      <div id="ak-room">
+        <div class="ak-stagebox">
+          <button id="ak-friend" class="ak-stage" type="button" aria-label="Aankleden"></button>
+          <p id="ak-say" class="ak-say" aria-live="polite"></p>
+        </div>
+        <div class="ak-catalog">
+          <div id="ak-tabs" class="ak-tabs" role="group" aria-label="Soorten kleding"></div>
+          <h3 id="ak-tabname" class="ak-tabname"></h3>
+          <div id="ak-items" class="ak-items" role="group" aria-label="Kleding"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aankleden: colouring your own top, trousers or dress (Kleurplaten's palette) -->
+    <section id="screen-aankleden-kleur" class="screen" data-i18n-aria="games.aankleden" aria-label="Aankleden">
+      <header class="bar dogu-hud ak-hud">
+        <button id="ak-kleur-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ak-kleur-sub" class="hud-level"></div>
+          <div id="ak-kleur-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="ak-kleur-stage">
+        <div class="ak-kleur-pics">
+          <div id="ak-kleur-page" class="ak-kleur-page" role="group" aria-label="Kies een kleur en tik op een stukje"></div>
+          <div id="ak-kleur-preview" class="ak-kleur-preview" aria-hidden="true"></div>
+        </div>
+        <p id="ak-kleur-say" class="ak-say" aria-live="polite"></p>
+        <div class="kleur-side ak-kleur-side">
+          <div id="ak-palette" class="kleur-palette" role="group" data-i18n-aria="kleur.palette" aria-label="Kleuren"></div>
+          <div id="ak-parts" class="ak-parts" role="group" aria-label="Stukjes"></div>
+          <div class="kleur-tools" role="group" data-i18n-aria="kleur.tools" aria-label="Gereedschap">
+            <button id="ak-undo" class="btn icon tool" type="button" aria-label="Ongedaan maken"></button>
+            <button id="ak-done" class="btn icon tool done" type="button" aria-label="Klaar, aantrekken"></button>
           </div>
         </div>
       </div>
