@@ -16302,7 +16302,7 @@ def tuintje_flow(browser, base, problems):
     st = tj_state(page)
     if st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2} or st["kinds"] != {"eigen1": "madelief"}:
         problems.append(f"{label}: the daisy coloured {st['own']} kinds {st['kinds']}")
-    if page.inner_text("#tj-kleur-say").strip() != "de steel is weer wit.":
+    if page.inner_text("#tj-kleur-say").strip() != "De steel is weer wit.":
         problems.append(f"{label}: undo says {page.inner_text('#tj-kleur-say')!r}")
     if page.get_attribute("#tj-parts .ak-part[data-part='hart']", "aria-label") != "het hart kleuren, nu geel":
         problems.append(f"{label}: the heart's button says {page.get_attribute('#tj-parts .ak-part[data-part=hart]', 'aria-label')!r}")
@@ -16323,6 +16323,34 @@ def tuintje_flow(browser, base, problems):
     st = tj_state(page)
     if [p["id"] for p in st["garden"]] != ["eigen1"] or st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2}:
         problems.append(f"{label}: after a reload: {st['garden']} {st['own']}")
+    # a tap beside a tree's trunk reaches the hedgehog behind it (a tree takes taps on its drawing only)
+    page.evaluate("window.__bubbels.tuintje.plant('egel', 31, 64)")
+    page.evaluate("window.__bubbels.tuintje.plant('appelboom', 40, 65)")
+    page.wait_for_timeout(150)
+    lb = page.locator("#tj-plants .tj-plant[data-item='egel'] .tj-art").bounding_box()
+    tb = page.locator("#tj-plants .tj-plant[data-item='appelboom']").bounding_box()
+    if not bz_overlap(lb, tb):
+        problems.append(f"{label}: the hedgehog {lb} is not behind the tree's box {tb} (the check means nothing)")
+    page.touchscreen.tap(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
+    page.wait_for_timeout(100)
+    st = tj_state(page)
+    if st["selected"] < 0 or st["garden"][st["selected"]]["id"] != "egel":
+        problems.append(f"{label}: a tap on the hedgehog behind the apple tree picked {st['selected']}")
+    page.evaluate("window.__bubbels.tuintje.select(-1)")
+    page.evaluate("window.__bubbels.tuintje.remove(2); window.__bubbels.tuintje.remove(1)")
+    # an own flower thrown away with its bin (asked first), gone from the garden too
+    page.locator("#tj-tabs .ak-tab[data-tab='own']").tap()
+    page.wait_for_timeout(80)
+    page.locator("#tj-items .trash-btn").first.tap()
+    page.wait_for_timeout(700)
+    page.click("#ov-buttons .throw-yes")
+    page.wait_for_timeout(150)
+    st = tj_state(page)
+    if st["kinds"] or st["garden"] or page.locator("#tj-items .ak-colour-btn").count():
+        problems.append(f"{label}: the own flower thrown away: kinds {st['kinds']}, garden {st['garden']}")
+    page.evaluate("window.__bubbels.tuintje.newFlower('madelief')")
+    page.evaluate("window.__bubbels.tuintje.pick(9); window.__bubbels.tuintje.paint('b1'); window.__bubbels.tuintje.done()")
+    page.wait_for_timeout(150)
     # a full garden says so
     for k in range(31):
         page.evaluate("window.__bubbels.tuintje.plant('egel')")

@@ -17,9 +17,9 @@ export function sceneSvg() {
 <path d="M0 120H400V300H0Z" fill="#a9dd95" opacity="0"/>
 <rect y="120" width="400" height="180" fill="#a7dc92"/>
 <path d="M0 120H400" stroke="#8fca7c" stroke-width="2"/>
-${[...Array(17)].map((_, k) => `<path d="M${k * 25 + 6} 120V106M${k * 25 + 2} 110H${k * 25 + 22}" stroke="#d9b48a" stroke-width="4" stroke-linecap="round"/>`).join('')}
 <path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="#f1dfb8" stroke-width="34" stroke-linecap="round"/>
 <path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="#e8d1a2" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
+${[...Array(17)].map((_, k) => `<path d="M${k * 25 + 6} 120V106M${k * 25 + 2} 110H${k * 25 + 22}" stroke="#d9b48a" stroke-width="4" stroke-linecap="round"/>`).join('')}
 ${[[40, 180], [90, 250], [330, 170], [360, 260], [140, 150], [300, 220], [60, 140], [250, 270]].map(([x, y]) => `<path d="M${x} ${y}l3-7 3 7M${x + 8} ${y}l2-5 2 5" fill="none" stroke="#86c472" stroke-width="2" stroke-linecap="round"/>`).join('')}
 </svg>`;
 }
@@ -38,8 +38,8 @@ export function skySvg() {
  * page is drawn small in the garden.
  */
 const STEM = [
-  { id: 'steel', d: 'M96 104H104V190H96Z' },
-  { id: 'blad', d: 'M96 172Q58 168 46 128Q78 134 96 152Z' },
+  { id: 'steel', d: 'M92 104H108V190H92Z' },
+  { id: 'blad', d: 'M92 172Q56 168 44 128Q76 134 92 152Z' },
 ];
 export const OWN_PAGES = Object.freeze({
   tulp: Object.freeze({
@@ -47,7 +47,7 @@ export const OWN_PAGES = Object.freeze({
     stroke: 3,
     regions: Object.freeze([
       ...STEM,
-      { id: 'blad2', d: 'M104 160Q142 154 154 116Q122 122 104 140Z' },
+      { id: 'blad2', d: 'M108 160Q144 154 156 116Q124 122 108 140Z' },
       { id: 'links', d: 'M100 112Q64 110 60 70Q60 46 72 32Q84 60 100 64Z' },
       { id: 'rechts', d: 'M100 112Q136 110 140 70Q140 46 128 32Q116 60 100 64Z' },
       { id: 'midden', d: 'M100 112Q80 96 82 62Q86 38 100 22Q114 38 118 62Q120 96 100 112Z' },
@@ -85,7 +85,7 @@ export const OWN_PAGES = Object.freeze({
 export const ownRegions = (kind) => (OWN_PAGES[kind]?.regions || []).map((r) => r.id);
 
 /** An own flower in its kind's page, coloured (white where not coloured yet), as SVG elements. */
-export function ownFlowerArt(kind, fills = {}, stroke = 6) {
+export function ownFlowerArt(kind, fills = {}, stroke = 10) {
   const page = OWN_PAGES[kind] || OWN_PAGES.tulp;
   return `<g stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round" stroke-linecap="round">${page.regions
     .map((r) => {

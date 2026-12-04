@@ -77,3 +77,12 @@
   #screen-tuintje, #screen-tuintje-kleur { flex-direction: row; }
   .tj-hud .tj-tools { flex-direction: column; }
 }
+
+/* the thing in hand, picked or focused comes to the front; a big thing takes taps on its drawing only */
+.tj-plant.moving, .tj-plant[aria-pressed="true"], .tj-plant:focus-visible { z-index: 100 !important; }
+.tj-plant.big { pointer-events: none; }
+.tj-plant.big .tj-art, .tj-plant.big .tj-art svg { pointer-events: none; }
+.tj-plant.big .tj-art svg * { pointer-events: visiblePainted; }
+.tj-own .keep-item, .ak-own .keep-item { display: flex; flex: 1; min-height: 0; }
+/* an own flower's bin sits in its card's top corner, clear of its name and of the Colour button */
+.tj-catalog .ak-own .trash-btn { top: 0; right: 0; bottom: auto; }

@@ -11,11 +11,12 @@
 // `plants` (the garden, { p0: 'id:x:y', ... }), `ownKinds` (which kind each own flower is),
 // `howSeen`; the own flowers' colours as colouring pages (`art`, through saveArt like Kleurplaten).
 import { meta } from './meta.js';
-import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS } from './garden.js';
+import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS } from './garden.js';
 import { sceneSvg, skySvg, itemSvg, itemBox, howSvg, OWN_PAGES, ownRegions } from './art.js';
 import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
+import { withTrash, askThrowAway } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -72,7 +73,11 @@ export function createTuintje(shell) {
     store.saveGameOption(meta.id, 'plants', encode(garden));
   }
 
-  shell.unlock.onChange(() => onScreen('tuintje') && renderAll());
+  shell.unlock.onChange(() => {
+    if (!onScreen('tuintje')) return;
+    endPress(false);
+    renderAll();
+  });
   shell.onShow((name) => {
     if (name === 'tuintje') requestAnimationFrame(() => {
       layout();
@@ -80,11 +85,15 @@ export function createTuintje(shell) {
     });
   });
   shell.onLangChange(() => {
-    if (onScreen('tuintje')) renderAll();
+    if (onScreen('tuintje')) {
+      endPress(false);
+      renderAll();
+    }
     if (onScreen('tuintje-kleur')) renderColour();
   });
   window.addEventListener('resize', () => {
     if (!onScreen('tuintje')) return;
+    endPress(false);
     layout();
     renderGarden();
   });
@@ -112,8 +121,9 @@ export function createTuintje(shell) {
     load();
     selected = -1;
     $('#tj-say').textContent = '';
-    renderAll();
     shell.show('tuintje');
+    layout();
+    renderAll();
     if (!store.loadGameOption(meta.id, 'howSeen', {})?.seen) {
       shell.showOverlay({
         art: howSvg(),
@@ -154,7 +164,7 @@ export function createTuintje(shell) {
     const u = unit();
     const box = itemBox(p.id);
     const it = itemById(p.id);
-    const grow = Math.max(1, 24 / Math.max(it.w, 1)); // the smallest creatures a little bigger
+    const grow = Math.max(1, 22 / Math.max(it.w, it.h, 1)); // only the tiniest creatures a little bigger
     const s = depthScale(p.y) * grow;
     const w = box.w * u * s;
     const h = box.h * u * s;
@@ -164,16 +174,20 @@ export function createTuintje(shell) {
     // the button is at least MIN_TARGET, the drawing inside it standing on (X, Y)
     const bw = Math.max(w, MIN_TARGET);
     const bh = Math.max(h, MIN_TARGET);
+    // never cut off by the garden's edge: the box is kept inside it (only the very top may go behind the sky's edge)
+    const left = Math.min(Math.max(X - box.left * w - (bw - w) / 2, 2), Math.max(2, r.width - bw - 2));
+    const top = Math.min(Y - (1 - box.below) * h - (bh - h), r.height - bh - 2);
     el.style.width = `${bw}px`;
     el.style.height = `${bh}px`;
-    el.style.left = `${X - box.left * w - (bw - w) / 2}px`;
-    el.style.top = `${Y - (1 - box.below) * h - (bh - h)}px`;
+    el.style.left = `${left}px`;
+    el.style.top = `${Math.max(top, -bh * 0.25)}px`;
     const art = el.querySelector('.tj-art');
     art.style.width = `${w}px`;
     art.style.height = `${h}px`;
   }
 
   function renderGarden() {
+    if (selected >= 0 && (!garden[selected] || locked(garden[selected].id))) selected = -1;
     const box = $('#tj-plants');
     box.textContent = '';
     const shown = visible();
@@ -183,7 +197,8 @@ export function createTuintje(shell) {
       const it = itemById(p.id);
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `tj-plant kind-${it.kind}${it.flies ? ' flies' : ''}`;
+      // a big thing (a tree) takes taps on its drawing only, so the things beside and behind it stay reachable
+      b.className = `tj-plant kind-${it.kind}${it.flies ? ' flies' : ''}${it.kind === 'tree' ? ' big' : ''}`;
       b.dataset.i = String(i);
       b.dataset.item = p.id;
       b.style.zIndex = String(z + 1);
@@ -204,17 +219,19 @@ export function createTuintje(shell) {
     const n = shown.length;
     $('#tj-garden').setAttribute('aria-label', n ? t('tuintje.garden', { n }) : t('tuintje.gardenEmpty'));
     $('#tj-remove').disabled = selected < 0;
-    $('#tj-clear').disabled = !garden.length;
+    $('#tj-clear').disabled = !n;
   }
 
-  function select(i, focus = false) {
+  function select(i, focus = false, silent = false) {
     selected = i;
     for (const b of document.querySelectorAll('#tj-plants .tj-plant')) b.setAttribute('aria-pressed', String(Number(b.dataset.i) === selected));
     if (document.activeElement === $('#tj-remove') && selected < 0) $(`#tj-plants .tj-plant`)?.focus();
     $('#tj-remove').disabled = selected < 0;
     if (selected >= 0) {
-      say(t('tuintje.selected', { item: cap(theOf(garden[selected].id)) }));
+      if (!silent) say(t('tuintje.selected', { item: cap(theOf(garden[selected].id)) }));
       if (focus) $(`#tj-plants .tj-plant[data-i="${selected}"]`)?.focus();
+    } else {
+      $('#tj-say').textContent = '';
     }
   }
 
@@ -226,6 +243,7 @@ export function createTuintje(shell) {
   /** Put a thing in the garden at (x, y), or at a free place. */
   function plantAt(id, x = null, y = null) {
     if (!itemById(id) || locked(id)) return false;
+    if (garden.length >= MAX_PLANTS && visible().length < MAX_PLANTS) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
     const spot = x === null ? freeSpot(garden, id) : [x, y];
     const next = plant(garden, id, spot[0], spot[1]);
     if (!next) {
@@ -271,7 +289,7 @@ export function createTuintje(shell) {
       e.preventDefault();
       selected = i;
       moveTo(i, p.x + d[0], p.y + d[1]);
-      select(i, true);
+      select(i, true, true);
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       takeAway(i);
@@ -285,7 +303,7 @@ export function createTuintje(shell) {
       buttons: [
         [
           t('tuintje.clearYes'),
-          'big primary',
+          'big secondary',
           () => {
             shell.hideOverlay();
             garden = garden.filter((p) => locked(p.id)); // what this device may not show stays kept
@@ -296,7 +314,7 @@ export function createTuintje(shell) {
             $('#tj-tabs .ak-tab[aria-pressed="true"]')?.focus();
           },
         ],
-        [t('common.cancel'), 'big secondary', shell.hideOverlay],
+        [t('common.cancel'), 'big primary', shell.hideOverlay],
       ],
     });
   }
@@ -369,8 +387,8 @@ export function createTuintje(shell) {
       b.className = 'ak-item tj-item tj-new';
       b.dataset.newKind = kind;
       b.innerHTML = `<span class="ak-item-art" aria-hidden="true"><svg viewBox="30 4 140 190">${pageSvg(OWN_PAGES[kind], {}, {}).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></span><span class="ak-item-name"></span>`;
-      b.querySelector('.ak-item-name').textContent = t('tuintje.newFlower', { kind: t(`tuintje.kind.${kind}`) });
-      b.setAttribute('aria-label', t('tuintje.newFlowerAria', { kind: t(`tuintje.kind.${kind}`) }));
+      b.querySelector('.ak-item-name').textContent = t(`tuintje.newFlower.${kind}`);
+      b.setAttribute('aria-label', t(`tuintje.newFlowerAria.${kind}`));
       const act = () => {
         tap();
         newFlower(kind);
@@ -393,9 +411,31 @@ export function createTuintje(shell) {
         tap();
         openColour(id, kinds[id], false);
       });
-      wrap.append(itemButton(id), c);
+      const n = OWN_IDS.indexOf(id) + 1;
+      wrap.append(withTrash(itemButton(id), { label: t('tuintje.throwAway', { n }), onTrash: () => throwAwayOwn(id) }), c);
       box.appendChild(wrap);
     }
+  }
+
+  /** The bin on an own flower: asks first (menu.js), then the flower is gone, from the garden too. */
+  function throwAwayOwn(id) {
+    tap();
+    askThrowAway(shell, {
+      art: itemSvg(id, ownArt(id)),
+      onYes: () => {
+        const { [id]: _gone, ...rest } = kinds;
+        kinds = rest;
+        delete own[id];
+        store.saveGameOption(meta.id, 'ownKinds', kinds);
+        store.deleteArt(meta.id, id);
+        garden = removeAll(garden, id);
+        selected = -1;
+        saveGarden();
+        sfx.plink(1);
+        renderItems();
+        renderGarden();
+      },
+    });
   }
 
   function offer() {
@@ -414,8 +454,9 @@ export function createTuintje(shell) {
   }
 
   /** Eat the click that may follow a finger's tap or drop, wherever it lands (the screen may have changed under it). */
-  function eatNextClick() {
+  function eatNextClick(x, y) {
     const block = (e) => {
+      if (!e.isTrusted || !e.detail || Math.hypot(e.clientX - x, e.clientY - y) > 30) return; // a real tap elsewhere, or the keyboard
       e.stopPropagation();
       e.preventDefault();
       stop();
@@ -431,6 +472,11 @@ export function createTuintje(shell) {
   function startPress(e, what) {
     if (e.button > 0 || press) return;
     press = { ...what, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, ghost: null };
+    if (what.kind === 'move' && garden[what.i]) {
+      // where the finger holds the thing (a tree by its crown): it moves with the finger, never jumps to it
+      const [fx, fy] = gardenPoint(e.clientX, e.clientY);
+      press.grab = [garden[what.i].x - fx, garden[what.i].y - fy];
+    }
     document.addEventListener('pointermove', onMove, { passive: false });
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
@@ -476,6 +522,7 @@ export function createTuintje(shell) {
         press.ghost = g;
       } else {
         press.el.classList.add('moving');
+        if (selected !== press.i) select(-1); // the bin is never aimed at another thing than the one in hand
       }
       press.active = true;
       try {
@@ -490,7 +537,9 @@ export function createTuintje(shell) {
       $('#tj-garden').classList.toggle('drop-over', inside('#tj-garden', e.clientX, e.clientY));
     } else {
       const p = garden[press.i];
-      const [x, y] = clampSpot(p.id, ...gardenPoint(e.clientX, e.clientY));
+      if (!p) return;
+      const [fx, fy] = gardenPoint(e.clientX, e.clientY);
+      const [x, y] = clampSpot(p.id, fx + press.grab[0], fy + press.grab[1]);
       placeEl(press.el, { ...p, x, y });
       $('#tj-catalog').classList.toggle('drop-away', inside('#tj-catalog', e.clientX, e.clientY));
     }
@@ -508,20 +557,21 @@ export function createTuintje(shell) {
     if (!p.active) {
       if (drop && p.act) {
         // a tap: done now, its click (if one comes) eaten
-        eatNextClick();
+        eatNextClick(e.clientX, e.clientY);
         p.act();
       }
       return;
     }
     p.ghost?.remove();
     p.el.classList.remove('moving');
-    eatNextClick();
+    if (e) eatNextClick(e.clientX, e.clientY);
     if (p.kind === 'plant') {
       if (drop && e && inside('#tj-garden', e.clientX, e.clientY)) plantAt(p.id, ...gardenPoint(e.clientX, e.clientY));
     } else if (drop && e && inside('#tj-catalog', e.clientX, e.clientY)) {
       takeAway(p.i);
     } else if (drop && e) {
-      moveTo(p.i, ...gardenPoint(e.clientX, e.clientY));
+      const [fx, fy] = gardenPoint(e.clientX, e.clientY);
+      moveTo(p.i, fx + p.grab[0], fy + p.grab[1]);
     } else {
       renderGarden();
     }
@@ -538,6 +588,7 @@ export function createTuintje(shell) {
     const id = nextOwnId(kinds);
     if (!id) {
       say(t('tuintje.ownFull', { n: MAX_OWN }));
+      sfx.boop?.();
       return;
     }
     openColour(id, kind, true);
@@ -548,6 +599,7 @@ export function createTuintje(shell) {
     colourId = id;
     colourKind = kind;
     colourNew = isNew;
+    if (colour === WHITE) colour = 0; // a new page never starts with the eraser
     undo = [];
     dirty = false;
     if (isNew) own[id] = {};
@@ -559,7 +611,7 @@ export function createTuintje(shell) {
   function renderColour() {
     if (!colourId) return;
     const page = OWN_PAGES[colourKind];
-    $('#tj-kleur-title').textContent = colourNew ? t('tuintje.newFlower', { kind: t(`tuintje.kind.${colourKind}`) }) : nameOf(colourId);
+    $('#tj-kleur-title').textContent = colourNew ? t(`tuintje.newFlower.${colourKind}`) : nameOf(colourId);
     $('#tj-kleur-sub').textContent = t('tuintje.colourSub');
     $('#tj-kleur-page').innerHTML = pageSvg(page, own[colourId], { live: true, cls: 'ak-kleur-svg' });
     $('#tj-kleur-page').setAttribute('aria-label', t('tuintje.colourPage'));
@@ -600,6 +652,7 @@ export function createTuintje(shell) {
   }
 
   function say2(text) {
+    text = cap(text);
     const el = $('#tj-kleur-say');
     el.textContent = el.textContent === text ? `${text} ` : text;
   }
@@ -654,15 +707,20 @@ export function createTuintje(shell) {
 
   /** Back from colouring; Klaar also plants a new flower in the garden. */
   function leaveColour(done = false) {
+    if (done && colourId && !kinds[colourId]) {
+      // Klaar on a flower left white: it is kept, white
+      kinds = { ...kinds, [colourId]: colourKind };
+      store.saveGameOption(meta.id, 'ownKinds', kinds);
+      dirty = true;
+    }
     flushOwn();
     const id = colourId;
-    const wasNew = colourNew;
     colourId = null;
     if (id && !kinds[id]) delete own[id]; // a new flower without any colour is not kept
     tab = 'own';
     renderAll();
     shell.show('tuintje');
-    if (done && id && kinds[id] && wasNew) plantAt(id);
+    if (done && id && kinds[id] && !garden.some((p) => p.id === id)) plantAt(id); // into the garden, unless it is there already
   }
 
   $('#tj-kleur-page').addEventListener('click', (e) => {
