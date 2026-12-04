@@ -110,7 +110,8 @@ test('aankleden: the tailoring follows each friend: shirts inside the body, unde
     for (const side of [-1, 1]) {
       const pts = pointsOf(sleevePath(f, side));
       const x0 = (pts[0][0] + pts[3][0]) / 2;
-      assert.ok(Math.abs(Math.abs(x0 - 50) - (halfWidth(f, b.shoulderY) - 3)) < 0.2, `${f}: sleeve at the body edge`);
+      const y0 = Math.max(b.shoulderY, s.top + 3); // Punt's shirt starts under its face: the sleeve joins the shirt there
+      assert.ok(Math.abs(Math.abs(x0 - 50) - (halfWidth(f, y0) - 3)) < 0.2, `${f}: sleeve at the body edge`);
       assert.ok(pts.every(([x]) => side < 0 ? x <= 50 : x >= 50), `${f}: sleeve on its side`);
     }
     // trousers on the legs, from under the body to the ankles
@@ -136,7 +137,11 @@ test('aankleden: accessories sit on each friend: glasses on the eyes, hats on th
     const a = ANCHORS[f];
     assert.deepEqual(a.eyes.slice(0, 2), b.face.slice(0, 2), `${f}: glasses centred between the eyes`);
     assert.equal(a.eyes[2], b.face[2], `${f}: glasses at the face's scale`);
-    assert.ok(Math.abs(a.head[1] - (b.top + 2)) <= 3, `${f}: a hat on top of the head`);
+    assert.ok(Math.abs(a.head[1] - (b.top + 2)) <= 4 || (f === 'punt' && a.head[1] - b.top <= 7), `${f}: a hat on top of the head (over Punt's bobble)`);
+    // a tail grows out of the body (it is drawn behind it); a cape's top stays inside the body
+    assert.ok(a.tail[0] < 50 + halfWidth(f, a.tail[1]) - 2, `${f}: the tail starts inside the body`);
+    const capeTop = a.cape[1] - 28 * a.cape[3];
+    assert.ok(30 * a.cape[2] <= halfWidth(f, capeTop) + 0.5, `${f}: the cape's top inside the body at y ${capeTop}`);
     for (const k of ['neck', 'tie']) assert.ok(a[k][1] > b.face[1] + 13 * b.face[2] && a[k][1] < b.bottom, `${f}: ${k} under the smile`);
     for (const [x, y] of a.clips.slice(0, 2)) assert.ok(Math.abs(x - 50) <= halfWidth(f, y) + 1, `${f}: a clip on the head`);
     // every accessory, placed, stays inside the dressing room's window

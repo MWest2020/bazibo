@@ -12,10 +12,10 @@
 // piece ids), `lastFriend`, `howSeen`; the own clothes' colours as colouring pages (`art`, through
 // saveArt like Kleurplaten's, so a transfer and a merge treat them the same way).
 import { meta } from './meta.js';
-import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, toggle, wear, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
+import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions } from './art.js';
-import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE } from '../kleuren/colour-in.js';
+import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { menuHead, menuLine, optionCard } from '../../js/menu.js';
@@ -25,7 +25,7 @@ const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H
 const PENCIL = '<path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z" fill="#ffd23f" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 7l3.5 3.5" stroke="currentColor" stroke-width="2"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
 const DONE = '<path d="M4.5 12.5 9.5 17.5 19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
-const ALL_OFF = '<path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>';
+const ALL_OFF = '<path d="M12 7.5a2.2 2.2 0 1 1 2.2-2.2c0 1.2-2.2 1.6-2.2 3.2L3 15a1.3 1.3 0 0 0 .8 2.4h16.4a1.3 1.3 0 0 0 .8-2.4L12 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; // an empty hanger
 const SAVE_DELAY = 400;
 const DRAG_START = 10; // px a finger moves before a tap becomes a drag
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +51,7 @@ export function createAankleden(shell) {
   let dirty = false;
   // dragging a piece onto the friend
   let drag = null;
-  let eatClick = 0;
+  let eatClickOn = null; // the piece whose click comes right after its drag
 
   function loadOutfits() {
     const raw = store.loadGameOption(meta.id, 'outfits', {});
@@ -121,6 +121,8 @@ export function createAankleden(shell) {
   function openRoom(f) {
     friend = FRIENDS.includes(f) ? f : 'blokje';
     store.saveGameOption(meta.id, 'lastFriend', friend);
+    endDrag(false);
+    $('#ak-say').textContent = '';
     renderRoom();
     shell.show('aankleden');
     if (!store.loadGameOption(meta.id, 'howSeen', {})?.seen) {
@@ -181,13 +183,18 @@ export function createAankleden(shell) {
       b.innerHTML = tb.own ? `<svg viewBox="0 0 24 24" aria-hidden="true">${PENCIL}</svg>` : pieceSvg(first, friend, own);
       b.addEventListener('click', () => {
         tap();
-        tab = tb.id;
-        renderTabs();
-        renderItems();
-        $('#ak-items').scrollTo?.(0, 0);
+        selectTab(tb.id);
       });
       box.appendChild(b);
     }
+  }
+
+  /** Show another tab: the tab buttons stay (so keyboard focus stays on the one pressed). */
+  function selectTab(id) {
+    tab = TABS.some((x) => x.id === id) ? id : tab;
+    for (const b of document.querySelectorAll('#ak-tabs .ak-tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+    renderItems();
+    $('#ak-items').scrollTo?.(0, 0);
   }
 
   function itemButton(id) {
@@ -207,12 +214,16 @@ export function createAankleden(shell) {
       b.setAttribute('aria-pressed', String(on));
     }
     b.addEventListener('click', () => {
-      if (performance.now() < eatClick) return; // the click after a drag
+      if (eatClickOn === b) {
+        eatClickOn = null; // the click that ends a drag: the drop did the work
+        return;
+      }
       tap();
       if (isLocked) offer();
       else putOnOrOff(id);
     });
     if (!isLocked) b.addEventListener('pointerdown', (e) => startPress(e, id, b));
+    b.addEventListener('keydown', () => (eatClickOn = null));
     if (it.own) {
       const wrap = document.createElement('div');
       wrap.className = 'ak-own';
@@ -255,25 +266,32 @@ export function createAankleden(shell) {
     const isOn = before.includes(id);
     if (isOn && onlyOn) return;
     const replaced = isOn ? [] : wouldReplace(before, id);
-    outfits[friend] = isOn ? toggle(before, id) : wear(before, id);
+    // the whole outfit, so a piece kept but locked (after a refund) stays unless this one replaces it
+    outfits[friend] = isOn ? takeOff(outfits[friend], id) : wear(outfits[friend], id);
     saveOutfits();
     sfx.plink(isOn ? 3 : 6);
     if (isOn) say(t('aankleden.off', { name: nameOf(friend), item: theItem(id) }));
     else if (replaced.length) say(t('aankleden.onSwap', { name: nameOf(friend), item: theItem(id), old: replaced.map(theItem).join(', ') }));
     else say(t('aankleden.on', { name: nameOf(friend), item: theItem(id) }));
     renderStage();
-    for (const b of document.querySelectorAll('#ak-items .ak-item[aria-pressed]')) b.setAttribute('aria-pressed', String(worn().includes(b.dataset.item)));
+    markWorn();
     if (!isOn) hop();
+  }
+
+  function markWorn() {
+    for (const b of document.querySelectorAll('#ak-items .ak-item[aria-pressed]')) b.setAttribute('aria-pressed', String(worn().includes(b.dataset.item)));
   }
 
   function allOff() {
     if (!worn().length) return;
-    outfits[friend] = [];
+    const hadFocus = document.activeElement === $('#ak-alloff');
+    outfits[friend] = outfits[friend].filter((id) => locked(id)); // what this device may not show stays kept
     saveOutfits();
     sfx.plink(2);
     say(t('aankleden.allOff', { name: nameOf(friend) }));
     renderStage();
-    renderItems();
+    markWorn();
+    if (hadFocus) $('#ak-friend').focus(); // the button is off now: focus never falls to the page
   }
 
   function hop() {
@@ -293,6 +311,15 @@ export function createAankleden(shell) {
   function startPress(e, id, el) {
     if (e.button > 0 || drag) return;
     drag = { id, el, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, ghost: null };
+    document.addEventListener('pointermove', moveDrag, { passive: false });
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+  }
+  function onUp(e) {
+    if (drag && e.pointerId === drag.pointerId) endDrag(true, e);
+  }
+  function onCancel(e) {
+    if (drag && e.pointerId === drag.pointerId) endDrag(false);
   }
 
   function moveDrag(e) {
@@ -301,6 +328,13 @@ export function createAankleden(shell) {
     const dy = e.clientY - drag.y0;
     if (!drag.ghost) {
       if (Math.hypot(dx, dy) < DRAG_START) return;
+      // towards the friend starts a drag (up when it stands above the catalog, sideways beside it);
+      // along the catalog is the catalog scrolling, so that press is let go
+      const side = $('#ak-room').classList.contains('side');
+      if (side ? Math.abs(dx) <= Math.abs(dy) : Math.abs(dy) <= Math.abs(dx)) {
+        endDrag(false);
+        return;
+      }
       const g = document.createElement('div');
       g.className = 'ak-ghost';
       g.setAttribute('aria-hidden', 'true');
@@ -325,19 +359,19 @@ export function createAankleden(shell) {
   }
 
   function endDrag(drop, e = null) {
+    document.removeEventListener('pointermove', moveDrag);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onCancel);
     if (!drag) return;
     const d = drag;
     drag = null;
     $('#ak-friend').classList.remove('drop-ready', 'drop-over');
     if (!d.ghost) return; // a tap: its click does the work
     d.ghost.remove();
-    eatClick = performance.now() + 400;
+    eatClickOn = d.el; // only this piece's own click, right after the drop, is eaten
+    setTimeout(() => eatClickOn === d.el && (eatClickOn = null), 600);
     if (drop && e && overStage(e.clientX, e.clientY)) putOnOrOff(d.id, true);
   }
-
-  document.addEventListener('pointermove', moveDrag, { passive: false });
-  document.addEventListener('pointerup', (e) => drag && e.pointerId === drag.pointerId && endDrag(true, e));
-  document.addEventListener('pointercancel', (e) => drag && e.pointerId === drag.pointerId && endDrag(false));
 
   /** Sideways the catalog stands beside the friend (and scrolls up and down), upright below it. */
   function layout() {
@@ -349,9 +383,11 @@ export function createAankleden(shell) {
 
   function openColour(id) {
     if (!OWN_PAGES[id]) return;
+    endDrag(false);
     colourItem = id;
     undo = [];
     dirty = false;
+    $('#ak-kleur-say').textContent = '';
     renderColour();
     shell.show('aankleden-kleur');
   }
@@ -398,10 +434,13 @@ export function createAankleden(shell) {
     $('#ak-kleur-preview').innerHTML = friendSvg(friend, list, own, { cls: 'ak-preview-svg' });
   }
 
+  /** Each part's button shows its colour, and says it (white when it has none yet). */
   function paintDots() {
     for (const b of document.querySelectorAll('#ak-parts .ak-part')) {
       const c = own[colourItem]?.[b.dataset.part];
       b.style.setProperty('--ak-dot', Number.isInteger(c) ? PALETTE[c] : '#ffffff');
+      const part = t(`aankleden.part.${b.dataset.part}`);
+      b.setAttribute('aria-label', t('aankleden.partNow', { part, colour: t(`kleur.colour.${Number.isInteger(c) ? c : WHITE}`) }));
     }
   }
 
@@ -429,6 +468,7 @@ export function createAankleden(shell) {
     if (el) el.setAttribute('fill', Number.isInteger(c) ? PALETTE[c] : '#ffffff');
     renderPreview();
     paintDots();
+    if (!undo.length && document.activeElement === $('#ak-undo')) $('#ak-done').focus(); // never lose the focus to a button turned off
     $('#ak-undo').disabled = !undo.length;
     dirty = true;
     clearTimeout(saveTimer);
@@ -440,6 +480,8 @@ export function createAankleden(shell) {
     if (!last || !colourItem) return;
     own[colourItem] = undoPart(own[colourItem] || {}, last);
     afterChange(last[0]);
+    const part = t(`aankleden.part.${last[0]}`);
+    say2(last[1] === undefined ? t('aankleden.cleared', { part }) : t('aankleden.painted', { part, colour: t(`kleur.colour.${last[1]}`) }));
   }
 
   function flushOwn() {
@@ -518,11 +560,7 @@ export function createAankleden(shell) {
     testHook() {
       return {
         open: (f) => openRoom(f),
-        tab: (id) => {
-          tab = TABS.some((x) => x.id === id) ? id : tab;
-          renderTabs();
-          renderItems();
-        },
+        tab: (id) => selectTab(id),
         tabOf: (id) => tabOf(id),
         toggle: (id) => putOnOrOff(id),
         colour: (id) => openColour(id),

@@ -19,7 +19,8 @@ import {
   ankles,
   shirtPath,
   hemPath,
-  chestSpot,
+  pocketSpot,
+  buttonRows,
   sleevePath,
   cuffPath,
   legPath,
@@ -97,7 +98,11 @@ export const OWN_PAGES = Object.freeze({
 /** The region ids of an own piece (also what storage keeps for it). */
 export const ownRegions = (id) => (OWN_PAGES[id]?.regions || []).map((r) => r.id);
 
-const rounded = ([x, y], w, h, r) => `M${x - w / 2 + r} ${y - h / 2}H${x + w / 2 - r}Q${x + w / 2} ${y - h / 2} ${x + w / 2} ${y - h / 2 + r}V${y + h / 2 - r}Q${x + w / 2} ${y + h / 2} ${x + w / 2 - r} ${y + h / 2}H${x - w / 2 + r}Q${x - w / 2} ${y + h / 2} ${x - w / 2} ${y + h / 2 - r}V${y - h / 2 + r}Q${x - w / 2} ${y - h / 2} ${x - w / 2 + r} ${y - h / 2}Z`;
+/** A rounded box round (x, y) as a path of coordinate pairs only (M, L, Q). */
+const rounded = ([x, y], w, h, r) => {
+  const [a, b, c, d] = [x - w / 2, x + w / 2, y - h / 2, y + h / 2].map((n) => Math.round(n * 10) / 10);
+  return `M${a + r} ${c}L${b - r} ${c}Q${b} ${c} ${b} ${c + r}L${b} ${d - r}Q${b} ${d} ${b - r} ${d}L${a + r} ${d}Q${a} ${d} ${a} ${d - r}L${a} ${c + r}Q${a} ${c} ${a + r} ${c}Z`;
+};
 
 /** An own piece's regions cut to a friend: [{ id, d, layer }] with layer 'under' (behind the body: legs, skirt, sleeves) or 'over'. */
 export function fittedOwn(friend, id) {
@@ -106,8 +111,8 @@ export function fittedOwn(friend, id) {
       { id: 'mouw-l', d: sleevePath(friend, -1, 0.5), layer: 'sleeve' },
       { id: 'mouw-r', d: sleevePath(friend, 1, 0.5), layer: 'sleeve' },
       { id: 'romp', d: shirtPath(friend), layer: 'over' },
-      { id: 'band', d: hemPath(friend, 7), layer: 'over' },
-      { id: 'zak', d: rounded(chestSpot(friend), 9, 8, 2), layer: 'over' },
+      { id: 'band', d: hemPath(friend, 5), layer: 'over' },
+      { id: 'zak', d: (([x, y, h]) => rounded([x, y], 9, h, 2))(pocketSpot(friend, 5)), layer: 'over' },
     ];
   if (id === 'mijnbroek')
     return [
@@ -120,8 +125,8 @@ export function fittedOwn(friend, id) {
   if (id === 'mijnjurk') {
     const sk = skirtShape(friend, 24, 14);
     return [
-      { id: 'rok', d: sk.path, layer: 'under' },
-      { id: 'zoom', d: sk.hem, layer: 'under' },
+      { id: 'rok', d: sk.path, layer: 'skirt' },
+      { id: 'zoom', d: sk.hem, layer: 'skirt' },
       { id: 'mouw-l', d: sleevePath(friend, -1, 0.4, 7), layer: 'sleeve' },
       { id: 'mouw-r', d: sleevePath(friend, 1, 0.4, 7), layer: 'sleeve' },
       { id: 'lijf', d: shirtPath(friend), layer: 'over' },
@@ -146,12 +151,13 @@ const star = ([x, y], r, fill) => {
 };
 
 /**
- * A ready-made body-fitted piece cut to a friend, as layers: { under, sleeve, over } (SVG strings).
- * `under` goes behind the body (trousers, skirts), `sleeve` on the arms, `over` on the body.
+ * A ready-made body-fitted piece cut to a friend, as layers: { under, skirt, sleeve, over } (SVG
+ * strings). `under` (trousers) goes behind the shoes, `skirt` (skirts, a dress's skirt) in front of
+ * them, both behind the body; `sleeve` on the arms, `over` on the body.
  */
 export function garmentLayers(friend, id) {
   const [c1, c2] = COLOURS[id] || ['#ffffff', '#dddddd'];
-  const L = { under: '', sleeve: '', over: '' };
+  const L = { under: '', skirt: '', sleeve: '', over: '' };
   const sleeves = (reach, w = 6.5, cuff = false) => {
     let s = fillPath(sleevePath(friend, -1, reach, w), c1) + fillPath(sleevePath(friend, 1, reach, w), c1);
     if (cuff) s += fillPath(cuffPath(friend, -1, reach), c2) + fillPath(cuffPath(friend, 1, reach), c2);
@@ -176,8 +182,7 @@ export function garmentLayers(friend, id) {
       break;
     case 'blouse': {
       L.sleeve = sleeves(0.8, 6.5, true);
-      const top = chestSpot(friend)[1] - 9;
-      L.over = fillPath(shirtPath(friend), c1) + [0, 1, 2].map((k) => `<circle cx="50" cy="${(top + 1 + k * 6).toFixed(1)}" r="1.6" fill="${c2}" stroke="${INK}" stroke-width="1"/>`).join('');
+      L.over = fillPath(shirtPath(friend), c1) + buttonRows(friend).map((y) => `<circle cx="50" cy="${y.toFixed(1)}" r="1.6" fill="${c2}" stroke="${INK}" stroke-width="1"/>`).join('');
       break;
     }
     case 'broek':
@@ -190,20 +195,20 @@ export function garmentLayers(friend, id) {
       L.under = fillPath(seatPath(friend), c1) + fillPath(legPath(friend, -1), c1) + fillPath(legPath(friend, 1), c1);
       const [la, ra] = ankles(friend);
       for (const [ax] of [la, ra]) {
-        for (const y of [104, 113, 121]) L.under += `<path d="M${(ax - 7).toFixed(1)} ${y}H${(ax + 7).toFixed(1)}" stroke="${c2}" stroke-width="2"/>`;
-        L.under += `<path d="M${(ax - 1).toFixed(1)} 98V124" stroke="${c2}" stroke-width="2"/>`;
+        for (const y of [104, 113, 121]) L.under += `<path d="M${(ax - 7).toFixed(1)} ${y}L${(ax + 7).toFixed(1)} ${y}" stroke="${c2}" stroke-width="2"/>`;
+        L.under += `<path d="M${(ax - 1).toFixed(1)} 98L${(ax - 1).toFixed(1)} 124" stroke="${c2}" stroke-width="2"/>`;
       }
       L.under += `<path d="${legPath(friend, -1)}" fill="none" ${LINE}/><path d="${legPath(friend, 1)}" fill="none" ${LINE}/>`;
       break;
     }
     case 'rok': {
       const sk = skirtShape(friend, 18, 10);
-      L.under = fillPath(sk.path, c1) + fillPath(sk.hem, c2);
+      L.skirt = fillPath(sk.path, c1) + fillPath(sk.hem, c2);
       break;
     }
     case 'jurk': {
       const sk = skirtShape(friend, 24, 14);
-      L.under = fillPath(sk.path, c1) + fillPath(sk.hem, c2);
+      L.skirt = fillPath(sk.path, c1) + fillPath(sk.hem, c2);
       L.sleeve = sleeves(0.4, 7);
       L.over = fillPath(shirtPath(friend), c1);
       break;
@@ -216,7 +221,7 @@ export function garmentLayers(friend, id) {
         const span = (sk.top + (sk.bot - sk.top) * ((y - sk.y0) / (sk.y1 - sk.y0))) - 5;
         dots.push(`<circle cx="${(50 - span + (2 * span * k) / 4).toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${c2}"/>`);
       }
-      L.under = fillPath(sk.path, c1) + dots.join('') + `<path d="${sk.path}" fill="none" ${LINE}/>`;
+      L.skirt = fillPath(sk.path, c1) + dots.join('') + `<path d="${sk.path}" fill="none" ${LINE}/>`;
       L.sleeve = sleeves(0.4, 7);
       L.over = fillPath(shirtPath(friend), c1) + patternSpots(friend, 5, 11).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${c2}"/>`).join('');
       break;
@@ -224,7 +229,7 @@ export function garmentLayers(friend, id) {
     case 'feest': {
       const sk = skirtShape(friend, 26, 18);
       const inner = skirtShape(friend, 20, 12);
-      L.under = fillPath(sk.path, c2) + fillPath(inner.path, c1);
+      L.skirt = fillPath(sk.path, c2) + fillPath(inner.path, c1);
       L.sleeve = sleeves(0.35, 7.5);
       const w = hemPath(friend, 6);
       L.over = fillPath(shirtPath(friend), c1) + fillPath(w, c2);
@@ -236,9 +241,83 @@ export function garmentLayers(friend, id) {
   return L;
 }
 
+/**
+ * A body-fitted piece laid flat, as a child knows it (a T-shirt, trousers, a dress), for its button
+ * in the catalog and its tab: viewBox 0 0 200 200, the same shapes as the own clothes' pages.
+ */
+const FLAT = {
+  romp: 'M62 52L82 52Q100 78 118 52L138 52L138 172L62 172Z',
+  short: ['M62 52L28 78L44 106L62 92Z', 'M138 52L172 78L156 106L138 92Z'],
+  long: ['M62 52L26 130L48 140L62 100Z', 'M138 52L174 130L152 140L138 100Z'],
+  cuffs: ['M29 123L50 133L48 140L26 130Z', 'M171 123L150 133L152 140L174 130Z'],
+  band: 'M62 156L138 156L138 172L62 172Z',
+  waist: 'M56 30L144 30L144 52L56 52Z',
+  legs: ['M56 52L100 52L100 92L95 174L58 174Z', 'M100 52L144 52L142 174L105 174L100 92Z'],
+  hems: ['M58 156L96 156L95 174L58 174Z', 'M104 156L142 156L142 174L105 174Z'],
+  shorts: ['M56 52L100 52L100 92L98 116L58 116Z', 'M100 52L144 52L142 116L102 116L100 92Z'],
+  shortHems: ['M58 104L99 104L98 116L58 116Z', 'M101 104L142 104L142 116L102 116Z'],
+  skirt: 'M62 40L138 40L166 150Q100 164 34 150Z',
+  skirtHem: 'M39 134Q100 148 161 134L166 150Q100 164 34 150Z',
+  lijf: 'M70 40L86 40Q100 60 114 40L130 40L136 98L64 98Z',
+  rok: 'M64 98L136 98L170 178L30 178Z',
+  zoom: 'M36 162L164 162L170 178L30 178Z',
+  puff: ['M70 40L42 58L54 82L67 72Z', 'M130 40L158 58L146 82L133 72Z'],
+};
+const flatPath = (d, fill, w = 3) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+export function flatSvg(id, own = {}) {
+  const [c1, c2] = COLOURS[id] || ['#ffffff', '#dddddd'];
+  let b = '';
+  const each = (list, fill) => list.map((d) => flatPath(d, fill)).join('');
+  switch (id) {
+    case 'tshirt':
+      b = each(FLAT.short, c1) + flatPath(FLAT.romp, c1) + flatPath(FLAT.band, c2);
+      break;
+    case 'streep':
+      b = each(FLAT.short, c1) + flatPath(FLAT.romp, c1) + [92, 116, 140].map((y) => `<path d="M62 ${y}L138 ${y}L138 ${y + 12}L62 ${y + 12}Z" fill="${c2}"/>`).join('') + flatPath(FLAT.romp, 'none');
+      break;
+    case 'trui':
+      b = each(FLAT.long, c1) + each(FLAT.cuffs, c2) + flatPath(FLAT.romp, c1) + flatPath(FLAT.band, c2);
+      break;
+    case 'sterren':
+      b = each(FLAT.short, c1) + flatPath(FLAT.romp, c1) + [[80, 100], [120, 100], [100, 124], [80, 148], [120, 148]].map((pt) => star(pt, 10, c2)).join('');
+      break;
+    case 'blouse':
+      b = each(FLAT.long, c1) + each(FLAT.cuffs, c1) + flatPath(FLAT.romp, c1) + flatPath('M82 52L100 78L86 90Z', c2) + flatPath('M118 52L100 78L114 90Z', c2) + [100, 122, 144].map((y) => `<circle cx="100" cy="${y}" r="5" fill="${c2}" stroke="${INK}" stroke-width="2"/>`).join('');
+      break;
+    case 'broek':
+      b = flatPath(FLAT.waist, c1) + each(FLAT.legs, c1) + each(FLAT.hems, c2);
+      break;
+    case 'kort':
+      b = flatPath(FLAT.waist, c1) + each(FLAT.shorts, c1) + each(FLAT.shortHems, c2);
+      break;
+    case 'ruit':
+      b = flatPath(FLAT.waist, c1) + each(FLAT.legs, c1) + [90, 120, 150].map((y) => `<path d="M60 ${y}L98 ${y}M102 ${y}L142 ${y}" stroke="${c2}" stroke-width="5"/>`).join('') + '<path d="M78 56L77 172M122 56L123 172" stroke="' + c2 + '" stroke-width="5"/>' + each(FLAT.legs, 'none');
+      break;
+    case 'rok':
+      b = flatPath(FLAT.skirt, c1) + flatPath(FLAT.skirtHem, c2);
+      break;
+    case 'jurk':
+      b = each(FLAT.puff, c1) + flatPath(FLAT.rok, c1) + flatPath(FLAT.zoom, c2) + flatPath(FLAT.lijf, c1);
+      break;
+    case 'stippen':
+      b = each(FLAT.puff, c1) + flatPath(FLAT.rok, c1) + [[84, 70], [116, 70], [70, 124], [100, 140], [130, 124], [56, 160], [100, 166], [144, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${c2}"/>`).join('') + flatPath(FLAT.rok, 'none') + flatPath(FLAT.lijf, c1) + [[84, 70], [116, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${c2}"/>`).join('');
+      break;
+    case 'feest':
+      b = each(FLAT.puff, c1) + flatPath('M64 98L136 98L182 186L18 186Z', c2) + flatPath('M64 98L136 98L162 164L38 164Z', c1) + flatPath(FLAT.lijf, c1) + flatPath('M64 88L136 88L136 98L64 98Z', c2);
+      break;
+    default:
+      if (OWN_PAGES[id]) {
+        const f = own[id] || {};
+        b = OWN_PAGES[id].regions.map((r) => flatPath(r.d, ownFill(f, r.id))).join('');
+      }
+  }
+  return `<svg viewBox="16 16 172 172" aria-hidden="true">${b}</svg>`;
+}
+
 /** An own piece cut to a friend, as the same layers, coloured from `fills` (region id -> palette index). */
 export function ownLayers(friend, id, fills = {}) {
-  const L = { under: '', sleeve: '', over: '' };
+  const L = { under: '', skirt: '', sleeve: '', over: '' };
   for (const r of fittedOwn(friend, id)) L[r.layer] += fillPath(r.d, ownFill(fills, r.id));
   return L;
 }
@@ -286,7 +365,7 @@ export function accessoryOn(friend, id) {
     case 'draak':
       return place('wings_dragon', a.back[0], a.back[1], a.back[2]);
     case 'cape':
-      return place('cape', a.back[0], a.back[1], a.back[2]);
+      return `<g transform="translate(${a.cape[0]} ${a.cape[1]}) scale(${a.cape[2]} ${a.cape[3]})">${ACCESSORY_ART.cape}</g>`;
     case 'poes':
       return place('tail_cat', a.tail[0], a.tail[1], a.tail[2]);
     case 'vos':
@@ -318,11 +397,12 @@ export const ART_OF = Object.freeze({
 /** Every piece's drawing on a friend, as layers { under, sleeve, over, front, back } (SVG strings). */
 export function pieceLayers(friend, id, own = {}) {
   const it = itemById(id);
-  const L = { back: '', under: '', feet: '', sleeve: '', over: '', front: '' };
+  const L = { back: '', under: '', feet: '', skirt: '', sleeve: '', over: '', front: '' };
   if (!it) return L;
   if (it.kind === 'garment' || it.kind === 'own') {
     const g = it.own ? ownLayers(friend, id, own[id]) : garmentLayers(friend, id);
     L.under = g.under;
+    L.skirt = g.skirt;
     L.sleeve = g.sleeve;
     L.over = g.over;
   } else if (it.slot === 'back' || it.slot === 'tail') L.back = accessoryOn(friend, id);
@@ -338,61 +418,37 @@ export function pieceLayers(friend, id, own = {}) {
 export function friendSvg(friend, outfit = [], own = {}, { cls = '', viewBox = VIEWBOX } = {}) {
   const f = FRIENDS.includes(friend) ? friend : 'blokje';
   const parts = dancerParts(f);
-  const L = { back: '', under: '', feet: '', sleeve: '', over: '', front: '' };
+  // shoes stand where the bare feet were: the feet are not drawn under them
+  const legs = outfit.some((id) => itemById(id)?.slot === 'feet') ? parts.legs.replace(/<ellipse[^>]*\/>/g, '') : parts.legs;
+  const L = { back: '', under: '', feet: '', skirt: '', sleeve: '', over: '', front: '' };
   for (const id of inDrawingOrder(outfit)) {
     const p = pieceLayers(f, id, own);
     for (const k of Object.keys(L)) if (p[k]) L[k] += `<g data-item="${id}">${p[k]}</g>`;
   }
   return (
     `<svg${cls ? ` class="${cls}"` : ''} viewBox="${viewBoxText(viewBox)}" aria-hidden="true">` +
-    `${L.back}${parts.legs}${L.under}${L.feet}${parts.arms}${L.sleeve}${parts.body}${L.over}${parts.face}${L.front}</svg>`
+    `${L.back}${legs}${L.under}${L.feet}${L.skirt}${parts.arms}${L.sleeve}${parts.body}${L.over}${parts.face}${L.front}</svg>`
   );
 }
 
-/** The box (in friend units) round a set of paths: [x0, y0, x1, y1], from their numbers. */
-function boxOf(svg) {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const m of svg.matchAll(/ d="([^"]+)"/g)) {
-    const nums = (m[1].match(/-?\d*\.?\d+/g) || []).map(Number);
-    for (let k = 0; k + 1 < nums.length; k += 2) {
-      x0 = Math.min(x0, nums[k]);
-      x1 = Math.max(x1, nums[k]);
-      y0 = Math.min(y0, nums[k + 1]);
-      y1 = Math.max(y1, nums[k + 1]);
-    }
-  }
-  return Number.isFinite(x0) ? [x0, y0, x1, y1] : [0, 0, 100, 140];
-}
-
 /**
- * A piece on its own, for its catalog button: a body-fitted piece as cut for `friend` (framed
- * round its own outline), an accessory in its own frame (both feet for shoes, both clips).
+ * A piece on its own, for its catalog button: a body-fitted piece laid flat (flatSvg), an
+ * accessory in its own frame (both feet for shoes, both clips).
  */
 export function pieceSvg(id, friend = 'blokje', own = {}) {
   const it = itemById(id);
   if (!it) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
-  let body;
-  let box;
-  if (it.kind === 'garment' || it.kind === 'own') {
-    const p = pieceLayers(friend, id, own);
-    body = `${p.under}${p.sleeve}${p.over}`;
-    box = boxOf(body);
-  } else {
-    const art = ART_OF[id];
-    const fr = ACCESSORY_FRAMES[art] || [-20, -20, 20, 20];
-    if (id === 'clips') {
-      body = place('clip', -9, 0, 1, -30) + place('clip', 9, 0, 1, 30, true);
-      box = [fr[0] - 12, fr[1] - 8, fr[2] + 12, fr[3] + 8];
-    } else if (it.slot === 'feet') {
-      body = place(art, -12, 0, 1, 0, true) + place(art, 12, 0);
-      box = [-30, fr[1], 30, fr[3]];
-    } else {
-      body = place(art, 0, 0);
-      box = fr;
-    }
+  if (it.kind === 'garment' || it.kind === 'own') return flatSvg(id, own);
+  const art = ART_OF[id];
+  const fr = ACCESSORY_FRAMES[art] || [-20, -20, 20, 20];
+  let body = place(art, 0, 0);
+  let box = fr;
+  if (id === 'clips') {
+    body = place('clip', -9, 0, 1, -30) + place('clip', 9, 0, 1, 30, true);
+    box = [fr[0] - 12, fr[1] - 8, fr[2] + 12, fr[3] + 8];
+  } else if (it.slot === 'feet') {
+    body = place(art, -12, 0, 1, 0, true) + place(art, 12, 0);
+    box = [-30, fr[1], 30, fr[3]];
   }
   const pad = 4;
   const w = box[2] - box[0] + 2 * pad;
@@ -405,7 +461,7 @@ export function pieceSvg(id, friend = 'blokje', own = {}) {
 
 /** A friend's picture for its menu card (with its outfit). */
 export function friendCardSvg(friend, outfit, own) {
-  return friendSvg(friend, outfit, own, { viewBox: { x: -20, y: 0, w: 140, h: 146 } });
+  return friendSvg(friend, outfit, own);
 }
 
 /** The colours each friend's outline uses (from Disco), for the stage's soft backdrop. */
