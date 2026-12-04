@@ -6,6 +6,10 @@ the phone-to-phone transfer, through explicit rules that include `shared_prefs`)
 localStorage. Older save
 data is migrated once and kept. Details in `docs/release.md`, section 5.
 
+Mijn spelletjes (the starred games on the home screen, `web/js/favorites.js`) is
+`settings.favorites`: game ids in the order they were starred. An id this version does not know
+stays in the list (a newer version may have written it) and is not shown.
+
 ## Voortgang overzetten (move progress)
 
 Settings › Voortgang overzetten, behind the parental gate. One device shows its progress (the
@@ -23,7 +27,7 @@ app the receive tab also takes an unlock code's QR or text directly. The iOS app
   30. The receiver collects the parts of one set in any order, checks size (at most 512 kB
   unpacked), checksum and the shape of every value before anything touches the save. Merge keeps
   the best of both (stars and counts the higher value, colouring pages per region, how-to cards
-  seen stay seen); replace takes the code's progress and settings. The purchase stays the
+  seen stay seen, Mijn spelletjes this device's stars first and then the new ones); replace takes the code's progress and settings (Mijn spelletjes too, when the code has it). The purchase stays the
   device's own either way. When a code would need more than 30 QR codes, the sender offers one
   without colouring pages.
 - `web/js/transfer-ui.js`: the screen. QR codes are drawn with qrcode-generator, read with the

@@ -4,6 +4,7 @@ import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
 import { homeLayout } from './home-grid.js';
+import { shownFavorites, toggleFavorite } from './favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
@@ -344,6 +345,8 @@ for (const ev of ['auxclick', 'contextmenu']) {
 
 // ---------- home tiles ----------
 
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.5 6.6-.8z"/></svg>';
+
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
@@ -393,7 +396,16 @@ function buildTiles() {
       name.className = 'tile-name';
       name.dataset.i18n = game.titleKey;
       name.textContent = t(game.titleKey);
-      tile.append(art, name);
+      // "Mijn spelletjes": the star in the corner, and the words around the name that make it
+      // "Zet Treintje bij Mijn spelletjes" while choosing (shown only then, see renderFavorites)
+      const before = document.createElement('span');
+      before.className = 'fav-words';
+      const after = before.cloneNode();
+      const star = document.createElement('span');
+      star.className = 'fav-star';
+      star.setAttribute('aria-hidden', 'true');
+      star.innerHTML = STAR_SVG;
+      tile.append(before, art, name);
       if (game.subKey) {
         // a small second line under the name (Pachisi: "the original game from India")
         const sub = document.createElement('span');
@@ -402,6 +414,7 @@ function buildTiles() {
         sub.textContent = t(game.subKey);
         tile.append(sub);
       }
+      tile.append(after, star);
       tiles.append(tile);
     }
     section.append(top, tiles);
@@ -625,15 +638,192 @@ function drawKlokTile() {
 
 const games = {};
 
-document.querySelectorAll('[data-game]').forEach((tile) =>
-  tile.addEventListener('click', () => {
-    if (starting()) return;
-    tap();
-    const game = GAMES.find((g) => g.id === tile.dataset.game);
-    if (game?.status === 'ready' && games[game.id]) games[game.id].open();
-    else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
-  }),
-);
+// A tap on a tile opens its game; while choosing "Mijn spelletjes" it stars or unstars it instead.
+// One listener for the section's tiles and their copies under Mijn spelletjes.
+$('#tile-groups').addEventListener('click', (e) => {
+  const tile = e.target.closest('[data-game]');
+  if (!tile || starting()) return;
+  tap();
+  if (favEditing) {
+    toggleFav(tile);
+    return;
+  }
+  const game = GAMES.find((g) => g.id === tile.dataset.game);
+  if (game?.status === 'ready' && games[game.id]) games[game.id].open();
+  else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+});
+
+// ---------- Mijn spelletjes (favorites.js; Mark, 4 Dec 2026) ----------
+//
+// Choosing is a mode, not a small button on every tile: "Mijn spelletjes kiezen" turns every tile
+// into a star toggle (aria-pressed; the whole tile is the target, so a small finger cannot miss
+// the star and open the game, and outside the mode a tap always opens the game and never stars
+// it) until Klaar. The starred games stand in their own section at the top, in the order they were
+// starred, and stay in their own sections too (with a small gold star there).
+
+let favEditing = false;
+// While choosing, the section keeps every tile it showed (an unstarred one stays, with an empty
+// star, until Klaar): nothing moves under a finger that taps twice, and focus stays on its tile.
+let favPinned = [];
+let favSayTimer = 0;
+const gameName = (id) => t(GAMES.find((g) => g.id === id)?.titleKey || id).replace(/­/g, '');
+
+/** A copy of a game's tile for Mijn spelletjes: the same drawing (a canvas copied pixel by pixel),
+ *  its own id and its own ids inside (Legpuzzel's clip paths), with every reference to them. */
+function favCopy(src) {
+  const tile = src.cloneNode(true);
+  tile.id = `fav-${src.id}`;
+  tile.classList.remove('row-in');
+  tile.classList.add('fav-copy');
+  for (const el of tile.querySelectorAll('[id]')) el.id = `fav-${el.id}`;
+  for (const el of tile.querySelectorAll('*')) {
+    for (const a of [...el.attributes]) {
+      let v = a.value.replace(/url\((['"]?)#/g, 'url($1#fav-');
+      if (a.localName === 'href' && v.startsWith('#')) v = `#fav-${v.slice(1)}`;
+      if (v !== a.value) el.setAttributeNS(a.namespaceURI, a.name, v);
+    }
+  }
+  const from = src.querySelectorAll('canvas');
+  tile.querySelectorAll('canvas').forEach((c, i) => {
+    try {
+      c.getContext('2d')?.drawImage(from[i], 0, 0);
+    } catch {
+      // an empty canvas is only a missing picture; the name is still there
+    }
+  });
+  return tile;
+}
+
+/** The Mijn spelletjes section (only with a starred game, or while choosing), the stars and the
+ *  toggle state of every tile, then the grid again (balanced rows with the new section). */
+function renderFavorites() {
+  const box = $('#tile-groups');
+  const list = store.loadFavorites(); // empty until boot() has loaded the save
+  const shown = shownFavorites(favEditing ? favPinned : list, GAMES.map((g) => g.id));
+  // the focus on a tile of the old section goes to the same tile of the new one
+  const focused = document.activeElement?.closest?.('#fav-group [data-game]')?.dataset.game;
+  $('#fav-group')?.remove();
+  if (shown.length || favEditing) {
+    const section = document.createElement('section');
+    section.className = 'tile-group fav-group';
+    section.id = 'fav-group';
+    section.dataset.group = 'mine';
+    const top = document.createElement('div');
+    top.className = 'group-head';
+    const mark = document.createElement('span');
+    mark.className = 'group-mark fav-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML = STAR_SVG;
+    const head = document.createElement('h2');
+    head.className = 'group-name';
+    head.id = 'group-mine';
+    head.textContent = t('fav.title');
+    top.append(mark, head);
+    section.append(top);
+    if (shown.length) {
+      const tiles = document.createElement('div');
+      tiles.className = 'tiles';
+      tiles.setAttribute('role', 'group');
+      tiles.setAttribute('aria-labelledby', head.id);
+      for (const id of shown) {
+        const src = $(`#tile-${id}`);
+        if (src) tiles.append(favCopy(src));
+      }
+      section.append(tiles);
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'fav-empty';
+      empty.textContent = t('fav.empty');
+      section.append(empty);
+    }
+    box.prepend(section);
+  }
+  for (const tile of box.querySelectorAll('[data-game]')) {
+    const on = list.includes(tile.dataset.game);
+    tile.classList.toggle('fav', on);
+    if (favEditing) {
+      // one name in both states ("Zet Treintje bij Mijn spelletjes"); pressed says whether it is there
+      tile.setAttribute('aria-pressed', String(on));
+      const [before, after] = tile.querySelectorAll('.fav-words');
+      before.textContent = `${t('fav.addBefore')} `;
+      after.textContent = ` ${t('fav.addAfter')}`;
+    } else {
+      tile.removeAttribute('aria-pressed');
+    }
+  }
+  box.classList.toggle('fav-editing', favEditing);
+  $('#screen-home').classList.toggle('fav-choosing', favEditing);
+  if (focused) ($(`#fav-tile-${focused}`) || $(`#tile-${focused}`))?.focus({ preventScroll: true });
+  layoutTiles();
+}
+
+/** Star or unstar the game of this tile, say so, and keep the tapped tile where it was on the
+ *  screen (a new star can add a row to the section above it). */
+function toggleFav(tile) {
+  const id = tile.dataset.game;
+  const inMine = !!tile.closest('#fav-group');
+  const scroller = $('#screen-home');
+  const y = tile.getBoundingClientRect().top;
+  const list = toggleFavorite(store.loadFavorites(), id);
+  store.saveFavorites(list);
+  const on = list.includes(id);
+  if (on && !favPinned.includes(id)) favPinned = [...favPinned, id];
+  renderFavorites();
+  const again = (inMine && $(`#fav-tile-${id}`)) || $(`#tile-${id}`);
+  if (again) {
+    scroller.scrollTop += again.getBoundingClientRect().top - y;
+    again.focus({ preventScroll: true });
+  }
+  favSay(t(on ? 'fav.added' : 'fav.removed', { name: gameName(id) }));
+}
+
+function favSay(text) {
+  const live = $('#fav-status');
+  live.textContent = '';
+  clearTimeout(favSayTimer);
+  favSayTimer = setTimeout(() => (live.textContent = text), 30); // the same words twice are still read
+}
+
+function setFavEditing(on) {
+  if (favEditing === on) return;
+  favEditing = on;
+  favPinned = on ? store.loadFavorites() : [];
+  $('#fav-bar').classList.toggle('editing', on);
+  $('#fav-hint').hidden = !on;
+  const text = $('#fav-edit-text');
+  text.dataset.i18n = on ? 'fav.done' : 'fav.choose';
+  text.textContent = t(text.dataset.i18n);
+  $('#btn-fav-edit').classList.toggle('primary', on);
+  $('#btn-fav-edit').classList.toggle('secondary', !on);
+  renderFavorites();
+  if (on) favSay(t('fav.hint'));
+}
+
+/** Klaar (the button, Escape or the Android back): back to the top, where Mijn spelletjes now
+ *  shows what was chosen and the button (with the focus) is on screen again. */
+function endFavEditing() {
+  if (!favEditing) return;
+  setFavEditing(false);
+  $('#screen-home').scrollTop = 0;
+  if (document.activeElement === document.body || !document.activeElement?.isConnected) $('#btn-fav-edit').focus({ preventScroll: true });
+}
+
+$('#btn-fav-edit').addEventListener('click', () => {
+  if (starting()) return;
+  tap();
+  if (favEditing) endFavEditing();
+  else setFavEditing(true);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || !favEditing || currentScreen() !== 'home' || overlayState() !== 'none') return;
+  e.preventDefault();
+  endFavEditing();
+});
+// leaving the home screen (the gear, a game) ends choosing
+showHooks.push((name) => {
+  if (name !== 'home') setFavEditing(false);
+});
+onLangChange(() => renderFavorites()); // a hidden home screen gets its grid when it shows (layoutTiles' observer)
 
 // ---------- the full version ----------
 
@@ -1479,6 +1669,7 @@ async function boot() {
   drawDrumsTile();
   drawPapegaaiTile();
   drawBatch2Tiles();
+  renderFavorites(); // after the drawings: Mijn spelletjes copies them
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
   const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.woordzoeker.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
@@ -1574,6 +1765,10 @@ function overlayState() {
 
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
+  if (favEditing && currentScreen() === 'home' && overlayState() === 'none') {
+    endFavEditing(); // choosing Mijn spelletjes: back is Klaar
+    return;
+  }
   const action = backAction({ screen: currentScreen(), overlay: overlayState() });
   if (action === 'close') hideOverlay();
   else if (action === 'levels') show('levels');
