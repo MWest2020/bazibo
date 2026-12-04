@@ -1083,7 +1083,12 @@ before each word, never on a letter or shared; every run of 2+ letters is exactl
 share their letter; connected; every letter on its word's keys). A right word turns green and is kept
 (`lockedCells`); a full wrong word says "Bijna!"; `helpFor` marks unmarked wrong letters, then puts
 the first marked one right, else gives the next letter: always a step forward; stars count help only.
-A written clue never holds its answer (tested). `tests/zweeds.solvable.test.js`: every menu puzzle
+A written clue never holds its answer (tested). After Mark's playtest (4 Dec 2026: "zweeds mag de
+puzzle groter. oogt klein ... een hover met woord als het kan") the grid fills its room up to
+`MAX_CELL` per age (128/104/96 px), and a picture clue shows its word in a small label (`.zw-tip`,
+`aria-hidden`, no pointer events, never focused, not help): on hover with a mouse, on touch after a
+long press or a second tap on the picked clue, for two seconds; above the clue, under it when there
+is no room. `tests/zweeds.solvable.test.js`: every menu puzzle
 and 200 seeds per age and language checked on their own, typed to the end, and random children who
 then only tap Help always finish. Saved: stars per puzzle, random per tier, `howSeen`, `lastTier`.
 The transfer keeps up to `MAX_GAMES` (96) game sections (`web/js/transfer.js`; 32 dropped the last games

@@ -27,6 +27,9 @@ const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-
 const END_MS = 900;
 const WIPE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9l5 6M17 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
+/** The biggest square per age: the mini of 4-5 gets the biggest letters. */
+const MAX_CELL = { t1: 128, t2: 104, t3: 96 };
+
 export function createZweeds(shell) {
   const { t, tap } = shell;
   const owned = () => shell.unlock.owned;
@@ -47,6 +50,11 @@ export function createZweeds(shell) {
   let game = null;
   let plays = 0;
   let timer = null;
+  // the word shown above a picture clue (Mark, 4 Dec 2026: "zweeds een hover met woord als het kan"):
+  // on hover with a mouse (CSS), and on touch by a long press or a second tap on the picked clue
+  let tipAt = -1;
+  let tipTimer = null;
+  let pressTimer = null;
 
   shell.unlock.onChange(() => {
     if (onScreen('zweeds-menu')) renderMenu();
@@ -162,6 +170,8 @@ export function createZweeds(shell) {
   function begin(tier, roundId, seed) {
     plays++;
     clearTimeout(timer);
+    tipAt = -1;
+    clearTimeout(tipTimer);
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
     game = { tier, roundId, done: false, recorded: false, ...fresh(tier, lang(), seed) };
     shell.show('zweeds');
@@ -188,6 +198,7 @@ export function createZweeds(shell) {
 
   function leave() {
     clearTimeout(timer);
+    hideTip();
     shell.hideOverlay();
     shell.show('zweeds-menu');
   }
@@ -268,7 +279,12 @@ export function createZweeds(shell) {
           b.dataset.i = String(i);
           b.tabIndex = -1;
           b.setAttribute('aria-label', clueLabel(w));
-          b.innerHTML = `${w.pic ? `<span class="zw-pic">${wordPictureSvg(w.pic)}</span>` : bubbleSvg()}${arrowSvg(w.dir)}`;
+          if (w.pic) b.classList.add('has-tip');
+          b.classList.toggle('tip', w.pic && i === tipAt);
+          // the tip repeats the word of the button's name, so it is hidden from screen readers and
+          // never takes a tap or the focus
+          b.innerHTML = `${w.pic ? `<span class="zw-pic">${wordPictureSvg(w.pic)}</span>` : bubbleSvg()}${arrowSvg(w.dir)}${w.pic ? '<span class="zw-tip" aria-hidden="true"></span>' : ''}`;
+          if (w.pic) b.querySelector('.zw-tip').textContent = w.word;
           box.appendChild(b);
         } else if (letters.has(k)) {
           const b = document.createElement('button');
@@ -339,15 +355,22 @@ export function createZweeds(shell) {
     if (hadFocus) box.firstElementChild.focus({ preventScroll: true }); // a new word's keys: focus stays on the keys
   }
 
-  /** The grid takes the room left for it, in square cells. */
+  /**
+   * The grid takes all the room left for it, in square cells (Mark, 4 Dec 2026: "zweeds mag de puzzle
+   * groter. oogt klein"): as wide and as tall as fits, up to MAX_CELL for the age.
+   */
   function fitGrid() {
     if (!game) return;
     const box = $('#zw-gridbox');
     const w = box.clientWidth;
     const h = box.clientHeight;
     if (w <= 0 || h <= 0) return;
-    const s = Math.floor(Math.min(w / game.p.w, h / game.p.h, 72));
+    const s = Math.floor(Math.min(w / game.p.w, h / game.p.h, MAX_CELL[game.tier] || 96));
     $('#zw-grid').style.setProperty('--s', `${s}px`);
+    // a picture clue's word goes above it, or under it when there is no room above (off the stage)
+    const top = $('#zw-stage').getBoundingClientRect().top;
+    const room = Math.max(15, s * 0.3) * 1.2 + 18;
+    for (const el of document.querySelectorAll('#zw-grid .zw-clue.has-tip')) el.classList.toggle('tip-below', el.getBoundingClientRect().top - top < room);
   }
 
   // ---------- picking and typing ----------
@@ -472,7 +495,9 @@ export function createZweeds(shell) {
     const cell = e.target.closest('.zw-cell');
     if (clue) {
       tap();
-      pickWord(Number(clue.dataset.i));
+      const i = Number(clue.dataset.i);
+      if (i === game.sel && clue.classList.contains('has-tip')) showTip(i); // a second tap: the word, for a moment
+      pickWord(i);
     } else if (cell) {
       tap();
       pickCell(Number(cell.dataset.r), Number(cell.dataset.c));
@@ -481,6 +506,30 @@ export function createZweeds(shell) {
     render();
     if (e.detail === 0) focusCur(); // Enter or Space on a square
   });
+
+  const TIP_MS = 2000;
+  const PRESS_MS = 400;
+  /** Show the word of picture clue i above it for a moment (not counted as help; no focus moves). */
+  function showTip(i) {
+    tipAt = i;
+    for (const el of document.querySelectorAll('#zw-grid .zw-clue')) el.classList.toggle('tip', Number(el.dataset.i) === i);
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideTip, TIP_MS);
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    tipAt = -1;
+    for (const el of document.querySelectorAll('#zw-grid .zw-clue.tip')) el.classList.remove('tip');
+  }
+  // a long press with a finger or a pen on a picture clue: its word, while held and a moment after
+  $('#zw-grid').addEventListener('pointerdown', (e) => {
+    const clue = e.target.closest('.zw-clue.has-tip');
+    clearTimeout(pressTimer);
+    if (!clue || e.pointerType === 'mouse' || !playing()) return;
+    pressTimer = setTimeout(() => showTip(Number(clue.dataset.i)), PRESS_MS);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $('#zw-grid').addEventListener(type, () => clearTimeout(pressTimer));
+  $('#zw-grid').addEventListener('contextmenu', (e) => e.target.closest('.zw-clue') && e.preventDefault());
 
   // the device's keyboard: letters, Backspace, the arrows (along or across to the next square)
   document.addEventListener('keydown', (e) => {
@@ -623,6 +672,7 @@ export function createZweeds(shell) {
           },
         start: (id) => startRound(id),
         random: (tier, seed) => playRandom(tier, seed),
+        tip: () => tipAt,
         saved: () => ({ stars: stars(), random: randomDone(), howSeen: seenHow(), lastTier: lastTier() }),
       };
     },

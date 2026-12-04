@@ -15691,7 +15691,8 @@ def zweeds_flow(browser, base, problems):
     card with 2 stars saved; the next puzzle, a crossing square tapped twice switches word, back +
     keep puzzling (letters kept), the Android back button; a puzzle typed on the device keyboard with a
     Backspace; back during the moment before the card keeps the stars; the last free puzzle offers
-    only OK."""
+    only OK; the word above a picture clue on a second tap and on a long press (hidden from screen
+    readers, no tap target, gone after a moment)."""
     label = "zweeds"
     ctx, page, cdp, errors, foreign = bz_page(browser, base)
     bz_tile(page, "zweeds", "Zweedse puzzel", "Puzzels", label, problems)
@@ -15720,6 +15721,31 @@ def zweeds_flow(browser, base, problems):
     # a picture clue's word is said in the clue bar (a screen reader cannot see the picture)
     if st["words"][st["sel"]]["word"] not in page.text_content("#zw-bar .zw-sr"):
         problems.append(f"{label}: the clue bar says {page.text_content('#zw-bar .zw-sr')!r}")
+    # the word above a picture clue (Mark: "zweeds een hover met woord"): a second tap on the picked
+    # clue shows it for a moment, a long press on another too; hidden from screen readers (the clue's
+    # name has the word), never a tap target, the focus stays where it was
+    tip_js = """(i) => { const b = document.querySelector(`#zw-grid .zw-clue[data-i='${i}']`); const t = b.querySelector('.zw-tip');
+        const cs = getComputedStyle(t); const r = t.getBoundingClientRect();
+        return {shown: cs.visibility === 'visible' && cs.opacity === '1', text: t.textContent, hidden: t.getAttribute('aria-hidden'),
+                events: cs.pointerEvents, box: {x: r.x, y: r.y, width: r.width, height: r.height}, name: b.getAttribute('aria-label'),
+                focusIn: t.contains(document.activeElement)}; }"""
+    w0 = st["words"][st["sel"]]
+    zw_tap(page, cdp, f"#zw-grid .zw-clue[data-i='{st['sel']}']")
+    tip = page.evaluate(tip_js, st["sel"])
+    if not tip["shown"] or tip["text"] != w0["word"] or tip["hidden"] != "true" or tip["events"] != "none" or w0["word"] not in tip["name"] \
+            or tip["focusIn"] or not bz_on_screen(tip["box"], 390, 844) or zw_state(page)["hints"]:
+        problems.append(f"{label}: a second tap on the picked clue shows {tip}")
+    page.screenshot(path=str(SHOTS / "zweeds-tip-390x844.png"))
+    page.wait_for_timeout(2300)
+    if page.evaluate(tip_js, st["sel"])["shown"]:
+        problems.append(f"{label}: the word stays above the clue")
+    other = 1 - st["sel"]
+    b = page.locator(f"#zw-grid .zw-clue[data-i='{other}']").bounding_box()
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)], steps=1, hold=650)
+    tip = page.evaluate(tip_js, other)
+    if not tip["shown"] or tip["text"] != st["words"][other]["word"] or not bz_on_screen(tip["box"], 390, 844):
+        problems.append(f"{label}: a long press on a clue shows {tip}")
+    page.screenshot(path=str(SHOTS / "zweeds-tip-press-390x844.png"))
     zw_type_word(page, cdp, 0)
     st = zw_state(page)
     if st["right"] != [0] or page.locator("#zw-grid .zw-cell.right").count() != 3 or not page.inner_text("#zw-status").startswith("Goed:") or "Nog 1" not in page.inner_text("#zw-status") or st["sel"] != 1:
@@ -15844,7 +15870,7 @@ def zweeds_layouts(browser, base, problems):
     """Every age (the full version) at 320x568, 390x844 in English (under the real CSP), 844x390 and
     desktop: every square on screen, square and big enough for its age, the clue bar and every key on
     screen and clear of the grid, keys 44 px or more, no sideways scroll, a sentence clue in the bar
-    for 8-10; the 8-10 puzzle typed to the end card on the big keys at 390x844 and 844x390."""
+    for 8-10; on desktop hovering a picture clue shows its word; the 8-10 puzzle typed to the end card on the big keys at 390x844 and 844x390."""
     for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
@@ -15884,6 +15910,17 @@ def zweeds_layouts(browser, base, problems):
                 problems.append(f"{label} {tier}: Help {hb}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tier}: sideways scroll")
+            # with a mouse, hovering a picture clue shows its word above it
+            if not touch:
+                pi = next(i for i, x in enumerate(st["words"]) if x["pic"])
+                page.hover(f"#zw-grid .zw-clue[data-i='{pi}']")
+                page.wait_for_timeout(200)
+                tip = page.evaluate("""(i) => { const t = document.querySelector(`#zw-grid .zw-clue[data-i='${i}'] .zw-tip`); const cs = getComputedStyle(t);
+                    const r = t.getBoundingClientRect(); return {shown: cs.visibility === 'visible', text: t.textContent, box: {x: r.x, y: r.y, width: r.width, height: r.height}}; }""", pi)
+                if not tip["shown"] or tip["text"] != st["words"][pi]["word"] or not bz_on_screen(tip["box"], w, h):
+                    problems.append(f"{label} {tier}: hovering a picture clue shows {tip}")
+                page.screenshot(path=str(SHOTS / f"zweeds-{tier}-hover-{w}x{h}-{lang}.png"))
+                page.mouse.move(2, h - 2)
             if tier == "t3":
                 k = next((i for i, x in enumerate(st["words"]) if x["clue"]), None)
                 if k is not None:

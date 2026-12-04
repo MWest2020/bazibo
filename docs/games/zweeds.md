@@ -16,6 +16,15 @@ device's keyboard.
 | 6-7 (2 free, 4 in the full version) | 4 words of 3-5 letters (up to 7×7) | pictures | the puzzle's letters and 4 more |
 | 8-10 | 5 words of 4-7 letters (up to 8×8) | pictures and short sentences | 14 per word: its letters and more |
 
+- **Playtest, 4 Dec 2026** (Mark: "zweeds mag de puzzle groter. oogt klein ... zweeds een hover met
+  woord als het kan. Overall feel is nice :)"): the grid takes all the room it has, up to 128 px a
+  square at 4-5, 104 at 6-7 and 96 at 8-10 (`MAX_CELL` in `zweeds.js`; it was 72 for all), and short
+  upright phones get a one-line status and tighter keys so the grid grows there too (320x568: 4-5
+  58 to 69 px, 8-10 28 to 31; 1280x800: 4-5 72 to 128, 8-10 72 to 85; 390x844 6-10 was already as
+  wide as the screen). A picture clue shows its word as a small label above it (under it when there
+  is no room above): on hover with a mouse, and on touch after a long press or a second tap on the
+  clue already picked, for two seconds. The label is `aria-hidden` (the clue's name already says the
+  word), takes no taps and never the focus; it is not counted as help. The look stays as it was.
 - **Why a 4-5 mini** (the brief said 6-10 unless a tiny version works): the youngest already build
   three-letter words letter by letter in Letters ("Woordje maken", `BUILD_WORDS` t1), and with two
   such words, pictures they know and only 6-8 big keys, it is tapping tiles they recognise rather

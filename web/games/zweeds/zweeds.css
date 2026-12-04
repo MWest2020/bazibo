@@ -82,6 +82,49 @@
 .zw-clue .zw-arrow { position: absolute; width: 36%; height: 36%; background: #ffffff; border-radius: 50%; box-shadow: 0 0 0 1.5px #2f2a5a; }
 .zw-clue .zw-arrow-A { right: -18%; top: 32%; z-index: 2; }
 .zw-clue .zw-arrow-D { bottom: -18%; left: 32%; z-index: 2; }
+.zw-clue.has-tip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* the word of a picture clue as a small label above it (Mark, 4 Dec 2026: "zweeds een hover met
+   woord als het kan"): on hover with a mouse, or after a long press or a second tap on touch; it
+   repeats the button's name (aria-hidden) and never takes a tap */
+.zw-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: #2f2a5a;
+  color: #ffffff;
+  font-family: var(--bz-font);
+  font-weight: 800;
+  font-size: max(15px, calc(var(--s) * 0.3));
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease-out;
+  box-shadow: 0 3px 8px rgba(47, 42, 90, 0.25);
+}
+.zw-tip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: #2f2a5a;
+}
+.zw-clue.tip-below .zw-tip { bottom: auto; top: calc(100% + 6px); }
+.zw-clue.tip-below .zw-tip::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #2f2a5a; }
+.zw-clue.tip .zw-tip { opacity: 1; visibility: visible; }
+.zw-clue.tip, .zw-clue.has-tip:hover { z-index: 6; }
+@media (hover: hover) and (pointer: fine) {
+  .zw-clue.has-tip:hover .zw-tip { opacity: 1; visibility: visible; }
+}
 
 /* the clue bar and the keys */
 .zw-side { flex: none; width: min(100%, 560px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -136,6 +179,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .zw-key:active { transform: none; }
+  .zw-tip { transition: none; }
+}
+
+/* short upright phones: a one-line status, so the grid keeps its room */
+@media (orientation: portrait) and (max-height: 700px) {
+  #zw-stage { gap: 6px; padding: 0 6px 8px; }
+  .zw-status { min-height: 1.3em; font-size: 1rem; }
+  .zw-side { gap: 6px; }
+  .zw-bar { min-height: 46px; padding: 2px 10px; }
+  .zw-bar-pic { width: 40px; height: 40px; }
+  .zw-keys { gap: 5px; }
+  .zw-key { min-height: 44px; }
+  #screen-zweeds[data-tier='t1'] .zw-key { min-height: 56px; }
 }
 
 /* narrow phones: six keys a row, so every key stays 44 px or more */
