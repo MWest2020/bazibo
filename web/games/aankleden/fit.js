@@ -45,7 +45,8 @@ export const SHIRT = Object.freeze({
  * Where an accessory goes on each friend, in the friend's own units, with its scale:
  * neck (tie, bow tie, scarf: under the smile), head (on top), clips (two, left and right, with
  * their turn), flower (top right), eyes (glasses: the middle between the eyes and the face's
- * scale), back (wings and cape: the body's middle), tail (the lower right side).
+ * scale), back (wings: the body's middle), tail (inside the lower right side, so it grows out of
+ * the body), cape (x, y and its scale across and down, so its top fits inside the body).
  */
 export const ANCHORS = Object.freeze({
   blokje: Object.freeze({
@@ -56,7 +57,8 @@ export const ANCHORS = Object.freeze({
     flower: [72, 35, 1.3],
     eyes: [50, 58, 1],
     back: [50, 61, 1],
-    tail: [80, 91, 1],
+    tail: [76, 89, 1],
+    cape: [50, 61, 1, 1],
   }),
   bol: Object.freeze({
     neck: [50, 77, 0.95],
@@ -66,17 +68,19 @@ export const ANCHORS = Object.freeze({
     flower: [68, 37, 1.3],
     eyes: [50, 60, 1],
     back: [50, 62, 1],
-    tail: [76, 90, 1],
+    tail: [66, 88, 1],
+    cape: [50, 68, 0.8, 1],
   }),
   punt: Object.freeze({
     neck: [50, 85, 0.8],
     tie: [50, 84, 0.5],
-    head: [50, 17, 0.95],
+    head: [50, 20, 0.95],
     clips: [[41, 41, -62], [59, 41, 62], 1],
     flower: [58, 38, 1],
     eyes: [50, 70, 0.85],
     back: [50, 72, 0.95],
-    tail: [82, 94, 0.95],
+    tail: [81, 94, 0.95],
+    cape: [50, 87, 0.65, 0.75],
   }),
 });
 
@@ -132,6 +136,17 @@ export function chestSpot(id) {
 }
 
 /**
+ * Where a sleeve starts: the body's edge at the arm line, or, where the shirt starts below the arms
+ * (Punt, whose face fills its width), the shirt's top corner, so the sleeve always joins the shirt.
+ */
+function sleeveRoot(id, side) {
+  const b = BUILD[id] || BUILD.blokje;
+  const s = SHIRT[id] || SHIRT.blokje;
+  const y = Math.max(b.shoulderY, s.top + 3);
+  return [50 + side * (halfWidth(id, y) - 3), y];
+}
+
+/**
  * A sleeve as a closed path: from the body's edge at the arm line along the arm, `reach` of the
  * way to the hand (0.45 short, 0.85 long), `w` half wide. side -1 is the friend's left (our left).
  */
@@ -140,7 +155,7 @@ export function sleevePath(id, side, reach = 0.45, w = 6.5) {
   const sy = b.shoulderY;
   const x0 = side < 0 ? 20 : 80;
   const hand = [x0 + side * 16, sy + 18];
-  const edge = [50 + side * (halfWidth(id, sy) - 3), sy];
+  const edge = sleeveRoot(id, side);
   const end = [x0 + (hand[0] - x0) * reach, sy + (hand[1] - sy) * reach];
   const dx = end[0] - edge[0];
   const dy = end[1] - edge[1];
@@ -162,7 +177,7 @@ export function cuffPath(id, side, reach = 0.85, w = 7.5, h = 4) {
   const sy = b.shoulderY;
   const x0 = side < 0 ? 20 : 80;
   const hand = [x0 + side * 16, sy + 18];
-  const edge = [50 + side * (halfWidth(id, sy) - 3), sy];
+  const edge = sleeveRoot(id, side);
   const end = [x0 + (hand[0] - x0) * reach, sy + (hand[1] - sy) * reach];
   const dx = end[0] - edge[0];
   const dy = end[1] - edge[1];
@@ -253,6 +268,30 @@ export function patternSpots(id, pad = 5, step = 11) {
     for (let x = 50 - w + (row % 2 ? step / 2 : 0); x <= 50 + w + 0.01; x += step) out.push([r1(x), r1(y)]);
   }
   return out;
+}
+
+/**
+ * Where a pocket goes on a shirt with a hem band of `hem`: between the neckline and the band, to the
+ * right; returns [x, y, h], its middle and the height that fits (at most 8).
+ */
+export function pocketSpot(id, hem = 5) {
+  const b = BUILD[id] || BUILD.blokje;
+  const s = SHIRT[id] || SHIRT.blokje;
+  const top = s.neck + 1.5;
+  const bot = b.bottom - hem - 1.5;
+  const h = Math.min(8, bot - top);
+  const y = (top + bot) / 2;
+  return [50 + Math.min(halfWidth(id, y + h / 2) * 0.45, 14), y, h];
+}
+
+/** Buttons down a shirt's front: y positions between the neckline and the bottom, at most 3. */
+export function buttonRows(id) {
+  const b = BUILD[id] || BUILD.blokje;
+  const s = SHIRT[id] || SHIRT.blokje;
+  const top = s.neck + 3.5;
+  const bot = b.bottom - 3.5;
+  const n = Math.max(1, Math.min(3, Math.floor((bot - top) / 6) + 1));
+  return Array.from({ length: n }, (_, k) => (n === 1 ? (top + bot) / 2 : top + ((bot - top) * k) / (n - 1)));
 }
 
 /** Horizontal stripes across the shirt below the neckline: closed paths, every other band of `h`. */

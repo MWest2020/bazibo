@@ -69,8 +69,9 @@
 .ak-tab {
   all: unset;
   box-sizing: border-box;
-  flex: none;
-  width: 52px;
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 60px;
   height: 52px;
   padding: 5px;
   border-radius: var(--bz-radius-m);
@@ -99,7 +100,9 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
 }
+.ak-items > * { scroll-snap-align: start; }
 #ak-room.side .ak-items {
   grid-auto-flow: row;
   grid-template-rows: none;
