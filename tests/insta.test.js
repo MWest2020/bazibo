@@ -128,6 +128,70 @@ test('never post what is not approved; only the first in line; content changes u
   assert.match(duePost(q, s, slot).reason, /changed after it was approved/);
 });
 
+test('a post on hold: no mail, no post, and the posts after it wait; the hold is not part of what Mark approves', () => {
+  const q = clone(F);
+  const s = fresh();
+  const slot = at('2026-12-02T18:30:00Z');
+  const before = contentHash(q.posts[0]);
+  q.posts[0].hold = 'wacht op iets';
+  assert.equal(contentHash(q.posts[0]), before);
+  assert.deepEqual(validateQueue(q), []);
+  assert.deepEqual(nextToAsk(q, s), { post: null, reason: '00-dertig-spellen is on hold: wacht op iets' });
+  approve(q, s, '00-dertig-spellen'); // even approved (an older akkoord), it does not go out
+  assert.deepEqual(duePost(q, s, slot), { post: null, reason: '00-dertig-spellen is on hold: wacht op iets' });
+  delete q.posts[0].hold;
+  assert.equal(duePost(q, s, slot).post.id, '00-dertig-spellen');
+  for (const bad of ['', '  ', 3]) assert.match(validateQueue({ ...q, posts: [{ ...q.posts[0], hold: bad }] }).join('\n'), /hold is a non-empty text/);
+  // a later post approved does not jump a held one
+  q.posts[0].hold = 'wacht op iets';
+  const s2 = fresh();
+  approve(q, s2, '01-welkom');
+  assert.equal(duePost(q, s2, slot).post, null);
+  // a held post and the ones after it get no date
+  assert.deepEqual(plan(q, s2, slot), []);
+  q.posts[1].hold = 'ook';
+  delete q.posts[0].hold;
+  assert.deepEqual(plan(q, s2, slot).map((p) => p.id), ['00-dertig-spellen']);
+  // the @markwesterweel Nines post itself
+  const mw = nextToAsk(MW, fresh());
+  assert.equal(mw.post, null);
+  assert.match(mw.reason, /^nines-intro is on hold: /);
+});
+
+test('the CLI with a post on hold: status says so without a date, ask sends nothing, post-due posts nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-hold-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, JSON.stringify(unposted(MW), null, 2) + '\n');
+  const write = process.stdout.write;
+  const run = async (...args) => {
+    const lines = [];
+    process.stdout.write = (s) => { lines.push(String(s)); return true; };
+    try {
+      const now = at('2026-12-05T18:30:00Z');
+      const code = await main([...args, '--queue', queue, '--state', state], { now, clock: () => now, fetchImpl: async () => { throw new Error('no network in this test'); } });
+      return { code, text: lines.join('') };
+    } finally {
+      process.stdout.write = write;
+    }
+  };
+  try {
+    const st = await run('status');
+    assert.equal(st.code, 0);
+    assert.match(st.text, /^nines-intro\s+draft\s+5 img\s+on hold: wacht op Nines' €1-wall/m);
+    const js = JSON.parse((await run('status', '--json')).text);
+    assert.equal(js[0].earliest, null);
+    assert.match(js[0].hold, /€1-wall/);
+    const ask = await run('ask');
+    assert.equal(ask.code, 0);
+    assert.match(ask.text, /^nothing to ask: nines-intro is on hold/);
+    assert.match((await run('post-due')).text, /nines-intro is on hold/);
+    assert.equal((await run('status', '--json')).text.includes('awaiting-approval'), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('min_days_between after the last post, not_before, and rejected posts are skipped', () => {
   const q = clone(F);
   const s = fresh();
@@ -599,6 +663,13 @@ test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval
   assert.ok(hashtagCount(p.caption) >= 5 && hashtagCount(p.caption) <= 10);
   assert.match(p.caption, /worldofnines\.com/);
   assert.doesNotMatch(p.caption, /€|\b1 euro\b/); // the unlock is not on sale anywhere yet
+  // Mark, 4 Dec 2026: "voor mensen die van terminals houden, of het moeten voor hun werk. Nooit mensen zoals ik"
+  for (const text of [p.caption, ...p.images.map((im) => im.alt)]) assert.doesNotMatch(text, /zoals ik|like me/i);
+  assert.match(p.caption, /voor mensen die van terminals houden, of ze voor hun werk/);
+  // and it waits for Nines' €1 wall in Play production: a draft on hold, which ask and post-due respect
+  assert.equal(p.status, 'draft');
+  assert.match(p.hold, /€1-wall in Play-productie/);
+  assert.doesNotMatch(p.note, /wacht/i); // the note goes into Mark's mail; the hold is not for him
   for (const im of p.images) assert.deepEqual(Object.values(jpegInfo(readFileSync(join(MW_IMG, im.file)))).slice(0, 2), [1350, 1080], im.file);
 });
 
@@ -617,7 +688,9 @@ test('the CLI for @markwesterweel: its own id with the shared system-user token,
   const dir = mkdtempSync(join(tmpdir(), 'insta-mw-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
-  const fixture = JSON.stringify(unposted(MW), null, 2) + '\n';
+  const mw = unposted(MW);
+  for (const p of mw.posts) delete p.hold; // the CLI path as it runs once the hold is lifted
+  const fixture = JSON.stringify(mw, null, 2) + '\n';
   writeFileSync(queue, fixture);
   const fbEnv = join(dir, 'bazibo-fb.env');
   // the file names bazibo's id; a markwesterweel queue must publish to Mark's id anyway

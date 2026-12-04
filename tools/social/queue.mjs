@@ -135,6 +135,7 @@ export function validateQueue(q, { imgDir } = {}) {
     if (post.status !== undefined && !STATUSES.includes(post.status)) errs.push(`${at}: status is one of ${STATUSES.join(', ')}`);
     if (post.ig_media_id != null && !/^\d+$/.test(String(post.ig_media_id))) errs.push(`${at}: ig_media_id is null or digits`);
     if (post.preface !== undefined && (typeof post.preface !== 'string' || !post.preface.trim())) errs.push(`${at}: preface is a non-empty text when present`);
+    if (post.hold !== undefined && (typeof post.hold !== 'string' || !post.hold.trim())) errs.push(`${at}: hold is a non-empty text (why it waits) when present`);
     const cap = post.caption || '';
     if (!cap.trim()) errs.push(`${at}: caption is empty`);
     if ([...cap].length > LIMITS.captionChars) errs.push(`${at}: caption is ${[...cap].length} characters, Instagram takes ${LIMITS.captionChars}`);
@@ -264,6 +265,7 @@ export const nextInLine = (q, state) => views(q, state).find((v) => v.status !==
 export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
   const v = nextInLine(q, state);
   if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
+  if (v.hold) return { post: null, reason: `${v.id} is on hold: ${v.hold}` };
   if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
   if (v.approved_hash !== contentHash(v, imgDir)) return { post: null, reason: `${v.id} changed after it was approved: ask again (reopen, then ask)` };
   const pacing = q.pacing;
@@ -290,6 +292,7 @@ export function plan(q, state, now) {
   const out = [];
   for (const v of views(q, state)) {
     if (v.status === 'posted' || v.status === 'rejected') continue;
+    if (v.hold) break; // a held post has no date, and the posts after it wait behind it
     let d = from;
     if (v.not_before && d < v.not_before) d = v.not_before;
     if (last && dayNum(d) - dayNum(last) < pacing.min_days_between) d = addDays(last, pacing.min_days_between);
@@ -313,6 +316,9 @@ export function nextToAsk(q, state) {
   if (approved) return { post: null, reason: `${approved.id} is approved and not posted yet` };
   const v = nextInLine(q, state);
   if (!v) return { post: null, reason: 'nothing left to ask about' };
+  // a post that waits for something other than a date (Mark, 4 Dec 2026: the Nines post waits for
+  // the €1 wall in Play production): no mail until the hold is taken out of the queue by a PR
+  if (v.hold) return { post: null, reason: `${v.id} is on hold: ${v.hold}` };
   if (v.status !== 'draft') return { post: null, reason: `${v.id} is next and is ${v.status}` };
   return { post: v, reason: 'next draft' };
 }

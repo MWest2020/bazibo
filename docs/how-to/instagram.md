@@ -83,7 +83,7 @@ Only when it is revoked or lost. On a computer, logged in to Facebook as yoursel
 | `graph` | `{ "version": "v27.0" }`, the Graph API version (current on 2 Dec 2026, introduced 4 Nov 2026). The host follows the token (above) |
 | `pacing` | `min_days_between` (1; at least 1), `weekdays` (ISO, 1 = Monday; 1-7), `time` (`19:00`), `window_minutes` (180), `timezone` (`Europe/Amsterdam`) |
 | `auto_approve_releases` | `false`. See "Later" |
-| `posts[]` | in posting order: `id`, `title` (the mail subject), `kind` (`kit` or `release`), `not_before` (date or null), `status` (`draft` in git), `note` (shown in the mail), `caption` (NL, for parents), `images[]` (`file` under `social/img/`, `alt` per image), `lint_allow` (content rules this post may break: the price is only in `03-ouders`), `ig_media_id` and `posted_at` (null until posted) |
+| `posts[]` | in posting order: `id`, `title` (the mail subject), `kind` (`kit` or `release`), `not_before` (date or null), `hold` (optional: why the post waits for something that is not a date; while it is set, `ask` sends no mail and `post-due` posts nothing, and the posts after it wait too; a PR takes it out), `status` (`draft` in git), `note` (shown in the mail), `caption` (NL, for parents), `images[]` (`file` under `social/img/`, `alt` per image), `lint_allow` (content rules this post may break: the price is only in `03-ouders`), `ig_media_id` and `posted_at` (null until posted) |
 
 The images are in `social/img/<id>/<n>.jpg`: JPEG, 1080x1350 (4:5), under 8 MB. `npm test` checks
 that, the caption limits (2200 characters, 30 hashtags, 20 @-tags), alt text (1000 characters) and
