@@ -83,6 +83,9 @@ import { tileSvg as mollenTileSvg } from '../games/mollen/art.js';
 import '../games/sps/strings.js';
 import { createSps } from '../games/sps/sps.js';
 import { tileSvg as spsTileSvg } from '../games/sps/art.js';
+import '../games/verf/strings.js';
+import { createVerf } from '../games/verf/verf.js';
+import { tileSvg as verfTileSvg } from '../games/verf/art.js';
 import '../games/kralen/strings.js';
 import { createKralen } from '../games/kralen/kralen.js';
 import { tileSvg as kralenTileSvg } from '../games/kralen/art.js';
@@ -565,6 +568,10 @@ function drawMollenTile() {
 
 function drawSpsTile() {
   $('#tile-sps .tile-art').innerHTML = spsTileSvg();
+}
+
+function drawVerfTile() {
+  $('#tile-verf .tile-art').innerHTML = verfTileSvg();
 }
 
 function drawKralenTile() {
@@ -1267,6 +1274,17 @@ async function boot() {
     onLangChange,
     tap,
   });
+  games.verf = createVerf({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.kralen = createKralen({
     t,
     show,
@@ -1455,6 +1473,7 @@ async function boot() {
   drawMollenTile();
   drawSpsTile();
   drawKralenTile();
+  drawVerfTile();
   drawKermisTile();
   drawKangoeroeTile();
   drawWinkelTile();
@@ -1466,7 +1485,7 @@ async function boot() {
   drawBatch2Tiles();
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1494,6 +1513,7 @@ async function boot() {
       keuken: games.keuken.testHook(),
       kermis: games.kermis.testHook(),
       kralen: games.kralen.testHook(),
+      verf: games.verf.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
       blokken: games.blokken.testHook(),
@@ -1588,6 +1608,7 @@ function onBack() {
   else if (action === 'keuken-menu') games.keuken.leave();
   else if (action === 'kermis-menu') games.kermis.leave();
   else if (action === 'kralen-menu') games.kralen.leave();
+  else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
   else if (action === 'blokken-menu') games.blokken.leave();

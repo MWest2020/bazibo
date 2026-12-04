@@ -13400,6 +13400,402 @@ def kralen_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Verf mengen (Mixing Paint) ----------
+
+def vm_state(page):
+    return page.evaluate("window.__bubbels.verf.state()")
+
+
+def vm_tap_pot(page, cdp, pot):
+    """A real finger on a pot."""
+    x, y = page.evaluate(f"window.__bubbels.verf.potAt('{pot}')")
+    bz_finger(cdp, page, [(x, y)], steps=1)
+    page.wait_for_timeout(60)
+
+
+def vm_tap_opt(page, cdp, k):
+    x, y = page.evaluate(f"window.__bubbels.verf.optAt({k})")
+    bz_finger(cdp, page, [(x, y)], steps=1)
+    page.wait_for_timeout(60)
+
+
+def vm_next(page, i):
+    """Wait until question i is on screen (after the made colour's moment)."""
+    bz_wait(page, f"(() => {{ const s = window.__bubbels.verf.state(); return s && (s.done || (s.i === {i} && !s.filled)); }})()", 6000)
+
+
+def vm_solve(page, cdp, mouse=False):
+    """Answer the question in hand the right way, by real taps (or clicks)."""
+    st = vm_state(page)
+    q = st["q"]
+    tap = (lambda sel: page.click(sel)) if mouse else None
+    if q["kind"] in ("see", "goal"):
+        for pot in st["right"]:
+            if mouse:
+                page.click(f"#vm-pots .vm-pot[data-pot='{pot}']")
+            else:
+                vm_tap_pot(page, cdp, pot)
+    elif q.get("recipe"):
+        for pot, n in q["recipe"].items():
+            for _ in range(n):
+                if mouse:
+                    page.click(f"#vm-pots .vm-pot[data-pot='{pot}']")
+                else:
+                    vm_tap_pot(page, cdp, pot)
+    else:
+        if mouse:
+            page.click(f"#vm-pots .vm-opt[data-k='{q['answer']}']")
+        else:
+            vm_tap_opt(page, cdp, q["answer"])
+    page.wait_for_timeout(80)
+
+
+def vm_axe(page, name, problems):
+    """axe on the screen as it is now: no serious or critical violation (no baseline for a new game)."""
+    try:
+        src = axe_source()
+    except Exception as e:
+        problems.append(f"{name}: could not get axe-core: {e}")
+        return
+    found = {}
+    axe_check(page, name, src, found)
+    for v in found[name]:
+        if v["impact"] in AXE_FAILS:
+            problems.append(f"a11y {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+
+
+def verf_flow(browser, base, problems):
+    """Verf mengen at 390x844 by real touch: the tile in Creatief, 6-7, 8-10, the studio and the random
+    card in the fold offering only OK on the web; round t1-1 after the how-to card: red put on by a
+    real drag, the second pot by a tap, the colour named under the palette ("Rood + blauw = paars")
+    and in the live line; a goal card ("Maak ...") with one pair that is not it first (named, counted
+    once, the palette wiped, the right pots glowing), then the right pair and the picture coloured in;
+    the end card (2 stars) saved with the last tier; Patronen on (saved, the paint carries its marks);
+    back + keep playing and the Android back button; the end of the free part (t1-6) offers only OK
+    and lands on the menu; axe on the play screen; no voice, nothing from outside."""
+    label = "verf"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "verf", "Verf mengen", "Creatief", label, problems)
+    if where(page) != ["verf-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#verf-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")):
+        problems.append(f"{label}: the rounds are {cells}")
+    if not page.locator("details.full-fold #verf-studio.locked").count():
+        problems.append(f"{label}: the studio is not locked in the fold")
+    page.screenshot(path=str(SHOTS / "verf-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#verf-menu .level-cell[data-round='t2-1']", "verf-menu", label, problems)
+    bz_locked_offers_ok(page, "#verf-menu #verf-studio", "verf-menu", label, problems)
+    bz_locked_offers_ok(page, "#verf-menu .random-btn", "verf-menu", label, problems)
+    page.locator("#verf-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Verf mengen":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "verf-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = vm_state(page)
+    if st["q"]["kind"] != "see" or len(st["q"]["pots"]) != 2:
+        problems.append(f"{label}: t1-1 starts with {st['q']}")
+    a, b = st["q"]["pots"]
+    # a real drag of the first pot onto the palette, then a drag that ends beside it (nothing happens)
+    x, y = page.evaluate(f"window.__bubbels.verf.potAt('{b}')")
+    bz_finger(cdp, page, [(x, y), (x, y - 120), (20, y - 40)], steps=6)
+    if vm_state(page)["dollops"]:
+        problems.append(f"{label}: a drop let go beside the palette still went on")
+    x, y = page.evaluate(f"window.__bubbels.verf.potAt('{a}')")
+    px, py = page.evaluate("window.__bubbels.verf.paletteAt()")
+    bz_finger(cdp, page, [(x, y), ((x + px) / 2, (y + py) / 2), (px, py)], steps=6)
+    st = vm_state(page)
+    if st["dollops"] != [a]:
+        problems.append(f"{label}: a real drag onto the palette put on {st['dollops']}")
+    vm_tap_pot(page, cdp, b)
+    st = vm_state(page)
+    if not st["filled"] or st["name"] != st["q"]["answer"]:
+        problems.append(f"{label}: {a} + {b} made {st['name']} (filled {st['filled']})")
+    name = page.inner_text("#vm-name")
+    if "=" not in name or TEXT_NL_VERF[st["q"]["answer"]] not in name.lower():
+        problems.append(f"{label}: under the palette: {name!r}")
+    if TEXT_NL_VERF[st["q"]["answer"]] not in page.inner_text("#vm-status").lower():
+        problems.append(f"{label}: the live line does not name the colour: {page.inner_text('#vm-status')!r}")
+    page.screenshot(path=str(SHOTS / "verf-see-390x844.png"))
+    vm_next(page, 1)
+    st = vm_state(page)
+    if st["q"]["kind"] != "goal":
+        problems.append(f"{label}: question 2 is {st['q']['kind']}")
+    if not page.inner_text("#vm-card").startswith("Maak") and "Maak" not in page.inner_text("#vm-card"):
+        problems.append(f"{label}: the goal card says {page.inner_text('#vm-card')!r}")
+    page.screenshot(path=str(SHOTS / "verf-goal-390x844.png"))
+    vm_axe(page, "verf-play", problems)
+    wrong = [p for p in st["q"]["pots"] if p not in st["right"]][0]
+    vm_tap_pot(page, cdp, wrong)
+    vm_tap_pot(page, cdp, st["right"][0])
+    st = vm_state(page)
+    if st["filled"] or st["mistakes"] != 1 or not st["help"] or not st["busy"] or "nog eens" not in page.inner_text("#vm-status") and "oplichten" not in page.inner_text("#vm-status"):
+        problems.append(f"{label}: a pair that is not it: filled {st['filled']} mistakes {st['mistakes']} help {st['help']} says {page.inner_text('#vm-status')!r}")
+    page.screenshot(path=str(SHOTS / "verf-try-390x844.png"))
+    bz_wait(page, "!window.__bubbels.verf.state().busy", 4000)
+    st = vm_state(page)
+    if st["dollops"] or page.locator("#vm-pots .vm-pot.glow").count() != 2:
+        problems.append(f"{label}: after the pair the palette holds {st['dollops']}, {page.locator('#vm-pots .vm-pot.glow').count()} pots glow")
+    for pot in st["right"]:
+        vm_tap_pot(page, cdp, pot)
+    st = vm_state(page)
+    if not st["filled"] or st["mistakes"] != 1:
+        problems.append(f"{label}: the right pair: filled {st['filled']} mistakes {st['mistakes']}")
+    page.wait_for_timeout(1200)
+    ink = page.evaluate("getComputedStyle(document.querySelector('#vm-card .vm-thing-box')).getPropertyValue('--kk-ink').trim()")
+    if ink.lower() in ("#fbf7ef", ""):
+        problems.append(f"{label}: the goal's picture did not colour in ({ink!r})")
+    page.screenshot(path=str(SHOTS / "verf-goal-made-390x844.png"))
+    for i in range(2, 5):
+        vm_next(page, i)
+        vm_solve(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "verf-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.verf.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(150)
+    # Patronen on: saved, and the paint carries its marks
+    page.locator("#verf-patterns").tap()
+    page.wait_for_timeout(100)
+    if page.get_attribute("#verf-patterns", "aria-pressed") != "true" or not page.evaluate("window.__bubbels.verf.saved().patterns"):
+        problems.append(f"{label}: Patronen did not switch on")
+    page.locator("#verf-menu .level-cell[data-round='t1-2']").tap()
+    page.wait_for_timeout(150)
+    if not page.locator("#vm-pots .vm-pot .vm-pattern").count():
+        problems.append(f"{label}: Patronen on, but the pots have no marks")
+    page.screenshot(path=str(SHOTS / "verf-patterns-390x844.png"))
+    vm_solve(page, cdp)
+    page.locator("#verf-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["verf-menu", False] or not page.locator("#verf-continue").count():
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#verf-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["verf", False] or vm_state(page)["i"] != 1 or vm_state(page)["filled"]:
+            problems.append(f"{label}: Verder spelen opened {where(page)} at question {vm_state(page)['i']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["verf-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    page.locator("#verf-patterns").tap()
+    # the end of the free part
+    page.evaluate("window.__bubbels.verf.start('t1-6')")
+    page.wait_for_timeout(150)
+    for i in range(5):
+        vm_next(page, i)
+        vm_solve(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
+        problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer rondes offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["verf-menu", False] or page.evaluate("window.__bubbels.verf.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.verf.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+TEXT_NL_VERF = {"oranje": "oranje", "groen": "groen", "paars": "paars"}
+
+
+def verf_full(browser, base, problems):
+    """The full version at 390x844 by real taps: a 6-7 target matched drop by drop (a pot that does not
+    belong first: the line says to take it back, Eentje terug takes it, the meter rises to Raak!), a
+    full palette says so, Schoonmaken and the tip; 8-10 brown (a pair that is not it named, the
+    complementary pair right) and the wheel; the studio names every mix and rings it on the wheel;
+    axe on each screen."""
+    label = "verf full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True)
+    page.click("#tile-verf")
+    page.wait_for_timeout(150)
+    if page.locator("#verf-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    page.locator("#verf-menu .level-cell[data-round='t2-1']").tap()
+    page.wait_for_timeout(150)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(100)
+    st = vm_state(page)
+    recipe = st["q"]["recipe"]
+    stranger = [p for p in st["q"]["pots"] if p not in recipe][0]
+    vm_tap_pot(page, cdp, stranger)
+    st = vm_state(page)
+    if st["next"] != {"clean": stranger} or "Eentje terug" not in page.inner_text("#vm-status"):
+        problems.append(f"{label}: a pot that does not belong: next {st['next']}, says {page.inner_text('#vm-status')!r}")
+    page.locator("#vm-undo").tap()
+    page.wait_for_timeout(80)
+    if vm_state(page)["drops"] != {}:
+        problems.append(f"{label}: Eentje terug left {vm_state(page)['drops']}")
+    levels = []
+    for pot, n in sorted(recipe.items(), key=lambda kv: kv[1]):
+        for _ in range(n):
+            vm_tap_pot(page, cdp, pot)
+            levels.append(vm_state(page)["level"])
+    st = vm_state(page)
+    if not st["filled"] or levels[-1] != 5 or "Raak" not in page.inner_text("#vm-card"):
+        problems.append(f"{label}: the recipe {recipe}: levels {levels}, filled {st['filled']}, card {page.inner_text('#vm-card')!r}")
+    if st["mistakes"] != 1:
+        problems.append(f"{label}: Eentje terug counted {st['mistakes']} mistakes")
+    page.screenshot(path=str(SHOTS / "verf-t2-made-390x844.png"))
+    vm_axe(page, "verf-t2", problems)
+    vm_next(page, 1)
+    # a full palette says so; Schoonmaken empties it and the tip shows
+    st = vm_state(page)
+    pot = list(st["q"]["recipe"])[0]
+    for _ in range(13):
+        if vm_state(page)["filled"]:
+            break
+        vm_tap_pot(page, cdp, pot)
+    st = vm_state(page)
+    if not st["filled"]:
+        if sum(st["drops"].values()) != 12 or "vol" not in page.inner_text("#vm-status"):
+            problems.append(f"{label}: 13 drops of {pot}: {st['drops']}, says {page.inner_text('#vm-status')!r}")
+        page.locator("#vm-clean").tap()
+        page.wait_for_timeout(80)
+        st = vm_state(page)
+        if st["drops"] or not st["tip"] or not page.locator("#vm-tip").count():
+            problems.append(f"{label}: Schoonmaken: drops {st['drops']}, tip {st['tip']}")
+        page.screenshot(path=str(SHOTS / "verf-tip-390x844.png"))
+        vm_solve(page, cdp)
+        if not vm_state(page)["filled"]:
+            problems.append(f"{label}: the tip's recipe did not make it")
+    # 8-10
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.verf.start('t3-1')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.screenshot(path=str(SHOTS / "verf-how-t3-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    seen = set()
+    for i in range(5):
+        vm_next(page, i)
+        st = vm_state(page)
+        kind = st["q"]["kind"]
+        if kind in seen:
+            vm_solve(page, cdp)
+            continue
+        seen.add(kind)
+        page.screenshot(path=str(SHOTS / f"verf-t3-{kind}-390x844.png"))
+        if kind in ("brown", "wheel"):
+            wrong = [k for k in range(3) if k != st["q"]["answer"]][0]
+            vm_tap_opt(page, cdp, wrong)
+            st = vm_state(page)
+            if st["filled"] or st["tried"] != [wrong] or not page.locator(f"#vm-pots .vm-opt.glow[data-k='{st['q']['answer']}']").count():
+                problems.append(f"{label}: {kind}, an option that is not it: {st['tried']} filled {st['filled']}")
+            if kind == "brown" and "geen bruin" not in page.inner_text("#vm-status"):
+                problems.append(f"{label}: brown, a pair that is not it says {page.inner_text('#vm-status')!r}")
+            page.screenshot(path=str(SHOTS / f"verf-t3-{kind}-try-390x844.png"))
+        vm_solve(page, cdp)
+        if not vm_state(page)["filled"]:
+            problems.append(f"{label}: t3 {kind} not made by the right answer")
+        if kind == "brown" and vm_state(page)["name"] != "bruin":
+            problems.append(f"{label}: the complementary pair made {vm_state(page)['name']}")
+        vm_axe(page, f"verf-t3-{kind}", problems)
+    if seen != {"tertiary", "brown", "wheel"}:
+        problems.append(f"{label}: t3-1 asked {seen}")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    page.click("#ov-buttons button >> nth=-1")
+    page.wait_for_timeout(150)
+    # the studio
+    page.locator("#verf-studio").tap()
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    for pot, want in (("geel", "Geel"), ("blauw", "Groen"), ("wit", "Lichtgroen")):
+        vm_tap_pot(page, cdp, pot)
+        if page.inner_text("#vm-name").strip() != want:
+            problems.append(f"{label}: studio after {pot}: {page.inner_text('#vm-name')!r}, want {want!r}")
+    if not page.locator("#vm-card .vm-wheel-mark").count() or "groen" not in page.inner_text("#vm-card"):
+        problems.append(f"{label}: the studio does not ring the mix on the wheel ({page.inner_text('#vm-card')!r})")
+    page.screenshot(path=str(SHOTS / "verf-studio-390x844.png"))
+    vm_axe(page, "verf-studio", problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def verf_layouts(browser, base, problems):
+    """Every kind (the full version) on phones (320x568, 390x844 in English, 844x390, 568x320), a
+    tablet (768x1024, under the real CSP) and desktop: the pots and options 48 px or more, on screen
+    and clear of the card and the palette, the line, the card and the palette on screen, no sideways
+    scroll; the right colour made by real taps (or clicks); the English name (Mixing Paint)."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (568, 320, "nl"), (768, 1024, "nl"), (1280, 800, "en")):
+        mobile = w < 1100
+        label = f"verf {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        if lang == "en" and page.inner_text("#tile-verf .tile-name").strip() != "Mixing Paint":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-verf .tile-name')!r}")
+        page.click("#tile-verf")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(SHOTS / f"verf-menu-{w}x{h}-{lang}.png"))
+        for tier in ("t1", "t2", "t3", "studio"):
+            if tier == "studio":
+                page.evaluate("window.__bubbels.verf.studio()")
+            else:
+                page.evaluate(f"window.__bubbels.verf.start('{tier}-1')")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            for i in range(5 if tier != "studio" else 1):
+                st = vm_state(page)
+                kind = st["q"]["kind"]
+                sel = "#vm-pots .vm-opt" if kind in ("brown", "wheel") else "#vm-pots .vm-pot"
+                boxes = page.eval_on_selector_all(sel, "els => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })")
+                card = page.locator("#vm-card").bounding_box()
+                pal = page.locator("#vm-palette").bounding_box()
+                for k, b in enumerate(boxes):
+                    if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                        problems.append(f"{label} {tier} {kind}: {sel} {k} is {b}")
+                    elif bz_overlap(b, card) or bz_overlap(b, pal):
+                        problems.append(f"{label} {tier} {kind}: {sel} {k} covers the card or the palette")
+                for s in ("#verf-back", "#vm-status", "#vm-card", "#vm-palette") + (("#vm-undo", "#vm-clean") if st["q"].get("recipe") or kind == "studio" else ()):
+                    b = page.locator(s).bounding_box()
+                    if not bz_on_screen(b, w, h):
+                        problems.append(f"{label} {tier} {kind}: {s} is not on screen ({b})")
+                    elif s in ("#vm-undo", "#vm-clean") and min(b["width"], b["height"]) < 48:
+                        problems.append(f"{label} {tier} {kind}: {s} is {b}")
+                over = page.evaluate("(() => { const c = document.querySelector('#vm-card').getBoundingClientRect(); return [...document.querySelectorAll('#vm-card > *')].some((e) => { const r = e.getBoundingClientRect(); return r.bottom > c.bottom + 1 || r.top < c.top - 1 || r.right > c.right + 1 || r.left < c.left - 1; }); })()")
+                if over:
+                    problems.append(f"{label} {tier} {kind}: something sticks out of the card")
+                if page.evaluate("document.documentElement.scrollWidth") > w:
+                    problems.append(f"{label} {tier} {kind}: the page scrolls sideways")
+                page.screenshot(path=str(SHOTS / f"verf-{tier}-{kind}-{w}x{h}-{lang}.png"))
+                if tier == "studio":
+                    break
+                vm_solve(page, cdp, mouse=not mobile)
+                if not vm_state(page)["filled"]:
+                    problems.append(f"{label} {tier} {kind}: the right answer did not make it")
+                vm_next(page, i + 1)
+                if vm_state(page)["done"]:
+                    break
+            if where(page)[1]:
+                page.wait_for_timeout(400)
+                for k in range(page.locator("#ov-buttons button").count()):
+                    if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                        problems.append(f"{label} {tier}: end card button {k} is off screen")
+                page.screenshot(path=str(SHOTS / f"verf-{tier}-win-{w}x{h}-{lang}.png"))
+                page.click("#ov-buttons button >> nth=-1")
+                page.wait_for_timeout(150)
+            else:
+                page.evaluate("window.__bubbels.back()")
+                page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -15062,6 +15458,9 @@ def main():
             sps_layouts(browser, base, problems)
             kralen_flow(browser, base, problems)
             kralen_layouts(browser, base, problems)
+            verf_flow(browser, base, problems)
+            verf_full(browser, base, problems)
+            verf_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -15131,6 +15530,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
+         "verf": (verf_flow, verf_full, verf_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),

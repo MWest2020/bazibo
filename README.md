@@ -51,6 +51,7 @@ no age band of its own.
 | [Steen, papier, schaar / Rock, Paper, Scissors](docs/games/sps.md) | Board games | - | Against the otter, the owl or the frog; a picture shows who wins and why. |
 | [Kleurplaten / Colouring](docs/games/kleuren.md) | Creative | 3-10 | Tap to colour: pictures for the youngest, mandalas for older children. |
 | [Tekenen / Drawing](docs/games/tekenen.md) | Creative | - | Free drawing with a finger; mirror mode and stamps in the full version. |
+| [Verf mengen / Mixing Paint](docs/games/verf.md) | Creative | 3-10 | How paint colours mix: two colours make a third, drops, white and black, the colour wheel and brown. |
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
 | [Drumstel / Drums](docs/games/drums.md) | Creative | 4-10 | Eight drums and cymbals: play freely or play along with rhythms. |
 | [Papegaai / Parrot](docs/games/papegaai.md) | Creative | - | Record your voice and the parrot says it back, in funny voices too. |
