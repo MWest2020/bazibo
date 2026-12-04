@@ -5,16 +5,24 @@ leuk met plaatjes? dus een beertje en dan beer zoeken", then "latere leeftijden 
 maar passend voor de leeftijdscategorie. 4 jaar dus een 5x5 blok of zo"), in
 `web/games/woordzoeker/` (id `woordzoeker`, ages 4-10, in Puzzels; the tiers, the generator and its
 checks in `rules.js`, pure and tested; the tile and the how-to picture in `art.js`; the screens in
-`woordzoeker.js`). A grid of letters with the words to find beside it. The child drags from a word's
-first letter to its last (either way round); a found word gets its own colour and its clue a tick.
+`woordzoeker.js`). A grid of letters with a word list of the puzzle's own words beside it. The child
+drags from a word's first letter to its last (either way round); a found word gets its own colour,
+and in the list a tick, that colour and a line through it.
 
 | Age | Grid | Words | Directions | The clue |
 |---|---|---|---|---|
-| 4-5 (free) | 5×5, big letters | 3 of 3-4 letters | left to right only | a picture; a tap on it shows the word for a moment |
-| 6-7 | 7×7 | 5 of 3-6 letters | also top to bottom | a picture with its word |
+| 4-5 (free) | 5×5, big letters | 3 of 3-4 letters | across and down (always one across); puzzles 5 and 6 also one word diagonally down to the right | a picture with a box per letter; a tap on it shows the word for a moment |
+| 6-7 | 7×7 | 5 of 3-6 letters | across and down | a picture with its word |
 | 8-10 | 9×9 | 7 of 4-8 letters | also diagonally (still left to right) | the word |
 | 9-10 | 10×10 | 8 of 4-9 letters | also backwards and upwards | the word |
 
+- **Playtest, 4 Dec 2026** (Mark: "Woordzoeker is enkel horizontaal? mag ook verticaal en moeilijkste
+  level voor 3-5 diagonaal ... woordzoeker mag woordenlijst ernaast (custom voor woordzoekers)"):
+  4-5 now has words down as well as across, and its last two puzzles one diagonal word (a how-to card
+  says so once, `howSeen.t1d`; `dirsFor` and `isHard` in `rules.js`); a puzzle's newest direction is
+  laid first, so every puzzle has it. The word list is its own card ("Woordenlijst" and a count like
+  "1/3"): below the grid on upright phones and tablets (right under it, the grid sized first), a
+  column beside it on sideways phones, tablets and desktop; compact on short screens (320x568).
 - **Words**: 4-5 the short words children also build in Letters (`BUILD_WORDS` t2 in
   `letters/bank.js`, pictures that cannot be read as another word); 6-7 every picture word of the
   bank that fits; 8-10 the picture words and the older words of `letters/older.js` (about 90 words

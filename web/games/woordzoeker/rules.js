@@ -14,7 +14,8 @@
 //   - the age's newest direction is in every puzzle;
 //   - for the youngest the filler never holds a word's first letter, so every start is a real one.
 // Tiers are harder by the grid, the number of words, the directions and the clue (picture, picture
-// with word, word), never by time. Help shows a word's first letter, then the whole word: a child is
+// with word, word), never by time. Within 4-5 the last puzzles add a diagonal (Mark, 4 Dec 2026:
+// "mag ook verticaal en moeilijkste level voor 3-5 diagonaal"): `dirsFor`. Help shows a word's first letter, then the whole word: a child is
 // never stuck, and stars count only the help asked.
 import { wordsOf, BUILD_WORDS, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
 import { OLDER_WORDS } from '../letters/older.js';
@@ -28,17 +29,35 @@ export const DIR_IDS = Object.freeze(Object.keys(DIRS));
 /**
  * The ages: the grid (`size` square), how many words, which directions, the word lengths and how a
  * word is given (`clue`: 'pic' a picture, 'both' a picture with its word, 'word' the word only).
- * Left to right only for 4-5; also down for 6-7; also diagonally (still read left to right) for
- * 8-10; backwards and upwards only at the top level.
+ * 4-5: left to right and down (Mark, 4 Dec 2026: "Woordzoeker is enkel horizontaal? mag ook
+ * verticaal"), and from puzzle `hardFrom` on also diagonally down to the right (`hardDirs`: "moeilijkste
+ * level voor 3-5 diagonaal"), still big letters and three words; 6-7 a bigger grid with more words,
+ * across and down; also diagonally (still read left to right) for 8-10; backwards and upwards only
+ * at the top level.
  */
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '4-5', size: 5, count: 3, dirs: ['E'], minLen: 3, maxLen: 4, clue: 'pic', overlap: false }),
+  t1: Object.freeze({ age: '4-5', size: 5, count: 3, dirs: ['E', 'S'], hardFrom: 5, hardDirs: ['E', 'S', 'SE'], minLen: 3, maxLen: 4, clue: 'pic', overlap: false }),
   t2: Object.freeze({ age: '6-7', size: 7, count: 5, dirs: ['E', 'S'], minLen: 3, maxLen: 6, clue: 'both', overlap: false }),
   t3: Object.freeze({ age: '8-10', size: 9, count: 7, dirs: ['E', 'S', 'SE', 'NE'], minLen: 4, maxLen: 8, clue: 'word', overlap: true }),
   t4: Object.freeze({ age: '9-10', size: 10, count: 8, dirs: DIR_IDS, minLen: 4, maxLen: 9, clue: 'word', overlap: true }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const ROUNDS_PER_TIER = 6;
+
+/** Is this menu puzzle one of its age's hardest (4-5: puzzles 5 and 6, with a diagonal)? Random: no. */
+export const isHard = (tier, round) => !!(TIERS[tier]?.hardFrom && Number(round) >= TIERS[tier].hardFrom);
+
+/**
+ * The directions of one puzzle and the newest of them, which every puzzle must use at least once
+ * (down at 4-5 and 6-7, diagonal in 4-5's hardest and at 8-10, backwards at the top). `round` is the
+ * menu puzzle's number, or null for a random puzzle (4-5 random: across and down).
+ */
+export function dirsFor(tier, round = null) {
+  const T = TIERS[tier];
+  if (isHard(tier, round)) return { dirs: T.hardDirs, fresh: ['SE'] };
+  const fresh = { t1: ['S'], t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[tier];
+  return { dirs: T.dirs, fresh };
+}
 export const LANGS = Object.freeze(['nl', 'en']);
 
 /** Stars by the help asked (never time, never a drag that found nothing). */
@@ -236,6 +255,7 @@ const sameCells = (a, b) => a.length === b.length && a.every(([r, c], k) => r ==
 export function problems(p) {
   const out = [];
   const T = TIERS[p.tier];
+  const { dirs, fresh } = dirsFor(p.tier, p.round ?? null);
   const n = p.grid.length;
   if (n !== T.size || p.grid.some((row) => row.length !== n)) out.push('the grid is not its size');
   if (p.grid.some((row) => row.some((ch) => !/^[a-z]$/.test(ch)))) out.push('a cell without one letter a-z');
@@ -244,7 +264,7 @@ export function problems(p) {
   if (new Set(words).size !== words.length) out.push('a word twice');
   for (const w of p.words) {
     if (!usable(w.word)) out.push(`${w.word}: not a word to hide`);
-    if (!T.dirs.includes(w.dir)) out.push(`${w.word}: direction ${w.dir} is not for ${T.age}`);
+    if (!dirs.includes(w.dir)) out.push(`${w.word}: direction ${w.dir} is not for ${T.age}${p.round ? ` puzzle ${p.round}` : ''}`);
     const want = cellsOf(n, w.cells[0][0], w.cells[0][1], w.dir, w.word.length);
     if (!want || !sameCells(want, w.cells)) out.push(`${w.word}: its cells are not a line in ${w.dir}`);
     if (w.cells.map(([r, c]) => p.grid[r]?.[c]).join('') !== w.word) out.push(`${w.word}: not spelled in its cells`);
@@ -274,10 +294,14 @@ export function problems(p) {
       if (!inside(cells) || holdsBlocked(s.slice(i, i + len))) out.push(`"${s.slice(i, i + len)}" can be read in "${s}"`);
     }
   }
-  // the age's newest direction is in every puzzle (down at 6-7, diagonal at 8-10, backwards at the top)
-  const NEW = { t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
-  if (NEW && !p.words.some((w) => NEW.includes(w.dir))) out.push(`no word ${NEW.join(' or ')} at ${T.age}`);
+  // the puzzle's newest direction is in it (down at 4-5 and 6-7, diagonal in 4-5's hardest and at
+  // 8-10, backwards at the top)
+  if (!p.words.some((w) => fresh.includes(w.dir))) out.push(`no word ${fresh.join(' or ')} at ${T.age}`);
   if (p.tier === 't1') {
+    // gentle: always a word across, and in the hardest puzzles one diagonal word, never more
+    if (!p.words.some((w) => w.dir === 'E')) out.push('no word across at 4-5');
+    const diag = p.words.filter((w) => w.dir === 'SE').length;
+    if (diag > 1) out.push(`${diag} diagonal words at 4-5 (one at most)`);
     const starts = new Set(p.words.map((w) => `${w.cells[0][0]},${w.cells[0][1]}`));
     const firsts = new Set(words.map((w) => w[0]));
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (firsts.has(p.grid[r][c]) && !starts.has(`${r},${c}`) && !inWord(p, r, c)) out.push(`filler ${p.grid[r][c]} is a first letter`);
@@ -294,7 +318,20 @@ const FILL = {
   en: 'aaaabbccddeeeeeffgghhiiijkllmmnnnooopprrrsssttttuuvwy',
 };
 
-function place(r, T, pool) {
+/**
+ * The direction to try for the k-th word laid: the puzzle's newest direction first (so every puzzle
+ * has it), at 4-5 then one across, and after that any but a second diagonal at 4-5.
+ */
+function dirPicker(tier, dirs, fresh) {
+  return (k, r) => {
+    let from = dirs;
+    if (k === 0) from = fresh;
+    else if (tier === 't1') from = k === 1 ? ['E'] : dirs.filter((d) => d !== 'SE');
+    return from[Math.floor(r() * from.length)];
+  };
+}
+
+function place(r, T, pickDir, pool) {
   const n = T.size;
   const grid = Array.from({ length: n }, () => Array(n).fill(''));
   const words = [];
@@ -304,7 +341,7 @@ function place(r, T, pool) {
     if (words.some((x) => x.word.includes(w) || w.includes(x.word) || reverse(x.word).includes(w) || w.includes(reverse(x.word)))) continue;
     let spot = null;
     for (let tries = 0; tries < 60 && !spot; tries++) {
-      const dir = T.dirs[Math.floor(r() * T.dirs.length)];
+      const dir = pickDir(words.length, r);
       // a start from which the word fits (so diagonals are as likely as the rest)
       const [dr, dc] = DIRS[dir];
       const span = (d) => (d > 0 ? [0, n - w.length] : d < 0 ? [w.length - 1, n - 1] : [0, n - 1]);
@@ -324,18 +361,22 @@ function place(r, T, pool) {
 }
 
 /**
- * A puzzle for a tier in a language from a seed: { tier, lang, seed, grid (rows of letters), words
- * ([{ word, pic, dir, cells }], in the order shown) }. Always one with no problems: placing and
+ * A puzzle for a tier in a language from a seed: { tier, lang, seed, round, grid (rows of letters),
+ * words ([{ word, pic, dir, cells }], in the order shown) }. `round` is the menu puzzle's number (its
+ * directions, `dirsFor`), or null for a random puzzle. Always one with no problems: placing and
  * filling are tried again (from the same seed, so the same puzzle every time) until it is right.
  */
-export function makePuzzle({ tier, lang, seed }) {
+export function makePuzzle({ tier, lang, seed, round = null }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const L = LANGS.includes(lang) ? lang : 'nl';
+  const R = round == null ? null : Number(round);
+  const { dirs, fresh } = dirsFor(tier, R);
+  const pickDir = dirPicker(tier, dirs, fresh);
   const r = rng(seed);
   const pool = wordPool(tier, L);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const laid = place(r, T, pool);
+    const laid = place(r, T, pickDir, pool);
     if (!laid) continue;
     const firsts = new Set(laid.words.map((w) => w.word[0]));
     const letters = [...FILL[L]].filter((ch) => tier !== 't1' || !firsts.has(ch));
@@ -343,7 +384,7 @@ export function makePuzzle({ tier, lang, seed }) {
       const grid = laid.grid.map((row) => row.map((ch) => ch || letters[Math.floor(r() * letters.length)]));
       // shown in reading order: top to bottom, then left to right
       const words = laid.words.slice().sort((a, b) => a.cells[0][0] - b.cells[0][0] || a.cells[0][1] - b.cells[0][1]);
-      const p = { tier, lang: L, seed, grid, words };
+      const p = { tier, lang: L, seed, round: R, grid, words };
       if (!problems(p).length) return p;
     }
   }

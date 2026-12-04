@@ -1,19 +1,35 @@
 // Woordzoeker (Word Search): the rules module. Lines and the snap of a drag, what a selection finds
 // (either way round), the help in two steps, stars by help only, the tiers as Mark asked (4: 5x5,
-// left to right; 6-7: also down; 8-10: also diagonal; backwards only at the top level), the word
+// across and down, the last puzzles one diagonal word; 6-7: bigger; 8-10: also diagonal; backwards
+// only at the top level), the word
 // pools per language, the colours of found words under ink letters, the free part and the save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
 import { meta } from '../web/games/woordzoeker/meta.js';
 import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
 import { PICTURE_IDS } from '../web/games/letters/pictures.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
-test('the ages as Mark asked: 5x5 at 4-5 left to right only, then bigger grids and more directions; backwards only at the top', () => {
+test('the ages as Mark asked: 5x5 at 4-5 across and down, its hardest also diagonal, then bigger grids and more directions; backwards only at the top', () => {
   assert.deepEqual(TIER_IDS, ['t1', 't2', 't3', 't4']);
   assert.equal(TIERS.t1.size, 5);
-  assert.deepEqual(TIERS.t1.dirs, ['E']);
+  // Mark, 4 Dec 2026: "Woordzoeker is enkel horizontaal? mag ook verticaal en moeilijkste level voor 3-5 diagonaal"
+  assert.deepEqual(TIERS.t1.dirs, ['E', 'S']);
+  assert.deepEqual(dirsFor('t1', 1), { dirs: ['E', 'S'], fresh: ['S'] });
+  assert.deepEqual(dirsFor('t1', 4).dirs, ['E', 'S']);
+  assert.deepEqual(dirsFor('t1', 5), { dirs: ['E', 'S', 'SE'], fresh: ['SE'] });
+  assert.deepEqual(dirsFor('t1', 6).dirs, ['E', 'S', 'SE']);
+  assert.deepEqual(dirsFor('t1', null).dirs, ['E', 'S'], 'random 4-5: across and down');
+  assert.ok(!isHard('t1', 4) && isHard('t1', 5) && isHard('t1', 6) && !isHard('t1', null) && !isHard('t2', 6));
+  for (let k = 1; k <= ROUNDS_PER_TIER; k++) {
+    for (const lang of LANGS) {
+      const p = makePuzzle({ tier: 't1', lang, seed: roundSeed(`t1-${k}`, lang), round: k });
+      const dirs = p.words.map((w) => w.dir);
+      assert.ok(dirs.includes('E') && dirs.includes(k >= 5 ? 'SE' : 'S'), `t1-${k} ${lang}: ${dirs}`);
+      assert.ok(dirs.filter((d) => d === 'SE').length <= (k >= 5 ? 1 : 0), `t1-${k} ${lang}: one diagonal at most, only at the end (${dirs})`);
+    }
+  }
   assert.equal(TIERS.t1.count, 3);
   assert.equal(TIERS.t1.clue, 'pic');
   assert.equal(TIERS.t2.size, 7);
