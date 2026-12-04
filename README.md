@@ -53,6 +53,7 @@ no age band of its own.
 | [Steen, papier, schaar / Rock, Paper, Scissors](docs/games/sps.md) | Board games | - | Against the otter, the owl or the frog; a picture shows who wins and why. |
 | [Kleurplaten / Colouring](docs/games/kleuren.md) | Creative | 3-10 | Tap to colour: pictures for the youngest, mandalas for older children. |
 | [Tekenen / Drawing](docs/games/tekenen.md) | Creative | - | Free drawing with a finger; mirror mode and stamps in the full version. |
+| [Verf mengen / Mixing Paint](docs/games/verf.md) | Creative | 3-10 | How paint colours mix: two colours make a third, drops, white and black, the colour wheel and brown. |
 | [Mijn tuintje / My Garden](docs/games/tuintje.md) | Creative | 3-10 | Decorate a garden with flowers, bushes, trees, birds and little animals; colour your own flowers. |
 | [Aankleden / Dress Up](docs/games/aankleden.md) | Creative | 3-10 | Dress Blokje, Bol and Punt from a catalog of clothes, wings and tails; colour your own top. |
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
