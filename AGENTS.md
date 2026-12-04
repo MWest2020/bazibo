@@ -477,7 +477,11 @@ end in both languages and orientations; a new level or word must pass that. The 
 must never be losable (wrap-around, no bump into yourself, no walls). `WORDS` is the first eleven
 plus `MORE_WORDS`, ids from the word bank (`letters/bank.js`, in capitals, at most 7 letters, no
 lange ij); the random rounds pick by length (`WORDS_BY_TIER`: up to 4 letters for the youngest, up
-to 6, then all), and `tests/slang.solvable.test.js` eats every word up.
+to 6, then all), and `tests/slang.solvable.test.js` eats every word up. That file is also the
+always-finishable proof (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): every level
+and `SOLVABLE_SEEDS` random rounds per kind and tier on every board eaten up (the oldest tier by a
+guide that keeps its tail in reach), and random children on all of them: the next thing always on
+the board where the head can get to it, and every round ending, won or bumped (the try-again card).
 Kleurplaten: every region must be one closed path with a unique id (`npm test` checks every
 picture and hundreds of mandala seeds); a mandala region's `g` is its symmetry group. New pictures
 go in `PICTURES` in difficulty order (few large parts first) with a name in `strings.js`. Pages are
@@ -852,7 +856,10 @@ board keeps every letter reachable without walking over another after every step
 greedy child, a cautious one that never steps into a crow and one that keeps to the short way and
 turns back to it after a detour, each within a step budget, the
 wrong-letter and crow rules, crows never onto the hedgehog, next to it, a tile or each other).
-There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
+The completability proof is `tests/doolhof.solvable.test.js` (Mark, 3 Dec 2026: "games moeten
+altijd uitspeelbaar zijn"): random children walk every kind, tier, language, orientation and round,
+bumping into hedges, wrong letters and crows, with these promises checked on every step, and the
+guide finishes from wherever they stop. The letter to find is always placed: when no cell can take it, `refill` lets wrong tiles (then letters further on) make room (review of #181). There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
 the right tile that no crow stands on (`hasFreeWay`, checked on every step of every tested round).
 A crow never takes a step that makes that way longer or cuts it (`freeDistance`) and never steps
 next to the hedgehog; a crow that has stood still `STILL_FLY` crow steps on the hedgehog's short
@@ -991,7 +998,10 @@ every age and never speeds up (a falling shape needs a pace, like Slangetje's sn
 timer on the child and never faster with progress); it stops on any card, the menu and in the
 background. Never lost: a shape with no room gently empties the well (`lock` `emptied`, `helps`), and
 only that costs a star. A tap turns, a slide moves, a swipe down drops; the buttons act on
-`pointerdown`; the well prevents touch defaults so no fling eats the next tap's click. Free: ages 3-5
+`pointerdown`; the well prevents touch defaults so no fling eats the next tap's click. The
+completability proof is `tests/blokken.solvable.test.js`: the careful player over `SOLVABLE_SEEDS` seeds
+per age, and random children tapping, swiping and dropping: never a stuck well, and the goal from
+wherever they stop. Free: ages 3-5
 (`meta.freeAges`). Saved: rounds finished per age (`random`), `howSeen`, `lastAge`.
 Mollentuin (Mole Garden, id `mollen`; Mark, 1 Dec 2026: "Minesweeper"): an original logic garden.
 Never use the name "Minesweeper" or its look (no mines, bombs, explosions, flags, smiley button, grey
@@ -999,7 +1009,7 @@ raised tiles or coloured digits); our own: moles that sleep, signs with a moon, 
 dots for 3-5. The garden is made after the first tap (`makeGarden`: no mole on it or around it) and
 kept only if a child's reasoning solves it (`solvable`: single numbers and one number inside
 another; tested over 200 seeds per age), and never one the first tap finishes on its own. A tap on a mole only makes it peek (`peeks`, stars), never
-an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Free: 3-5.
+an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): with a sign on every closed square and the garden not done, one sign stands where no mole sleeps; `signsOnly` says so, the line asks to tap a sign away and the signs that can come away glow orange. The completability proof is `tests/mollen.solvable.test.js`: every first tap of every age over `SOLVABLE_SEEDS` seeds cleared by a looking child through `dig`, and random children with the sign line checked on every move and the garden finished from where they are. Free: 3-5.
 Saved: gardens per age (`random`), `howSeen`, `lastAge`.
 Steen, papier, schaar (Rock, Paper, Scissors, id `sps`; Mark, 1 Dec 2026): the traditional game,
 against the otter (random), the owl (loves the stone) or the frog (copies your last hand), habits in

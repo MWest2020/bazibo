@@ -263,12 +263,20 @@ function decoyValues(state) {
 /** Put the next letters of the window on the board (one tile per value), then the wrong ones. */
 export function refill(state) {
   const end = windowEnd(state);
+  const win = new Set(state.seq.slice(state.i, end));
   for (let k = state.i; k < end; k++) {
     const v = state.seq[k];
-    if (!state.tiles.some((t) => t.value === v)) place(state, v);
+    if (state.tiles.some((t) => t.value === v) || place(state, v) || k !== state.i) continue;
+    // the letter to find must be on the board (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar
+    // zijn"): when no cell can take it, wrong tiles make room, then letters further on (they come
+    // back on a later pick-up), until it fits
+    const spare = [...state.tiles.filter((t) => !win.has(t.value)), ...state.tiles.filter((t) => win.has(t.value)).reverse()];
+    for (const t of spare) {
+      state.tiles.splice(state.tiles.indexOf(t), 1);
+      if (place(state, v)) break;
+    }
   }
   const want = DECOYS[state.mode][state.tier];
-  const win = new Set(state.seq.slice(state.i, end));
   let have = state.tiles.filter((t) => !win.has(t.value)).length;
   for (const v of decoyValues(state)) {
     if (have >= want) break;
