@@ -153,6 +153,9 @@ test('back: the drum kit goes from a rhythm to the rhythm list and from free pla
   assert.equal(backAction({ screen: 'woordzoeker' }), 'woordzoeker-menu'); // the puzzle is kept
   assert.equal(backAction({ screen: 'woordzoeker', overlay: 'card' }), 'woordzoeker-menu');
   assert.equal(backAction({ screen: 'woordzoeker-menu' }), 'home');
+  assert.equal(backAction({ screen: 'zweeds' }), 'zweeds-menu'); // the puzzle is kept
+  assert.equal(backAction({ screen: 'zweeds', overlay: 'card' }), 'zweeds-menu');
+  assert.equal(backAction({ screen: 'zweeds-menu' }), 'home');
   assert.equal(backAction({ screen: 'beweeg', overlay: 'card' }), 'beweeg-menu');
   assert.equal(backAction({ screen: 'beweeg-menu' }), 'home');
   assert.equal(backAction({ screen: 'drums' }), 'drums-back'); // a rhythm -> the list, free play -> home (drums.js)

@@ -1,0 +1,51 @@
+# Zweedse puzzel (Picture Crossword)
+
+A small Swedish-style crossword with picture clues (Mark's idea of 4 Dec 2026: "zweedse
+kruiswoordpuzzels werken ook misschien?", then "latere leeftijden mag wel met woorden, maar passend
+voor de leeftijdscategorie"), in `web/games/zweeds/` (id `zweeds`, ages 4-10, in Puzzels; the
+tiers, the generator, its checks and the typing rules in `rules.js`, pure and tested; the written
+clues in `clues.js`; the arrows, the tile and the how-to picture in `art.js`; the screens in
+`zweeds.js`). The clue squares hold a picture (or, from 8 on, sometimes a little speech bubble whose
+sentence shows in the clue bar) with an arrow: the word runs from the next square to the right (→)
+or down (↓). The child taps a clue or a square and types the letters on big keys, or on the
+device's keyboard.
+
+| Age | Words | Clues | Keys |
+|---|---|---|---|
+| 4-5 (free) | 2 words of 3 letters crossing on one letter (grid up to 5×5) | pictures | only the letters needed and 2 more (6-8 big keys) |
+| 6-7 (2 free, 4 in the full version) | 4 words of 3-5 letters (up to 7×7) | pictures | the puzzle's letters and 4 more |
+| 8-10 | 5 words of 4-7 letters (up to 8×8) | pictures and short sentences | 14 per word: its letters and more |
+
+- **Why a 4-5 mini** (the brief said 6-10 unless a tiny version works): the youngest already build
+  three-letter words letter by letter in Letters ("Woordje maken", `BUILD_WORDS` t1), and with two
+  such words, pictures they know and only 6-8 big keys, it is tapping tiles they recognise rather
+  than spelling from nothing. The shared letter is the one new idea. Help gives any letter they
+  cannot find, so a four-year-old always finishes.
+- **Words**: 4-5 `BUILD_WORDS` t1; 6-7 the picture words of the bank (3-5 letters); 8-10 the picture
+  words and the older words of `letters/older.js` (4-7 letters), each older word with a written clue
+  in both languages (`clues.js`, tested: one per word, short, a sentence, never holding the answer).
+  No lange ij. Each language has its own words; a puzzle is made for the language it is played in.
+- **Generated and seeded** (`makePuzzle`): the menu's six puzzles per age are the same every time
+  (seeded by round and language); random puzzles in the full version. A puzzle is only kept when
+  `problems` finds nothing: every word has its own clue square right before it (never on a letter,
+  never shared), every run of two or more letters across or down is exactly one word, crossings share
+  their letter, the words hang together, and every letter is on that word's keys.
+  `tests/zweeds.solvable.test.js` proves it for every menu puzzle and 200 random puzzles per age and
+  language with checks of its own, types each to the end with the game's rules, and has random
+  children type random keys and then only tap Help: every puzzle ends with every word right.
+- **Gentle checking**: a word turns green as soon as it is right and keeps its letters; a full word
+  that is not right only says "Bijna! Kijk nog eens, of tik op Help." Help (on the word picked)
+  marks the letters that are not right yet with a soft orange ring; tapped again with all of those
+  marked, it puts the first one right; with no wrong letter it gives the next letter (in violet).
+  Always a step forward, never blocking. Stars count only the help asked (none 3, one or two 2, more
+  1), never time or letters typed.
+- **Input**: tap a clue (its word, the cursor on the first open square) or a square (tap it again at
+  a crossing for the other word); the big keys and a wipe key; the device keyboard (letters,
+  Backspace, the arrows to the next square that way).
+- **Screen readers**: every square is a button named with its row, column and letter (empty, right,
+  not right yet); a clue square is named by its picture or its sentence, its length and its
+  direction; the clue bar (a live region) says the word picked; the line under the HUD says what
+  happened ("Goed: zon!").
+- No timers, no voice; the shell's sounds.
+- Saved under `games.zweeds`: stars per puzzle, random puzzles per age, the how-to cards seen and the
+  last age.

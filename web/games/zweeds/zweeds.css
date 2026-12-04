@@ -1,0 +1,166 @@
+/* Zweedse puzzel (Picture Crossword): home tile, the grid of clue squares (a picture or a speech
+   bubble with an arrow) and letter squares, the clue bar and the big letter keys. Shared look lives
+   in css/style.css; the HUD is Dogudoku's. */
+
+#tile-zweeds .tile-art { display: flex; align-items: center; justify-content: center; }
+.zw-tile-svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.zw-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+.zw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+
+.zw-hud .zw-help { min-width: 72px; min-height: 48px; padding: 0 14px; font-size: var(--bz-text-m); }
+
+#zw-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 10px;
+}
+.zw-status {
+  flex: none;
+  margin: 0;
+  min-height: 2.4em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.2;
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+.zw-status.said { color: var(--bz-group-ink); }
+
+/* the grid: square cells of --s */
+#zw-gridbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+#zw-grid {
+  --s: 48px;
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--s));
+  grid-template-rows: repeat(var(--h), var(--s));
+  gap: 0;
+}
+.zw-empty { width: var(--s); height: var(--s); }
+.zw-cell,
+.zw-clue {
+  all: unset;
+  box-sizing: border-box;
+  width: var(--s);
+  height: var(--s);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #2f2a5a;
+  cursor: pointer;
+  position: relative;
+}
+.zw-cell {
+  background: #fffaf0;
+  color: #2f2a5a;
+  font-family: var(--bz-font);
+  font-weight: 800;
+  font-size: calc(var(--s) * 0.6);
+  line-height: 1;
+}
+.zw-cell.sel { background: var(--bz-group-tint); }
+.zw-cell.cur { box-shadow: inset 0 0 0 4px var(--bz-group-acc); }
+.zw-cell.right { background: #c9efc0; color: #1f5a28; }
+.zw-cell.given { color: #6a3fb0; }
+.zw-cell.off { box-shadow: inset 0 0 0 4px #c45a00; background: #ffe9d2; }
+.zw-cell.cur.off { box-shadow: inset 0 0 0 4px #c45a00, inset 0 0 0 7px var(--bz-group-acc); }
+.zw-cell:focus-visible, .zw-clue:focus-visible { outline: 3px solid var(--bz-group-acc); outline-offset: 2px; z-index: 1; }
+.zw-clue { background: #ffe9a8; }
+.zw-clue.on { background: #ffd66b; box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
+.zw-clue.done { background: #e4f5de; }
+.zw-clue .zw-pic, .zw-clue .zw-bubble { width: 78%; height: 78%; display: block; }
+.zw-clue .zw-pic svg { width: 100%; height: 100%; display: block; }
+.zw-clue .zw-arrow { position: absolute; width: 36%; height: 36%; background: #ffffff; border-radius: 50%; box-shadow: 0 0 0 1.5px #2f2a5a; }
+.zw-clue .zw-arrow-A { right: -18%; top: 32%; z-index: 2; }
+.zw-clue .zw-arrow-D { bottom: -18%; left: 32%; z-index: 2; }
+
+/* the clue bar and the keys */
+.zw-side { flex: none; width: min(100%, 560px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.zw-bar {
+  margin: 0;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: #ffe9a8;
+  color: #2f2a5a;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  text-align: left;
+}
+.zw-bar .zw-arrow { width: 30px; height: 30px; flex: none; }
+.zw-bar-pic { width: 52px; height: 52px; flex: none; display: block; }
+.zw-bar-pic svg { width: 100%; height: 100%; display: block; }
+.zw-bar.text { justify-content: flex-start; }
+
+.zw-keys { width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#screen-zweeds[data-tier='t1'] .zw-keys { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); }
+.zw-key {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #2f2a5a;
+  font-family: var(--bz-font);
+  font-weight: 800;
+  font-size: 1.45rem;
+  box-shadow: 0 3px 0 var(--bz-group-tint), inset 0 0 0 2px var(--bz-group-tint);
+  cursor: pointer;
+}
+#screen-zweeds[data-tier='t1'] .zw-key { min-height: 64px; font-size: 1.9rem; }
+.zw-key:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--bz-group-tint), inset 0 0 0 2px var(--bz-group-acc); }
+.zw-key:focus-visible { outline: 3px solid var(--bz-group-acc); outline-offset: 2px; }
+.zw-wipe svg { width: 28px; height: 28px; }
+
+.ov-art .zw-ov-stars { display: flex; justify-content: center; gap: 6px; }
+.ov-art .zw-ov-stars .star { width: 44px; height: 44px; fill: none; stroke: var(--bz-star-empty, #a59a8c); stroke-width: 1.6; }
+.ov-art .zw-ov-stars .star.on { fill: var(--gold, #f6b40e); stroke: #b07c00; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zw-key:active { transform: none; }
+}
+
+/* narrow phones: six keys a row, so every key stays 44 px or more */
+@media (max-width: 359px) {
+  .zw-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .zw-key { min-height: 44px; font-size: 1.25rem; }
+  .zw-bar { min-height: 48px; font-size: 1rem; }
+  .zw-bar-pic { width: 42px; height: 42px; }
+}
+
+/* sideways: the grid on the left, the bar and the keys beside it */
+@media (orientation: landscape) and (max-height: 620px) {
+  #screen-zweeds { flex-direction: row; }
+  #zw-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 6px 8px 6px 0; gap: 6px 12px; align-items: stretch; }
+  .zw-status { grid-column: 2; grid-row: 1; min-height: 0; font-size: 1rem; }
+  #zw-gridbox { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+  .zw-side { grid-column: 2; grid-row: 2; width: 100%; justify-content: flex-start; }
+  .zw-key { min-height: 44px; font-size: 1.2rem; }
+  #screen-zweeds[data-tier='t1'] .zw-key { min-height: 56px; }
+  .zw-bar { min-height: 48px; font-size: 1rem; }
+  .zw-bar-pic { width: 40px; height: 40px; }
+}
+@media (orientation: landscape) and (min-height: 621px) and (min-width: 900px) {
+  #zw-stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 12px 24px 24px; gap: 12px 24px; }
+  .zw-status { grid-column: 2; grid-row: 1; }
+  #zw-gridbox { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+  .zw-side { grid-column: 2; grid-row: 2; width: 100%; justify-content: flex-start; }
+}
