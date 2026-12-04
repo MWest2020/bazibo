@@ -30,6 +30,8 @@ const knownAccount = (a) => Object.hasOwn(ACCOUNTS, a) || (() => { throw new Err
 export const queueFileFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? QUEUE_FILE : join(ROOT, 'social', account, 'queue.json'));
 /** social/img for bazibo_app, social/<account>/img for another account. */
 export const imgDirFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? IMG_DIR : join(ROOT, 'social', account, 'img'));
+/** The image folder of a queue's account (bazibo_app's when the account is unknown; validateQueue refuses those). */
+const accountImgDir = (q) => (Object.hasOwn(ACCOUNTS, q.account || '') ? imgDirFor(q.account) : IMG_DIR);
 /** The state file for bazibo_app (STATE_FILE), and <its folder>/<account>/state.json for another: one state, one lock, per account. */
 export const stateFileFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? STATE_FILE : join(dirname(STATE_FILE), account, 'state.json'));
 
@@ -259,7 +261,7 @@ export const nextInLine = (q, state) => views(q, state).find((v) => v.status !==
  * approved, and only in a posting window, on or after its not_before date and min_days_between
  * after the last post. Returns { post, reason }: post is null when nothing is due, with the reason.
  */
-export function duePost(q, state, now, { imgDir = IMG_DIR } = {}) {
+export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
   const v = nextInLine(q, state);
   if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
   if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
@@ -329,7 +331,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
  * The mail that asks Mark to approve one post: to, subject, attachments (absolute paths, in
  * order), and the body as text and as HTML (captions and alt texts in code boxes).
  */
-export function approvalMail(q, post, { date, imgDir = IMG_DIR } = {}) {
+export function approvalMail(q, post, { date, imgDir = accountImgDir(q) } = {}) {
   const n = post.images.length;
   const names = post.images.map((im, i) => `${post.id}-${i + 1}.jpg`);
   const intro = [

@@ -607,6 +607,8 @@ test('the approval mail of another account names it in the subject and puts the 
   assert.equal(mail.subject, 'Instagram-post ter akkoord (@markwesterweel): Nines');
   assert.match(mail.text, /^Hoi Mark,\n\nNa deze eerste post plaats ik posts bij een release automatisch, zonder akkoordmail, tenzij je bezwaar maakt\.\n\nDit is de volgende post voor Instagram \(@markwesterweel\)/);
   assert.ok(mail.attachments.every((a) => a.path.startsWith(MW_IMG)));
+  // without an explicit imgDir, the queue's account decides where the images are
+  assert.deepEqual(approvalMail(MW, MW.posts[0]).attachments, mail.attachments);
   // bazibo_app keeps the subject the daily round looks for
   assert.equal(approvalMail(F, F.posts[0]).subject, 'Instagram-post ter akkoord: 30+ spelletjes');
 });
