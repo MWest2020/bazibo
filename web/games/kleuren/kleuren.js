@@ -13,6 +13,7 @@ import * as sfx from '../../js/audio.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, withTrash, askThrowAway } from '../../js/menu.js';
+import { renderPalette as renderPaletteButtons } from './colour-in.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -341,22 +342,10 @@ export function createKleuren(shell) {
   // ---------- palette and tools ----------
 
   function renderPalette() {
-    const box = $('#kleur-palette');
-    box.textContent = '';
-    PALETTE.forEach((c, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      if (i === WHITE) b.classList.add('white');
-      b.style.setProperty('--c', c);
-      b.dataset.c = String(i);
-      b.setAttribute('aria-label', t(`kleur.colour.${i}`));
-      b.addEventListener('click', () => {
-        sfx.unlock();
-        colour = i;
-        renderTools();
-      });
-      box.appendChild(b);
+    renderPaletteButtons($('#kleur-palette'), t, (i) => {
+      sfx.unlock();
+      colour = i;
+      renderTools();
     });
   }
 
