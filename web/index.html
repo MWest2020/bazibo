@@ -93,6 +93,7 @@
   <link rel="stylesheet" href="games/mollen/mollen.css">
   <link rel="stylesheet" href="games/sps/sps.css">
   <link rel="stylesheet" href="games/kralen/kralen.css">
+  <link rel="stylesheet" href="games/verf/verf.css">
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/zweeds/zweeds.css">
   <link rel="stylesheet" href="games/piano/piano.css">
@@ -1443,6 +1444,52 @@
         <div id="kr-tray" class="kr-tray" role="group"></div>
       </div>
       <div id="kr-drag" class="kr-drag" aria-hidden="true" hidden></div>
+    </section>
+
+    <!-- Verf mengen: choose a round per age (two colours make a third, drops and tones, the colour wheel), Patronen, the studio -->
+    <section id="screen-verf-menu" class="screen" data-i18n-aria="games.verf" aria-label="Verf mengen">
+      <header class="bar">
+        <button id="verf-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="verf.menu">Verf mengen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="verf-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Verf mengen: put paint from the pots on the palette and see the colours mix (no timer, never wrong) -->
+    <section id="screen-verf" class="screen" data-i18n-aria="games.verf" aria-label="Verf mengen">
+      <header class="bar dogu-hud vm-hud">
+        <button id="verf-back" class="btn icon" type="button" data-i18n-aria="verf.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="vm-sub" class="hud-level"></div>
+          <div id="vm-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="vm-stage">
+        <div class="vm-top">
+          <p id="vm-status" class="vm-status" aria-live="polite"></p>
+          <p id="vm-dots" class="vm-dots" role="img"></p>
+        </div>
+        <div class="vm-work">
+          <div id="vm-card" class="vm-card" role="img"></div>
+          <div class="vm-palette-col">
+            <div id="vm-palette" class="vm-palette" role="img"></div>
+            <p id="vm-name" class="vm-name" aria-hidden="true"></p>
+            <p id="vm-counts" class="vm-counts" aria-hidden="true" hidden></p>
+          </div>
+        </div>
+        <div id="vm-pots" class="vm-pots" role="group"></div>
+        <div id="vm-tools" class="vm-tools" hidden>
+          <button id="vm-undo" class="btn secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H14a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span data-i18n="verf.undo">Eentje terug</span></button>
+          <button id="vm-clean" class="btn secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c0-2 2-4 7-4s7 2 7 4v7c0 2-2 3-7 3s-7-1-7-3z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 10h.01M12 9h.01M16 11h.01M10 14h.01M14 14h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-i18n="verf.clean">Schoonmaken</span></button>
+        </div>
+      </div>
+      <div id="vm-drag" class="vm-drag" aria-hidden="true" hidden></div>
     </section>
 
     <!-- Egeltje: choose a round (the alphabet, words, counting) -->
