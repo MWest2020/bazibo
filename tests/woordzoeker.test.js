@@ -1,0 +1,136 @@
+// Woordzoeker (Word Search): the rules module. Lines and the snap of a drag, what a selection finds
+// (either way round), the help in two steps, stars by help only, the tiers as Mark asked (4: 5x5,
+// left to right; 6-7: also down; 8-10: also diagonal; backwards only at the top level), the word
+// pools per language, the colours of found words under ink letters, the free part and the save.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TIERS, TIER_IDS, DIRS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
+import { meta } from '../web/games/woordzoeker/meta.js';
+import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
+import { PICTURE_IDS } from '../web/games/letters/pictures.js';
+import { sanitizePayload } from '../web/js/transfer.js';
+
+test('the ages as Mark asked: 5x5 at 4-5 left to right only, then bigger grids and more directions; backwards only at the top', () => {
+  assert.deepEqual(TIER_IDS, ['t1', 't2', 't3', 't4']);
+  assert.equal(TIERS.t1.size, 5);
+  assert.deepEqual(TIERS.t1.dirs, ['E']);
+  assert.equal(TIERS.t1.count, 3);
+  assert.equal(TIERS.t1.clue, 'pic');
+  assert.equal(TIERS.t2.size, 7);
+  assert.deepEqual([...TIERS.t2.dirs].sort(), ['E', 'S']);
+  assert.equal(TIERS.t2.clue, 'both');
+  assert.ok(TIERS.t3.size >= 9 && TIERS.t3.dirs.includes('SE'));
+  assert.equal(TIERS.t3.clue, 'word');
+  const back = ['W', 'N', 'NW', 'SW'];
+  for (const t of ['t1', 't2', 't3']) for (const d of back) assert.ok(!TIERS[t].dirs.includes(d), `${t} never backwards`);
+  for (const d of Object.keys(DIRS)) assert.ok(TIERS.t4.dirs.includes(d), `the top level has ${d}`);
+  for (let k = 1; k < TIER_IDS.length; k++) assert.ok(TIERS[TIER_IDS[k]].size >= TIERS[TIER_IDS[k - 1]].size, 'grids grow with age');
+});
+
+test('lines: across, down and diagonal only; a drag snaps to the nearest of eight directions inside the grid', () => {
+  assert.deepEqual(lineCells([0, 0], [0, 2]), [[0, 0], [0, 1], [0, 2]]);
+  assert.deepEqual(lineCells([2, 2], [0, 0]), [[2, 2], [1, 1], [0, 0]]);
+  assert.equal(lineCells([0, 0], [1, 2]), null);
+  assert.deepEqual(snapLine(5, [0, 0], [0, 4]), [[0, 0], [0, 4]]);
+  assert.deepEqual(snapLine(5, [0, 0], [1, 4]), [[0, 0], [0, 4]], 'nearly across is across');
+  assert.deepEqual(snapLine(5, [0, 0], [3, 4]), [[0, 0], [4, 4]], 'nearly diagonal is diagonal');
+  assert.deepEqual(snapLine(5, [4, 0], [0, 1]), [[4, 0], [0, 0]], 'nearly up is up');
+  assert.deepEqual(snapLine(5, [2, 2], [2, 2]), [[2, 2], [2, 2]]);
+  for (const [a, b] of [[[0, 0], [4, 3]], [[4, 4], [0, 1]], [[2, 0], [0, 4]]]) {
+    const [, end] = snapLine(5, a, b);
+    assert.ok(lineCells(a, end), 'always a straight line');
+    assert.ok(end.every((v) => v >= 0 && v < 5), 'inside the grid');
+  }
+  assert.equal(cellsOf(5, 0, 3, 'E', 3), null, 'a word never runs off the grid');
+});
+
+test('a selection finds a word from its first letter to its last, either way round, once', () => {
+  const p = makePuzzle({ tier: 't3', lang: 'nl', seed: 7 });
+  const w = p.words[2];
+  const a = w.cells[0];
+  const b = w.cells[w.cells.length - 1];
+  assert.equal(judge(p, [], a, b), 2);
+  assert.equal(judge(p, [], b, a), 2, 'dragged from the end to the start');
+  assert.equal(judge(p, [2], a, b), -1, 'a found word is not found again');
+  assert.equal(judge(p, [], a, a), -1);
+  if (w.cells.length > 2) assert.equal(judge(p, [], a, w.cells[w.cells.length - 2]), -1, 'half a word is not the word');
+});
+
+test('help: first letter, then the whole word; it moves on when that word is found; stars by help only', () => {
+  const p = makePuzzle({ tier: 't2', lang: 'en', seed: 3 });
+  const h1 = nextHint(p, [], null);
+  assert.equal(h1.word, 0);
+  assert.equal(h1.step, 1);
+  assert.deepEqual(h1.cells, [p.words[0].cells[0]]);
+  const h2 = nextHint(p, [], h1);
+  assert.equal(h2.step, 2);
+  assert.deepEqual(h2.cells, p.words[0].cells);
+  assert.equal(nextHint(p, [], h2).step, 2, 'stays on the whole word');
+  assert.equal(nextHint(p, [0], h2).word, 1, 'the next word once that one is found');
+  assert.equal(nextHint(p, p.words.map((_, k) => k), null), null);
+  assert.deepEqual([0, 1, 2, 3, 9].map(starsFor), [3, 2, 1, 1, 1]);
+});
+
+test('words: the youngest only pictures from the build lists, 6-7 pictures with words, 8-10 also the older words; NL and EN about as many', () => {
+  for (const tier of TIER_IDS) {
+    const T = TIERS[tier];
+    const sizes = {};
+    for (const lang of LANGS) {
+      const pool = wordPool(tier, lang);
+      sizes[lang] = pool.length;
+      assert.ok(pool.length >= T.count * 6, `${tier} ${lang}: ${pool.length} words, enough for many puzzles`);
+      for (const { word, pic } of pool) {
+        assert.ok(word.length >= T.minLen && word.length <= T.maxLen && word.length <= T.size, `${tier} ${lang} ${word}: length`);
+        assert.ok(usable(word), `${tier} ${lang} ${word}`);
+        if (T.clue !== 'word') assert.ok(PICTURE_IDS.includes(pic), `${tier} ${lang} ${word}: a picture`);
+      }
+      if (tier === 't3' || tier === 't4') assert.ok(pool.some((x) => !x.pic), `${tier} ${lang}: older words too`);
+    }
+    assert.ok(Math.min(sizes.nl, sizes.en) / Math.max(sizes.nl, sizes.en) >= 0.75, `${tier}: NL ${sizes.nl}, EN ${sizes.en}`);
+  }
+  for (const w of ['kip', 'shell', 'butterfly', 'pop']) assert.ok(!usable(w), `${w}: blocked forwards or backwards, or a palindrome`);
+  assert.ok(holdsBlocked('xxkutxx') && holdsBlocked('abfuckab') && !holdsBlocked('zonvis'));
+});
+
+test('found colours: ink letters stay readable on every one (4.5:1), and they differ', () => {
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  assert.ok(FOUND_COLOURS.length >= Math.max(...TIER_IDS.map((t) => TIERS[t].count)), 'a colour for every word of the biggest puzzle');
+  assert.equal(new Set(FOUND_COLOURS).size, FOUND_COLOURS.length);
+  for (const c of FOUND_COLOURS) assert.ok(ratio(c, LETTER_INK) >= 4.5, `${c}: ${ratio(c, LETTER_INK).toFixed(2)}`);
+});
+
+test('the drawings: no ids, links, scripts or styles', () => {
+  for (const svg of [tileSvg(), howSvg()]) assert.ok(!/\bid="|url\(#|<script|href=|style="/.test(svg));
+});
+
+test('menu rounds are fixed per round and language; random seeds differ', () => {
+  assert.deepEqual(makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-1', 'nl') }), makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-1', 'nl') }));
+  assert.notDeepEqual(makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-1', 'nl') }).grid, makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-2', 'nl') }).grid);
+  assert.notEqual(roundSeed('t2-3', 'nl'), roundSeed('t2-3', 'en'));
+  assert.equal(ROUNDS_PER_TIER, 6);
+});
+
+test('the free part is 4-5; a transfer keeps stars, random puzzles and the last tier', () => {
+  assert.equal(meta.group, 'puzzles');
+  assert.equal(meta.isLocked({ tier: 't1' }, false), false);
+  for (const t of ['t2', 't3', 't4']) assert.equal(meta.isLocked({ tier: t }, false), true);
+  assert.equal(meta.isLocked({ tier: 't4' }, true), false);
+  const out = sanitizePayload(JSON.parse('{"games":{"woordzoeker":{"stars":{"t1-1":3},"random":{"t3":2},"howSeen":{"t1":true},"lastTier":"t3"}}}'));
+  assert.deepEqual(out.games.woordzoeker.stars, { 't1-1': 3 });
+  assert.deepEqual(out.games.woordzoeker.random, { t3: 2 });
+  assert.equal(out.games.woordzoeker.lastTier, 't3');
+});
+
+test('the grid blocklist: the words agy found in filler are on it, and a placed word may hold one only read its own way', () => {
+  for (const w of ['anal', 'isis', 'fck', 'fuk', 'kike', 'ruk', 'teef', 'neuk', 'trut', 'drol', 'kots', 'porn', 'anus', 'twat', 'turd', 'wank', 'shag', 'kkk', 'gvd', 'spic', 'tard', 'suck', 'slag']) {
+    assert.ok(GRID_BLOCK.includes(w), w);
+  }
+  assert.ok(blockedAt('xxneukxx').length && !blockedAt('zonvis').length);
+  for (const w of ['grapes', 'cucumber', 'schelp']) assert.ok(usable(w), `${w}: may be hidden (its blocked part is read only its own way)`);
+  const p = makePuzzle({ tier: 't4', lang: 'en', seed: 11 });
+  assert.deepEqual(problems(p), []);
+});

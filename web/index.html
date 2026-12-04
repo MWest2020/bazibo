@@ -93,6 +93,7 @@
   <link rel="stylesheet" href="games/mollen/mollen.css">
   <link rel="stylesheet" href="games/sps/sps.css">
   <link rel="stylesheet" href="games/kralen/kralen.css">
+  <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
@@ -1326,6 +1327,45 @@
             <button class="btn secondary" type="button" data-hand="steen"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
             <button class="btn secondary" type="button" data-hand="papier"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
             <button class="btn secondary" type="button" data-hand="schaar"><span class="sps-hand-art" aria-hidden="true"></span><span class="sps-hand-name"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Woordzoeker: choose a puzzle per age (pictures 4-5, pictures with words 6-7, words 8-10) -->
+    <section id="screen-woordzoeker-menu" class="screen" data-i18n-aria="games.woordzoeker" aria-label="Woordzoeker">
+      <header class="bar">
+        <button id="woordzoeker-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="woordzoeker.menu">Woordzoeker</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="woordzoeker-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Woordzoeker: drag from the first letter of a word to its last (no timer, never wrong) -->
+    <section id="screen-woordzoeker" class="screen" data-i18n-aria="games.woordzoeker" aria-label="Woordzoeker">
+      <header class="bar dogu-hud wz-hud">
+        <button id="woordzoeker-back" class="btn icon" type="button" data-i18n-aria="woordzoeker.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="wz-sub" class="hud-level"></div>
+          <div id="wz-title" class="dogu-title"></div>
+        </div>
+        <button id="wz-help" class="btn secondary wz-help" type="button">Help</button>
+      </header>
+      <div id="wz-stage">
+        <div class="wz-side">
+          <p id="wz-status" class="wz-status" aria-live="polite"></p>
+          <ul id="wz-clues" class="wz-clues"></ul>
+          <p id="wz-progress" class="wz-sr"></p>
+        </div>
+        <div id="wz-boardbox">
+          <div id="wz-board">
+            <svg id="wz-marks" aria-hidden="true" preserveAspectRatio="none"></svg>
+            <div id="wz-grid" role="group" aria-label="Letterrooster"></div>
+          </div>
         </div>
       </div>
     </section>

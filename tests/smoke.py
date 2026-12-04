@@ -14953,6 +14953,299 @@ def ios_app(browser, base, problems):
 # a cache outside the repository, like Playwright's own browser.
 AXE_VERSION = "4.14.1"
 AXE_SHA512 = "FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="
+# ---------- Woordzoeker (Word Search) ----------
+
+def wz_state(page):
+    return page.evaluate("window.__bubbels.woordzoeker.state()")
+
+
+def wz_drag(page, cdp, a, b, touch=True):
+    """A real drag from cell a to cell b: a finger (touch events) or the mouse."""
+    x0, y0 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({a[0]}, {a[1]})")
+    x1, y1 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({b[0]}, {b[1]})")
+    if touch:
+        bz_finger(cdp, page, [(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2), (x1, y1)], steps=5)
+    else:
+        page.mouse.move(x0, y0)
+        page.mouse.down()
+        page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4)
+        page.mouse.move(x1, y1, steps=4)
+        page.mouse.up()
+    page.wait_for_timeout(80)
+
+
+def wz_tap(page, cdp, cell):
+    x, y = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({cell[0]}, {cell[1]})")
+    bz_finger(cdp, page, [(x, y)], steps=1)
+    page.wait_for_timeout(60)
+
+
+def wz_find(page, cdp, k, touch=True, backwards=False):
+    w = wz_state(page)["words"][k]
+    a, b = w["cells"][0], w["cells"][-1]
+    if backwards:
+        a, b = b, a
+    wz_drag(page, cdp, a, b, touch)
+
+
+def wz_end_card(page):
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+
+
+def woordzoeker_flow(browser, base, problems):
+    """Woordzoeker at 390x844 by real touch: the tile in Puzzels, 6-7 and older and the random card in
+    the fold offering only OK on the web; t1-1 after the how-to card: a drag that finds nothing (only
+    a calm line, never counted), a picture tapped to show its word, a word dragged from its last
+    letter to its first (its capsule, the clue's tick, the live line with the word and how many are
+    left), a word by two taps, Help once (its first letter glows), the last word dragged; the end card
+    with 2 stars saved; the next puzzle, back + keep searching (the found word kept), the Android back
+    button; a puzzle found with the keyboard alone and Help's second step (the whole word); three
+    drags that find nothing make Help glow; the end of the free part offers only OK."""
+    label = "woordzoeker"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
+    if where(page) != ["woordzoeker-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#woordzoeker-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")) or len(cells) != 24:
+        problems.append(f"{label}: the puzzles are {cells}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#woordzoeker-menu .level-cell[data-round='t2-1']", "woordzoeker-menu", label, problems)
+    bz_locked_offers_ok(page, "#woordzoeker-menu .random-btn", "woordzoeker-menu", label, problems)
+    page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Woordzoeker":
+        problems.append(f"{label}: the first puzzle opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "woordzoeker-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = wz_state(page)
+    if len(st["grid"]) != 5 or len(st["words"]) != 3 or any(w["dir"] != "E" for w in st["words"]):
+        problems.append(f"{label}: 4-5 is not a 5x5 grid with 3 words left to right: {st['grid']} {st['words']}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-t1-390x844.png"))
+    if page.locator("#wz-clues .wz-word.hidden-word").count() != 3:
+        problems.append(f"{label}: the youngest see the words, not only the pictures")
+    # a drag over two letters is never a word: a calm line, nothing counted
+    wz_drag(page, cdp, [4, 0], [4, 1])
+    st = wz_state(page)
+    if st["found"] or st["misses"] != 1 or st["hints"] or "geen woord" not in page.inner_text("#wz-status"):
+        problems.append(f"{label}: a drag that finds nothing: {st['found']} misses {st['misses']} says {page.inner_text('#wz-status')!r}")
+    # a tap on a picture shows its word for a moment
+    page.locator("#wz-clues .wz-clue-btn >> nth=0").tap()
+    page.wait_for_timeout(80)
+    if page.locator("#wz-clues .wz-clue >> nth=0").locator(".wz-word.hidden-word").count():
+        problems.append(f"{label}: a tap on the picture does not show its word")
+    page.screenshot(path=str(SHOTS / "woordzoeker-peek-390x844.png"))
+    # the first word from its last letter to its first
+    wz_find(page, cdp, 0, backwards=True)
+    st = wz_state(page)
+    word0 = st["words"][0]["word"]
+    if st["found"] != [0] or page.locator("#wz-marks .wz-cap").count() != 1 or not page.locator("#wz-clues .wz-clue.got[data-k='0'] .wz-tick").count():
+        problems.append(f"{label}: the first word dragged backwards: found {st['found']}, capsules {page.locator('#wz-marks .wz-cap').count()}")
+    if page.inner_text("#wz-status") != f"Gevonden: {word0}! Nog 2 te gaan." or page.get_attribute("#wz-status", "aria-live") != "polite":
+        problems.append(f"{label}: the live line says {page.inner_text('#wz-status')!r}")
+    if page.text_content("#wz-progress") != "1 van 3 gevonden":
+        problems.append(f"{label}: the progress line says {page.text_content('#wz-progress')!r}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-found-390x844.png"))
+    # the same word again: "already found", never a miss
+    wz_find(page, cdp, 0)
+    if wz_state(page)["misses"] != 0 or "al gevonden" not in page.inner_text("#wz-status"):
+        problems.append(f"{label}: a found word dragged again: misses {wz_state(page)['misses']}, says {page.inner_text('#wz-status')!r}")
+    # the second word by two taps
+    w1 = st["words"][1]
+    wz_tap(page, cdp, w1["cells"][0])
+    if wz_state(page)["pending"] != w1["cells"][0] or not page.locator("#wz-grid .wz-cell.start[aria-pressed='true']").count():
+        problems.append(f"{label}: the first tap does not mark the start ({wz_state(page)['pending']})")
+    wz_tap(page, cdp, w1["cells"][-1])
+    if wz_state(page)["found"] != [0, 1]:
+        problems.append(f"{label}: two taps did not find {w1['word']}: {wz_state(page)['found']}")
+    # Help once: the first letter of the last word glows
+    page.locator("#wz-help").tap()
+    page.wait_for_timeout(80)
+    st = wz_state(page)
+    w2 = st["words"][2]
+    hinted = page.eval_on_selector_all("#wz-grid .wz-cell.hint", "els => els.map(e => [Number(e.dataset.r), Number(e.dataset.c)])")
+    if st["hints"] != 1 or hinted != [w2["cells"][0]] or "begint" not in page.inner_text("#wz-status"):
+        problems.append(f"{label}: Help shows {hinted}, hints {st['hints']}, says {page.inner_text('#wz-status')!r}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-help-390x844.png"))
+    wz_find(page, cdp, 2)
+    if not wz_state(page)["done"] or "Gevonden" not in page.inner_text("#wz-status"):
+        problems.append(f"{label}: the last word: {wz_state(page)}")
+    wz_end_card(page)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende puzzel", "Nog een keer", "Puzzels"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.woordzoeker.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1" or not saved["howSeen"].get("t1"):
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["woordzoeker", False] or wz_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende puzzel opened {where(page)}")
+    wz_find(page, cdp, 1)
+    page.locator("#woordzoeker-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["woordzoeker-menu", False] or not page.locator("#woordzoeker-continue").count():
+        problems.append(f"{label}: back from a puzzle went to {where(page)} without Verder zoeken")
+    else:
+        page.locator("#woordzoeker-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["woordzoeker", False] or wz_state(page)["found"] != [1] or page.locator("#wz-marks .wz-cap").count() != 1:
+            problems.append(f"{label}: Verder zoeken opened {where(page)} with {wz_state(page)['found']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["woordzoeker-menu", False]:
+        problems.append(f"{label}: the Android back button in a puzzle went to {where(page)}")
+    # the keyboard alone: one tab stop, the arrows and Enter on the first and the last letter
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-3')")
+    page.wait_for_timeout(150)
+    if page.locator("#wz-grid .wz-cell[tabindex='0']").count() != 1:
+        problems.append(f"{label}: the grid has {page.locator('#wz-grid .wz-cell[tabindex=\"0\"]').count()} tab stops")
+    page.focus("#wz-grid .wz-cell[tabindex='0']")
+    st = wz_state(page)
+    at = [0, 0]
+
+    def walk(to):
+        nonlocal at
+        for _ in range(abs(to[0] - at[0])):
+            page.keyboard.press("ArrowDown" if to[0] > at[0] else "ArrowUp")
+        for _ in range(abs(to[1] - at[1])):
+            page.keyboard.press("ArrowRight" if to[1] > at[1] else "ArrowLeft")
+        at = list(to)
+
+    # Enter on a letter, then Escape: the start is let go
+    page.keyboard.press("Enter")
+    page.keyboard.press("Escape")
+    if wz_state(page)["pending"] is not None or page.locator("#wz-grid .wz-cell.start").count():
+        problems.append(f"{label}: Escape did not let the first letter go ({wz_state(page)['pending']})")
+    for k, w in enumerate(st["words"]):
+        walk(w["cells"][0])
+        page.keyboard.press("Enter")
+        if k == 0 and "Kies nu de laatste letter" not in page.inner_text("#wz-status"):
+            problems.append(f"{label}: Enter on the first letter says {page.inner_text('#wz-status')!r}")
+        walk(w["cells"][-1])
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(60)
+        if k == 0:
+            focused = page.evaluate("document.activeElement && document.activeElement.classList.contains('wz-cell')")
+            if wz_state(page)["found"] != [0] or not focused:
+                problems.append(f"{label}: the keyboard did not find {w['word']} (found {wz_state(page)['found']}, focus on a cell: {focused})")
+            # Help twice on the next word: its first letter, then the whole word
+            page.click("#wz-help")
+            page.click("#wz-help")
+            nxt = st["words"][1]
+            hinted = page.eval_on_selector_all("#wz-grid .wz-cell.hint", "els => els.map(e => [Number(e.dataset.r), Number(e.dataset.c)])")
+            if hinted != nxt["cells"] or wz_state(page)["hints"] != 2:
+                problems.append(f"{label}: Help's second step shows {hinted}, not {nxt['cells']}")
+            page.screenshot(path=str(SHOTS / "woordzoeker-help2-390x844.png"))
+            page.focus(f"#wz-grid .wz-cell[data-r='{at[0]}'][data-c='{at[1]}']")
+    wz_end_card(page)
+    if page.inner_text("#ov-title") != "Klaar!":
+        problems.append(f"{label}: two helps give {page.inner_text('#ov-title')!r}, not 1 star")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(120)
+    # three drags that find nothing: Help glows and the line points at it
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-4')")
+    page.wait_for_timeout(150)
+    for _ in range(3):
+        wz_drag(page, cdp, [0, 0], [1, 0])
+    if "glow" not in (page.get_attribute("#wz-help", "class") or "") or "Help" not in page.inner_text("#wz-status") or wz_state(page)["hints"]:
+        problems.append(f"{label}: after three empty drags Help is {page.get_attribute('#wz-help', 'class')!r}, the line {page.inner_text('#wz-status')!r}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-nudge-390x844.png"))
+    # back during the moment before the end card: the stars are kept
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-5')")
+    page.wait_for_timeout(150)
+    for k in range(3):
+        wz_find(page, cdp, k)
+    page.locator("#woordzoeker-back").tap()
+    page.wait_for_timeout(1200)
+    if where(page) != ["woordzoeker-menu", False] or page.evaluate("window.__bubbels.woordzoeker.saved().stars['t1-5']") != 3:
+        problems.append(f"{label}: back right after the last word: {where(page)}, saved {page.evaluate('window.__bubbels.woordzoeker.saved()')['stars']}")
+    # the end of the free part
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-6')")
+    page.wait_for_timeout(150)
+    for k in range(3):
+        wz_find(page, cdp, k)
+    wz_end_card(page)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer puzzels":
+        problems.append(f"{label}: the last free puzzle ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer puzzels offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["woordzoeker-menu", False] or page.evaluate("window.__bubbels.woordzoeker.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.woordzoeker.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def woordzoeker_layouts(browser, base, problems):
+    """Every age (the full version) at 320x568, 390x844 in English, 844x390 and desktop: the grid
+    square and on screen, every letter cell on screen, the clues on screen and clear of the grid and
+    of each other, the picture clues 48 px or more, Help 44 px or more, no sideways scroll; the
+    9-10 puzzle (backwards and diagonal words) found by real drags (the mouse on desktop) to the end
+    card, under the real CSP at 390x844."""
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
+        touch = w < 1000
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
+        label = f"woordzoeker {w}x{h} {lang}"
+        if lang == "en" and page.inner_text("#tile-woordzoeker .tile-name").strip() != "Word Search":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-woordzoeker .tile-name')!r}")
+        page.click("#tile-woordzoeker")
+        page.wait_for_timeout(150)
+        if page.locator("#woordzoeker-menu .locked").count():
+            problems.append(f"{label}: something locked in the full version")
+        for tier in ("t1", "t2", "t3", "t4"):
+            page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            st = wz_state(page)
+            if st["lang"] != lang or not st["words"]:
+                problems.append(f"{label} {tier}: the puzzle is in {st['lang']}")
+            board = page.locator("#wz-board").bounding_box()
+            if not bz_on_screen(board, w, h) or abs(board["width"] - board["height"]) > 1:
+                problems.append(f"{label} {tier}: the grid {board}")
+            n = len(st["grid"])
+            cell = board["width"] / n
+            min_cell = {5: 44, 7: 34, 9: 28, 10: 26}[n]
+            if cell < min_cell:
+                problems.append(f"{label} {tier}: cells of {cell:.0f} px (want {min_cell}+)")
+            boxes = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map(e => { const r = e.getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; })")
+            for k, b in enumerate(boxes):
+                if not bz_on_screen(b, w, h) or bz_overlap(b, board):
+                    problems.append(f"{label} {tier}: clue {k} {b} off screen or over the grid {board}")
+                for b2 in boxes[k + 1:]:
+                    if bz_overlap(b, b2):
+                        problems.append(f"{label} {tier}: clues overlap {b} {b2}")
+                if tier == "t1" and (b["width"] < 48 or b["height"] < 48):
+                    problems.append(f"{label} {tier}: a picture clue of {b['width']:.0f}x{b['height']:.0f}")
+            names = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map((e) => (e.querySelector('.wz-clue-btn')?.getAttribute('aria-label') || e.querySelector('.wz-sr')?.textContent || '').trim())")
+            if names != [x["word"] for x in st["words"]]:
+                problems.append(f"{label} {tier}: the clues are named {names}")
+            hb = page.locator("#wz-help").bounding_box()
+            if not bz_on_screen(hb, w, h) or hb["height"] < 44 or hb["width"] < 44 or bz_overlap(hb, board):
+                problems.append(f"{label} {tier}: Help {hb}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {tier}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"woordzoeker-{tier}-{w}x{h}-{lang}.png"))
+            if tier == "t4" and (w, h) in ((390, 844), (1280, 800)):
+                dirs = {x["dir"] for x in st["words"]}
+                for k in range(len(st["words"])):
+                    wz_find(page, cdp, k, touch=touch, backwards=k % 2 == 1)
+                if not wz_state(page)["done"]:
+                    problems.append(f"{label}: the 9-10 puzzle ({sorted(dirs)}) not done by drags: found {wz_state(page)['found']}")
+                wz_end_card(page)
+                page.screenshot(path=str(SHOTS / f"woordzoeker-t4-win-{w}x{h}-{lang}.png"))
+                page.click("#ov-buttons button >> nth=-1")
+                page.wait_for_timeout(120)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 AXE_BASELINE = ROOT / "tests" / "a11y-baseline.json"
 # WCAG 2.0, 2.1 and 2.2, levels A and AA; a violation of impact serious or critical fails the run,
 # moderate and minor ones are printed as notes
@@ -15110,6 +15403,18 @@ def a11y(browser, base, problems):
             opened(gid)
             page.wait_for_timeout(300)
             axe_check(page, gid, src, found)
+        # Woordzoeker in play (a grid of letter buttons, picture clues, a found word and Help's glow)
+        home()
+        page.evaluate("window.__bubbels.woordzoeker.start('t1-1')")
+        page.wait_for_selector("#overlay:not([hidden])")
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(200)
+        st = page.evaluate("window.__bubbels.woordzoeker.state()")
+        page.click(f"#wz-grid .wz-cell[data-r='{st['words'][0]['cells'][0][0]}'][data-c='{st['words'][0]['cells'][0][1]}']")
+        page.click(f"#wz-grid .wz-cell[data-r='{st['words'][0]['cells'][-1][0]}'][data-c='{st['words'][0]['cells'][-1][1]}']")
+        page.click("#wz-help")
+        page.wait_for_timeout(200)
+        axe_check(page, "woordzoeker-play", src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
                      "nl/plannen/index.html", "en/roadmap/index.html"):
             page.goto(f"{base}/{path}")
@@ -15249,6 +15554,8 @@ def main():
             sps_layouts(browser, base, problems)
             kralen_flow(browser, base, problems)
             kralen_layouts(browser, base, problems)
+            woordzoeker_flow(browser, base, problems)
+            woordzoeker_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -15319,6 +15626,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
+         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),
