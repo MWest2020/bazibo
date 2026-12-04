@@ -13933,6 +13933,79 @@ def sk_hook_solve(page):
         page.evaluate(f"window.__bubbels.schenken.tap({b})")
 
 
+def doku_stuck(browser, base, problems):
+    """Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn") in Picturedoku and
+    Dogudoku, by real taps at 390x844 on free puzzles. Picturedoku 3 (4x4): a 4 in square 1 breaks
+    no rule but leaves a square where nothing fits; the square gets an orange ring and the line says
+    to take it away; the eraser takes it away, the ring and the line go, and the right pictures win.
+    Dogudoku 13 (5x5): every puppy right but the last row's, and a cross on the last row's only
+    free square; the cross gets the ring and the line; a tap turns it into the puppy and wins."""
+    label = "doku stuck"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    page.click("#tile-picturedoku")
+    page.wait_for_timeout(250)
+    choose(page, "#pdoku-levels .level-cell[data-puzzle='3']")
+    page.wait_for_timeout(300)
+    if page.is_visible("#overlay"):
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    pz = page.evaluate("window.__bubbels.pdoku.puzzle()")
+    cell = lambda i: f"#pdoku-board .pcell[data-i='{i}']"
+    pick = lambda v: f"#pdoku-palette .pick[data-v='{v}']"
+    page.click(cell(1))
+    page.click(pick(4))
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.pdoku.state()")
+    ringed = page.eval_on_selector_all("#pdoku-board .pcell.wayback", "els => els.map((e) => Number(e.dataset.i))")
+    label1 = page.get_attribute(cell(1), "aria-label") or ""
+    if st["stuck"] != [1] or ringed != [1] or "oranje rand" not in st["status"] or "oranje rand" not in label1 or page.locator("#pdoku-board .pcell.bad").count():
+        problems.append(f"{label}: picturedoku 3 with a 4 in square 1: stuck {st['stuck']}, ringed {ringed}, says {st['status']!r}, label {label1!r}")
+    page.screenshot(path=str(SHOTS / "picturedoku-stuck-390x844.png"))
+    page.click(cell(1))
+    page.click("#pdoku-erase")
+    page.wait_for_timeout(150)
+    st = page.evaluate("window.__bubbels.pdoku.state()")
+    if st["stuck"] or page.locator("#pdoku-board .pcell.wayback").count() or "oranje rand" in st["status"]:
+        problems.append(f"{label}: picturedoku after the eraser: stuck {st['stuck']}, says {st['status']!r}")
+    for i, ch in enumerate(pz["givens"]):
+        if ch == ".":
+            page.click(cell(i))
+            page.click(pick(pz["solution"][i]))
+    page.wait_for_timeout(400)
+    if not page.evaluate("window.__bubbels.pdoku.state().solved"):
+        problems.append(f"{label}: picturedoku 3 not won after taking the ringed picture away")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    page.click("#tile-dogudoku")
+    page.wait_for_timeout(250)
+    choose(page, "#dogu-levels .level-cell[data-puzzle='13']")
+    page.wait_for_timeout(300)
+    if page.is_visible("#overlay"):
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+    sol, n = pz["solution"], pz["n"]
+    dcell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
+    for r in range(n - 1):
+        page.click(dcell(r, sol[r]))
+        page.click(dcell(r, sol[r]))
+    page.click(dcell(n - 1, sol[n - 1]))  # one tap: a cross on the last free square of the row
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.dogu.state()")
+    ringed = page.eval_on_selector_all("#dogu-board .dcell.wayback", "els => els.map((e) => [Number(e.dataset.r), Number(e.dataset.c)])")
+    if n != 5 or st["stuck"] != [{"r": n - 1, "c": sol[n - 1], "mark": "cross"}] or ringed != [[n - 1, sol[n - 1]]] or "oranje rand" not in st["status"]:
+        problems.append(f"{label}: dogudoku 13 with a cross on the last free square: stuck {st['stuck']}, ringed {ringed}, says {st['status']!r}")
+    page.screenshot(path=str(SHOTS / "dogudoku-stuck-390x844.png"))
+    page.click(dcell(n - 1, sol[n - 1]))  # the cross becomes the puppy
+    page.wait_for_timeout(400)
+    st = page.evaluate("window.__bubbels.dogu.state()")
+    if not st["solved"] or page.locator("#dogu-board .dcell.wayback").count():
+        problems.append(f"{label}: dogudoku 13 not won after the ringed cross became a puppy ({st})")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def schenken_lost(browser, base, problems):
     """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
     in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
@@ -15005,6 +15078,7 @@ def main():
             afval_flow(browser, base, problems)
             schenken_flow(browser, base, problems)
             schenken_lost(browser, base, problems)
+            doku_stuck(browser, base, problems)
             beweeg_flow(browser, base, problems)
             about_flow(browser, base, problems)
             ios_app(browser, base, problems)
@@ -15048,7 +15122,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "beweeg": (beweeg_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
          "ios": (ios_app,),

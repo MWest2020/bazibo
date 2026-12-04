@@ -2,8 +2,15 @@
 // column and (from 5×5) per colour, and puppies never touch, not even diagonally (every size). The rules
 // live in rules.js, the pictures in art.js; the shell (web/js/main.js) owns the overlay card, the
 // sound settings and the purchase, and passes them in as `shell`.
+//
+// Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): a puppy can break no
+// rule and still not be the solution's (or a cross can stand on the solution's square), and then a
+// row, column or colour that needs a puppy has no free square left while the board shows no clash.
+// In that position the puppies off the solution and the crosses of the shut row, column or colour
+// get an orange ring and the line says to take them
+// away (rules.js `stuckMarks`), until there is room again.
 import { meta } from './meta.js';
-import { conflicts, isSolved, attacked, nextHint, starsFor, regionGrid, bushSet, rulesOf } from './rules.js';
+import { conflicts, isSolved, attacked, nextHint, starsFor, regionGrid, bushSet, rulesOf, stuckMarks } from './rules.js';
 import { dogSvg, bushSvg, crossSvg, REGIONS, GARDEN, regionBackground } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -264,6 +271,9 @@ export function createDogudoku(shell) {
     const bad = conflicts(current, placed);
     const badCells = new Set(bad.flatMap((x) => x.cells.map(([r, c]) => key(r, c))));
     const sure = placed.filter(([r, c]) => !badCells.has(key(r, c)));
+    // always finishable (Mark, 3 Dec 2026): no clash, but a row, column or colour has no free square
+    // left; the wrong puppies and the shut unit's crosses get an orange ring and the line says so
+    const stuck = new Set((solved ? [] : stuckMarks(current, marks)).map((m) => key(m.r, m.c)));
     const autoCross = autoOn();
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
@@ -280,15 +290,17 @@ export function createDogudoku(shell) {
           b.innerHTML = m === 'dog' ? dogSvg(breedAt(r, c)) : m === 'cross' ? crossSvg() : ruled ? crossSvg('auto') : '';
         }
         b.classList.toggle('bad', badCells.has(key(r, c)));
+        b.classList.toggle('wayback', stuck.has(key(r, c)));
         b.classList.toggle('hinted', flash === key(r, c));
         const label = m === 'dog' ? 'dogudoku.cellDog' : m === 'cross' ? 'dogudoku.cellCross' : 'dogudoku.cellEmpty';
-        b.setAttribute('aria-label', t(label, { r: r + 1, c: c + 1 }));
+        b.setAttribute('aria-label', t(label, { r: r + 1, c: c + 1 }) + (stuck.has(key(r, c)) ? `, ${t('dogudoku.cellWayback')}` : ''));
       }
     }
     // the first broken rule lights up under the board, with a short line
     const first = bad[0]?.rule || '';
     for (const chip of document.querySelectorAll('#dogu-rules .rule')) chip.classList.toggle('oops', chip.dataset.rule === first);
-    $('#dogu-status').textContent = first ? t(`dogudoku.oops.${first}`) : '';
+    $('#dogu-status').textContent = first ? t(`dogudoku.oops.${first}`) : stuck.size ? t('dogudoku.stuck') : '';
+    $('#dogu-status').classList.toggle('wayback', !first && stuck.size > 0);
     renderHint();
   }
 
@@ -333,6 +345,7 @@ export function createDogudoku(shell) {
     const chip = document.querySelector(`#dogu-rules .rule[data-rule="${rule}"]`);
     if (chip) wiggle(chip);
     $('#dogu-status').textContent = t(`dogudoku.oops.${rule}`);
+    $('#dogu-status').classList.remove('wayback');
   }
 
   // ---------- pointer: tap to cycle, drag over empty squares to cross them ----------
@@ -398,6 +411,7 @@ export function createDogudoku(shell) {
     if (!current || solved) return;
     if (hintsUsed >= hintLimit()) {
       $('#dogu-status').textContent = t('dogudoku.noHints');
+      $('#dogu-status').classList.remove('wayback');
       wiggle($('#dogu-hint'));
       return;
     }
@@ -574,7 +588,7 @@ export function createDogudoku(shell) {
         playRandom: (key, seed) => playRandom(key, { fresh: true, seed }),
         randomSolved: () => store.loadRandomSolved(meta.id),
         puzzle: () => (current ? { id: current.id, n: current.n, tier: current.tier, solution: current.solution.slice(), random: current.random || null } : null),
-        state: () => ({ solved, hintsUsed, marks: Object.fromEntries(marks), status: $('#dogu-status').textContent }),
+        state: () => ({ solved, hintsUsed, marks: Object.fromEntries(marks), status: $('#dogu-status').textContent, stuck: solved ? [] : stuckMarks(current, marks) }),
         hint: () => hint(),
         tapCell: (r, c) => cycle(r, c),
         count: () => puzzles.length,
