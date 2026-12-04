@@ -73,6 +73,8 @@ import { FLAVOURS as SCHENKEN_FLAVOURS } from '../web/games/schenken/art.js';
 import '../web/games/beweeg/strings.js';
 import '../web/games/woordzoeker/strings.js';
 import { TIER_IDS as WZ_TIERS } from '../web/games/woordzoeker/rules.js';
+import '../web/games/zweeds/strings.js';
+import { TIER_IDS as ZW_TIERS, CLUE_IDS as ZW_CLUES } from '../web/games/zweeds/rules.js';
 import { MOVE_IDS as BEWEEG_MOVES, LENGTH_IDS as BEWEEG_LENGTHS, MODES as BEWEEG_MODES } from '../web/games/beweeg/plan.js';
 import '../web/js/random.js';
 import { GAMES, GROUPS, OTHER_GROUP } from '../web/js/games.js';
@@ -277,6 +279,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['pause', 'play']) used.add(`beweeg.${k}`);
   for (const id of WZ_TIERS) used.add(`woordzoeker.tier.${id}`).add(`woordzoeker.short.${id}`).add(`woordzoeker.how.${id}`);
   for (const n of [1, 2, 3]) used.add(`woordzoeker.win${n}`);
+  for (const id of ZW_TIERS) used.add(`zweeds.tier.${id}`).add(`zweeds.short.${id}`).add(`zweeds.how.${id}`);
+  for (const n of [1, 2, 3]) used.add(`zweeds.win${n}`);
+  for (const id of ZW_CLUES) used.add(`zweeds.clue.${id}`);
+  for (const k of ['right', 'rightLeft', 'almost', 'marks', 'give', 'across', 'down', 'cell', 'cellEmpty', 'cellRight', 'cellOff']) used.add(`zweeds.${k}`); // built as t(game.said) or t(cond ? a : b)
   for (const k of ['found', 'none', 'none2', 'nudge', 'nudge2', 'already', 'hint1', 'hint2', 'cell', 'cellFound', 'cellHint', 'clueWord', 'clueWordFound']) used.add(`woordzoeker.${k}`); // built as t(game.said) or t(cond ? a : b)
   for (const key of used) assert.ok(key in tables.nl, `"${key}" is used but has no text`);
 });

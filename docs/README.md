@@ -48,6 +48,7 @@ row in the README's games table.
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
+- [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)
 
 ## How-to guides
 

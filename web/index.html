@@ -95,6 +95,7 @@
   <link rel="stylesheet" href="games/kralen/kralen.css">
   <link rel="stylesheet" href="games/verf/verf.css">
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
+  <link rel="stylesheet" href="games/zweeds/zweeds.css">
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
@@ -1368,6 +1369,42 @@
             <div id="wz-grid" role="group" aria-label="Letterrooster"></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Zweedse puzzel: choose a puzzle per age (mini 4-5, pictures 6-7, pictures and sentences 8-10) -->
+    <section id="screen-zweeds-menu" class="screen" data-i18n-aria="games.zweeds" aria-label="Zweedse puzzel">
+      <header class="bar">
+        <button id="zweeds-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="zweeds.menu">Zweedse puzzel</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="zweeds-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Zweedse puzzel: type the word for each picture into its squares (no timer, never wrong) -->
+    <section id="screen-zweeds" class="screen" data-i18n-aria="games.zweeds" aria-label="Zweedse puzzel">
+      <header class="bar dogu-hud zw-hud">
+        <button id="zweeds-back" class="btn icon" type="button" data-i18n-aria="zweeds.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="zw-sub" class="hud-level"></div>
+          <div id="zw-title" class="dogu-title"></div>
+        </div>
+        <button id="zw-help" class="btn secondary zw-help" type="button">Help</button>
+      </header>
+      <div id="zw-stage">
+        <p id="zw-status" class="zw-status"></p>
+        <p id="zw-say" class="zw-sr" aria-live="polite"></p>
+        <div id="zw-gridbox"><div id="zw-grid" role="group" aria-label="De puzzel"></div></div>
+        <div class="zw-side">
+          <p id="zw-bar" class="zw-bar" aria-live="polite"></p>
+          <div id="zw-keys" class="zw-keys" role="group" aria-label="Letters"></div>
+        </div>
+        <p id="zw-progress" class="zw-sr"></p>
       </div>
     </section>
 

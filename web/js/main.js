@@ -93,6 +93,9 @@ import { tileSvg as kralenTileSvg } from '../games/kralen/art.js';
 import '../games/woordzoeker/strings.js';
 import { createWoordzoeker } from '../games/woordzoeker/woordzoeker.js';
 import { tileSvg as woordzoekerTileSvg } from '../games/woordzoeker/art.js';
+import '../games/zweeds/strings.js';
+import { createZweeds } from '../games/zweeds/zweeds.js';
+import { tileSvg as zweedsTileSvg } from '../games/zweeds/art.js';
 import '../games/kermis/strings.js';
 import { createKermis } from '../games/kermis/kermis.js';
 import { tileSvg as kermisTileSvg } from '../games/kermis/art.js';
@@ -593,6 +596,7 @@ function drawVerfTile() {
 function drawKralenTile() {
   $('#tile-kralen .tile-art').innerHTML = kralenTileSvg();
   $('#tile-woordzoeker .tile-art').innerHTML = woordzoekerTileSvg();
+  $('#tile-zweeds .tile-art').innerHTML = zweedsTileSvg();
 }
 
 function drawKermisTile() {
@@ -1479,6 +1483,17 @@ async function boot() {
     onLangChange,
     tap,
   });
+  games.zweeds = createZweeds({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.woordzoeker = createWoordzoeker({
     t,
     show,
@@ -1691,7 +1706,7 @@ async function boot() {
   renderFavorites(); // after the drawings: Mijn spelletjes copies them
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.woordzoeker.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1721,6 +1736,7 @@ async function boot() {
       kralen: games.kralen.testHook(),
       verf: games.verf.testHook(),
       woordzoeker: games.woordzoeker.testHook(),
+      zweeds: games.zweeds.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
       blokken: games.blokken.testHook(),
@@ -1821,6 +1837,7 @@ function onBack() {
   else if (action === 'kralen-menu') games.kralen.leave();
   else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'woordzoeker-menu') games.woordzoeker.leave();
+  else if (action === 'zweeds-menu') games.zweeds.leave();
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
   else if (action === 'blokken-menu') games.blokken.leave();

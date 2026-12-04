@@ -1,0 +1,630 @@
+// Zweedse puzzel (Picture Crossword): a small crossword whose clue cells hold a picture (from 8 on
+// sometimes a little sentence, read in the clue bar) with an arrow. The child taps a clue or a
+// letter square to pick a word and types its letters on the big keys below (or the device's
+// keyboard). A word turns green when it is right and is then kept; a word that is full but not right
+// only says "Bijna!". Help marks the letters that are not right yet (orange), or gives the next
+// letter, so a child is never stuck. Stars count only the help asked. No timers, no voice; the
+// sounds are the shell's. Rules and the generator: rules.js.
+//
+// Saved (games.zweeds): stars per round (only ever raised), random puzzles done per tier, the
+// how-to cards seen and the last tier (`lastTier`). The puzzle in hand is kept while the app stays
+// open ("Verder puzzelen").
+import { meta } from './meta.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuSeed, firstWord, emptyFill, wordRight, allRight, wordsAt, typeLetter, wipeLetter, helpFor, nextOpen, cellKey } from './rules.js';
+import { tileSvg, howSvg, arrowSvg, bubbleSvg } from './art.js';
+import { wordPictureSvg } from '../letters/pictures.js';
+import * as store from '../../js/storage.js';
+import { newSeed, randomCard } from '../../js/random.js';
+import * as sfx from '../../js/audio.js';
+import { foldLocked } from '../../js/fold.js';
+import { menuLine, levelCell } from '../../js/menu.js';
+import { getLang } from '../../js/i18n.js';
+
+export { tileSvg };
+
+const $ = (sel) => document.querySelector(sel);
+const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+const END_MS = 900;
+const WIPE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9l5 6M17 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+export function createZweeds(shell) {
+  const { t, tap } = shell;
+  const owned = () => shell.unlock.owned;
+  const stars = () => store.loadProgress(meta.id).stars;
+  const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
+  const randomDone = () => store.loadRandomSolved(meta.id);
+  const lastTier = () => {
+    const v = store.loadGameOption(meta.id, 'lastTier', 't1');
+    return TIER_IDS.includes(v) ? v : 't1';
+  };
+  const locked = (tier, id = null) => meta.isLocked({ tier, id }, owned());
+  const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  const overlayUp = () => !$('#overlay').hidden;
+  const lang = () => (getLang() === 'en' ? 'en' : 'nl');
+
+  // { tier, roundId, seed, lang, p, fill, given (Set of "r,c"), marks (Set), right (Set of word index),
+  //   sel (word index), k (cursor in the word), hints, said, sayArgs, done }
+  let game = null;
+  let plays = 0;
+  let timer = null;
+
+  shell.unlock.onChange(() => {
+    if (onScreen('zweeds-menu')) renderMenu();
+  });
+  shell.onShow((name) => {
+    if (name === 'zweeds-menu') renderMenu();
+    if (name === 'zweeds' && game) fitGrid();
+  });
+  shell.onLangChange(() => {
+    if (onScreen('zweeds-menu')) renderMenu();
+    if (game && !game.done && game.lang !== lang()) {
+      // the words are the language's own: the same round in the new language, from the start
+      const L = lang();
+      const seed = game.roundId ? menuSeed(game.roundId, L) : game.seed;
+      Object.assign(game, fresh(game.tier, L, seed));
+    }
+    if (game) render();
+  });
+  globalThis.addEventListener?.('resize', () => {
+    if (game && onScreen('zweeds')) fitGrid();
+  });
+
+  // ---------- menu ----------
+
+  function renderMenu() {
+    const box = $('#zweeds-menu');
+    box.textContent = '';
+    if (game && !game.done) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'zweeds-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('zweeds.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        shell.show('zweeds');
+        render();
+      });
+      box.appendChild(cont);
+    }
+    const rtier = lastTier();
+    const rgrid = document.createElement('div');
+    rgrid.className = 'level-grid klok-grid';
+    rgrid.appendChild(
+      randomCard({
+        t,
+        tap,
+        title: `${t('zweeds.random')} · ${t(`zweeds.short.${rtier}`)}`,
+        locked: !owned(),
+        solved: randomDone()[rtier] || 0,
+        done: true,
+        onPlay: () => playRandom(rtier),
+        onLocked: () => shell.offerUnlock(t('zweeds.randomLead')),
+      }),
+    );
+    box.appendChild(rgrid);
+    const got = stars();
+    let nextMarked = false;
+    for (const tier of TIER_IDS) {
+      box.appendChild(menuLine(t('zweeds.tierLine', { age: TIERS[tier].age, what: t(`zweeds.tier.${tier}`) })));
+      const grid = document.createElement('div');
+      grid.className = 'level-grid klok-grid';
+      grid.dataset.tier = tier;
+      for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+        const id = `${tier}-${r}`;
+        const isLocked = locked(tier, id);
+        const k = isLocked ? 0 : got[id] || 0;
+        const next = !isLocked && !k && !nextMarked;
+        if (next) nextMarked = true;
+        const b = levelCell({ num: r, stars: k, locked: isLocked, next });
+        b.dataset.round = id;
+        b.setAttribute('aria-label', isLocked ? t('zweeds.roundLocked', { n: r }) : k ? t('zweeds.roundStars', { n: r, stars: k }) : t('zweeds.roundOpen', { n: r }));
+        b.addEventListener('click', () => {
+          tap();
+          if (locked(tier, id)) offer();
+          else startRound(id);
+        });
+        grid.appendChild(b);
+      }
+      box.appendChild(grid);
+    }
+    foldLocked(box);
+  }
+
+  $('#zweeds-menu-back').addEventListener('click', () => {
+    tap();
+    shell.show('home');
+  });
+
+  const offer = () => shell.offerUnlock(t('zweeds.lockedLead'));
+
+  // ---------- puzzles ----------
+
+  function fresh(tier, L, seed) {
+    const p = makePuzzle({ tier, lang: L, seed });
+    $('#zw-bar').dataset.key = '';
+    return { lang: L, seed, p, fill: emptyFill(p), given: new Set(), marks: new Set(), right: new Set(), sel: firstWord(p), k: 0, hints: 0, said: null, sayArgs: {} };
+  }
+
+  function startRound(id) {
+    const [tier, r] = String(id).split('-');
+    if (!TIER_IDS.includes(tier) || !(Number(r) >= 1 && Number(r) <= ROUNDS_PER_TIER)) return;
+    if (locked(tier, id)) return offer();
+    begin(tier, id, menuSeed(id, lang()));
+  }
+
+  function playRandom(tier, seed = null) {
+    if (!owned()) return shell.offerUnlock(t('zweeds.randomLead'));
+    if (!TIER_IDS.includes(tier)) return;
+    begin(tier, null, seed ?? newSeed());
+  }
+
+  function begin(tier, roundId, seed) {
+    plays++;
+    clearTimeout(timer);
+    if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
+    game = { tier, roundId, done: false, recorded: false, ...fresh(tier, lang(), seed) };
+    shell.show('zweeds');
+    render();
+    if (!seenHow()[tier]) {
+      shell.showOverlay({
+        art: howSvg(game.lang),
+        title: t('zweeds.howTitle'),
+        text: t(`zweeds.how.${tier}`),
+        buttons: [
+          [
+            t('common.ok'),
+            'big primary',
+            () => {
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [tier]: true });
+              shell.hideOverlay();
+              focusCur();
+            },
+          ],
+        ],
+      });
+    }
+  }
+
+  function leave() {
+    clearTimeout(timer);
+    shell.hideOverlay();
+    shell.show('zweeds-menu');
+  }
+  $('#zweeds-back').addEventListener('click', () => {
+    tap();
+    leave();
+  });
+
+  // ---------- drawing ----------
+
+  const word = () => game.p.words[game.sel];
+  const curCell = () => word().cells[game.k];
+  /** Cells that keep their letter: given by Help, or in a word that is right. */
+  const lockedCells = () => {
+    const s = new Set(game.given);
+    for (const i of game.right) for (const [r, c] of game.p.words[i].cells) s.add(cellKey(r, c));
+    return s;
+  };
+  const dirName = (w) => t(w.dir === 'A' ? 'zweeds.across' : 'zweeds.down');
+  const clueLabel = (w) =>
+    w.pic ? t('zweeds.cluePic', { word: w.word, n: w.word.length, dir: dirName(w) }) : t('zweeds.clueText', { text: t(`zweeds.clue.${w.clue}`), n: w.word.length, dir: dirName(w) });
+
+  function render() {
+    if (!game) return;
+    const scr = $('#screen-zweeds');
+    scr.dataset.tier = game.tier;
+    $('#zw-sub').textContent = t('zweeds.age', { age: TIERS[game.tier].age });
+    $('#zw-title').textContent = game.roundId ? t('zweeds.title', { n: game.roundId.split('-')[1] }) : t('zweeds.random');
+    $('#zw-help').textContent = t('zweeds.help');
+    renderGrid();
+    renderBar();
+    renderKeys();
+    renderStatus();
+    fitGrid();
+  }
+
+  function renderStatus() {
+    // the line on screen shows the last event or the lead; only events are spoken (#zw-say)
+    const el = $('#zw-status');
+    const text = game.said ? t(game.said, game.sayArgs) : t('zweeds.lead');
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle('said', !!game.said);
+    if (game.speak) {
+      const live = $('#zw-say');
+      const words = game.speak;
+      game.speak = null;
+      if (live.textContent === words) {
+        live.textContent = '';
+        setTimeout(() => (live.textContent = words), 120); // the same words again: said again
+      } else live.textContent = words;
+    }
+    const prog = t('zweeds.progress', { n: game.right.size, total: game.p.words.length });
+    if ($('#zw-progress').textContent !== prog) $('#zw-progress').textContent = prog;
+  }
+
+  function renderGrid() {
+    const { p } = game;
+    const box = $('#zw-grid');
+    box.style.setProperty('--w', p.w);
+    box.style.setProperty('--h', p.h);
+    box.setAttribute('aria-label', t('zweeds.grid', { w: p.w, h: p.h }));
+    box.textContent = '';
+    const clueAt = new Map(p.words.map((w, i) => [cellKey(...w.clueAt), i]));
+    const letters = new Set(Object.keys(game.fill));
+    const sel = new Set(word().cells.map(([r, c]) => cellKey(r, c)));
+    const cur = cellKey(...curCell());
+    const rightCells = new Set();
+    for (const i of game.right) for (const [r, c] of p.words[i].cells) rightCells.add(cellKey(r, c));
+    for (let r = 0; r < p.h; r++) {
+      for (let c = 0; c < p.w; c++) {
+        const k = cellKey(r, c);
+        if (clueAt.has(k)) {
+          const i = clueAt.get(k);
+          const w = p.words[i];
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `zw-clue zw-clue-${w.dir}${i === game.sel ? ' on' : ''}${game.right.has(i) ? ' done' : ''}`;
+          b.dataset.i = String(i);
+          b.tabIndex = -1;
+          b.setAttribute('aria-label', clueLabel(w));
+          b.innerHTML = `${w.pic ? `<span class="zw-pic">${wordPictureSvg(w.pic)}</span>` : bubbleSvg()}${arrowSvg(w.dir)}`;
+          box.appendChild(b);
+        } else if (letters.has(k)) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'zw-cell';
+          b.dataset.r = String(r);
+          b.dataset.c = String(c);
+          const ch = game.fill[k];
+          b.textContent = ch;
+          b.classList.toggle('sel', sel.has(k));
+          b.classList.toggle('cur', k === cur);
+          b.classList.toggle('right', rightCells.has(k));
+          b.classList.toggle('given', game.given.has(k));
+          b.classList.toggle('off', game.marks.has(k));
+          b.tabIndex = k === cur ? 0 : -1;
+          const label = !ch ? 'zweeds.cellEmpty' : rightCells.has(k) ? 'zweeds.cellRight' : game.marks.has(k) ? 'zweeds.cellOff' : 'zweeds.cell';
+          b.setAttribute('aria-label', t(label, { r: r + 1, c: c + 1, ch }));
+          box.appendChild(b);
+        } else {
+          const d = document.createElement('div');
+          d.className = 'zw-empty';
+          d.setAttribute('aria-hidden', 'true');
+          box.appendChild(d);
+        }
+      }
+    }
+  }
+
+  /** The clue bar: the picked word's picture (big) or sentence, with its arrow. */
+  function renderBar() {
+    const w = word();
+    const bar = $('#zw-bar');
+    bar.dataset.dir = w.dir;
+    const text = w.pic ? t('zweeds.barPic', { dir: dirName(w), n: w.word.length, word: w.word }) : t('zweeds.barText', { dir: dirName(w), text: t(`zweeds.clue.${w.clue}`), n: w.word.length });
+    const key = `${plays}|${game.lang}|${game.sel}|${w.pic || w.clue}|${text}`;
+    if (bar.dataset.key === key) return; // the live region speaks only when the word changes
+    bar.dataset.key = key;
+    bar.innerHTML = `${arrowSvg(w.dir)}${w.pic ? `<span class="zw-bar-pic" aria-hidden="true">${wordPictureSvg(w.pic)}</span>` : ''}<span class="zw-bar-text" aria-hidden="true"></span><span class="zw-sr"></span>`;
+    bar.querySelector('.zw-bar-text').textContent = w.pic ? '' : t(`zweeds.clue.${w.clue}`);
+    bar.querySelector('.zw-sr').textContent = text;
+    bar.classList.toggle('text', !w.pic);
+  }
+
+  function renderKeys() {
+    const box = $('#zw-keys');
+    const keys = game.p.keys[game.sel];
+    const id = `${keys.join('')}-${t('zweeds.wipe')}`;
+    if (box.dataset.for === id && box.childElementCount) return; // the same keys: keep their focus
+    const hadFocus = box.contains(document.activeElement);
+    box.dataset.for = id;
+    box.textContent = '';
+    box.setAttribute('aria-label', t('zweeds.keys'));
+    for (const ch of keys) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zw-key';
+      b.dataset.ch = ch;
+      b.textContent = ch;
+      box.appendChild(b);
+    }
+    const wipe = document.createElement('button');
+    wipe.type = 'button';
+    wipe.className = 'zw-key zw-wipe';
+    wipe.dataset.wipe = '1';
+    wipe.setAttribute('aria-label', t('zweeds.wipe'));
+    wipe.innerHTML = WIPE_SVG;
+    box.appendChild(wipe);
+    if (hadFocus) box.firstElementChild.focus({ preventScroll: true }); // a new word's keys: focus stays on the keys
+  }
+
+  /** The grid takes the room left for it, in square cells. */
+  function fitGrid() {
+    if (!game) return;
+    const box = $('#zw-gridbox');
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const s = Math.floor(Math.min(w / game.p.w, h / game.p.h, 72));
+    $('#zw-grid').style.setProperty('--s', `${s}px`);
+  }
+
+  // ---------- picking and typing ----------
+
+  const playing = () => game && !game.done && onScreen('zweeds') && !overlayUp();
+
+  /** Pick word i, the cursor on its first square that is not kept yet. */
+  function pickWord(i) {
+    game.sel = i;
+    const lk = lockedCells();
+    const k = game.p.words[i].cells.findIndex(([r, c]) => !lk.has(cellKey(r, c)) && !game.fill[cellKey(r, c)]);
+    const k2 = game.p.words[i].cells.findIndex(([r, c]) => !lk.has(cellKey(r, c)));
+    game.k = k >= 0 ? k : k2 >= 0 ? k2 : 0;
+  }
+
+  function pickCell(r, c) {
+    const ws = wordsAt(game.p, r, c);
+    if (!ws.length) return;
+    let i;
+    const here = curCell()[0] === r && curCell()[1] === c;
+    const open = ws.filter((x) => !game.right.has(x));
+    if (here && ws.length > 1) i = ws.find((x) => x !== game.sel);
+    else if (ws.includes(game.sel) && !game.right.has(game.sel)) i = game.sel;
+    else i = open[0] ?? ws[0];
+    game.sel = i;
+    game.k = game.p.words[i].cells.findIndex(([a, b]) => a === r && b === c);
+  }
+
+  function focusCur() {
+    const [r, c] = curCell();
+    $(`#zw-grid .zw-cell[data-r="${r}"][data-c="${c}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** After a change: words that came right turn green; all right ends the puzzle; a full word that is
+   *  not right says "Bijna!" (not after Help, which says what it did). */
+  function settle(quiet = false) {
+    const p = game.p;
+    const newly = [];
+    p.words.forEach((_, i) => {
+      if (!game.right.has(i) && wordRight(p, game.fill, i)) {
+        game.right.add(i);
+        newly.push(i);
+      }
+    });
+    if (newly.length) {
+      const left = p.words.length - game.right.size;
+      game.said = left ? 'zweeds.rightLeft' : 'zweeds.right';
+      game.sayArgs = { word: p.words[newly[newly.length - 1]].word, n: left };
+      game.speak = t(game.said, game.sayArgs);
+      sfx.chime();
+      if (allRight(p, game.fill)) {
+        game.done = true;
+        record(game); // saved at once: leaving during the moment before the card keeps the stars
+        const token = plays;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (token === plays && onScreen('zweeds')) finish();
+        }, END_MS);
+        return;
+      }
+      if (game.right.has(game.sel)) pickWord(nextOpen(p, game.fill, game.sel));
+    } else {
+      const w = word();
+      const full = w.cells.every(([r, c]) => game.fill[cellKey(r, c)]);
+      if (full && !quiet && !game.right.has(game.sel)) {
+        game.said = 'zweeds.almost';
+        game.sayArgs = {};
+        game.speak = t('zweeds.almost');
+      }
+    }
+  }
+
+  function typeCh(ch) {
+    if (!playing()) return;
+    if (game.right.has(game.sel)) pickWord(nextOpen(game.p, game.fill, game.sel)); // a green word: on to one still open
+    const lk = lockedCells();
+    const [r, c] = curCell();
+    if (lk.has(cellKey(r, c))) {
+      // the cursor is on a kept square: start at the word's first open one
+      pickWord(game.sel);
+      if (lk.has(cellKey(...curCell()))) return;
+    }
+    const { fill, next } = typeLetter(game.p, game.fill, lk, game.sel, game.k, ch);
+    game.marks.delete(cellKey(...curCell()));
+    game.fill = fill;
+    game.k = next;
+    game.said = null;
+    sfx.click();
+    settle();
+    render();
+    focusIfKeyboard();
+  }
+
+  function wipe() {
+    if (!playing()) return;
+    const { fill, at } = wipeLetter(game.p, game.fill, lockedCells(), game.sel, game.k);
+    game.fill = fill;
+    game.k = at;
+    game.marks.delete(cellKey(...curCell()));
+    game.said = null;
+    render();
+    focusIfKeyboard();
+  }
+
+  let keyboardUsed = false;
+  const focusIfKeyboard = () => keyboardUsed && focusCur();
+
+  $('#zw-keys').addEventListener('click', (e) => {
+    const b = e.target.closest('.zw-key');
+    if (!b || !playing()) return;
+    keyboardUsed = false; // the focus stays on the keys (renderKeys keeps it there)
+    sfx.unlock();
+    if (b.dataset.wipe) {
+      tap();
+      wipe();
+    } else typeCh(b.dataset.ch);
+  });
+
+  $('#zw-grid').addEventListener('click', (e) => {
+    if (!playing()) return;
+    const clue = e.target.closest('.zw-clue');
+    const cell = e.target.closest('.zw-cell');
+    if (clue) {
+      tap();
+      pickWord(Number(clue.dataset.i));
+    } else if (cell) {
+      tap();
+      pickCell(Number(cell.dataset.r), Number(cell.dataset.c));
+    } else return;
+    game.said = null;
+    render();
+    if (e.detail === 0) focusCur(); // Enter or Space on a square
+  });
+
+  // the device's keyboard: letters, Backspace, the arrows (along or across to the next square)
+  document.addEventListener('keydown', (e) => {
+    if (!playing() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      keyboardUsed = true;
+      typeCh(e.key.toLowerCase());
+      return;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      keyboardUsed = true;
+      wipe();
+      return;
+    }
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!step) return;
+    // the arrows move over the grid only from the grid (or nowhere): never taken from the keys or the bar
+    const at = document.activeElement;
+    if (at && at !== document.body && !$('#zw-grid').contains(at)) return;
+    e.preventDefault();
+    keyboardUsed = true;
+    let [r, c] = curCell();
+    for (let n = 0; n < Math.max(game.p.w, game.p.h); n++) {
+      r += step[0];
+      c += step[1];
+      if (r < 0 || c < 0 || r >= game.p.h || c >= game.p.w) return;
+      if (cellKey(r, c) in game.fill) break;
+    }
+    if (!(cellKey(r, c) in game.fill)) return;
+    const ws = wordsAt(game.p, r, c);
+    const dir = step[0] ? 'D' : 'A';
+    game.sel = ws.find((i) => game.p.words[i].dir === dir && !game.right.has(i)) ?? ws.find((i) => !game.right.has(i)) ?? ws.find((i) => game.p.words[i].dir === dir) ?? ws[0];
+    game.k = game.p.words[game.sel].cells.findIndex(([a, b]) => a === r && b === c);
+    game.said = null;
+    render();
+    focusCur();
+  });
+
+  // ---------- help ----------
+
+  $('#zw-help').addEventListener('click', () => {
+    if (!playing()) return;
+    tap();
+    if (game.right.has(game.sel)) pickWord(nextOpen(game.p, game.fill, game.sel));
+    const h = helpFor(game.p, game.fill, game.sel, game.marks);
+    if (!h) return;
+    game.hints += 1;
+    if (h.kind === 'marks') {
+      for (const [r, c] of h.cells) game.marks.add(cellKey(r, c));
+      game.said = 'zweeds.marks';
+      game.k = game.p.words[game.sel].cells.findIndex(([r, c]) => r === h.cells[0][0] && c === h.cells[0][1]);
+    } else {
+      const k = cellKey(...h.cell);
+      game.fill = { ...game.fill, [k]: h.ch };
+      game.given.add(k);
+      game.marks.delete(k);
+      game.said = 'zweeds.give';
+      pickWord(game.sel);
+    }
+    game.sayArgs = {};
+    game.speak = t(game.said);
+    settle(true);
+    render();
+  });
+
+  // ---------- the end of a puzzle ----------
+
+  function nextRoundId(id) {
+    const [tier, r] = id.split('-');
+    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
+    const k = TIER_IDS.indexOf(tier);
+    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
+  }
+
+  /** Save a finished puzzle (once). */
+  function record(g) {
+    if (g.recorded) return;
+    g.recorded = true;
+    if (g.roundId) store.recordStars(meta.id, g.roundId, starsFor(g.hints));
+    else store.recordRandomSolved(meta.id, g.tier);
+  }
+
+  function finish() {
+    const g = game;
+    const k = starsFor(g.hints);
+    record(g);
+    const buttons = [];
+    let text = t('zweeds.winText', { total: g.p.words.length });
+    if (!g.roundId) {
+      text = `${text} ${t('random.done', { n: randomDone()[g.tier] || 1 })}`;
+      buttons.push([t('random.new'), 'big primary', () => (shell.hideOverlay(), playRandom(g.tier))]);
+    } else {
+      const next = nextRoundId(g.roundId);
+      if (next && !locked(next.split('-')[0], next)) buttons.push([t('zweeds.next'), 'big primary', () => (shell.hideOverlay(), startRound(next))]);
+      else if (next) {
+        text = `${text} ${t('zweeds.lastFree')}`;
+        buttons.push([t('zweeds.more'), 'big primary', () => (shell.show('zweeds-menu'), offer())]);
+      }
+      buttons.push([t('zweeds.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+    }
+    buttons.push([t('zweeds.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('zweeds-menu')]);
+    sfx.win();
+    shell.showOverlay({
+      art: `<div class="zw-ov-stars">${[0, 1, 2].map((i) => `<svg class="star ${i < k ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div>`,
+      title: t(`zweeds.win${k}`),
+      text,
+      buttons,
+    });
+  }
+
+  return {
+    async init() {
+      return true;
+    },
+    open() {
+      shell.show('zweeds-menu');
+    },
+    leave,
+    testHook() {
+      return {
+        state: () =>
+          game && {
+            tier: game.tier,
+            roundId: game.roundId,
+            lang: game.lang,
+            w: game.p.w,
+            h: game.p.h,
+            words: game.p.words.map((w) => ({ word: w.word, pic: w.pic, clue: w.clue, dir: w.dir, cells: w.cells, clueAt: w.clueAt })),
+            keys: game.p.keys.map((k) => [...k]),
+            fill: { ...game.fill },
+            right: [...game.right].sort(),
+            given: [...game.given],
+            marks: [...game.marks],
+            sel: game.sel,
+            k: game.k,
+            hints: game.hints,
+            done: game.done,
+          },
+        start: (id) => startRound(id),
+        random: (tier, seed) => playRandom(tier, seed),
+        saved: () => ({ stars: stars(), random: randomDone(), howSeen: seenHow(), lastTier: lastTier() }),
+      };
+    },
+  };
+}
