@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
-  IMG_DIR, approvalMail, autoApproves, contentHash, duePost, imageProblems, jpegInfo, lastPostedDate,
+  ACCOUNTS, IMG_DIR, QUEUE_FILE, STATE_FILE, approvalMail, hashtagCount, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, imageProblems, jpegInfo, lastPostedDate,
   loadQueue, localParts, nextToAsk, plan, slotOpen, transition, validateQueue, view,
 } from '../tools/social/queue.mjs';
 import { HOSTS, graph, loadCredentials, loadFbToken, loadToken, publish, redact, refreshToken, verifyAccount } from '../tools/social/instagram.mjs';
@@ -560,6 +560,122 @@ test('the token never shows in errors: a fetch failure that echoes the URL, an e
     await assert.rejects(run(['post-due', '--id', '00-dertig-spellen', '--offline'], '2026-12-02T10:00:00Z', echoing),
       (e) => /IG_USER_ID/.test(e.message) && /--live would stop here/.test(e.message) && !e.message.includes('EABsecrettoken'));
     assert.doesNotMatch(log.join(''), /API calls with --live/);
+    assert.ok(!log.join('').includes('EABsecrettoken'));
+  } finally {
+    process.stdout.write = write;
+    for (const [k, v] of [['FB_ENV_FILE', prev.fb], ['IG_ENV_FILE', prev.ig]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ---------- more than one account (Mark, 3 Dec 2026: his own @markwesterweel next to @bazibo_app) ---------- */
+
+const MW = loadQueue(queueFileFor('markwesterweel'));
+const MW_IMG = imgDirFor('markwesterweel');
+
+test('accounts: each has its own queue, images, state and image host; an unknown account is refused', () => {
+  assert.deepEqual(ACCOUNTS, { bazibo_app: '17841466631602586', markwesterweel: '17841434802381784' });
+  assert.equal(queueFileFor('bazibo_app'), QUEUE_FILE);
+  assert.equal(imgDirFor('bazibo_app'), IMG_DIR);
+  assert.equal(stateFileFor('bazibo_app'), STATE_FILE);
+  assert.match(queueFileFor('markwesterweel'), /social\/markwesterweel\/queue\.json$/);
+  assert.match(MW_IMG, /social\/markwesterweel\/img$/);
+  assert.equal(stateFileFor('markwesterweel'), join(dirname(STATE_FILE), 'markwesterweel', 'state.json'));
+  assert.throws(() => queueFileFor('someone_else'), /unknown account someone_else/);
+  assert.match(validateQueue({ ...clone(MW), account: 'someone_else' }).join('\n'), /account must be one of bazibo_app, markwesterweel/);
+  // Nines is not hosted with bazibo's images: its own branch alias
+  assert.notEqual(MW.media_base, Q.media_base);
+  assert.equal(MW.media_base, 'https://ig-markwesterweel.bazibo-accept.pages.dev');
+});
+
+test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval and pacing as for bazibo_app', () => {
+  assert.equal(MW.account, 'markwesterweel');
+  assert.deepEqual(validateQueue(MW, { imgDir: MW_IMG }), []);
+  assert.deepEqual(MW.posts.map((p) => p.id), ['nines-intro']);
+  assert.equal(MW.auto_approve_releases, false); // until Mark says otherwise
+  assert.deepEqual(MW.pacing, Q.pacing);
+  const p = MW.posts[0];
+  assert.equal(p.images.length, 5);
+  assert.ok(hashtagCount(p.caption) >= 5 && hashtagCount(p.caption) <= 10);
+  assert.match(p.caption, /worldofnines\.com/);
+  assert.doesNotMatch(p.caption, /€|\b1 euro\b/); // the unlock is not on sale anywhere yet
+  for (const im of p.images) assert.deepEqual(Object.values(jpegInfo(readFileSync(join(MW_IMG, im.file)))).slice(0, 2), [1350, 1080], im.file);
+});
+
+test('the approval mail of another account names it in the subject and puts the preface first', () => {
+  const mail = approvalMail(MW, MW.posts[0], { date: '2026-12-05', imgDir: MW_IMG });
+  assert.equal(mail.subject, 'Instagram-post ter akkoord (@markwesterweel): Nines');
+  assert.match(mail.text, /^Hoi Mark,\n\nNa deze eerste post plaats ik posts bij een release automatisch, zonder akkoordmail, tenzij je bezwaar maakt\.\n\nDit is de volgende post voor Instagram \(@markwesterweel\)/);
+  assert.ok(mail.attachments.every((a) => a.path.startsWith(MW_IMG)));
+  // without an explicit imgDir, the queue's account decides where the images are
+  assert.deepEqual(approvalMail(MW, MW.posts[0]).attachments, mail.attachments);
+  // bazibo_app keeps the subject the daily round looks for
+  assert.equal(approvalMail(F, F.posts[0]).subject, 'Instagram-post ter akkoord: 30+ spelletjes');
+});
+
+test('the CLI for @markwesterweel: its own id with the shared system-user token, one post a day and the twin check per account', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-mw-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  const fixture = JSON.stringify(unposted(MW), null, 2) + '\n';
+  writeFileSync(queue, fixture);
+  const fbEnv = join(dir, 'bazibo-fb.env');
+  // the file names bazibo's id; a markwesterweel queue must publish to Mark's id anyway
+  writeFileSync(fbEnv, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
+  const prev = { fb: process.env.FB_ENV_FILE, ig: process.env.IG_ENV_FILE };
+  process.env.FB_ENV_FILE = fbEnv;
+  process.env.IG_ENV_FILE = join(dir, 'no-ig.env');
+  const log = [];
+  const write = process.stdout.write;
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  const MID = '17841434802381784';
+  const BID = '17841466631602586';
+  try {
+    const imgs = {};
+    for (const p of MW.posts) for (const im of p.images) imgs[`${MW.media_base}/${im.file}`] = readFileSync(join(MW_IMG, im.file));
+    const calls = [];
+    const media = { [MID]: [], [BID]: [{ id: '900', caption: 'bazibo post', timestamp: '2026-12-05T18:05:00+0000' }] };
+    const names = { [MID]: 'markwesterweel', [BID]: 'bazibo_app' };
+    const fetchImpl = async (url, init = {}) => {
+      if (imgs[url]) return { status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] };
+      const u = new URL(url);
+      const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+      calls.push({ method: init.method, path });
+      const [id, edge] = path.split('/');
+      const body = names[id] && !edge ? { id, username: names[id] }
+        : edge === 'media' && init.method === 'GET' ? { data: media[id] }
+          : edge === 'media' ? { id: `c-${calls.length}` } : path.startsWith('c-') ? { status_code: 'FINISHED' }
+            : edge === 'content_publishing_limit' ? { data: [{ quota_usage: 0, config: { quota_total: 100 } }] }
+              : edge === 'media_publish' ? (media[id].push({ id: '2001', caption: MW.posts[0].caption, timestamp: '2026-12-05T18:30:05+0000' }), { id: '2001' })
+                : path === '2001' ? { permalink: 'https://www.instagram.com/p/y/' } : { error: { message: `unexpected ${path}` } };
+      return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
+    };
+    const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
+
+    await run(['verify-token'], '2026-12-05T10:00:00Z');
+    assert.match(log.join(''), /token ok: @markwesterweel, IG user id 17841434802381784/);
+    assert.deepEqual(calls.map((c) => c.path), [MID]);
+    // --account must match the queue; the bazibo queue never runs as markwesterweel
+    await assert.rejects(run(['status', '--account', 'bazibo_app'], '2026-12-05T10:00:00Z'), /queue of markwesterweel, not bazibo_app/);
+    await assert.rejects(main(['status', '--account', 'nobody']), /--account is one of/);
+
+    await run(['ask', '--json'], '2026-12-05T10:00:00Z');
+    assert.match(log.join(''), /"subject": "Instagram-post ter akkoord \(@markwesterweel\): Nines"/);
+    await run(['approve', 'nines-intro'], '2026-12-05T11:00:00Z');
+    // bazibo_app posted today: that does not block another account
+    calls.length = 0;
+    await run(['post-due', '--live'], '2026-12-05T18:30:00Z');
+    assert.equal(calls.filter((c) => c.path === `${MID}/media_publish`).length, 1);
+    assert.ok(!calls.some((c) => c.path.startsWith(BID)), 'never touches the bazibo account');
+    assert.equal(JSON.parse(readFileSync(queue, 'utf8')).posts[0].ig_media_id, '2001');
+
+    // the same caption already on Mark's account (state and git lost): not posted again
+    writeFileSync(queue, fixture);
+    rmSync(state);
+    await run(['ask'], '2026-12-06T10:00:00Z');
+    await run(['approve', 'nines-intro'], '2026-12-06T10:00:00Z');
+    await assert.rejects(run(['post-due', '--live'], '2026-12-06T18:30:00Z'), /already on Instagram as media 2001/);
+    assert.equal(calls.filter((c) => c.path === `${MID}/media_publish`).length, 1);
     assert.ok(!log.join('').includes('EABsecrettoken'));
   } finally {
     process.stdout.write = write;

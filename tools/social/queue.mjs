@@ -1,6 +1,7 @@
-// The Instagram post queue (social/queue.json) and its approval state: validation, the state
-// machine, pacing and the approval mail. Pure apart from reading files; no network.
-// How it is used: docs/how-to/instagram.md.
+// The Instagram post queues and their approval state: validation, the state machine, pacing and
+// the approval mail. One queue per account (ACCOUNTS): social/queue.json for bazibo_app,
+// social/<account>/queue.json for the others, each with its own images and state file.
+// Pure apart from reading files; no network. How it is used: docs/how-to/instagram.md.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -13,6 +14,26 @@ export const QUEUE_FILE = join(ROOT, 'social', 'queue.json');
 export const IMG_DIR = join(ROOT, 'social', 'img');
 export const STATE_FILE = process.env.BAZIBO_SOCIAL_STATE
   || join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'bazibo-social', 'state.json');
+
+/**
+ * The Instagram accounts the tools may post to, with their IG user ids (the system-user token in
+ * bazibo-fb.env is assigned to both). A queue names one of these in `account`; the tools publish to
+ * that id and refuse a token that answers with another username.
+ */
+export const ACCOUNTS = {
+  bazibo_app: '17841466631602586',
+  markwesterweel: '17841434802381784', // Mark's own account (Mark, 3 Dec 2026)
+};
+export const DEFAULT_ACCOUNT = 'bazibo_app';
+const knownAccount = (a) => Object.hasOwn(ACCOUNTS, a) || (() => { throw new Error(`unknown account ${a}: one of ${Object.keys(ACCOUNTS).join(', ')}`); })();
+/** social/queue.json for bazibo_app, social/<account>/queue.json for another account. */
+export const queueFileFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? QUEUE_FILE : join(ROOT, 'social', account, 'queue.json'));
+/** social/img for bazibo_app, social/<account>/img for another account. */
+export const imgDirFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? IMG_DIR : join(ROOT, 'social', account, 'img'));
+/** The image folder of a queue's account (bazibo_app's when the account is unknown; validateQueue refuses those). */
+const accountImgDir = (q) => (Object.hasOwn(ACCOUNTS, q.account || '') ? imgDirFor(q.account) : IMG_DIR);
+/** The state file for bazibo_app (STATE_FILE), and <its folder>/<account>/state.json for another: one state, one lock, per account. */
+export const stateFileFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? STATE_FILE : join(dirname(STATE_FILE), account, 'state.json'));
 
 export const STATUSES = ['draft', 'awaiting-approval', 'approved', 'posted', 'rejected'];
 /** Which status may follow which. `posted` is final; only post-due sets it. */
@@ -89,7 +110,7 @@ export function lintPost(post) {
 export function validateQueue(q, { imgDir } = {}) {
   const errs = [];
   const p = q.pacing || {};
-  if (!q.account) errs.push('account is missing');
+  if (!Object.hasOwn(ACCOUNTS, q.account || '')) errs.push(`account must be one of ${Object.keys(ACCOUNTS).join(', ')}`);
   if (!/^https:\/\/[^/]+$/.test(q.media_base || '')) errs.push('media_base must be https://host, without a path or trailing slash');
   // the host follows the token (instagram.mjs HOSTS); the queue only pins the API version
   if (!/^v\d+\.\d+$/.test(q.graph?.version || '') || Object.keys(q.graph || {}).some((k) => k !== 'version')) errs.push('graph is { "version": "vNN.0" } (the host follows the token)');
@@ -113,6 +134,7 @@ export function validateQueue(q, { imgDir } = {}) {
     if (post.not_before !== null && !/^\d{4}-\d{2}-\d{2}$/.test(post.not_before || '')) errs.push(`${at}: not_before is null or YYYY-MM-DD`);
     if (post.status !== undefined && !STATUSES.includes(post.status)) errs.push(`${at}: status is one of ${STATUSES.join(', ')}`);
     if (post.ig_media_id != null && !/^\d+$/.test(String(post.ig_media_id))) errs.push(`${at}: ig_media_id is null or digits`);
+    if (post.preface !== undefined && (typeof post.preface !== 'string' || !post.preface.trim())) errs.push(`${at}: preface is a non-empty text when present`);
     const cap = post.caption || '';
     if (!cap.trim()) errs.push(`${at}: caption is empty`);
     if ([...cap].length > LIMITS.captionChars) errs.push(`${at}: caption is ${[...cap].length} characters, Instagram takes ${LIMITS.captionChars}`);
@@ -123,7 +145,7 @@ export function validateQueue(q, { imgDir } = {}) {
     if (imgs.length < 1 || imgs.length > LIMITS.carouselMax) errs.push(`${at}: 1 to ${LIMITS.carouselMax} images`);
     for (const [i, im] of imgs.entries()) {
       const name = `${at} image ${i + 1}`;
-      if (!/^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/.test(im.file || '')) errs.push(`${name}: file is <dir>/<name>.jpg under social/img/`);
+      if (!/^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/.test(im.file || '')) errs.push(`${name}: file is <dir>/<name>.jpg under the account's img/ folder`);
       if (files.has(im.file)) errs.push(`${name}: ${im.file} is used twice`);
       files.add(im.file);
       if (!im.alt?.trim()) errs.push(`${name}: alt text is missing`);
@@ -239,7 +261,7 @@ export const nextInLine = (q, state) => views(q, state).find((v) => v.status !==
  * approved, and only in a posting window, on or after its not_before date and min_days_between
  * after the last post. Returns { post, reason }: post is null when nothing is due, with the reason.
  */
-export function duePost(q, state, now, { imgDir = IMG_DIR } = {}) {
+export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
   const v = nextInLine(q, state);
   if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
   if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
@@ -309,13 +331,14 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
  * The mail that asks Mark to approve one post: to, subject, attachments (absolute paths, in
  * order), and the body as text and as HTML (captions and alt texts in code boxes).
  */
-export function approvalMail(q, post, { date, imgDir = IMG_DIR } = {}) {
+export function approvalMail(q, post, { date, imgDir = accountImgDir(q) } = {}) {
   const n = post.images.length;
   const names = post.images.map((im, i) => `${post.id}-${i + 1}.jpg`);
   const intro = [
     'Hoi Mark,',
     '',
-    `Dit is de volgende post voor Instagram (${q.account}), ter akkoord.`,
+    ...(post.preface ? [post.preface, ''] : []),
+    `Dit is de volgende post voor Instagram (@${q.account}), ter akkoord.`,
     '',
     `Titel: ${post.title} (${post.id})`,
     n > 1 ? `Beelden: een carrousel van ${n}, in de bijlage in deze volgorde: ${names.join(', ')}` : `Beeld: 1, in de bijlage: ${names[0]}`,
@@ -333,7 +356,8 @@ export function approvalMail(q, post, { date, imgDir = IMG_DIR } = {}) {
   ].filter(Boolean).join('\n');
   return {
     to: q.approval_to,
-    subject: `Instagram-post ter akkoord: ${post.title}`,
+    // bazibo_app keeps the subject the daily round already looks for; another account is named in it
+    subject: q.account === DEFAULT_ACCOUNT ? `Instagram-post ter akkoord: ${post.title}` : `Instagram-post ter akkoord (@${q.account}): ${post.title}`,
     attachments: post.images.map((im, i) => ({ path: join(imgDir, im.file), name: names[i], content_type: 'image/jpeg' })),
     text,
     html,

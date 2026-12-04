@@ -1,0 +1,61 @@
+{
+  "$comment": "The Instagram post queue for @markwesterweel, Mark's own account (Mark, 3 Dec 2026). Same tools and safeties as social/queue.json: npm run insta -- --account markwesterweel <command>. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/instagram.md",
+  "account": "markwesterweel",
+  "approval_to": "mark@westerweel.work",
+  "media_base": "https://ig-markwesterweel.bazibo-accept.pages.dev",
+  "graph": {
+    "version": "v27.0"
+  },
+  "pacing": {
+    "min_days_between": 1,
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "time": "19:00",
+    "window_minutes": 180,
+    "timezone": "Europe/Amsterdam"
+  },
+  "auto_approve_releases": false,
+  "posts": [
+    {
+      "id": "nines-intro",
+      "title": "Nines",
+      "kind": "kit",
+      "not_before": null,
+      "status": "draft",
+      "preface": "Na deze eerste post plaats ik posts bij een release automatisch, zonder akkoordmail, tenzij je bezwaar maakt.",
+      "note": "De eerste post op je eigen account, in jouw stem: Nines voorstellen. Screenshots van worldofnines.com (de Nederlandse site en het spel in je browser). De 1 euro staat er bewust niet in: die is nu nergens te koop (de site verkoopt hem niet, en productieversie 7 op Google Play heeft de gate nog niet). Bronnen of inspiraties worden niet genoemd.",
+      "caption": "Naast Bazibo, de spelletjes-app die ik voor mijn kind begon, bouw ik ook iets voor mensen zoals ik: Nines, een pixel-RPG waarin je in een terminal echte problemen oplost.\n\nEen schijf die volloopt. Een pod in CrashLoopBackOff. Een pager om 03:07. Je typt echte commando's (df, grep, ssh, kubectl, tofu), alleen de machines zijn gesimuleerd. Je kunt de database weggooien; het spel merkt het.\n\nMijn favoriete stukjes: Vonk, de AI-bewaker van de prompttoren, die na elke gekraakte verdieping zegt: \"Je hebt gelijk, het spijt me.\" Een chaosdienst waarin de pager bepaalt wat er stukgaat. En whodunits die je oplost met grep.\n\nIk bouw het samen met mijn eigen AI-agents: zij schrijven veel van de code, ik bepaal wat het wordt. Een hint van de AI kost in het spel trouwens een token en een deel van je beloning. Leek me eerlijk.\n\nSpeel het in je browser op worldofnines.com. Juniordorp is gratis, zonder account en zonder reclame. Op Android staat Nines in Google Play.\n\nEN: Nines is a terminal-powered RPG. Fix simulated servers with real commands, in your browser at worldofnines.com.\n\n#nines #linux #devops #sre #kubernetes #pixelart #indiegame #gamedev #terminal",
+      "images": [
+        {
+          "file": "nines-intro/1.jpg",
+          "alt": "Donkere afbeelding in pixelstijl. Bovenaan in grote gele pixelletters: Nines, met daaronder: a terminal-powered RPG. Tekst: Mijn zijproject: een pixel-RPG waarin je echt Linux, DevOps en security doet. Gebouwd samen met mijn eigen AI-agents. Daaronder een schermafbeelding van het spel: Juniordorp in pixel-art, een straat met een kantoor, twee auto's en een paar collega's, en bovenin de stand: nog geen geld, drie AI-hints en Nog geen quest. Onderaan: worldofnines.com, Juniordorp, waar je begint."
+        },
+        {
+          "file": "nines-intro/2.jpg",
+          "alt": "Het label De terminal en de kop: Een volle schijf. \"Niet aan de database komen.\" Tekst: Je typt echte commando's: df, du, grep, ssh, kubectl, tofu. De machines zijn gesimuleerd. Je kunt de database weggooien. Het spel merkt het. Daaronder een schermafbeelding van de terminal in het spel: machine web-01, de opdracht om ruimte te maken op /var zonder de database te raken, de uitvoer van df -h met /var op 95 procent, en du met 7.3G in /var/log. Rechts de doelen. Onderaan: Een echte quest uit het spel."
+        },
+        {
+          "file": "nines-intro/3.jpg",
+          "alt": "Het label Vast? en de kop: Vraag de AI. Kost een token, en een deel van je beloning. Tekst: Logs lezen is gratis. Voor iemand die zelf de hele dag met AI-agents bouwt, voelde dat als een eerlijke ruil. Daaronder een schermafbeelding van de terminal op jump-01: kubectl en een overdrachtsbriefje over shop-api, die sinds een configwijziging blijft herstarten. Rechts de hint: De AI denkt te weten wat er mis is. De AI vragen? Min 1 token, min 20 procent XP en geld voor deze quest. Met de knop Vraag de AI. Onderaan: kubectl, een kapotte deployment en de hintknop."
+        },
+        {
+          "file": "nines-intro/4.jpg",
+          "alt": "Het label Gesprekken en de kop: Sommige gevechten zijn gesprekken. Tekst: Een system-design-interview aan het whiteboard. Een pager om 03:07. Een vrijdagmiddag vol scope creep. Kies je antwoorden en houd het hoofd koel. Daaronder een schermafbeelding van een whiteboardgesprek met Ingrid, staff engineer, over een rate limiter: Stel me twee vragen. Maar twee. Met balken voor Ingrids twijfel en je zelfvertrouwen, en drie vragen om uit te kiezen. Onderaan: Het sollicitatiegesprek dat de weg naar Mediorstad opent."
+        },
+        {
+          "file": "nines-intro/5.jpg",
+          "alt": "Een kader met het label Vonk, de prompttoren, en het citaat: \"Je hebt gelijk, het spijt me.\" Daaronder: Vonk, de AI-bewaker van de toren, zegt het na elke verdieping die je kraakt. Met toestemming op schrift, want het is een test. Drie punten: Een chaosdienst: twaalf minuten de NOC-desk, en de pager beslist wat er stukgaat. Whodunits die je oplost met grep. Zes loopbanen, van Junior tot Senior, in het Nederlands of Engels. Een gele balk met worldofnines.com. Onderaan: Speel in je browser. Juniordorp is gratis. Geen account, geen reclame. De Android-app staat op Google Play."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    }
+  ]
+}

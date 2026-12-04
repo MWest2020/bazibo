@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Instagram posting for bazibo_app with Mark's approval per post: the queue (social/queue.json),
-// the approval mail, pacing, and publishing through the Instagram Graph API. Nothing is published
-// unless it is approved; post-due is a dry run unless --live. How: docs/how-to/instagram.md.
+// Instagram posting with Mark's approval per post, for each account in ACCOUNTS (bazibo_app by
+// default, --account markwesterweel for Mark's own): the queue, the approval mail, pacing, and
+// publishing through the Instagram Graph API. Nothing is published unless it is approved; post-due
+// is a dry run unless --live. How: docs/how-to/instagram.md.
 //
-//   npm run insta -- status | check [--online] | ask [--dry-run] | mail <id>
+//   npm run insta -- [--account <name>] status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
 //                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | verify-token | refresh-token | stage <dir>
 import { closeSync, cpSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  IMG_DIR, QUEUE_FILE, STATE_FILE, approvalMail, autoApproves, contentHash, duePost, findPost, imageUrl,
+  ACCOUNTS, DEFAULT_ACCOUNT, STATE_FILE, approvalMail, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl,
   loadQueue, loadState, localParts, nextToAsk, plan, saveState, sha256, transition, validateQueue, view, views,
 } from './queue.mjs';
 import { HOSTS, graph, loadCredentials, publish, redact, refreshToken, verifyAccount } from './instagram.mjs';
@@ -37,14 +38,17 @@ const USAGE = `npm run insta -- <command>
                          nothing to do for a system-user token, which does not expire
   stage <dir>            the folder that CI deploys as the image host
 
+  --account <name>       which account: ${Object.keys(ACCOUNTS).join(' | ')} (default ${DEFAULT_ACCOUNT});
+                         picks the queue (social/queue.json, social/<account>/queue.json), its
+                         images and its state file
   --json                 machine-readable output (status, ask, mail)
-  --queue <file>         default social/queue.json
-  --state <file>         default ${STATE_FILE}`;
+  --queue <file>         default: the account's queue
+  --state <file>         default: the account's state (${STATE_FILE} for ${DEFAULT_ACCOUNT})`;
 
 const out = (s) => process.stdout.write(s + '\n');
 const fail = (m) => { const e = new Error(m); e.user = true; throw e; };
 
-async function hostedProblems(q, post, fetchImpl = globalThis.fetch, imgDir = IMG_DIR) {
+async function hostedProblems(q, post, fetchImpl, imgDir) {
   const errs = [];
   for (const im of post.images) {
     const url = imageUrl(q, im);
@@ -54,7 +58,7 @@ async function hostedProblems(q, post, fetchImpl = globalThis.fetch, imgDir = IM
       const type = res.headers.get('content-type') || '';
       if (!type.startsWith('image/jpeg')) errs.push(`${url}: content-type ${type}, not image/jpeg`);
       const got = sha256(Buffer.from(await res.arrayBuffer()));
-      if (got !== sha256(readFileSync(join(imgDir, im.file)))) errs.push(`${url}: differs from social/img/${im.file} (not deployed yet?)`);
+      if (got !== sha256(readFileSync(join(imgDir, im.file)))) errs.push(`${url}: differs from ${join(imgDir, im.file)} (not deployed yet?)`);
     } catch (e) { errs.push(`${url}: ${e.message}`); }
   }
   return errs;
@@ -63,8 +67,14 @@ async function hostedProblems(q, post, fetchImpl = globalThis.fetch, imgDir = IM
 // the settings only (account, hosts, pacing), so a problem in some draft never blocks the token refresh
 const settingsProblems = (q) => validateQueue({ ...q, posts: [] });
 
-function postProblems(q, post) {
-  return validateQueue({ ...q, posts: [post] }, { imgDir: IMG_DIR });
+function postProblems(q, post, imgDir) {
+  return validateQueue({ ...q, posts: [post] }, { imgDir });
+}
+
+/** The credentials for this queue's account: a system-user token publishes to that account's id. */
+function credsFor(q) {
+  const creds = loadCredentials();
+  return creds.kind === 'facebook' ? { ...creds, igUserId: ACCOUNTS[q.account] } : creds;
 }
 
 export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetch, sleep, clock = () => new Date() } = {}) {
@@ -73,16 +83,21 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     options: {
       json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false },
       offline: { type: 'boolean', default: false }, online: { type: 'boolean', default: false }, id: { type: 'string' }, now: { type: 'string' },
-      reason: { type: 'string' }, queue: { type: 'string' }, state: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
+      reason: { type: 'string' }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
   let [cmd, arg] = positionals;
   if (o['verify-token']) cmd = 'verify-token';
   if (o.help || !cmd) { out(USAGE); return 0; }
-  const queueFile = o.queue ? resolve(o.queue) : QUEUE_FILE;
-  const stateFile = o.state ? resolve(o.state) : STATE_FILE;
+  if (o.account !== undefined && !Object.hasOwn(ACCOUNTS, o.account)) fail(`--account is one of ${Object.keys(ACCOUNTS).join(', ')}`);
+  const queueFile = o.queue ? resolve(o.queue) : queueFileFor(o.account || DEFAULT_ACCOUNT);
   const q = loadQueue(queueFile);
+  if (!Object.hasOwn(ACCOUNTS, q.account || '')) fail(`${queueFile}: account ${q.account} is not one of ${Object.keys(ACCOUNTS).join(', ')}`);
+  // a queue posts only to its own account: --account and the queue file must agree
+  if (o.account !== undefined && q.account !== o.account) fail(`${queueFile} is the queue of ${q.account}, not ${o.account}`);
+  const imgDir = imgDirFor(q.account);
+  const stateFile = o.state ? resolve(o.state) : stateFileFor(q.account);
   const state = loadState(stateFile);
   const need = (id) => findPost(q, id) || fail(`no post ${id || '(none given)'} in ${queueFile}`);
   if (o.now && (cmd !== 'post-due' || o.live)) fail('--now is for a post-due dry run only');
@@ -100,8 +115,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'check': {
-      const errs = validateQueue(q, { imgDir: IMG_DIR });
-      if (o.online) for (const p of q.posts) errs.push(...await hostedProblems(q, p, fetchImpl));
+      const errs = validateQueue(q, { imgDir });
+      if (o.online) for (const p of q.posts) errs.push(...await hostedProblems(q, p, fetchImpl, imgDir));
       for (const e of errs) out(`problem: ${e}`);
       out(errs.length ? `${errs.length} problem(s)` : `ok: ${q.posts.length} posts, ${q.posts.reduce((n, p) => n + p.images.length, 0)} images (JPEG, 1080x1350, under 8 MB)${o.online ? ', hosted copies identical' : ''}`);
       return errs.length ? 1 : 0;
@@ -109,32 +124,32 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     case 'ask': {
       const { post, reason } = nextToAsk(q, state);
       if (!post) { out(o.json ? JSON.stringify({ post: null, reason }) : `nothing to ask: ${reason}`); return 0; }
-      const errs = postProblems(q, post);
+      const errs = postProblems(q, post, imgDir);
       if (errs.length) fail(`${post.id} is not ready:\n${errs.join('\n')}`);
       if (autoApproves(q, post)) {
-        if (!o['dry-run']) { transition(q, state, post.id, 'approved', { at: now, by: 'auto', hash: contentHash(post) }); saveState(state, stateFile); }
+        if (!o['dry-run']) { transition(q, state, post.id, 'approved', { at: now, by: 'auto', hash: contentHash(post, imgDir) }); saveState(state, stateFile); }
         out(o.json ? JSON.stringify({ post: post.id, auto_approved: true }) : `${post.id} approved automatically (auto_approve_releases); no mail`);
         return 0;
       }
       const date = plan(q, state, now).find((p) => p.id === post.id)?.date;
-      const mail = approvalMail(q, post, { date });
-      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now, extra: { asked_hash: contentHash(post) } }); saveState(state, stateFile); }
+      const mail = approvalMail(q, post, { date, imgDir });
+      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now, extra: { asked_hash: contentHash(post, imgDir) } }); saveState(state, stateFile); }
       printMail(mail, post.id, o.json);
       return 0;
     }
     case 'mail': {
       const post = need(arg);
       const date = plan(q, state, now).find((p) => p.id === post.id)?.date;
-      printMail(approvalMail(q, post, { date }), post.id, o.json);
+      printMail(approvalMail(q, post, { date, imgDir }), post.id, o.json);
       return 0;
     }
     case 'approve': {
       const post = need(arg);
       if (view(q, state, post).status !== 'awaiting-approval') fail(`${arg} is ${view(q, state, post).status}: only a post awaiting approval can be approved (run ask first)`);
-      const errs = postProblems(q, post);
+      const errs = postProblems(q, post, imgDir);
       if (errs.length) fail(`${arg} has problems, not approving:\n${errs.join('\n')}`);
       // the akkoord is for what the mail showed: refuse when the caption, alt text or images changed since
-      const hash = contentHash(post);
+      const hash = contentHash(post, imgDir);
       if (hash !== view(q, state, post).asked_hash) fail(`${arg} changed after the approval mail went out: not approving. Run reopen ${arg}, then ask again`);
       transition(q, state, arg, 'approved', { at: now, by: 'mark', hash });
       saveState(state, stateFile);
@@ -145,7 +160,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       need(arg);
       transition(q, state, arg, 'rejected', { at: now, by: 'mark', note: o.reason });
       saveState(state, stateFile);
-      out(`${arg} rejected${o.reason ? `: ${o.reason}` : ''}. Change it in social/queue.json (a PR), then reopen ${arg} and ask again; or leave it rejected and it is skipped`);
+      out(`${arg} rejected${o.reason ? `: ${o.reason}` : ''}. Change it in ${queueFile} (a PR), then reopen ${arg} and ask again; or leave it rejected and it is skipped`);
       return 0;
     }
     case 'reopen': {
@@ -156,7 +171,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'post-due': {
-      if (!o.live) return postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep, clock);
+      if (!o.live) return postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
       // one live run at a time: a second one would make its own container and post twice
       const lock = `${stateFile}.lock`;
       mkdirSync(dirname(lock), { recursive: true });
@@ -167,12 +182,14 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       }
       try {
         writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
-        return await postDue(loadQueue(queueFile), loadState(stateFile), stateFile, queueFile, o, now, fetchImpl, sleep, clock);
+        const fresh = loadQueue(queueFile);
+        if (fresh.account !== q.account) fail(`${queueFile} changed account during the run: not posting`);
+        return await postDue(fresh, loadState(stateFile), stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
       } finally { closeSync(fd); rmSync(lock, { force: true }); }
     }
     case 'verify-token': {
       if (settingsProblems(q).length) fail(`the queue settings have problems:\n${settingsProblems(q).join('\n')}`);
-      const creds = loadCredentials();
+      const creds = credsFor(q);
       try {
         const me = await verifyAccount(client(creds, q, fetchImpl), q.account, creds);
         out(`token ok: @${me.username}, IG user id ${me.user_id} (${KIND[creds.kind]} on ${creds.host}, ${creds.file})`);
@@ -193,14 +210,17 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     }
     case 'stage': {
       if (!arg) fail('stage needs an output folder');
-      const errs = validateQueue(q, { imgDir: IMG_DIR });
+      const errs = validateQueue(q, { imgDir });
       if (errs.length) fail(`the queue has problems, not staging:\n${errs.join('\n')}`);
       const dir = resolve(arg);
       rmSync(dir, { recursive: true, force: true });
-      for (const p of q.posts) for (const im of p.images) { mkdirSync(dirname(join(dir, im.file)), { recursive: true }); cpSync(join(IMG_DIR, im.file), join(dir, im.file)); }
+      for (const p of q.posts) for (const im of p.images) { mkdirSync(dirname(join(dir, im.file)), { recursive: true }); cpSync(join(imgDir, im.file), join(dir, im.file)); }
       // no robots.txt on purpose: Instagram's servers must be able to fetch the images
       writeFileSync(join(dir, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=300\n');
-      writeFileSync(join(dir, 'index.html'), '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Bazibo</title><p>Images for Bazibo\'s Instagram posts. The app: <a href="https://bazibo.nl">bazibo.nl</a>.</p>\n');
+      const index = q.account === DEFAULT_ACCOUNT
+        ? '<title>Bazibo</title><p>Images for Bazibo\'s Instagram posts. The app: <a href="https://bazibo.nl">bazibo.nl</a>.</p>'
+        : `<title>Images</title><p>Images for the Instagram posts of @${q.account}.</p>`;
+      writeFileSync(join(dir, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">${index}\n`);
       out(`staged ${q.posts.reduce((n, p) => n + p.images.length, 0)} images in ${dir} for ${q.media_base}`);
       return 0;
     }
@@ -217,25 +237,25 @@ function printMail(mail, id, json) {
   out(`To: ${mail.to}\nSubject: ${mail.subject}\nAttachments:\n${mail.attachments.map((a) => `  ${a.path} (as ${a.name})`).join('\n')}\n\n${mail.text}`);
 }
 
-async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
+async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
   const live = o.live;
   let post;
   if (o.id) {
     post = view(q, state, findPost(q, o.id) || fail(`no post ${o.id}`));
     out(`dry run for ${post.id} as if it were due (status ${post.status}, pacing not applied)`);
   } else {
-    const due = duePost(q, state, now);
+    const due = duePost(q, state, now, { imgDir });
     if (!due.post) { out(`nothing to post: ${due.reason}`); return 0; }
     post = due.post;
   }
-  const errs = postProblems(q, post);
-  if (!o.offline) errs.push(...await hostedProblems(q, post, fetchImpl));
+  const errs = postProblems(q, post, imgDir);
+  if (!o.offline) errs.push(...await hostedProblems(q, post, fetchImpl, imgDir));
   if (errs.length) fail(`${post.id} cannot be posted:\n${errs.join('\n')}`);
   const images = post.images.map((im) => ({ url: imageUrl(q, im), alt: im.alt }));
   if (!live) {
     let tokenNote;
     let creds = null;
-    try { creds = loadCredentials(); tokenNote = `token file ok: ${KIND[creds.kind]} in ${creds.file} (not used in a dry run)`; } catch (e) { tokenNote = `token: ${e.message}`; }
+    try { creds = credsFor(q); tokenNote = `token file ok: ${KIND[creds.kind]} in ${creds.file} (not used in a dry run)`; } catch (e) { tokenNote = `token: ${e.message}`; }
     if (!creds) fail(`${post.id}: the post checks are ok, but ${tokenNote}; --live would stop here`);
     const n = images.length;
     const host = creds.host;
@@ -259,7 +279,7 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
     return 0;
   }
   if (post.status !== 'approved') fail(`${post.id} is ${post.status}: only approved posts are published`); // duePost checks this too
-  const creds = loadCredentials();
+  const creds = credsFor(q);
   try {
     const g = client(creds, q, fetchImpl);
     const me = await verifyAccount(g, q.account, creds);
@@ -277,7 +297,7 @@ async function postDue(q, state, stateFile, queueFile, o, now, fetchImpl, sleep 
       Object.assign(findPost(raw, post.id), { ig_media_id: r.ig_media_id, posted_at: postedAt });
       writeFileSync(queueFile, JSON.stringify(raw, null, 2) + '\n');
     } catch (e) {
-      fail(`${post.id} IS POSTED (media ${r.ig_media_id}, recorded in ${stateFile}), but writing ${queueFile} failed: ${e.message}. Put ig_media_id and posted_at "${postedAt}" in social/queue.json by hand.`);
+      fail(`${post.id} IS POSTED (media ${r.ig_media_id}, recorded in ${stateFile}), but writing ${queueFile} failed: ${e.message}. Put ig_media_id and posted_at "${postedAt}" in ${queueFile} by hand.`);
     }
     out(`posted ${post.id}: media ${r.ig_media_id} ${r.permalink || ''}\n${queueFile} now has its ig_media_id and posted_at: commit that in a PR.`);
     return 0;
