@@ -1,0 +1,330 @@
+// Woordzoeker (Word Search; Mark, 4 Dec 2026: "klassieke woordzoeker misschien ook leuk met plaatjes?
+// dus een beertje en dan beer zoeken", then "latere leeftijden mag wel met woorden, maar passend
+// voor de leeftijdscategorie. 4 jaar dus een 5x5 blok of zo"). A grid of letters with the words to
+// find beside it: pictures for the youngest, a picture with its word at 6-7, a list of written words
+// from 8 on. The child drags from the first letter to the last (or picks both with the keyboard).
+// Pure: no DOM. Tested in tests/woordzoeker.test.js and tests/woordzoeker.solvable.test.js.
+//
+// A puzzle is made from a seed (`makePuzzle`) and is only kept when `problems` finds nothing:
+//   - every word lies in the grid once, in a direction its age allows, and nowhere else in any of
+//     the eight directions (no second copy by accident, also not backwards);
+//   - no word of the bank's BLOCKLIST (rude, scary, brands) can be read anywhere, in any direction,
+//     and no BLOCKED_PARTS: the filler letters are drawn again until none forms one;
+//   - for the youngest the filler never holds a word's first letter, so every start is a real one.
+// Tiers are harder by the grid, the number of words, the directions and the clue (picture, picture
+// with word, word), never by time. Help shows a word's first letter, then the whole word: a child is
+// never stuck, and stars count only the help asked.
+import { wordsOf, BUILD_WORDS, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
+import { OLDER_WORDS } from '../letters/older.js';
+
+/** The eight directions as [row step, column step]. */
+export const DIRS = Object.freeze({
+  E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1],
+});
+export const DIR_IDS = Object.freeze(Object.keys(DIRS));
+
+/**
+ * The ages: the grid (`size` square), how many words, which directions, the word lengths and how a
+ * word is given (`clue`: 'pic' a picture, 'both' a picture with its word, 'word' the word only).
+ * Left to right only for 4-5; also down for 6-7; also diagonally (still read left to right) for
+ * 8-10; backwards and upwards only at the top level.
+ */
+export const TIERS = Object.freeze({
+  t1: Object.freeze({ age: '4-5', size: 5, count: 3, dirs: ['E'], minLen: 3, maxLen: 4, clue: 'pic', overlap: false }),
+  t2: Object.freeze({ age: '6-7', size: 7, count: 5, dirs: ['E', 'S'], minLen: 3, maxLen: 6, clue: 'both', overlap: false }),
+  t3: Object.freeze({ age: '8-10', size: 9, count: 7, dirs: ['E', 'S', 'SE', 'NE'], minLen: 4, maxLen: 8, clue: 'word', overlap: true }),
+  t4: Object.freeze({ age: '9-10', size: 10, count: 8, dirs: DIR_IDS, minLen: 4, maxLen: 9, clue: 'word', overlap: true }),
+});
+export const TIER_IDS = Object.freeze(Object.keys(TIERS));
+export const ROUNDS_PER_TIER = 6;
+export const LANGS = Object.freeze(['nl', 'en']);
+
+/** Stars by the help asked (never time, never a drag that found nothing). */
+export const starsFor = (hints) => (hints === 0 ? 3 : hints === 1 ? 2 : 1);
+
+export function hashSeed(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export function rng(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(r, list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const reverse = (w) => [...w].reverse().join('');
+const BLOCKED = new Set(BLOCKLIST);
+const BLOCK_MAX = Math.max(...BLOCKLIST.map((w) => w.length));
+
+/** Does this run of letters hold a blocked word (a whole BLOCKLIST word as a part, or a BLOCKED_PART)? */
+export function holdsBlocked(s) {
+  for (const p of BLOCKED_PARTS) if (s.includes(p)) return true;
+  for (let i = 0; i < s.length; i++) {
+    for (let n = 3; n <= BLOCK_MAX && i + n <= s.length; n++) if (BLOCKED.has(s.slice(i, i + n))) return true;
+  }
+  return false;
+}
+
+/** May this word be hidden at all? a-z, no lange ij, not the same backwards, nothing blocked either way. */
+export const usable = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w !== reverse(w) && !holdsBlocked(w) && !holdsBlocked(reverse(w));
+
+/**
+ * The words of a tier in a language, as { word, pic } (pic: the bank's picture id, or null for an
+ * older word, which is only ever shown written). 4-5: the short words children build in Letters
+ * (BUILD_WORDS t2, three or four letters, pictures that cannot be read as another word); 6-7 every
+ * picture word that fits; 8-10 the picture words and the older words (older.js) by length.
+ */
+export function wordPool(tier, lang) {
+  const T = TIERS[tier];
+  const fits = (w) => w.length >= T.minLen && w.length <= T.maxLen && w.length <= T.size && usable(w);
+  const bank = wordsOf(lang); // [word, pic]
+  const picOf = new Map(bank.map(([w, p]) => [w, p]));
+  let out;
+  if (tier === 't1') out = BUILD_WORDS[lang].t2.map((w) => ({ word: w, pic: picOf.get(w) }));
+  else out = bank.map(([w, p]) => ({ word: w, pic: p }));
+  if (T.clue === 'word') {
+    const known = new Set(out.map((x) => x.word));
+    for (const [, nl, en] of OLDER_WORDS) {
+      const w = lang === 'en' ? en : nl;
+      if (!known.has(w)) out.push({ word: w, pic: null });
+    }
+  }
+  return out.filter((x) => fits(x.word) && (T.clue === 'word' || x.pic));
+}
+
+const inGrid = (n, r, c) => r >= 0 && c >= 0 && r < n && c < n;
+
+/** The cells of a word laid from (r, c) in direction `dir`, or null if it runs off the grid. */
+export function cellsOf(n, r, c, dir, len) {
+  const [dr, dc] = DIRS[dir];
+  const out = [];
+  for (let k = 0; k < len; k++) {
+    const rr = r + dr * k;
+    const cc = c + dc * k;
+    if (!inGrid(n, rr, cc)) return null;
+    out.push([rr, cc]);
+  }
+  return out;
+}
+
+/** The straight line from cell a to cell b (across, down or exactly diagonal), or null. */
+export function lineCells(a, b) {
+  const dr = b[0] - a[0];
+  const dc = b[1] - a[1];
+  if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return null;
+  const len = Math.max(Math.abs(dr), Math.abs(dc)) + 1;
+  const sr = Math.sign(dr);
+  const sc = Math.sign(dc);
+  return Array.from({ length: len }, (_, k) => [a[0] + sr * k, a[1] + sc * k]);
+}
+
+/**
+ * Where a drag or a keyboard pick from `a` to `b` lands: the nearest straight line (the end snapped
+ * onto the closest of the eight directions, kept inside the grid). Returns [a, end].
+ */
+export function snapLine(n, a, b) {
+  const dr = b[0] - a[0];
+  const dc = b[1] - a[1];
+  if (!dr && !dc) return [a, a];
+  const ang = Math.atan2(dr, dc);
+  const step = Math.round(ang / (Math.PI / 4));
+  const sr = Math.round(Math.sin((step * Math.PI) / 4));
+  const sc = Math.round(Math.cos((step * Math.PI) / 4));
+  let len = Math.max(Math.abs(dr), Math.abs(dc));
+  if (sr && sc) len = Math.round((Math.abs(dr) + Math.abs(dc)) / 2);
+  let end = [a[0] + sr * len, a[1] + sc * len];
+  while (len > 0 && !inGrid(n, end[0], end[1])) {
+    len -= 1;
+    end = [a[0] + sr * len, a[1] + sc * len];
+  }
+  return [a, end];
+}
+
+/** Every straight run of letters in the grid: each row, column and diagonal, both ways. */
+function lines(grid) {
+  const n = grid.length;
+  const out = [];
+  const walk = (r, c, dr, dc) => {
+    const cells = [];
+    while (inGrid(n, r, c)) {
+      cells.push([r, c]);
+      r += dr;
+      c += dc;
+    }
+    if (cells.length) {
+      out.push(cells);
+      out.push(cells.slice().reverse());
+    }
+  };
+  for (let k = 0; k < n; k++) {
+    walk(k, 0, 0, 1);
+    walk(0, k, 1, 0);
+  }
+  for (let k = 0; k < n; k++) {
+    walk(0, k, 1, 1);
+    if (k) walk(k, 0, 1, 1);
+    walk(0, k, 1, -1);
+    if (k) walk(k, n - 1, 1, -1);
+  }
+  return out;
+}
+
+/** Every place a word can be read in the grid (any direction), as lists of cells. */
+export function findAll(grid, word) {
+  const out = [];
+  for (const line of lines(grid)) {
+    const s = line.map(([r, c]) => grid[r][c]).join('');
+    for (let i = s.indexOf(word); i >= 0; i = s.indexOf(word, i + 1)) out.push(line.slice(i, i + word.length));
+  }
+  return out;
+}
+
+const sameCells = (a, b) => a.length === b.length && a.every(([r, c], k) => r === b[k][0] && c === b[k][1]);
+
+/** What is wrong with a puzzle (an empty list for a good one). The generator keeps only those. */
+export function problems(p) {
+  const out = [];
+  const T = TIERS[p.tier];
+  const n = p.grid.length;
+  if (n !== T.size || p.grid.some((row) => row.length !== n)) out.push('the grid is not its size');
+  if (p.grid.some((row) => row.some((ch) => !/^[a-z]$/.test(ch)))) out.push('a cell without one letter a-z');
+  if (p.words.length !== T.count) out.push(`${p.words.length} words, not ${T.count}`);
+  const words = p.words.map((w) => w.word);
+  if (new Set(words).size !== words.length) out.push('a word twice');
+  for (const w of p.words) {
+    if (!usable(w.word)) out.push(`${w.word}: not a word to hide`);
+    if (!T.dirs.includes(w.dir)) out.push(`${w.word}: direction ${w.dir} is not for ${T.age}`);
+    const want = cellsOf(n, w.cells[0][0], w.cells[0][1], w.dir, w.word.length);
+    if (!want || !sameCells(want, w.cells)) out.push(`${w.word}: its cells are not a line in ${w.dir}`);
+    if (w.cells.map(([r, c]) => p.grid[r]?.[c]).join('') !== w.word) out.push(`${w.word}: not spelled in its cells`);
+    const found = findAll(p.grid, w.word);
+    if (found.length !== 1) out.push(`${w.word}: can be read ${found.length} times`);
+    if (T.clue !== 'word' && !w.pic) out.push(`${w.word}: no picture`);
+  }
+  for (let a = 0; a < words.length; a++) {
+    for (let b = 0; b < words.length; b++) if (a !== b && (words[b].includes(words[a]) || reverse(words[b]).includes(words[a]))) out.push(`${words[a]} is inside ${words[b]}`);
+  }
+  if (!T.overlap) {
+    const seen = new Set();
+    for (const w of p.words) for (const [r, c] of w.cells) {
+      if (seen.has(`${r},${c}`)) out.push(`${w.word}: shares a cell (not at ${T.age})`);
+      seen.add(`${r},${c}`);
+    }
+  }
+  for (const line of lines(p.grid)) {
+    const s = line.map(([r, c]) => p.grid[r][c]).join('');
+    if (holdsBlocked(s)) out.push(`a blocked word can be read in "${s}"`);
+  }
+  if (p.tier === 't1') {
+    const starts = new Set(p.words.map((w) => `${w.cells[0][0]},${w.cells[0][1]}`));
+    const firsts = new Set(words.map((w) => w[0]));
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (firsts.has(p.grid[r][c]) && !starts.has(`${r},${c}`) && !inWord(p, r, c)) out.push(`filler ${p.grid[r][c]} is a first letter`);
+  }
+  return out;
+}
+
+const inWord = (p, r, c) => p.words.some((w) => w.cells.some(([rr, cc]) => rr === r && cc === c));
+
+// Filler letters: everyday letters of the language, weighted a little like real text (no q, x or y
+// in Dutch, no q, x or z in English), so the grid looks like words without forming them.
+const FILL = {
+  nl: 'aaaabbcddeeeeeffgghhiiijkkllmmnnnooopprrrsssttttuuvwz',
+  en: 'aaaabbccddeeeeeffgghhiiijkllmmnnnooopprrrsssttttuuvwy',
+};
+
+function place(r, T, pool) {
+  const n = T.size;
+  const grid = Array.from({ length: n }, () => Array(n).fill(''));
+  const words = [];
+  for (const cand of shuffle(r, pool)) {
+    if (words.length >= T.count) break;
+    const w = cand.word;
+    if (words.some((x) => x.word.includes(w) || w.includes(x.word) || reverse(x.word).includes(w) || w.includes(reverse(x.word)))) continue;
+    let spot = null;
+    for (let tries = 0; tries < 60 && !spot; tries++) {
+      const dir = T.dirs[Math.floor(r() * T.dirs.length)];
+      const rr = Math.floor(r() * n);
+      const cc = Math.floor(r() * n);
+      const cells = cellsOf(n, rr, cc, dir, w.length);
+      if (!cells) continue;
+      if (cells.every(([a, b], k) => grid[a][b] === '' || (T.overlap && grid[a][b] === w[k]))) spot = { dir, cells };
+    }
+    if (!spot) continue;
+    spot.cells.forEach(([a, b], k) => (grid[a][b] = w[k]));
+    words.push({ word: w, pic: cand.pic, dir: spot.dir, cells: spot.cells });
+  }
+  return words.length === T.count ? { grid, words } : null;
+}
+
+/**
+ * A puzzle for a tier in a language from a seed: { tier, lang, seed, grid (rows of letters), words
+ * ([{ word, pic, dir, cells }], in the order shown) }. Always one with no problems: placing and
+ * filling are tried again (from the same seed, so the same puzzle every time) until it is right.
+ */
+export function makePuzzle({ tier, lang, seed }) {
+  const T = TIERS[tier];
+  if (!T) throw new Error(`unknown tier ${tier}`);
+  const L = LANGS.includes(lang) ? lang : 'nl';
+  const r = rng(seed);
+  const pool = wordPool(tier, L);
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const laid = place(r, T, pool);
+    if (!laid) continue;
+    const firsts = new Set(laid.words.map((w) => w.word[0]));
+    const letters = [...FILL[L]].filter((ch) => tier !== 't1' || !firsts.has(ch));
+    for (let fill = 0; fill < 30; fill++) {
+      const grid = laid.grid.map((row) => row.map((ch) => ch || letters[Math.floor(r() * letters.length)]));
+      // shown in reading order: top to bottom, then left to right
+      const words = laid.words.slice().sort((a, b) => a.cells[0][0] - b.cells[0][0] || a.cells[0][1] - b.cells[0][1]);
+      const p = { tier, lang: L, seed, grid, words };
+      if (!problems(p).length) return p;
+    }
+  }
+  throw new Error(`no puzzle for ${tier} ${L} ${seed}`);
+}
+
+/** The seed of a menu round: the same puzzle for that round and language every time. */
+export const roundSeed = (id, lang) => hashSeed(`woordzoeker:${id}:${lang}`);
+
+/**
+ * What a selection from cell a to cell b finds: the index of the word lying exactly there (from
+ * its first letter to its last, or the other way round) that is not found yet, or -1.
+ */
+export function judge(p, found, a, b) {
+  for (let k = 0; k < p.words.length; k++) {
+    if (found.includes(k)) continue;
+    const cs = p.words[k].cells;
+    const first = cs[0];
+    const last = cs[cs.length - 1];
+    const is = (x, y) => x[0] === y[0] && x[1] === y[1];
+    if ((is(a, first) && is(b, last)) || (is(a, last) && is(b, first))) return k;
+  }
+  return -1;
+}
+
+/**
+ * The next help for a puzzle: the first word not found yet, at step 1 (its first letter glows) or
+ * step 2 (the whole word glows). `asked` is { word, step } of the help shown last, or null.
+ */
+export function nextHint(p, found, asked) {
+  const k = p.words.findIndex((_, i) => !found.includes(i));
+  if (k < 0) return null;
+  const step = asked && asked.word === k ? Math.min(2, asked.step + 1) : 1;
+  return { word: k, step, cells: step === 1 ? [p.words[k].cells[0]] : p.words[k].cells };
+}

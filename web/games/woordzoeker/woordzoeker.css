@@ -1,0 +1,136 @@
+/* Woordzoeker (Word Search): home tile, the letter grid with the found words as coloured capsules
+   under the letters, the clues (pictures, pictures with words, words) and the Help button. Shared
+   look lives in css/style.css; the HUD is Dogudoku's. */
+
+/* ---------- home tile and the how-to card ---------- */
+#tile-woordzoeker .tile-art { display: flex; align-items: center; justify-content: center; }
+.wz-tile-svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.wz-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+
+/* ---------- a puzzle ---------- */
+.wz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.wz-hud .wz-help { min-width: 72px; min-height: 48px; padding: 0 14px; font-size: var(--bz-text-m); }
+.wz-help.glow { animation: wz-glow 1.4s ease-in-out infinite; border-color: var(--bz-group-acc); }
+@keyframes wz-glow { 50% { box-shadow: 0 0 0 7px var(--bz-group-tint); } }
+
+#wz-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 12px;
+}
+.wz-side { flex: none; width: min(100%, 640px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wz-status {
+  margin: 0;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+.wz-status.said { color: var(--bz-group-ink); }
+
+/* the clues: a row of pictures, pictures with words, or words */
+.wz-clues { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wz-clue { position: relative; display: flex; }
+.wz-clue-btn,
+.wz-clue-both,
+.wz-clue-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--bz-radius-m, 14px);
+  background: var(--bz-surface, #fff);
+  border: 3px solid var(--bz-group-tint);
+  color: var(--bz-ink);
+  font: inherit;
+}
+.wz-clue-btn { width: 88px; min-height: 88px; padding: 4px; cursor: pointer; }
+.wz-clue-btn:focus-visible { outline: 3px solid var(--bz-group-acc); outline-offset: 2px; }
+.wz-clue-both { width: 76px; padding: 4px 2px; }
+.wz-clue-word { min-height: 40px; padding: 4px 12px; }
+.wz-clue .wz-pic { width: 56px; height: 56px; display: block; }
+.wz-clue-both .wz-pic { width: 46px; height: 46px; }
+.wz-clue .wz-pic svg { width: 100%; height: 100%; display: block; }
+.wz-word { font-size: 1.15rem; font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; }
+.wz-clue-word .wz-word { font-size: 1.05rem; }
+.wz-word.hidden-word { visibility: hidden; }
+.wz-clue.got .wz-clue-btn,
+.wz-clue.got.wz-clue-both,
+.wz-clue.got.wz-clue-word { border-color: var(--wz-c); background: var(--wz-c); }
+.wz-clue.got.wz-clue-word .wz-word { text-decoration: line-through; text-decoration-thickness: 2px; }
+.wz-tick { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; }
+
+/* the grid: a square of letter buttons over the found words' capsules */
+#wz-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; }
+@media (orientation: landscape) { #wz-boardbox { align-items: center; } }
+#wz-board {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 3px var(--bz-group-tint), var(--bz-shadow-s);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: size;
+}
+#wz-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#wz-marks .wz-sel { opacity: 0.45; }
+#wz-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); }
+.wz-cell {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--bz-font);
+  font-weight: 800;
+  font-size: calc(100cqw / var(--n) * 0.58);
+  line-height: 1;
+  color: #2f2a5a;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#screen-woordzoeker[data-tier='t1'] .wz-cell { font-size: calc(100cqw / var(--n) * 0.62); }
+.wz-cell:focus-visible { outline: 3px solid var(--bz-group-acc); outline-offset: -4px; }
+.wz-cell.start { box-shadow: inset 0 0 0 4px var(--bz-group-acc); background: var(--bz-group-tint); }
+.wz-cell.hint { box-shadow: inset 0 0 0 4px #c45a00; animation: wz-hint 1.2s ease-in-out infinite; }
+@keyframes wz-hint { 50% { background: #ffe2c2; } }
+
+.ov-art .wz-ov-stars { display: flex; justify-content: center; gap: 6px; }
+.ov-art .wz-ov-stars .star { width: 44px; height: 44px; fill: none; stroke: var(--bz-star-empty, #a59a8c); stroke-width: 1.6; }
+.ov-art .wz-ov-stars .star.on { fill: var(--gold, #f6b40e); stroke: #b07c00; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wz-help.glow, .wz-cell.hint { animation: none; }
+  .wz-cell.hint { background: #ffe2c2; }
+}
+
+/* short sideways phones: the HUD a column, the clues beside the grid */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-woordzoeker { flex-direction: row; }
+  #wz-stage { flex-direction: row; padding: 6px 8px 6px 0; gap: 10px; }
+  .wz-side { width: auto; flex: 1 1 0; min-width: 0; order: 2; }
+  #wz-boardbox { width: auto; flex: 0 0 auto; height: 100%; aspect-ratio: 1; order: 1; }
+  .wz-status { min-height: 0; font-size: 1rem; }
+  .wz-clue-btn { width: 70px; min-height: 70px; }
+  .wz-clue .wz-pic { width: 44px; height: 44px; }
+}
+/* wide screens (tablets sideways, desktop): the clues beside the grid too */
+@media (orientation: landscape) and (min-height: 521px) and (min-width: 900px) {
+  #wz-stage { flex-direction: row; justify-content: center; gap: 24px; padding: 12px 24px 24px; }
+  .wz-side { width: 280px; order: 2; }
+  #wz-boardbox { width: auto; flex: 0 1 auto; height: 100%; aspect-ratio: 1; order: 1; }
+}

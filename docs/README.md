@@ -46,6 +46,7 @@ row in the README's games table.
 - [Kralenketting / Bead Patterns](games/kralen.md) (`kralen`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
+- [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 
 ## How-to guides
 
