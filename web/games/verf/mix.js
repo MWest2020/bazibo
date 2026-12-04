@@ -155,9 +155,11 @@ export function wheelPos(ryb) {
   const g = Math.min(...ryb);
   const [r, y, b] = ryb.map((v) => v - g);
   if (r + y + b === 0) return null;
-  if (b === 0) return (4 * y) / (r + y); // red to yellow
-  if (r === 0) return 4 + (4 * b) / (y + b); // yellow to blue
-  return 8 + (4 * r) / (b + r); // blue to red
+  // the inverse of wheelRyb: along a segment the second pigment rises to full, then the first falls
+  const seg = (a, c) => (a >= c ? (2 * c) / a : 4 - (2 * a) / c);
+  if (b === 0) return seg(r, y); // red to yellow
+  if (r === 0) return 4 + seg(y, b); // yellow to blue
+  return 8 + seg(b, r); // blue to red
 }
 
 /** The RYB point of a step of the wheel (0-11). */
@@ -174,7 +176,8 @@ export function wheelRyb(step) {
   return v;
 }
 export const wheelColour = (step) => rybToHex(wheelRyb(step));
-export const BROWN_AT = 0.5; // all three pigments at least this strong: brown
+export const BROWN_AT = 0.75; // all three pigments at least this strong: brown (the brown corner leads)
+export const MUTED_AT = 0.4; // all three at least this strong, not yet brown: a greyish colour
 
 /** The hue name of a cube point: a step of the wheel, or bruin. */
 export function hueOf(ryb) {
@@ -193,16 +196,20 @@ export function nameOf(drops) {
   const m = mix(drops);
   if (!m.total) return { hue: null, tone: '', id: null };
   if (!m.chroma) {
-    const hue = m.white && m.black ? 'grijs' : m.white ? 'wit' : 'zwart';
+    const w = m.white / (m.white + m.black * BLACK_STRENGTH);
+    const hue = w >= 0.9 ? 'wit' : w <= 0.1 ? 'zwart' : 'grijs';
     return { hue, tone: '', id: hue };
   }
   const hue = hueOf(m.ryb);
-  const ws = m.white / m.total;
-  const ks = m.black / m.total;
+  // shares by strength: black counts BLACK_STRENGTH times, as in the colour
+  const weight = m.chroma + m.white + m.black * BLACK_STRENGTH;
+  const ws = m.white / weight;
+  const ks = (m.black * BLACK_STRENGTH) / weight;
   let tone = '';
-  if (m.white && m.black) tone = ws + ks >= 0.25 ? 'grijs' : '';
+  if (m.white && m.black) tone = ks >= 0.6 ? 'donker' : ws >= 0.6 ? 'licht' : ws + ks >= 0.25 ? 'grijs' : '';
   else if (ws >= 0.25) tone = 'licht';
-  else if (ks >= 0.2) tone = 'donker';
+  else if (ks >= 0.3) tone = 'donker';
+  if (!tone && hue !== 'bruin' && Math.min(...m.ryb) >= MUTED_AT) tone = 'grijs';
   const id = tone === 'licht' && hue === 'rood' ? 'roze' : `${tone}${hue}`;
   return { hue, tone, id };
 }
@@ -223,6 +230,14 @@ export function meterLevel(drops, target) {
   return 1;
 }
 export const isMatch = (drops, target) => meterLevel(drops, target) === 5;
+/** Is a pot's paint part of this target (its pigments, or its white or black, are in it)? */
+export function potFits(pot, recipe) {
+  const p = POTS[pot];
+  const m = mix(recipe);
+  if (p.tone === 'white') return m.white > 0;
+  if (p.tone === 'black') return m.black > 0;
+  return !!m.ryb && p.ryb.every((v, i) => !v || m.ryb[i] > 0);
+}
 
 /**
  * The next step towards a target recipe from what is on the palette (always one that leads there):
@@ -230,7 +245,15 @@ export const isMatch = (drops, target) => meterLevel(drops, target) === 5;
  * `{ clean: null }` when the palette would overflow on the way. Aims at the smallest multiple of the
  * recipe that holds every drop already there.
  */
-export function nextStep(drops, recipe) {
+export function nextStep(drops, recipe, others = []) {
+  // a recipe that needs nothing taken away comes first (red-orange from red and yellow as well as from red and orange)
+  for (const alt of [recipe, ...others]) {
+    const step = stepTo(drops, alt);
+    if (!('clean' in step)) return step;
+  }
+  return stepTo(drops, recipe);
+}
+function stepTo(drops, recipe) {
   const d = cleanDrops(drops);
   const r = cleanDrops(recipe);
   for (const id of Object.keys(d)) if (!r[id]) return { clean: id };

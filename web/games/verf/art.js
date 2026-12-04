@@ -6,10 +6,11 @@
 //
 // Patterns (for children who cannot tell some colours apart; on in the menu): every primary has its
 // own mark, red dots, yellow stripes one way (/), blue stripes the other way (\), and a mix shows the
-// marks of the pigments in it, bold for a strong one and thin for a weak one: orange is dots and /,
-// green a cross-hatch, brown all three. White adds nothing, black is the dark itself. So the pattern
+// marks of the pigments in it, bold for a strong one and thin for a weak one, as its name says
+// (the marks of its step on the wheel): orange is dots and /, green a cross-hatch, red-orange bold
+// dots and thin /, brown all three. White adds nothing, black is the dark itself. So the pattern
 // tells what is in a colour, the name says what it is called.
-import { mix, wheelColour, wheelRyb, luminance, WHEEL } from './mix.js';
+import { mix, wheelColour, wheelRyb, luminance, WHEEL, hueOf, MUTED_AT } from './mix.js';
 import { thingSvg as kermisThing } from '../kermis/art.js';
 
 const INK = '#2b2422';
@@ -17,15 +18,20 @@ const OUT = '#3b2f2f';
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /** The ink a pattern or line is drawn in on this colour. */
-export const inkOn = (hex) => (luminance(hex) > 0.2 ? INK : '#ffffff');
+export const inkOn = (hex) => (luminance(hex) > 0.179 ? INK : '#ffffff');
 
 /** The marks for a hue (`ryb`, strongest 1): [kind, weight] with kind dots, slash or back. */
 export function patternMarks(ryb) {
   if (!ryb) return [];
+  // the marks follow the name (the step of the wheel), so a pattern and a name never disagree;
+  // brown carries all three bold, a greyish colour its step's marks and the third pigment thin
+  const hue = hueOf(ryb);
+  const muted = hue !== 'bruin' && Math.min(...ryb) >= MUTED_AT;
+  const v = hue === 'bruin' ? [1, 1, 1] : wheelRyb(WHEEL.indexOf(hue)).map((x) => (muted && !x ? 0.5 : x));
   const out = [];
   ['dots', 'slash', 'back'].forEach((kind, i) => {
-    if (ryb[i] >= 0.75) out.push([kind, 'bold']);
-    else if (ryb[i] >= 0.25) out.push([kind, 'thin']);
+    if (v[i] >= 0.75) out.push([kind, 'bold']);
+    else if (v[i] >= 0.25) out.push([kind, 'thin']);
   });
   return out;
 }
@@ -36,18 +42,18 @@ export function patternSvg(cx, cy, r, ryb, colour) {
   if (!marks.length) return '';
   const ink = inkOn(colour);
   const step = Math.max(6, r / 3.2);
-  let s = `<g class="vm-pattern" fill="none" stroke="${ink}" stroke-opacity="0.62" stroke-linecap="round">`;
+  let s = `<g class="vm-pattern" fill="none" stroke="${ink}" stroke-opacity="0.85" stroke-linecap="round">`;
   for (const [kind, weight] of marks) {
-    const w = r1((weight === 'bold' ? 0.11 : 0.05) * step + 0.6);
+    const w = r1((weight === 'bold' ? 0.15 : 0.07) * step + 0.6);
     if (kind === 'dots') {
-      const dr = r1((weight === 'bold' ? 0.2 : 0.12) * step);
+      const dr = r1((weight === 'bold' ? 0.25 : 0.15) * step);
       let dots = '';
       for (let y = -r; y <= r; y += step) {
         for (let x = -r + ((Math.round((y + r) / step) % 2) * step) / 2; x <= r; x += step) {
           if (Math.hypot(x, y) <= r - dr - 1.5) dots += `<circle cx="${r1(cx + x)}" cy="${r1(cy + y)}" r="${dr}"/>`;
         }
       }
-      s += `<g fill="${ink}" fill-opacity="0.62" stroke="none">${dots}</g>`;
+      s += `<g fill="${ink}" fill-opacity="0.85" stroke="none">${dots}</g>`;
       continue;
     }
     // a line through the circle at 45 degrees (slash: up to the right), every `step` along its normal

@@ -1,14 +1,14 @@
 // Verf mengen: every round can be finished (AGENTS.md, Hard rules: completability). Every round of
 // the menu and 200 random seeds per tier are played to the end with the game's own rules
 // (rules.js, mix.js): 3-5 by every order of pots a child can tap, 6-10 drop by drop by random
-// children who then follow the line (nextStep: add this, or take that away, or start again), and
+// children who then follow the line (stepFor: add this, or take that away, or start again), and
 // the picks of 8-10 in every order. A child is never stuck without being told what to do: on every
 // palette that is not yet a match, the next step is to add a pot that is on the table or to take
 // paint away, and following it always ends at a match within the palette's room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIER_IDS, ROUNDS_PER_TIER, PAIRS, MAX_TRIES, makeRound, hashSeed, rng, judgePair, addDrop, undoDrop, matched, dropKind, pickKind } from '../web/games/verf/rules.js';
-import { nextStep, totalDrops, MAX_DROPS, isMatch } from '../web/games/verf/mix.js';
+import { TIER_IDS, ROUNDS_PER_TIER, PAIRS, MAX_TRIES, makeRound, hashSeed, rng, judgePair, addDrop, undoDrop, matched, dropKind, pickKind, stepFor } from '../web/games/verf/rules.js';
+import { totalDrops, MAX_DROPS, isMatch } from '../web/games/verf/mix.js';
 
 const SEEDS = 200;
 const CHILDREN = 6; // random children per drop question
@@ -63,7 +63,7 @@ function playDrops(q, r, where) {
     let steps = 0;
     while (!matched(q, drops)) {
       assert.ok(steps++ < 3 * MAX_DROPS, `${where}: child ${c} still not there after following the line (${JSON.stringify(drops)})`);
-      const step = nextStep(drops, q.recipe);
+      const step = stepFor(q, drops);
       assert.ok(!step.done, `${where}: "done" without a match at ${JSON.stringify(drops)}`);
       if (step.add) {
         assert.ok(q.pots.includes(step.add), `${where}: the line asks for ${step.add}, which is not on the table`);

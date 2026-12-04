@@ -43,9 +43,12 @@ of Gossett and Chen (2004); no library:
    three primaries head for brown.
 2. Tone: white and black are mixed in by amount, black twice as strong.
 
-The name (`nameOf`) is the hue's step on the 12-step wheel (or brown when all three pigments are at
-least half), with licht / donker / grijsachtig for white and black (licht + rood is roze), or wit,
-zwart, grijs. A target is matched when the mix is within CIE76 ΔE 8 and has the same name, so the
+The name (`nameOf`) is the hue's step on the 12-step wheel (or brown when all three pigments are
+strong, ¾ or more; greyish when all three are there but not that strong), with licht / donker /
+grijsachtig for white and black (black weighed by its strength; licht + rood is roze), or wit,
+zwart, grijs. The patterns follow the name, so name and pattern never disagree (tested over every
+two-primary mix up to 12 drops). The line's next step also knows a second recipe: red-orange from
+red and yellow (2:1) as well as from red and orange. A target is matched when the mix is within CIE76 ΔE 8 and has the same name, so the
 name decides as well: a child who cannot tell the colours apart plays by the names and the meter.
 
 ## Colour-blind play

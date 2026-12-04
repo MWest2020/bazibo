@@ -14,7 +14,7 @@
 //             orange), "which two colours made this brown?" ('brown': complementary colours), and
 //             the empty place on the wheel ('wheel').
 // Plus the studio (the full version): free mixing, every colour named.
-import { POTS, PRIMARIES, SECONDARIES, WHEEL, MAX_DROPS, cleanDrops, totalDrops, nameOf, isMatch } from './mix.js';
+import { POTS, PRIMARIES, SECONDARIES, WHEEL, MAX_DROPS, cleanDrops, totalDrops, nameOf, isMatch, nextStep } from './mix.js';
 
 export const ROUND_LEN = 5;
 export const ROUNDS_PER_TIER = 6;
@@ -195,3 +195,7 @@ export function undoDrop(drops, order) {
   return { drops: d, order: order.slice(0, -1) };
 }
 export const matched = (q, drops) => dropKind(q) && isMatch(drops, q.recipe);
+/** Other recipes for the same colour with the pots on the table (a tertiary also from two primaries, 2:1). */
+export const otherRecipes = (q) => (q.kind === 'tertiary' && TARGETS[q.target] ? [TARGETS[q.target].recipe] : []);
+/** The line's next step for a question: add, or take a pot away, or start again. */
+export const stepFor = (q, drops) => nextStep(drops, q.recipe, otherRecipes(q));

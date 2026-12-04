@@ -5,8 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allStrings, LANGS } from '../web/js/i18n.js';
 import '../web/games/verf/strings.js';
-import { POTS, POT_IDS, WHEEL, HUES, TONES, CORNERS, mix, nameOf, hueOf, deltaE, lab, wheelColour, wheelRyb, wheelPos, meterLevel, isMatch, nextStep, MAX_DROPS, TOLERANCE, cleanDrops, totalDrops } from '../web/games/verf/mix.js';
-import { TIERS, TIER_IDS, KINDS, ROUND_LEN, PAIRS, PAIR_IDS, THING_IDS, TARGETS, TARGET_IDS, TERTIARIES, TERTIARY_IDS, COMPLEMENTS, BRIGHT_PAIRS, MIX_POTS, WHEEL_POTS, makeRound, hashSeed, judgePair, addDrop, undoDrop, pairDrops, starsFor } from '../web/games/verf/rules.js';
+import { POTS, POT_IDS, WHEEL, HUES, TONES, CORNERS, mix, nameOf, hueOf, deltaE, lab, wheelColour, wheelRyb, wheelPos, meterLevel, isMatch, nextStep, potFits, MAX_DROPS, TOLERANCE, cleanDrops, totalDrops } from '../web/games/verf/mix.js';
+import { TIERS, TIER_IDS, KINDS, ROUND_LEN, PAIRS, PAIR_IDS, THING_IDS, TARGETS, TARGET_IDS, TERTIARIES, TERTIARY_IDS, COMPLEMENTS, BRIGHT_PAIRS, MIX_POTS, WHEEL_POTS, makeRound, hashSeed, judgePair, addDrop, undoDrop, pairDrops, starsFor, stepFor } from '../web/games/verf/rules.js';
 import { meta } from '../web/games/verf/meta.js';
 import { patternMarks, patternSvg, potSvg, paletteSvg, wheelSvg, thingSvg, tileSvg, tierArt, howSvg, swatchSvg, dropSvg, studioArt, patternsArt, OWN_THINGS } from '../web/games/verf/art.js';
 import { ART_IDS as KERMIS_ART } from '../web/games/kermis/art.js';
@@ -116,6 +116,7 @@ test('the colour wheel: 12 steps in order of hue, each step named as itself, pri
   for (let i = 0; i < 12; i++) {
     assert.equal(hueOf(wheelRyb(i)), WHEEL[i], `step ${i}`);
     const p = wheelPos(wheelRyb(i));
+    assert.ok(Math.abs(p - i) < 1e-9, `wheelPos is the inverse of wheelRyb at step ${i} (${p})`);
     assert.ok(p > last, 'the steps go round in order');
     last = p;
   }
@@ -299,4 +300,38 @@ test('the free part is 3-5; the studio and the other ages are in the full versio
   assert.deepEqual(out.games.verf.howSeen, { t1: true, studio: true });
   assert.equal(out.games.verf.lastTier, 't2');
   assert.equal(out.games.verf.patterns, true);
+});
+
+test('review of #195: brown only where brown leads; names, patterns and the line agree', () => {
+  // mixes where all three pigments are present but not all strong are no brown: a greyish colour of their hue
+  for (const d of [{ groen: 1, paars: 1 }, { rood: 1, groen: 2 }, { geel: 1, paars: 2 }, { oranje: 1, paars: 1 }, { oranje: 1, groen: 1 }, { rood: 1, geel: 1, blauw: 2 }]) {
+    assert.notEqual(nameOf(d).hue, 'bruin', JSON.stringify(d));
+    assert.equal(nameOf(d).tone, 'grijs', `${JSON.stringify(d)} is greyish`);
+  }
+  // every mix of two primaries up to 12 drops: the name's step and the pattern tell the same story
+  const sig = (ryb) => patternMarks(ryb).map((m) => m.join(':')).join(',');
+  const wheelSig = WHEEL.map((_, i) => sig(wheelRyb(i)));
+  for (const [a, b] of [['rood', 'geel'], ['geel', 'blauw'], ['rood', 'blauw']]) {
+    for (let x = 1; x <= 11; x++) {
+      for (let y = 1; x + y <= 12; y++) {
+        const d = { [a]: x, [b]: y };
+        const n = nameOf(d);
+        assert.equal(sig(mix(d).ryb), wheelSig[WHEEL.indexOf(n.hue)], `${JSON.stringify(d)} is called ${n.id} but carries another pattern`);
+      }
+    }
+  }
+  // close mixes with the same name and pattern count: 3 yellow + 2 red is yellow-orange too
+  assert.equal(nameOf({ rood: 2, geel: 3 }).id, 'geeloranje');
+  assert.ok(isMatch({ rood: 2, geel: 3 }, TARGETS.geeloranje.recipe));
+  assert.equal(nameOf({ rood: 5, geel: 1 }).id, 'rood');
+  // black counts by its strength in the name too
+  assert.equal(nameOf({ wit: 1, zwart: 10 }).id, 'zwart');
+  assert.equal(nameOf({ wit: 10, zwart: 1 }).id, 'grijs');
+  assert.equal(nameOf({ wit: 30, zwart: 1 }).id, 'wit');
+  assert.equal(nameOf({ rood: 1, wit: 1, zwart: 4 }).id, 'donkerrood');
+  // a tertiary from two primaries: the line never says yellow does not belong in red-orange
+  const q = { kind: 'tertiary', target: 'roodoranje', pots: WHEEL_POTS, recipe: TERTIARIES.roodoranje };
+  assert.deepEqual(stepFor(q, { rood: 1, geel: 1 }), { add: 'rood' });
+  assert.ok(potFits('geel', q.recipe) && potFits('oranje', q.recipe) && !potFits('blauw', q.recipe) && !potFits('wit', q.recipe));
+  assert.deepEqual(stepFor(q, { rood: 1, oranje: 1, geel: 1 }).clean !== undefined, true);
 });

@@ -1050,7 +1050,7 @@ red-yellow-blue cube, a mix the drop-weighted average scaled so its strongest pi
 ratio counts), turned into a colour between eight hand-picked `CORNERS` (brown where all three are
 full, so complementary pairs and all three primaries head for brown); white and black mixed in by
 amount, black twice as strong. Every colour has a name (`nameOf`: the step of the 12-step wheel or
-bruin, with licht/donker/grijsachtig, roze for light red, wit/zwart/grijs); a target matches only
+bruin only when all three pigments are ¾ or more, greyish below that, with licht/donker/grijsachtig, black weighed by its strength, roze for light red, wit/zwart/grijs; the patterns follow the name); a target matches only
 within ΔE `TOLERANCE` and with the same name. `tests/verf.test.js` checks the key mixes by hue
 (red + yellow orange, yellow + blue green, red + blue purple, all three and every complementary pair
 brown, 2 yellow + 1 red between orange and yellow, white lighter, black darker) and that every match

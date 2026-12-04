@@ -16,8 +16,8 @@
 // seen, the last tier (`lastTier`) and Patronen (`patterns`). The round in hand is kept while the
 // app stays open.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, TIP_AFTER, STUDIO_POTS, PAIRS, starsFor, makeRound, hashSeed, judgePair, addDrop, undoDrop, matched, dropKind, pickKind, pairDrops } from './rules.js';
-import { mix, nameOf, meterLevel, nextStep, wheelPos, cleanDrops, totalDrops, WHEEL, hueOf } from './mix.js';
+import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, TIP_AFTER, STUDIO_POTS, PAIRS, starsFor, makeRound, hashSeed, judgePair, addDrop, undoDrop, matched, dropKind, pickKind, pairDrops, stepFor } from './rules.js';
+import { mix, nameOf, meterLevel, potFits, wheelPos, cleanDrops, totalDrops, WHEEL, hueOf } from './mix.js';
 import { potSvg, paletteSvg, swatchSvg, dropSvg, wheelSvg, thingSvg, tierArt, howSvg, studioArt, patternsArt, blobSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
@@ -53,6 +53,7 @@ export function createVerf(shell) {
   let timer = null;
   let drag = null;
   let swirlNow = null; // the two colours of the swirl on the next palette drawing, once
+  let tipNow = false; // the tip has just come: the line says it once
 
   shell.unlock.onChange(() => {
     if (onScreen('verf-menu')) renderMenu();
@@ -63,7 +64,11 @@ export function createVerf(shell) {
   });
   shell.onLangChange(() => {
     if (onScreen('verf-menu')) renderMenu();
-    if (game) render();
+    if (game) {
+      // a line holds names in the old language: say the mix again, or the question's lead
+      game.said = dropKind(game.q) && totalDrops(game.drops) && !game.filled ? mixLine() : null;
+      render();
+    }
   });
 
   // ---------- names ----------
@@ -229,7 +234,7 @@ export function createVerf(shell) {
   function howCard(key) {
     if (seenHow()[key]) return;
     shell.showOverlay({
-      art: howSvg(key === 'studio' ? 't2' : key),
+      art: howSvg(key === 'studio' ? 't3' : key),
       title: key === 'studio' ? t('verf.studio') : t('verf.howTitle'),
       text: t(`verf.how.${key}`),
       buttons: [
@@ -302,7 +307,9 @@ export function createVerf(shell) {
     renderTools();
     renderDots();
     const line = game.said ? t(game.said[0], game.said[1]) : leadLine();
-    $('#vm-status').textContent = line;
+    // the drops on the palette, for screen readers: a second drop of the same pot changes the line too
+    const sr = (dropKind(qq) || qq.kind === 'studio') && totalDrops(game.drops) ? ` ${t('verf.paletteHas', { drops: dropsText(game.drops), c: colourName(game.drops) })}` : '';
+    $('#vm-status').innerHTML = `${esc(line)}${sr ? `<span class="vm-sr">${esc(sr)}</span>` : ''}`;
     $('#vm-status').classList.toggle('said', !!game.said);
   }
 
@@ -348,7 +355,7 @@ export function createVerf(shell) {
       if (game.tip) html += `<p class="vm-tip" id="vm-tip">${esc(t('verf.tip', { drops: dropsText(qq.recipe) }))}</p>`;
       const lvl = meterLevel(game.drops, qq.recipe);
       html += `<div class="vm-meter" id="vm-meter" data-level="${lvl}"><span class="vm-meter-bar" aria-hidden="true">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= lvl ? 'on' : ''}"></i>`).join('')}</span><span class="vm-meter-text">${lvl ? esc(t(`verf.meter.${lvl}`)) : ''}</span></div>`;
-      label = `${t('verf.target.lead', { c: colourName(qq.recipe), desc: describe(qq.recipe) })}${lvl ? ` ${t('verf.meter', { level: t(`verf.meter.${lvl}`) })}` : ''}`;
+      label = `${t('verf.target.lead', { c: colourName(qq.recipe), desc: describe(qq.recipe) })}${lvl ? ` ${t('verf.meter', { level: t(`verf.meter.${lvl}`) })}` : ''}${game.tip ? ` ${t('verf.tip', { drops: dropsText(qq.recipe) })}` : ''}`;
     } else if (qq.kind === 'brown') {
       html = `<div class="vm-target">${swatchSvg({ rood: 1, groen: 1 }, { patterns: pat, cls: 'vm-swatch vm-swatch-l' })}${wheelSvg({ patterns: pat, cls: 'vm-wheel-svg vm-wheel-s' })}</div><p class="vm-card-name">${esc(t('verf.brown.card'))}</p>`;
       label = `${t('verf.brown.lead')} ${t('verf.wheel.label', { list: WHEEL.map((h) => t(`verf.c.${h}`)).join(', ') })}`;
@@ -447,6 +454,14 @@ export function createVerf(shell) {
   function renderPots() {
     const qq = q();
     const box = $('#vm-pots');
+    // the buttons are made again: keep the keyboard's place (the same pot or option, else the first that works)
+    const had = box.contains(document.activeElement) ? document.activeElement.dataset.pot || `k${document.activeElement.dataset.k}` : null;
+    queueMicrotask(() => {
+      if (!had) return;
+      const same = had.startsWith('k') ? box.querySelector(`.vm-opt[data-k="${had.slice(1)}"]`) : box.querySelector(`.vm-pot[data-pot="${had}"]`);
+      const to = same && !same.disabled ? same : box.querySelector('button:not(:disabled)');
+      to?.focus();
+    });
     box.textContent = '';
     const pat = patterns();
     if (pickKind(qq)) {
@@ -552,6 +567,7 @@ export function createVerf(shell) {
     }
     if (game.spent >= TIP_AFTER && !game.tip) {
       game.tip = true;
+      tipNow = true;
       countOnce();
     }
     game.said = mixLine();
@@ -562,11 +578,14 @@ export function createVerf(shell) {
   function mixLine() {
     const qq = q();
     const lvl = meterLevel(game.drops, qq.recipe);
-    const step = nextStep(game.drops, qq.recipe);
+    const step = stepFor(qq, game.drops);
     const parts = [t('verf.mix.now', { c: colourName(game.drops) }), t(`verf.meter.${lvl}`)];
-    if (step.clean) parts.push(t('verf.mix.notIn', { c: potName(step.clean) }));
+    if (step.clean && potFits(step.clean, qq.recipe)) parts.push(t('verf.mix.otherWay'));
+    else if (step.clean) parts.push(t('verf.mix.notIn', { c: potName(step.clean) }));
     else if (step.clean === null) parts.push(t('verf.mix.tooFull'));
     else if (step.add && (lvl >= 3 || game.tip)) parts.push(t('verf.mix.add', { c: potName(step.add) }));
+    if (tipNow) parts.push(t('verf.tip', { drops: dropsText(qq.recipe) }));
+    tipNow = false;
     return ['verf.line', { text: parts.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ') }];
   }
 
@@ -596,7 +615,8 @@ export function createVerf(shell) {
     game.tries += 1;
     countOnce();
     if (game.tries >= MAX_TRIES) game.help = true;
-    game.said = [game.help ? 'verf.goal.help' : 'verf.goal.try', params];
+    const [r0, r1] = PAIRS[qq.answer].pots.map((p) => potName(p));
+    game.said = [game.help ? 'verf.goal.help' : 'verf.goal.try', { ...params, x: r0, y: r1 }];
     game.busy = true;
     sfx.boop();
     render();
@@ -635,7 +655,8 @@ export function createVerf(shell) {
         game.tries += 1;
         countOnce();
         if (game.tries >= MAX_TRIES || game.tried.size >= qq.options.length - 1) game.help = true;
-        game.said = [game.help ? 'verf.brown.help' : 'verf.brown.try', params];
+        const [x, y] = qq.options[qq.answer].map((p) => potName(p));
+        game.said = [game.help ? 'verf.brown.help' : 'verf.brown.try', { ...params, x, y }];
       }
     } else {
       const [a, b] = around(qq.gap);
@@ -649,7 +670,7 @@ export function createVerf(shell) {
         game.tries += 1;
         countOnce();
         if (game.tries >= MAX_TRIES || game.tried.size >= qq.options.length - 1) game.help = true;
-        game.said = [game.help ? 'verf.wheel.help' : 'verf.wheel.try', params];
+        game.said = [game.help ? 'verf.wheel.help' : 'verf.wheel.try', { ...params, x: t(`verf.c.${qq.options[qq.answer]}`) }];
       }
     }
     if (game.filled) {
@@ -695,15 +716,16 @@ export function createVerf(shell) {
     game.drops = {};
     game.order = [];
     countOnce();
-    if (!game.studio && !game.tip) game.tip = true; // starting again: the recipe helps
-    game.said = ['verf.mix.cleaned', {}];
+    const first = !game.studio && !game.tip;
+    if (first) game.tip = true; // starting again: the recipe helps
+    game.said = first ? ['verf.line', { text: `${t('verf.mix.cleaned')} ${t('verf.tip', { drops: dropsText(game.q.recipe) })}` }] : ['verf.mix.cleaned', {}];
     render();
   });
 
   // the finger on a pot: a tap puts its paint on; a drag carries a drop, let go over the palette it
   // goes on, anywhere else nothing happens. Taps are handled on pointerup, the click that follows is
   // eaten; a click without a pointer (the keyboard) puts the paint on.
-  let eat = false;
+  let eatUntil = 0; // the click right after a handled pointerup is eaten (a click from a key has detail 0 and always acts)
   const pots = $('#vm-pots');
   pots.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('.vm-pot');
@@ -731,7 +753,7 @@ export function createVerf(shell) {
     const ghost = $('#vm-drag');
     const gr = ghost.getBoundingClientRect();
     endDrag();
-    eat = true;
+    eatUntil = performance.now() + 450;
     if (!d.moving) {
       tap();
       potOn(d.pot);
@@ -744,15 +766,10 @@ export function createVerf(shell) {
     else sfx.click();
   });
   pots.addEventListener('pointercancel', endDrag);
-  pots.addEventListener('keydown', () => (eat = false)); // a key's click always acts, even right after a touch
   pots.addEventListener('click', (e) => {
     const pot = e.target.closest('.vm-pot');
     const opt = e.target.closest('.vm-opt');
-    if (pot && eat) {
-      eat = false;
-      return;
-    }
-    eat = false;
+    if (pot && e.detail > 0 && performance.now() < eatUntil) return;
     if (pot && !pot.disabled) {
       tap();
       potOn(pot.dataset.pot);
@@ -839,7 +856,7 @@ export function createVerf(shell) {
             name: nameOf(paletteDrops()).id,
             colour: mix(paletteDrops()).colour,
             level: dropKind(q()) ? meterLevel(game.drops, q().recipe) : null,
-            next: dropKind(q()) ? nextStep(game.drops, q().recipe) : null,
+            next: dropKind(q()) ? stepFor(q(), game.drops) : null,
             right: q().kind === 'goal' ? PAIRS[q().answer].pots.slice() : q().kind === 'see' ? q().pots.slice() : null,
             tried: [...game.tried],
             tries: game.tries,
