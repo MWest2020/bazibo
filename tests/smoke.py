@@ -2854,6 +2854,73 @@ def letters_build_by_taps(page, round_id, problems, label):
         page.wait_for_timeout(150)
 
 
+def letters_hop(browser, base, problems):
+    """Bouw een woord's little animation (Mark, 4 Dec 2026: "build a word mag iets van simpel animatie
+    als het kan"): at 390x844 by real taps, a right tile's letter hops into its slot (a copy flies from
+    the tile, the slot's letter shows when it lands, in under half a second), a fast second tap while
+    the first is on its way never loses a letter, and a whole word makes its letters wave and the
+    picture bloom softly; with reduced motion nothing flies or moves and every letter is there at once.
+    Screenshots `shots/letters-hop-*`."""
+    for reduce in (False, True):
+        label = f"letters hop{' reduced' if reduce else ''}"
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce" if reduce else "no-preference")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.evaluate("window.__bubbels.letters.start('build-t1-1')")
+        page.wait_for_timeout(250)
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        word = page.evaluate("window.__bubbels.letters.state()")["q"]["word"]
+
+        def tile_of(letter):
+            tiles = page.locator("#letters-options .letters-tile:not(.used)")
+            for k in range(tiles.count()):
+                if tiles.nth(k).get_attribute("data-letter") == letter:
+                    return tiles.nth(k)
+            return None
+
+        tile_of(word[0]).tap()
+        page.wait_for_timeout(90)
+        flies = page.locator(".letters-fly").count()
+        arriving = page.locator("#letters-slots .letters-slot.arriving").count()
+        if reduce and (flies or arriving):
+            problems.append(f"{label}: a letter flies with reduced motion ({flies}, {arriving})")
+        if not reduce:
+            if flies != 1 or arriving != 1:
+                problems.append(f"{label}: no hop after a right tap (fly {flies}, arriving {arriving})")
+            page.screenshot(path=str(SHOTS / "letters-hop-mid-390x844.png"))
+            tile_of(word[1]).tap()  # while the first is still on its way
+            page.wait_for_timeout(60)
+        page.wait_for_timeout(500)
+        if page.locator(".letters-fly").count() or page.locator("#letters-slots .letters-slot.arriving").count():
+            problems.append(f"{label}: a letter still on its way after half a second")
+        rest = word[(1 if reduce else 2):]
+        for k, letter in enumerate(rest):
+            tile_of(letter).tap()
+            page.wait_for_timeout(450)  # the last one too: the wave and the bloom start when it lands
+        filled = page.evaluate("[...document.querySelectorAll('#letters-slots .letters-slot.filled')].map((s) => s.textContent).join('')")
+        if filled.lower() != word:
+            problems.append(f"{label}: {word!r} shows {filled!r}")
+        page.wait_for_timeout(60)
+        anims = page.evaluate("document.getAnimations().map((a) => a.animationName || 'js')")
+        if reduce and anims:
+            problems.append(f"{label}: moving with reduced motion: {anims}")
+        if not reduce:
+            if "letters-bloom" not in anims or anims.count("klok-hop") < len(word):
+                problems.append(f"{label}: the finished word: animations {anims}")
+            delays = page.eval_on_selector_all("#letters-slots .letters-slot", "els => els.map((e) => getComputedStyle(e).animationDelay)")
+            if len(set(delays)) < min(3, len(word)):
+                problems.append(f"{label}: the letters do not wave one after the other: {delays}")
+            page.screenshot(path=str(SHOTS / "letters-hop-done-390x844.png"))
+        if errors:
+            problems.append(f"{label}: page errors {errors[:2]}")
+        ctx.close()
+
 def letters_play(browser, base, problems):
     """Letters: one round of each kind played by taps (Dutch and English), with nothing spoken: the
     big letter matches its tile, the word shows a gap at the start or inside it, the build word shows
@@ -16467,6 +16534,7 @@ def main():
             klok_alarm(browser, base, problems)
             klok_alarm_layouts(browser, base, problems)
             letters_play(browser, base, problems)
+            letters_hop(browser, base, problems)
             doolhof_play(browser, base, problems)
             transfer_flow(browser, base, problems)
             transfer_camera_race(browser, base, problems)
@@ -16584,7 +16652,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "legpuzzel": (legpuzzel_flow, legpuzzel_layouts, legpuzzel_big),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
          "drums": (drums_flow, drums_layouts, drums_bars),
-         "letters": (letters_play,),
+         "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_layouts, kermis_csp),

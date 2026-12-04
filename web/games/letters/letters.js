@@ -32,6 +32,8 @@ const EYE = '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 1
 const AGES = Object.freeze({ t1: '4-5', t2: '5-6', t3: '6-7' });
 const MAX_TRIES = 2; // wrong taps on one question before the right letter is shown
 const PEEK_MS = 2000; // build, tier 1: how long the word stays in view
+const HOP_MS = 380; // build: how long a letter takes to hop from its tile into its slot (Mark, 4 Dec 2026: "build a word mag iets van simpel animatie")
+const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const EXAMPLE_MS = 2400; // tap: how long the drawn example of a right letter stays before the next one
 
 export function createLetters(shell) {
@@ -265,6 +267,9 @@ export function createLetters(shell) {
   /** Android back and the menu button: to the menu, the round is kept ("keep playing"). */
   function leave() {
     clearTimer();
+    clearHops(); // a letter on its way lands at once (and the word's celebration is not started)
+    $('#letters-stage').classList.remove('happy', 'built');
+    $('#letters-slots').classList.remove('done');
     shell.hideOverlay();
     shell.show('letters-menu');
   }
@@ -426,6 +431,7 @@ export function createLetters(shell) {
         g.textContent = show(word[k]);
         s.appendChild(g);
       }
+      if (flying.has(k)) s.classList.add('arriving'); // its letter is still on the way
       box.appendChild(s);
     }
   }
@@ -510,13 +516,21 @@ export function createLetters(shell) {
     const it = q();
     const letter = it.tiles[k];
     if (nextLetterOk(it.word, game.placed, letter)) {
+      const from = document.querySelector(`#letters-options .letters-tile[data-k="${k}"]`)?.getBoundingClientRect();
       game.placed.push(letter);
       game.tries = 0; // two wrong tries count per letter, not per word
       renderSlots();
       renderOptions();
       if (game.placed.length === it.word.length) {
-        $('#letters-slots').classList.add('done');
+        // the whole word: counted at once (the pause before the next word stays as it was); the
+        // letters' wave starts once the last letter has landed
+        $('#letters-stage').classList.add('built'); // the picture blooms (instead of the plain hop)
         correct();
+        hopIn(from, game.placed.length - 1, () => {
+          if (game?.waiting) $('#letters-slots').classList.add('done'); // not when left or on to the next word
+        });
+      } else {
+        hopIn(from, game.placed.length - 1);
       }
       // a note higher with every letter, played last: a sound never stops a letter going in
       sfx.plink(game.placed.length);
@@ -537,6 +551,84 @@ export function createLetters(shell) {
     }, true);
   }
 
+  /**
+   * A letter hops from the tile that was tapped into its slot: a copy of it flies in a small arc (the
+   * game itself has already moved on, so a fast child is never held up) and the slot's letter shows
+   * when it lands. With reduced motion the letter is simply there.
+   */
+  const flying = new Set(); // slots whose letter is still hopping in
+  const hops = new Set(); // the flights: { fly, anim, k }
+
+  /** Every letter on its way lands at once (leaving, a new question, the screen moving under it). */
+  function clearHops() {
+    for (const h of hops) {
+      h.anim.onfinish = null;
+      h.anim.oncancel = null;
+      h.anim.cancel();
+      h.fly.remove();
+    }
+    hops.clear();
+    flying.clear();
+    for (const s of document.querySelectorAll('#letters-slots .letters-slot.arriving')) s.classList.remove('arriving');
+    window.removeEventListener('resize', clearHops);
+    window.removeEventListener('scroll', clearHops, true);
+  }
+
+  /**
+   * A letter hops from the tile that was tapped into its slot: a copy of it flies in a small arc (the
+   * game itself has already moved on, so a fast child is never held up) and the slot's letter shows
+   * when it lands; then `onLand` (the last letter of a word starts the celebration there). With
+   * reduced motion the letter is simply there and `onLand` runs at once.
+   */
+  function hopIn(from, k, onLand = null) {
+    const slot = document.querySelectorAll('#letters-slots .letters-slot')[k];
+    const to = slot?.getBoundingClientRect();
+    if (!from || !to || !from.width || !to.width || reduced() || typeof slot.animate !== 'function') {
+      onLand?.();
+      return;
+    }
+    const fly = document.createElement('span');
+    fly.className = 'letters-fly';
+    fly.setAttribute('aria-hidden', 'true');
+    fly.textContent = slot.textContent;
+    fly.style.left = `${to.left}px`;
+    fly.style.top = `${to.top}px`;
+    fly.style.width = `${to.width}px`;
+    fly.style.height = `${to.height}px`;
+    document.body.appendChild(fly);
+    slot.classList.add('arriving');
+    flying.add(k);
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const lift = Math.min(60, Math.abs(dy) * 0.35 + 24);
+    const anim = fly.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(0.9)` },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(1.08)`, offset: 0.55 },
+        { transform: 'translate(0, 0) scale(1)' },
+      ],
+      { duration: HOP_MS, easing: 'ease-in-out' },
+    );
+    const hop = { fly, anim, k };
+    hops.add(hop);
+    if (hops.size === 1) {
+      // the slots move under a fixed copy when the page scrolls or turns: then it lands at once
+      window.addEventListener('resize', clearHops);
+      window.addEventListener('scroll', clearHops, true);
+    }
+    anim.onfinish = () => {
+      if (!hops.delete(hop)) return;
+      fly.remove();
+      flying.delete(k);
+      document.querySelectorAll('#letters-slots .letters-slot')[k]?.classList.remove('arriving');
+      if (!hops.size) {
+        window.removeEventListener('resize', clearHops);
+        window.removeEventListener('scroll', clearHops, true);
+      }
+      onLand?.();
+    };
+  }
+
   function correct() {
     if (game.results[game.i] === undefined) game.results[game.i] = true;
     game.waiting = true;
@@ -545,7 +637,7 @@ export function createLetters(shell) {
     $('#letters-stage').classList.add('happy');
     renderDots();
     later(tapped ? EXAMPLE_MS : 1300, () => {
-      $('#letters-stage').classList.remove('happy');
+      $('#letters-stage').classList.remove('happy', 'built');
       $('#letters-slots').classList.remove('done');
       nextQuestion();
     });
@@ -570,6 +662,8 @@ export function createLetters(shell) {
   }
 
   function nextQuestion() {
+    clearHops();
+    $('#letters-stage').classList.remove('built');
     if (!game) return;
     game.waiting = false;
     game.tries = 0;
