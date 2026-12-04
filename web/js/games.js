@@ -29,6 +29,7 @@ import { meta as doolhof } from '../games/doolhof/meta.js';
 import { meta as kaart } from '../games/kaart/meta.js';
 import { meta as kralen } from '../games/kralen/meta.js';
 import { meta as verf } from '../games/verf/meta.js';
+import { meta as woordzoeker } from '../games/woordzoeker/meta.js';
 import { meta as sps } from '../games/sps/meta.js';
 import { meta as mollen } from '../games/mollen/meta.js';
 import { meta as blokken } from '../games/blokken/meta.js';
@@ -65,6 +66,7 @@ export const GAMES = [
   { ...treintje, status: 'ready' },
   { ...mollen, status: 'ready' },
   { ...schenken, status: 'ready' },
+  { ...woordzoeker, status: 'ready' },
   { ...vier, status: 'ready' },
   { ...dammen, status: 'ready' },
   { ...baghchal, status: 'ready' },

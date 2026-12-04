@@ -195,3 +195,23 @@ test('NL and EN: the same pictures, about as many words in every band, and three
   }
   assert.ok(Object.keys(SNAKE_WORDS).length >= 3 * BEFORE.snake, `Slangetje: ${Object.keys(SNAKE_WORDS).length}`);
 });
+
+test('the older words (older.js, Woordzoeker 8-10): plain, 4-9 letters, no lange ij, nothing blocked forwards or backwards, not in the bank, NL and EN line by line', async () => {
+  const { OLDER_WORDS, olderWordsOf } = await import('../web/games/letters/older.js');
+  const rev = (w) => [...w].reverse().join('');
+  const blocked = (w) => BLOCKED_PARTS.some((p) => w.includes(p)) || BLOCKLIST.some((b) => b.length >= 3 && w.includes(b));
+  assert.ok(OLDER_WORDS.length >= 80, `${OLDER_WORDS.length} words`);
+  assert.deepEqual(dupes(OLDER_WORDS.map(([id]) => id)), [], 'an id twice');
+  const bank = { nl: new Set(BANK.map(([, nl]) => nl)), en: new Set(BANK.map(([, , en]) => en)) };
+  for (const lang of LANGS) {
+    const list = olderWordsOf(lang);
+    assert.equal(list.length, OLDER_WORDS.length, `${lang}: a word for every line`);
+    assert.deepEqual(dupes(list), [], `${lang}: a word twice`);
+    for (const w of list) {
+      assert.match(w, /^[a-z]{4,9}$/, `${lang} ${w}`);
+      assert.ok(!w.includes('ij'), `${lang} ${w}: no lange ij`);
+      assert.ok(!blocked(w) && !blocked(rev(w)), `${lang} ${w}: holds a blocked word (forwards or backwards)`);
+      assert.ok(!bank[lang].has(w), `${lang} ${w} is already in the bank`);
+    }
+  }
+});
