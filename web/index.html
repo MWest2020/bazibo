@@ -118,6 +118,16 @@
           <h1 class="logo" id="brand-name"><span class="logo-word" id="brand-word" aria-hidden="true"></span><span class="logo-text" id="brand-text">Bazibo</span></h1>
         </div>
         <p class="tagline" id="brand-tagline">Spelen en leren, zonder reclame</p>
+        <!-- "Mijn spelletjes" (js/favorites.js): this button turns the tiles into star toggles until
+             Klaar; the starred games stand in their own section at the top (built by main.js) -->
+        <div class="fav-bar" id="fav-bar">
+          <p class="fav-hint" id="fav-hint" data-i18n="fav.hint" hidden>Tik op een spelletje voor een ster.</p>
+          <button id="btn-fav-edit" class="btn secondary fav-edit" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.5 6.6-.8z"/></svg>
+            <span id="fav-edit-text" data-i18n="fav.choose">Mijn spelletjes kiezen</span>
+          </button>
+        </div>
+        <p class="sr-only" id="fav-status" aria-live="polite"></p>
         <!-- the game tiles, in sections (Puzzels, Bordspellen, ...): built by main.js from GROUPS and GAMES in js/games.js -->
         <div class="tile-groups" id="tile-groups" role="group" data-i18n-aria="home.games" aria-label="Spellen"></div>
         <p class="promise" data-i18n="home.promise">Geen reclame. Nooit.</p>

@@ -17,13 +17,16 @@ export function columnsFor(n, most) {
 }
 
 /** When the last row of `n` tiles in `cols` columns would hold one tile alone (7 in 3 columns:
- *  3, 3, 1), the last cols - 1 rows take one tile less and stand centred (3, 2, 2). Returns the
- *  index of the first tile of each such shorter row; empty when no tile would stand alone. */
+ *  3, 3, 1), or two or more fewer than the others (16 in 6 columns: 6, 6, 4; only a full Mijn
+ *  spelletjes gets there), the last rows take one tile less and stand centred (3, 2, 2; 6, 5, 5).
+ *  Returns the index of the first tile of each such shorter row; empty when the rows are already
+ *  even or one tile short (3, 3, 2 stays as it is, left-aligned). */
 export function shortRowStarts(n, cols) {
   if (cols < 2) return [];
   const rows = Math.ceil(n / cols);
-  if (rows < 2 || n - (rows - 1) * cols !== 1) return [];
-  const short = cols - 1; // rows of cols - 1 tiles: n = (rows - short) * cols + short * (cols - 1)
+  const short = rows * cols - n; // rows of cols - 1 tiles: n = (rows - short) * cols + short * (cols - 1)
+  if (rows < 2 || short === 0 || short > rows) return [];
+  if (short === 1 && n - (rows - 1) * cols !== 1) return [];
   const full = rows - short;
   return Array.from({ length: short }, (_, i) => full * cols + i * (cols - 1));
 }

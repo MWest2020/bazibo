@@ -15,6 +15,7 @@ import { mergeSaves, mergeDrawings, VERSION, DRAWINGS_KEEP } from './storage.js'
 import { isDrawingText } from '../games/tekenen/drawing.js';
 import { isSetText } from '../games/dj/mix.js';
 import { parseCode } from './unlock-code.js';
+import { readFavorites, mergeFavorites } from './favorites.js';
 
 export const FORMAT = 1;
 // Characters per QR code. A multiple of 3 (a base45 group), so no part ends inside one. With the
@@ -161,6 +162,8 @@ export function payloadOf(save, { withArt = true, withDrawings = true, drawingLi
   }
   const s = isObj(save?.settings) ? save.settings : {};
   const out = { v: VERSION, games, settings: { muted: !!s.muted, lang: typeof s.lang === 'string' ? s.lang : null } };
+  const favorites = readFavorites(s.favorites); // "Mijn spelletjes"
+  if (favorites.length) out.settings.favorites = favorites;
   if (typeof save?.webUnlock?.code === 'string') out.unlockCode = save.webUnlock.code;
   if (!withArt) out.noArt = true;
   if (!withDrawings) out.noDrawings = true;
@@ -484,6 +487,8 @@ export function sanitizePayload(doc) {
   const s = isObj(doc.settings) ? doc.settings : {};
   const lang = s.lang === 'nl' || s.lang === 'en' ? s.lang : null;
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
+  // "Mijn spelletjes": game ids of the right shape, each once (readFavorites); only when it came along
+  if (Array.isArray(s.favorites)) out.settings.favorites = readFavorites(s.favorites);
   // the website's code: only its exact shape (prefix, lengths, version, product, base64url); the
   // signature is checked at the next start, so a forged one never opens anything
   const code = typeof doc.unlockCode === 'string' && doc.unlockCode.length <= 200 ? parseCode(doc.unlockCode) : null;
@@ -521,7 +526,8 @@ const SPECIAL = new Set(['stars', 'random', 'howSeen', 'art', 'drawings']);
 /**
  * Merge: what this device has, plus what came in. Stars and counts keep the higher value, colouring
  * pages merge per region (newer wins), how-to cards seen in either stay seen; a game option this
- * device already has stays, a missing one is taken. Settings and the purchase stay this device's.
+ * device already has stays, a missing one is taken. Settings and the purchase stay this device's,
+ * except "Mijn spelletjes": this device's starred games, then the ones that came in.
  */
 export function mergeTransfer(stored, payload, { withCode: keepCode = true } = {}) {
   const incoming = clone(payload.games || {});
@@ -540,6 +546,8 @@ export function mergeTransfer(stored, payload, { withCode: keepCode = true } = {
     const mine = out.games[id];
     for (const [k, v] of Object.entries(g)) if (!SPECIAL.has(k) && !(k in mine)) mine[k] = clone(v);
   }
+  const theirs = payload.settings?.favorites;
+  if (Array.isArray(theirs) && theirs.length) out.settings = { ...out.settings, favorites: mergeFavorites(stored.settings?.favorites, theirs) };
   return withCode(out, stored, payload, keepCode);
 }
 

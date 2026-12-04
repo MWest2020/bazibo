@@ -18,6 +18,8 @@
 //                 tekenen: { drawings: {'d<id>': {s: 'strokes as text', t}} }   (a deleted one: {t, gone: true})
 //                 <later games add their own section> },
 //     settings: { muted: false, lang: 'nl' | 'en' | null,
+//                 favorites: ['treintje', 'piano'],   // "Mijn spelletjes", in the order they were starred
+//                                         // (favorites.js); travels in a transfer
 //                 micGate: true },        // a grown-up passed the gate for Papegaai's microphone on this
 //                                         // device (never anything recorded; does not travel in a transfer)
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
@@ -39,6 +41,7 @@
 // On the first start without a save document they are copied in once and left in place.
 
 import { DRAWING_MAX, DRAWING_RE, isDrawingText } from '../games/tekenen/drawing.js';
+import { readFavorites } from './favorites.js';
 
 export { DRAWING_MAX, DRAWING_RE };
 export const SAVE_KEY = 'bubbels.save';
@@ -267,6 +270,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
+  // "Mijn spelletjes" changed in the session (it starts without the list): the session's list
+  if (sessionSettingsChanged && Array.isArray(session.settings?.favorites)) out.settings = { ...out.settings, favorites: readFavorites(session.settings.favorites) };
   return out;
 }
 
@@ -408,7 +413,7 @@ export function saveSettings(settings) {
 /**
  * Papegaai: has a grown-up passed the parental gate for the microphone on this device? Only this
  * yes is kept; the game itself never saves anything (a recording stays in memory). It is not part
- * of a transfer (transfer.js moves only `muted` and `lang`), so a new device asks again.
+ * of a transfer (transfer.js moves only `muted`, `lang` and `favorites`), so a new device asks again.
  */
 export function micGatePassed() {
   return save.settings.micGate === true;
@@ -417,6 +422,18 @@ export function micGatePassed() {
 export function saveMicGatePassed() {
   if (save.settings.micGate === true) return;
   save.settings = { ...save.settings, micGate: true };
+  settingsTouched = true;
+  persist();
+}
+
+/** "Mijn spelletjes": the starred game ids in the order they were starred (favorites.js). Unknown
+ *  ids are kept (a newer version may have written them); main.js shows only the games it has. */
+export function loadFavorites() {
+  return readFavorites(save.settings.favorites);
+}
+
+export function saveFavorites(list) {
+  save.settings = { ...save.settings, favorites: readFavorites(list) };
   settingsTouched = true;
   persist();
 }
