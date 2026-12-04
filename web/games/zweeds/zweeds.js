@@ -55,6 +55,8 @@ export function createZweeds(shell) {
   let tipAt = -1;
   let tipTimer = null;
   let pressTimer = null;
+  let press = null; // { id, x, y, i, shown } of a finger held on a picture clue
+  let eatClick = false; // the click after a long press only showed the word: it picks nothing
 
   shell.unlock.onChange(() => {
     if (onScreen('zweeds-menu')) renderMenu();
@@ -73,6 +75,17 @@ export function createZweeds(shell) {
     }
     if (game) render();
   });
+  // the status line, the clue bar or the keys change height (a sentence clue, another row of keys):
+  // the grid is fitted again, so the keys never go off screen
+  if (globalThis.ResizeObserver) {
+    const ro = new ResizeObserver(() => {
+      if (game && onScreen('zweeds')) fitGrid();
+    });
+    for (const sel of ['#zw-status', '.zw-side']) {
+      const el = document.querySelector(sel);
+      if (el) ro.observe(el);
+    }
+  }
   globalThis.addEventListener?.('resize', () => {
     if (game && onScreen('zweeds')) fitGrid();
   });
@@ -170,8 +183,7 @@ export function createZweeds(shell) {
   function begin(tier, roundId, seed) {
     plays++;
     clearTimeout(timer);
-    tipAt = -1;
-    clearTimeout(tipTimer);
+    hideTip();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
     game = { tier, roundId, done: false, recorded: false, ...fresh(tier, lang(), seed) };
     shell.show('zweeds');
@@ -280,7 +292,7 @@ export function createZweeds(shell) {
           b.tabIndex = -1;
           b.setAttribute('aria-label', clueLabel(w));
           if (w.pic) b.classList.add('has-tip');
-          b.classList.toggle('tip', w.pic && i === tipAt);
+          if (w.pic && i === tipAt) b.classList.add('tip');
           // the tip repeats the word of the button's name, so it is hidden from screen readers and
           // never takes a tap or the focus
           b.innerHTML = `${w.pic ? `<span class="zw-pic">${wordPictureSvg(w.pic)}</span>` : bubbleSvg()}${arrowSvg(w.dir)}${w.pic ? '<span class="zw-tip" aria-hidden="true"></span>' : ''}`;
@@ -371,6 +383,7 @@ export function createZweeds(shell) {
     const top = $('#zw-stage').getBoundingClientRect().top;
     const room = Math.max(15, s * 0.3) * 1.2 + 18;
     for (const el of document.querySelectorAll('#zw-grid .zw-clue.has-tip')) el.classList.toggle('tip-below', el.getBoundingClientRect().top - top < room);
+    placeTips();
   }
 
   // ---------- picking and typing ----------
@@ -493,6 +506,10 @@ export function createZweeds(shell) {
     if (!playing()) return;
     const clue = e.target.closest('.zw-clue');
     const cell = e.target.closest('.zw-cell');
+    if (clue && eatClick) {
+      eatClick = false; // a long press showed the word; it does not change the word being typed
+      return;
+    }
     if (clue) {
       tap();
       const i = Number(clue.dataset.i);
@@ -509,26 +526,74 @@ export function createZweeds(shell) {
 
   const TIP_MS = 2000;
   const PRESS_MS = 400;
-  /** Show the word of picture clue i above it for a moment (not counted as help; no focus moves). */
-  function showTip(i) {
+  const PRESS_SLIP = 12; // px a finger may move and still be a long press
+  /**
+   * Keep every word label inside the stage: shifted sideways for a clue near the left or right
+   * edge (its little arrow stays over the clue).
+   */
+  function placeTips() {
+    const st = $('#zw-stage').getBoundingClientRect();
+    for (const el of document.querySelectorAll('#zw-grid .zw-clue.has-tip')) {
+      const tip = el.querySelector('.zw-tip');
+      const r = el.getBoundingClientRect();
+      const half = tip.offsetWidth / 2;
+      const mid = r.left + r.width / 2;
+      const dx = Math.max(st.left + 4 + half - mid, Math.min(0, st.right - 4 - half - mid));
+      el.style.setProperty('--tip-dx', `${Math.round(dx)}px`);
+    }
+  }
+  /**
+   * Show the word of picture clue i in its label (not counted as help; no focus moves). `held`: a
+   * finger is still on it, so it stays until the finger lifts, then a moment more.
+   */
+  function showTip(i, held = false) {
+    if (!game || !game.p.words[i]?.pic) return;
     tipAt = i;
     for (const el of document.querySelectorAll('#zw-grid .zw-clue')) el.classList.toggle('tip', Number(el.dataset.i) === i);
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(hideTip, TIP_MS);
+    if (!held) tipTimer = setTimeout(hideTip, TIP_MS);
   }
   function hideTip() {
     clearTimeout(tipTimer);
+    clearTimeout(pressTimer);
+    press = null;
     tipAt = -1;
     for (const el of document.querySelectorAll('#zw-grid .zw-clue.tip')) el.classList.remove('tip');
   }
-  // a long press with a finger or a pen on a picture clue: its word, while held and a moment after
+  // a long press with a finger or a pen on a picture clue: its word while held, and a moment after
   $('#zw-grid').addEventListener('pointerdown', (e) => {
-    const clue = e.target.closest('.zw-clue.has-tip');
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
     clearTimeout(pressTimer);
-    if (!clue || e.pointerType === 'mouse' || !playing()) return;
-    pressTimer = setTimeout(() => showTip(Number(clue.dataset.i)), PRESS_MS);
+    press = null;
+    eatClick = false;
+    const clue = e.target.closest('.zw-clue.has-tip');
+    if (!clue || !playing()) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i: Number(clue.dataset.i), shown: false };
+    pressTimer = setTimeout(() => {
+      if (!press || !playing()) return;
+      press.shown = true;
+      showTip(press.i, true);
+    }, PRESS_MS);
   });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $('#zw-grid').addEventListener(type, () => clearTimeout(pressTimer));
+  $('#zw-grid').addEventListener('pointermove', (e) => {
+    if (!press || e.pointerId !== press.id || press.shown) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > PRESS_SLIP) {
+      clearTimeout(pressTimer); // the finger slid away: no long press
+      press = null;
+    }
+  });
+  const endPress = (e) => {
+    if (!press || e.pointerId !== press.id) return;
+    clearTimeout(pressTimer);
+    if (press.shown) {
+      eatClick = e.type === 'pointerup';
+      setTimeout(() => (eatClick = false), 600); // no click came (a pen, a cancelled touch)
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(hideTip, TIP_MS);
+    }
+    press = null;
+  };
+  for (const type of ['pointerup', 'pointercancel']) $('#zw-grid').addEventListener(type, endPress);
   $('#zw-grid').addEventListener('contextmenu', (e) => e.target.closest('.zw-clue') && e.preventDefault());
 
   // the device's keyboard: letters, Backspace, the arrows (along or across to the next square)
@@ -673,6 +738,7 @@ export function createZweeds(shell) {
         start: (id) => startRound(id),
         random: (tier, seed) => playRandom(tier, seed),
         tip: () => tipAt,
+        showTip: (i) => (i < 0 ? hideTip() : showTip(i)),
         saved: () => ({ stars: stars(), random: randomDone(), howSeen: seenHow(), lastTier: lastTier() }),
       };
     },

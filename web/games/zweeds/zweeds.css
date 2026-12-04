@@ -91,7 +91,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--tip-dx, 0px)));
   z-index: 5;
   padding: 3px 10px;
   border-radius: 10px;
@@ -112,7 +112,7 @@
 .zw-tip::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: calc(50% - var(--tip-dx, 0px));
   top: 100%;
   margin-left: -6px;
   border: 6px solid transparent;
@@ -121,8 +121,9 @@
 .zw-clue.tip-below .zw-tip { bottom: auto; top: calc(100% + 6px); }
 .zw-clue.tip-below .zw-tip::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #2f2a5a; }
 .zw-clue.tip .zw-tip { opacity: 1; visibility: visible; }
-.zw-clue.tip, .zw-clue.has-tip:hover { z-index: 6; }
+.zw-clue.tip { z-index: 7; }
 @media (hover: hover) and (pointer: fine) {
+  .zw-clue.has-tip:hover { z-index: 6; }
   .zw-clue.has-tip:hover .zw-tip { opacity: 1; visibility: visible; }
 }
 

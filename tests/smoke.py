@@ -15741,10 +15741,19 @@ def zweeds_flow(browser, base, problems):
         problems.append(f"{label}: the word stays above the clue")
     other = 1 - st["sel"]
     b = page.locator(f"#zw-grid .zw-clue[data-i='{other}']").bounding_box()
+    sel_before = zw_state(page)["sel"]
     bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)], steps=1, hold=650)
+    page.wait_for_timeout(200)
     tip = page.evaluate(tip_js, other)
     if not tip["shown"] or tip["text"] != st["words"][other]["word"] or not bz_on_screen(tip["box"], 390, 844):
         problems.append(f"{label}: a long press on a clue shows {tip}")
+    if zw_state(page)["sel"] != sel_before:
+        problems.append(f"{label}: a long press changed the word being typed ({sel_before} -> {zw_state(page)['sel']})")
+    # a first short tap on a clue not picked picks it, without the word
+    page.wait_for_timeout(2300)
+    zw_tap(page, cdp, f"#zw-grid .zw-clue[data-i='{other}']")
+    if page.evaluate(tip_js, other)["shown"] or zw_state(page)["sel"] != other:
+        problems.append(f"{label}: a first tap on a clue: tip {page.evaluate(tip_js, other)['shown']}, sel {zw_state(page)['sel']}")
     page.screenshot(path=str(SHOTS / "zweeds-tip-press-390x844.png"))
     zw_type_word(page, cdp, 0)
     st = zw_state(page)
@@ -15910,6 +15919,16 @@ def zweeds_layouts(browser, base, problems):
                 problems.append(f"{label} {tier}: Help {hb}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tier}: sideways scroll")
+            # every picture clue's word label fits on screen (the edge columns shifted inward)
+            for pi in [i for i, x in enumerate(st["words"]) if x["pic"]]:
+                page.evaluate(f"window.__bubbels.zweeds.showTip({pi})")
+                page.wait_for_timeout(180)
+                tb = page.evaluate(f"""() => {{ const t = document.querySelector("#zw-grid .zw-clue[data-i='{pi}'] .zw-tip"); const r = t.getBoundingClientRect();
+                    return {{x: r.x, y: r.y, width: r.width, height: r.height, v: getComputedStyle(t).visibility}}; }}""")
+                if tb["v"] != "visible" or not bz_on_screen(tb, w, h):
+                    problems.append(f"{label} {tier}: the word label of clue {pi} {tb}")
+                    break
+            page.evaluate("window.__bubbels.zweeds.showTip(-1)")
             # with a mouse, hovering a picture clue shows its word above it
             if not touch:
                 pi = next(i for i, x in enumerate(st["words"]) if x["pic"])
