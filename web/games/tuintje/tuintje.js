@@ -51,7 +51,6 @@ export function createTuintje(shell) {
   let dirty = false;
   // a press: on the catalog (to plant by dragging) or on a thing in the garden (to move it)
   let press = null;
-  let eatClickOn = null;
 
   function load() {
     kinds = cleanOwnKinds(store.loadGameOption(meta.id, 'ownKinds', {}));
@@ -95,6 +94,16 @@ export function createTuintje(shell) {
       endPress(false);
     }
   });
+
+  // the garden can change size under the things (a line of text wrapping, a turned phone): place them again
+  let placed = '';
+  new ResizeObserver(() => {
+    const r = $('#tj-garden').getBoundingClientRect();
+    const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+    if (size === placed || !onScreen('tuintje') || press) return;
+    placed = size;
+    for (const b of document.querySelectorAll('#tj-plants .tj-plant')) if (garden[Number(b.dataset.i)]) placeEl(b, garden[Number(b.dataset.i)]);
+  }).observe($('#tj-garden'));
 
   $('#tj-scene').innerHTML = sceneSvg();
   $('#tj-sky').innerHTML = skySvg();
@@ -182,16 +191,13 @@ export function createTuintje(shell) {
       b.setAttribute('aria-pressed', String(i === selected));
       b.setAttribute('aria-label', t('tuintje.plantAria', { item: nameOf(p.id) }));
       b.innerHTML = `<span class="tj-art">${itemSvg(p.id, ownArt(p.id))}</span>`;
-      b.addEventListener('click', () => {
-        if (eatClickOn === b) {
-          eatClickOn = null;
-          return;
-        }
+      const act = () => {
         tap();
         select(selected === i ? -1 : i);
-      });
+      };
+      onTap(b, act);
       b.addEventListener('keydown', (e) => plantKey(e, i));
-      b.addEventListener('pointerdown', (e) => startPress(e, { kind: 'move', i, el: b }));
+      b.addEventListener('pointerdown', (e) => startPress(e, { kind: 'move', i, el: b, act }));
       box.appendChild(b);
       placeEl(b, p);
     });
@@ -336,16 +342,13 @@ export function createTuintje(shell) {
       b.classList.add('locked');
       b.setAttribute('aria-label', t('tuintje.itemLocked', { item: nameOf(id) }));
     }
-    b.addEventListener('click', () => {
-      if (eatClickOn === b) {
-        eatClickOn = null;
-        return;
-      }
+    const act = () => {
       tap();
       if (isLocked) offer();
       else plantAt(id);
-    });
-    if (!isLocked) b.addEventListener('pointerdown', (e) => startPress(e, { kind: 'plant', id, el: b }));
+    };
+    onTap(b, act);
+    b.addEventListener('pointerdown', (e) => startPress(e, { kind: isLocked ? 'tap' : 'plant', id, el: b, act }));
     return b;
   }
 
@@ -368,10 +371,12 @@ export function createTuintje(shell) {
       b.innerHTML = `<span class="ak-item-art" aria-hidden="true"><svg viewBox="30 4 140 190">${pageSvg(OWN_PAGES[kind], {}, {}).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></span><span class="ak-item-name"></span>`;
       b.querySelector('.ak-item-name').textContent = t('tuintje.newFlower', { kind: t(`tuintje.kind.${kind}`) });
       b.setAttribute('aria-label', t('tuintje.newFlowerAria', { kind: t(`tuintje.kind.${kind}`) }));
-      b.addEventListener('click', () => {
+      const act = () => {
         tap();
         newFlower(kind);
-      });
+      };
+      onTap(b, act);
+      b.addEventListener('pointerdown', (e) => startPress(e, { kind: 'tap', el: b, act }));
       box.appendChild(b);
     }
     for (const id of OWN_IDS.filter((x) => kinds[x])) {
@@ -398,6 +403,30 @@ export function createTuintje(shell) {
   }
 
   // ---------- dragging: from the catalog into the garden, or a thing within the garden ----------
+
+  /**
+   * A tap is done on the finger's pointerup (Chrome sends no click for the first touch after a drag,
+   * as in Winkeltje), and the click that may follow is eaten; a click with no press before it (the
+   * keyboard) still does it.
+   */
+  function onTap(b, act) {
+    b.addEventListener('click', act);
+  }
+
+  /** Eat the click that may follow a finger's tap or drop, wherever it lands (the screen may have changed under it). */
+  function eatNextClick() {
+    const block = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      stop();
+    };
+    const stop = () => {
+      document.removeEventListener('click', block, true);
+      clearTimeout(timer);
+    };
+    const timer = setTimeout(stop, 350);
+    document.addEventListener('click', block, true);
+  }
 
   function startPress(e, what) {
     if (e.button > 0 || press) return;
@@ -428,6 +457,10 @@ export function createTuintje(shell) {
     const dy = e.clientY - press.y0;
     if (!press.active) {
       if (Math.hypot(dx, dy) < (press.kind === 'move' ? MOVE_START : DRAG_START)) return;
+      if (press.kind === 'tap') {
+        endPress(false); // a finger that moves on a button that cannot be dragged: no tap (the catalog scrolls)
+        return;
+      }
       if (press.kind === 'plant') {
         // towards the garden starts a drag; along the catalog is the catalog scrolling
         const side = $('#tj-room').classList.contains('side');
@@ -472,11 +505,17 @@ export function createTuintje(shell) {
     press = null;
     $('#tj-garden').classList.remove('drop-over');
     $('#tj-catalog').classList.remove('drop-away');
-    if (!p.active) return; // a tap: its click does the work
+    if (!p.active) {
+      if (drop && p.act) {
+        // a tap: done now, its click (if one comes) eaten
+        eatNextClick();
+        p.act();
+      }
+      return;
+    }
     p.ghost?.remove();
     p.el.classList.remove('moving');
-    eatClickOn = p.el;
-    setTimeout(() => eatClickOn === p.el && (eatClickOn = null), 600);
+    eatNextClick();
     if (p.kind === 'plant') {
       if (drop && e && inside('#tj-garden', e.clientX, e.clientY)) plantAt(p.id, ...gardenPoint(e.clientX, e.clientY));
     } else if (drop && e && inside('#tj-catalog', e.clientX, e.clientY)) {
@@ -571,6 +610,11 @@ export function createTuintje(shell) {
     if (!r) return false;
     own[colourId] = r.fills;
     undo.push(r.change);
+    if (!kinds[colourId]) {
+      // a new flower is yours from its first colour
+      kinds = { ...kinds, [colourId]: colourKind };
+      store.saveGameOption(meta.id, 'ownKinds', kinds);
+    }
     afterChange(region);
     sfx.plink((colour % 9) + 1);
     const part = t(`tuintje.part.${region}`);
@@ -605,10 +649,6 @@ export function createTuintje(shell) {
     saveTimer = 0;
     if (!colourId || !dirty) return;
     dirty = false;
-    if (!kinds[colourId] && Object.keys(own[colourId] || {}).length) {
-      kinds = { ...kinds, [colourId]: colourKind };
-      store.saveGameOption(meta.id, 'ownKinds', kinds);
-    }
     if (kinds[colourId]) store.saveArt(meta.id, colourId, { f: own[colourId] || {} });
   }
 
