@@ -88,6 +88,12 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   the right letter lights up (building: the next letter goes in by itself). Stars by mistakes per
   question (counted once). The only sounds are the app's own effects (a plink per placed letter, a
   soft boop, the end chime), muted by the sound setting.
+- Building a word moves a little (Mark, 4 Dec 2026: "build a word mag iets van simpel animatie als
+  het kan"): a right letter hops in a small arc from its tile into its slot (under 0.4 s, `HOP_MS`;
+  the game does not wait for it, so a fast child is never held up and no letter is lost), and a
+  finished word makes its letters hop one after the other while the picture blooms softly with a
+  green glow. With reduced motion nothing flies or moves: every letter is simply there. Smoke part
+  `letters_hop` (`shots/letters-hop-*`).
 - Free: every round of the first tier, in all four kinds. The other tiers and random practice are
   in the full version (`meta.js`).
 - Saved under `games.letters`: stars per round, random rounds done, how-to cards seen, the last

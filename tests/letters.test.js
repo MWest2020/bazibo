@@ -8,6 +8,21 @@ import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
 import { meta } from '../web/games/letters/meta.js';
 
 const WEB = new URL('../web/', import.meta.url).pathname;
+
+test('build: the hop is quick and calm, and every bit of it stands still with reduced motion', () => {
+  const js = readFileSync(join(WEB, 'games/letters/letters.js'), 'utf8');
+  const css = readFileSync(join(WEB, 'games/letters/letters.css'), 'utf8');
+  const hop = Number(/const HOP_MS = (\d+)/.exec(js)?.[1]);
+  assert.ok(hop > 0 && hop <= 500, `a letter hops in ${hop} ms`);
+  assert.match(js, /function hopIn[\s\S]*?if \(!from \|\| !slot \|\| reduced\(\)/, 'no flight with reduced motion');
+  const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
+  for (const sel of ['.letters-slots.done .letters-slot', '#letters-stage.happy.built .letters-picbox', '.letters-fly']) assert.ok(reduce.includes(sel), `${sel} still with reduced motion`);
+  // the bloom is soft: it grows a little, never flashes
+  const bloom = /@keyframes letters-bloom \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
+  const scales = [...bloom.matchAll(/scale\(([\d.]+)\)/g)].map((m) => Number(m[1]));
+  assert.ok(scales.length && Math.max(...scales) <= 1.1, `the picture grows at most 10% (${scales})`);
+  assert.doesNotMatch(bloom, /opacity:\s*0[;\s]/, 'the picture never disappears');
+});
 const rounds = (mode, tier, lang, n = 100, upper = false) => Array.from({ length: n }, (_, s) => makeRound({ mode, tier, lang, upper, seed: hashSeed(`${lang}${mode}${tier}${upper}:${s}`) }));
 /** Every look-alike of a letter, mirrored or not, small or capital. */
 const anyLook = (l) => [...lookalike(l), ...similar(l, false), ...similar(l, true)];
