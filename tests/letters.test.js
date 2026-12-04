@@ -407,7 +407,8 @@ test('building: every placed letter plays a real note, also the 4th and later (a
 test('tap: every letter a-z has a drawn example or is traced, in both languages (Mark, 4 Dec 2026)', async () => {
   const { EXAMPLES, exampleOf } = await import('../web/games/letters/words.js');
   const { oddStart } = await import('../web/games/letters/bank.js');
-  const traced = { nl: 'cinquxy', en: 'iquvxyz' };
+  const traced = { nl: 'cinquxy', en: 'inquvxyz' };
+  const tracedByChoice = { nl: '', en: 'n' }; // en newspaper: long, and not a plain n sound
   for (const lang of ['nl', 'en']) {
     assert.deepEqual(Object.keys(EXAMPLES[lang]), ALPHABET, `${lang}: one entry per letter, a to z`);
     for (const l of ALPHABET) {
@@ -415,7 +416,7 @@ test('tap: every letter a-z has a drawn example or is traced, in both languages 
       if (traced[lang].includes(l)) {
         assert.equal(ex, null, `${lang} ${l}: traced`);
         // no word in the bank to draw: it starts with the letter's plain sound and has a picture
-        assert.ok(!WORDS[lang].some(([w]) => w[0] === l && !oddStart(lang, w)), `${lang} ${l}: the bank has a word for it now, give it an example`);
+        if (!tracedByChoice[lang].includes(l)) assert.ok(!WORDS[lang].some(([w]) => w[0] === l && !oddStart(lang, w)), `${lang} ${l}: the bank has a word for it now, give it an example`);
         continue;
       }
       assert.ok(ex, `${lang} ${l}: no example and not traced`);
@@ -427,8 +428,9 @@ test('tap: every letter a-z has a drawn example or is traced, in both languages 
   }
   assert.equal(exampleOf('nl', 's').word, 'slak');
   assert.equal(exampleOf('en', 's').word, 'sun');
-  // every letter a tap round can ask is covered, also for a language the app falls back from
+  // every letter a tap round can ask is covered; an unknown language falls back to Dutch
   for (const tier of TIER_IDS) for (const l of LETTER_SETS[tier]) assert.ok(l in EXAMPLES.nl && l in EXAMPLES.en);
+  assert.deepEqual(exampleOf('de', 's'), exampleOf('nl', 's'));
 });
 
 test('tap: the right letter shows its example, announced as "s van slak", and stays a moment longer', () => {
@@ -437,10 +439,15 @@ test('tap: the right letter shows its example, announced as "s van slak", and st
   assert.match(strings, /'letters\.example': '\{l\} van \{word\}'/);
   assert.match(strings, /'letters\.example': '\{l\} is for \{word\}'/);
   assert.match(strings, /'letters\.exampleTrace': 'Dit is de letter \{l\}'/);
+  assert.match(strings, /'letters\.exampleTrace': 'This is the letter \{l\}'/);
+  assert.match(src, /const EXAMPLE_MS = 2400;/);
+  assert.match(src, /later\(tapped \? EXAMPLE_MS : 1300/);
+  assert.match(src, /later\(game\.mode === 'tap' \? EXAMPLE_MS : 1800, nextQuestion\)/);
   assert.match(src, /setStatus\(tapped \? `\$\{t\('letters\.good'\)\} \$\{renderExample\(\)\}`/); // into the aria-live status line
   assert.match(src, /if \(game\.mode === 'tap'\) setStatus\(renderExample\(\)\)/); // also when the answer is shown
   const css = readFileSync(join(WEB, 'games/letters/letters.css'), 'utf8');
   const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(reduced, /\.letters-picbox\.example > \*, \.letters-trace \.trace-line, \.letters-trace \.trace-fill \{ animation: none; \}/);
   assert.match(reduced, /\.letters-trace \.trace-fill \{ opacity: 1; \}/);
+  assert.match(reduced, /\.letters-trace \.trace-line \{ stroke-dashoffset: 0; \}/);
 });

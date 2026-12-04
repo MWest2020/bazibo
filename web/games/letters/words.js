@@ -140,6 +140,7 @@ export const pictureOf = (lang, word) => (WORDS[lang] || WORDS.nl).find(([w]) =>
  * and language from the word bank, that starts with the plain sound of that letter (no auto, uil or
  * cheese: bank.js, oddStart) and whose picture a young child knows. null where the bank has no such
  * word (Dutch c, i, n, q, u, x, y; English i, q, u, v, x, y, z): those letters are traced instead.
+ * English n too: its only word, newspaper, is long and starts with "nyoo" in British English.
  */
 export const EXAMPLES = Object.freeze({
   nl: Object.freeze({
@@ -149,7 +150,7 @@ export const EXAMPLES = Object.freeze({
   }),
   en: Object.freeze({
     a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hen', i: null,
-    j: 'jar', k: 'kite', l: 'lion', m: 'moon', n: 'newspaper', o: 'orange', p: 'pig', q: null, r: 'rabbit',
+    j: 'jar', k: 'kite', l: 'lion', m: 'moon', n: null, o: 'orange', p: 'pig', q: null, r: 'rabbit',
     s: 'sun', t: 'train', u: null, v: null, w: 'water', x: null, y: null, z: null,
   }),
 });

@@ -2933,9 +2933,11 @@ def letters_play(browser, base, problems):
                         status = page.text_content("#letters-status") or ""
                         if not ex["example"] or not (ex["pic"] or ex["trace"]) or (ex["pic"] and (not ex["word"] or ex["first"].lower() != right)):
                             problems.append(f"letters {lang} tap: no drawn example for {right!r} ({ex})")
-                        elif ex["label"] not in status:
+                        elif not ex["label"] or ex["label"] not in status:
                             problems.append(f"letters {lang} tap: the example {ex['label']!r} is not in the status line {status!r}")
                         page.wait_for_function(f"(() => {{ const s = window.__bubbels.letters.state(); return s.done || s.i !== {st['i']}; }})()", timeout=6000)
+                        if not page.evaluate("window.__bubbels.letters.state()")["done"] and page.evaluate("document.querySelector('#letters-pic').classList.contains('example')"):
+                            problems.append(f"letters {lang} tap: the example of {right!r} stayed on the next question")
                         continue
                 page.wait_for_timeout(1500)
             st = page.evaluate("window.__bubbels.letters.state()")
@@ -2962,6 +2964,13 @@ def letters_play(browser, base, problems):
             if after["mistakes"] != 1 or after["i"] != st["i"] or not shaken or not status or page.is_visible("#overlay"):
                 problems.append(f"letters {lang}: a wrong tap was not handled gently ({after['mistakes']}, {status!r}, {shaken})")
             page.screenshot(path=str(SHOTS / f"letters-{w}x{h}-{lang}-wrong.png"))
+            # a second wrong tap: the right letter is shown, with its drawn example too
+            wrong2 = [o for o in st["q"]["options"] if o not in (st["q"]["letter"], wrong)][0]
+            page.locator(f"#letters-options .letters-tile[data-letter='{wrong2}']").click()
+            page.wait_for_timeout(700)
+            label = page.get_attribute("#letters-pic", "aria-label") or ""
+            if not page.evaluate("document.querySelector('#letters-pic').classList.contains('example')") or not label or label not in (page.text_content("#letters-status") or ""):
+                problems.append(f"letters {lang}: after two wrong taps the right letter's example is not shown ({label!r})")
             # locked tiers stay locked without the purchase
             page.evaluate("window.__bubbels.letters.start('tap-t2-1')")
             page.wait_for_timeout(250)

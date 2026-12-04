@@ -133,21 +133,21 @@
   background: #fff;
   box-shadow: 0 5px 0 #9be15d;
 }
-.letters-picbox.example > svg { width: auto; height: 100%; min-height: 0; max-width: 100%; }
+.letters-picbox.example > svg { width: 100%; height: 100%; min-height: 0; }
 .letters-exword {
-  font: 900 min(calc(min(60vw, 230px, 34vh) * 0.2), calc(min(60vw, 230px, 34vh) * 0.86 / (var(--n, 4) * 0.62 + 0.3)))/1.1 var(--font);
+  font: 900 min(calc(min(60vw, 230px, 34vh) * 0.2), calc(min(60vw, 230px, 34vh) * 0.78 / (var(--n, 4) * 0.74 + 0.6)))/1.1 var(--font);
   color: var(--ink);
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
-.letters-exfirst { color: #3c8a12; background: #eaffdc; border-bottom: 0.1em solid #9be15d; border-radius: 0.12em; padding: 0 0.06em; }
+.letters-exfirst { color: #2f730c; background: #eaffdc; border-bottom: 0.1em solid #9be15d; border-radius: 0.12em; padding: 0 0.06em; }
 .letters-picbox.example > * { animation: letters-fade 0.35s ease-out; }
 @keyframes letters-fade { from { opacity: 0; } to { opacity: 1; } }
 /* a letter without a word to draw: traced, then filled in */
-.letters-trace text { font: 900 78px/1 var(--font); }
+.letters-trace text { font: 900 70px/1 var(--font); }
 .letters-trace .trace-guide { fill: #ece8ff; }
 .letters-trace .trace-line { fill: none; stroke: var(--primary); stroke-width: 2.4; stroke-linejoin: round; stroke-dasharray: 420; stroke-dashoffset: 420; animation: letters-trace 1.3s ease-in-out forwards; }
-.letters-trace .trace-fill { fill: #3c8a12; opacity: 0; animation: letters-fade 0.45s ease-out 1.2s forwards; }
+.letters-trace .trace-fill { fill: #2f730c; opacity: 0; animation: letters-fade 0.45s ease-out 1.2s forwards; }
 @keyframes letters-trace { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .letters-tile.wrong, #letters-stage.happy .letters-picbox, .letters-slots.done .letters-slot { animation: none; }
@@ -181,7 +181,7 @@
   .letters-prompt { grid-area: prompt; font-size: 1rem; }
   .letters-picbox { grid-area: pic; width: auto; height: min(calc(100vh - 24px), 30vw); max-height: calc(100vh - 24px); }
   .letters-big { font-size: calc(min(100vh - 24px, 30vw) * 0.62); }
-  .letters-exword { font-size: min(calc(min(100vh - 24px, 30vw) * 0.2), calc(min(100vh - 24px, 30vw) * 0.86 / (var(--n, 4) * 0.62 + 0.3))); }
+  .letters-exword { font-size: min(calc(min(100vh - 24px, 30vw) * 0.2), calc(min(100vh - 24px, 30vw) * 0.78 / (var(--n, 4) * 0.74 + 0.6))); }
   .letters-word { grid-area: word; font-size: min(2.2rem, 11vh, calc(55vw / (var(--n, 4) * 0.66 + 0.6))); }
   .letters-slots { grid-area: slots; flex-wrap: nowrap; gap: 6px; }
   .letters-options { grid-area: options; }

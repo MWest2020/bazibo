@@ -376,7 +376,7 @@ export function createLetters(shell) {
       label = t('letters.example', { l: cs(letter), word: ex.word });
     } else {
       const l = cs(letter);
-      const text = (cls) => `<text class="${cls}" x="50" y="52" text-anchor="middle" dominant-baseline="central">${l}</text>`;
+      const text = (cls) => `<text class="${cls}" x="50" y="48" text-anchor="middle" dominant-baseline="central">${l}</text>`;
       box.innerHTML = `<svg class="letters-trace" viewBox="0 0 100 100" aria-hidden="true">${text('trace-guide')}${text('trace-fill')}${text('trace-line')}</svg>`;
       label = t('letters.exampleTrace', { l });
     }
