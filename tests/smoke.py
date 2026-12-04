@@ -2902,7 +2902,7 @@ def letters_hop(browser, base, problems):
         rest = word[(1 if reduce else 2):]
         for k, letter in enumerate(rest):
             tile_of(letter).tap()
-            page.wait_for_timeout(450 if k < len(rest) - 1 else 0)
+            page.wait_for_timeout(450)  # the last one too: the wave and the bloom start when it lands
         filled = page.evaluate("[...document.querySelectorAll('#letters-slots .letters-slot.filled')].map((s) => s.textContent).join('')")
         if filled.lower() != word:
             problems.append(f"{label}: {word!r} shows {filled!r}")

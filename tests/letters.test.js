@@ -14,7 +14,7 @@ test('build: the hop is quick and calm, and every bit of it stands still with re
   const css = readFileSync(join(WEB, 'games/letters/letters.css'), 'utf8');
   const hop = Number(/const HOP_MS = (\d+)/.exec(js)?.[1]);
   assert.ok(hop > 0 && hop <= 500, `a letter hops in ${hop} ms`);
-  assert.match(js, /function hopIn[\s\S]*?if \(!from \|\| !slot \|\| reduced\(\)/, 'no flight with reduced motion');
+  assert.match(js, /function hopIn[\s\S]*?\|\| reduced\(\) \|\|[\s\S]*?onLand\?\.\(\);\s*return;/, 'no flight with reduced motion, and the word goes on at once');
   const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
   for (const sel of ['.letters-slots.done .letters-slot', '#letters-stage.happy.built .letters-picbox', '.letters-fly']) assert.ok(reduce.includes(sel), `${sel} still with reduced motion`);
   // the bloom is soft: it grows a little, never flashes
