@@ -13,7 +13,7 @@
 .ak-hud .ak-alloff:disabled { opacity: 1; color: var(--bz-ink-quiet); box-shadow: none; }
 
 /* the dressing room: the friend above the catalog (upright), beside it (sideways) */
-#ak-room {
+.ak-room {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -21,9 +21,9 @@
   gap: 8px;
   padding: 0 10px 10px;
 }
-#ak-room.side { flex-direction: row; }
+.ak-room.side { flex-direction: row; }
 .ak-stagebox { flex: 1 1 46%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-#ak-room.side .ak-stagebox { flex: 1 1 42%; min-width: 0; }
+.ak-room.side .ak-stagebox { flex: 1 1 42%; min-width: 0; }
 .ak-friend {
   all: unset;
   box-sizing: border-box;
@@ -64,7 +64,7 @@
 }
 
 .ak-catalog { flex: 1 1 54%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-#ak-room.side .ak-catalog { flex: 1 1 58%; min-width: 0; }
+.ak-room.side .ak-catalog { flex: 1 1 58%; min-width: 0; }
 .ak-tabs { flex: none; display: flex; gap: 4px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; }
 .ak-tab {
   all: unset;
@@ -100,7 +100,7 @@
   overflow-y: hidden;
   padding: 2px 2px 6px;
 }
-#ak-room.side .ak-items {
+.ak-room.side .ak-items {
   grid-auto-flow: row;
   grid-template-rows: none;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -131,7 +131,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-#ak-room.side .ak-item { touch-action: pan-y; }
+.ak-room.side .ak-item { touch-action: pan-y; }
 .ak-item[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); border-color: var(--bz-group-acc, #c8508a); }
 .ak-item:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
 .ak-item-art { flex: 1; min-height: 34px; width: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
@@ -165,7 +165,7 @@
 .ak-ghost svg { width: 100%; height: 100%; display: block; }
 
 /* colouring your own piece */
-#ak-kleur-stage {
+.ak-kleur-stage {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -204,24 +204,24 @@
 
 /* the own pieces: one row, so each has room for its picture and its Kleuren button */
 .ak-items[data-tab="own"] { grid-template-rows: minmax(0, 1fr); }
-#ak-room.side .ak-items[data-tab="own"] { grid-auto-rows: 168px; }
+.ak-room.side .ak-items[data-tab="own"] { grid-auto-rows: 168px; }
 
 /* short sideways phones: the HUD becomes a column on the left (Dogudoku's), the room beside it */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-aankleden, #screen-aankleden-kleur { flex-direction: row; }
   .ak-hud .ak-alloff { padding: 0; width: 54px; min-width: 54px; height: 54px; justify-content: center; }
   .ak-hud .ak-alloff .ak-alloff-text { display: none; }
-  #ak-room { padding-top: 8px; }
+  .ak-room { padding-top: 8px; }
   .ak-say { min-height: 0; font-size: 13px; }
-  #ak-kleur-stage { padding-top: 8px; }
+  .ak-kleur-stage { padding-top: 8px; }
   .ak-kleur-pics { min-height: 120px; }
 }
 
 /* sideways: the page and the friend on the left, the colours, parts and tools beside them */
 @media (orientation: landscape) and (max-height: 760px) {
-  #ak-kleur-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; overflow: hidden; }
+  .ak-kleur-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; overflow: hidden; }
   .ak-kleur-pics { grid-column: 1; grid-row: 1 / 3; height: 100%; }
-  #ak-kleur-say { grid-column: 2; grid-row: 2; }
+  .ak-kleur-stage .ak-say { grid-column: 2; grid-row: 2; }
   .ak-kleur-side { grid-column: 2; grid-row: 1; width: 100%; max-height: 100%; overflow-y: auto; padding: 4px; }
   .ak-kleur-side .kleur-palette { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 }
