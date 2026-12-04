@@ -292,6 +292,7 @@ export function plan(q, state, now) {
   const out = [];
   for (const v of views(q, state)) {
     if (v.status === 'posted' || v.status === 'rejected') continue;
+    if (v.hold) break; // a held post has no date, and the posts after it wait behind it
     let d = from;
     if (v.not_before && d < v.not_before) d = v.not_before;
     if (last && dayNum(d) - dayNum(last) < pacing.min_days_between) d = addDays(last, pacing.min_days_between);

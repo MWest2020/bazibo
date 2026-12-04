@@ -142,8 +142,54 @@ test('a post on hold: no mail, no post, and the posts after it wait; the hold is
   delete q.posts[0].hold;
   assert.equal(duePost(q, s, slot).post.id, '00-dertig-spellen');
   for (const bad of ['', '  ', 3]) assert.match(validateQueue({ ...q, posts: [{ ...q.posts[0], hold: bad }] }).join('\n'), /hold is a non-empty text/);
+  // a later post approved does not jump a held one
+  q.posts[0].hold = 'wacht op iets';
+  const s2 = fresh();
+  approve(q, s2, '01-welkom');
+  assert.equal(duePost(q, s2, slot).post, null);
+  // a held post and the ones after it get no date
+  assert.deepEqual(plan(q, s2, slot), []);
+  q.posts[1].hold = 'ook';
+  delete q.posts[0].hold;
+  assert.deepEqual(plan(q, s2, slot).map((p) => p.id), ['00-dertig-spellen']);
   // the @markwesterweel Nines post itself
-  assert.match(nextToAsk(MW, fresh()).reason, /^nines-intro is on hold: /);
+  const mw = nextToAsk(MW, fresh());
+  assert.equal(mw.post, null);
+  assert.match(mw.reason, /^nines-intro is on hold: /);
+});
+
+test('the CLI with a post on hold: status says so without a date, ask sends nothing, post-due posts nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insta-hold-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  writeFileSync(queue, JSON.stringify(unposted(MW), null, 2) + '\n');
+  const write = process.stdout.write;
+  const run = async (...args) => {
+    const lines = [];
+    process.stdout.write = (s) => { lines.push(String(s)); return true; };
+    try {
+      const now = at('2026-12-05T18:30:00Z');
+      const code = await main([...args, '--queue', queue, '--state', state], { now, clock: () => now, fetchImpl: async () => { throw new Error('no network in this test'); } });
+      return { code, text: lines.join('') };
+    } finally {
+      process.stdout.write = write;
+    }
+  };
+  try {
+    const st = await run('status');
+    assert.equal(st.code, 0);
+    assert.match(st.text, /^nines-intro\s+draft\s+5 img\s+on hold: wacht op Nines' €1-wall/m);
+    const js = JSON.parse((await run('status', '--json')).text);
+    assert.equal(js[0].earliest, null);
+    assert.match(js[0].hold, /€1-wall/);
+    const ask = await run('ask');
+    assert.equal(ask.code, 0);
+    assert.match(ask.text, /^nothing to ask: nines-intro is on hold/);
+    assert.match((await run('post-due')).text, /nines-intro is on hold/);
+    assert.equal((await run('status', '--json')).text.includes('awaiting-approval'), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('min_days_between after the last post, not_before, and rejected posts are skipped', () => {
