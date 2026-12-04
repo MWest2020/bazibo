@@ -16,7 +16,7 @@
 // the save each time. An unfinished round is kept while the app stays open ("keep playing").
 import { meta } from './meta.js';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
-import { pictureOf } from './words.js';
+import { pictureOf, exampleOf } from './words.js';
 import { modeSvg } from './art.js';
 import { wordPictureSvg } from './pictures.js';
 import { getLang } from '../../js/i18n.js';
@@ -32,6 +32,7 @@ const EYE = '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 1
 const AGES = Object.freeze({ t1: '4-5', t2: '5-6', t3: '6-7' });
 const MAX_TRIES = 2; // wrong taps on one question before the right letter is shown
 const PEEK_MS = 2000; // build, tier 1: how long the word stays in view
+const EXAMPLE_MS = 2400; // tap: how long the drawn example of a right letter stays before the next one
 
 export function createLetters(shell) {
   const { t, tap } = shell;
@@ -331,7 +332,7 @@ export function createLetters(shell) {
     const box = $('#letters-pic');
     box.hidden = false;
     box.classList.toggle('big-letter', game.mode === 'tap');
-    box.classList.remove('can-peek');
+    box.classList.remove('can-peek', 'example');
     if (game.mode === 'tap') {
       const { big } = tapGlyphs(q(), game.upper);
       box.innerHTML = `<span class="letters-big">${big}</span>`;
@@ -353,6 +354,35 @@ export function createLetters(shell) {
     box.innerHTML = pic;
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', t('letters.picture'));
+  }
+
+  /**
+   * Tap: once the letter is found (or shown), the big letter makes way for a drawn example: a picture
+   * of a word that starts with it and that word below, its first letter marked (s: a snail, "slak").
+   * Letters without such a word in the bank are traced instead. Returns what is announced.
+   */
+  function renderExample() {
+    const box = $('#letters-pic');
+    const letter = q().letter;
+    const cs = (x) => (game.upper ? x.toUpperCase() : x); // the tiles' case, fixed for the round
+    const ex = exampleOf(game.lang, letter);
+    box.classList.remove('big-letter');
+    box.classList.add('example');
+    let label;
+    if (ex) {
+      const word = cs(ex.word);
+      box.style.setProperty('--n', String(word.length));
+      box.innerHTML = `${wordPictureSvg(ex.picture)}<span class="letters-exword" aria-hidden="true"><span class="letters-exfirst">${word[0]}</span>${word.slice(1)}</span>`;
+      label = t('letters.example', { l: cs(letter), word: ex.word });
+    } else {
+      const l = cs(letter);
+      const text = (cls) => `<text class="${cls}" x="50" y="52" text-anchor="middle" dominant-baseline="central">${l}</text>`;
+      box.innerHTML = `<svg class="letters-trace" viewBox="0 0 100 100" aria-hidden="true">${text('trace-guide')}${text('trace-fill')}${text('trace-line')}</svg>`;
+      label = t('letters.exampleTrace', { l });
+    }
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', label);
+    return label;
   }
 
   /** First and middle letter: the word below the picture with a gap for the missing letter. */
@@ -471,6 +501,7 @@ export function createLetters(shell) {
       const right = it.options.indexOf(it.letter);
       tiles[right]?.classList.add('right');
       renderWord(true);
+      if (game.mode === 'tap') setStatus(renderExample());
     });
   }
 
@@ -509,10 +540,11 @@ export function createLetters(shell) {
   function correct() {
     if (game.results[game.i] === undefined) game.results[game.i] = true;
     game.waiting = true;
-    setStatus(t('letters.good'));
+    const tapped = game.mode === 'tap';
+    setStatus(tapped ? `${t('letters.good')} ${renderExample()}` : t('letters.good'));
     $('#letters-stage').classList.add('happy');
     renderDots();
-    later(1300, () => {
+    later(tapped ? EXAMPLE_MS : 1300, () => {
       $('#letters-stage').classList.remove('happy');
       $('#letters-slots').classList.remove('done');
       nextQuestion();
@@ -533,7 +565,7 @@ export function createLetters(shell) {
     game.waiting = true;
     later(build ? 500 : 300, () => {
       showRight();
-      if (!build) later(1800, nextQuestion);
+      if (!build) later(game.mode === 'tap' ? EXAMPLE_MS : 1800, nextQuestion);
     });
   }
 

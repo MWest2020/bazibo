@@ -2926,6 +2926,17 @@ def letters_play(browser, base, problems):
                         page.wait_for_timeout(100)
                         if page.text_content("#letters-word") != q["word"]:
                             problems.append(f"letters {lang} {mode}: the gap was not filled ({page.text_content('#letters-word')!r})")
+                    if mode == "tap":
+                        # the right letter makes way for a drawn example (s: a snail, "slak"), or is traced
+                        page.wait_for_timeout(100)
+                        ex = page.evaluate("(() => { const b = document.querySelector('#letters-pic'); return { example: b.classList.contains('example'), pic: !!b.querySelector(':scope > svg:not(.letters-trace)'), trace: !!b.querySelector('svg.letters-trace'), word: b.querySelector('.letters-exword')?.textContent || '', first: b.querySelector('.letters-exfirst')?.textContent || '', label: b.getAttribute('aria-label') || '' }; })()")
+                        status = page.text_content("#letters-status") or ""
+                        if not ex["example"] or not (ex["pic"] or ex["trace"]) or (ex["pic"] and (not ex["word"] or ex["first"].lower() != right)):
+                            problems.append(f"letters {lang} tap: no drawn example for {right!r} ({ex})")
+                        elif ex["label"] not in status:
+                            problems.append(f"letters {lang} tap: the example {ex['label']!r} is not in the status line {status!r}")
+                        page.wait_for_function(f"(() => {{ const s = window.__bubbels.letters.state(); return s.done || s.i !== {st['i']}; }})()", timeout=6000)
+                        continue
                 page.wait_for_timeout(1500)
             st = page.evaluate("window.__bubbels.letters.state()")
             if not st["done"]:

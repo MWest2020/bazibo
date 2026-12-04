@@ -133,3 +133,30 @@ export function firstWords(lang, tier) {
 }
 
 export const pictureOf = (lang, word) => (WORDS[lang] || WORDS.nl).find(([w]) => w === word)?.[1] || null;
+
+/**
+ * "Tap the letter": the drawn example a right answer shows (Mark, 4 Dec 2026: "bij tap de letter een
+ * getekend voorbeeldje, een plaatje van een s, nu is het pretty much identiek"): one word per letter
+ * and language from the word bank, that starts with the plain sound of that letter (no auto, uil or
+ * cheese: bank.js, oddStart) and whose picture a young child knows. null where the bank has no such
+ * word (Dutch c, i, n, q, u, x, y; English i, q, u, v, x, y, z): those letters are traced instead.
+ */
+export const EXAMPLES = Object.freeze({
+  nl: Object.freeze({
+    a: 'appel', b: 'bal', c: null, d: 'deur', e: 'egel', f: 'flamingo', g: 'geit', h: 'hond', i: null,
+    j: 'jas', k: 'kat', l: 'leeuw', m: 'muis', n: null, o: 'olifant', p: 'peer', q: null, r: 'raket',
+    s: 'slak', t: 'trein', u: null, v: 'vis', w: 'wortel', x: null, y: null, z: 'zon',
+  }),
+  en: Object.freeze({
+    a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hen', i: null,
+    j: 'jar', k: 'kite', l: 'lion', m: 'moon', n: 'newspaper', o: 'orange', p: 'pig', q: null, r: 'rabbit',
+    s: 'sun', t: 'train', u: null, v: null, w: 'water', x: null, y: null, z: null,
+  }),
+});
+
+/** The example for `letter` (small) in `lang`: { word, picture }, or null (the letter is traced). */
+export function exampleOf(lang, letter) {
+  const word = (EXAMPLES[lang] || EXAMPLES.nl)[letter] || null;
+  const picture = word && pictureOf(lang, word);
+  return picture ? { word, picture } : null;
+}
