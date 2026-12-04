@@ -1,6 +1,7 @@
 # Post to Instagram with Mark's approval
 
-Posts for `bazibo_app` go out through the Instagram API, one at a time, each only after Mark
+Posts for `bazibo_app`, and since 4 Dec 2026 for Mark's own `markwesterweel` ([Accounts](#accounts)),
+go out through the Instagram API, one at a time, each only after Mark
 answers "akkoord" to a mail about it (Mark, 2 Dec 2026: "niet te veel posten, liefst een mail per
 post waarop ik in het begin zeg akkoord of niet. later moet je het zelfstandig kunnen bij een
 release."). [Social post](social-post.md) makes the images and the draft caption of an update;
@@ -25,7 +26,9 @@ Two kinds work. The tools take the first that exists:
    ```
 
    A Meta system-user token (`EAA...` or `EAB...`) with `instagram_basic` and
-   `instagram_content_publish`, for the Instagram account `IG_USER_ID` (= `bazibo_app`). It does not
+   `instagram_content_publish`, for the Instagram account `IG_USER_ID` (= `bazibo_app`). Since 3 Dec
+   2026 the same token is also assigned `markwesterweel`: for that queue the tools publish to its id
+   from `ACCOUNTS` (below), not to `IG_USER_ID`. It does not
    expire, so there is nothing to refresh. It works on `https://graph.facebook.com` (the Instagram
    API with Facebook Login; Meta's reference lists system-user tokens in its "Unified Login" column,
    same host and endpoints). A token for another
@@ -74,7 +77,7 @@ Only when it is revoked or lost. On a computer, logged in to Facebook as yoursel
 
 | Field | What |
 | --- | --- |
-| `account` | `bazibo_app`; `--live` refuses a token for another account |
+| `account` | `bazibo_app` (or `markwesterweel` in that queue, [Accounts](#accounts)); `--live` refuses a token that answers for another account |
 | `approval_to` | where the approval mail goes |
 | `media_base` | the public image host (below) |
 | `graph` | `{ "version": "v27.0" }`, the Graph API version (current on 2 Dec 2026, introduced 4 Nov 2026). The host follows the token (above) |
@@ -114,6 +117,49 @@ Approval is bound to the content Mark saw: `ask` keeps a hash of the caption, th
 image bytes; `approve` refuses when that changed since the mail, and `post-due` when it changed
 since the akkoord. Then `reopen` and ask again.
 
+## Accounts
+
+Mark, 3 Dec 2026: "Mijn eigen instagram is nu ook toegevoegd. ... posten moeten we straks automatisch
+doen." Each account has its own queue, images, state and image host, and the same tools and
+safeties. `tools/social/queue.mjs` `ACCOUNTS` maps the names to Instagram user ids:
+
+| Account | IG user id | Queue | Images | State on the posting host | Image host |
+| --- | --- | --- | --- | --- | --- |
+| `bazibo_app` | 17841466631602586 | `social/queue.json` | `social/img/` | `~/.local/state/bazibo-social/state.json` | `https://ig-media.bazibo-accept.pages.dev` |
+| `markwesterweel` | 17841434802381784 | `social/markwesterweel/queue.json` | `social/markwesterweel/img/` | `~/.local/state/bazibo-social/markwesterweel/state.json` | `https://ig-markwesterweel.bazibo-accept.pages.dev` |
+
+Every command takes `--account <name>` (default `bazibo_app`): it picks the queue, its images and its
+state file. `--queue <file>` still works; then the queue's own `account` decides the images and the
+state, and `--account`, when also given, must be the same or the run stops. Per account:
+
+- **Approved only, bound to what Mark saw**: the approval hash covers that account's caption, alt
+  texts and image bytes.
+- **One post a day per account**: the pacing, the lock and the state are per account, and the API
+  check for a post from today reads that account's own media. A post on `bazibo_app` does not stop
+  one on `markwesterweel` the same evening, and the other way round.
+- **The twin-caption check per account**: before a container is made, the account's last 25 posts
+  are read; the same caption there stops it.
+- **The right account**: with the system-user token the tools ask
+  `GET /<id of that account>?fields=id,username` and stop unless the username is the queue's
+  account. A queue whose `account` is not in `ACCOUNTS` is refused.
+- **The mail** names the account: `Instagram-post ter akkoord (@markwesterweel): <titel>` (bazibo_app
+  keeps `Instagram-post ter akkoord: <titel>`). A post may carry a `preface`, a line shown right
+  under "Hoi Mark," and not part of the approval hash.
+
+Why one queue per account and not an `account` per post: the order ("the first in line goes first")
+and "one mail at a time" are per account, so Mark's posts never wait behind a rejected Bazibo post
+or the other way round, and Nines stays out of `social/queue.json` and `social/img/`. Why a second
+branch alias of the acceptance project for the images: it is a separate deployment that nobody
+visits but Instagram's fetcher, so bazibo.nl, the acceptance site and Bazibo's own image host never
+contain a Nines image, and no new Cloudflare project or secret is needed.
+
+Mark's posts are made outside the repo, with real screenshots of worldofnines.com:
+`~/markwesterweel-insta-kit/` on the agent host (`src/shoot.mjs` takes the screenshots, `src/render.mjs`
+renders `src/<name>.html` to `out/<name>/<n>.jpg`, both one browser under the memory cap). Copy the
+JPEGs to `social/markwesterweel/img/<post-id>/`. Nines content rules apply on top of the ones here:
+never name another game as a source or inspiration (Nines AGENTS.md rule 7), and only claim what is
+live on worldofnines.com and Google Play.
+
 ## Pacing
 
 Mark, 2 Dec 2026: "max 1 post (carrousel) per dag". So at most one post per calendar day in
@@ -143,6 +189,7 @@ npm run insta -- post-due --live       # publish the post that is due, if any
 npm run insta -- post-due --id <id>    # dry run of one post as if it were due (--now <iso> too)
 npm run insta -- verify-token          # also: --verify-token
 npm run insta -- refresh-token         # only for the 60-day Instagram Login token
+npm run insta -- --account markwesterweel status   # any command, for Mark's own account
 ```
 
 `ask` and `mail` print the mail: `To`, `Subject` (`Instagram-post ter akkoord: <titel>`), the
@@ -153,7 +200,10 @@ sends it with its mail connector; the script never sends mail.
 
 ### The daily round (coding session)
 
-1. Read Mark's answers to `Instagram-post ter akkoord: …` and run `approve` or `reject` for each.
+For each account (`--account bazibo_app`, `--account markwesterweel`):
+
+1. Read Mark's answers to `Instagram-post ter akkoord: …` (and `… (@markwesterweel): …`) and run
+   `approve` or `reject` for each.
 2. `npm run insta -- ask`; if it printed a mail, send it.
 3. Between 19:00 and 22:00, any day: `npm run insta -- post-due --live`. It posts at most one
    post, and only one that is due, and writes its `ig_media_id` and `posted_at` into
@@ -166,19 +216,21 @@ images match what is hosted and the queue change can go into a PR.
 
 The API takes an `image_url` that Instagram's servers fetch, so each image must be at a public
 HTTPS URL when the container is made. They are served from a branch alias of the acceptance Pages
-project:
+project, one per account:
 
 ```
-https://ig-media.bazibo-accept.pages.dev/<post-id>/<n>.jpg
+https://ig-media.bazibo-accept.pages.dev/<post-id>/<n>.jpg            (bazibo_app)
+https://ig-markwesterweel.bazibo-accept.pages.dev/<post-id>/<n>.jpg   (markwesterweel)
 ```
 
-The workflow `.github/workflows/social-media.yml` deploys `social/img/` there (`insta stage`, then
-`wrangler pages deploy --branch ig-media`) on every merge to main that changes `social/`, or by hand.
+The workflow `.github/workflows/social-media.yml` deploys each account's images there
+(`insta stage <dir> --account <name>`, then `wrangler pages deploy --branch <alias>`) on every merge to
+main that changes `social/`, or by hand.
 Why there: it is a project we already run, and the alias is a separate deployment, so the
 acceptance site, bazibo.nl, the app and its service worker cache never contain these files. The
 files are `noindex`, without a robots.txt (Instagram must be able to fetch them). The workflow
-only deploys from main, and the PR previews in `ci.yml` skip a branch whose alias would be
-`ig-media`. Before publishing,
+only deploys from main, and the PR previews in `ci.yml` skip a branch whose alias would start with
+`ig-`. Before publishing,
 `post-due` checks each hosted copy answers 200 as `image/jpeg` and is byte for byte the file in git.
 
 ## How a post is published
@@ -217,8 +269,11 @@ takes the first image's ratio; 100 API posts per 24 hours (`content_publishing_l
   `instagram_business_manage_comments` on an Instagram Login token), then
   `GET /<media>/comments` and `POST /<comment>/replies`, and ideally the comments webhook. That is a
   separate step after Mark has seen the first posts go out.
-- **A timer**: the daily round could become a systemd user timer on the agent host; for now the
-  coding session runs it.
+- **The timer** (on the agent host, not in git): `bazibo-insta.timer` runs
+  `~/.local/bin/bazibo-insta-round.sh` at 19:05 and 21:05. It fast-forwards `~/bazibo` to main when
+  that checkout is clean, then runs `post-due --live` once per account (`--account bazibo_app`, then
+  `--account markwesterweel`), so each publishes at most one approved, due post. Asking and approving
+  stay with the coding session.
 
 ## Code and tests
 

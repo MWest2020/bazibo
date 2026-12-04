@@ -105,11 +105,12 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
         run: |
-          # the alias ig-media is the Instagram image host (social-media.yml): never overwrite it with a preview
-          if [ "$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//' | cut -c1-28)" = ig-media ]; then
-            echo "::warning::branch $BRANCH would take the alias ig-media of the Instagram images: no preview"
-            exit 0
-          fi
+          # the aliases ig-* are the Instagram image hosts (social-media.yml): never overwrite one with a preview
+          alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//' | cut -c1-28)
+          case "$alias" in ig-*)
+            echo "::warning::branch $BRANCH would take the alias $alias, reserved for the Instagram images: no preview"
+            exit 0;;
+          esac
           tools/stage-accept.sh "$RUNNER_TEMP/site"
           npx --yes wrangler@4.162.0 pages deploy "$RUNNER_TEMP/site" --project-name bazibo-accept \
             --branch "$BRANCH" --commit-hash "$SHA" --commit-message "$TITLE" --commit-dirty=true
