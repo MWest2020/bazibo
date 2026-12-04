@@ -16189,15 +16189,15 @@ def aankleden_layouts(browser, base, problems):
 
 # ---------- Mijn tuintje (My Garden) ----------
 
-def tj_state(page):
+def tu_state(page):
     return page.evaluate("window.__bubbels.tuintje.state()")
 
 
-def tj_item(page, iid):
+def tu_item(page, iid):
     return page.locator(f"#tj-items .ak-item[data-item='{iid}']")
 
 
-def tj_plants(page):
+def tu_plants(page):
     return page.eval_on_selector_all("#tj-plants .tj-plant", "els => els.map((e) => e.dataset.item)")
 
 
@@ -16218,72 +16218,72 @@ def tuintje_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "tuintje-how-390x844.png"))
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    tj_item(page, "tulp").tap()
+    tu_item(page, "tulp").tap()
     page.wait_for_timeout(100)
-    st = tj_state(page)
-    if [p["id"] for p in st["garden"]] != ["tulp"] or tj_plants(page) != ["tulp"]:
+    st = tu_state(page)
+    if [p["id"] for p in st["garden"]] != ["tulp"] or tu_plants(page) != ["tulp"]:
         problems.append(f"{label}: a tap on the tulip: {st['garden']}")
     if page.inner_text("#tj-say").strip() != "De tulp staat in de tuin." or page.get_attribute("#tj-say", "aria-live") != "polite":
         problems.append(f"{label}: the live line says {page.inner_text('#tj-say')!r}")
     # a sunflower dragged into the garden by a finger: it stands where the finger let go
-    b = tj_item(page, "zonnebloem").bounding_box()
+    b = tu_item(page, "zonnebloem").bounding_box()
     g = page.locator("#tj-garden").bounding_box()
     tx, ty = g["x"] + g["width"] * 0.25, g["y"] + g["height"] * 0.8
     bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] + b["width"] / 2, b["y"] - 30), (tx, ty)], steps=8)
     page.wait_for_timeout(300)
-    st = tj_state(page)
+    st = tu_state(page)
     sun = [p for p in st["garden"] if p["id"] == "zonnebloem"]
     if len(sun) != 1 or abs(sun[0]["x"] - 25) > 2 or abs(sun[0]["y"] - 80) > 2 or page.locator(".ak-ghost").count():
         problems.append(f"{label}: the sunflower dragged to 25,80: {sun}")
     # a drag along the catalog scrolls it and plants nothing
     n = len(st["garden"])
-    b = tj_item(page, "madelief").bounding_box()
+    b = tu_item(page, "madelief").bounding_box()
     bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] - 60, b["y"] + b["height"] / 2 + 3)], steps=6)
     page.wait_for_timeout(250)
-    if len(tj_state(page)["garden"]) != n:
+    if len(tu_state(page)["garden"]) != n:
         problems.append(f"{label}: a swipe along the catalog planted something")
     page.screenshot(path=str(SHOTS / "tuintje-planted-390x844.png"))
     # pick the tulip, move it by a finger, then with the arrow keys
     tulip = page.locator("#tj-plants .tj-plant[data-item='tulp']")
     tulip.tap()
     page.wait_for_timeout(80)
-    if tj_state(page)["selected"] != 0 or tulip.get_attribute("aria-pressed") != "true" or page.is_disabled("#tj-remove"):
-        problems.append(f"{label}: a tap on the tulip does not pick it ({tj_state(page)['selected']})")
+    if tu_state(page)["selected"] != 0 or tulip.get_attribute("aria-pressed") != "true" or page.is_disabled("#tj-remove"):
+        problems.append(f"{label}: a tap on the tulip does not pick it ({tu_state(page)['selected']})")
     tb = tulip.bounding_box()
     sx, sy = tb["x"] + tb["width"] / 2, tb["y"] + tb["height"] * 0.7
     bz_finger(cdp, page, [(sx, sy), (g["x"] + g["width"] * 0.7, g["y"] + g["height"] * 0.6)], steps=8)
     page.wait_for_timeout(250)
-    p0 = tj_state(page)["garden"][0]
+    p0 = tu_state(page)["garden"][0]
     if abs(p0["x"] - 70) > 6 or p0["y"] < 55 or p0["y"] > 75:
         problems.append(f"{label}: the tulip moved by a finger is at {p0}")
     page.locator("#tj-plants .tj-plant[data-item='tulp']").focus()
     page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowUp")
     page.wait_for_timeout(80)
-    p1 = tj_state(page)["garden"][0]
+    p1 = tu_state(page)["garden"][0]
     if p1["x"] != p0["x"] - 3 or p1["y"] != p0["y"] - 3 or not page.evaluate("document.activeElement.dataset.item === 'tulp'"):
         problems.append(f"{label}: the arrow keys moved the tulip from {p0} to {p1} (focus kept: {page.evaluate('document.activeElement.className')})")
     page.locator("#tj-remove").tap()
     page.wait_for_timeout(100)
-    if [p["id"] for p in tj_state(page)["garden"]] != ["zonnebloem"] or "weg uit de tuin" not in page.inner_text("#tj-say"):
-        problems.append(f"{label}: the bin: {tj_state(page)['garden']}, says {page.inner_text('#tj-say')!r}")
+    if [p["id"] for p in tu_state(page)["garden"]] != ["zonnebloem"] or "weg uit de tuin" not in page.inner_text("#tj-say"):
+        problems.append(f"{label}: the bin: {tu_state(page)['garden']}, says {page.inner_text('#tj-say')!r}")
     # a drag back into the catalog takes the sunflower away
     sb = page.locator("#tj-plants .tj-plant[data-item='zonnebloem']").bounding_box()
     cb = page.locator("#tj-catalog").bounding_box()
     bz_finger(cdp, page, [(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.7), (cb["x"] + cb["width"] / 2, cb["y"] + cb["height"] / 2)], steps=8)
     page.wait_for_timeout(250)
-    if tj_state(page)["garden"]:
-        problems.append(f"{label}: dragged into the catalog, still in the garden: {tj_state(page)['garden']}")
+    if tu_state(page)["garden"]:
+        problems.append(f"{label}: dragged into the catalog, still in the garden: {tu_state(page)['garden']}")
     # a locked thing offers only OK, and the child stays in the garden
-    tj_item(page, "roos").tap()
+    tu_item(page, "roos").tap()
     page.wait_for_timeout(150)
     if card_buttons(page) != [TEXT["nl"]["ok"]]:
         problems.append(f"{label}: the locked rose offers {card_buttons(page)}")
     if where(page)[1]:
         page.click("#ov-buttons button")
         page.wait_for_timeout(120)
-    if where(page) != ["tuintje", False] or tj_state(page)["garden"]:
-        problems.append(f"{label}: after OK on the rose: {where(page)} {tj_state(page)['garden']}")
+    if where(page) != ["tuintje", False] or tu_state(page)["garden"]:
+        problems.append(f"{label}: after OK on the rose: {where(page)} {tu_state(page)['garden']}")
     # Kleur je bloem: a new daisy
     page.locator("#tj-tabs .ak-tab[data-tab='own']").tap()
     page.locator("#tj-items .tj-new[data-new-kind='madelief']").tap()
@@ -16299,7 +16299,7 @@ def tuintje_flow(browser, base, problems):
     page.locator("#tj-parts .ak-part[data-part='steel']").tap()
     page.locator("#tj-undo").tap()
     page.wait_for_timeout(100)
-    st = tj_state(page)
+    st = tu_state(page)
     if st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2} or st["kinds"] != {"eigen1": "madelief"}:
         problems.append(f"{label}: the daisy coloured {st['own']} kinds {st['kinds']}")
     if page.inner_text("#tj-kleur-say").strip() != "De steel is weer wit.":
@@ -16309,8 +16309,8 @@ def tuintje_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "tuintje-kleur-390x844.png"))
     page.locator("#tj-done").tap()
     page.wait_for_timeout(250)
-    if where(page) != ["tuintje", False] or [p["id"] for p in tj_state(page)["garden"]] != ["eigen1"] or "#ff8fc7" not in page.inner_html("#tj-plants"):
-        problems.append(f"{label}: Klaar: {where(page)} {tj_state(page)['garden']}")
+    if where(page) != ["tuintje", False] or [p["id"] for p in tu_state(page)["garden"]] != ["eigen1"] or "#ff8fc7" not in page.inner_html("#tj-plants"):
+        problems.append(f"{label}: Klaar: {where(page)} {tu_state(page)['garden']}")
     # kept after a reload
     page.reload()
     page.wait_for_selector("html[data-ready='1']")
@@ -16320,7 +16320,7 @@ def tuintje_flow(browser, base, problems):
     if where(page)[1]:
         problems.append(f"{label}: the how-to card again after a reload")
         page.click("#ov-buttons button")
-    st = tj_state(page)
+    st = tu_state(page)
     if [p["id"] for p in st["garden"]] != ["eigen1"] or st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2}:
         problems.append(f"{label}: after a reload: {st['garden']} {st['own']}")
     # a tap beside a tree's trunk reaches the hedgehog behind it (a tree takes taps on its drawing only)
@@ -16333,7 +16333,7 @@ def tuintje_flow(browser, base, problems):
         problems.append(f"{label}: the hedgehog {lb} is not behind the tree's box {tb} (the check means nothing)")
     page.touchscreen.tap(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
     page.wait_for_timeout(100)
-    st = tj_state(page)
+    st = tu_state(page)
     if st["selected"] < 0 or st["garden"][st["selected"]]["id"] != "egel":
         problems.append(f"{label}: a tap on the hedgehog behind the apple tree picked {st['selected']}")
     page.evaluate("window.__bubbels.tuintje.select(-1)")
@@ -16345,7 +16345,7 @@ def tuintje_flow(browser, base, problems):
     page.wait_for_timeout(700)
     page.click("#ov-buttons .throw-yes")
     page.wait_for_timeout(150)
-    st = tj_state(page)
+    st = tu_state(page)
     if st["kinds"] or st["garden"] or page.locator("#tj-items .ak-colour-btn").count():
         problems.append(f"{label}: the own flower thrown away: kinds {st['kinds']}, garden {st['garden']}")
     page.evaluate("window.__bubbels.tuintje.newFlower('madelief')")
@@ -16354,12 +16354,12 @@ def tuintje_flow(browser, base, problems):
     # a full garden says so
     for k in range(31):
         page.evaluate("window.__bubbels.tuintje.plant('egel')")
-    tj_item(page, "tulp").scroll_into_view_if_needed() if page.locator("#tj-items .ak-item[data-item='tulp']").count() else None
+    tu_item(page, "tulp").scroll_into_view_if_needed() if page.locator("#tj-items .ak-item[data-item='tulp']").count() else None
     page.locator("#tj-tabs .ak-tab[data-tab='flowers']").tap()
-    tj_item(page, "tulp").tap()
+    tu_item(page, "tulp").tap()
     page.wait_for_timeout(100)
-    if len(tj_state(page)["garden"]) != 32 or "vol" not in page.inner_text("#tj-say"):
-        problems.append(f"{label}: a full garden: {len(tj_state(page)['garden'])} things, says {page.inner_text('#tj-say')!r}")
+    if len(tu_state(page)["garden"]) != 32 or "vol" not in page.inner_text("#tj-say"):
+        problems.append(f"{label}: a full garden: {len(tu_state(page)['garden'])} things, says {page.inner_text('#tj-say')!r}")
     page.screenshot(path=str(SHOTS / "tuintje-full-390x844.png"))
     # Alles weghalen asks first; cancel keeps, yes empties
     page.locator("#tj-clear").tap()
@@ -16368,13 +16368,13 @@ def tuintje_flow(browser, base, problems):
         problems.append(f"{label}: Alles weghalen asks {page.inner_text('#ov-title')!r}")
     page.click("#ov-buttons button >> nth=1")
     page.wait_for_timeout(100)
-    if len(tj_state(page)["garden"]) != 32:
+    if len(tu_state(page)["garden"]) != 32:
         problems.append(f"{label}: cancel emptied the garden")
     page.locator("#tj-clear").tap()
     page.click("#ov-buttons button >> nth=0")
     page.wait_for_timeout(100)
-    if tj_state(page)["garden"] or not page.is_disabled("#tj-clear"):
-        problems.append(f"{label}: Alles weghalen left {len(tj_state(page)['garden'])}")
+    if tu_state(page)["garden"] or not page.is_disabled("#tj-clear"):
+        problems.append(f"{label}: Alles weghalen left {len(tu_state(page)['garden'])}")
     page.evaluate("window.__bubbels.tuintje.colour('eigen1')")
     page.wait_for_timeout(100)
     page.evaluate("window.__bubbels.back()")
@@ -16402,10 +16402,10 @@ def tuintje_flow(browser, base, problems):
         page.locator(f"#tj-tabs .ak-tab[data-tab='{tab}']").tap()
         page.wait_for_timeout(60)
         for iid in [i["id"] for i in items if i["tab"] == tab]:
-            tj_item(page, iid).scroll_into_view_if_needed()
-            tj_item(page, iid).tap()
+            tu_item(page, iid).scroll_into_view_if_needed()
+            tu_item(page, iid).tap()
             page.wait_for_timeout(40)
-            if iid not in tj_plants(page):
+            if iid not in tu_plants(page):
                 problems.append(f"{label}: {iid} not in the garden after a tap")
     small = page.eval_on_selector_all("#tj-plants .tj-plant", "els => els.map((e) => [e.dataset.item, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44)")
     if small:
