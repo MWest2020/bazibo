@@ -19,6 +19,7 @@ import { meta as kwartet } from '../games/kwartet/meta.js';
 import { meta as slang } from '../games/slang/meta.js';
 import { meta as kleuren } from '../games/kleuren/meta.js';
 import { meta as tekenen } from '../games/tekenen/meta.js';
+import { meta as aankleden } from '../games/aankleden/meta.js';
 import { meta as klok } from '../games/klok/meta.js';
 import { meta as letters } from '../games/letters/meta.js';
 import { meta as kangoeroe } from '../games/kangoeroe/meta.js';
@@ -83,6 +84,7 @@ export const GAMES = [
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
   { ...verf, status: 'ready' },
+  { ...aankleden, status: 'ready' },
   { ...piano, status: 'ready' },
   { ...drums, status: 'ready' },
   { ...papegaai, status: 'ready' },

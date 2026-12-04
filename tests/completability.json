@@ -1,6 +1,7 @@
 {
   "about": "Which games have levels, puzzles or rounds a child must be able to finish, checked by tools/check-completability.mjs (AGENTS.md, Hard rules: completability). Every folder in web/games/ is in 'levels' or in 'none'. A game in 'levels' has tests/<id>.solvable.test.js, which proves every level it ships or generates can be finished under the game's own rules (a solver, or a scripted playthrough). 'pending' lists the level games that did not have that file yet on 1 Dec 2026 (issue #146); take a game off it in the PR that adds its file. Never add a game to 'pending'.",
   "levels": {
+    "aankleden": "no level to win: every piece goes on every friend and comes off again, one tap each, from any outfit a random child reaches (one piece per slot, a dress alone)",
     "afval": "every rubbish item of every round has a bin it belongs in",
     "blokken": "every age's goal can be reached by a careful player, and random children never leave a stuck well (a full well empties)",
     "bubbels": "every level in levels.json and every random board can be cleared",
