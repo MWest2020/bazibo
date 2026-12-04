@@ -65,3 +65,34 @@ test('every section as wide as the widest, tiles within the minimum and the maxi
   assert.deepEqual(small.sections[2].shortStarts, [6]);
   assert.ok(small.tile >= 96);
 });
+
+test('Mijn spelletjes on top (1 to every game starred): balanced rows, the other sections unchanged', () => {
+  const counts = [8, 6, 7, 5, 2];
+  const sizes = [
+    { width: 1180, tileMin: 140, tileMax: 140, gap: 12, pad: 12 },
+    { width: 700, tileMin: 124, tileMax: 124, gap: 12, pad: 12 },
+    { width: 358, tileMin: 96, tileMax: Infinity, gap: 10, pad: 10 },
+    { width: 288, tileMin: 96, tileMax: Infinity, gap: 10, pad: 10 },
+  ];
+  for (const size of sizes) {
+    const without = homeLayout(counts, size);
+    for (let fav = 1; fav <= counts.reduce((a, b) => a + b, 0); fav++) {
+      const lay = homeLayout([fav, ...counts], size);
+      const { cols, shortStarts } = lay.sections[0];
+      const rows = [];
+      if (shortStarts.length) {
+        for (let i = 0; i < shortStarts[0]; i += cols) rows.push(cols);
+        for (const _ of shortStarts) rows.push(cols - 1);
+      } else {
+        for (let i = 0; i < fav; i += cols) rows.push(Math.min(cols, fav - i));
+      }
+      const at = `${fav} starred at ${size.width}px: ${rows}`;
+      assert.equal(rows.reduce((a, b) => a + b, 0), fav, at);
+      assert.ok(rows.length === 1 || rows.at(-1) > 1 || cols === 2, `one tile alone: ${at}`);
+      assert.ok(Math.max(...rows) - Math.min(...rows) <= 1 || rows.length === 1, `unbalanced: ${at}`);
+      assert.ok(cols <= lay.most, at);
+      assert.deepEqual(lay.sections.slice(1), without.sections, `the other sections changed: ${at}`);
+      assert.equal(lay.tile, without.tile, at);
+    }
+  }
+});

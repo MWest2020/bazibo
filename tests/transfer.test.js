@@ -408,3 +408,32 @@ test('every game in the app travels: none is past the cap on games', async () =>
   const out = clean({ games });
   assert.deepEqual(Object.keys(out.games).sort(), GAMES.map((g) => g.id).sort());
 });
+
+test('Mijn spelletjes travels: replace takes the list, merge adds the new ones after this device\'s; odd ids are dropped', () => {
+  const sender = { ...typical(), settings: { muted: true, lang: 'en', favorites: ['treintje', 'piano'] } };
+  const incoming = sanitizePayload(payloadOf(sender));
+  assert.deepEqual(incoming.settings.favorites, ['treintje', 'piano']);
+  const mine = { version: 1, games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels', 'piano'] }, purchase: { owned: false } };
+  assert.deepEqual(replaceTransfer(mine, incoming).settings.favorites, ['treintje', 'piano']);
+  const merged = mergeTransfer(mine, incoming);
+  assert.deepEqual(merged.settings, { muted: false, lang: 'nl', favorites: ['bubbels', 'piano', 'treintje'] });
+  // a sender without stars (or an older app) leaves this device's list as it is
+  const plain = sanitizePayload(payloadOf(typical()));
+  assert.equal('favorites' in plain.settings, false);
+  assert.equal('favorites' in payloadOf(typical()).settings, false);
+  assert.deepEqual(replaceTransfer(mine, plain).settings.favorites, ['bubbels', 'piano']);
+  assert.deepEqual(mergeTransfer(mine, plain).settings.favorites, ['bubbels', 'piano']);
+  // only game ids of the right shape, each once
+  const odd = sanitizePayload({ v: 1, games: {}, settings: { favorites: ['piano', 'piano', '__proto__', 'A!', 5, { x: 1 }, 'kwartet'] } });
+  assert.deepEqual(odd.settings.favorites, ['piano', 'kwartet']);
+  assert.equal('favorites' in sanitizePayload({ v: 1, games: {}, settings: { favorites: 'piano' } }).settings, false);
+});
+
+test('Mijn spelletjes: an empty or all-rubbish list in a code never clears the receiver\'s on replace', () => {
+  const mine = { version: 1, games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels'] }, purchase: { owned: false } };
+  for (const favorites of [[], ['__proto__', 5]]) {
+    const incoming = sanitizePayload({ v: 1, games: {}, settings: { favorites } });
+    assert.equal('favorites' in incoming.settings, false);
+    assert.deepEqual(replaceTransfer(mine, incoming).settings.favorites, ['bubbels']);
+  }
+});
