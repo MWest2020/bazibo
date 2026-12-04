@@ -44,6 +44,6 @@ first letter to its last (either way round); a found word gets its own colour an
 - No timers, no voice; the shell's sounds.
 - Saved under `games.woordzoeker`: stars per puzzle, random puzzles per age, the how-to cards seen and
   the last age.
-- "beer" (Mark's example) is on the bank's blocklist because in English it is the drink, so the bear
-  is the teddy ("teddybeer", 9 letters) for the oldest grids; the youngest find words like "zon",
-  "vis" and "boom".
+- "beer" (Mark's example) is on the bank's blocklist because in English it is the drink, so no bear
+  is hidden (not even "teddybeer", which holds it); the youngest find words like "zon", "vis" and
+  "boom".

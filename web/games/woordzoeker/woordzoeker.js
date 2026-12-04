@@ -51,6 +51,8 @@ export function createWoordzoeker(shell) {
   let timer = null;
   let peekTimer = null;
   let drag = null;
+  let eat = false; // the click after a handled tap is eaten
+  let eatTimer = null;
 
   shell.unlock.onChange(() => {
     if (onScreen('woordzoeker-menu')) renderMenu();
@@ -167,6 +169,7 @@ export function createWoordzoeker(shell) {
     clearTimeout(timer);
     clearTimeout(peekTimer);
     endDrag();
+    eat = false;
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
     game = { tier, roundId, seed, lang: L, p: makePuzzle({ tier, lang: L, seed }), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
     shell.show('woordzoeker');
@@ -194,6 +197,7 @@ export function createWoordzoeker(shell) {
     clearTimeout(timer);
     clearTimeout(peekTimer);
     endDrag();
+    eat = false;
     shell.hideOverlay();
     shell.show('woordzoeker-menu');
   }
@@ -254,7 +258,7 @@ export function createWoordzoeker(shell) {
         b.classList.toggle('start', !!pend);
         if (pend) b.setAttribute('aria-pressed', 'true');
         b.tabIndex = game.cursor[0] === r && game.cursor[1] === c ? 0 : -1;
-        b.setAttribute('aria-label', t(f ? 'woordzoeker.cellFound' : hint.has(`${r},${c}`) ? 'woordzoeker.cellHint' : 'woordzoeker.cell', { ch, r: r + 1, c: c + 1 }));
+        b.setAttribute('aria-label', t(hint.has(`${r},${c}`) ? 'woordzoeker.cellHint' : f ? 'woordzoeker.cellFound' : 'woordzoeker.cell', { ch, r: r + 1, c: c + 1 }));
         box.appendChild(b);
       }
     }
@@ -421,8 +425,13 @@ export function createWoordzoeker(shell) {
   /** The live line: cleared first, so the same words twice are said twice. */
   function say(text) {
     const el = $('#wz-status');
-    if (el.textContent === text) el.textContent = '';
-    el.textContent = text;
+    el.classList.toggle('said', true);
+    if (el.textContent !== text) {
+      el.textContent = text;
+      return;
+    }
+    el.textContent = '';
+    setTimeout(() => (el.textContent = text), 120); // the same words again: cleared first, so they are said again
   }
 
   /** Only the start mark changed: no need to rebuild the buttons (keeps the keyboard focus). */
@@ -458,8 +467,6 @@ export function createWoordzoeker(shell) {
   }
 
   const board = $('#wz-board');
-  let eat = false;
-  let eatTimer = null;
   board.addEventListener('pointerdown', (e) => {
     if (!playing() || drag || (e.button ?? 0) > 0) return;
     const cell = cellAtPoint(e.clientX, e.clientY);
@@ -502,7 +509,13 @@ export function createWoordzoeker(shell) {
     if (game) drawMarks();
   };
   board.addEventListener('pointercancel', dropDrag);
-  board.addEventListener('lostpointercapture', (e) => setTimeout(() => dropDrag(e), 0)); // after a pointerup, nothing is left to drop
+  board.addEventListener('lostpointercapture', () => {
+    // after a pointerup nothing is left to drop; a new drag started meanwhile is never dropped
+    const was = drag;
+    setTimeout(() => {
+      if (was && drag === was) dropDrag();
+    }, 0);
+  });
   document.addEventListener('visibilitychange', () => dropDrag());
   globalThis.addEventListener?.('blur', () => dropDrag());
   for (const type of ['touchstart', 'touchmove']) board.addEventListener(type, (e) => e.cancelable && e.preventDefault(), { passive: false });

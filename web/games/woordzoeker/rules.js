@@ -97,9 +97,9 @@ export const GRID_BLOCK = Object.freeze([
   'mof', 'nikker', 'neger', 'pedo', 'hitler', 'satan', 'duivel', 'hel', 'godver', 'tyf', 'kolere', 'klere', 'kloot', 'aars', 'geil',
   'porno', 'idioot', 'debiel', 'spast', 'mongol', 'pest', 'flik', 'hoer', 'slet', 'pis', 'kak', 'poep', 'dood', 'lijk', 'graf', 'gif',
   // English
-  'anal', 'porn', 'twat', 'turd', 'wank', 'shag', 'slag', 'suck', 'bitch', 'kike', 'spic', 'tard', 'retard', 'nig', 'fuk', 'fck', 'fuc',
+  'kkr', 'anal', 'porn', 'twat', 'turd', 'wank', 'shag', 'slag', 'suck', 'bitch', 'kike', 'spic', 'tard', 'retard', 'nig', 'fuk', 'fck', 'fuc',
   'cum', 'jizz', 'dildo', 'rape', 'penis', 'vagina', 'boner', 'horny', 'bastard', 'bollock', 'bugger', 'sod', 'prick', 'knob', 'tosser',
-  'hoe', 'thot', 'milf', 'kys', 'chink', 'gook', 'paki', 'coon', 'wop', 'jap', 'devil', 'satan', 'xxx', 'kkk', 'isis', 'sex', 'nude',
+  'hoe', 'thot', 'milf', 'kys', 'chink', 'gook', 'paki', 'coon', 'wop', 'jap', 'devil', 'xxx', 'kkk', 'isis', 'sex', 'nude',
   'arse', 'piss', 'poo', 'crap', 'tit', 'cock', 'dick', 'fag', 'gay', 'die', 'kill', 'gun', 'war',
 ]);
 const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
