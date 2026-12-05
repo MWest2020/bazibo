@@ -13,6 +13,7 @@
 import { GRID, SIZES, STAMP_SIZES, ERASER, decode, visible } from '../tekenen/drawing.js';
 import { transforms } from '../tekenen/symmetry.js';
 import { drawItem } from '../tekenen/render.js';
+import { pathBox } from './fit.js';
 
 /** How much bigger than "all of it fits" a print may grow (cut off by the garment's edge). */
 export const GROW = 1.35;
@@ -98,19 +99,23 @@ function makeImage(d, box, text) {
   const items = decode(text);
   const content = contentBox(items);
   if (!content) return '';
-  const bw = box.x1 - box.x0;
-  const bh = box.y1 - box.y0;
-  if (!(bw > 0 && bh > 0)) return '';
+  if (!(box.x1 > box.x0 && box.y1 > box.y0)) return '';
+  // placed in the print box, drawn over the whole garment (and the box), so a big print reaches
+  // the garment's own edge and is cut off there, never along the box
+  const g = pathBox(d);
+  const area = { x0: Math.min(g.x0, box.x0), y0: Math.min(g.y0, box.y0), x1: Math.max(g.x1, box.x1), y1: Math.max(g.y1, box.y1) };
+  const bw = area.x1 - area.x0;
+  const bh = area.y1 - area.y0;
   const k = PRINT_PX / Math.max(bw, bh); // pixels per unit
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bw * k));
   canvas.height = Math.max(1, Math.round(bh * k));
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
-  ctx.setTransform(k, 0, 0, k, -box.x0 * k, -box.y0 * k);
+  ctx.setTransform(k, 0, 0, k, -area.x0 * k, -area.y0 * k);
   ctx.clip(new Path2D(d));
   const p = placement(content, box);
-  ctx.setTransform(k * p.s, 0, 0, k * p.s, (p.x - box.x0) * k, (p.y - box.y0) * k);
+  ctx.setTransform(k * p.s, 0, 0, k * p.s, (p.x - area.x0) * k, (p.y - area.y0) * k);
   const base = ctx.getTransform();
   for (const it of visible(items)) {
     ctx.setTransform(base);
@@ -124,5 +129,5 @@ function makeImage(d, box, text) {
     return '';
   }
   const f = (n) => Math.round(n * 100) / 100;
-  return `<image href="${url}" x="${f(box.x0)}" y="${f(box.y0)}" width="${f(bw)}" height="${f(bh)}" preserveAspectRatio="none"/>`;
+  return `<image href="${url}" x="${f(area.x0)}" y="${f(area.y0)}" width="${f(bw)}" height="${f(bh)}" preserveAspectRatio="none"/>`;
 }

@@ -244,8 +244,11 @@
 .ak-print-none { width: 40px; height: 40px; color: var(--bz-ink-quiet); }
 .ak-print-target[aria-pressed="true"], .ak-print-pick[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); border-color: var(--bz-group-acc, #c8508a); }
 .ak-print-target:focus-visible, .ak-print-pick:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
-.ak-print-empty { margin: 0; padding: 10px 12px; text-align: center; color: var(--bz-ink); background: var(--bz-surface); border-radius: var(--bz-radius-l); line-height: 1.35; }
-.ak-print-empty[hidden] { display: none; }
+.ak-print-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; text-align: center; color: var(--bz-ink); background: var(--bz-surface); border-radius: var(--bz-radius-l); line-height: 1.35; }
+.ak-print-empty p { margin: 0; font-weight: var(--bz-weight-head, 700); }
+.ak-print-go { gap: 8px; }
+.ak-print-go svg { width: 32px; height: 32px; flex: none; color: var(--bz-ink); }
+.ak-print-empty[hidden], .ak-print-on[hidden], .ak-print-list[hidden], .ak-print-tools[hidden] { display: none; }
 
 /* the own pieces: one row, so each has room for its picture and its Kleuren button */
 .ak-items[data-tab="own"] { grid-template-rows: minmax(0, 1fr); }
