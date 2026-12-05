@@ -97,6 +97,7 @@
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/zweeds/zweeds.css">
   <link rel="stylesheet" href="games/aankleden/aankleden.css">
+  <link rel="stylesheet" href="games/tuintje/tuintje.css">
   <link rel="stylesheet" href="games/piano/piano.css">
   <link rel="stylesheet" href="games/drums/drums.css">
   <link rel="stylesheet" href="games/papegaai/papegaai.css">
@@ -1400,7 +1401,7 @@
         </div>
         <button id="ak-alloff" class="btn secondary ak-alloff" type="button" aria-label="Alles uit"><span class="ak-alloff-text">Alles uit</span></button>
       </header>
-      <div id="ak-room">
+      <div id="ak-room" class="ak-room">
         <div class="ak-stagebox">
           <button id="ak-friend" class="ak-stage" type="button" aria-label="Aankleden"></button>
           <p id="ak-say" class="ak-say" aria-live="polite"></p>
@@ -1425,7 +1426,7 @@
         </div>
         <span class="bar-spacer"></span>
       </header>
-      <div id="ak-kleur-stage">
+      <div id="ak-kleur-stage" class="ak-kleur-stage">
         <div class="ak-kleur-pics">
           <div id="ak-kleur-page" class="ak-kleur-page" role="group" aria-label="Kies een kleur en tik op een stukje"></div>
           <div id="ak-kleur-preview" class="ak-kleur-preview" aria-hidden="true"></div>
@@ -1437,6 +1438,65 @@
           <div class="kleur-tools" role="group" data-i18n-aria="kleur.tools" aria-label="Gereedschap">
             <button id="ak-undo" class="btn icon tool" type="button" aria-label="Ongedaan maken"></button>
             <button id="ak-done" class="btn icon tool done" type="button" aria-label="Klaar, aantrekken"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mijn tuintje: decorate a garden (tap or drag things in; pick one to move it or take it away) -->
+    <section id="screen-tuintje" class="screen" data-i18n-aria="games.tuintje" aria-label="Mijn tuintje">
+      <header class="bar dogu-hud tj-hud">
+        <button id="tj-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tj-title" class="dogu-title">Mijn tuintje</div>
+        </div>
+        <div class="tj-tools">
+          <button id="tj-remove" class="btn secondary tj-tool" type="button" aria-label="Weghalen" disabled></button>
+          <button id="tj-clear" class="btn secondary tj-tool" type="button" aria-label="Alles weghalen"></button>
+        </div>
+      </header>
+      <div id="tj-room" class="ak-room">
+        <div class="tj-stagebox">
+          <div id="tj-garden" role="group" aria-label="De tuin">
+            <div id="tj-scene" aria-hidden="true"></div>
+            <div id="tj-sky" aria-hidden="true"></div>
+            <div id="tj-plants"></div>
+          </div>
+          <p id="tj-say" class="ak-say" aria-live="polite"></p>
+        </div>
+        <div id="tj-catalog" class="ak-catalog tj-catalog">
+          <div id="tj-tabs" class="ak-tabs" role="group" aria-label="Soorten"></div>
+          <h3 id="tj-tabname" class="ak-tabname"></h3>
+          <div id="tj-items" class="ak-items" role="group" aria-label="Bloemen"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mijn tuintje: colouring your own flower (Kleurplaten's palette) -->
+    <section id="screen-tuintje-kleur" class="screen" data-i18n-aria="games.tuintje" aria-label="Mijn tuintje">
+      <header class="bar dogu-hud tj-hud">
+        <button id="tj-kleur-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tj-kleur-sub" class="hud-level"></div>
+          <div id="tj-kleur-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="tj-kleur-stage" class="ak-kleur-stage">
+        <div class="ak-kleur-pics">
+          <div id="tj-kleur-page" class="ak-kleur-page" role="group" aria-label="Kies een kleur en tik op een stukje"></div>
+        </div>
+        <p id="tj-kleur-say" class="ak-say" aria-live="polite"></p>
+        <div class="kleur-side ak-kleur-side">
+          <div id="tj-palette" class="kleur-palette" role="group" data-i18n-aria="kleur.palette" aria-label="Kleuren"></div>
+          <div id="tj-parts" class="ak-parts" role="group" aria-label="Stukjes"></div>
+          <div class="kleur-tools" role="group" data-i18n-aria="kleur.tools" aria-label="Gereedschap">
+            <button id="tj-undo" class="btn icon tool" type="button" aria-label="Ongedaan maken"></button>
+            <button id="tj-done" class="btn icon tool done" type="button" aria-label="Klaar, in de tuin"></button>
           </div>
         </div>
       </div>
