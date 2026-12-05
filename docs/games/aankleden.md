@@ -29,7 +29,7 @@ no timers, nothing spoken.
   "Mijn jurk", then a drawing (or "Geen tekening"): it becomes a print on the shirt below the
   neckline or on the dress's skirt, clipped to the garment's own outline, over the colours the child
   gave it (the page's white stays clear, the eraser takes paint away). Only the part of the page that
-  was drawn on counts, scaled to fill the print area but never more than 1.8 times the size where all
+  was drawn on counts, scaled to fill the print area but never more than 1.35 times the size where all
   of it fits (`print.js`: `contentBox`, `placement`, tested), so it is big and cut off by the
   garment's edge and still shows what was drawn. It is drawn on a canvas and goes into the friend as
   an `<image>` with a `data:` URL (the CSP allows data images; no clipPath, ids or `url(#)`). Klaar

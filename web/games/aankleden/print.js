@@ -15,7 +15,7 @@ import { transforms } from '../tekenen/symmetry.js';
 import { drawItem } from '../tekenen/render.js';
 
 /** How much bigger than "all of it fits" a print may grow (cut off by the garment's edge). */
-export const GROW = 1.8;
+export const GROW = 1.35;
 /** The smallest part of the page a print takes (grid units): a dot is not blown up to a blob. */
 export const MIN_CONTENT = 900;
 /** The longest side of a print's canvas in pixels (sharp on a phone, small in memory). */
