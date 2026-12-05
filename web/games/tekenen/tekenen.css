@@ -82,6 +82,14 @@
 .teken-size[data-z="1"] .dot { width: 13px; height: 13px; }
 .teken-size[data-z="2"] .dot { width: 22px; height: 22px; }
 .teken-tools .teken-size[aria-pressed="true"] .dot { box-shadow: 0 0 0 2.5px #fff; }
+/* the paint bucket: its paint in the chosen colour; "Gladde lijnen": the wave when on, the jagged line when off */
+#teken-fill .paint { fill: var(--c, #3a6fe8); }
+#teken-fill.white .paint { fill: #fff; stroke: currentColor; stroke-width: 1; }
+#teken-smooth[aria-pressed="true"] .jag, #teken-smooth[aria-pressed="false"] .wave { opacity: 0.35; }
+/* a setting, not the tool in hand: on is the group's tint with its accent border, never the solid
+   colour of the chosen tool, so only one button looks "picked" */
+#teken-smooth[aria-pressed="true"] { background: var(--bz-group-tint, #ede9ff); color: var(--bz-group-ink, #3b2fa8); box-shadow: inset 0 0 0 3px var(--bz-group-acc, #5b4bdb), 0 5px 0 var(--bz-brand-edge, #c9c1ff); }
+#teken-smooth[aria-pressed="false"] .jag { stroke-width: 2.4; }
 
 /* short sideways phones: the HUD is a column on the left; colours and tools stand side by side.
    Every swatch and tool stays at least 44 px (a child's fingertip). */
@@ -114,6 +122,29 @@
   .teken-tools { gap: 7px; }
   .teken-tools .tool { width: 46px; height: 46px; }
   .teken-tray .tool { width: 46px; height: 46px; }
+}
+
+/* upright: the eleven tools (with the bucket and "Gladde lijnen") in two rows of six, as big as the
+   width allows and never under 44 px (44.3 px at 320 wide), so the page keeps its size */
+#teken-stage:not(.side) .teken-tools { gap: 10px 6px; }
+#teken-stage:not(.side) .teken-tools .tool {
+  width: clamp(44px, calc((100vw - 54px) / 6), var(--bz-target-icon));
+  height: clamp(44px, calc((100vw - 54px) / 6), var(--bz-target-icon));
+}
+/* short screens (an upright phone under 700 px, a squarish sideways window): 46 px, as before the
+   two new tools, so the page keeps its size */
+@media (max-height: 700px) {
+  #teken-stage:not(.side) .teken-tools { gap: 7px 6px; }
+  #teken-stage:not(.side) .teken-tools .tool {
+    width: clamp(44px, calc((100vw - 54px) / 6), 46px);
+    height: clamp(44px, calc((100vw - 54px) / 6), 46px);
+  }
+}
+/* beside the page (taller than the short sideways phones below): four tools a row in the panel,
+   so the eleven take three rows, as the nine did */
+@media (min-height: 521px) {
+  #teken-stage.side .teken-tools { gap: 8px; }
+  #teken-stage.side .teken-tools .tool { width: 52px; height: 52px; }
 }
 
 /* the done card shows the drawing */

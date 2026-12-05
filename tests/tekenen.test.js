@@ -1,9 +1,12 @@
-// Tekenen: the mirror maths, a drawing as text (encode, decode, simplify, the size cap), the free
-// cap, the save section in storage.js and its rule for Voortgang overzetten.
+// Tekenen: the mirror maths, a drawing as text (encode, decode, simplify, the size cap), the paint
+// bucket's flood fill and the unsmoothed strokes of "Gladde lijnen" off, the free cap, the save
+// section in storage.js and its rule for Voortgang overzetten.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AXES, axisAngles, transforms, apply, copies } from '../web/games/tekenen/symmetry.js';
-import { GRID, STAMPS, SIZES, FREE_DRAWINGS, MAX_DRAWINGS, encode, decode, visible, simplify, pack, mayKeep, newId, isDrawingText } from '../web/games/tekenen/drawing.js';
+import { GRID, STAMPS, SIZES, FREE_DRAWINGS, MAX_DRAWINGS, MAX_FILLS, STROKE_TOLERANCE, RAW_TOLERANCE, encode, decode, visible, simplify, pack, mayKeep, newId, isDrawingText, finishStroke } from '../web/games/tekenen/drawing.js';
+import { FILL_PX, FILL_TOLERANCE, FILL_GROW, CORE, floodMask, grow, crop, fillArea, changesNothing, rgbOf } from '../web/games/tekenen/fill.js';
+import { PALETTE, WHITE } from '../web/games/kleuren/art.js';
 import { createSession } from '../web/games/tekenen/session.js';
 import { meta } from '../web/games/tekenen/meta.js';
 import * as store from '../web/js/storage.js';
@@ -572,4 +575,264 @@ test('transfer: when the drawings do not fit the codes, the oldest stay behind a
   assert.deepEqual(got.games.bubbels.stars, { 1: 3 });
   // small enough: nothing is left out
   assert.equal((await fitParts({ ...save, games: { tekenen: { drawings: { d0: drawings.d0 } } } })).leftOut, 0);
+});
+
+// ---------- the paint bucket (fill.js) and "Gladde lijnen" (Mark, 5 Dec 2026) ----------
+
+/**
+ * A white page of n x n pixels with a closed square outline of ink from a to b (inclusive), `t`
+ * pixels thick, with a one-pixel soft (anti-aliased) edge on both sides, as a canvas draws it. A
+ * gap leaves `gap` pixels of the top side out (a line that is not closed).
+ */
+function pageWithSquare(n, { a = 16, b = 47, t = 3, ink = [58, 111, 232], gap = 0 } = {}) {
+  const rgba = new Uint8ClampedArray(n * n * 4).fill(255);
+  const set = (x, y, cover) => {
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    const p = (y * n + x) * 4;
+    for (let i = 0; i < 3; i++) rgba[p + i] = Math.min(rgba[p + i], Math.round(255 + (ink[i] - 255) * cover));
+  };
+  const ring = (x, y, lo, hi, th) => x >= lo && x <= hi && y >= lo && y <= hi && (x < lo + th || x > hi - th || y < lo + th || y > hi - th);
+  const mid = Math.floor((a + b) / 2);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (gap && y < a + t + 1 && Math.abs(x - mid) <= gap / 2) continue;
+      if (ring(x, y, a, b, t)) set(x, y, 1);
+      else if (ring(x, y, a - 1, b + 1, 1) || ring(x, y, a + t, b - t, 1)) set(x, y, 0.55); // the soft edge
+    }
+  }
+  return rgba;
+}
+
+test('fill: a tap inside a closed square fills the inside, reaches under the soft edge, never outside', () => {
+  const n = 64;
+  const rgba = pageWithSquare(n);
+  const { mask, count, targets } = floodMask(rgba, n, n, [[32, 32]]);
+  assert.deepEqual(targets, [[255, 255, 255]]);
+  // the inside is 16+3 .. 47-3 = 19..44 (26 x 26), less its soft edge ring of one pixel: 20..43
+  assert.equal(count, 24 * 24);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) assert.equal(mask[y * n + x], x >= 20 && x <= 43 && y >= 20 && y <= 43 ? 1 : 0, `pixel ${x},${y}`);
+  const grown = grow(mask, n, n, FILL_GROW);
+  for (const [x, y] of [[19, 19], [19, 30], [44, 44], [30, 44]]) assert.equal(grown[y * n + x], 1, `the soft edge at ${x},${y} is filled (no white halo)`);
+  for (const [x, y] of [[18, 30], [45, 30], [30, 15], [0, 0], [63, 63], [10, 30]]) assert.equal(grown[y * n + x], 0, `nothing past the line at ${x},${y}`);
+  const { area, noop } = fillArea(rgba, n, n, [[2048, 2048]], 4096, [255, 210, 63]);
+  assert.equal(noop, false);
+  assert.deepEqual([area.x0, area.y0, area.w, area.h], [19, 19, 26, 26], 'cropped to the filled box');
+  assert.equal(area.bits.length, 26 * 26);
+  assert.equal(area.bits.filter((v) => v === CORE).length, 24 * 24, 'the area itself');
+  assert.equal(area.bits.filter((v) => v === 1).length, 26 * 26 - 24 * 24, 'and the ring it grew under the soft edge');
+});
+
+test('fill: a square that is not closed fills up to the edge of the page, inside and out', () => {
+  const n = 64;
+  const rgba = pageWithSquare(n, { gap: 4 });
+  const { mask } = floodMask(rgba, n, n, [[32, 32]]);
+  for (const [x, y] of [[32, 32], [0, 0], [63, 0], [0, 63], [63, 63], [5, 30]]) assert.equal(mask[y * n + x], 1, `${x},${y} is filled`);
+  for (const [x, y] of [[16, 30], [47, 30], [30, 47]]) assert.equal(mask[y * n + x], 0, `the line at ${x},${y} keeps its colour`);
+  // outside the square of a closed one is filled to the edge too, and the inside stays white
+  const closed = floodMask(pageWithSquare(n), n, n, [[2, 2]]).mask;
+  assert.equal(closed[32 * n + 32], 0);
+  assert.equal(closed[63 * n + 63], 1);
+});
+
+test('fill: tolerance, a fill on its own colour changes nothing, a light line still stops it', () => {
+  const n = 64;
+  const white = [255, 255, 255];
+  assert.equal(changesNothing([white], white), true);
+  assert.equal(changesNothing([[250, 252, 251]], white), true, 'within FILL_TOLERANCE');
+  assert.equal(changesNothing([white], [255, 210, 63]), false);
+  assert.equal(changesNothing([white, [58, 111, 232]], white), false, 'one mirrored copy is on another colour');
+  assert.equal(fillArea(pageWithSquare(n), n, n, [[2048, 2048]], 4096, white).area, null, 'white on white: nothing to add');
+  // the lightest colour of the palette (light skin) is still a wall for a fill on white
+  for (const hex of PALETTE.slice(0, WHITE)) {
+    const ink = rgbOf(hex);
+    const { mask } = floodMask(pageWithSquare(n, { ink }), n, n, [[32, 32]]);
+    assert.equal(mask[2 * n + 2], 0, `a line in ${hex} lets the fill through`);
+  }
+  assert.ok(FILL_TOLERANCE > 0 && FILL_TOLERANCE < 40);
+});
+
+test('fill: mirrored seeds fill every copy, each with its own colour as the target', () => {
+  const n = 64;
+  const rgba = pageWithSquare(n);
+  // a seed inside and one outside: both areas, and two targets
+  const { mask, targets } = floodMask(rgba, n, n, [[32, 32], [2, 2]]);
+  assert.equal(targets.length, 2);
+  assert.equal(mask[32 * n + 32], 1);
+  assert.equal(mask[2 * n + 2], 1);
+  assert.equal(mask[16 * n + 30], 0, 'the line itself stays');
+  // a second seed in an area already filled adds nothing
+  assert.equal(floodMask(rgba, n, n, [[32, 32], [33, 33]]).count, floodMask(rgba, n, n, [[32, 32]]).count);
+});
+
+test('fill: the work is capped at FILL_PX, and a full page fills in one scanline pass', () => {
+  assert.equal(FILL_PX, 1024);
+  const n = FILL_PX;
+  const rgba = new Uint8ClampedArray(n * n * 4).fill(255);
+  const t0 = Date.now();
+  const { count } = floodMask(rgba, n, n, [[10, 10]]);
+  const area = crop(grow(floodMask(rgba, n, n, [[10, 10]]).mask, n, n), n, n);
+  assert.equal(count, n * n);
+  assert.deepEqual([area.x0, area.y0, area.w, area.h], [0, 0, n, n]);
+  assert.ok(Date.now() - t0 < 4000, `a whole page took ${Date.now() - t0} ms`);
+});
+
+test('fill: stored as an item (a point and a colour), mirrored with its lines, undone like a stroke', () => {
+  const items = [line(14), { k: 'f', c: 2, a: 0, x: 500, y: 500 }, { k: 'f', c: 9, a: 6, x: 3000, y: 1200 }];
+  const text = encode(items);
+  assert.equal(text.split('.')[1], 'fCAH0H0', 'a fill: f, colour, mirror lines, x, y');
+  assert.equal(text.split('.')[1].length, 7);
+  assert.deepEqual(decode(text), items);
+  assert.equal(isDrawingText(encode([items[1]])), true, 'a page with only a fill is a drawing');
+  // damaged fills are skipped
+  assert.deepEqual(decode('fCAAH0.fzAAH0AH0.fCDAH0AH0.fCA'), []);
+  // undo takes the fill away again; the text no longer has it
+  const st = fakeStore();
+  const s = createSession({ store: st, gameId: 'tekenen', owned: () => true, now: () => 100 });
+  s.open(null);
+  s.add(line(14));
+  s.add(items[1]);
+  assert.equal(s.write(), 'saved');
+  assert.equal(decode(st.d[s.id].s).length, 2);
+  assert.equal(s.undo(), true);
+  assert.equal(s.write(), 'saved');
+  assert.deepEqual(decode(st.d[s.id].s), [line(14)]);
+});
+
+/**
+ * A finger on a 360 px page at 120 points a second: a curve with a little wobble, in half CSS pixels
+ * (a phone with two device pixels to one), turned into grid units, as toGrid in tekenen.js does.
+ */
+function wobbly(n, seed = 7) {
+  let r = seed;
+  const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647) - 0.5;
+  const g = (v) => Math.round(((Math.round(v * 2) / 2) / 360) * GRID);
+  return Array.from({ length: n }, (_, i) => [g(40 + i * 0.9 + rnd() * 0.8), g(180 + 60 * Math.sin(i / 30) + rnd() * 0.8)]);
+}
+
+test('smooth lines: on, a stroke is smoothed as before; off, it keeps the points as the finger moved', () => {
+  const pts = wobbly(300);
+  const it = { k: 's', c: 7, z: 1, a: 0, pts };
+  const smooth = finishStroke(it, true);
+  const raw = finishStroke(it, false);
+  assert.equal(smooth.r, undefined, 'a smoothed stroke has no flag, as every stroke before');
+  assert.deepEqual(smooth.pts, simplify(pts, STROKE_TOLERANCE));
+  assert.equal(raw.r, 1);
+  assert.ok(raw.pts.length > smooth.pts.length, `raw ${raw.pts.length} points, smoothed ${smooth.pts.length}`);
+  assert.ok(raw.pts.length < pts.length, 'still thinned');
+  assert.equal(RAW_TOLERANCE, 1);
+  // every point the finger made lies within RAW_TOLERANCE of the raw stroke as kept
+  const seg = ([px, py], [ax, ay], [bx, by]) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l = dx * dx + dy * dy;
+    const u = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
+    return Math.hypot(px - ax - u * dx, py - ay - u * dy);
+  };
+  let k = 0;
+  for (const p of pts) {
+    while (k < raw.pts.length - 2 && seg(p, raw.pts[k], raw.pts[k + 1]) > RAW_TOLERANCE && seg(p, raw.pts[k + 1], raw.pts[k + 2]) <= seg(p, raw.pts[k], raw.pts[k + 1])) k++;
+    assert.ok(seg(p, raw.pts[k], raw.pts[k + 1]) <= RAW_TOLERANCE + 1e-9, `a point moved: ${p}`);
+  }
+  // the flag travels with the stroke: 'r' in the text, r: 1 back
+  const text = encode([raw, smooth]);
+  assert.deepEqual(text.split('.').map((x) => x[0]), ['s', 'R', 's'], "an ordinary stroke and an 'R' after it");
+  assert.deepEqual(decode(text), [raw, smooth]);
+  assert.deepEqual(decode('R.' + encode([smooth])), [smooth], "an 'R' with no stroke before it marks nothing");
+  assert.deepEqual(decode(encode([smooth]) + '.pAICAH0H0.R').map((x) => x.r), [undefined, undefined], "an 'R' after a stamp marks nothing");
+  // a flag that came in on a smoothed stroke is dropped again when smoothing is on
+  assert.equal(finishStroke({ ...it, r: 1 }, true).r, undefined);
+});
+
+test('back-compat: a drawing saved before the bucket and the toggle reads and writes the same', async () => {
+  // made by the encoder of main before this change (#205's drawing.js): two strokes and a stamp
+  const old = 'sHBAAAAAPoPo.pAICAH0H0.sOCGIAIAQAQAQGUUJYfQ';
+  const items = decode(old);
+  assert.equal(items.length, 3);
+  assert.ok(items.every((it) => it.r === undefined && it.k !== 'f'), 'old strokes are smoothed strokes');
+  assert.equal(encode(items), old, 'and saved again unchanged');
+  assert.equal(pack(items), old);
+  // an older app knows only 's' and 'p': it skips the fill and the 'R', and still draws the
+  // unsmoothed stroke (as a smoothed one), so nothing but the fill goes missing there
+  const mixed = encode([line(1), { k: 'f', c: 2, a: 0, x: 9, y: 9 }, { ...line(3), r: 1 }]);
+  const oldKinds = mixed.split('.').filter((p) => p[0] === 's' || p[0] === 'p');
+  assert.deepEqual(decode(oldKinds.join('.')), [line(1), line(3)]);
+  // the decoder of main before this change, on the same text
+  const oldDecode = (await import('./fixtures/tekenen-decode-v1.js')).decode;
+  assert.deepEqual(oldDecode(mixed), [line(1), line(3)]);
+  assert.deepEqual(oldDecode(encode([{ ...line(5), r: 1 }])), [line(5)], 'a page of unsmoothed strokes is still a drawing there');
+});
+
+test('transfer: fills and unsmoothed strokes travel in a drawing; their text stays small', () => {
+  const fills = Array.from({ length: 40 }, (_, i) => ({ k: 'f', c: i % 15, a: 0, x: 100 * i, y: 50 * i }));
+  const raw = finishStroke({ k: 's', c: 7, z: 1, a: 0, pts: wobbly(300) }, false);
+  const smooth = finishStroke({ k: 's', c: 7, z: 1, a: 0, pts: wobbly(300) }, true);
+  const text = encode([...fills, raw]);
+  assert.equal(encode(fills).length, 40 * 8 - 1, 'a fill is 7 characters and a dot');
+  assert.ok(encode([raw]).length < 4 * 300, `a raw stroke of 300 finger points is ${encode([raw]).length} characters`);
+  assert.ok(encode([raw]).length < 2 * encode([smooth]).length, `raw ${encode([raw]).length} against smoothed ${encode([smooth]).length}`);
+  assert.equal(isDrawingText(text), true);
+  const out = sanitizePayload({ games: { tekenen: { drawings: { d1: { s: text, t: 5 } }, smooth: false } } }).games.tekenen;
+  assert.equal(out.drawings.d1.s, text, 'the drawing comes through whole');
+  assert.equal(out.smooth, false, 'the remembered toggle is a plain option');
+  assert.deepEqual(decode(out.drawings.d1.s), [...fills, raw]);
+  // a page full of raw strokes still fits: pack coarsens raw strokes like smoothed ones
+  const many = Array.from({ length: 60 }, (_, i) => finishStroke({ k: 's', c: 7, z: 1, a: 0, pts: wobbly(300, i + 1) }, false));
+  const packed = pack(many);
+  assert.ok(packed && packed.length <= store.DRAWING_MAX);
+});
+
+test('Aankleden print: a fill counts where it was tapped, a white fill (like the eraser) adds nothing', async () => {
+  const { contentBox, MIN_CONTENT } = await import('../web/games/aankleden/print.js');
+  const only = contentBox([{ k: 'f', c: 2, a: 0, x: 2000, y: 1000 }]);
+  assert.deepEqual(only, { x0: 2000 - MIN_CONTENT / 2, y0: 1000 - MIN_CONTENT / 2, x1: 2000 + MIN_CONTENT / 2, y1: 1000 + MIN_CONTENT / 2 }, 'a page with only a fill still prints');
+  assert.equal(contentBox([{ k: 'f', c: WHITE, a: 0, x: 2000, y: 1000 }]), null);
+  const withLine = contentBox([line(14), { k: 'f', c: 2, a: 0, x: 500, y: 500 }]);
+  assert.deepEqual(withLine, contentBox([line(14)]), 'a fill inside the lines changes nothing in the box');
+});
+
+test('fill: filling the same area again and again never eats into the line round it', () => {
+  // as render.js does: the raster gets only each fill's core, the page shows core and ring
+  const n = 64;
+  const rgba = pageWithSquare(n, { t: 2 });
+  const lineAt = (x, y) => rgba[(y * n + x) * 4] < 200;
+  const before = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (lineAt(x, y)) before.push(y * n + x);
+  const colours = PALETTE.slice(0, 6).map(rgbOf);
+  let last = null;
+  for (let round = 0; round < 12; round++) {
+    const rgb = colours[round % colours.length];
+    const { area } = fillArea(rgba, n, n, [[2048, 2048]], 4096, rgb);
+    assert.ok(area, `round ${round} fills`);
+    for (let y = 0; y < area.h; y++) {
+      for (let x = 0; x < area.w; x++) {
+        if (area.bits[y * area.w + x] !== CORE) continue;
+        const p = ((area.y0 + y) * n + area.x0 + x) * 4;
+        rgba[p] = rgb[0];
+        rgba[p + 1] = rgb[1];
+        rgba[p + 2] = rgb[2];
+      }
+    }
+    if (last) assert.deepEqual([area.x0, area.y0, area.w, area.h], last, `round ${round}: the area grew`);
+    last = [area.x0, area.y0, area.w, area.h];
+  }
+  assert.ok(before.every((i) => rgba[i * 4] < 200 && rgba[i * 4 + 2] > 200), 'every line pixel is still the line');
+  assert.equal(rgba[(2 * n + 2) * 4], 255, 'and outside is still white');
+});
+
+test('fill: a tap on an area of its own colour is looked up under the seeds, without a flood', () => {
+  const n = 64;
+  const rgba = pageWithSquare(n);
+  const t0 = process.hrtime.bigint();
+  const out = fillArea(rgba, n, n, [[2048, 2048]], 4096, [255, 255, 255]);
+  assert.deepEqual(out, { area: null, noop: true });
+  assert.ok(process.hrtime.bigint() - t0 < 50_000_000n);
+});
+
+test('fill: at most MAX_FILLS fills are read from a text, so a drawing never takes long to draw', () => {
+  assert.equal(MAX_FILLS, 200);
+  const many = Array.from({ length: MAX_FILLS + 50 }, (_, i) => ({ k: 'f', c: i % 15, a: 0, x: i, y: i }));
+  const got = decode(encode([line(1), ...many, line(2)]));
+  assert.equal(got.filter((it) => it.k === 'f').length, MAX_FILLS);
+  assert.deepEqual(got[0], line(1));
+  assert.deepEqual(got[got.length - 1], line(2), 'the strokes after them are kept');
 });

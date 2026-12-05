@@ -1,21 +1,32 @@
 // Tekenen: free drawing with a finger. Every colour of Kleurplaten's palette, three brushes, an
-// eraser, undo and "clear the page" are free, and up to FREE_DRAWINGS drawings are kept in "my
-// drawings". The full version adds mirror mode (2, 4, 6 or 8 mirror lines through the middle, so
-// every stroke becomes a mandala), stamps, and an album of up to MAX_DRAWINGS (100).
-// A drawing is a list of strokes and stamps (drawing.js), saved as a short text through
+// eraser, the paint bucket (Verfemmer: a tap fills the area under it, fill.js), "Gladde lijnen"
+// (smooth lines, on unless the child turns it off; remembered on the device), undo and "clear the
+// page" are free, and up to FREE_DRAWINGS drawings are kept in "my drawings". The full version
+// adds mirror mode (2, 4, 6 or 8 mirror lines through the middle, so every stroke becomes a
+// mandala), stamps, and an album of up to MAX_DRAWINGS (100).
+// A drawing is a list of strokes, stamps and fills (drawing.js), saved as a short text through
 // storage.js saveDrawing; it is drawn again at any size by render.js. What is kept when is
 // session.js (tested without a screen).
 // The shell (web/js/main.js) owns the overlay card, the sound settings and the purchase.
 import { meta } from './meta.js';
-import { GRID, STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, STROKE_TOLERANCE, visible, decode, simplify, mayKeep, clampCoord } from './drawing.js';
+import { GRID, STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, MAX_FILLS, visible, decode, finishStroke, mayKeep, clampCoord } from './drawing.js';
 import { AXES, axisAngles, transforms } from './symmetry.js';
-import { drawItems, drawMore, drawStrokeTail, thumbCanvas, stampIcon } from './render.js';
+import { drawItems, drawMore, drawStrokeTail, thumbCanvas, stampIcon, fillChangesNothing, warmFills } from './render.js';
 import { createSession } from './session.js';
 import { PALETTE, WHITE, ICONS } from '../kleuren/art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { withTrash, askThrowAway, TRASH } from '../../js/menu.js';
 import { isFreeOnly } from '../../js/free-only.js';
+import { isOn } from '../../js/release.js';
+
+/**
+ * The paint bucket and "Gladde lijnen" (Mark, 5 Dec 2026: "hebben we al de bucket en no stabilizer
+ * optie"): on unless release.js says `'tekenen-tools': false` (one line, if a promote must leave
+ * them out before Mark says "live"). Off: no buttons, no fills made, every stroke smoothed; fills
+ * and unsmoothed strokes already in a drawing are still drawn.
+ */
+const toolsOn = () => isOn('tekenen-tools');
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -25,6 +36,12 @@ const TOOL_ICONS = {
   eraser:
     '<path d="M3.5 15.5 13 6a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L13 20H8z" fill="#ff8fc7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.2 10.8l7 7M8 20h12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+  // a tipped pail with paint running out of it; the paint is the chosen colour (--c)
+  fill:
+    '<path d="M4.2 10.6 10.4 4.4l7.2 7.2-6.2 6.2a2 2 0 0 1-2.8 0l-4.4-4.4a2 2 0 0 1 0-2.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.6 11.4h12.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.2 12.2 10 17a1.6 1.6 0 0 0 2.2 0l4.6-4.8z" class="paint"/><path d="M8.2 6.6 6 4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.4 13.2c1.3 1.9 2 3.1 2 4.1a2 2 0 0 1-4 0c0-1 .7-2.2 2-4.1z" class="paint" stroke="currentColor" stroke-width="1.2"/>',
+  // a smooth wave over a jagged line: the toggle shows the wave bold when on
+  smooth:
+    '<path d="M3 9.5c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" class="wave"/><path d="M3 18l2.2-2.6 2.2 2.2 2.4-3 2.2 2.6 2.4-2.8 2.2 2.4 2.2-2.6 2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="jag"/>',
 };
 
 /** A small picture of n mirror lines (0: a single stroke, "no mirror"). */
@@ -47,7 +64,8 @@ export function createTekenen(shell) {
   const session = createSession({ store, gameId: meta.id, owned });
   let colour = 7; // blue
   let size = 1;
-  let tool = 'pen'; // 'pen' | 'eraser' | 'stamp'
+  let tool = 'pen'; // 'pen' | 'eraser' | 'stamp' | 'fill'
+  let smooth = true; // "Gladde lijnen": strokes are smoothed (drawing.js finishStroke)
   let stamp = 0;
   let mirror = 0; // mirror lines (0, or one of AXES)
   let tray = null; // 'stamps' | 'mirror' while its choices are open over the page
@@ -72,6 +90,10 @@ export function createTekenen(shell) {
   const items = () => session.items;
   const hasInk = () => session.hasInk();
   const albumHasRoom = () => mayKeep({ owned: owned(), count: store.countDrawings(meta.id), saved: false });
+
+  /** "Gladde lijnen" as this device remembers it (on unless turned off). */
+  const loadSmooth = () => store.loadGameOption(meta.id, 'smooth', true) !== false;
+  smooth = loadSmooth();
 
   shell.unlock.onChange(() => {
     if (!owned()) {
@@ -213,7 +235,9 @@ export function createTekenen(shell) {
     current = null;
     active = null;
     checkpoints = [];
-    tool = tool === 'eraser' ? 'pen' : tool;
+    // a new page starts with the pen: never a bucket that floods the white page at the first tap
+    tool = tool === 'eraser' || tool === 'fill' ? 'pen' : tool;
+    smooth = loadSmooth();
     if (!owned()) {
       mirror = 0;
       if (tool === 'stamp') tool = 'pen';
@@ -224,6 +248,7 @@ export function createTekenen(shell) {
     shell.show('tekenen');
     fit();
     renderAll();
+    warmSoon();
   }
 
   /** The page as large as fits: square, beside or above the palette and tools. */
@@ -257,7 +282,7 @@ export function createTekenen(shell) {
     if (cp) {
       cctx.setTransform(1, 0, 0, 1, 0, 0);
       cctx.drawImage(cp.canvas, 0, 0);
-      drawMore(cctx, list.slice(cp.n), px);
+      drawMore(cctx, list.slice(cp.n), px, list);
     } else drawItems(cctx, list, px);
     blit();
   }
@@ -326,7 +351,7 @@ export function createTekenen(shell) {
       shell.showOverlay({ title: t('teken.pageFullTitle'), text: t('teken.pageFullText'), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
       return false;
     }
-    if (px) drawMore(cctx, [it], px);
+    if (px) drawMore(cctx, [it], px, items());
     checkpoint();
     blit();
     renderTools();
@@ -335,6 +360,32 @@ export function createTekenen(shell) {
   }
 
   const brushColour = () => (tool === 'eraser' ? ERASER : colour);
+  /** "Gladde lijnen" for the next stroke (always on while the new tools are switched off). */
+  const smoothing = () => smooth || !toolsOn();
+
+  /** With the bucket in hand, the fill raster is drawn while the child looks (render.js warmFills). */
+  let warmTimer = 0;
+  function warmSoon() {
+    clearTimeout(warmTimer);
+    if (tool !== 'fill') return;
+    warmTimer = setTimeout(() => tool === 'fill' && onScreen('tekenen') && warmFills(items()), 120);
+  }
+
+  /** The paint bucket: a fill at (x, y) in grid units, mirrored like a stroke; nothing if it would change nothing. */
+  function fillAt(x, y) {
+    const it = { k: 'f', c: colour, a: mirror, x, y };
+    if (visible(items()).filter((v) => v.k === 'f').length >= MAX_FILLS) {
+      shell.showOverlay({ title: t('teken.pageFullTitle'), text: t('teken.pageFullText'), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
+      return false;
+    }
+    if (fillChangesNothing(items(), it)) {
+      sfx.tick(); // that area has this colour already
+      return false;
+    }
+    if (!addItem(it)) return false;
+    sfx.pop(colour % 5);
+    return true;
+  }
 
   canvas.addEventListener('pointerdown', (e) => {
     // any finger may start a stroke while none is drawing (not only the "primary" one); a second
@@ -347,6 +398,10 @@ export function createTekenen(shell) {
       return;
     }
     const [x, y] = toGrid(e);
+    if (tool === 'fill') {
+      fillAt(x, y);
+      return;
+    }
     if (tool === 'stamp') {
       if (addItem({ k: 'p', s: stamp, c: colour, z: size, a: mirror, x, y })) sfx.plink((stamp % 5) + 3);
       return;
@@ -373,7 +428,7 @@ export function createTekenen(shell) {
   });
   const endStroke = (e) => {
     if (e.pointerId !== active || !current) return;
-    const stroke = { ...current, pts: simplify(current.pts, STROKE_TOLERANCE) };
+    const stroke = finishStroke(current, smoothing());
     current = null;
     active = null;
     addItem(stroke);
@@ -388,6 +443,7 @@ export function createTekenen(shell) {
     renderAll();
     renderTools();
     scheduleSave();
+    warmSoon();
   }
 
   function clearPage() {
@@ -531,7 +587,7 @@ export function createTekenen(shell) {
       b.addEventListener('click', () => {
         sfx.unlock();
         colour = i;
-        if (tool === 'eraser') tool = 'pen';
+        if (tool === 'eraser') tool = 'pen'; // the bucket and a stamp keep their tool, in the new colour
         renderTools();
       });
       box.appendChild(b);
@@ -547,10 +603,17 @@ export function createTekenen(shell) {
   function renderTools() {
     for (const b of document.querySelectorAll('#teken-palette .swatch')) b.setAttribute('aria-pressed', String(tool !== 'eraser' && Number(b.dataset.c) === colour));
     for (const b of document.querySelectorAll('#teken-stage .teken-size')) {
-      b.setAttribute('aria-pressed', String(Number(b.dataset.z) === size));
+      b.setAttribute('aria-pressed', String(tool !== 'fill' && Number(b.dataset.z) === size));
       b.style.setProperty('--c', tool === 'eraser' ? '#ffffff' : PALETTE[colour]);
     }
     $('#teken-eraser').setAttribute('aria-pressed', String(tool === 'eraser'));
+    const fl = $('#teken-fill');
+    const sm = $('#teken-smooth');
+    fl.hidden = sm.hidden = !toolsOn();
+    fl.setAttribute('aria-pressed', String(tool === 'fill'));
+    fl.style.setProperty('--c', PALETTE[colour]);
+    fl.classList.toggle('white', colour === WHITE);
+    sm.setAttribute('aria-pressed', String(smoothing()));
     $('#teken-undo').disabled = !session.canUndo();
     $('#teken-clear').disabled = !hasInk();
     $('#teken-done').disabled = !hasInk();
@@ -626,6 +689,7 @@ export function createTekenen(shell) {
     b.addEventListener('click', () => {
       tap();
       size = Number(b.dataset.z);
+      if (tool === 'fill') tool = 'pen'; // a brush means drawing again
       renderTools();
     });
   }
@@ -633,6 +697,20 @@ export function createTekenen(shell) {
     tap();
     tool = tool === 'eraser' ? 'pen' : 'eraser';
     closeTray();
+    renderTools();
+  });
+  $('#teken-fill').addEventListener('click', () => {
+    tap();
+    tool = tool === 'fill' ? 'pen' : 'fill';
+    closeTray();
+    renderTools();
+    warmSoon();
+  });
+  $('#teken-smooth').addEventListener('click', () => {
+    tap();
+    closeTray();
+    smooth = !smooth;
+    store.saveGameOption(meta.id, 'smooth', smooth);
     renderTools();
   });
   $('#teken-stamp').addEventListener('click', () => {
@@ -669,7 +747,7 @@ export function createTekenen(shell) {
     tap();
     leave();
   });
-  for (const [sel, icon] of [['#teken-undo', ICONS.undo], ['#teken-clear', TOOL_ICONS.clear], ['#teken-eraser', TOOL_ICONS.eraser], ['#teken-mirror', mirrorIcon(4)], ['#teken-done', ICONS.done]]) {
+  for (const [sel, icon] of [['#teken-undo', ICONS.undo], ['#teken-clear', TOOL_ICONS.clear], ['#teken-eraser', TOOL_ICONS.eraser], ['#teken-fill', TOOL_ICONS.fill], ['#teken-smooth', TOOL_ICONS.smooth], ['#teken-mirror', mirrorIcon(4)], ['#teken-done', ICONS.done]]) {
     $(sel).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`);
   }
   renderPalette();
@@ -689,7 +767,13 @@ export function createTekenen(shell) {
       const g = ([fx, fy]) => [clampCoord(fx * GRID), clampCoord(fy * GRID)];
       return {
         open: (key = null) => openDrawing(key),
-        stroke: (pts) => addItem({ k: 's', c: brushColour(), z: size, a: mirror, pts: simplify(pts.map(g), STROKE_TOLERANCE) }),
+        stroke: (pts) => addItem(finishStroke({ k: 's', c: brushColour(), z: size, a: mirror, pts: pts.map(g) }, smoothing())),
+        fill: (fx, fy) => fillAt(...g([fx, fy])),
+        tool: (name) => {
+          tool = name;
+          renderTools();
+          warmSoon();
+        },
         stamp: (kind, fx, fy) => addItem({ k: 'p', s: STAMPS.indexOf(kind), c: colour, z: size, a: mirror, x: g([fx, fy])[0], y: g([fx, fy])[1] }),
         pick: (c) => {
           colour = c;
@@ -716,6 +800,7 @@ export function createTekenen(shell) {
           colour,
           size,
           tool,
+          smooth: smoothing(),
           stamp: STAMPS[stamp],
           mirror,
           copies: transforms(mirror).length,
@@ -726,6 +811,8 @@ export function createTekenen(shell) {
         }),
         drawings: () => store.loadDrawings(meta.id),
         raw: () => store.snapshot().games[meta.id]?.drawings || {},
+        /** The items on the page now (strokes with their points, stamps, fills). */
+        items: () => visible(items()).map((it) => ({ ...it })),
         /** The colour on the page at (fx, fy), 0-1 from the top left, as [r, g, b]. */
         pixel: (fx, fy) => [...ctx.getImageData(Math.floor(fx * (px - 1)), Math.floor(fy * (px - 1)), 1, 1).data.slice(0, 3)],
       };
