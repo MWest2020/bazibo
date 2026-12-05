@@ -74,7 +74,8 @@ export const FREE_ITEMS = Object.freeze(ITEMS.filter((i) => i.free).map((i) => i
  */
 export const VARIANTS = Object.freeze({ merelv: 'merel' });
 /** The catalog thing an id is (a look's own thing), or the id itself. */
-export const baseOf = (id) => VARIANTS[id] || id;
+export const isVariant = (id) => Object.hasOwn(VARIANTS, id);
+export const baseOf = (id) => (isVariant(id) ? VARIANTS[id] : id);
 /** The id a thing from the catalog gets in the garden: a blackbird is a female when `random()` < 0.5. */
 export function lookOf(id, random = Math.random) {
   return id === 'merel' && random() < 0.5 ? 'merelv' : id;
@@ -89,7 +90,7 @@ export const OWN_SIZE = Object.freeze({ w: 28, h: 38 });
 /** A thing (or an own flower: { id, kind: 'own', w, h, free: true }), or null. */
 export function itemById(id) {
   if (BY_ID.has(id)) return BY_ID.get(id);
-  if (VARIANTS[id]) return Object.freeze({ ...BY_ID.get(VARIANTS[id]), id, variantOf: VARIANTS[id] });
+  if (isVariant(id)) return Object.freeze({ ...BY_ID.get(VARIANTS[id]), id, variantOf: VARIANTS[id] });
   if (isOwnId(id)) return { id, kind: 'own', ...OWN_SIZE, free: true };
   return null;
 }
@@ -249,7 +250,7 @@ export function decode(obj, ownOk = () => false) {
     const m = PLANT_RE.exec(String(obj[k]));
     if (!m) continue;
     const id = m[1];
-    if (!BY_ID.has(id) && !VARIANTS[id] && !(isOwnId(id) && ownOk(id))) continue;
+    if (!BY_ID.has(id) && !isVariant(id) && !(isOwnId(id) && ownOk(id))) continue;
     const [x, y] = clampSpot(id, Number(m[2]), Number(m[3]));
     out.push({ id, x, y });
     if (out.length >= MAX_PLANTS) break;

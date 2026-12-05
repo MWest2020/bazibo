@@ -1987,8 +1987,6 @@ def tekenen_fits(browser, base, problems):
         size = page.locator("#teken-page").bounding_box()["width"]
         if size < min(w, h) * 0.5:
             problems.append(f"{label}: the page is only {size} px")
-        if bz_overlap(page.locator("#tu-title").bounding_box(), page.locator("#tj-remove").bounding_box()):
-            problems.append(f"{label}: the title runs under the bin at {w}x{h}")
         if page.evaluate("document.documentElement.scrollWidth") > w + 1:
             problems.append(f"{label}: the page scrolls sideways")
         page.screenshot(path=str(SHOTS / f"teken-mandala-{w}x{h}.png"))
@@ -17524,8 +17522,12 @@ def tuintje_playtest(browser, base, problems):
     bb = nb.bounding_box()
     if not bb or bb["width"] < 48 or bb["height"] < 48:
         problems.append(f"{label}: the night button is {bb}")
+    page.evaluate("window.__bubbels.tuintje.select(1)")
     nb.tap()
     page.wait_for_timeout(150)
+    if tu_state(page)["selected"] != 1:
+        problems.append(f"{label}: the night button let go of the picked thing")
+    page.evaluate("window.__bubbels.tuintje.select(-1)")
     if nb.get_attribute("aria-pressed") != "true" or "night" not in (page.get_attribute("#tj-garden", "class") or "") or "#26315f" not in page.inner_html("#tj-scene") or page.locator("#tj-fireflies .tj-ff").count() != 8:
         problems.append(f"{label}: a tap on the night button does not make it night")
     if "nacht" not in page.inner_text("#tj-say") or "bij nacht" not in (page.get_attribute("#tj-garden", "aria-label") or ""):
@@ -17550,6 +17552,8 @@ def tuintje_playtest(browser, base, problems):
         for sel in ("#tj-back", "#tj-night", "#tj-remove", "#tj-clear", "#tu-title"):
             if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
                 problems.append(f"{label}: {sel} off screen at {w}x{h}")
+        if bz_overlap(page.locator("#tu-title").bounding_box(), page.locator("#tj-remove").bounding_box()):
+            problems.append(f"{label}: the title runs under the bin at {w}x{h}")
         if page.evaluate("document.documentElement.scrollWidth") > w + 1:
             problems.append(f"{label}: sideways scroll at {w}x{h}")
         page.screenshot(path=str(SHOTS / f"tuintje-playtest-{w}x{h}.png"))

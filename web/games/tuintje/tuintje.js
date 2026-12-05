@@ -800,7 +800,7 @@ export function createTuintje(shell) {
   });
   // a tap on the lawn (not on a thing) lets go of the picked thing
   $('#tj-garden').addEventListener('click', (e) => {
-    if (!e.target.closest('.tj-plant') && selected >= 0) select(-1);
+    if (!e.target.closest('.tj-plant, #tj-night') && selected >= 0) select(-1); // the night button keeps the picked thing and its live line
   });
   $('#tj-remove').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${BIN}</svg>`);
   $('#tj-clear').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${SWEEP}</svg>`);

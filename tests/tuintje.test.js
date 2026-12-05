@@ -161,6 +161,12 @@ test('tuintje: the blackbird: a yellow beak, eye ring and legs; the female is br
   assert.equal(lookOf('merel', () => 0.2), 'merelv');
   assert.equal(lookOf('merel', () => 0.7), 'merel');
   assert.equal(lookOf('tulp', () => 0.2), 'tulp');
+  // a name from Object's prototype is never a thing (a save or a transfer is untrusted)
+  for (const id of ['constructor', 'tostring', 'valueof', 'hasownproperty']) {
+    assert.equal(itemById(id), null, id);
+    assert.equal(baseOf(id), id);
+    assert.deepEqual(decode({ p0: `${id}:50:70` }), [], id);
+  }
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const n = Array.from({ length: 2000 }, () => lookOf('merel', rnd)).filter((id) => id === 'merelv').length;
