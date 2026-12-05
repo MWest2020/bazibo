@@ -12813,12 +12813,15 @@ def fav_flow(browser, base, problems):
 # ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
 # Kralenketting. Shared helpers first. ----------
 
-def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False):
-    """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign)."""
+def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
+    """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
+    turns release flags on for this page (web/js/release.js; main.js reads it only with ?test)."""
     ctx = browser.new_context(bypass_csp=not csp, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
                               device_scale_factor=2, is_mobile=touch, has_touch=touch)
     if owned:
         ctx.add_init_script(OWNED_APP)
+    if release:
+        ctx.add_init_script(release_on(release))
     if csp:
         ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
     page = ctx.new_page()
@@ -13748,6 +13751,60 @@ def kralen_layouts(browser, base, problems):
 
 
 # ---------- Verf mengen (Mixing Paint) ----------
+# Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
+# turn the flag on for their page (?test only), so the game is still played start to finish;
+# verf_hidden checks that without it there is no way in.
+VERF_ON = {"verf": True}
+
+
+def release_on(flags):
+    """An init script that turns these release flags on (main.js reads it only with ?test)."""
+    return f"window.__baziboRelease = {json.dumps(flags)};"
+
+
+def verf_hidden(browser, base, problems):
+    """Verf mengen while its release flag is off, at 390x844 under the real CSP: no tile and Creatief
+    one tile shorter (balanced rows), no way in by #verf, ?game=verf or a starred id in the save
+    (Mijn spelletjes shows the other star only), the flag cannot be turned on without ?test, and
+    its line on Plannen and Roadmap stays hidden (Kralenketting's beside it shows)."""
+    label = "verf hidden"
+    for url in ("/index.html?test", "/index.html?test#verf", "/index.html?game=verf#verf", "/index.html#verf-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(fav_seed(["verf", "treintje"]))
+        if "test" not in url:
+            ctx.add_init_script(release_on(VERF_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='verf']").count():
+            problems.append(f"{label} {url}: a Verf mengen tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        favs = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.game)")
+        if favs != ["treintje"]:
+            problems.append(f"{label} {url}: Mijn spelletjes shows {favs}")
+        creative = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        if "verf" in creative or len(creative) != 9:
+            problems.append(f"{label} {url}: Creatief shows {creative}")
+        if "Verf mengen" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Verf mengen")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Verf mengen", "Kralenketting"), ("en/roadmap/index.html", "Mixing Paint", "Bead Patterns")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if name in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name in text}, {other!r}: {other in text}")
+    ctx.close()
+
 
 def vm_state(page):
     return page.evaluate("window.__bubbels.verf.state()")
@@ -13821,7 +13878,7 @@ def verf_flow(browser, base, problems):
     back + keep playing and the Android back button; the end of the free part (t1-6) offers only OK
     and lands on the menu; axe on the play screen; no voice, nothing from outside."""
     label = "verf"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=VERF_ON)
     bz_tile(page, "verf", "Verf mengen", "Creatief", label, problems)
     if where(page) != ["verf-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
@@ -13963,7 +14020,7 @@ def verf_full(browser, base, problems):
     complementary pair right) and the wheel; the studio names every mix and rings it on the wheel;
     axe on each screen."""
     label = "verf full"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=VERF_ON)
     page.click("#tile-verf")
     page.wait_for_timeout(150)
     if page.locator("#verf-menu .locked").count():
@@ -14081,7 +14138,7 @@ def verf_layouts(browser, base, problems):
     for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (568, 320, "nl"), (768, 1024, "nl"), (1280, 800, "en")):
         mobile = w < 1100
         label = f"verf {w}x{h} {lang}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024), release=VERF_ON)
         if lang == "en" and page.inner_text("#tile-verf .tile-name").strip() != "Mixing Paint":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-verf .tile-name')!r}")
         page.click("#tile-verf")
@@ -17099,6 +17156,7 @@ def main():
             sps_layouts(browser, base, problems)
             kralen_flow(browser, base, problems)
             kralen_layouts(browser, base, problems)
+            verf_hidden(browser, base, problems)
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
             verf_layouts(browser, base, problems)
@@ -17181,7 +17239,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
-         "verf": (verf_flow, verf_full, verf_layouts),
+         "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts),

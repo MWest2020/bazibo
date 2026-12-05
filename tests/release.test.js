@@ -1,0 +1,41 @@
+// Release flags (web/js/release.js): a merged game waits for Mark's "live" without losing its code.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { RELEASE, released, showReleased } from '../web/js/release.js';
+import { GAMES } from '../web/js/games.js';
+
+const WEB = new URL('../web/', import.meta.url);
+
+test('every flag names a game in GAMES, and every game without a flag is released', () => {
+  const ids = new Set(GAMES.map((g) => g.id));
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id), `RELEASE.${id} is not a game`);
+  for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
+});
+
+test('Verf mengen stays hidden until Mark says live (#195)', () => {
+  assert.equal(RELEASE.verf, false);
+  assert.equal(released('verf'), false);
+  assert.equal(released('verf', { ...RELEASE, verf: true }), true, 'the smoke test can turn it on');
+});
+
+test('showReleased shows a parents-page line only for a released game', () => {
+  const els = [{ dataset: { release: 'verf' }, hidden: true }, { dataset: { release: 'treintje' }, hidden: true }];
+  const doc = { querySelectorAll: (sel) => (sel === '[data-release]' ? els : []) };
+  assert.equal(showReleased(doc), 1);
+  assert.deepEqual(els.map((e) => e.hidden), [true, false]);
+  assert.equal(showReleased(doc, { verf: true }), 2);
+  assert.equal(showReleased(null), 0);
+});
+
+test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
+  for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
+    const html = readFileSync(new URL(page, WEB), 'utf8');
+    for (const [id, on] of Object.entries(RELEASE)) {
+      const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
+      assert.equal(lines.length, 1, `${page}: one line marked data-release="${id}"`);
+      if (!on) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
+    }
+    assert.match(html, /store-links\.js/, `${page}: nothing runs showReleased`);
+  }
+});

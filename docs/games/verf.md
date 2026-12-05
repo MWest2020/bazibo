@@ -1,5 +1,10 @@
 # Verf mengen (Mixing Paint)
 
+**Hidden from players until Mark says "live"** (5 Dec 2026): `RELEASE.verf = false` in
+`web/js/release.js`, so no tile, no way in and no line on Plannen / Roadmap. The smoke parts below
+turn it on for their own page; `verf_hidden` checks that without it there is no way in. Turning it
+on is one line (`verf: true`), then `npm run stamp`.
+
 How paint colours mix (Mark's idea of 4 Dec 2026: "iets van een verf meng spelletje. leren kinderen
 hoe dat werkt."), in `web/games/verf/` (id `verf`, ages 3-10, in Creatief next to Kleurplaten and
 Tekenen). The paint model in `mix.js`, the rounds in `rules.js` (both pure and tested); every drawing

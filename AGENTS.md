@@ -219,7 +219,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   https://bazibo-accept.pages.dev; bazibo.nl and GitHub Pages change only through the workflow
   `promote`, after Mark says "live" ([web release](docs/how-to/web-release.md)). Never push to the
   branches `accept` or `production`, and never turn the Plesk webhook back on by hand except as
-  that page says.
+  that page says. A game already on `main` that Mark has not said "live" for is hidden with its
+  release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
+  Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
+  test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
+  Now: Verf mengen (`verf: false`, #195).
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
