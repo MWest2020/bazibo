@@ -13,9 +13,10 @@
 // Saved (games.disco): the last song (`lastSong`), so the play button starts that one.
 import { meta } from './meta.js';
 import { SONGS, SONG_IDS, songById, events, DANCERS, MOVES, MOVE_IDS, nextMove, moveBeat, LIGHT_IDS, LIGHTS, floorColours } from './songs.js';
-import { dancerSvg, ballSvg, spotsSvg, moveSvg, lightsSvg, confettiSvg, songSvg, CONFETTI } from './art.js';
+import { ballSvg, spotsSvg, moveSvg, lightsSvg, confettiSvg, songSvg, CONFETTI } from './art.js';
 import * as music from '../../js/music.js';
 import * as store from '../../js/storage.js';
+import { dancerFor } from '../aankleden/wardrobe.js'; // each friend in the outfit it wears in Aankleden
 
 const $ = (sel) => document.querySelector(sel);
 const PLAY = '<path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/>';
@@ -71,7 +72,7 @@ export function createDisco(shell) {
     b.type = 'button';
     b.className = `dn dn-${id}`;
     b.dataset.id = id;
-    b.innerHTML = `<span class="dn-move">${dancerSvg(id)}</span>`;
+    b.innerHTML = `<span class="dn-move">${dancerFor(id, shell.unlock.owned)}</span>`;
     b.addEventListener('click', () => {
       music.unlock();
       const m = nextMove(moved[id]);
@@ -79,6 +80,11 @@ export function createDisco(shell) {
     });
     $('#dc-dancers').appendChild(b);
     dancerEls[id] = b;
+  }
+
+  /** Each friend wears what it wears in Aankleden (Mark, 5 Dec 2026); a dance going on keeps going. */
+  function dress() {
+    for (const [id, el] of Object.entries(dancerEls)) el.querySelector('.dn-move').innerHTML = dancerFor(id, shell.unlock.owned);
   }
 
   function paintLights(beat = lastBeat) {
@@ -292,6 +298,7 @@ export function createDisco(shell) {
     if (name !== 'disco') {
       if (song) stop();
     } else {
+      dress();
       renderSongs();
       renderMoveButtons();
       paintLights();

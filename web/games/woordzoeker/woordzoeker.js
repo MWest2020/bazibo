@@ -22,6 +22,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { getLang } from '../../js/i18n.js';
+import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
 
 export { tileSvg };
 
@@ -638,7 +639,7 @@ export function createWoordzoeker(shell) {
     buttons.push([t('woordzoeker.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('woordzoeker-menu')]);
     sfx.win();
     shell.showOverlay({
-      art: `<div class="wz-ov-stars">${[0, 1, 2].map((i) => `<svg class="star ${i < k ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div>`,
+      art: `<div class="wz-ov-stars">${[0, 1, 2].map((i) => `<svg class="star ${i < k ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div>${cameoSvg(owned())}`,
       title: t(`woordzoeker.win${k}`),
       text,
       buttons,

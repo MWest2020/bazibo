@@ -6,7 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, ITEM_IDS, TABS, SLOTS, FREE_ITEMS, OWN_ITEMS, itemById, tabItems, tabOf, wear, takeOff, toggle, cleanOutfit, wouldReplace, inDrawingOrder } from '../web/games/aankleden/catalog.js';
 import { FRIENDS, ANCHORS, SHIRT, BUILD, halfWidth, shirtPath, sleevePath, legPath, seatPath, skirtShape, patternSpots, stripePaths, ankles, bodyBox, VIEWBOX, printBox, pathBox } from '../web/games/aankleden/fit.js';
-import { friendSvg, pieceSvg, garmentLayers, accessoryOn, fittedOwn, OWN_PAGES, ownRegions, tileSvg, howSvg, ART_OF, COLOURS, PRINT_ON, PRINT_ITEMS } from '../web/games/aankleden/art.js';
+import { readFileSync } from 'node:fs';
+import { friendSvg, dressedDancerSvg, pieceSvg, garmentLayers, accessoryOn, fittedOwn, OWN_PAGES, ownRegions, tileSvg, howSvg, ART_OF, COLOURS, PRINT_ON, PRINT_ITEMS } from '../web/games/aankleden/art.js';
 import { contentBox, placement, printImage, GROW, MIN_CONTENT } from '../web/games/aankleden/print.js';
 import { GRID, SIZES, STAMP_SIZES, ERASER, isDrawingText } from '../web/games/tekenen/drawing.js';
 import { ACCESSORY_ART, ACCESSORY_FRAMES } from '../web/games/aankleden/items-art.js';
@@ -354,4 +355,65 @@ test('aankleden: outfits, own colours, prints, the garden and the drawings trave
   const odd = sanitizePayload({ games: { aankleden: { prints: { mijnshirt: 'x'.repeat(65), mijnjurk: { s: 1 } } } } }).games.aankleden;
   assert.equal(odd.prints.mijnshirt, undefined, 'too long: dropped');
   assert.equal(odd.prints.mijnjurk, undefined, 'not a string: dropped');
+});
+
+// ---------- the dressed-up friend in other games (Mark, 5 Dec 2026) ----------
+
+const dsOf = (svg) => (svg.match(/ d="[^"]*"/g) || []).sort();
+const groupInner = (svg, cls) => {
+  // the inside of each <g class="cls"> (no nested groups of the same class)
+  const out = [];
+  const re = new RegExp(cls.startsWith('data-item') ? '<g data-item="[^"]*">' : `<g class="${cls}">`, 'g');
+  let m;
+  while ((m = re.exec(svg))) {
+    let depth = 1;
+    let i = re.lastIndex;
+    while (depth && i < svg.length) {
+      if (svg.startsWith('<g', i)) depth++;
+      else if (svg.startsWith('</g>', i)) depth--;
+      i++;
+    }
+    out.push(svg.slice(re.lastIndex, i - 1));
+  }
+  return out.join('');
+};
+
+test('aankleden: a dancer with nothing on is exactly Disco\'s dancer, and every piece dresses it in Disco\'s groups', () => {
+  for (const f of FRIENDS) {
+    assert.equal(dressedDancerSvg(f, []), dancerSvg(f), `${f}: nothing on`);
+    for (const id of ITEM_IDS) {
+      const it = itemById(id);
+      const own = { mijnshirt: { romp: 3 }, mijnbroek: { 'been-l': 2, band: 5 }, mijnjurk: { rok: 1 } };
+      const svg = dressedDancerSvg(f, [id], own);
+      assert.doesNotMatch(svg, /\sid=|url\(#|style=|<text/, `${f} ${id}: no ids, url(#), styles or text`);
+      // the same drawing as in the dressing room, every path once
+      const room = friendSvg(f, [id], own);
+      const pieces = groupInner(room, 'data-item');
+      assert.ok(pieces.length > 20, `${f} ${id}: drawn in the room`);
+      assert.ok(groupInner(svg, "data-item").length >= pieces.length, `${f} ${id}: as much drawn on the dancer`);
+      for (const d of dsOf(pieces)) assert.ok(svg.includes(d), `${f} ${id}: ${d.slice(0, 40)} is drawn on the dancer too`);
+      assert.equal(dsOf(svg).length, dsOf(dancerSvg(f)).length + dsOf(pieces).length, `${f} ${id}: nothing more, nothing less`);
+      // what sits on an arm or a leg moves with it
+      const arms = groupInner(svg, 'dn-arm-l') + groupInner(svg, 'dn-arm-r');
+      const legs = groupInner(svg, 'dn-leg-l') + groupInner(svg, 'dn-leg-r');
+      if (it.slot === 'feet') {
+        assert.match(legs, /data-item/, `${f} ${id}: the shoes on the legs`);
+        assert.doesNotMatch(legs, /<ellipse/, `${f} ${id}: no bare feet under the shoes`);
+      }
+      if (['top', 'dress'].includes(it.slot) && (it.kind === 'own' || garmentLayers(f, id).sleeve)) assert.match(arms, /data-item/, `${f} ${id}: the sleeves on the arms`);
+      if (it.slot === 'legs' && !['rok'].includes(id)) assert.match(legs, /data-item/, `${f} ${id}: the trouser legs on the legs`);
+    }
+  }
+});
+
+test('aankleden: the friend in other games only ever shows itself: wardrobe.js reads the save and never writes, waits or counts', () => {
+  const src = readFileSync(new URL('../web/games/aankleden/wardrobe.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(src, /\bstore\.(save|record|delete)/, 'never writes the save');
+  assert.doesNotMatch(src, /setTimeout|setInterval|Date\.now|new Date|requestAnimationFrame|Notification/, 'no clock: nothing waits, nothing goes hungry');
+  assert.doesNotMatch(src, /\bt\(|innerHTML|addEventListener/, 'no words and no buttons of its own: a picture only');
+  assert.match(src, /aria-hidden="true"/);
+  // the games that show it
+  for (const g of ['disco/disco.js', 'beweeg/beweeg.js', 'woordzoeker/woordzoeker.js', 'zweeds/zweeds.js', 'legpuzzel/legpuzzel.js']) {
+    assert.match(readFileSync(new URL(`../web/games/${g}`, import.meta.url), 'utf8'), /from '\.\.\/aankleden\/wardrobe\.js'/, g);
+  }
 });
