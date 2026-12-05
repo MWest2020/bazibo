@@ -205,19 +205,63 @@
 .ak-part-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--ak-dot, #fff); border: 2px solid var(--bz-ink); flex: none; }
 .ak-kleur-side { width: min(100%, 460px); }
 
+/* a drawing from Tekenen on your own top or dress ("Uit mijn tekeningen") */
+.ak-fromdrawings .ak-item-art svg { max-height: 52px; color: var(--bz-ink); }
+.ak-print-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+}
+.ak-print-preview { flex: 1; min-height: 150px; width: 100%; max-width: 260px; display: flex; align-items: center; justify-content: center; }
+.ak-print-side { width: min(100%, 460px); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.ak-print-on { display: flex; justify-content: center; gap: 10px; }
+.ak-print-target, .ak-print-pick {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  border: 3px solid transparent;
+  box-shadow: var(--bz-shadow, 0 2px 6px rgba(43, 35, 112, 0.12));
+  cursor: pointer;
+}
+.ak-print-target { flex: 1 1 0; max-width: 150px; min-height: 64px; padding: 4px 8px; flex-direction: row; gap: 6px; }
+.ak-print-art { width: 44px; height: 44px; flex: none; }
+.ak-print-art svg { width: 100%; height: 100%; display: block; }
+.ak-print-name { font-size: 14px; font-weight: var(--bz-weight-head, 700); line-height: 1.15; color: var(--bz-ink); text-align: center; }
+.ak-print-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.ak-print-pick { min-height: 84px; padding: 4px; }
+.ak-print-thumb { width: 72px; height: 72px; display: block; border-radius: 8px; border: 1px solid var(--bz-line, #d9d4ee); }
+.ak-print-none { width: 40px; height: 40px; color: var(--bz-ink-quiet); }
+.ak-print-target[aria-pressed="true"], .ak-print-pick[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); border-color: var(--bz-group-acc, #c8508a); }
+.ak-print-target:focus-visible, .ak-print-pick:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.ak-print-empty { margin: 0; padding: 10px 12px; text-align: center; color: var(--bz-ink); background: var(--bz-surface); border-radius: var(--bz-radius-l); line-height: 1.35; }
+.ak-print-empty[hidden] { display: none; }
+
 /* the own pieces: one row, so each has room for its picture and its Kleuren button */
 .ak-items[data-tab="own"] { grid-template-rows: minmax(0, 1fr); }
 .ak-room.side .ak-items[data-tab="own"] { grid-auto-rows: 168px; }
 
 /* short sideways phones: the HUD becomes a column on the left (Dogudoku's), the room beside it */
 @media (orientation: landscape) and (max-height: 520px) {
-  #screen-aankleden, #screen-aankleden-kleur { flex-direction: row; }
+  #screen-aankleden, #screen-aankleden-kleur, #screen-aankleden-print { flex-direction: row; }
   .ak-hud .ak-alloff { padding: 0; width: 54px; min-width: 54px; height: 54px; justify-content: center; }
   .ak-hud .ak-alloff .ak-alloff-text { display: none; }
   .ak-room { padding-top: 8px; }
   .ak-say { min-height: 0; font-size: 13px; }
   .ak-kleur-stage { padding-top: 8px; }
   .ak-kleur-pics { min-height: 120px; }
+  .ak-print-stage { padding-top: 8px; }
+  .ak-print-preview { min-height: 120px; }
 }
 
 /* sideways: the page and the friend on the left, the colours, parts and tools beside them */
@@ -227,4 +271,8 @@
   .ak-kleur-stage .ak-say { grid-column: 2; grid-row: 2; }
   .ak-kleur-side { grid-column: 2; grid-row: 1; width: 100%; max-height: 100%; overflow-y: auto; padding: 4px; }
   .ak-kleur-side .kleur-palette { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .ak-print-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; justify-items: center; column-gap: 12px; overflow: hidden; }
+  .ak-print-preview { grid-column: 1; grid-row: 1 / 3; height: 100%; max-width: none; }
+  .ak-print-stage .ak-say { grid-column: 2; grid-row: 2; }
+  .ak-print-side { grid-column: 2; grid-row: 1; width: 100%; max-height: 100%; overflow-y: auto; padding: 4px; align-self: stretch; }
 }

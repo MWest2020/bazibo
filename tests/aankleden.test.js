@@ -5,13 +5,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, ITEM_IDS, TABS, SLOTS, FREE_ITEMS, OWN_ITEMS, itemById, tabItems, tabOf, wear, takeOff, toggle, cleanOutfit, wouldReplace, inDrawingOrder } from '../web/games/aankleden/catalog.js';
-import { FRIENDS, ANCHORS, SHIRT, BUILD, halfWidth, shirtPath, sleevePath, legPath, seatPath, skirtShape, patternSpots, stripePaths, ankles, bodyBox, VIEWBOX } from '../web/games/aankleden/fit.js';
-import { friendSvg, pieceSvg, garmentLayers, accessoryOn, fittedOwn, OWN_PAGES, ownRegions, tileSvg, howSvg, ART_OF, COLOURS } from '../web/games/aankleden/art.js';
+import { FRIENDS, ANCHORS, SHIRT, BUILD, halfWidth, shirtPath, sleevePath, legPath, seatPath, skirtShape, patternSpots, stripePaths, ankles, bodyBox, VIEWBOX, printBox, pathBox } from '../web/games/aankleden/fit.js';
+import { friendSvg, pieceSvg, garmentLayers, accessoryOn, fittedOwn, OWN_PAGES, ownRegions, tileSvg, howSvg, ART_OF, COLOURS, PRINT_ON, PRINT_ITEMS } from '../web/games/aankleden/art.js';
+import { contentBox, placement, printImage, GROW, MIN_CONTENT } from '../web/games/aankleden/print.js';
+import { GRID, SIZES, STAMP_SIZES, ERASER, isDrawingText } from '../web/games/tekenen/drawing.js';
 import { ACCESSORY_ART, ACCESSORY_FRAMES } from '../web/games/aankleden/items-art.js';
 import { meta } from '../web/games/aankleden/meta.js';
 import { paintPart, undoPart, cleanFills, WHITE } from '../web/games/kleuren/colour-in.js';
 import { dancerSvg } from '../web/games/disco/art.js';
-import { sanitizePayload } from '../web/js/transfer.js';
+import { sanitizePayload, encodeSave, decodeText, mergeTransfer } from '../web/js/transfer.js';
+import { emptySave } from '../web/js/storage.js';
 import '../web/games/aankleden/strings.js';
 import '../web/games/disco/strings.js';
 import { allStrings } from '../web/js/i18n.js';
@@ -247,4 +250,108 @@ test('aankleden: outfits and own colours travel through a transfer in the shapes
   assert.deepEqual(out.art.mijnshirt.f, { romp: 3, zak: 9 });
   assert.equal(out.art.mijnbroek.gone, true);
   for (const f of FRIENDS) assert.ok(outfits[f].length <= 16, 'an outfit fits the option rule (16 values)');
+});
+
+// ---------- a drawing from Tekenen as a print (Mark, 5 Dec 2026) ----------
+
+test('aankleden: a print goes on the own top (below the neckline) and the own dress (the skirt), never elsewhere', () => {
+  assert.deepEqual(PRINT_ITEMS, ['mijnshirt', 'mijnjurk']);
+  for (const id of PRINT_ITEMS) assert.ok(ownRegions(id).includes(PRINT_ON[id]), `${id}: ${PRINT_ON[id]} is one of its regions`);
+  const seen = [];
+  const print = (d, box) => {
+    seen.push({ d, box });
+    return '<image href="data:image/png;base64,AA" x="0" y="0" width="1" height="1"/>';
+  };
+  for (const f of FRIENDS) {
+    for (const id of PRINT_ITEMS) {
+      seen.length = 0;
+      const svg = friendSvg(f, [id], {}, { prints: { [id]: print } });
+      assert.equal(seen.length, 1, `${f} ${id}: one print`);
+      const region = fittedOwn(f, id).find((r) => r.id === PRINT_ON[id]);
+      assert.equal(seen[0].d, region.d, `${f} ${id}: clipped to its own region`);
+      const { box } = seen[0];
+      assert.ok(box.x1 > box.x0 && box.y1 > box.y0, `${f} ${id}: a real box`);
+      if (id === 'mijnshirt') {
+        assert.ok(box.y0 >= SHIRT[f].neck, `${f}: the print starts under the face`);
+        assert.ok(box.y1 <= BUILD[f].bottom, `${f}: and ends at the bottom`);
+      } else assert.deepEqual(box, pathBox(region.d));
+      assert.match(svg, /<image href="data:image\/png/);
+      assert.ok(svg.indexOf('<image') < svg.lastIndexOf(region.d), `${f} ${id}: the outline is drawn again over the print`);
+    }
+    // without prints, or on another piece, nothing changes
+    assert.equal(friendSvg(f, ['mijnshirt', 'mijnbroek']), friendSvg(f, ['mijnshirt', 'mijnbroek'], {}, { prints: {} }));
+    seen.length = 0;
+    friendSvg(f, ['mijnbroek', 'tshirt'], {}, { prints: { mijnbroek: print, tshirt: print } });
+    assert.equal(seen.length, 0, `${f}: no print on trousers or a ready-made top`);
+  }
+  // the catalog's flat piece shows it too, on the flat region
+  seen.length = 0;
+  assert.match(pieceSvg('mijnjurk', 'bol', {}, { mijnjurk: print }), /<image/);
+  assert.equal(seen[0].d, OWN_PAGES.mijnjurk.regions.find((r) => r.id === 'rok').d);
+  // in the tests there is no canvas: printImage gives nothing and the piece is drawn as before
+  assert.equal(printImage('M0 0L1 1Z', { x0: 0, y0: 0, x1: 1, y1: 1 }, 'sAAA' + 'AAAA'), '');
+});
+
+test('aankleden: a print shows the part of the page that was drawn on, big but never lost', () => {
+  assert.equal(contentBox([]), null);
+  assert.equal(contentBox([{ k: 's', c: ERASER, z: 2, a: 0, pts: [[100, 100], [900, 900]] }]), null, 'the eraser alone is nothing to see');
+  // a line in one corner: only that corner counts (with its brush)
+  const corner = contentBox([{ k: 's', c: 3, z: 1, a: 0, pts: [[200, 300], [1400, 1300]] }]);
+  assert.deepEqual(corner, { x0: 200 - SIZES[1] / 2, y0: 300 - SIZES[1] / 2, x1: 1400 + SIZES[1] / 2, y1: 1300 + SIZES[1] / 2 });
+  // a dot is never blown up to a blob
+  const dot = contentBox([{ k: 's', c: 3, z: 0, a: 0, pts: [[2000, 2000]] }]);
+  assert.ok(dot.x1 - dot.x0 >= MIN_CONTENT && dot.y1 - dot.y0 >= MIN_CONTENT);
+  // a mirrored line counts with its copies (4 lines: across the middle both ways)
+  const m = contentBox([{ k: 's', c: 3, z: 0, a: 4, pts: [[300, 300], [600, 300]] }]);
+  assert.ok(m.x1 > GRID / 2 && m.y1 > GRID / 2, 'the copies on the other side count');
+  // a stamp counts with its size
+  const st = contentBox([{ k: 'p', s: 0, c: 2, z: 2, a: 0, x: 2048, y: 2048 }]);
+  assert.equal(st.x1 - st.x0, Math.max(MIN_CONTENT, STAMP_SIZES[2]));
+  // placement: centred, at least as big as "all of it fits", at most GROW times that
+  for (const content of [corner, dot, m, st, { x0: 0, y0: 0, x1: GRID, y1: GRID }, { x0: 0, y0: 1500, x1: GRID, y1: 2500 }]) {
+    for (const f of FRIENDS) {
+      for (const box of [printBox(f), pathBox(skirtShape(f, 24, 14).path)]) {
+        const p = placement(content, box);
+        const [cw, ch, bw, bh] = [content.x1 - content.x0, content.y1 - content.y0, box.x1 - box.x0, box.y1 - box.y0];
+        const contain = Math.min(bw / cw, bh / ch);
+        assert.ok(p.s >= contain - 1e-9 && p.s <= contain * GROW + 1e-9, `${f}: scale ${p.s} vs ${contain}`);
+        assert.ok(p.s <= Math.max(bw / cw, bh / ch) + 1e-9, 'never more than covering the box');
+        const mid = [(p.x + ((content.x0 + content.x1) / 2) * p.s), (p.y + ((content.y0 + content.y1) / 2) * p.s)];
+        assert.ok(Math.abs(mid[0] - (box.x0 + box.x1) / 2) < 1e-6 && Math.abs(mid[1] - (box.y0 + box.y1) / 2) < 1e-6, 'centred');
+      }
+    }
+  }
+});
+
+test('aankleden: outfits, own colours, prints, the garden and the drawings travel through a whole transfer code', async () => {
+  const save = emptySave();
+  const drawing = 'sDBA' + 'AAAA' + 'BAAA' + 'BABA';
+  assert.ok(isDrawingText(drawing));
+  save.games = {
+    aankleden: {
+      outfits: { blokje: ['mijnshirt', 'broek', 'kroon'], bol: ['mijnjurk', 'haarstrik'], punt: [] },
+      lastFriend: 'bol',
+      howSeen: { seen: true },
+      prints: { mijnshirt: 'dabc12', mijnjurk: 'dabc13' },
+      art: { mijnshirt: { f: { romp: 3 }, t: 1000, done: false } },
+    },
+    tuintje: { plants: { p0: 'tulp:30:70', p1: 'merel:60:62' }, howSeen: { seen: true } },
+    tekenen: { drawings: { dabc12: { s: drawing, t: 2000 }, dabc13: { s: drawing, t: 2001 } } },
+  };
+  const back = await decodeText(await encodeSave(save));
+  assert.deepEqual(back.games.aankleden.outfits, save.games.aankleden.outfits);
+  assert.deepEqual(back.games.aankleden.prints, save.games.aankleden.prints);
+  assert.deepEqual(back.games.aankleden.art.mijnshirt.f, { romp: 3 });
+  assert.deepEqual(back.games.tuintje.plants, save.games.tuintje.plants);
+  assert.equal(back.games.tekenen.drawings.dabc12.s, drawing);
+  // merged into an empty device: everything is there
+  const merged = mergeTransfer(emptySave(), back);
+  assert.deepEqual(merged.games.aankleden.prints, save.games.aankleden.prints);
+  assert.deepEqual(merged.games.aankleden.outfits, save.games.aankleden.outfits);
+  assert.deepEqual(merged.games.tuintje.plants, save.games.tuintje.plants);
+  assert.equal(merged.games.tekenen.drawings.dabc13.s, drawing);
+  // a print whose drawing did not come along (left out to fit the codes) is only an id: harmless
+  const odd = sanitizePayload({ games: { aankleden: { prints: { mijnshirt: 'x'.repeat(65), mijnjurk: { s: 1 } } } } }).games.aankleden;
+  assert.equal(odd.prints.mijnshirt, undefined, 'too long: dropped');
+  assert.equal(odd.prints.mijnjurk, undefined, 'not a string: dropped');
 });

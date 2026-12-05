@@ -95,6 +95,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'zweeds') return 'zweeds-menu';
   if (screen === 'aankleden') return 'aankleden-menu';
   if (screen === 'aankleden-kleur') return 'aankleden-room';
+  if (screen === 'aankleden-print') return 'aankleden-room';
   if (screen === 'tuintje') return 'tuintje-leave';
   if (screen === 'tuintje-kleur') return 'tuintje-garden';
   if (screen === 'sps') return 'sps-menu';

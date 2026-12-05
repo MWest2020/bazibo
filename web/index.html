@@ -1447,6 +1447,32 @@
       </div>
     </section>
 
+    <!-- Aankleden: a drawing from Tekenen as a print on your own top or dress ("Uit mijn tekeningen") -->
+    <section id="screen-aankleden-print" class="screen" data-i18n-aria="games.aankleden" aria-label="Aankleden">
+      <header class="bar dogu-hud ak-hud">
+        <button id="ak-print-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ak-print-sub" class="hud-level"></div>
+          <div id="ak-print-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="ak-print-stage" class="ak-print-stage">
+        <div id="ak-print-preview" class="ak-print-preview" aria-hidden="true"></div>
+        <p id="ak-print-say" class="ak-say" aria-live="polite"></p>
+        <div class="ak-print-side">
+          <div id="ak-print-on" class="ak-print-on" role="group" aria-label="Waar komt de tekening op?"></div>
+          <div id="ak-print-list" class="ak-print-list" role="group" aria-label="Mijn tekeningen"></div>
+          <p id="ak-print-empty" class="ak-print-empty" hidden></p>
+          <div class="kleur-tools ak-print-tools">
+            <button id="ak-print-done" class="btn icon tool done" type="button" aria-label="Klaar, aantrekken"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Mijn tuintje: decorate a garden (tap or drag things in; pick one to move it or take it away) -->
     <section id="screen-tuintje" class="screen" data-i18n-aria="games.tuintje" aria-label="Mijn tuintje">
       <header class="bar dogu-hud tj-hud">

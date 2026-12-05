@@ -306,6 +306,30 @@ export function stripePaths(id, h = 5) {
   return out;
 }
 
+/**
+ * Where a print (a drawing from Tekenen, Mark 5 Dec 2026) goes on a shirt: the shirt below the
+ * neckline, across the body, where the face never covers it: { x0, y0, x1, y1 }.
+ */
+export function printBox(id) {
+  const b = BUILD[id] || BUILD.blokje;
+  const s = SHIRT[id] || SHIRT.blokje;
+  const w = halfWidth(id, (s.neck + b.bottom) / 2);
+  return { x0: r1(50 - w), y0: s.neck, x1: r1(50 + w), y1: b.bottom };
+}
+
+/** The box round every coordinate pair of a path of absolute M, L, Q commands: { x0, y0, x1, y1 }. */
+export function pathBox(d) {
+  const n = (String(d).match(/-?\d*\.?\d+/g) || []).map(Number);
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let k = 0; k + 1 < n.length; k += 2) {
+    x0 = Math.min(x0, n[k]);
+    x1 = Math.max(x1, n[k]);
+    y0 = Math.min(y0, n[k + 1]);
+    y1 = Math.max(y1, n[k + 1]);
+  }
+  return x0 <= x1 ? { x0, y0, x1, y1 } : { x0: 0, y0: 0, x1: 0, y1: 0 };
+}
+
 /** The friend's body box (for tests and thumbnails): { x0, x1, y0, y1 }. */
 export function bodyBox(id) {
   const b = BUILD[id] || BUILD.blokje;
