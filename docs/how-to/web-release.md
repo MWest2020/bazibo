@@ -65,6 +65,20 @@ The same happens when a tag `web-v*` is pushed, then with the tagged commit (it 
 git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
 ```
 
+## A game that waits for its "live"
+
+Promote takes everything on `main` up to that commit. When Mark says "live" for some merged games
+but not for one in between, that one is hidden with its release flag instead of reverted:
+`RELEASE` in `web/js/release.js` (`verf: false` hides Verf mengen, #195). With the flag off the
+game has no tile, cannot be opened (no route, no starred id in Mijn spelletjes) and its line on
+Plannen / Roadmap (`<li data-release="verf" hidden>`) stays hidden; its code stays and its smoke
+parts still play it (they turn the flag on with `?test`). A new part of a live game gets a flag
+`<game>-<part>` that its code checks with `isOn()`: `'aankleden-print': false` hides Aankleden's Uit
+mijn tekeningen (#206), `'aankleden-friend': false` the dressed-up friend in Disco, Beweegdisco and on
+three end cards (#207). On his "live", set the flag to `true` (one
+line), `npm run stamp`, merge, and promote. (The Plannen / Roadmap line then shows by script; take its
+`hidden` off later for readers without scripts.)
+
 ## Roll back
 
 Run **promote** with an older commit in the field **sha** (the full SHA of a commit on `main`; the

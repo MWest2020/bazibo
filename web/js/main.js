@@ -3,6 +3,7 @@
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
+import { RELEASE, released, useFlags } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18n.js';
@@ -169,6 +170,11 @@ const unlockKey = () => (TESTING && typeof window.__baziboUnlockTestKey === 'str
 // The payment link, or (only with ?test, from the smoke test's init script) a stand-in.
 const payUrl = () => (TESTING && typeof window.__baziboPayUrl === 'string' ? window.__baziboPayUrl : PAY_URL);
 const unlockRevoked = () => (TESTING && Array.isArray(window.__baziboUnlockTestRevoked) ? [...REVOKED, ...window.__baziboUnlockTestRevoked] : REVOKED);
+// The games players see (release.js): a game whose flag is off gets no tile and cannot be opened.
+// Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
+const RELEASE_FLAGS = TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE;
+useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
 // to from the first moment, so a link that arrives while the games are still loading is not lost:
@@ -392,10 +398,10 @@ function buildTiles() {
   const box = $('#tile-groups');
   // a game whose group is not in GROUPS still gets a tile, in an "Overig" section at the end
   const known = new Set(GROUPS.map((g) => g.id));
-  const lost = GAMES.filter((g) => !known.has(g.group));
+  const lost = SHOWN.filter((g) => !known.has(g.group));
   for (const g of lost) console.error(`home: game ${g.id} has an unknown group ${JSON.stringify(g.group)}; shown under ${OTHER_GROUP.id}`);
   for (const group of [...GROUPS, OTHER_GROUP]) {
-    const list = group === OTHER_GROUP ? lost : GAMES.filter((g) => g.group === group.id);
+    const list = group === OTHER_GROUP ? lost : SHOWN.filter((g) => g.group === group.id);
     if (!list.length) continue;
     const section = document.createElement('section');
     section.className = 'tile-group';
@@ -628,7 +634,8 @@ function drawSpsTile() {
 }
 
 function drawVerfTile() {
-  $('#tile-verf .tile-art').innerHTML = verfTileSvg();
+  const art = $('#tile-verf .tile-art'); // no tile while its release flag is off (release.js)
+  if (art) art.innerHTML = verfTileSvg();
 }
 
 function drawKralenTile() {
@@ -697,7 +704,7 @@ $('#tile-groups').addEventListener('click', (e) => {
     toggleFav(tile);
     return;
   }
-  const game = GAMES.find((g) => g.id === tile.dataset.game);
+  const game = SHOWN.find((g) => g.id === tile.dataset.game); // never a game whose release flag is off
   if (game?.status === 'ready' && games[game.id]) games[game.id].open();
   else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 });
@@ -748,7 +755,7 @@ function favCopy(src) {
 function renderFavorites() {
   const box = $('#tile-groups');
   const list = store.loadFavorites(); // empty until boot() has loaded the save
-  const shown = shownFavorites(favEditing ? favPinned : list, GAMES.map((g) => g.id));
+  const shown = shownFavorites(favEditing ? favPinned : list, SHOWN.map((g) => g.id));
   // the focus on a tile of the old section goes to the same tile of the new one
   const focused = document.activeElement?.closest?.('#fav-group [data-game]')?.dataset.game;
   $('#fav-group')?.remove();

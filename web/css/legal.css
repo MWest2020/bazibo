@@ -20,7 +20,7 @@ nav a { color: var(--primary); }
 .store-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0 6px; }
 .store-links[hidden] { display: none; }
 /* data-web-only on the website only, data-sales not in an app that sells nothing (js/store-links.js) */
-[data-web-only][hidden], [data-sales][hidden] { display: none !important; }
+[data-web-only][hidden], [data-sales][hidden], [data-release][hidden] { display: none !important; }
 /* "Waar werkt mijn aankoop?" on the terms pages: three narrow columns that wrap, from 320 px up */
 h3 { font-size: 1.05rem; margin: 20px 0 6px; }
 .where { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 0.95rem; line-height: 1.45; }

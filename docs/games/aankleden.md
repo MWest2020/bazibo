@@ -23,7 +23,8 @@ no timers, nothing spoken.
   palette, swatches and colour names (`web/games/kleuren/colour-in.js`, shared with Kleurplaten).
   Tap a colour, then a part on the big page or its button below (the buttons are for the keyboard
   and screen readers too); the friend beside the page shows it at once. Undo, and Klaar puts it on.
-- **Uit mijn tekeningen** (Mark, 5 Dec 2026, after the first version: "tof zou het zijn als we het
+- **Uit mijn tekeningen** (hidden from players until Mark says "live": `RELEASE['aankleden-print'] = false` in
+  `web/js/release.js`; no card and no print drawn while off; the smoke parts turn it on for their page; Mark, 5 Dec 2026, after the first version: "tof zou het zijn als we het
   ook kunnen overbrengen, na opslaan in vrij tekenen"): the last card under Kleur zelf opens the
   drawings kept in [Tekenen](tekenen.md) ("mijn tekeningen", newest first). Pick "Mijn shirt" or
   "Mijn jurk", then a drawing (or "Geen tekening"): it becomes a print on the shirt below the
@@ -62,7 +63,9 @@ no timers, nothing spoken.
   pages (`art`, through `saveArt`, so a transfer and a merge treat them like Kleurplaten's), and
   `prints` (`{ mijnshirt, mijnjurk }`: the id of a drawing in Tekenen's album; a drawing thrown
   away there simply stops showing).
-- **The friend in other games** (Mark, 5 Dec 2026: "Het figuurtje dat we aankleden ook leuk terug te
+- **The friend in other games** (hidden from players until Mark says "live": `RELEASE['aankleden-friend'] = false`
+  in `web/js/release.js`; while off Disco, Beweegdisco and the end cards are as before; smoke `friend` turns it on
+  for its pages after `friend_hidden`; Mark, 5 Dec 2026: "Het figuurtje dat we aankleden ook leuk terug te
   zien in sommige games (maar nooit tamagotchi achtige dingen)"): Blokje, Bol and Punt wear their
   saved outfit wherever they already are: the three dancers of [Disco](disco.md) and Blokje in
   [Beweegdisco](beweeg.md) (`dressedDancerSvg` draws the outfit in Disco's own groups, so a sleeve

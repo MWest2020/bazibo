@@ -219,7 +219,14 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   https://bazibo-accept.pages.dev; bazibo.nl and GitHub Pages change only through the workflow
   `promote`, after Mark says "live" ([web release](docs/how-to/web-release.md)). Never push to the
   branches `accept` or `production`, and never turn the Plesk webhook back on by hand except as
-  that page says.
+  that page says. A game already on `main` that Mark has not said "live" for is hidden with its
+  release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
+  Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
+  test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
+  A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
+  (main.js sets the page's flags with `useFlags`). Now: Verf mengen (`verf: false`, #195),
+  Aankleden's Uit mijn tekeningen (`'aankleden-print': false`, #206) and the dressed-up friend in
+  Disco, Beweegdisco and on three end cards (`'aankleden-friend': false`, #207).
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
@@ -1196,13 +1203,15 @@ name visible and `aria-pressed`, a live line for every change. `tests/aankleden.
 piece on and off on every friend, over every other piece, and random children. Free: `FREE_ITEMS` (13
 pieces) and the own clothes; locked pieces come after the free ones in their tab with a padlock (a tool on
 the play screen, no fold). Saved: `outfits` (per friend), `lastFriend`, `howSeen`, `art` (the own clothes),
-`prints`. "Uit mijn tekeningen" (Mark, 5 Dec 2026: "overbrengen, na opslaan in vrij tekenen"), the last card
+`prints`. "Uit mijn tekeningen" (Mark, 5 Dec 2026: "overbrengen, na opslaan in vrij tekenen"; hidden until his "live" by
+`RELEASE['aankleden-print']` in `web/js/release.js`, checked with `isOn`), the last card
 under Kleur zelf, puts a drawing from Tekenen's album on `mijnshirt` (below the neckline, `printBox`) or
 `mijnjurk` (the skirt) as a print (`PRINT_ON`): `prints` keeps only the drawing's id; `print.js` draws the
 drawn part (`contentBox`) scaled by `placement` (fill, at most `GROW` times "all fits") on a canvas clipped to
 the garment path and hands art.js an `<image>` with a `data:` URL (never a clipPath or id); art.js redraws the
 outline over it. Without a canvas (the tests) nothing is drawn. The friend in other games (Mark, 5 Dec 2026: "ook
-leuk terug te zien in sommige games (maar nooit tamagotchi achtige dingen)"): `wardrobe.js` (read only: no writes,
+leuk terug te zien in sommige games (maar nooit tamagotchi achtige dingen)"; hidden until his "live" by
+`RELEASE['aankleden-friend']` in `web/js/release.js`: while off every friend is drawn as before and no cameo): `wardrobe.js` (read only: no writes,
 no clock, no words or buttons, tested) gives Disco's three dancers and Beweegdisco's Blokje their saved outfit
 (`dressedDancerSvg`: sleeves in `dn-arm-*`, trouser legs and shoes in `dn-leg-*`, the rest in `dn-body`; with
 nothing on exactly `dancerSvg`) and the friend dressed last a cheering cameo on the end cards of Woordzoeker,

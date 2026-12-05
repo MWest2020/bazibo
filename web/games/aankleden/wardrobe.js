@@ -14,6 +14,11 @@ import { cleanOutfit, OWN_ITEMS } from './catalog.js';
 import { dressedDancerSvg, ownRegions, PRINT_ITEMS } from './art.js';
 import { printImage } from './print.js';
 import { cleanFills } from '../kleuren/colour-in.js';
+import { isOn } from '../../js/release.js';
+
+// Waits for Mark's "live" (js/release.js): while 'aankleden-friend' is off every friend outside
+// Aankleden is drawn as before and there is no cameo; while 'aankleden-print' is off no print.
+const friendOn = () => isOn('aankleden-friend');
 
 const DRAWINGS = 'tekenen';
 
@@ -29,11 +34,12 @@ export function savedLook(friend, owned) {
   const own = {};
   const prints = {};
   if (outfit.some((id) => OWN_ITEMS.includes(id))) {
+    const printsOn = isOn('aankleden-print');
     const art = store.loadArt(meta.id);
     for (const id of OWN_ITEMS) own[id] = cleanFills(art?.[id]?.f, ownRegions(id));
     const chosen = store.loadGameOption(meta.id, 'prints', {});
     for (const id of PRINT_ITEMS) {
-      const e = chosen && typeof chosen[id] === 'string' && outfit.includes(id) ? store.loadDrawing(DRAWINGS, chosen[id]) : null;
+      const e = printsOn && chosen && typeof chosen[id] === 'string' && outfit.includes(id) ? store.loadDrawing(DRAWINGS, chosen[id]) : null;
       if (e && typeof e.s === 'string') prints[id] = (d, box) => printImage(d, box, e.s);
     }
   }
@@ -42,6 +48,7 @@ export function savedLook(friend, owned) {
 
 /** The friend as a dancer in its saved outfit (Disco's groups, so its moves still work). */
 export function dancerFor(friend, owned, cls = 'dn-svg') {
+  if (!friendOn()) return dressedDancerSvg(friend, [], {}, { cls }); // as before: nothing on
   const look = savedLook(friend, owned);
   return dressedDancerSvg(friend, look.outfit, look.own, { prints: look.prints, cls });
 }
@@ -62,6 +69,7 @@ export function cameoFriend(owned) {
  * and stands still with reduced motion (style.css `.bz-cameo`).
  */
 export function cameoSvg(owned) {
+  if (!friendOn()) return '';
   const f = cameoFriend(owned);
   if (!f) return '';
   return `<span class="bz-cameo bz-cameo-${f}" aria-hidden="true">${dancerFor(f, owned, 'bz-cameo-svg')}</span>`;

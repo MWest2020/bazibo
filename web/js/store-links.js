@@ -11,6 +11,7 @@
 // privacy, terms).
 
 import { IOS_STORE_PURCHASE } from './billing-native.js';
+import { showReleased } from './release.js';
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
 
@@ -48,4 +49,5 @@ export function hideSales(doc, win, iosOn = IOS_STORE_PURCHASE) {
 if (globalThis.document && globalThis.window) {
   showStoreLinks(document, window);
   hideSales(document, window);
+  showReleased(document); // Plannen / Roadmap: a game's line only once its release flag is on
 }

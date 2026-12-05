@@ -12813,12 +12813,15 @@ def fav_flow(browser, base, problems):
 # ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
 # Kralenketting. Shared helpers first. ----------
 
-def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False):
-    """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign)."""
+def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
+    """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
+    turns release flags on for this page (web/js/release.js; main.js reads it only with ?test)."""
     ctx = browser.new_context(bypass_csp=not csp, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
                               device_scale_factor=2, is_mobile=touch, has_touch=touch)
     if owned:
         ctx.add_init_script(OWNED_APP)
+    if release:
+        ctx.add_init_script(release_on(release))
     if csp:
         ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
     page = ctx.new_page()
@@ -13748,6 +13751,63 @@ def kralen_layouts(browser, base, problems):
 
 
 # ---------- Verf mengen (Mixing Paint) ----------
+# Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
+# turn the flag on for their page (?test only), so the game is still played start to finish;
+# verf_hidden checks that without it there is no way in.
+VERF_ON = {"verf": True}
+
+
+def release_on(flags):
+    """An init script that turns these release flags on (main.js reads it only with ?test)."""
+    return f"window.__baziboRelease = {json.dumps(flags)};"
+
+
+def verf_hidden(browser, base, problems):
+    """Verf mengen while its release flag is off, at 390x844 under the real CSP: no tile and Creatief
+    one tile shorter (balanced rows), no way in by #verf, ?game=verf or a starred id in the save
+    (Mijn spelletjes shows the other star only), the flag cannot be turned on without ?test, and
+    its line on Plannen and Roadmap stays hidden (Kralenketting's beside it shows)."""
+    label = "verf hidden"
+    if not flag_off("verf"):
+        print("verf hidden: RELEASE.verf is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html?test#verf", "/index.html?game=verf#verf", "/index.html#verf-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(fav_seed(["verf", "treintje"]))
+        if "test" not in url:
+            ctx.add_init_script(release_on(VERF_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='verf']").count():
+            problems.append(f"{label} {url}: a Verf mengen tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        favs = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.game)")
+        if favs != ["treintje"]:
+            problems.append(f"{label} {url}: Mijn spelletjes shows {favs}")
+        creative = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        if "verf" in creative or len(creative) != 9:
+            problems.append(f"{label} {url}: Creatief shows {creative}")
+        if "Verf mengen" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Verf mengen")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Verf mengen", "Kralenketting"), ("en/roadmap/index.html", "Mixing Paint", "Bead Patterns")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if name in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name in text}, {other!r}: {other in text}")
+    ctx.close()
+
 
 def vm_state(page):
     return page.evaluate("window.__bubbels.verf.state()")
@@ -13821,7 +13881,7 @@ def verf_flow(browser, base, problems):
     back + keep playing and the Android back button; the end of the free part (t1-6) offers only OK
     and lands on the menu; axe on the play screen; no voice, nothing from outside."""
     label = "verf"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=VERF_ON)
     bz_tile(page, "verf", "Verf mengen", "Creatief", label, problems)
     if where(page) != ["verf-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
@@ -13831,6 +13891,7 @@ def verf_flow(browser, base, problems):
     if not page.locator("details.full-fold #verf-studio.locked").count():
         problems.append(f"{label}: the studio is not locked in the fold")
     page.screenshot(path=str(SHOTS / "verf-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verf-menu", problems)  # the a11y part walks only the tiles shown, so not this one while hidden
     bz_locked_offers_ok(page, "#verf-menu .level-cell[data-round='t2-1']", "verf-menu", label, problems)
     bz_locked_offers_ok(page, "#verf-menu #verf-studio", "verf-menu", label, problems)
     bz_locked_offers_ok(page, "#verf-menu .random-btn", "verf-menu", label, problems)
@@ -13963,7 +14024,7 @@ def verf_full(browser, base, problems):
     complementary pair right) and the wheel; the studio names every mix and rings it on the wheel;
     axe on each screen."""
     label = "verf full"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=VERF_ON)
     page.click("#tile-verf")
     page.wait_for_timeout(150)
     if page.locator("#verf-menu .locked").count():
@@ -14081,7 +14142,7 @@ def verf_layouts(browser, base, problems):
     for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (568, 320, "nl"), (768, 1024, "nl"), (1280, 800, "en")):
         mobile = w < 1100
         label = f"verf {w}x{h} {lang}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024))
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024), release=VERF_ON)
         if lang == "en" and page.inner_text("#tile-verf .tile-name").strip() != "Mixing Paint":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-verf .tile-name')!r}")
         page.click("#tile-verf")
@@ -16473,6 +16534,40 @@ AK_PRINT_INK_JS = """(sel) => new Promise((done) => {
 })"""
 
 
+# Uit mijn tekeningen waits for Mark's "live" (RELEASE['aankleden-print'] in web/js/release.js): the
+# parts that play it turn the flag on for their page (?test only); aankleden_print_hidden checks it is
+# not there without.
+AK_PRINT_ON = {"aankleden-print": True}
+
+
+def flag_off(name):
+    """Whether web/js/release.js sets this release flag to false."""
+    src = (Path(__file__).resolve().parent.parent / "web" / "js" / "release.js").read_text()
+    return re.search(r"^\s*'?" + re.escape(name) + r"'?:\s*false\b", src, re.M) is not None
+
+
+def aankleden_print_hidden(browser, base, problems):
+    """While its flag is off: Kleur zelf in Aankleden, at 390x844 under the real CSP, has no card
+    Uit mijn tekeningen and the friend wears no print."""
+    label = "aankleden print hidden"
+    if not flag_off("aankleden-print"):
+        print("aankleden print hidden: the flag is on in web/js/release.js; nothing to check")
+        return
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    page.evaluate("window.__bubbels.aankleden.open('bol')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    ak_tab(page, "own")
+    if page.locator("#ak-fromdrawings").count():
+        problems.append(f"{label}: the card Uit mijn tekeningen is shown")
+    if page.locator("#ak-friend image, #ak-items image").count():
+        problems.append(f"{label}: a print is drawn")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def aankleden_print(browser, base, problems):
     """Uit mijn tekeningen (Mark, 5 Dec 2026), at 390x844 under the real CSP by real touch: with no
     drawings the screen says to make one in Tekenen; a drawing made in Tekenen by a real drag and
@@ -16482,7 +16577,7 @@ def aankleden_print(browser, base, problems):
     again; the print kept after a reload; the Android back button; the screen at 320x568 and 844x390
     with every button 44 px or more and on screen; screenshots `shots/aankleden-print-*`."""
     label = "aankleden print"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=AK_PRINT_ON)
     page.evaluate("window.__bubbels.aankleden.open('bol')")
     page.wait_for_timeout(200)
     if where(page)[1]:
@@ -16584,7 +16679,7 @@ def aankleden_print(browser, base, problems):
     # the screen at other sizes (with the drawing on the shirt)
     for (w, h, lang) in ((320, 568, "nl"), (844, 390, "en"), (768, 1024, "nl")):
         lab = f"{label} {w}x{h} {lang}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang)
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, release=AK_PRINT_ON)
         page.locator("#tile-tekenen").scroll_into_view_if_needed()
         page.locator("#tile-tekenen").tap()
         page.wait_for_timeout(250)
@@ -16634,6 +16729,62 @@ FRIEND_PARTS_JS = """(sel) => {
 }"""
 
 
+# The dressed-up friend outside Aankleden waits for Mark's "live" (RELEASE['aankleden-friend'] in
+# web/js/release.js): friend_in_games turns it on for its pages (?test only); friend_hidden checks
+# that without it Disco, Beweegdisco and the end cards are as before.
+FRIEND_ON = {"aankleden-friend": True}
+
+
+def friend_hidden(browser, base, problems):
+    """While 'aankleden-friend' is off, 390x844 under the real CSP: Bol dressed in Aankleden (a
+    crown, a T-shirt), yet Disco's dancers and Beweegdisco's Blokje wear nothing and Woordzoeker's
+    end card has no cameo."""
+    label = "friend hidden"
+    if not flag_off("aankleden-friend"):
+        print("friend hidden: the flag is on in web/js/release.js; nothing to check")
+        return
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    for f in ("bol", "blokje"):
+        page.evaluate(f"window.__bubbels.aankleden.open('{f}')")
+        page.wait_for_timeout(150)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(100)
+        for iid in ("kroon", "tshirt"):
+            page.evaluate(f"window.__bubbels.aankleden.toggle('{iid}')")
+        page.wait_for_timeout(60)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.locator("#tile-disco").scroll_into_view_if_needed()
+    page.locator("#tile-disco").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#dc-dancers [data-item]").count():
+        problems.append(f"{label}: Disco's dancers wear Aankleden's clothes")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    page.locator("#tile-beweeg").scroll_into_view_if_needed()
+    page.locator("#tile-beweeg").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#bw-dancer [data-item]").count():
+        problems.append(f"{label}: Beweegdisco's Blokje wears Aankleden's clothes")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-1')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(150)
+    for k in range(len(wz_state(page)["words"])):
+        wz_find(page, cdp, k)
+    wz_end_card(page)
+    if page.locator("#ov-art .bz-cameo").count():
+        problems.append(f"{label}: a cameo on Woordzoeker's end card")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def friend_in_games(browser, base, problems):
     """The dressed-up friend in other games (Mark, 5 Dec 2026: "ook leuk terug te zien in sommige
     games (maar nooit tamagotchi achtige dingen)"), 390x844 under the real CSP by real touch: with
@@ -16646,7 +16797,7 @@ def friend_in_games(browser, base, problems):
     Legpuzzel finished: Bol again; with reduced motion the cameo stands still; screenshots
     `shots/friend-*`."""
     label = "friend in games"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FRIEND_ON)
     # nobody dressed: everything as before
     page.locator("#tile-disco").scroll_into_view_if_needed()
     page.locator("#tile-disco").tap()
@@ -16763,6 +16914,7 @@ def friend_in_games(browser, base, problems):
     ctx.close()
     # reduced motion: the cameo stands still
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(FRIEND_ON))
     page = ctx.new_page()
     page.goto(base + "/index.html?test")
     page.wait_for_selector("html[data-ready='1']")
@@ -17143,6 +17295,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
+        ctx.add_init_script(release_on(AK_PRINT_ON))  # axe on Uit mijn tekeningen too while it waits for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -17448,6 +17601,7 @@ def main():
             sps_layouts(browser, base, problems)
             kralen_flow(browser, base, problems)
             kralen_layouts(browser, base, problems)
+            verf_hidden(browser, base, problems)
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
             verf_layouts(browser, base, problems)
@@ -17457,7 +17611,9 @@ def main():
             zweeds_layouts(browser, base, problems)
             aankleden_flow(browser, base, problems)
             aankleden_layouts(browser, base, problems)
+            aankleden_print_hidden(browser, base, problems)
             aankleden_print(browser, base, problems)
+            friend_hidden(browser, base, problems)
             friend_in_games(browser, base, problems)
             tuintje_flow(browser, base, problems)
             tuintje_layouts(browser, base, problems)
@@ -17532,12 +17688,12 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
-         "verf": (verf_flow, verf_full, verf_layouts),
+         "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
-         "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print),
-         "aankleden-print": (aankleden_print,),
-         "friend": (friend_in_games,),
+         "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
+         "aankleden-print": (aankleden_print_hidden, aankleden_print),
+         "friend": (friend_hidden, friend_in_games),
          "tuintje": (tuintje_flow, tuintje_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),

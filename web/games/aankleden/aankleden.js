@@ -18,6 +18,7 @@ import { meta } from './meta.js';
 import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
+import { isOn } from '../../js/release.js';
 import { printImage } from './print.js';
 import { decode } from '../tekenen/drawing.js';
 import { thumbCanvas } from '../tekenen/render.js';
@@ -47,6 +48,9 @@ export function createAankleden(shell) {
   const nameOf = (f) => t(`disco.dancer.${f}`);
   const itemName = (id) => t(`aankleden.item.${id}`);
   const theItem = (id) => t(`aankleden.the.${id}`);
+  // Uit mijn tekeningen waits for Mark's "live" (RELEASE['aankleden-print'] in js/release.js): while
+  // off, no card and no print drawn (a print in a save stays stored)
+  const printsOn = () => isOn('aankleden-print');
 
   let friend = 'blokje';
   let tab = TABS[0].id;
@@ -95,6 +99,7 @@ export function createAankleden(shell) {
   /** The prints to draw: per own piece whose drawing is still in the album, a function for art.js. */
   function printFns() {
     const out = {};
+    if (!printsOn()) return out;
     for (const [id, did] of Object.entries(prints)) {
       const e = store.loadDrawing(DRAWINGS, did);
       if (e) out[id] = (d, box) => printImage(d, box, e.s);
@@ -291,7 +296,7 @@ export function createAankleden(shell) {
     box.dataset.tab = tab;
     const fns = printFns();
     for (const id of tabItems(tab)) box.appendChild(itemButton(id, fns));
-    if (TABS.find((x) => x.id === tab)?.own) box.appendChild(fromDrawingsButton());
+    if (TABS.find((x) => x.id === tab)?.own && printsOn()) box.appendChild(fromDrawingsButton());
   }
 
   /** "Uit mijn tekeningen": under Kleur zelf, a drawing from Tekenen as a print on an own piece. */
@@ -562,6 +567,7 @@ export function createAankleden(shell) {
   // ---------- a drawing from Tekenen on your own top or dress ----------
 
   function openPrint(id = null) {
+    if (!printsOn()) return; // waits for Mark's "live" (release.js)
     endDrag(false);
     // the piece the friend wears already, else the top
     printItem = PRINT_ITEMS.includes(id) ? id : PRINT_ITEMS.find((x) => worn().includes(x)) || PRINT_ITEMS[0];
