@@ -327,6 +327,7 @@ function showTestBuild() {
       unlock.setTestUnlocked(b.dataset.testUnlock === 'on');
       renderTestBuild();
       renderSettings();
+      sfx.unlock();
       sfx.click();
     });
   }

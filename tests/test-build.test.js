@@ -3,14 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, readdirSync, cpSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_BUILD } from '../web/js/test-build.js';
 import { TEST_BUILD as ON } from '../tools/test-build.on.js';
 import { testBuildOn, withTestUnlock } from '../web/js/test-unlock.js';
 import { createUnlock } from '../web/js/unlock.js';
-import { checkDir, needles } from '../tools/check-no-test-build.mjs';
+import { checkDir, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -26,7 +26,7 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
     execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), join(out, 'site')]);
     const site = join(out, 'site');
     assert.equal(readFileSync(join(site, 'js/test-build.js'), 'utf8'), read('tools/test-build.on.js'));
-    assert.match(readFileSync(join(site, 'sw.js'), 'utf8'), /const VERSION = 'bubbels-[0-9a-f]{10}-test';/);
+    assert.match(readFileSync(join(site, 'sw.js'), 'utf8'), /const VERSION = 'bubbels-[0-9a-f]{10}-\d+-test';/);
     assert.match(readFileSync(join(site, '_headers'), 'utf8'), /X-Robots-Tag: noindex/);
     assert.match(readFileSync(join(site, 'robots.txt'), 'utf8'), /Disallow: \//);
     const problems = checkDir(site).join('\n');
@@ -54,14 +54,17 @@ test('the guard looks for the marker and the badge in both languages, never the 
 
 test('only the accept and preview jobs stage the test build; promote ships web/ as it is', () => {
   const ci = read('.github/workflows/ci.yml');
-  const jobs = ci.slice(ci.indexOf('\njobs:\n')).split(/\n  (?=[a-z]+:\n)/).slice(1);
-  const staging = jobs.filter((j) => j.includes('tools/stage-accept.sh')).map((j) => j.split(':')[0].trim());
+  const jobs = ci.slice(ci.indexOf('\njobs:\n')).split(/\n  (?=[A-Za-z_][A-Za-z0-9_-]*:\s*(?:#.*)?\n)/).slice(1);
+  assert.ok(jobs.length >= 5, `found ${jobs.length} jobs in ci.yml`);
+  const staging = jobs.filter((j) => /stage-accept|test-build\.on/.test(j)).map((j) => j.split(':')[0].trim());
   assert.deepEqual(staging.sort(), ['accept', 'preview']);
   assert.match(ci, /node tools\/check-no-test-build\.mjs web/);
   const promote = read('.github/workflows/promote.yml');
   assert.doesNotMatch(promote, /stage-accept|test-build/);
   assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: web\n/);
-  for (const wf of ['ios.yml', 'social-media.yml']) assert.doesNotMatch(read(`.github/workflows/${wf}`), /stage-accept|test-build\.on/);
+  const others = readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f) && f !== 'ci.yml');
+  assert.ok(others.includes('promote.yml') && others.includes('ios.yml'));
+  for (const wf of others) assert.doesNotMatch(read(`.github/workflows/${wf}`), /stage-accept|test-build\.on/, wf);
 });
 
 test('the store apps are built from web/ and checked after every cap sync', () => {
@@ -154,7 +157,37 @@ test('preview-cleanup deletes only previews, never the acceptance site or the In
   const wf = read('.github/workflows/preview-cleanup.yml');
   assert.match(wf, /types: \[closed\]/);
   assert.match(wf, /\?env=preview&/);
-  assert.match(wf, /case "\$1" in ''\|main\|accept\|production\|ig-\*\) return 0;;/);
-  assert.match(wf, /case "\$alias" in ig-\*\) return 0;;/);
+  assert.match(wf, /for n in "\$1" "\$alias"; do\n\s+case "\$n" in ''\|main\|accept\|production\|ig-\*\) return 0;;/);
+  assert.match(wf, /select\(\.environment == "preview"\)/);
   assert.match(wf, /head\.repo\.full_name == github\.repository/);
+});
+
+test('the flag file passes only as the one line and // comments (no block-comment tricks)', () => {
+  assert.equal(flagFileOk(read('web/js/test-build.js')), true);
+  assert.equal(flagFileOk('// a note\n\nexport const TEST_BUILD = null;\n'), true);
+  assert.equal(flagFileOk(read('tools/test-build.on.js')), false);
+  // a /* in a // comment paired with a */ in a template literal (agy's review, 5 Dec 2026)
+  assert.equal(flagFileOk('// /*\nexport const TEST_BUILD = { unlocked: true };\nconst _ = `*/\nexport const TEST_BUILD = null;/*`;\n// */\n'), false);
+  assert.equal(flagFileOk('/* x */ export const TEST_BUILD = null;'), false);
+  assert.equal(flagFileOk('// x\u2028export const TEST_BUILD = { unlocked: true };\nexport const TEST_BUILD = null;'), false);
+  assert.equal(flagFileOk('// x\rexport const T = 1;\nexport const TEST_BUILD = null;'), false);
+  assert.equal(flagFileOk('export const TEST_BUILD = null;\nexport const TEST_BUILD2 = 1;'), false);
+  assert.equal(flagFileOk(''), false);
+});
+
+test('the guard reads a symlinked file and refuses a symlinked folder', () => {
+  const out = mkdtempSync(join(tmpdir(), 'bazibo-guard-'));
+  try {
+    const site = join(out, 'web');
+    cpSync(join(ROOT, 'web'), site, { recursive: true });
+    symlinkSync(join(ROOT, 'tools/test-build.on.js'), join(site, 'js', 'extra.js'));
+    assert.match(checkDir(site).join('\n'), /extra\.js: carries the test build/);
+    unlinkSync(join(site, 'js', 'extra.js'));
+    symlinkSync(join(ROOT, 'tools'), join(site, 'tools-link'));
+    assert.match(checkDir(site).join('\n'), /tools-link: a symlink/);
+    unlinkSync(join(site, 'tools-link'));
+    assert.deepEqual(checkDir(site), []);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });
