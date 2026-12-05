@@ -53,6 +53,8 @@
 //   a Beweegdisco session (or its card) -> its menu (the session waits: "keep moving")
 //   Aankleden's dressing room          -> its menu (who to dress; every outfit is kept)
 //   colouring an own piece in Aankleden -> the dressing room (the colours are kept)
+//   Mijn tuintje                       -> the home screen (the garden is kept)
+//   colouring an own flower            -> the garden (the colours are kept)
 //   Voortgang overzetten               -> the settings (a card there: cancel, or reload after "Klaar")
 //   Over Bazibo                        -> the settings
 //   a level or puzzle list, settings   -> the home screen
@@ -93,6 +95,8 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'zweeds') return 'zweeds-menu';
   if (screen === 'aankleden') return 'aankleden-menu';
   if (screen === 'aankleden-kleur') return 'aankleden-room';
+  if (screen === 'tuintje') return 'tuintje-leave';
+  if (screen === 'tuintje-kleur') return 'tuintje-garden';
   if (screen === 'sps') return 'sps-menu';
   if (screen === 'mollen') return 'mollen-menu';
   if (screen === 'blokken') return 'blokken-menu';

@@ -1,0 +1,88 @@
+/* Mijn tuintje (My Garden): home tile, the garden with the things in it, and colouring your own
+   flower. The catalog (tabs, pieces, the ghost that follows a finger) and colouring look like
+   Aankleden's (the `ak-` classes in games/aankleden/aankleden.css); the HUD is Dogudoku's. */
+
+#tile-tuintje .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-tuintje .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+
+.tj-hud .tj-tool { width: 52px; height: 52px; padding: 0; justify-content: center; }
+.tj-hud .tj-tool svg { width: 24px; height: 24px; }
+.tj-hud .tj-tool:disabled { opacity: 1; color: var(--bz-ink-quiet); box-shadow: none; }
+.tj-hud .tj-tools { display: flex; gap: 8px; }
+
+.tj-stagebox { flex: 1 1 52%; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.ak-room.side .tj-stagebox { flex: 1 1 50%; min-width: 0; }
+#tj-garden {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  border-radius: var(--bz-radius-xl);
+  overflow: hidden;
+  background: #cdeefc;
+  touch-action: manipulation;
+}
+#tj-garden.drop-over { box-shadow: inset 0 0 0 4px var(--bz-group-acc, #c8508a); }
+#tj-scene, #tj-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#tj-sky { position: absolute; top: 4px; right: 6px; width: min(36%, 150px); pointer-events: none; }
+#tj-sky svg { width: 100%; height: auto; display: block; }
+#tj-plants { position: absolute; inset: 0; }
+.tj-plant {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tj-plant:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.tj-plant[aria-pressed="true"] { outline: 3px dashed var(--bz-group-acc, #c8508a); outline-offset: 2px; background: rgba(255, 255, 255, 0.25); }
+.tj-plant.moving { cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(40, 36, 92, 0.25)); }
+.tj-art { display: block; flex: none; pointer-events: none; transform-origin: 50% 100%; }
+.tj-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.tj-plant:not(.flies) .tj-art { background: radial-gradient(ellipse 45% 9% at 50% 98%, rgba(40, 36, 92, 0.16), transparent 70%); }
+#tj-catalog.drop-away { box-shadow: inset 0 0 0 4px var(--bz-group-acc, #c8508a); border-radius: var(--bz-radius-l); }
+
+/* calm life in the garden: birds hop now and then, the butterfly flutters, flowers sway; never with reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .tj-plant.kind-bird .tj-art { animation: tj-hop 7s ease-in-out var(--tj-delay, 0s) infinite; }
+  .tj-plant.flies .tj-art { animation: tj-flutter 4.5s ease-in-out var(--tj-delay, 0s) infinite; }
+  .tj-plant.kind-flower .tj-art, .tj-plant.kind-own .tj-art { animation: tj-sway 6s ease-in-out var(--tj-delay, 0s) infinite; }
+}
+@keyframes tj-hop {
+  0%, 84%, 100% { transform: translateY(0); }
+  88% { transform: translateY(-14%); }
+  92% { transform: translateY(0); }
+  95% { transform: translateY(-8%); }
+}
+@keyframes tj-flutter {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  50% { transform: translate(4%, -10%) rotate(3deg); }
+}
+@keyframes tj-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.tj-catalog { flex: 1 1 48%; }
+.ak-room.side .tj-catalog { flex: 1 1 50%; }
+.tj-new .ak-item-art svg { max-height: 60px; }
+
+/* short sideways phones: the HUD becomes a column on the left (Dogudoku's), the garden beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-tuintje, #screen-tuintje-kleur { flex-direction: row; }
+  .tj-hud .tj-tools { flex-direction: column; }
+}
+
+/* the thing in hand, picked or focused comes to the front; a big thing takes taps on its drawing only */
+.tj-plant.moving, .tj-plant[aria-pressed="true"], .tj-plant:focus-visible { z-index: 100 !important; }
+.tj-plant.big { pointer-events: none; }
+.tj-plant.big .tj-art, .tj-plant.big .tj-art svg { pointer-events: none; }
+.tj-plant.big .tj-art svg * { pointer-events: visiblePainted; }
+.tj-own .keep-item, .ak-own .keep-item { display: flex; flex: 1; min-height: 0; }
+/* an own flower's bin sits in its card's top corner, clear of its name and of the Colour button */
+.tj-catalog .ak-own .trash-btn { top: 0; right: 0; bottom: auto; }

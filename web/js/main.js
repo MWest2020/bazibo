@@ -15,7 +15,7 @@ import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
-import { PLAY_URL } from './store-links.js'; // shows the store links on the website, never in the app
+import { PLAY_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { REVOKED } from './revoked.js';
 import { urlLang, setCanonical } from './seo.js';
@@ -96,6 +96,9 @@ import { tileSvg as woordzoekerTileSvg } from '../games/woordzoeker/art.js';
 import '../games/aankleden/strings.js';
 import { createAankleden } from '../games/aankleden/aankleden.js';
 import { tileSvg as aankledenTileSvg } from '../games/aankleden/art.js';
+import '../games/tuintje/strings.js';
+import { createTuintje } from '../games/tuintje/tuintje.js';
+import { tileSvg as tuintjeTileSvg } from '../games/tuintje/art.js';
 import '../games/zweeds/strings.js';
 import { createZweeds } from '../games/zweeds/zweeds.js';
 import { tileSvg as zweedsTileSvg } from '../games/zweeds/art.js';
@@ -229,6 +232,7 @@ function renderLanguage() {
   $('#about-privacy').href = privacy; // Over Bazibo links the same page
   $('#terms-link').href = lang === 'en' ? 'en/terms/index.html' : 'nl/voorwaarden/index.html';
   $('#roadmap-link').href = lang === 'en' ? 'en/roadmap/index.html' : 'nl/plannen/index.html';
+  $('#help-link').href = lang === 'en' ? 'en/help/index.html' : 'nl/vragen/index.html';
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 onLangChange(renderLanguage);
@@ -350,6 +354,32 @@ $('#store-play').addEventListener('click', (e) => {
 // A middle click or a long press ("open in new tab", Android Chrome) would pass the gate: no menu.
 for (const ev of ['auxclick', 'contextmenu']) {
   $('#store-play').addEventListener(ev, (e) => e.preventDefault());
+}
+
+// "© 2026 westerweel.work" at the foot of the home screen and of Settings (Mark, 4 Dec 2026) leaves
+// the game, so a parent opens it: the same gate as the store link. A button, not a link: the apps
+// show no bare link out of the app (kids' store rules; smoke part ios_store). In the app the address is opened
+// as a top-level navigation, which Capacitor hands to the system browser (Android: an ACTION_VIEW
+// intent; iOS: Safari); on the website in a new tab without an opener.
+const MAKER_URL = 'https://westerweel.work';
+function openOutside(url) {
+  if (inApp(window)) {
+    location.href = url;
+    return;
+  }
+  const w = window.open(url, '_blank');
+  if (w) w.opener = null;
+  else location.href = url; // a blocked new tab: go there in this one
+}
+for (const id of ['#made-by-home', '#made-by-settings']) {
+  $(id).addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    askParent(() => {
+      hideOverlay();
+      openOutside(MAKER_URL);
+    });
+  });
 }
 
 // ---------- home tiles ----------
@@ -564,6 +594,7 @@ function drawKleurenTile() {
 
 function drawAankledenTile() {
   $('#tile-aankleden .tile-art').innerHTML = aankledenTileSvg();
+  $('#tile-tuintje .tile-art').innerHTML = tuintjeTileSvg();
 }
 
 function drawTekenenTile() {
@@ -1490,6 +1521,17 @@ async function boot() {
     onLangChange,
     tap,
   });
+  games.tuintje = createTuintje({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.verf = createVerf({
     t,
     show,
@@ -1725,7 +1767,7 @@ async function boot() {
   renderFavorites(); // after the drawings: Mijn spelletjes copies them
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1757,6 +1799,7 @@ async function boot() {
       woordzoeker: games.woordzoeker.testHook(),
       zweeds: games.zweeds.testHook(),
       aankleden: games.aankleden.testHook(),
+      tuintje: games.tuintje.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
       blokken: games.blokken.testHook(),
@@ -1860,6 +1903,8 @@ function onBack() {
   else if (action === 'zweeds-menu') games.zweeds.leave();
   else if (action === 'aankleden-menu') games.aankleden.leave();
   else if (action === 'aankleden-room') games.aankleden.leaveColour();
+  else if (action === 'tuintje-leave') games.tuintje.leave();
+  else if (action === 'tuintje-garden') games.tuintje.leaveColour();
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
   else if (action === 'blokken-menu') games.blokken.leave();
