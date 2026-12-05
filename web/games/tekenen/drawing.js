@@ -6,17 +6,20 @@
 //   fill:   { k: 'f', c: colour, a: mirror lines, x, y }   (the paint bucket, fill.js)
 //   clear:  { k: 'c' }   (only while drawing, so undo can bring the page back; never saved)
 //
-// A stroke with r: 1 was drawn with "Gladde lijnen" off: it keeps the points as the finger moved
+// A stroke with r: 1 (saved as its 's' item and an 'R') was drawn with "Gladde lijnen" off: it keeps the points as the finger moved
 // (thinned by RAW_TOLERANCE only) and render.js draws it straight from point to point; a stroke
 // without it is smoothed, as every stroke was before the toggle, so old drawings look the same.
 //
 // Saved as text: items joined by '.', every number in the URL-safe base64 alphabet, a coordinate
 // in two characters (0-4095):
-//   's' colour size lines (x y)*      'r' the same, for a stroke drawn without smoothing
-//   'p' stamp colour size lines x y   'f' colour lines x y
-// That is about 4 characters per point and 7 per fill. An older app skips the 'r' and 'f' items
-// it does not know (decode skips what it cannot read) and keeps the rest. The text is checked against DRAWING_RE and capped at
-// DRAWING_MAX characters; a drawing that would not fit even with coarser strokes is "full".
+//   's' colour size lines (x y)*      'p' stamp colour size lines x y
+//   'f' colour lines x y              'R' right after an 's': that stroke is unsmoothed (r: 1)
+// That is about 4 characters per point and 7 per fill. An older app skips the 'f' and 'R' items it
+// does not know (decode skips what it cannot read) and keeps the rest: an unsmoothed stroke is an
+// ordinary stroke there (drawn smoothed), so it never goes missing; only fills do. At most
+// MAX_FILLS fills of a text are read, so a text that came in can never take long to draw. The
+// text is checked against DRAWING_RE and capped at DRAWING_MAX characters; a drawing that would
+// not fit even with coarser strokes is "full".
 import { PALETTE, WHITE } from '../kleuren/art.js';
 import { AXES } from './symmetry.js';
 
@@ -43,6 +46,8 @@ export const STROKE_TOLERANCE = 4;
  * stays exactly as the finger moved and is still stored small.
  */
 export const RAW_TOLERANCE = 1;
+/** The most fills on one page (each is a flood fill when the drawing is drawn): then it is full. */
+export const MAX_FILLS = 200;
 /** Coarser and coarser, until a drawing fits DRAWING_MAX (see pack). */
 export const TOLERANCES = Object.freeze([0, 8, 16, 32]);
 
@@ -78,7 +83,7 @@ export function visible(items) {
 function encodeItem(it) {
   if (it.k === 'p') return `p${B64[it.s]}${B64[it.c]}${B64[it.z]}${B64[it.a]}${num(it.x)}${num(it.y)}`;
   if (it.k === 'f') return `f${B64[it.c]}${B64[it.a]}${num(it.x)}${num(it.y)}`;
-  return `${it.r ? 'r' : 's'}${B64[it.c]}${B64[it.z]}${B64[it.a]}${it.pts.map(([x, y]) => num(x) + num(y)).join('')}`;
+  return `s${B64[it.c]}${B64[it.z]}${B64[it.a]}${it.pts.map(([x, y]) => num(x) + num(y)).join('')}${it.r ? '.R' : ''}`;
 }
 
 /** The text for a list of items (a "clear" and everything before it are left out). */
@@ -93,8 +98,14 @@ export function encode(items) {
 export function decode(text) {
   const out = [];
   if (typeof text !== 'string' || !text) return out;
+  let fills = 0;
+  let prev = null; // the stroke read from the part just before, which an 'R' may mark
   for (const part of text.slice(0, DRAWING_MAX).split('.')) {
-    if (part[0] === 'p' && part.length === 9) {
+    const before = prev;
+    prev = null;
+    if (part === 'R') {
+      if (before) before.r = 1;
+    } else if (part[0] === 'p' && part.length === 9) {
       const [s, c, z, a] = [VAL[part[1]], VAL[part[2]], VAL[part[3]], VAL[part[4]]];
       const x = read2(part, 5);
       const y = read2(part, 7);
@@ -103,8 +114,11 @@ export function decode(text) {
       const [c, a] = [VAL[part[1]], VAL[part[2]]];
       const x = read2(part, 3);
       const y = read2(part, 5);
-      if (okColour(c) && LINES.has(a) && x !== null && y !== null) out.push({ k: 'f', c, a, x, y });
-    } else if ((part[0] === 's' || part[0] === 'r') && part.length >= 8 && (part.length - 4) % 4 === 0) {
+      if (okColour(c) && LINES.has(a) && x !== null && y !== null && fills < MAX_FILLS) {
+        out.push({ k: 'f', c, a, x, y });
+        fills++;
+      }
+    } else if (part[0] === 's' && part.length >= 8 && (part.length - 4) % 4 === 0) {
       const [c, z, a] = [VAL[part[1]], VAL[part[2]], VAL[part[3]]];
       if (!okColour(c) || !okSize(z) || !LINES.has(a)) continue;
       const pts = [];
@@ -117,7 +131,10 @@ export function decode(text) {
         }
         pts.push([x, y]);
       }
-      if (pts.length) out.push(part[0] === 'r' ? { k: 's', c, z, a, pts, r: 1 } : { k: 's', c, z, a, pts });
+      if (pts.length) {
+        prev = { k: 's', c, z, a, pts };
+        out.push(prev);
+      }
     }
   }
   return out;
@@ -169,7 +186,7 @@ export function simplify(pts, tol = STROKE_TOLERANCE) {
 
 /**
  * A finished stroke's points: smoothed (STROKE_TOLERANCE) with "Gladde lijnen" on, as the finger
- * moved (RAW_TOLERANCE, the item gets r: 1) with it off.
+ * moved (RAW_TOLERANCE, the item gets r: 1, saved with an 'R') with it off.
  */
 export function finishStroke(it, smooth = true) {
   const { r, ...rest } = it; // eslint-disable-line no-unused-vars

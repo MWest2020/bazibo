@@ -11,7 +11,7 @@ import { PALETTE } from '../kleuren/art.js';
 import { INK } from '../kleuren/pictures.js';
 import { GRID, SIZES, STAMP_SIZES, STAMPS, visible } from './drawing.js';
 import { transforms, copies } from './symmetry.js';
-import { FILL_PX, fillArea, rgbOf } from './fill.js';
+import { FILL_PX, CORE, fillArea, rgbOf } from './fill.js';
 
 const HALF = GRID / 2;
 const CORNER = 100; // grid units (about 9 px on a 360 px page)
@@ -184,6 +184,7 @@ const fills = new WeakMap(); // fill item -> { area, noop } (fill.js fillArea), 
 let raster = null; // { canvas, ctx, key, n, data }
 let scratch = null; // one canvas to paint a fill's pixels on before it is scaled
 let onScratch = null; // the fill whose pixels the scratch canvas holds now
+let onScratchCore = false; // and whether only its core
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1; // the byte order of a pixel as one number
 
 function canvasOf(w, h, read = false) {
@@ -195,20 +196,27 @@ function canvasOf(w, h, read = false) {
   return g ? { canvas: c, ctx: g } : null;
 }
 
-/** A fill's pixels, in its colour, on the scratch canvas (top left); the box it fills or null. */
-function paintArea(it) {
+/**
+ * A fill's pixels, in its colour, on the scratch canvas (top left); the box it fills or null.
+ * `core`: only the area itself, without the ring it grew under the lines (for the raster).
+ */
+function paintArea(it, core = false) {
   const area = fills.get(it)?.area;
   if (!area) return null;
-  if (onScratch === it) return area;
+  if (onScratch === it && onScratchCore === core) return area;
   if (!scratch) scratch = canvasOf(FILL_PX, FILL_PX);
   if (!scratch) return null;
   const img = scratch.ctx.createImageData(area.w, area.h);
   const px = new Uint32Array(img.data.buffer);
   const one = pixelOf(it);
   const bits = area.bits;
-  for (let i = 0, n = bits.length; i < n; i++) if (bits[i]) px[i] = one;
+  const min = core ? CORE : 1;
+  for (let i = 0, n = bits.length; i < n; i++) if (bits[i] >= min) px[i] = one;
+  // a pixel round the box stays clear, so scaling never smears an earlier fill in at the edge
+  scratch.ctx.clearRect(0, 0, Math.min(FILL_PX, area.w + 2), Math.min(FILL_PX, area.h + 2));
   scratch.ctx.putImageData(img, 0, 0);
   onScratch = it;
+  onScratchCore = core;
   return area;
 }
 
@@ -218,7 +226,7 @@ function pixelOf(it) {
   return LITTLE ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0;
 }
 
-/** The fill on the raster's own pixels too (exactly what drawFill puts on its canvas). */
+/** The fill's core on the raster's own pixels too (exactly what drawFill puts on the raster). */
 function paintData(data, it) {
   const area = fills.get(it)?.area;
   if (!area) return;
@@ -228,13 +236,16 @@ function paintData(data, it) {
   for (let y = 0; y < h; y++) {
     const row = (y0 + y) * FILL_PX + x0;
     const src = y * w;
-    for (let x = 0; x < w; x++) if (bits[src + x]) px[row + x] = one;
+    for (let x = 0; x < w; x++) if (bits[src + x] === CORE) px[row + x] = one;
   }
 }
 
-/** Paint a fill on a canvas that is scaled to grid units (or, `k` = 1, on the FILL_PX raster). */
-function drawFill(ctx, it, k = GRID / FILL_PX) {
-  const area = paintArea(it);
+/**
+ * Paint a fill on a canvas that is scaled to grid units, or (`k` = 1, `core`) only its core on the
+ * FILL_PX raster.
+ */
+function drawFill(ctx, it, k = GRID / FILL_PX, core = false) {
+  const area = paintArea(it, core);
   if (!area) return;
   ctx.drawImage(scratch.canvas, 0, 0, area.w, area.h, area.x0 * k, area.y0 * k, area.w * k, area.h * k);
 }
@@ -294,7 +305,7 @@ function advance(vis, last) {
         fills.set(it, fillArea(raster.data, FILL_PX, FILL_PX, copies(it.x, it.y, it.a || 0, GRID), GRID, rgbOf(PALETTE[it.c] || PALETTE[0])));
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
-      drawFill(g, it, 1);
+      drawFill(g, it, 1, true);
       if (raster.data) paintData(raster.data, it);
     } else {
       g.setTransform(s, 0, 0, s, 0, 0);
@@ -312,8 +323,14 @@ function advance(vis, last) {
  * the drawing it would be added to. Works it out (and keeps it), so adding it after is quick.
  */
 export function fillChangesNothing(before, it) {
-  prepareFills([...visible(before), it]);
+  const vis = visible(before);
+  prepareFills([...vis, it]);
   const f = fills.get(it);
+  if (f?.noop && raster && raster.key === it && raster.n === vis.length + 1) {
+    // it painted nothing on the raster: the raster is still the drawing without it, warm for the next tap
+    raster.n = vis.length;
+    raster.key = vis.length ? vis[vis.length - 1] : null;
+  }
   return !f || f.noop;
 }
 

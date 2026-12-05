@@ -2029,7 +2029,8 @@ def tekenen_bucket(browser, base, problems):
     keyboard operable, the toggle with aria-pressed; a closed square drawn by a real drag and filled
     by a real tap (the colour inside and not outside, no white halo along the line), a tap on the
     same colour adds nothing, undo takes the fill away, the outside filled to the edges; smoothing
-    off by the keyboard, a stroke kept with its raw points ('r'), remembered after a reload, the
+    off by the keyboard, a brush leaving the bucket, a stroke kept with its raw points ('R'),
+    remembered after a reload, a new page starting with the pen, the
     drawing opened again with its fill; a mirrored fill (2 lines) fills both copies."""
     YELLOW, BLUE, INK_ = (255, 210, 63), (58, 111, 232), (59, 59, 74)
     label = "tekenen bucket"
@@ -2111,6 +2112,11 @@ def tekenen_bucket(browser, base, problems):
     page.keyboard.press("Space")
     if page.evaluate("window.__bubbels.teken.state().tool") != "pen":
         problems.append(f"{label}: Space on the bucket did not put the pen back")
+    page.locator("#teken-fill").tap()
+    page.locator("#teken-stage .teken-size[data-z='0']").tap()  # a brush means drawing again
+    if page.evaluate("window.__bubbels.teken.state().tool") != "pen" or page.get_attribute("#teken-fill", "aria-pressed") != "false":
+        problems.append(f"{label}: a brush did not put the pen back after the bucket")
+    page.locator("#teken-stage .teken-size[data-z='1']").tap()
     page.locator("#teken-palette .swatch[data-c='0']").tap()
     zig = [(0.3 + 0.04 * i, 0.4 + (0.05 if i % 2 else 0)) for i in range(11)]
     teken_drag(page, zig)
@@ -2120,7 +2126,7 @@ def tekenen_bucket(browser, base, problems):
     page.screenshot(path=str(SHOTS / "teken-bucket-raw.png"))
     page.evaluate("window.__bubbels.teken.flush()")
     texts = [d.get("s", "") for d in page.evaluate("window.__bubbels.teken.raw()").values()]
-    if len(texts) != 1 or not any(part.startswith("r") for part in texts[0].split(".")) or sum(part.startswith("f") for part in texts[0].split(".")) != 2:
+    if len(texts) != 1 or "R" not in texts[0].split(".") or sum(part.startswith("f") for part in texts[0].split(".")) != 2:
         problems.append(f"{label}: the saved text has no raw stroke or not two fills: {texts}")
     drawing_id = page.evaluate("window.__bubbels.teken.state().id")
     page.reload()
@@ -2133,6 +2139,8 @@ def tekenen_bucket(browser, base, problems):
     page.wait_for_timeout(300)
     if page.get_attribute("#teken-smooth", "aria-pressed") != "false":
         problems.append(f"{label}: Gladde lijnen off was not remembered after a reload")
+    if page.evaluate("window.__bubbels.teken.state().tool") != "pen":
+        problems.append(f"{label}: a drawing opened with the bucket still in hand")
     if not near_rgb(px(0.5, 0.5), YELLOW) or not near_rgb(px(0.02, 0.02), BLUE):
         problems.append(f"{label}: the fills are not there after a reload: {px(0.5, 0.5)} {px(0.02, 0.02)}")
     # a mirrored fill: two lines, a small square on the left and its mirror on the right

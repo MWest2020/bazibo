@@ -9,7 +9,7 @@
 // session.js (tested without a screen).
 // The shell (web/js/main.js) owns the overlay card, the sound settings and the purchase.
 import { meta } from './meta.js';
-import { GRID, STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, visible, decode, finishStroke, mayKeep, clampCoord } from './drawing.js';
+import { GRID, STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, MAX_FILLS, visible, decode, finishStroke, mayKeep, clampCoord } from './drawing.js';
 import { AXES, axisAngles, transforms } from './symmetry.js';
 import { drawItems, drawMore, drawStrokeTail, thumbCanvas, stampIcon, fillChangesNothing, warmFills } from './render.js';
 import { createSession } from './session.js';
@@ -235,9 +235,9 @@ export function createTekenen(shell) {
     current = null;
     active = null;
     checkpoints = [];
-    tool = tool === 'eraser' ? 'pen' : tool;
+    // a new page starts with the pen: never a bucket that floods the white page at the first tap
+    tool = tool === 'eraser' || tool === 'fill' ? 'pen' : tool;
     smooth = loadSmooth();
-    if (!toolsOn() && tool === 'fill') tool = 'pen';
     if (!owned()) {
       mirror = 0;
       if (tool === 'stamp') tool = 'pen';
@@ -374,11 +374,16 @@ export function createTekenen(shell) {
   /** The paint bucket: a fill at (x, y) in grid units, mirrored like a stroke; nothing if it would change nothing. */
   function fillAt(x, y) {
     const it = { k: 'f', c: colour, a: mirror, x, y };
+    if (visible(items()).filter((v) => v.k === 'f').length >= MAX_FILLS) {
+      shell.showOverlay({ title: t('teken.pageFullTitle'), text: t('teken.pageFullText'), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
+      return false;
+    }
     if (fillChangesNothing(items(), it)) {
       sfx.tick(); // that area has this colour already
       return false;
     }
-    if (addItem(it)) sfx.pop(colour % 5);
+    if (!addItem(it)) return false;
+    sfx.pop(colour % 5);
     return true;
   }
 
@@ -598,7 +603,7 @@ export function createTekenen(shell) {
   function renderTools() {
     for (const b of document.querySelectorAll('#teken-palette .swatch')) b.setAttribute('aria-pressed', String(tool !== 'eraser' && Number(b.dataset.c) === colour));
     for (const b of document.querySelectorAll('#teken-stage .teken-size')) {
-      b.setAttribute('aria-pressed', String(Number(b.dataset.z) === size));
+      b.setAttribute('aria-pressed', String(tool !== 'fill' && Number(b.dataset.z) === size));
       b.style.setProperty('--c', tool === 'eraser' ? '#ffffff' : PALETTE[colour]);
     }
     $('#teken-eraser').setAttribute('aria-pressed', String(tool === 'eraser'));
@@ -684,6 +689,7 @@ export function createTekenen(shell) {
     b.addEventListener('click', () => {
       tap();
       size = Number(b.dataset.z);
+      if (tool === 'fill') tool = 'pen'; // a brush means drawing again
       renderTools();
     });
   }
@@ -702,6 +708,7 @@ export function createTekenen(shell) {
   });
   $('#teken-smooth').addEventListener('click', () => {
     tap();
+    closeTray();
     smooth = !smooth;
     store.saveGameOption(meta.id, 'smooth', smooth);
     renderTools();

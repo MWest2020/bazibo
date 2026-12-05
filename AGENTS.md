@@ -560,8 +560,9 @@ points. The paint bucket (Verfemmer) is a fill item, a point and a colour, drawn
 flood fill (`fill.js`, pure, tested) always on a 1024 px raster of the page as drawn up to it
 (`render.js` `prepareFills`), so every canvas that shows the drawing (page, thumbnails, Aankleden's
 print) fills the same pixels; with mirror lines on it fills every copy. "Gladde lijnen" (on by
-default, `games.tekenen.smooth`) is per stroke: off, the stroke is stored as `r` with its raw
-points (`RAW_TOLERANCE`) and drawn straight; strokes without the flag stay smoothed, so old
+default, `games.tekenen.smooth`) is per stroke: off, the stroke is stored with its raw points
+(`RAW_TOLERANCE`) and an `R` item after it (an older app draws it as an ordinary stroke) and drawn
+straight; strokes without the flag stay smoothed, so old
 drawings never change. Both hang on `isOn('tekenen-tools')` (on unless `release.js` says false;
 details in [the game's page](docs/games/tekenen.md)). Free: every colour, brush, the eraser, the
 bucket, Gladde lijnen, undo and `FREE_DRAWINGS` (3) kept drawings; the full

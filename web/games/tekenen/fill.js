@@ -152,18 +152,39 @@ export function changesNothing(targets, rgb, tol = FILL_TOLERANCE) {
   return targets.every((t) => t.every((v, i) => Math.abs(v - rgb[i]) <= tol));
 }
 
+/** The colour under each seed (pixel points), as [r, g, b]. */
+export function seedColours(rgba, w, h, seeds) {
+  return seeds.map(([x0, y0]) => {
+    const x = Math.min(w - 1, Math.max(0, Math.floor(x0)));
+    const y = Math.min(h - 1, Math.max(0, Math.floor(y0)));
+    const p = (y * w + x) * 4;
+    return [rgba[p], rgba[p + 1], rgba[p + 2]];
+  });
+}
+
+/** In `bits`, the value of a pixel of the area itself; 1 is the ring it grew under the lines. */
+export const CORE = 2;
+
 /**
  * The whole fill of one item on a page raster: the seeds are the item's point and its mirror
- * copies (grid units, `copiesOf` gives them), turned into fill pixels. Returns the cropped area
- * ({ x0, y0, w, h, bits } in fill pixels, or null) and whether it would change nothing.
+ * copies (grid units), turned into fill pixels. Returns whether it would change nothing (looked up
+ * under the seeds first, so such a tap costs no flood) and the cropped area: { x0, y0, w, h, bits }
+ * in fill pixels, or null, where a bit is CORE for the area itself and 1 for the ring it grew.
+ * The page shows both; the raster that later fills flood keeps only the core, so filling the same
+ * area again and again never eats into the line round it.
  */
 export function fillArea(rgba, w, h, gridPts, grid, rgb) {
   const k = w / grid;
   const seeds = gridPts.map(([x, y]) => [x * k, y * k]);
-  const { mask, targets, box } = floodMask(rgba, w, h, seeds);
-  const noop = changesNothing(targets, rgb) || !box;
-  if (noop) return { area: null, noop };
+  if (changesNothing(seedColours(rgba, w, h, seeds), rgb)) return { area: null, noop: true };
+  const { mask, box } = floodMask(rgba, w, h, seeds);
+  if (!box) return { area: null, noop: true };
   const r = FILL_GROW;
-  const grown = { x0: Math.max(0, box.x0 - r), y0: Math.max(0, box.y0 - r), x1: Math.min(w - 1, box.x1 + r), y1: Math.min(h - 1, box.y1 + r) };
-  return { area: crop(grow(mask, w, h, r, box), w, h, grown), noop };
+  const grown = grow(mask, w, h, r, box);
+  for (let y = box.y0; y <= box.y1; y++) {
+    const row = y * w;
+    for (let x = box.x0; x <= box.x1; x++) if (mask[row + x]) grown[row + x] = CORE;
+  }
+  const outer = { x0: Math.max(0, box.x0 - r), y0: Math.max(0, box.y0 - r), x1: Math.min(w - 1, box.x1 + r), y1: Math.min(h - 1, box.y1 + r) };
+  return { area: crop(grown, w, h, outer), noop: false };
 }

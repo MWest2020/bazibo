@@ -31,8 +31,8 @@ without a screen; the screen in `tekenen.js`).
   at each bend). Off, the stroke keeps the points as the finger moved: only points within 1 grid
   unit (a third of a pixel on the biggest page, `RAW_TOLERANCE`) of the line through their
   neighbours go, and it is drawn straight from point to point. Each stroke carries its own flag (`r:
-  1`, an `r` item in the text instead of `s`), so turning the toggle never changes a stroke that is
-  already drawn and old drawings look the same. A raw stroke takes up to about twice the text of a
+  1`; in the text its ordinary `s` item followed by a tiny `R` item), so turning the toggle never
+  changes a stroke that is already drawn and old drawings look the same. A raw stroke takes up to about twice the text of a
   smoothed one; a page that gets full is made coarser like before (`pack`).
 - Both are free (they are basic tools, like the brushes and the eraser) and keyboard operable
   buttons with names ("Verfemmer" / "Paint bucket", "Gladde lijnen" / "Smooth lines"). On an
@@ -40,8 +40,21 @@ without a screen; the screen in `tekenen.js`).
 - Both wait for Mark's "live": if a promote has to leave them out before that, `'tekenen-tools':
   false` in `web/js/release.js` hides both buttons (no new fills, every stroke smoothed); fills and
   raw strokes already in a drawing are still drawn. Without that line they are on.
-- An older app version skips the `f` and `r` items it does not know and keeps the rest of the
-  drawing (and the text, unchanged).
+- An older app version skips the `f` and `R` items it does not know and keeps the rest: an
+  unsmoothed stroke is an ordinary stroke there (drawn smoothed), so only fills go missing, and a
+  drawing of only fills does not come through Voortgang overzetten to an older app (tested against
+  main's old decoder, `tests/fixtures/tekenen-decode-v1.js`). Opening and changing such a drawing in
+  an older app saves it without its fills.
+- Fills keep the page as it is: filling the same area in one colour after another never eats into
+  the line round it (the raster that later fills flood gets only each fill's area, not the ring it
+  grew under the line; tested over 12 refills). A page takes at most 200 fills (`MAX_FILLS`, then
+  "Je blad is vol!"), and only that many are read from a text, so no drawing takes long to draw.
+- The bucket ends with the pen: a brush button, or opening a drawing, puts the pen back, so a new
+  white page is never flooded by the first tap. Gladde lijnen is a setting, not a tool: on, it shows
+  the group's tint with an accent border, never the solid colour of the tool in hand.
+- Known limits: when a page is nearly full, `pack` makes its strokes coarser (as before) while fills
+  keep their point, so a shape that was only just closed could let its fill leak after reopening.
+  The fill raster and its scratch canvas (about 8 MB) stay in memory once a fill has been drawn.
 - Mirror mode (full version): 2, 4, 6 or 8 mirror lines through the middle, so every stroke becomes
   a mandala. Stamps are in the full version too.
 - A drawing is a list of strokes and stamps, saved as a short text through `saveDrawing` in
@@ -55,5 +68,5 @@ without a screen; the screen in `tekenen.js`).
 - Smoke parts: `tekenen` (with `tekenen_bucket` alone: a closed square by a real drag filled by a real
   tap, the colour inside and not outside and no white halo along the line, the same colour adding
   nothing, undo, the outside filled to the edges, Gladde lijnen off by the keyboard and a raw stroke
-  saved as `r`, both remembered after a reload, a mirrored fill; `shots/teken-bucket-*`), and the
+  saved with its `R`, a brush leaving the bucket, both remembered after a reload, a drawing opened with the pen, a mirrored fill; `shots/teken-bucket-*`), and the
   `a11y` part checks the drawing page with the bucket and the toggle.
