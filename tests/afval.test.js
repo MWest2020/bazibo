@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BINS, BIN_IDS, ITEMS, ITEM_IDS, itemById, tierOf, TIERS, TIER_IDS } from '../web/games/afval/items.js';
-import { ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, itemsFor, makeRound, fixedRound, judge, starsFor, startThing, tryBin } from '../web/games/afval/rules.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, isFresh, itemsFor, makeRound, fixedRound, judge, starsFor, startThing, tryBin } from '../web/games/afval/rules.js';
 import { ITEM_ART, itemSvg, binSvg, howSvg, tileSvg, flowerSvg, FLOWER_STAGES, FLOWER_MOODS } from '../web/games/afval/art.js';
 import { meta } from '../web/games/afval/meta.js';
 import { allStrings } from '../web/js/i18n.js';
@@ -98,8 +98,13 @@ test('afval-meer on: 3-5 has nearly three times the things, each plainly for one
   assert.ok(list.length >= 2.5 * OLD_T1.length);
   for (const b of TIERS.t1.bins) assert.ok(list.filter((it) => it.bin === b).length >= 6, `at least six things for ${b}`);
   for (const id of [...MORE, ...YOUNG]) assert.equal(tierOf(itemById(id), true), 1, id);
-  // the older tiers keep their own new things (the young ones were theirs before)
-  assert.ok(itemsFor('t2', true).filter((it) => tierOf(it, true) === 2).length >= 6);
+  // 6-7 keeps its own new things (the young ones stay new there), so its rounds still vary
+  assert.deepEqual(itemsFor('t2', true).filter((it) => isFresh(it, 't2', true)).map((it) => it.id), itemsFor('t2').filter((it) => isFresh(it, 't2')).map((it) => it.id));
+  for (const id of ['eierschalen', 'eierdoos']) {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) if (makeRound({ tier: 't2', seed, more: true }).items.includes(id)) n++;
+    assert.ok(n < 200, `6-7: ${id} in every round`);
+  }
   // 200 seeds: a child sees most of the 3-5 things, never the same round over and over
   const seen = new Set();
   const rounds = new Set();
@@ -140,14 +145,14 @@ for (const tier of TIER_IDS) for (const more of [false, true]) {
       const its = r.items.map(itemById);
       for (const it of its) assert.ok(TIERS[tier].bins.includes(it.bin) && tierOf(it, more) <= TIERS[tier].n, `${tier} seed ${seed}: ${it.id}`);
       for (const b of TIERS[tier].bins) assert.ok(its.some((it) => it.bin === b), `${tier} seed ${seed}: no thing for ${b}`);
-      if (TIERS[tier].n > 1) assert.ok(its.filter((it) => tierOf(it, more) === TIERS[tier].n).length >= ROUND_LEN / 2, `${tier} seed ${seed}: too few new things`);
+      if (TIERS[tier].n > 1) assert.ok(its.filter((it) => isFresh(it, tier, more)).length >= ROUND_LEN / 2, `${tier} seed ${seed}: too few new things`);
       assert.deepEqual(makeRound({ tier, seed, more }), r, 'the same seed, the same round');
     }
     for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(fixedRound(`${tier}-${n}`, more));
     // the menu's rounds together show every thing new at the tier
     const seen = new Set();
     for (let n = 1; n <= ROUNDS_PER_TIER; n++) for (const id of fixedRound(`${tier}-${n}`, more).items) seen.add(id);
-    const fresh = itemsFor(tier, more).filter((it) => tierOf(it, more) === TIERS[tier].n);
+    const fresh = itemsFor(tier, more).filter((it) => isFresh(it, tier, more));
     for (const it of fresh) assert.ok(seen.has(it.id), `${tier}: the menu's rounds never show ${it.id}`);
   });
 }

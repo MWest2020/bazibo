@@ -14755,8 +14755,9 @@ def afval_meer(browser, base, problems):
     """More things for 3-5 (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"),
     behind the release flag afval-meer, at 390x844 under the real CSP: with the flag off the six free
     rounds ask only the eight things of before (t1-1 exactly as it shipped); with it on they ask new
-    ones too, together all 22 things, each drawn, and t1-1 is played to the end by real taps on the
-    right bin; the same in English. Screenshots shots/afval-meer-*."""
+    ones too, together all 22 things; then every free round is played to the end by real taps on the
+    right bin, so every one of the 22 is on screen with its drawing; the same in English. Screenshots
+    shots/afval-meer-*."""
     for on, lang in ((False, "nl"), (True, "nl"), (True, "en")):
         label = f"afval-meer {'on' if on else 'off'} {lang}"
         ctx = b2_context(browser, 390, 844, lang=lang, csp=True)
@@ -14776,14 +14777,17 @@ def afval_meer(browser, base, problems):
             problems.append(f"{label}: the free rounds ask {sorted(seen)}")
         if on and seen != AF_OLD_T1 | AF_MORE:
             problems.append(f"{label}: the free rounds ask {sorted(seen)} (missing {sorted((AF_OLD_T1 | AF_MORE) - seen)})")
-        if on:
-            page.evaluate("window.__bubbels.afval.start('t1-1')")
+        drawn = set()
+        shot = False
+        for n in range(1, 7) if on else ():
+            page.evaluate(f"window.__bubbels.afval.start('t1-{n}')")
             af_skip_how(page)
-            shot = False
             for i in range(6):
                 st = page.evaluate("window.__bubbels.afval.state()")
                 if page.locator("#af-thing svg path").count() == 0:
                     problems.append(f"{label}: {st['item']} has no picture")
+                else:
+                    drawn.add(st["item"])
                 if not shot and st["item"] in AF_MORE - {"bloemen", "schillen", "wcrol", "potje"}:
                     page.screenshot(path=str(SHOTS / f"afval-meer-{st['item']}-{lang}.png"))
                     shot = True
@@ -14793,10 +14797,15 @@ def afval_meer(browser, base, problems):
                     problems.append(f"{label}: the right bin for {st['item']} counted a mistake")
                 page.evaluate("window.__bubbels.afval.next()")
                 page.wait_for_timeout(150)
-            if not page.evaluate("window.__bubbels.afval.state().done") and not where(page)[1]:
-                problems.append(f"{label}: t1-1 did not end ({page.evaluate('window.__bubbels.afval.state()')})")
-            if not shot:
-                problems.append(f"{label}: t1-1 had none of the new things")
+            page.wait_for_timeout(500)
+            if not page.evaluate("window.__bubbels.afval.state().done") or not where(page)[1]:
+                problems.append(f"{label}: t1-{n} did not end with its card ({page.evaluate('window.__bubbels.afval.state()')})")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        if on and drawn != AF_OLD_T1 | AF_MORE:
+            problems.append(f"{label}: played and drawn {sorted(drawn)}")
+        if on and not shot:
+            problems.append(f"{label}: no new thing shown")
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
 
@@ -17890,6 +17899,7 @@ def main():
             kermis_flow(browser, base, problems)
             kermis_full(browser, base, problems)
             kermis_race(browser, base, problems)
+            kermis_players(browser, base, problems)
             kermis_layouts(browser, base, problems)
             kermis_csp(browser, base, problems)
             winkel_flow(browser, base, problems)
@@ -17916,6 +17926,7 @@ def main():
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
+            afval_meer(browser, base, problems)
             schenken_flow(browser, base, problems)
             schenken_lost(browser, base, problems)
             doku_stuck(browser, base, problems)
@@ -17973,7 +17984,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tekenen_bucket": (tekenen_bucket,),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
-         "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
+         "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),
          "ios": (ios_app,),

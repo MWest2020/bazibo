@@ -42,6 +42,15 @@ export function itemsFor(tier, more = false) {
 }
 
 /**
+ * Is thing `it` new at `tier`? Its own tier; with `afval-meer` on (`more`) a `young` thing is new at
+ * 3-5 too, and stays new at its own tier, so 6-7 keeps the same new things as without the flag.
+ */
+export function isFresh(it, tier, more = false) {
+  const n = TIERS[tier].n;
+  return it.tier === n || (n === 1 && tierOf(it, more) === 1);
+}
+
+/**
  * The things of one round: { tier, items: [id] }. The same tier and seed give the same round. Every
  * bin of the tier is in it (t3: the five at home and, in every round, the shop); from t2 on at least
  * half are things new at that tier; never one thing twice.
@@ -50,7 +59,7 @@ export function makeRound({ tier, seed, shown = null, more = false }) {
   const t = TIERS[tier];
   if (!t) throw new Error(`afval: unknown tier ${tier}`);
   const rand = rng(seed);
-  const fresh = (it) => tierOf(it, more) === t.n; // new at this tier
+  const fresh = (it) => isFresh(it, tier, more); // new at this tier
   // things not shown yet in this tier's rounds first (the menu's rounds go round all of them)
   const pool = shuffle(itemsFor(tier, more).slice(), rand).sort((a, b) => (shown ? shown.has(a.id) - shown.has(b.id) : 0));
   const picked = [];

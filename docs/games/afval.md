@@ -29,7 +29,7 @@ nothing spoken.
   are an orange peel, a melon rind, an old carrot, cut grass, an empty cereal box, a paper bag, an old
   magazine, an apple sauce jar, a pickle jar and an olive oil bottle (drawn in `art.js`, `more` in
   `items.js`), and the plain things of 6-7 come earlier (old flowers, potato peels, a toilet roll tube,
-  a glass jar; `young`). Only things a toddler cannot sort two ways. The six free rounds together show
+  a glass jar; `young`: new at 3-5 and still new at 6-7, so 6-7's rounds stay as varied). Only things a toddler cannot sort two ways. The six free rounds together show
   all 22 (tested), and with the flag off the rounds are exactly those of before (pinned in
   `tests/afval.test.js`); `tests/afval.solvable.test.js` plays every round both ways.
 - Ages: 3-5 three bins (gft, papier, glas) with plain things; 6-7 the five bins at home; 8-10 the five
