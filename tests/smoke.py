@@ -2189,14 +2189,15 @@ def tekenen_tools_hidden(browser, base, problems):
     if [it["k"] for it in made] != ["s", "f", "s"] or made[-1].get("r") != 1:
         problems.append(f"{label}: the drawing to open was not made with a fill and a raw stroke: {made}")
         return
-    # 2. that save opened as players get it: no flags, "Gladde lijnen" stored off
+    # 2. that save opened as players get it, under the real CSP: no flags, "Gladde lijnen" stored off
     save = {"version": 1, "games": {"tekenen": {"drawings": drawings, "smooth": False}},
             "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}
-    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(seeded(save))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.goto(base + "/index.html?test")
     page.wait_for_selector("html[data-ready='1']")
     page.locator("#tile-tekenen").tap()

@@ -69,7 +69,8 @@ git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
 
 Promote takes everything on `main` up to that commit. When Mark says "live" for some merged games
 but not for one in between, that one is hidden with its release flag instead of reverted:
-`RELEASE` in `web/js/release.js` (`verf: false` hides Verf mengen, #195). With the flag off the
+`RELEASE` in `web/js/release.js` (`verf: false` hid Verf mengen, #195, until Mark's "live" of 5 Dec
+2026; now `'tekenen-tools': false` hides Tekenen's bucket and Gladde lijnen, #210). With the flag off the
 game has no tile, cannot be opened (no route, no starred id in Mijn spelletjes) and its line on
 Plannen / Roadmap (`<li data-release="verf" hidden>`) stays hidden; its code stays and its smoke
 parts still play it (they turn the flag on with `?test`). A new part of a live game gets a flag
