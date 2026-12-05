@@ -226,6 +226,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
   (main.js sets the page's flags with `useFlags`). Hidden now: Verf mengen (`verf: false`, #195).
   On since Mark's "live" of 5 Dec 2026: `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
+  Waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
+  garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
+  swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
+  share a prefix (Treintje and Tuintje are both `tj-`) once shared `tj-title`, and Tuintje's English
+  title went into Treintje's bar.
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,

@@ -18,6 +18,31 @@ nothing wrong, no timers, nothing spoken.
 - **Calm life:** birds hop now and then, the butterfly flutters and the flowers sway slowly. All
   three are CSS on the drawing only, and still with reduced motion. Nothing flashes and nothing makes
   a sound by itself.
+- **Mark's playtest (5 Dec 2026):**
+  - *In front of nothing but the garden:* the garden is its own stacking context (`isolation:
+    isolate`), so a new thing, the picked one or the one in hand is only ever in front of other things,
+    never of a card (Alles weghalen, the offer) or the bar at the top.
+  - *The title in English:* the title had the same id as Treintje's (`tj-title`), so the English title
+    went into Treintje's bar and the garden kept the Dutch of `index.html`. It is `tu-title` now, and
+    `tests/i18n.test.js` fails on any id used twice in `index.html`; the smoke part
+    `tuintje-playtest` checks that nothing on the English screen is Dutch.
+  - *The pond:* a creature, bird or flower whose ground point is on the pond's water is drawn just in
+    front of the pond, never behind it (`pondOf`, `drawOrder` in `garden.js`, with the garden's width
+    over height, since things are drawn in units of the smaller side). A tree, a bush or a garden
+    thing never sits on the water.
+  - *The blackbird:* a yellow beak, eye ring and legs (Mark asked for yellow legs; a real male's legs
+    are dark). Each blackbird put in the garden is a female half of the time (release flag
+    `tuintje-merel`): brown, with a duller beak and a speckled throat. The choice is its id in the save
+    (`merelv`, a look of `merel` in `VARIANTS`: not in the catalog, free like the blackbird), so it
+    never changes on a reload or a transfer. Its name is "Merelvrouwtje" / "Female blackbird".
+  - *The duck swims* (release flag `tuintje-zwemmen`): a duck on the pond's water, or just beside it,
+    sits in the water (its feet under the water line, a ripple round it) and swims slowly to and fro,
+    11 s a turn. With reduced motion it sits still.
+  - *The night garden* (release flag `tuintje-nacht`): a round moon button in the sky's top-left corner (one name,
+    "Nachttuin" / "Night garden", `aria-pressed`) turns the garden to night: a dark blue sky with stars
+    and a moon, the lawn and the things a little darker, and eight fireflies that glow slowly (still
+    soft dots with reduced motion). The live line says it; the garden's name says "bij nacht". Saved as
+    `night` (true or false), so the garden opens as it was left.
 - **Kleur je bloem:** a new tulip, daisy or round flower as a colouring page, coloured with
   Kleurplaten's palette, swatches and colour names (`web/games/kleuren/colour-in.js`, shared with
   Kleurplaten and Aankleden). Tap a colour, then a part of the page or its button below (the buttons
@@ -34,9 +59,13 @@ nothing wrong, no timers, nothing spoken.
   anywhere, moves and comes out. 200 random children (120 actions each) plant, move, take away and fill
   the garden: everything stays on the lawn, a full garden always has something to take away, the saved
   garden loads back the same, and from any garden everything can be taken away.
+- **Release flags:** `tuintje-nacht`, `tuintje-merel` and `tuintje-zwemmen` in `web/js/release.js`
+  hide the playtest's new parts until Mark says "live"; while off, there is no night button (a saved
+  night shows the day), a blackbird is always the male, and a duck on the pond sits still. The fixes
+  (the stacking, the English title, the pond's order, the blackbird's colours) are not behind a flag.
 - **Free:** the garden with 10 things (tulip, sunflower, daisy, a bush, an apple tree, a blackbird, a
   hedgehog, a rabbit, a butterfly, the pond) and your own flowers. The full version adds the other 16.
   The catalog is a tool on the play screen: locked things come after the free ones with a padlock.
 - **Saved** under `games.tuintje`: `plants` (`{ p0: 'tulp:30:70', ... }`, one option of at most 32
-  small values, so it travels through Voortgang overzetten as it is), `ownKinds` (which kind each own
-  flower is), `howSeen`, and the own flowers' colours as colouring pages (`art`, through `saveArt`).
+  small values, so it travels through Voortgang overzetten as it is; a female blackbird is `merelv`),
+  `ownKinds` (which kind each own flower is), `howSeen`, `night` (the night garden is on), and the own flowers' colours as colouring pages (`art`, through `saveArt`).

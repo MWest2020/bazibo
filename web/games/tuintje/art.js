@@ -8,29 +8,55 @@ import { GARDEN_ART, GARDEN_FRAMES } from './garden-art.js';
 
 export const INK = '#28245c';
 
+// The garden by day and by night (Mark, 5 Dec 2026: "een tuin in de nacht te versieren"): the same
+// shapes, night colours, a moon and stars instead of the sun and clouds.
+const DAY = { sky: '#cdeefc', hillBack: '#bfe3b4', hillFront: '#9fd68f', lawn: '#a7dc92', edge: '#8fca7c', path: '#f1dfb8', pathDots: '#e8d1a2', fence: '#d9b48a', grass: '#86c472' };
+const NIGHT = { sky: '#26315f', hillBack: '#34506a', hillFront: '#3d6b5c', lawn: '#477a5a', edge: '#3c6a4e', path: '#8f8a78', pathDots: '#7b7766', fence: '#7d6a58', grass: '#5d9a68' };
+
 /** The lawn and the sky behind it, stretched to the garden (simple shapes, so stretching is fine). */
-export function sceneSvg() {
+export function sceneSvg(night = false) {
+  const c = night ? NIGHT : DAY;
+  const stars = night
+    ? [[24, 22], [62, 48], [96, 16], [138, 36], [176, 12], [214, 54], [248, 26], [284, 64], [318, 18], [352, 44], [386, 28], [44, 80], [160, 74], [270, 88], [120, 96], [338, 90]]
+        .map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1.4 : 2.1}" fill="#fff6d8" opacity="${k % 2 ? 0.7 : 0.95}"/>`)
+        .join('')
+    : '';
   return `<svg class="tj-scene-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
-<rect width="400" height="130" fill="#cdeefc"/>
-<path d="M0 118Q60 84 130 104T260 96T400 108V130H0Z" fill="#bfe3b4"/>
-<path d="M0 128Q90 104 190 118T400 116V300H0Z" fill="#9fd68f"/>
-<path d="M0 120H400V300H0Z" fill="#a9dd95" opacity="0"/>
-<rect y="120" width="400" height="180" fill="#a7dc92"/>
-<path d="M0 120H400" stroke="#8fca7c" stroke-width="2"/>
-<path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="#f1dfb8" stroke-width="34" stroke-linecap="round"/>
-<path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="#e8d1a2" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
-${[...Array(17)].map((_, k) => `<path d="M${k * 25 + 6} 120V106M${k * 25 + 2} 110H${k * 25 + 22}" stroke="#d9b48a" stroke-width="4" stroke-linecap="round"/>`).join('')}
-${[[40, 180], [90, 250], [330, 170], [360, 260], [140, 150], [300, 220], [60, 140], [250, 270]].map(([x, y]) => `<path d="M${x} ${y}l3-7 3 7M${x + 8} ${y}l2-5 2 5" fill="none" stroke="#86c472" stroke-width="2" stroke-linecap="round"/>`).join('')}
+<rect width="400" height="130" fill="${c.sky}"/>${stars}
+<path d="M0 118Q60 84 130 104T260 96T400 108V130H0Z" fill="${c.hillBack}"/>
+<path d="M0 128Q90 104 190 118T400 116V300H0Z" fill="${c.hillFront}"/>
+<rect y="120" width="400" height="180" fill="${c.lawn}"/>
+<path d="M0 120H400" stroke="${c.edge}" stroke-width="2"/>
+<path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="${c.path}" stroke-width="34" stroke-linecap="round"/>
+<path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="${c.pathDots}" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
+${[...Array(17)].map((_, k) => `<path d="M${k * 25 + 6} 120V106M${k * 25 + 2} 110H${k * 25 + 22}" stroke="${c.fence}" stroke-width="4" stroke-linecap="round"/>`).join('')}
+${[[40, 180], [90, 250], [330, 170], [360, 260], [140, 150], [300, 220], [60, 140], [250, 270]].map(([x, y]) => `<path d="M${x} ${y}l3-7 3 7M${x + 8} ${y}l2-5 2 5" fill="none" stroke="${c.grass}" stroke-width="2" stroke-linecap="round"/>`).join('')}
 </svg>`;
 }
 
-/** The sun and two clouds, drawn at their own shape (never stretched). */
-export function skySvg() {
+/** The sun and two clouds (by night a moon and a thin cloud), drawn at their own shape (never stretched). */
+export function skySvg(night = false) {
+  if (night) {
+    return `<svg class="tj-sky-svg" viewBox="0 0 120 50" aria-hidden="true">
+<path d="M104 7a12 12 0 1 0 8 21 10 10 0 1 1-8-21z" fill="#fff1b8" stroke="#e6cf7a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M58 30a5 5 0 0 1 9-3 6 6 0 0 1 11 2 4 4 0 0 1 0 8H61a4 4 0 0 1-3-7z" fill="#8e9bc4" opacity="0.55"/></svg>`;
+  }
   return `<svg class="tj-sky-svg" viewBox="0 0 120 50" aria-hidden="true">
 <circle cx="100" cy="18" r="11" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/>
 <path d="M14 26a7 7 0 0 1 12-5 8 8 0 0 1 15 3 6 6 0 0 1 0 12H17a6 6 0 0 1-3-10z" fill="#fff" opacity="0.9"/>
 <path d="M58 14a5 5 0 0 1 9-3 6 6 0 0 1 11 2 4 4 0 0 1 0 8H61a4 4 0 0 1-3-7z" fill="#fff" opacity="0.85"/></svg>`;
 }
+
+/** Fireflies over the lawn by night: soft dots that glow slowly (tuintje.css; still with reduced motion). */
+export function firefliesSvg() {
+  const flies = [[60, 150], [130, 205], [178, 160], [262, 190], [330, 150], [92, 250], [300, 248], [222, 232]];
+  return `<svg class="tj-fireflies-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">${flies
+    .map(([x, y]) => `<g class="tj-ff"><circle cx="${x}" cy="${y}" r="5" fill="#f4ff9a" opacity="0.35"/><circle cx="${x}" cy="${y}" r="2" fill="#fbffd0"/></g>`)
+    .join('')}</svg>`;
+}
+
+/** The night garden's button: a moon. */
+export const MOON_ICON = '<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#fff1b8" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="6" r="1.1" fill="currentColor"/><circle cx="4.5" cy="10.5" r="0.8" fill="currentColor"/>';
 
 /**
  * The flowers to colour yourself: colouring pages (viewBox 0 0 200 200, the flower standing on

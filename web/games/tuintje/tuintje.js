@@ -9,10 +9,16 @@
 //
 // The rules are pure in garden.js, the drawings in art.js and garden-art.js. Saved (games.tuintje):
 // `plants` (the garden, { p0: 'id:x:y', ... }), `ownKinds` (which kind each own flower is),
-// `howSeen`; the own flowers' colours as colouring pages (`art`, through saveArt like Kleurplaten).
+// `howSeen`, `night` (the night garden is on); the own flowers' colours as colouring pages (`art`,
+// through saveArt like Kleurplaten).
+//
+// Release flags (web/js/release.js; Mark's playtest of 5 Dec 2026): 'tuintje-nacht' the night
+// garden, 'tuintje-merel' a female blackbird half of the time, 'tuintje-zwemmen' the duck swimming
+// on the pond. While a flag is off, that part is as before.
 import { meta } from './meta.js';
-import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS } from './garden.js';
-import { sceneSvg, skySvg, itemSvg, itemBox, howSvg, OWN_PAGES, ownRegions } from './art.js';
+import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, encode, decode, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS, depthScale, lookOf, pondOf, swims } from './garden.js';
+import { sceneSvg, skySvg, firefliesSvg, MOON_ICON, itemSvg, itemBox, howSvg, OWN_PAGES, ownRegions } from './art.js';
+import { isOn } from '../../js/release.js';
 import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -40,6 +46,7 @@ export function createTuintje(shell) {
   let kinds = {}; // own flower id -> kind
   let own = {}; // own flower id -> fills
   let garden = [];
+  let night = false; // the night garden (only while its release flag is on)
   let tab = TABS[0].id;
   let selected = -1; // index in the garden of the picked thing
   // colouring
@@ -59,7 +66,9 @@ export function createTuintje(shell) {
     own = {};
     for (const id of Object.keys(kinds)) own[id] = cleanFills(art[id]?.f, ownRegions(kinds[id]));
     garden = decode(store.loadGameOption(meta.id, 'plants', {}), (id) => !!kinds[id]);
+    night = store.loadGameOption(meta.id, 'night', false) === true;
   }
+  const isNight = () => night && isOn('tuintje-nacht');
   load();
 
   const nameOf = (id) => (isOwnId(id) ? t('tuintje.ownFlower', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.item.${id}`));
@@ -114,8 +123,31 @@ export function createTuintje(shell) {
     for (const b of document.querySelectorAll('#tj-plants .tj-plant')) if (garden[Number(b.dataset.i)]) placeEl(b, garden[Number(b.dataset.i)]);
   }).observe($('#tj-garden'));
 
-  $('#tj-scene').innerHTML = sceneSvg();
-  $('#tj-sky').innerHTML = skySvg();
+  let drawnNight = null;
+  /** The sky and the lawn by day or by night (with a moon, stars and fireflies). */
+  function renderScene() {
+    const n = isNight();
+    $('#tj-garden').classList.toggle('night', n);
+    const b = $('#tj-night');
+    b.hidden = !isOn('tuintje-nacht');
+    b.setAttribute('aria-pressed', String(n));
+    b.setAttribute('aria-label', t('tuintje.night'));
+    if (drawnNight === n) return;
+    drawnNight = n;
+    $('#tj-scene').innerHTML = sceneSvg(n);
+    $('#tj-sky').innerHTML = skySvg(n);
+    $('#tj-fireflies').innerHTML = n ? firefliesSvg() : '';
+  }
+  renderScene();
+
+  function setNight(on) {
+    if (!isOn('tuintje-nacht')) return;
+    night = !!on;
+    store.saveGameOption(meta.id, 'night', night);
+    renderScene();
+    renderGarden();
+    say(t(night ? 'tuintje.nightOn' : 'tuintje.dayOn'));
+  }
 
   function open() {
     load();
@@ -144,7 +176,8 @@ export function createTuintje(shell) {
   }
 
   function renderAll() {
-    $('#tj-title').textContent = t('tuintje.title');
+    $('#tu-title').textContent = t('tuintje.title');
+    renderScene();
     $('#tj-remove').setAttribute('aria-label', t('tuintje.remove'));
     $('#tj-clear').setAttribute('aria-label', t('tuintje.clear'));
     renderTabs();
@@ -191,14 +224,20 @@ export function createTuintje(shell) {
     const box = $('#tj-plants');
     box.textContent = '';
     const shown = visible();
-    const order = drawOrder(shown.map(([p]) => p));
+    const list = shown.map(([p]) => p);
+    const r = $('#tj-garden').getBoundingClientRect();
+    const aspect = r.width && r.height ? r.width / r.height : 1;
+    const order = drawOrder(list, aspect);
     order.forEach((k, z) => {
       const [p, i] = shown[k];
       const it = itemById(p.id);
       const b = document.createElement('button');
       b.type = 'button';
-      // a big thing (a tree) takes taps on its drawing only, so the things beside and behind it stay reachable
-      b.className = `tj-plant kind-${it.kind}${it.flies ? ' flies' : ''}${it.kind === 'tree' ? ' big' : ''}`;
+      // a big thing (a tree) takes taps on its drawing only, so the things beside and behind it stay reachable;
+      // a thing on the pond sits in front of it, and a duck there swims (never with reduced motion)
+      const onPond = pondOf(list, k, aspect) >= 0;
+      const swim = isOn('tuintje-zwemmen') && swims(list, k, aspect);
+      b.className = `tj-plant kind-${it.kind}${it.flies ? ' flies' : ''}${it.kind === 'tree' ? ' big' : ''}${onPond ? ' on-pond' : ''}${swim ? ' swims' : ''}`;
       b.dataset.i = String(i);
       b.dataset.item = p.id;
       b.style.zIndex = String(z + 1);
@@ -217,7 +256,8 @@ export function createTuintje(shell) {
       placeEl(b, p);
     });
     const n = shown.length;
-    $('#tj-garden').setAttribute('aria-label', n ? t('tuintje.garden', { n }) : t('tuintje.gardenEmpty'));
+    const nt = isNight() ? 'Night' : '';
+    $('#tj-garden').setAttribute('aria-label', n ? t(`tuintje.garden${nt}`, { n }) : t(`tuintje.gardenEmpty${nt}`));
     $('#tj-remove').disabled = selected < 0;
     $('#tj-clear').disabled = !n;
   }
@@ -243,6 +283,7 @@ export function createTuintje(shell) {
   /** Put a thing in the garden at (x, y), or at a free place. */
   function plantAt(id, x = null, y = null) {
     if (!itemById(id) || locked(id)) return false;
+    id = isOn('tuintje-merel') ? lookOf(id) : id; // a blackbird is a female half of the time, kept as its id
     if (garden.length >= MAX_PLANTS && visible().length < MAX_PLANTS) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
     const spot = x === null ? freeSpot(garden, id) : [x, y];
     const next = plant(garden, id, spot[0], spot[1]);
@@ -741,6 +782,10 @@ export function createTuintje(shell) {
     tap();
     clearAll();
   });
+  $('#tj-night').addEventListener('click', () => {
+    tap();
+    setNight(!night);
+  });
   $('#tj-kleur-back').addEventListener('click', () => {
     tap();
     leaveColour(false);
@@ -759,6 +804,7 @@ export function createTuintje(shell) {
   });
   $('#tj-remove').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${BIN}</svg>`);
   $('#tj-clear').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${SWEEP}</svg>`);
+  $('#tj-night').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${MOON_ICON}</svg>`);
   $('#tj-undo').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${UNDO}</svg>`);
   $('#tj-done').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${DONE}</svg>`);
 
@@ -784,6 +830,7 @@ export function createTuintje(shell) {
         move: (i, x, y) => moveTo(i, x, y),
         remove: (i) => takeAway(i),
         select: (i) => select(i),
+        night: (on) => setNight(on),
         newFlower: (kind) => newFlower(kind),
         colour: (id) => openColour(id, kinds[id], false),
         pick: (c) => {
@@ -792,7 +839,7 @@ export function createTuintje(shell) {
         },
         paint: (r) => paint(r),
         done: () => leaveColour(true),
-        state: () => ({ garden: garden.map((p) => ({ ...p })), selected, tab, kinds: { ...kinds }, own: JSON.parse(JSON.stringify(own)), colourId, colourKind, undo: undo.length }),
+        state: () => ({ garden: garden.map((p) => ({ ...p })), selected, tab, night: isNight(), kinds: { ...kinds }, own: JSON.parse(JSON.stringify(own)), colourId, colourKind, undo: undo.length }),
         items: () => ITEMS.map((i) => ({ id: i.id, tab: tabOf(i.id), locked: locked(i.id) })),
       };
     },

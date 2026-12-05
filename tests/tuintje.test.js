@@ -4,8 +4,9 @@
 // flowers' colouring pages, and the names in Dutch and English.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEMS, ITEM_IDS, TABS, FREE_ITEMS, OWN_KINDS, OWN_IDS, MAX_PLANTS, MAX_OWN, GROUND_TOP, itemById, tabItems, tabOf, clampSpot, depthScale, plant, move, remove, removeAll, freeSpot, drawOrder, encode, decode, cleanOwnKinds, nextOwnId, isOwnId } from '../web/games/tuintje/garden.js';
-import { itemSvg, itemBox, sceneSvg, skySvg, tileSvg, howSvg, OWN_PAGES, ownRegions, ownFlowerArt } from '../web/games/tuintje/art.js';
+import { ITEMS, ITEM_IDS, TABS, FREE_ITEMS, OWN_KINDS, OWN_IDS, MAX_PLANTS, MAX_OWN, GROUND_TOP, itemById, tabItems, tabOf, clampSpot, depthScale, plant, move, remove, removeAll, freeSpot, drawOrder, encode, decode, cleanOwnKinds, nextOwnId, isOwnId, VARIANTS, baseOf, lookOf, pondOf, pondWater, swims } from '../web/games/tuintje/garden.js';
+import { itemSvg, itemBox, sceneSvg, skySvg, firefliesSvg, tileSvg, howSvg, OWN_PAGES, ownRegions, ownFlowerArt } from '../web/games/tuintje/art.js';
+import { readFileSync } from 'node:fs';
 import { GARDEN_ART, GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { meta } from '../web/games/tuintje/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
@@ -98,7 +99,7 @@ test('tuintje: the save: encode and decode, only known things, at most MAX_PLANT
 });
 
 test('tuintje: the art: every thing drawn clean, its frame round its drawing, standing on its ground point', () => {
-  for (const id of ITEM_IDS) {
+  for (const id of [...ITEM_IDS, ...Object.keys(VARIANTS)]) {
     const art = GARDEN_ART[id];
     assert.ok(art, `${id} has a drawing`);
     assert.doesNotMatch(art, /\sid=|url\(|style=|class=|<text|<use|<defs|<image/, `${id}: clean`);
@@ -112,7 +113,7 @@ test('tuintje: the art: every thing drawn clean, its frame round its drawing, st
     const b = itemBox(id);
     assert.ok(b.below >= 0 && (b.below < 0.2 || it.flies) && b.left > 0.2 && b.left < 0.8, `${id}: the ground point (a butterfly: its body) inside its box`);
   }
-  for (const svg of [sceneSvg(), skySvg(), tileSvg(), howSvg(), itemSvg('eigen1', { kind: 'bloem', fills: { hart: 2 } })]) assert.doesNotMatch(svg, /\sid=|url\(|style=|<text/);
+  for (const svg of [sceneSvg(), skySvg(), sceneSvg(true), skySvg(true), firefliesSvg(), tileSvg(), howSvg(), itemSvg('eigen1', { kind: 'bloem', fills: { hart: 2 } })]) assert.doesNotMatch(svg, /\sid=|url\(|style=|<text/);
 });
 
 test('tuintje: the own flowers: closed parts with unique ids, coloured from the palette', () => {
@@ -129,10 +130,97 @@ test('tuintje: the own flowers: closed parts with unique ids, coloured from the 
 test('tuintje: every thing, tab and part has a name in Dutch and English', () => {
   const tables = allStrings();
   const keys = [
-    ...ITEM_IDS.flatMap((id) => [`tuintje.item.${id}`, `tuintje.the.${id}`]),
+    ...[...ITEM_IDS, ...Object.keys(VARIANTS)].flatMap((id) => [`tuintje.item.${id}`, `tuintje.the.${id}`]),
+    'tuintje.title', 'tuintje.night', 'tuintje.nightOn', 'tuintje.dayOn', 'tuintje.gardenNight', 'tuintje.gardenEmptyNight',
     ...TABS.map((tb) => `tuintje.tab.${tb.id}`),
     ...OWN_KINDS.map((k) => `tuintje.kind.${k}`),
     ...OWN_KINDS.flatMap((k) => ownRegions(k).map((r) => `tuintje.part.${r}`)),
   ];
   for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(tables[lang][k], `${lang}: ${k}`);
+});
+
+// ---------- Mark's playtest of 5 Dec 2026 ----------
+
+test('tuintje: the blackbird: a yellow beak, eye ring and legs; the female is brown with a duller beak, half of the time, kept as its id', () => {
+  const YELLOW = '#ffc12e';
+  const male = GARDEN_ART.merel;
+  assert.ok((male.match(new RegExp(YELLOW, 'g')) || []).length >= 3, 'beak, eye ring and legs are yellow');
+  assert.doesNotMatch(male, /#ff8a5b/, 'no orange left');
+  const female = GARDEN_ART.merelv;
+  assert.doesNotMatch(female, new RegExp(YELLOW), 'the female has no bright yellow');
+  assert.match(female, /#9a7048/, 'brown body');
+  assert.deepEqual(GARDEN_FRAMES.merelv, GARDEN_FRAMES.merel);
+  // a look of the blackbird: not in the catalog, free as the blackbird, a bird in the birds tab
+  assert.equal(baseOf('merelv'), 'merel');
+  assert.ok(!ITEM_IDS.includes('merelv') && !tabItems('birds').includes('merelv'));
+  assert.equal(itemById('merelv').kind, 'bird');
+  assert.equal(tabOf('merelv'), 'birds');
+  assert.equal(meta.isLocked('merelv', false), meta.isLocked('merel', false));
+  assert.equal(meta.total, ITEM_IDS.length);
+  // half of the time
+  assert.equal(lookOf('merel', () => 0.2), 'merelv');
+  assert.equal(lookOf('merel', () => 0.7), 'merel');
+  assert.equal(lookOf('tulp', () => 0.2), 'tulp');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const n = Array.from({ length: 2000 }, () => lookOf('merel', rnd)).filter((id) => id === 'merelv').length;
+  assert.ok(n > 900 && n < 1100, `about half: ${n}`);
+  // kept as its id: a reload (decode) and a transfer give the same bird
+  const g = [{ id: 'merelv', x: 30, y: 70 }, { id: 'merel', x: 60, y: 80 }];
+  assert.deepEqual(decode(encode(g)), g);
+  const out = sanitizePayload({ games: { tuintje: { plants: encode(g) } } }).games.tuintje;
+  assert.deepEqual(decode(out.plants), g);
+});
+
+test('tuintje: a creature on the pond is drawn in front of it, never behind; a duck there swims', () => {
+  for (const aspect of [0.6, 1, 1.6, 2.6]) {
+    const pond = { id: 'vijver', x: 50, y: 80 };
+    const w = pondWater(pond, aspect);
+    assert.ok(w.cy < pond.y && w.cy + w.ry < pond.y, 'the water is above its ground point');
+    for (const id of ['egel', 'konijn', 'kikker', 'merel', 'eend', 'tulp', 'eigen1']) {
+      const g = [pond, { id, x: 50, y: Math.round(w.cy) }];
+      assert.equal(pondOf(g, 1, aspect), 0, `${id} on the water (aspect ${aspect})`);
+      assert.deepEqual(drawOrder(g, aspect), [0, 1], `${id} in front of the pond (aspect ${aspect})`);
+      // something further back than the pond but not on its water stays behind it
+      const behind = [pond, { id, x: 50 + w.rx * 2 + 5, y: 60 }];
+      assert.equal(pondOf(behind, 1, aspect), -1);
+      assert.deepEqual(drawOrder(behind, aspect), [1, 0]);
+    }
+    // a tree, a bush, a bench or the butterfly never sits on the water
+    for (const id of ['appelboom', 'struik', 'bankje', 'vlinder']) assert.equal(pondOf([pond, { id, x: 50, y: Math.round(w.cy) }], 1, aspect), -1, id);
+    // a thing in front of the pond stays in front of a creature on it
+    const g = [pond, { id: 'egel', x: 50, y: Math.round(w.cy) }, { id: 'tulp', x: 50, y: 90 }];
+    assert.deepEqual(drawOrder(g, aspect), [0, 1, 2]);
+    // the duck swims on the water and just beside it; other creatures do not swim
+    assert.ok(swims([pond, { id: 'eend', x: 50, y: Math.round(w.cy) }], 1, aspect));
+    assert.ok(swims([pond, { id: 'eend', x: Math.round(50 + w.rx * 1.1), y: Math.round(w.cy) }], 1, aspect), 'near the pond');
+    assert.ok(!swims([pond, { id: 'eend', x: 50, y: 50 }], 1, aspect));
+    assert.ok(!swims([pond, { id: 'egel', x: 50, y: Math.round(w.cy) }], 1, aspect));
+    assert.ok(!swims([{ id: 'eend', x: 50, y: 70 }], 0, aspect), 'no pond, no swimming');
+  }
+  // of two ponds, the creature sits on the front one where both overlap
+  const g = [{ id: 'vijver', x: 50, y: 78 }, { id: 'vijver', x: 50, y: 80 }, { id: 'kikker', x: 50, y: 75 }];
+  assert.equal(pondOf(g, 2), 1);
+  assert.deepEqual(drawOrder(g), [0, 1, 2]);
+});
+
+test('tuintje: the night garden is saved as a plain option that survives a transfer', () => {
+  const out = sanitizePayload({ games: { tuintje: { night: true, plants: { p0: 'tulp:30:70' } } } }).games.tuintje;
+  assert.equal(out.night, true);
+  assert.match(sceneSvg(true), /#26315f/);
+  assert.match(skySvg(true), /#fff1b8/, 'a moon');
+  assert.equal((firefliesSvg().match(/class="tj-ff"/g) || []).length, 8);
+  // the fireflies glow only without reduced motion; on the pond the duck swims only without it too
+  const css = readFileSync(new URL('../web/games/tuintje/tuintje.css', import.meta.url), 'utf8');
+  const calm = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'), css.indexOf('@keyframes tj-hop'));
+  for (const rule of ['.tj-ff {', '.tj-plant.swims .tj-art { animation']) {
+    assert.ok(calm.includes(rule), `${rule} only without reduced motion`);
+    assert.equal(css.split(rule).length - 1, 1, `${rule} nowhere else`);
+  }
+});
+
+test('tuintje: a thing in the garden can never stand in front of a card or the bar (its own stacking context)', () => {
+  const css = readFileSync(new URL('../web/games/tuintje/tuintje.css', import.meta.url), 'utf8');
+  const garden = css.slice(css.indexOf('#tj-garden {'), css.indexOf('}', css.indexOf('#tj-garden {')));
+  assert.match(garden, /isolation:\s*isolate/);
 });
