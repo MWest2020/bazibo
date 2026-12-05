@@ -7,8 +7,11 @@
 // drawVerfTile does), or the start of the app throws.
 // The smoke test forces a flag on with ?test and `window.__baziboRelease` (main.js), so a hidden
 // game is still played start to finish in CI and does not rot.
+// A flag is a game id, or `<game>-<part>` for a new part of a live game that the game itself hides
+// (it gets `released` from main.js).
 export const RELEASE = Object.freeze({
   verf: false, // Verf mengen (#195): waits for Mark's "live"
+  'aankleden-print': false, // Aankleden, Uit mijn tekeningen (#206; its reading asked in #204): waits for Mark's "live"
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */

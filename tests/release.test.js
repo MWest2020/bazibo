@@ -7,9 +7,9 @@ import { GAMES } from '../web/js/games.js';
 
 const WEB = new URL('../web/', import.meta.url);
 
-test('every flag names a game in GAMES, and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id), `RELEASE.${id} is not a game`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]), `RELEASE.${id} is not a game or a part of one`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
@@ -32,7 +32,7 @@ test('showReleased shows a parents-page line only for a released game', () => {
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const [id, on] of Object.entries(RELEASE)) {
+    for (const [id, on] of Object.entries(RELEASE).filter(([k]) => !k.includes('-'))) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
       assert.equal(lines.length, 1, `${page}: one line marked data-release="${id}"`);
       if (!on) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);

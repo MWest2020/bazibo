@@ -158,6 +158,7 @@ test('back: the drum kit goes from a rhythm to the rhythm list and from free pla
   assert.equal(backAction({ screen: 'zweeds-menu' }), 'home');
   assert.equal(backAction({ screen: 'aankleden' }), 'aankleden-menu'); // every outfit is kept
   assert.equal(backAction({ screen: 'aankleden-kleur' }), 'aankleden-room'); // the colours are kept
+  assert.equal(backAction({ screen: 'aankleden-print' }), 'aankleden-room'); // the print is kept
   assert.equal(backAction({ screen: 'aankleden', overlay: 'card' }), 'close');
   assert.equal(backAction({ screen: 'aankleden-menu' }), 'home');
   assert.equal(backAction({ screen: 'tuintje' }), 'tuintje-leave'); // the garden is kept

@@ -1519,6 +1519,8 @@ async function boot() {
   games.aankleden = createAankleden({
     t,
     show,
+    openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
+    released: (id) => released(id, RELEASE_FLAGS), // 'aankleden-print' (release.js)
     showOverlay,
     hideOverlay,
     offerUnlock,

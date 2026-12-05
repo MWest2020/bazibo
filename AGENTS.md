@@ -223,7 +223,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
   Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
   test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
-  Now: Verf mengen (`verf: false`, #195).
+  A flag `<game>-<part>` hides a new part of a live game; that game checks it (`shell.released`).
+  Now: Verf mengen (`verf: false`, #195) and Aankleden's Uit mijn tekeningen (`'aankleden-print': false`, #206).
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
@@ -1199,7 +1200,14 @@ catalog still scrolls, the click after a drag eaten), a tap again takes it off; 
 name visible and `aria-pressed`, a live line for every change. `tests/aankleden.solvable.test.js`: every
 piece on and off on every friend, over every other piece, and random children. Free: `FREE_ITEMS` (13
 pieces) and the own clothes; locked pieces come after the free ones in their tab with a padlock (a tool on
-the play screen, no fold). Saved: `outfits` (per friend), `lastFriend`, `howSeen`, `art` (the own clothes).
+the play screen, no fold). Saved: `outfits` (per friend), `lastFriend`, `howSeen`, `art` (the own clothes),
+`prints`. "Uit mijn tekeningen" (Mark, 5 Dec 2026: "overbrengen, na opslaan in vrij tekenen"; hidden until his "live" by
+`RELEASE['aankleden-print']` in `web/js/release.js`, which `aankleden.js` gets as `shell.released`), the last card
+under Kleur zelf, puts a drawing from Tekenen's album on `mijnshirt` (below the neckline, `printBox`) or
+`mijnjurk` (the skirt) as a print (`PRINT_ON`): `prints` keeps only the drawing's id; `print.js` draws the
+drawn part (`contentBox`) scaled by `placement` (fill, at most `GROW` times "all fits") on a canvas clipped to
+the garment path and hands art.js an `<image>` with a `data:` URL (never a clipPath or id); art.js redraws the
+outline over it. Without a canvas (the tests) nothing is drawn.
 Mijn tuintje (My Garden, id `tuintje`, in Creatief; Mark, 4 Dec 2026: "een tuintje die je kan versieren met
 bloemen, struiken, bomen, vogeltjes en diertjes, etc. En dat er ook een optie is om je bloemen zelf in te
 kleuren"): the rules are pure in `garden.js` (a place is x, y in percent, on the lawn from `GROUND_TOP`, a

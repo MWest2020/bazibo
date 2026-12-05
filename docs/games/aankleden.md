@@ -23,6 +23,20 @@ no timers, nothing spoken.
   palette, swatches and colour names (`web/games/kleuren/colour-in.js`, shared with Kleurplaten).
   Tap a colour, then a part on the big page or its button below (the buttons are for the keyboard
   and screen readers too); the friend beside the page shows it at once. Undo, and Klaar puts it on.
+- **Uit mijn tekeningen** (hidden from players until Mark says "live": `RELEASE['aankleden-print'] = false` in
+  `web/js/release.js`; no card and no print drawn while off; the smoke parts turn it on for their page; Mark, 5 Dec 2026, after the first version: "tof zou het zijn als we het
+  ook kunnen overbrengen, na opslaan in vrij tekenen"): the last card under Kleur zelf opens the
+  drawings kept in [Tekenen](tekenen.md) ("mijn tekeningen", newest first). Pick "Mijn shirt" or
+  "Mijn jurk", then a drawing (or "Geen tekening"): it becomes a print on the shirt below the
+  neckline or on the dress's skirt, clipped to the garment's own outline, over the colours the child
+  gave it (the page's white stays clear, the eraser takes paint away). Only the part of the page that
+  was drawn on counts, scaled to fill the print area but never more than 1.35 times the size where all
+  of it fits (`print.js`: `contentBox`, `placement`, tested), so it is big and cut off by the
+  garment's edge and still shows what was drawn. It is drawn on a canvas and goes into the friend as
+  an `<image>` with a `data:` URL (the CSP allows data images; no clipPath, ids or `url(#)`). Klaar
+  puts the piece on; back keeps the print. Tekenen already kept drawings (3 free, 100 in the full
+  version), so nothing new is stored but which drawing is on which piece. With no drawings yet the
+  screen says to make one in Tekenen first.
 - **The art:** the body-fitted pieces (tops, trousers, skirts, dresses, the own clothes) are cut by
   `fit.js` from each friend's own outline (`halfWidth`): a shirt starts at the arm line with a
   neckline under the face, so the cheeks and smile stay free; sleeves start at the body's edge on the
@@ -46,4 +60,11 @@ no timers, nothing spoken.
   padlock; a tap offers the full version.
 - **Saved** under `games.aankleden`: `outfits` (per friend, the piece ids; a piece locked after a
   refund is kept but not drawn), `lastFriend`, `howSeen`, and the own clothes' colours as colouring
-  pages (`art`, through `saveArt`, so a transfer and a merge treat them like Kleurplaten's).
+  pages (`art`, through `saveArt`, so a transfer and a merge treat them like Kleurplaten's), and
+  `prints` (`{ mijnshirt, mijnjurk }`: the id of a drawing in Tekenen's album; a drawing thrown
+  away there simply stops showing).
+- **Voortgang overzetten:** the outfits, own colours and prints travel as they are (small options and
+  colouring pages, `sanitizePayload`), Mijn tuintje's garden too; the drawings themselves travel
+  with Tekenen, up to `DRAWINGS_BUDGET` characters per code, newest first. When the drawings do not
+  all fit the codes the oldest are left out and the card says how many; a print whose drawing stayed
+  behind is not drawn on the other device (tested in `tests/aankleden.test.js` through a whole code).

@@ -10,11 +10,17 @@
 // The rules (one piece per slot, a dress instead of a top and trousers) are pure in catalog.js, the
 // tailoring in fit.js, the drawings in art.js. Saved (games.aankleden): `outfits` (per friend, the
 // piece ids), `lastFriend`, `howSeen`; the own clothes' colours as colouring pages (`art`, through
-// saveArt like Kleurplaten's, so a transfer and a merge treat them the same way).
+// saveArt like Kleurplaten's, so a transfer and a merge treat them the same way); `prints`: which
+// drawing from Tekenen is on the own top and the own dress (Mark, 5 Dec 2026: "tof zou het zijn als
+// we het ook kunnen overbrengen, na opslaan in vrij tekenen"; only the drawing's id, the drawing
+// itself stays in Tekenen's album; print.js draws it, "Uit mijn tekeningen" under Kleur zelf picks it).
 import { meta } from './meta.js';
 import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
-import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions } from './art.js';
+import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
+import { printImage } from './print.js';
+import { decode } from '../tekenen/drawing.js';
+import { thumbCanvas } from '../tekenen/render.js';
 import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -26,6 +32,9 @@ const PENCIL = '<path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
 const DONE = '<path d="M4.5 12.5 9.5 17.5 19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
 const ALL_OFF = '<path d="M12 7.5a2.2 2.2 0 1 1 2.2-2.2c0 1.2-2.2 1.6-2.2 3.2L3 15a1.3 1.3 0 0 0 .8 2.4h16.4a1.3 1.3 0 0 0 .8-2.4L12 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; // an empty hanger
+const FRAME = '<rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M6.5 15.5c2-4 3.5-4 5 -1s3 1 5-5" fill="none" stroke="#e5604d" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="8.5" r="1.6" fill="#ffd166"/>'; // a drawing on a page
+const NONE = '<rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/>'; // an empty page
+const DRAWINGS = 'tekenen'; // the game whose album holds the drawings
 const SAVE_DELAY = 400;
 const DRAG_START = 10; // px a finger moves before a tap becomes a drag
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -38,11 +47,17 @@ export function createAankleden(shell) {
   const nameOf = (f) => t(`disco.dancer.${f}`);
   const itemName = (id) => t(`aankleden.item.${id}`);
   const theItem = (id) => t(`aankleden.the.${id}`);
+  // Uit mijn tekeningen waits for Mark's "live" (RELEASE['aankleden-print'] in js/release.js): while
+  // off, no card and no print drawn (a print in a save stays stored)
+  const printsOn = () => shell.released?.('aankleden-print') !== false;
 
   let friend = 'blokje';
   let tab = TABS[0].id;
   let outfits = loadOutfits();
   let own = loadOwn();
+  let prints = loadPrints();
+  // putting a drawing on an own piece
+  let printItem = PRINT_ITEMS[0];
   // colouring an own piece
   let colourItem = null;
   let colour = 0;
@@ -65,6 +80,32 @@ export function createAankleden(shell) {
     for (const id of OWN_ITEMS) out[id] = cleanFills(art[id]?.f, ownRegions(id));
     return out;
   }
+  function loadPrints() {
+    const raw = store.loadGameOption(meta.id, 'prints', {});
+    const out = {};
+    for (const id of PRINT_ITEMS) if (raw && typeof raw[id] === 'string' && raw[id]) out[id] = raw[id];
+    return out;
+  }
+  function savePrints() {
+    store.saveGameOption(meta.id, 'prints', { ...prints });
+  }
+  /** The drawings in Tekenen's album, newest first: [{ id, s }]. */
+  function drawings() {
+    return Object.entries(store.loadDrawings(DRAWINGS))
+      .sort((a, b) => b[1].t - a[1].t)
+      .map(([id, e]) => ({ id, s: e.s }));
+  }
+  /** The prints to draw: per own piece whose drawing is still in the album, a function for art.js. */
+  function printFns() {
+    const out = {};
+    if (!printsOn()) return out;
+    for (const [id, did] of Object.entries(prints)) {
+      const e = store.loadDrawing(DRAWINGS, did);
+      if (e) out[id] = (d, box) => printImage(d, box, e.s);
+    }
+    return out;
+  }
+
   /** What the friend wears that this device may show (a piece locked after a refund is not drawn). */
   const worn = (f = friend) => outfits[f].filter((id) => !locked(id));
 
@@ -84,6 +125,7 @@ export function createAankleden(shell) {
     if (onScreen('aankleden-menu')) renderMenu();
     if (onScreen('aankleden')) renderRoom();
     if (onScreen('aankleden-kleur')) renderColour();
+    if (onScreen('aankleden-print')) renderPrint();
   });
   window.addEventListener('resize', () => onScreen('aankleden') && layout());
   document.addEventListener('visibilitychange', () => {
@@ -101,10 +143,11 @@ export function createAankleden(shell) {
     box.append(menuHead(t('aankleden.who'), { age: t('aankleden.whoAge') }));
     const grid = document.createElement('div');
     grid.className = 'ak-friends';
+    const fns = printFns();
     for (const f of FRIENDS) {
       const n = worn(f).length;
       const sub = n ? t(n === 1 ? 'aankleden.countOne' : 'aankleden.count', { n }) : '';
-      const b = optionCard({ art: friendCardSvg(f, worn(f), own), title: nameOf(f), sub, cls: `pic ak-friend friend-${f}` });
+      const b = optionCard({ art: friendCardSvg(f, worn(f), own, fns), title: nameOf(f), sub, cls: `pic ak-friend friend-${f}` });
       b.dataset.friend = f;
       b.setAttribute('aria-label', n ? t(n === 1 ? 'aankleden.friendWearsOne' : 'aankleden.friendWears', { name: nameOf(f), n }) : t('aankleden.friendCard', { name: nameOf(f) }));
       b.addEventListener('click', () => {
@@ -151,7 +194,7 @@ export function createAankleden(shell) {
 
   function renderStage() {
     const st = $('#ak-friend');
-    st.innerHTML = friendSvg(friend, worn(), own, { cls: 'ak-friend-svg' });
+    st.innerHTML = friendSvg(friend, worn(), own, { cls: 'ak-friend-svg', prints: printFns() });
     st.setAttribute('aria-label', `${t('aankleden.stage', { name: nameOf(friend) })}. ${wearsLine()}`);
     st.dataset.friend = friend;
     $('#ak-alloff').disabled = !worn().length;
@@ -197,7 +240,7 @@ export function createAankleden(shell) {
     $('#ak-items').scrollTo?.(0, 0);
   }
 
-  function itemButton(id) {
+  function itemButton(id, fns = printFns()) {
     const it = itemById(id);
     const b = document.createElement('button');
     b.type = 'button';
@@ -205,7 +248,7 @@ export function createAankleden(shell) {
     b.dataset.item = id;
     const isLocked = locked(id);
     const on = worn().includes(id);
-    b.innerHTML = `<span class="ak-item-art" aria-hidden="true">${pieceSvg(id, friend, own)}</span><span class="ak-item-name"></span>${isLocked ? `<svg class="ak-lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>` : ''}`;
+    b.innerHTML = `<span class="ak-item-art" aria-hidden="true">${pieceSvg(id, friend, own, fns)}</span><span class="ak-item-name"></span>${isLocked ? `<svg class="ak-lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>` : ''}`;
     b.querySelector('.ak-item-name').textContent = itemName(id);
     if (isLocked) {
       b.classList.add('locked');
@@ -250,7 +293,25 @@ export function createAankleden(shell) {
     box.setAttribute('aria-label', t(`aankleden.tab.${tab}`));
     $('#ak-tabname').textContent = t(`aankleden.tab.${tab}`);
     box.dataset.tab = tab;
-    for (const id of tabItems(tab)) box.appendChild(itemButton(id));
+    const fns = printFns();
+    for (const id of tabItems(tab)) box.appendChild(itemButton(id, fns));
+    if (TABS.find((x) => x.id === tab)?.own && printsOn()) box.appendChild(fromDrawingsButton());
+  }
+
+  /** "Uit mijn tekeningen": under Kleur zelf, a drawing from Tekenen as a print on an own piece. */
+  function fromDrawingsButton() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ak-item ak-fromdrawings';
+    b.id = 'ak-fromdrawings';
+    b.innerHTML = `<span class="ak-item-art" aria-hidden="true"><svg viewBox="0 0 24 24">${FRAME}</svg></span><span class="ak-item-name"></span>`;
+    b.querySelector('.ak-item-name').textContent = t('aankleden.fromDrawings');
+    b.setAttribute('aria-label', t('aankleden.fromDrawingsBtn'));
+    b.addEventListener('click', () => {
+      tap();
+      openPrint();
+    });
+    return b;
   }
 
   function say(text) {
@@ -338,7 +399,7 @@ export function createAankleden(shell) {
       const g = document.createElement('div');
       g.className = 'ak-ghost';
       g.setAttribute('aria-hidden', 'true');
-      g.innerHTML = pieceSvg(drag.id, friend, own);
+      g.innerHTML = pieceSvg(drag.id, friend, own, printFns());
       document.body.appendChild(g);
       drag.ghost = g;
       try {
@@ -431,7 +492,7 @@ export function createAankleden(shell) {
 
   function renderPreview() {
     const list = wear(worn(), colourItem);
-    $('#ak-kleur-preview').innerHTML = friendSvg(friend, list, own, { cls: 'ak-preview-svg' });
+    $('#ak-kleur-preview').innerHTML = friendSvg(friend, list, own, { cls: 'ak-preview-svg', prints: printFns() });
   }
 
   /** Each part's button shows its colour, and says it (white when it has none yet). */
@@ -502,6 +563,129 @@ export function createAankleden(shell) {
     if (putOn && id && !worn().includes(id)) putOnOrOff(id);
   }
 
+  // ---------- a drawing from Tekenen on your own top or dress ----------
+
+  function openPrint(id = null) {
+    if (!printsOn()) return; // waits for Mark's "live" (release.js)
+    endDrag(false);
+    // the piece the friend wears already, else the top
+    printItem = PRINT_ITEMS.includes(id) ? id : PRINT_ITEMS.find((x) => worn().includes(x)) || PRINT_ITEMS[0];
+    $('#ak-print-say').textContent = '';
+    renderPrint();
+    shell.show('aankleden-print');
+  }
+
+  /** The drawing on a piece, '' for none (or one thrown away in Tekenen since). */
+  const printOn = (id) => (prints[id] && store.loadDrawing(DRAWINGS, prints[id]) ? prints[id] : '');
+
+  function renderPrint() {
+    $('#ak-print-title').textContent = t('aankleden.fromDrawings');
+    $('#ak-print-sub').textContent = nameOf(friend);
+    $('#ak-print-done').setAttribute('aria-label', t('aankleden.done'));
+    const all = drawings();
+    const empty = !all.length;
+    // no drawings yet: a picture and one big way to Tekenen, nothing else to choose
+    $('#ak-print-empty').hidden = !empty;
+    $('#ak-print-empty-text').textContent = t('aankleden.printEmpty');
+    const go = $('#ak-print-go');
+    go.querySelector('.ak-print-go-text').textContent = t('aankleden.printGo');
+    go.setAttribute('aria-label', t('aankleden.printGoBtn'));
+    for (const sel of ['#ak-print-on', '#ak-print-list', '.ak-print-tools']) $(sel).hidden = empty;
+    const on = $('#ak-print-on');
+    on.textContent = '';
+    on.setAttribute('aria-label', t('aankleden.printOn'));
+    for (const id of PRINT_ITEMS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ak-print-target';
+      b.dataset.item = id;
+      b.innerHTML = '<span class="ak-print-art" aria-hidden="true"></span><span class="ak-print-name"></span>';
+      b.querySelector('.ak-print-name').textContent = itemName(id);
+      b.addEventListener('click', () => {
+        tap();
+        printItem = id;
+        $('#ak-print-say').textContent = ''; // the line was about the other piece
+        markPrint();
+      });
+      on.appendChild(b);
+    }
+    const list = $('#ak-print-list');
+    list.textContent = '';
+    list.setAttribute('aria-label', t('aankleden.printList'));
+    const pick = (did, n, art) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ak-print-pick';
+      b.dataset.drawing = did;
+      b.setAttribute('aria-label', did ? t('aankleden.printPick', { n }) : t('aankleden.printNone'));
+      b.append(...art);
+      b.addEventListener('click', () => {
+        tap();
+        choosePrint(did, n);
+      });
+      list.appendChild(b);
+    };
+    if (!empty) {
+      const none = document.createElement('span');
+      none.className = 'ak-print-name';
+      none.textContent = t('aankleden.printNone');
+      const icon = document.createElement('span');
+      icon.innerHTML = `<svg class="ak-print-none" viewBox="0 0 24 24" aria-hidden="true">${NONE}</svg>`;
+      pick('', 0, [icon.firstChild, none]);
+      all.forEach((d, i) => pick(d.id, i + 1, [thumbCanvas(decode(d.s), 72, 'ak-print-thumb')]));
+    }
+    markPrint();
+  }
+
+  /** What changes on a tap: the preview, the pieces' pictures and which buttons are pressed (the thumbnails stay). */
+  function markPrint() {
+    const fns = printFns();
+    $('#ak-print-preview').innerHTML = friendSvg(friend, wear(worn(), printItem), own, { cls: 'ak-preview-svg', prints: fns });
+    for (const b of document.querySelectorAll('#ak-print-on .ak-print-target')) {
+      b.setAttribute('aria-pressed', String(b.dataset.item === printItem));
+      b.querySelector('.ak-print-art').innerHTML = pieceSvg(b.dataset.item, friend, own, fns);
+    }
+    const now = printOn(printItem);
+    for (const b of document.querySelectorAll('#ak-print-list .ak-print-pick')) b.setAttribute('aria-pressed', String(b.dataset.drawing === now));
+  }
+
+  /** Put drawing `did` ('' for none) on the piece being chosen; kept at once. */
+  function choosePrint(did, n) {
+    if (!PRINT_ITEMS.includes(printItem)) return;
+    if (did && !store.loadDrawing(DRAWINGS, did)) return;
+    if (did) prints[printItem] = did;
+    else delete prints[printItem];
+    savePrints();
+    sfx.plink(did ? 6 : 3);
+    const el = $('#ak-print-say');
+    const text = did ? t('aankleden.printSet', { n, item: theItem(printItem) }) : t('aankleden.printOff', { item: theItem(printItem) });
+    markPrint();
+    el.textContent = el.textContent === text ? `${text} ` : text;
+  }
+
+  /** Back from the drawings: the print is kept; Klaar also puts the piece on. */
+  function leavePrint(putOn = false) {
+    const id = printItem;
+    renderRoom();
+    shell.show('aankleden');
+    if (putOn && id && !worn().includes(id)) putOnOrOff(id);
+  }
+
+  $('#ak-print-back').addEventListener('click', () => {
+    tap();
+    leavePrint(false);
+  });
+  $('#ak-print-done').addEventListener('click', () => {
+    tap();
+    leavePrint(true);
+  });
+  $('#ak-print-done').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${DONE}</svg>`);
+  $('#ak-print-go').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${FRAME}</svg>`);
+  $('#ak-print-go').addEventListener('click', () => {
+    tap();
+    shell.openGame?.('tekenen');
+  });
+
   $('#ak-kleur-page').addEventListener('click', (e) => {
     const path = e.target.closest?.('path[data-r]');
     if (!path) return;
@@ -550,10 +734,12 @@ export function createAankleden(shell) {
     open() {
       outfits = loadOutfits();
       own = loadOwn();
+      prints = loadPrints();
       shell.show('aankleden-menu');
     },
     leave,
-    leaveColour: () => leaveColour(false),
+    /** The Android back button on colouring or on the drawings: back to the dressing room, all kept. */
+    leaveColour: () => (onScreen('aankleden-print') ? leavePrint(false) : leaveColour(false)),
     async init() {
       return true; // everything is drawn in code: nothing to load
     },
@@ -570,7 +756,10 @@ export function createAankleden(shell) {
         },
         paint: (r) => paint(r),
         done: () => leaveColour(true),
-        state: () => ({ friend, tab, worn: worn(), outfits: JSON.parse(JSON.stringify(outfits)), own: JSON.parse(JSON.stringify(own)), colourItem, colour, undo: undo.length }),
+        prints: (id) => openPrint(id),
+        print: (did) => choosePrint(did || '', 1),
+        printDone: () => leavePrint(true),
+        state: () => ({ friend, tab, worn: worn(), outfits: JSON.parse(JSON.stringify(outfits)), own: JSON.parse(JSON.stringify(own)), colourItem, colour, undo: undo.length, prints: { ...prints }, printItem }),
         items: () => ITEMS.map((i) => ({ id: i.id, tab: tabOf(i.id), locked: locked(i.id), own: i.own })),
       };
     },
