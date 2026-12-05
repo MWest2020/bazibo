@@ -16493,19 +16493,17 @@ def aankleden_print(browser, base, problems):
     page.wait_for_timeout(150)
     if where(page) != ["aankleden-print", False] or page.locator("#ak-print-empty").is_hidden() or "Tekenen" not in page.inner_text("#ak-print-empty"):
         problems.append(f"{label}: with no drawings: {where(page)} {page.inner_text('#ak-print-empty')!r}")
+    if page.locator("#ak-print-list").is_visible() or page.locator("#ak-print-on").is_visible() or page.locator("#ak-print-done").is_visible():
+        problems.append(f"{label}: with no drawings there is still something to choose")
+    go = page.locator("#ak-print-go").bounding_box()
+    if not go or go["height"] < 48 or not bz_on_screen(go, 390, 844):
+        problems.append(f"{label}: Naar Tekenen {go}")
     page.screenshot(path=str(SHOTS / "aankleden-print-empty-390x844.png"))
-    page.locator("#ak-print-back").tap()
-    page.wait_for_timeout(100)
-    if where(page) != ["aankleden", False]:
-        problems.append(f"{label}: back from the empty drawings went to {where(page)}")
-    # a drawing in Tekenen, by a real drag, kept
-    page.evaluate("window.__bubbels.back()")
-    page.wait_for_timeout(80)
-    page.evaluate("window.__bubbels.back()")
-    page.wait_for_timeout(80)
-    page.locator("#tile-tekenen").scroll_into_view_if_needed()
-    page.locator("#tile-tekenen").tap()
+    # Naar Tekenen: a drawing by a real drag, kept
+    page.locator("#ak-print-go").tap()
     page.wait_for_timeout(250)
+    if where(page) != ["tekenen-list", False]:
+        problems.append(f"{label}: Naar Tekenen opened {where(page)}")
     page.locator("#teken-list .teken-new").tap()
     page.wait_for_timeout(250)
     page.locator("#teken-palette .swatch[data-c='4']").tap()
@@ -17114,6 +17112,24 @@ def a11y(browser, base, problems):
         page.click("#ak-parts .ak-part[data-part='romp']")
         page.wait_for_timeout(200)
         axe_check(page, "aankleden-kleur", src, found)
+        # Uit mijn tekeningen: the empty screen, then with a drawing picked (the thumbnails, the pieces, the preview)
+        page.click("#ak-kleur-back")
+        page.click("#ak-fromdrawings")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-print-empty", src, found)
+        page.evaluate("window.__bubbels.teken.open()")
+        page.wait_for_timeout(200)
+        page.evaluate("window.__bubbels.teken.stroke([[0.2, 0.2], [0.8, 0.8], [0.2, 0.8]])")
+        page.evaluate("window.__bubbels.teken.flush()")
+        page.wait_for_timeout(100)
+        page.evaluate("window.__bubbels.aankleden.open('bol')")
+        page.wait_for_timeout(150)
+        page.evaluate("window.__bubbels.aankleden.prints('mijnshirt')")
+        page.wait_for_timeout(150)
+        if page.locator("#ak-print-list .ak-print-pick").count() == 2:
+            page.click("#ak-print-list .ak-print-pick >> nth=1")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-print", src, found)
         # Mijn tuintje in play (the garden with things in it, one picked, the catalog) and colouring an own flower
         home()
         page.evaluate("window.__bubbels.tuintje.open()")
