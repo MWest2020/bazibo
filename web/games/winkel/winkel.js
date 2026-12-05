@@ -37,6 +37,9 @@ import {
   isNote,
   shopLine,
   lineText,
+  cleanCurrency,
+  CURRENCY_IDS,
+  BUDGET_PURSE,
 } from './rules.js';
 import { moneySvg, itemSvg, howSvg, keeperSvg, tillSvg, bagSvg } from './art.js';
 import * as store from '../../js/storage.js';
@@ -44,7 +47,8 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { getLang } from '../../js/i18n.js';
 import { foldLocked } from '../../js/fold.js';
-import { menuLine, levelCell } from '../../js/menu.js';
+import { menuLine, levelCell, optionCard } from '../../js/menu.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -60,6 +64,12 @@ export function createWinkel(shell) {
     const v = store.loadGameOption(meta.id, 'lastTier', 't1');
     return TIER_IDS.includes(v) ? v : 't1';
   };
+  // the notes of 5 and 20 in more rounds, and paying in US dollars: each behind its release flag
+  // (web/js/release.js); while off the game is exactly as before them
+  const notesOn = () => isOn('winkel-briefjes');
+  const dollarOn = () => isOn('winkel-dollar');
+  /** The money of the menu: the saved choice (a bad value is euro), always euro while the flag is off. */
+  const currency = () => (dollarOn() ? cleanCurrency(store.loadGameOption(meta.id, 'currency', 'eur')) : 'eur');
 
   // { tier, roundId (null when random), seed, qs, i, laid, picked, fb (what the last try showed,
   //   until the counter changes), line (what the shopkeeper says now), mistakes, results, tries,
@@ -73,9 +83,13 @@ export function createWinkel(shell) {
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const q = () => game.qs[game.i];
   const busy = () => !game || game.waiting || game.done || overlayUp();
-  const fmt = (c) => money(c, getLang(), { decimals: !!(game && TIERS[game.tier].cents) });
-  const units = () => ({ cent: t('winkel.cent'), euro: t('winkel.euro') });
-  const art = (d, cls = '') => moneySvg(d, { unit: d >= 100 ? units().euro : units().cent, cls });
+  const cur = () => (game ? game.cur : currency());
+  const fmt = (c) => money(c, getLang(), { decimals: !!(game && TIERS[game.tier].cents), currency: cur() });
+  const note = (d) => isNote(d, cur());
+  /** A coin or note of the money in play, with its small word (cent, euro, dollar). */
+  const art = (d, cls = '', c = cur()) => moneySvg(d, { unit: d >= 100 ? t(c === 'usd' ? 'winkel.dollar' : 'winkel.euro') : t('winkel.cent'), cls, cur: c });
+  /** A string that differs in dollars (`<key>Usd`, when there is one). */
+  const tc = (key, vars) => t(cur() === 'usd' ? `${key}Usd` : key, vars);
 
   $('#wk-keeper').innerHTML = keeperSvg();
   $('#wk-till-art').innerHTML = tillSvg();
@@ -129,8 +143,9 @@ export function createWinkel(shell) {
     }
     const head = document.createElement('div');
     head.className = 'wk-menu-art';
-    head.innerHTML = howSvg();
+    head.innerHTML = howSvg(currency());
     box.appendChild(head);
+    if (dollarOn()) box.appendChild(currencyRow());
     const got = stars();
     const done = randomDone();
     const rtier = lastTier();
@@ -140,7 +155,7 @@ export function createWinkel(shell) {
       randomCard({
         t,
         tap,
-        title: `${t('random.play')} · ${t(`winkel.short.${rtier}`)}`,
+        title: `${t('random.play')} · ${tc(`winkel.short.${rtier}`)}`,
         locked: !shell.unlock.owned,
         solved: done[rtier] || 0,
         done: true,
@@ -150,7 +165,7 @@ export function createWinkel(shell) {
     );
     box.appendChild(rgrid);
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('winkel.tierLine', { age: TIERS[tier].age, what: t(`winkel.tier.${tier}`) })));
+      box.appendChild(menuLine(t('winkel.tierLine', { age: TIERS[tier].age, what: tierText(tier) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = tier;
@@ -180,13 +195,47 @@ export function createWinkel(shell) {
     foldLocked(box);
   }
 
+  /** What a tier is about, in the money of the menu (3-5 names the note of 5 once it is in play). */
+  function tierText(tier) {
+    if (currency() === 'usd') return t(`winkel.tierUsd.${tier}`);
+    return t(tier === 't1' && notesOn() ? 'winkel.tier.t1Notes' : `winkel.tier.${tier}`);
+  }
+
+  /** Euro or US dollars (`winkel-dollar`): two cards with a coin of each, the choice kept in the save. */
+  function currencyRow() {
+    const wrap = document.createElement('div');
+    wrap.className = 'wk-currency';
+    wrap.appendChild(menuLine(t('winkel.money')));
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t('winkel.money'));
+    const now = currency();
+    for (const c of CURRENCY_IDS) {
+      const coin = c === 'usd' ? art(25, '', c) : art(100, '', c);
+      const b = optionCard({ art: coin, title: t(`winkel.cur.${c}`), sub: money(250, getLang(), { currency: c, decimals: true }), pressed: c === now, cls: `wk-cur cur-${c}` });
+      b.dataset.currency = c;
+      b.addEventListener('click', () => {
+        tap();
+        if (c === currency()) return;
+        store.saveGameOption(meta.id, 'currency', c);
+        game = null; // a round in the other money is not kept (no "keep playing")
+        renderMenu();
+        $(`#winkel-menu [data-currency="${c}"]`)?.focus();
+      });
+      row.appendChild(b);
+    }
+    wrap.appendChild(row);
+    return wrap;
+  }
+
   $('#winkel-menu-back').addEventListener('click', () => {
     tap();
     shell.show('home');
   });
 
   function offer() {
-    shell.offerUnlock(t('winkel.lockedLead'));
+    shell.offerUnlock(tc('winkel.lockedLead'));
   }
 
   // ---------- rounds ----------
@@ -215,16 +264,17 @@ export function createWinkel(shell) {
     clearTimer();
     dropDrag();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    const qs = makeRound({ tier, seed, round });
-    game = { tier, roundId, seed, qs, i: 0, laid: [], picked: [], fb: null, line: null, mistakes: 0, results: [], tries: 0, shown: false, right: false, waiting: false, done: false };
+    const c = currency();
+    const qs = makeRound({ tier, seed, round, currency: c, notes: notesOn() });
+    game = { tier, cur: c, roundId, seed, qs, i: 0, laid: [], picked: [], fb: null, line: null, mistakes: 0, results: [], tries: 0, shown: false, right: false, waiting: false, done: false };
     hello();
     shell.show('winkel');
     render();
     if (!seenHow()[tier]) {
       shell.showOverlay({
-        art: `<span class="wk-ov">${howSvg()}</span>`,
+        art: `<span class="wk-ov">${howSvg(c)}</span>`,
         title: t('winkel.howTitle'),
-        text: t(`winkel.how.${tier}`),
+        text: tc(`winkel.how.${tier}`),
         buttons: [
           [
             t('common.ok'),
@@ -397,7 +447,7 @@ export function createWinkel(shell) {
     if (!TIERS[game.tier].piles) {
       // the youngest: every coin on its own, so they can be counted
       game.laid.forEach((d, i) => {
-        const b = pieceButton(d, `wk-piece${extra.has(i) ? ' over' : ''}${done ? ' right' : ''}`);
+        const b = pieceButton(d, `wk-piece${note(d) ? ' note' : ''}${extra.has(i) ? ' over' : ''}${done ? ' right' : ''}`);
         b.dataset.i = String(i);
         b.setAttribute('aria-label', t('winkel.backAria', { v: fmt(d) }));
         box.appendChild(b);
@@ -408,7 +458,7 @@ export function createWinkel(shell) {
       for (const d of kinds) {
         const idx = game.laid.map((x, i) => (x === d ? i : -1)).filter((i) => i >= 0);
         const n = idx.length;
-        const b = pieceButton(d, `wk-piece wk-pile${isNote(d) ? ' note' : ''}${idx.some((i) => extra.has(i)) ? ' over' : ''}${done ? ' right' : ''}`, Math.min(n, 3));
+        const b = pieceButton(d, `wk-piece wk-pile${note(d) ? ' note' : ''}${idx.some((i) => extra.has(i)) ? ' over' : ''}${done ? ' right' : ''}`, Math.min(n, 3));
         if (n > 1) b.insertAdjacentHTML('beforeend', `<span class="wk-count">×${n}</span>`);
         b.setAttribute('aria-label', n > 1 ? t('winkel.pileAria', { n, v: fmt(d) }) : t('winkel.backAria', { v: fmt(d) }));
         box.appendChild(b);
@@ -422,7 +472,7 @@ export function createWinkel(shell) {
       const kinds = piles ? [...new Set(fb.ghosts)].sort((a, b) => b - a) : fb.ghosts;
       for (const d of kinds) {
         const g = document.createElement('span');
-        g.className = `wk-piece wk-ghost${isNote(d) ? ' note' : ''}${piles ? ' wk-pile' : ''}`;
+        g.className = `wk-piece wk-ghost${note(d) ? ' note' : ''}${piles ? ' wk-pile' : ''}`;
         g.setAttribute('aria-hidden', 'true');
         g.innerHTML = art(d);
         const n = piles ? fb.ghosts.filter((x) => x === d).length : 1;
@@ -462,7 +512,7 @@ export function createWinkel(shell) {
     const parts = [];
     for (let k = 0; k < Math.max(n, sum); k++) parts.push(`<span class="wk-pip${k < done ? ' on' : ''}${k >= n ? ' over' : ''}"></span>`);
     box.innerHTML = parts.join('');
-    box.setAttribute('aria-label', t('winkel.pips', { done, n }));
+    box.setAttribute('aria-label', tc('winkel.pips', { done, n }));
   }
 
   /** The purse (or the till): a stack per coin and note with how many are left. */
@@ -477,10 +527,10 @@ export function createWinkel(shell) {
       box.className = 'wk-wallet purse';
       cap.hidden = false;
       cap.textContent = t('winkel.purse', { budget: fmt(it.budget) });
-      const have = fewest(it.budget, { 100: 5, 200: 5, 500: 2, 1000: 1 }) || [];
+      const have = fewest(it.budget, BUDGET_PURSE[cur()]) || [];
       for (const d of have) {
         const s = document.createElement('span');
-        s.className = `wk-stack still${isNote(d) ? ' note' : ''}`;
+        s.className = `wk-stack still${note(d) ? ' note' : ''}`;
         s.setAttribute('aria-hidden', 'true');
         s.innerHTML = art(d);
         box.appendChild(s);
@@ -498,12 +548,12 @@ export function createWinkel(shell) {
     for (const d of kinds) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `wk-stack${isNote(d) ? ' note' : ''}`;
+      b.className = `wk-stack${note(d) ? ' note' : ''}`;
       b.dataset.d = String(d);
       const n = rest[d] || 0;
       b.innerHTML = `${art(d)}<span class="wk-count">${n}</span>`;
       b.disabled = n <= 0;
-      b.setAttribute('aria-label', t(isNote(d) ? 'winkel.noteAria' : 'winkel.coinAria', { v: fmt(d), n }));
+      b.setAttribute('aria-label', note(d) ? tc('winkel.noteAria', { v: fmt(d), n }) : t('winkel.coinAria', { v: fmt(d), n }));
       box.appendChild(b);
     }
   }
@@ -743,7 +793,7 @@ export function createWinkel(shell) {
     if (!drag.ghost) {
       if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_START) return;
       const g = document.createElement('div');
-      g.className = `wk-drag${isNote(drag.d) ? ' note' : ''}`;
+      g.className = `wk-drag${note(drag.d) ? ' note' : ''}`;
       g.setAttribute('aria-hidden', 'true');
       g.innerHTML = art(drag.d);
       $('#screen-winkel').appendChild(g);
@@ -812,6 +862,7 @@ export function createWinkel(shell) {
         state: () =>
           game && {
             tier: game.tier,
+            cur: game.cur,
             roundId: game.roundId,
             i: game.i,
             q: game.qs[game.i],
@@ -835,6 +886,12 @@ export function createWinkel(shell) {
           render();
         },
         random: (tier) => playRandom(tier),
+        /** The money of the menu, as a tap on its card would set it (the layout checks in dollars). */
+        currency: (c) => {
+          store.saveGameOption(meta.id, 'currency', cleanCurrency(c));
+          game = null;
+          if (onScreen('winkel-menu')) renderMenu();
+        },
         lay: (d) => layCoin(d),
         take: (i) => takeCoin({ i }),
         takeOne: (d) => takeCoin({ d }),

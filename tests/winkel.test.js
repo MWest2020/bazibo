@@ -40,11 +40,19 @@ import {
   LINE_KEYS,
   GREETINGS,
   isFood,
+  CURRENCIES,
+  CURRENCY_IDS,
+  cleanCurrency,
+  isNote,
+  SIZE_MM_USD,
+  WALLETS_USD,
+  walletsFor,
+  BUDGET_PURSE,
 } from '../web/games/winkel/rules.js';
 import { allStrings, setLang, t as tr } from '../web/js/i18n.js';
 import '../web/games/winkel/strings.js';
 import { meta } from '../web/games/winkel/meta.js';
-import { coinSvg, noteSvg, moneySvg, itemSvg, tileSvg, howSvg, keeperSvg, tillSvg, bagSvg, KEEPER, ITEM_ART, BIG, NOTE, BAND_OPACITY } from '../web/games/winkel/art.js';
+import { coinSvg, noteSvg, moneySvg, itemSvg, tileSvg, howSvg, keeperSvg, tillSvg, bagSvg, KEEPER, ITEM_ART, BIG, NOTE, NOTE_USD, BAND_OPACITY } from '../web/games/winkel/art.js';
 import { sanitizePayload, payloadOf, mergeTransfer, encodeSave, decodeText } from '../web/js/transfer.js';
 
 const SEEDS = 200;
@@ -86,6 +94,61 @@ test('money is written the Dutch way in Dutch and the English way in English, fr
   assert.equal(money(5, 'nl'), '€ 0,05');
   assert.equal(money(1999, 'en'), '€ 19.99');
   assert.equal(money(340, 'nl', { decimals: true }), '€ 3,40');
+});
+
+test('US dollars (winkel-dollar): written "$2.50" in English and "$ 2,50" in Dutch; anything else saved is euro', () => {
+  assert.equal(money(250, 'en', { currency: 'usd' }), '$2.50');
+  assert.equal(money(250, 'nl', { currency: 'usd' }), '$ 2,50');
+  assert.equal(money(300, 'en', { currency: 'usd' }), '$3');
+  assert.equal(money(300, 'en', { currency: 'usd', decimals: true }), '$3.00');
+  assert.equal(money(5, 'en', { currency: 'usd' }), '$0.05');
+  assert.equal(money(250, 'nl', { currency: 'eur' }), money(250, 'nl'));
+  assert.equal(money(250, 'nl', { currency: 'yen' }), money(250, 'nl'), 'an unknown currency is euro');
+  assert.deepEqual(CURRENCY_IDS, ['eur', 'usd']);
+  for (const bad of [undefined, null, '', 'USD', 'gbp', 3, {}, ['usd'], '__proto__']) assert.equal(cleanCurrency(bad), 'eur', String(bad));
+  assert.equal(cleanCurrency('usd'), 'usd');
+  // the US money: 1, 5, 10 and 25 cent coins, bills of 1, 5, 10 and 20; no 2 and no 50
+  assert.deepEqual(CURRENCIES.usd.coins, [1, 5, 10, 25]);
+  assert.deepEqual(CURRENCIES.usd.notes, [100, 500, 1000, 2000]);
+  assert.ok(isNote(100, 'usd') && !isNote(100, 'eur') && !isNote(100));
+  assert.ok(isNote(500) && isNote(500, 'usd') && !isNote(25, 'usd') && !isNote(200, 'eur'));
+  for (const d of [...CURRENCIES.usd.coins, ...CURRENCIES.usd.notes]) assert.ok(SIZE_MM_USD[d], `${d}: no size`);
+  assert.ok(SIZE_MM_USD[10] < SIZE_MM_USD[1] && SIZE_MM_USD[1] < SIZE_MM_USD[5] && SIZE_MM_USD[5] < SIZE_MM_USD[25], 'the dime is the smallest, the quarter the biggest');
+  assert.equal(walletsFor('usd'), WALLETS_USD);
+  assert.equal(walletsFor('eur'), WALLETS);
+  assert.equal(walletsFor('x'), WALLETS);
+  // every US purse holds US money only; the budget purses make every budget
+  const usd = new Set([...CURRENCIES.usd.coins, ...CURRENCIES.usd.notes]);
+  for (const [name, w] of Object.entries(WALLETS_USD)) for (const d of Object.keys(w)) assert.ok(usd.has(Number(d)), `${name}: ${d}`);
+  for (const c of CURRENCY_IDS) for (const b of [300, 500, 1000]) assert.equal(total(fewest(b, BUDGET_PURSE[c])), b);
+});
+
+test('fewest in dollars and with the notes: checked against a brute force for every purse', () => {
+  for (const [name, wallet] of [...Object.entries(WALLETS_USD).map(([k, w]) => [`usd ${k}`, w]), ['eur notes', WALLETS.notes]]) {
+    const most = total(Object.entries(wallet).flatMap(([d, n]) => Array(n).fill(Number(d))));
+    for (let a = 0; a <= Math.min(most, 1500); a++) {
+      const got = fewest(a, wallet);
+      const want = bruteFewest(a, wallet);
+      if (want === null) assert.equal(got, null, `${name} ${a}`);
+      else assert.ok(got && total(got) === a && got.length === want, `${name} ${a}: ${got}`);
+    }
+  }
+  // every amount each kind asks in dollars can be paid
+  const check = (wallet, amounts, name) => {
+    for (const a of amounts) assert.ok(fewest(a, wallet), `${name}: ${a} cannot be paid`);
+  };
+  check(WALLETS_USD.ones, [100, 200, 300, 400, 500], 'ones');
+  check(WALLETS_USD.notes, [500, 600, 700, 800, 900], 'notes');
+  check(WALLETS.notes, [500, 600, 700, 800, 900], 'eur notes');
+  check(WALLETS_USD.whole, Array.from({ length: 8 }, (_, k) => (k + 3) * 100), 'whole');
+  check(WALLETS_USD.half, Array.from({ length: 79 }, (_, k) => (k + 2) * 25), 'half');
+  check(WALLETS_USD.cents, Array.from({ length: 999 }, (_, k) => k + 1), 'cents');
+  check(WALLETS_USD.till, Array.from({ length: 170 }, (_, k) => (k + 1) * 5), 'till');
+  // change for a note of 20 (winkel-briefjes) is for something of 10 or more: under 10, from the same till
+  check(WALLETS.till, Array.from({ length: 199 }, (_, k) => (k + 1) * 5), 'eur till for 20');
+  // the quarter: 75 cents is three quarters, $1.30 a bill, a quarter and a nickel
+  assert.deepEqual(fewest(75, WALLETS_USD.half), [25, 25, 25]);
+  assert.deepEqual(fewest(130, WALLETS_USD.cents), [100, 25, 5]);
 });
 
 test('the coins and notes: every euro coin and the notes up to 20, in whole cents', () => {
@@ -471,10 +534,47 @@ test('art: our own coins and notes with the value large, every thing drawn, no i
   assert.doesNotMatch(tileSvg() + howSvg(), /<text[^>]*class="wk-unit"/);
 });
 
+test('art in dollars: our own toy bills and coins, the value large, no portrait, seal or bank words', () => {
+  for (const d of CURRENCIES.usd.coins) assert.ok(coinSvg(d, { cur: 'usd', unit: 'cent' }).includes(`>${d}</text>`), `${d} cent`);
+  for (const d of CURRENCIES.usd.notes) {
+    const svg = noteSvg(d, { cur: 'usd', unit: 'dollar' });
+    assert.ok(svg.includes(`>${d / 100}</text>`), `$${d / 100}`);
+    assert.ok(svg.includes(NOTE_USD[d].face), `$${d / 100}: its own colour`);
+    assert.equal(moneySvg(d, { cur: 'usd' }), noteSvg(d, { cur: 'usd' }));
+  }
+  assert.ok(moneySvg(100, { cur: 'usd' }).includes('wk-note'), 'the 1 is a bill in dollars');
+  assert.ok(moneySvg(100).includes('wk-coin'), 'and a coin in euros');
+  // each bill its own colour; the band's small value readable (4.5:1)
+  assert.equal(new Set(Object.values(NOTE_USD).map((c) => c.face)).size, 4);
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => {
+    const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const c of Object.values(NOTE_USD)) {
+    const band = rgb(c.band).map((v, i) => v * BAND_OPACITY + rgb(c.face)[i] * (1 - BAND_OPACITY));
+    const [a, b] = [lum(band), lum(rgb(c.ink))].sort((x, y) => y - x);
+    assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${c.face}: the value on the band`);
+  }
+  // the bills fit the box (every US bill the same size, longer than a euro note)
+  for (const d of CURRENCIES.usd.notes) {
+    const w = Number(noteSvg(d, { cur: 'usd' }).match(/<rect [^>]*? width="([\d.]+)"/)[1]);
+    const h = Number(noteSvg(d, { cur: 'usd' }).match(/<rect [^>]*? height="([\d.]+)"/)[1]);
+    assert.ok(w <= 140 && h <= 76 && Math.abs(w / h - 156 / 66) < 0.01, `$${d / 100}: ${w} x ${h}`);
+  }
+  // the 1 cent copper, the others silver
+  const face = (d) => coinSvg(d, { cur: 'usd' }).match(/fill="(#[0-9a-f]+)"/)[1];
+  assert.notEqual(face(1), face(25));
+  assert.equal(face(5), face(25));
+  const all = [...CURRENCIES.usd.coins, ...CURRENCIES.usd.notes].map((d) => moneySvg(d, { cur: 'usd', unit: 'dollar' })).join('');
+  assert.doesNotMatch(all, /\sid=|url\(#|<use|<image|href=/);
+  assert.doesNotMatch(all, /federal|reserve|treasury|united states|america|trust|seal|star|washington|lincoln|hamilton|jackson|ECB/i);
+});
+
 test('what is saved travels with Voortgang overzetten, and nothing odd gets through', async () => {
   const save = {
     version: 1,
-    games: { winkel: { stars: { 't1-1': 3, 't1-2': 2, 't3-3': 1 }, random: { t2: 4, t3: 1 }, howSeen: { t1: true, t2: true }, lastTier: 't2' } },
+    games: { winkel: { stars: { 't1-1': 3, 't1-2': 2, 't3-3': 1 }, random: { t2: 4, t3: 1 }, howSeen: { t1: true, t2: true }, lastTier: 't2', currency: 'usd' } },
     settings: {},
   };
   const out = sanitizePayload(JSON.parse(JSON.stringify(payloadOf(save))));
@@ -586,7 +686,7 @@ const strings = allStrings();
 const raw = (lang, line, opts = {}) => {
   setLang(lang);
   const cents = !!opts.cents;
-  return lineText(line, tr, (c) => money(c, lang, { decimals: cents }));
+  return lineText(line, tr, (c) => money(c, lang, { decimals: cents, currency: opts.currency }));
 };
 /** A line as text, with the no-break space after € written as a space (to compare). */
 const say = (lang, line, opts) => raw(lang, line, opts).replaceAll('\u00a0', ' ');
@@ -606,7 +706,8 @@ test('the shopkeeper says every line in Dutch and English, through t(), with not
       const small = q.solution.at(-1);
       const big = Object.keys(q.wallet).map(Number).find((d) => d > small && left(q.wallet, q.solution.slice(0, -1))[d] > 0);
       if (big) tries.push([...q.solution.slice(0, -1), big]);
-      if (q.goal === 'fewest') tries.push(waysOf(q.wallet).get(q.target).find((w) => w.length > q.solution.length)); // more pieces
+      const more = q.goal === 'fewest' && waysOf(q.wallet).get(q.target).find((w) => w.length > q.solution.length);
+      if (more) tries.push(more); // more pieces (in dollars a price may have one way only)
       for (const laid of tries) {
         const res = judge(q, laid);
         if (!res.ok) lines.push(shopLine(q, { say: 'try', res, laid }));
@@ -617,9 +718,9 @@ test('the shopkeeper says every line in Dutch and English, through t(), with not
       seen.add(line.key);
       for (const v of Object.values(line.vars)) if (typeof v === 'string') assert.ok(LINE_KEYS.includes(v) || v.startsWith('winkel.item.'), `${label}: ${v}`);
       for (const lang of ['nl', 'en']) {
-        const text = raw(lang, line, { cents });
+        const text = raw(lang, line, { cents, currency: q.cur });
         assert.doesNotMatch(text, /[{}]|undefined|null|NaN|\s{2}|^\s|\s$/, `${label} ${lang}: ${text}`);
-        assert.match(text, /^(\p{Lu}|€)/u, `${label} ${lang}: no capital: ${text}`);
+        assert.match(text, /^(\p{Lu}|€|\$)/u, `${label} ${lang}: no capital: ${text}`);
         assert.ok(text.length <= 90, `${label} ${lang}: too long for the bubble (${text.length}): ${text}`);
         assert.doesNotMatch(text, /fout|wrong|helaas/i, `${label} ${lang}: never wrong`);
       }
@@ -628,6 +729,10 @@ test('the shopkeeper says every line in Dutch and English, through t(), with not
   for (const tier of TIER_IDS) {
     fixed(tier).forEach((qs, k) => qs.forEach((q, i) => check(q, `${tier}-${k + 1} q${i + 1}`, TIERS[tier].cents)));
     for (let s = 0; s < 40; s++) makeRound({ tier, seed: seedOf(s) }).forEach((q, i) => check(q, `${tier} seed ${s} q${i + 1}`, TIERS[tier].cents));
+    // with the notes (winkel-briefjes) and in US dollars (winkel-dollar)
+    for (const currency of ['eur', 'usd']) {
+      for (let s = 0; s < 40; s++) makeRound({ tier, seed: seedOf(s), currency, notes: true }).forEach((q, i) => check(q, `${tier} ${currency} notes seed ${s} q${i + 1}`, TIERS[tier].cents));
+    }
   }
   for (const key of LINE_KEYS.filter((k) => k.startsWith('winkel.say.') && k !== 'winkel.say.count')) assert.ok(seen.has(key), `${key} is never said`);
   setLang('nl');

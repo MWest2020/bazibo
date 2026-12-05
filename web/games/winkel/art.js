@@ -5,7 +5,7 @@
 // apart: the colours (copper 1, 2 and 5 cent; gold 10, 20 and 50 cent; two metals for € 1 and € 2,
 // the other way round), the sizes relative to each other (SIZE_MM) and the value, large.
 // No ids or url(#) anywhere: a drawing is used many times on one page.
-import { SIZE_MM, isNote } from './rules.js';
+import { SIZE_MM, SIZE_MM_USD, isNote, cleanCurrency } from './rules.js';
 
 const METAL = {
   copper: { face: '#d98a55', rim: '#a8582b', ink: '#5a250b', shine: '#f3b48a' },
@@ -18,9 +18,20 @@ export const NOTE = {
   1000: { face: '#f7d4cb', band: '#d9796a', ink: '#6b2219', mark: '#efb3a6' },
   2000: { face: '#d3e3f6', band: '#6f9ad6', ink: '#1d3a66', mark: '#adc8ec' },
 };
+/**
+ * The US bills' colours (`winkel-dollar`): a toy look, each bill its own soft colour so a child tells
+ * them apart (the real ones are all alike). Never a portrait, a seal, a building or the words a real
+ * bill carries: a plain bill with a band, soft circles and the value large, like the euro notes.
+ */
+export const NOTE_USD = {
+  100: { face: '#d9efd2', band: '#6fae5f', ink: '#24451c', mark: '#b5dcaa' },
+  500: { face: '#e6dcf5', band: '#9a7fd0', ink: '#3b2a63', mark: '#cdbcec' },
+  1000: { face: '#fbe1c4', band: '#e09a4f', ink: '#5e340b', mark: '#f5c591' },
+  2000: { face: '#d0eeea', band: '#4fb0a3', ink: '#14443e', mark: '#a6ddd5' },
+};
 /** How strongly the band shows over the face (the small value on it is ink: tested 4.5:1). */
 export const BAND_OPACITY = 0.35;
-const metalOf = (d) => (d < 10 ? 'copper' : d < 100 ? 'gold' : 'bi');
+const metalOf = (d, cur = 'eur') => (cur === 'usd' ? (d === 1 ? 'copper' : 'silver') : d < 10 ? 'copper' : d < 100 ? 'gold' : 'bi');
 
 /** The biggest coin's diameter in mm: a coin is drawn at SIZE_MM[d] / BIG of its box. */
 export const BIG = SIZE_MM[200];
@@ -32,9 +43,11 @@ export const faceValue = (d) => String(d >= 100 ? d / 100 : d);
  * A coin as SVG, drawn in a 100 x 100 box at its real size relative to € 2 (which fills it).
  * `unit` is the small word under the value ('cent' or 'euro', from t()).
  */
-export function coinSvg(d, { unit = d >= 100 ? 'euro' : 'cent', cls = '' } = {}) {
-  const r = (48 * SIZE_MM[d]) / BIG;
-  const kind = metalOf(d);
+export function coinSvg(d, { unit = d >= 100 ? 'euro' : 'cent', cls = '', cur = 'eur' } = {}) {
+  cur = cleanCurrency(cur);
+  // the US coins: copper 1 cent, silver 5, 10 and 25, at their real sizes relative to the € 2 box
+  const r = (48 * (cur === 'usd' ? SIZE_MM_USD : SIZE_MM)[d]) / BIG;
+  const kind = metalOf(d, cur);
   // € 1: a gold ring round a silver middle; € 2: a silver ring round a gold middle
   const outer = kind === 'bi' ? METAL[d === 100 ? 'gold' : 'silver'] : METAL[kind];
   const inner = kind === 'bi' ? METAL[d === 100 ? 'silver' : 'gold'] : METAL[kind];
@@ -55,14 +68,16 @@ export function coinSvg(d, { unit = d >= 100 ? 'euro' : 'cent', cls = '' } = {})
  * coloured note with a band, a few soft circles and the value large. Never a building, a bridge,
  * a map, a flag of stars or a bank's mark.
  */
-export function noteSvg(d, { unit = 'euro', cls = '' } = {}) {
-  const [mw, mh] = SIZE_MM[d];
+export function noteSvg(d, { unit = 'euro', cls = '', cur = 'eur' } = {}) {
+  const usd = cleanCurrency(cur) === 'usd';
+  const [mw, mh] = (usd ? SIZE_MM_USD : SIZE_MM)[d];
   const [bw, bh] = SIZE_MM[2000];
-  const w = (136 * mw) / bw;
-  const h = (72 * mh) / bh;
+  // a US bill is longer and lower than a euro note: as wide as the box, in its own proportions
+  const w = usd ? 136 : (136 * mw) / bw;
+  const h = usd ? (136 * mh) / mw : (72 * mh) / bh;
   const x = (140 - w) / 2;
   const y = (76 - h) / 2;
-  const c = NOTE[d];
+  const c = (usd ? NOTE_USD : NOTE)[d];
   const v = faceValue(d);
   return `<svg class="wk-note ${cls}" viewBox="0 0 140 76" aria-hidden="true">
     <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="5" fill="${c.face}" stroke="${c.band}" stroke-width="2.4"/>
@@ -76,7 +91,7 @@ export function noteSvg(d, { unit = 'euro', cls = '' } = {}) {
 }
 
 /** A coin or a note. */
-export const moneySvg = (d, opts = {}) => (isNote(d) ? noteSvg(d, opts) : coinSvg(d, opts));
+export const moneySvg = (d, opts = {}) => (isNote(d, opts.cur) ? noteSvg(d, opts) : coinSvg(d, opts));
 
 // ---------- the things in the shop (64 x 64, each a different shape and colour) ----------
 
@@ -203,17 +218,19 @@ export function tileSvg() {
   </svg>`;
 }
 
-/** The how-to picture: the counter with a price tag, coins on it and the purse. */
-export function howSvg() {
+/** The how-to picture: the counter with a price tag, coins on it and the purse (in dollars a quarter, a dime and a $5 bill). */
+export function howSvg(cur = 'eur') {
+  const usd = cleanCurrency(cur) === 'usd';
+  const [c1, c2] = usd ? [25, 10] : [100, 200];
   return `<svg class="wk-how-svg" viewBox="0 0 160 110" aria-hidden="true">
     ${awning(8, 6, 144, 8)}
     <rect x="8" y="70" width="144" height="18" rx="5" fill="#c98b52" stroke="#8a5a2b" stroke-width="3"/>
     <g transform="translate(14 22) scale(0.72)">${ITEM_ART.icecream}</g>
     <rect x="62" y="30" width="44" height="26" rx="6" fill="#fff" stroke="#5b4bdb" stroke-width="3"/>
     <circle cx="72" cy="43" r="5" fill="#ecc85e" stroke="#b98e22" stroke-width="2"/><circle cx="84" cy="43" r="5" fill="#ecc85e" stroke="#b98e22" stroke-width="2"/><circle cx="96" cy="43" r="5" fill="#ecc85e" stroke="#b98e22" stroke-width="2"/>
-    <g transform="translate(110 40)"><svg width="30" height="30" viewBox="0 0 100 100">${inner(coinSvg(100, { unit: '' }))}</svg></g>
-    <g transform="translate(124 52)"><svg width="30" height="30" viewBox="0 0 100 100">${inner(coinSvg(200, { unit: '' }))}</svg></g>
-    <g transform="translate(40 88)"><svg width="80" height="22" viewBox="0 0 140 76">${inner(noteSvg(500, { unit: '' }))}</svg></g>
+    <g transform="translate(110 40)"><svg width="30" height="30" viewBox="0 0 100 100">${inner(coinSvg(c1, { unit: '', cur }))}</svg></g>
+    <g transform="translate(124 52)"><svg width="30" height="30" viewBox="0 0 100 100">${inner(coinSvg(c2, { unit: '', cur }))}</svg></g>
+    <g transform="translate(40 88)"><svg width="80" height="22" viewBox="0 0 140 76">${inner(noteSvg(500, { unit: '', cur }))}</svg></g>
   </svg>`;
 }
 

@@ -17,7 +17,20 @@ designs.
   few coins and notes as possible (`fewest`, a bounded change-making table).
 - t3 (8-10): cents with every coin; change from the till by counting up from the price
   ("€ 3,40 → € 3,50 → € 4,00 → € 5,00"); two things together; a budget (pick two things that fit).
+- **Notes** (release flag `winkel-briefjes`, Mark's playtest of 5 Dec 2026): 3-5's round 2 and its
+  random rounds pay € 5 to € 9 with a € 5 note and € 1 coins ("Een briefje van 5 telt voor vijf!");
+  four coins never make enough, so the note is always needed. At 8-10 the child may also pay with
+  € 20 and count the change.
+- **US dollars** (release flag `winkel-dollar`): two money cards at the top of the menu, Euro and
+  Dollar (Euros and Dollars in English; the price under each shows € or $), kept in the save. Coins 1, 5, 10 and 25 cent and bills of $1, $5,
+  $10 and $20: 3-5 pays whole dollars with $1 bills and the $5 bill, 6-7 up to $20 with quarters,
+  8-10 cents, change and a budget. Written "$2.50" in English and "$ 2,50" in Dutch. The bills are our
+  own toy bills (each its own soft colour, the value large), never a portrait, seal or the words of
+  a real bill.
 - Rounds of 6 with stars by mistakes. Free: tier 1; tiers 2-3 and random rounds in the full
   version.
-- Saved under `games.winkel`: stars per round, random rounds per tier, the how-to cards seen and
-  the last tier.
+- Saved under `games.winkel`: stars per round, random rounds per tier, the how-to cards seen, the
+  last tier and the money (`currency`: `eur` or `usd`; anything else is euro).
+- **Completability** (`tests/winkel.solvable.test.js`): every fixed round and 200 random rounds per
+  tier, in euros and in dollars, with and without the notes: the right money laid piece by piece from
+  the purse is right, and after too little or too much the help always leads to the right money.

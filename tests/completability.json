@@ -26,7 +26,7 @@
     "treintje": "every puzzle of every age has a way through past every fence, and from any track the ring shows where it can still get round",
     "verf": "every goal card has its two pots on the table, every target colour can be mixed within the palette from wherever a child is, every brown and wheel question has its answer among the options",
     "verstop": "every round: every animal hidden behind a spot that can be opened",
-    "winkel": "every question can be paid with the purse it offers",
+    "winkel": "every question of every round can be paid with the purse or till it offers, in euros and in US dollars, with and without the notes, and the help after too little or too much always leads to the right money",
     "woordzoeker": "every menu and random puzzle of every age and language: each word lies in the grid exactly once in an allowed direction, nothing blocked can be read, and help always leads to a word to drag",
     "zweeds": "every menu and random puzzle of every age and language: a clue square before every word, every run of letters a word, every letter on the keys, typed to the end, and Help alone always finishes"
   },
@@ -57,7 +57,6 @@
     "legpuzzel",
     "memory",
     "piano",
-    "verstop",
-    "winkel"
+    "verstop"
   ]
 }
