@@ -146,6 +146,8 @@ test('fewest in dollars and with the notes: checked against a brute force for ev
   check(WALLETS_USD.till, Array.from({ length: 170 }, (_, k) => (k + 1) * 5), 'till');
   // change for a note of 20 (winkel-briefjes) is for something of 10 or more: under 10, from the same till
   check(WALLETS.till, Array.from({ length: 199 }, (_, k) => (k + 1) * 5), 'eur till for 20');
+  // a 'fewest' price in dollars can always be paid with more pieces too, so "fewer, please" can come up
+  for (let p = 350; p <= 1975; p += 25) assert.ok(waysOf(WALLETS_USD.half).get(p).length >= 2, `usd half ${p}: one way only`);
   // the quarter: 75 cents is three quarters, $1.30 a bill, a quarter and a nickel
   assert.deepEqual(fewest(75, WALLETS_USD.half), [25, 25, 25]);
   assert.deepEqual(fewest(130, WALLETS_USD.cents), [100, 25, 5]);

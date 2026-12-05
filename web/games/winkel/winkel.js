@@ -88,8 +88,8 @@ export function createWinkel(shell) {
   const note = (d) => isNote(d, cur());
   /** A coin or note of the money in play, with its small word (cent, euro, dollar). */
   const art = (d, cls = '', c = cur()) => moneySvg(d, { unit: d >= 100 ? t(c === 'usd' ? 'winkel.dollar' : 'winkel.euro') : t('winkel.cent'), cls, cur: c });
-  /** A string that differs in dollars (`<key>Usd`, when there is one). */
-  const tc = (key, vars) => t(cur() === 'usd' ? `${key}Usd` : key, vars);
+  /** A string that differs in dollars (`<key>Usd`, when there is one); `c`: the money it is about. */
+  const tc = (key, vars, c = cur()) => t(c === 'usd' ? `${key}Usd` : key, vars);
 
   $('#wk-keeper').innerHTML = keeperSvg();
   $('#wk-till-art').innerHTML = tillSvg();
@@ -126,7 +126,17 @@ export function createWinkel(shell) {
 
   // ---------- menu ----------
 
+  /** No round kept (a switch of money): its timer and any drag go with it. */
+  function dropGame() {
+    plays++;
+    clearTimer();
+    dropDrag();
+    game = null;
+  }
+
   function renderMenu() {
+    // a round in another money than the menu's (the save changed under it) is not kept
+    if (game && game.cur !== currency()) dropGame();
     const box = $('#winkel-menu');
     box.textContent = '';
     if (game && !game.done) {
@@ -155,7 +165,7 @@ export function createWinkel(shell) {
       randomCard({
         t,
         tap,
-        title: `${t('random.play')} · ${tc(`winkel.short.${rtier}`)}`,
+        title: `${t('random.play')} · ${tc(`winkel.short.${rtier}`, {}, currency())}`,
         locked: !shell.unlock.owned,
         solved: done[rtier] || 0,
         done: true,
@@ -219,7 +229,7 @@ export function createWinkel(shell) {
         tap();
         if (c === currency()) return;
         store.saveGameOption(meta.id, 'currency', c);
-        game = null; // a round in the other money is not kept (no "keep playing")
+        dropGame(); // a round in the other money is not kept (no "keep playing")
         renderMenu();
         $(`#winkel-menu [data-currency="${c}"]`)?.focus();
       });
@@ -235,7 +245,7 @@ export function createWinkel(shell) {
   });
 
   function offer() {
-    shell.offerUnlock(tc('winkel.lockedLead'));
+    shell.offerUnlock(tc('winkel.lockedLead', {}, currency()));
   }
 
   // ---------- rounds ----------
@@ -889,7 +899,7 @@ export function createWinkel(shell) {
         /** The money of the menu, as a tap on its card would set it (the layout checks in dollars). */
         currency: (c) => {
           store.saveGameOption(meta.id, 'currency', cleanCurrency(c));
-          game = null;
+          dropGame();
           if (onScreen('winkel-menu')) renderMenu();
         },
         lay: (d) => layCoin(d),

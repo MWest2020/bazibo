@@ -68,8 +68,9 @@ export function coinSvg(d, { unit = d >= 100 ? 'euro' : 'cent', cls = '', cur = 
  * coloured note with a band, a few soft circles and the value large. Never a building, a bridge,
  * a map, a flag of stars or a bank's mark.
  */
-export function noteSvg(d, { unit = 'euro', cls = '', cur = 'eur' } = {}) {
+export function noteSvg(d, { unit, cls = '', cur = 'eur' } = {}) {
   const usd = cleanCurrency(cur) === 'usd';
+  unit ??= usd ? 'dollar' : 'euro';
   const [mw, mh] = (usd ? SIZE_MM_USD : SIZE_MM)[d];
   const [bw, bh] = SIZE_MM[2000];
   // a US bill is longer and lower than a euro note: as wide as the box, in its own proportions

@@ -73,7 +73,8 @@ export const WALLETS_USD = Object.freeze({
   ones: Object.freeze({ 100: 6 }),
   notes: Object.freeze({ 100: 4, 500: 1 }),
   whole: Object.freeze({ 100: 4, 500: 1, 1000: 1 }),
-  half: Object.freeze({ 25: 3, 100: 4, 500: 2, 1000: 1 }),
+  // enough of each that a 'fewest' price can also be paid with more pieces (so "fewer, please" can come up)
+  half: Object.freeze({ 25: 7, 100: 5, 500: 3, 1000: 1 }),
   cents: Object.freeze({ 1: 4, 5: 2, 10: 3, 25: 3, 100: 4, 500: 1 }),
   till: Object.freeze({ 5: 2, 10: 3, 25: 3, 100: 4, 500: 1 }),
 });
