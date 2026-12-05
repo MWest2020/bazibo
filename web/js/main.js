@@ -1513,6 +1513,7 @@ async function boot() {
   games.aankleden = createAankleden({
     t,
     show,
+    openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
     showOverlay,
     hideOverlay,
     offerUnlock,

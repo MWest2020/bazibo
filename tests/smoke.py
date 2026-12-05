@@ -16453,6 +16453,174 @@ def aankleden_layouts(browser, base, problems):
         ctx.close()
 
 
+AK_PRINT_INK_JS = """(sel) => new Promise((done) => {
+  const im = document.querySelector(sel);
+  if (!im) return done(-1);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++;
+    done(n);
+  };
+  img.onerror = () => done(-2);
+  img.src = im.getAttribute('href');
+})"""
+
+
+def aankleden_print(browser, base, problems):
+    """Uit mijn tekeningen (Mark, 5 Dec 2026), at 390x844 under the real CSP by real touch: with no
+    drawings the screen says to make one in Tekenen; a drawing made in Tekenen by a real drag and
+    kept; Aankleden, Kleur zelf, the card Uit mijn tekeningen: Mijn jurk picked, the drawing tapped
+    (pressed, the live line), the friend in the preview wearing it as an <image> with ink in it, Klaar
+    puts the dress on with the print on the stage and on the catalog's card; Geen tekening and back
+    again; the print kept after a reload; the Android back button; the screen at 320x568 and 844x390
+    with every button 44 px or more and on screen; screenshots `shots/aankleden-print-*`."""
+    label = "aankleden print"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    page.evaluate("window.__bubbels.aankleden.open('bol')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    ak_tab(page, "own")
+    page.locator("#ak-fromdrawings").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["aankleden-print", False] or page.locator("#ak-print-empty").is_hidden() or "Tekenen" not in page.inner_text("#ak-print-empty"):
+        problems.append(f"{label}: with no drawings: {where(page)} {page.inner_text('#ak-print-empty')!r}")
+    if page.locator("#ak-print-list").is_visible() or page.locator("#ak-print-on").is_visible() or page.locator("#ak-print-done").is_visible():
+        problems.append(f"{label}: with no drawings there is still something to choose")
+    go = page.locator("#ak-print-go").bounding_box()
+    if not go or go["height"] < 48 or not bz_on_screen(go, 390, 844):
+        problems.append(f"{label}: Naar Tekenen {go}")
+    page.screenshot(path=str(SHOTS / "aankleden-print-empty-390x844.png"))
+    # Naar Tekenen: a drawing by a real drag, kept
+    page.locator("#ak-print-go").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tekenen-list", False]:
+        problems.append(f"{label}: Naar Tekenen opened {where(page)}")
+    page.locator("#teken-list .teken-new").tap()
+    page.wait_for_timeout(250)
+    page.locator("#teken-palette .swatch[data-c='4']").tap()
+    page.click("#teken-stage .teken-size[data-z='2']")
+    teken_drag(page, [(0.2, 0.3), (0.5, 0.7), (0.8, 0.3)])
+    page.locator("#teken-palette .swatch[data-c='7']").tap()
+    teken_drag(page, [(0.3, 0.2), (0.7, 0.2)])
+    page.locator("#teken-done").tap()
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=8000)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    for _ in range(3):
+        if where(page)[0] == "home":
+            break
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(150)
+    # Aankleden: Bol, Kleur zelf, Uit mijn tekeningen
+    page.locator("#tile-aankleden").scroll_into_view_if_needed()
+    page.locator("#tile-aankleden").tap()
+    page.wait_for_timeout(150)
+    page.locator("#aankleden-menu .ak-friend[data-friend='bol']").tap()
+    page.wait_for_timeout(150)
+    ak_tab(page, "own")
+    card = page.locator("#ak-fromdrawings")
+    if card.inner_text().strip() != "Uit mijn tekeningen" or card.get_attribute("aria-label") != "Uit mijn tekeningen: zet een tekening op je eigen kleren":
+        problems.append(f"{label}: the card {card.inner_text()!r} {card.get_attribute('aria-label')!r}")
+    card.tap()
+    page.wait_for_timeout(150)
+    picks = page.eval_on_selector_all("#ak-print-list .ak-print-pick", "els => els.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-pressed')])")
+    if where(page) != ["aankleden-print", False] or picks != [["Geen tekening", "true"], ["Tekening 1", "false"]] or not page.locator("#ak-print-empty").is_hidden():
+        problems.append(f"{label}: the drawings {where(page)} {picks}")
+    page.locator("#ak-print-on .ak-print-target[data-item='mijnjurk']").tap()
+    page.wait_for_timeout(80)
+    page.locator("#ak-print-list .ak-print-pick >> nth=1").tap()
+    page.wait_for_timeout(200)
+    st = ak_state(page)
+    did = page.locator("#ak-print-list .ak-print-pick >> nth=1").get_attribute("data-drawing")
+    if st["prints"] != {"mijnjurk": did} or page.locator("#ak-print-list .ak-print-pick >> nth=1").get_attribute("aria-pressed") != "true":
+        problems.append(f"{label}: picking the drawing: {st['prints']} ({did})")
+    if page.inner_text("#ak-print-say").strip() != "Tekening 1 staat nu op jouw eigen jurk.":
+        problems.append(f"{label}: the live line {page.inner_text('#ak-print-say')!r}")
+    ink = page.evaluate(AK_PRINT_INK_JS, "#ak-print-preview image")
+    if ink < 200:
+        problems.append(f"{label}: the print in the preview has {ink} inked pixels")
+    page.screenshot(path=str(SHOTS / "aankleden-print-390x844.png"))
+    page.locator("#ak-print-done").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["aankleden", False] or "mijnjurk" not in ak_state(page)["worn"]:
+        problems.append(f"{label}: Klaar: {where(page)} {ak_state(page)['worn']}")
+    if page.evaluate(AK_PRINT_INK_JS, "#ak-friend [data-item='mijnjurk'] image") < 200:
+        problems.append(f"{label}: no print on the stage")
+    if page.evaluate(AK_PRINT_INK_JS, "#ak-items .ak-item[data-item='mijnjurk'] image") < 100:
+        problems.append(f"{label}: no print on the catalog's card")
+    page.locator("#ak-friend").screenshot(path=str(SHOTS / "aankleden-print-friend.png"))
+    page.screenshot(path=str(SHOTS / "aankleden-print-room-390x844.png"))
+    # kept after a reload
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.aankleden.open('bol')")
+    page.wait_for_timeout(200)
+    if page.locator("#ak-friend [data-item='mijnjurk'] image").count() != 1:
+        problems.append(f"{label}: the print is gone after a reload ({ak_state(page)['prints']})")
+    # Geen tekening, and the Android back button
+    page.evaluate("window.__bubbels.aankleden.prints('mijnjurk')")
+    page.wait_for_timeout(120)
+    page.locator("#ak-print-list .ak-print-pick >> nth=0").tap()
+    page.wait_for_timeout(120)
+    if ak_state(page)["prints"] or page.locator("#ak-print-preview image").count():
+        problems.append(f"{label}: Geen tekening left {ak_state(page)['prints']}")
+    if page.inner_text("#ak-print-say").strip() != "Geen tekening meer op jouw eigen jurk.":
+        problems.append(f"{label}: the live line for none {page.inner_text('#ak-print-say')!r}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(120)
+    if where(page) != ["aankleden", False] or page.locator("#ak-friend image").count():
+        problems.append(f"{label}: the Android back button from the drawings went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the screen at other sizes (with the drawing on the shirt)
+    for (w, h, lang) in ((320, 568, "nl"), (844, 390, "en"), (768, 1024, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang)
+        page.locator("#tile-tekenen").scroll_into_view_if_needed()
+        page.locator("#tile-tekenen").tap()
+        page.wait_for_timeout(250)
+        page.locator("#teken-list .teken-new").tap()
+        page.wait_for_timeout(250)
+        teken_drag(page, [(0.2, 0.5), (0.8, 0.5)])
+        page.locator("#teken-done").tap()
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=8000)
+        page.evaluate("window.__bubbels.aankleden.open('blokje')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(100)
+        page.evaluate("window.__bubbels.aankleden.prints('mijnshirt')")
+        page.wait_for_timeout(150)
+        page.locator("#ak-print-list .ak-print-pick >> nth=1").tap()
+        page.wait_for_timeout(150)
+        for sel in ("#ak-print-back", "#ak-print-on .ak-print-target", "#ak-print-list .ak-print-pick", "#ak-print-done"):
+            for k in range(page.locator(sel).count()):
+                el = page.locator(f"{sel} >> nth={k}")
+                el.scroll_into_view_if_needed()
+                bb = el.bounding_box()
+                if bb["width"] < 44 or bb["height"] < 44 or not bz_on_screen(bb, w, h):
+                    problems.append(f"{lab}: {sel} #{k} {bb}")
+        pv = page.locator("#ak-print-preview").bounding_box()
+        if not pv or pv["height"] < 100 or not bz_on_screen(pv, w, h):
+            problems.append(f"{lab}: the preview {pv}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            problems.append(f"{lab}: the page scrolls sideways")
+        if page.evaluate(AK_PRINT_INK_JS, "#ak-print-preview [data-item='mijnshirt'] image") < 50:
+            problems.append(f"{lab}: no print on the shirt in the preview")
+        page.screenshot(path=str(SHOTS / f"aankleden-print-{w}x{h}-{lang}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Mijn tuintje (My Garden) ----------
 
 def tu_state(page):
@@ -16944,6 +17112,24 @@ def a11y(browser, base, problems):
         page.click("#ak-parts .ak-part[data-part='romp']")
         page.wait_for_timeout(200)
         axe_check(page, "aankleden-kleur", src, found)
+        # Uit mijn tekeningen: the empty screen, then with a drawing picked (the thumbnails, the pieces, the preview)
+        page.click("#ak-kleur-back")
+        page.click("#ak-fromdrawings")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-print-empty", src, found)
+        page.evaluate("window.__bubbels.teken.open()")
+        page.wait_for_timeout(200)
+        page.evaluate("window.__bubbels.teken.stroke([[0.2, 0.2], [0.8, 0.8], [0.2, 0.8]])")
+        page.evaluate("window.__bubbels.teken.flush()")
+        page.wait_for_timeout(100)
+        page.evaluate("window.__bubbels.aankleden.open('bol')")
+        page.wait_for_timeout(150)
+        page.evaluate("window.__bubbels.aankleden.prints('mijnshirt')")
+        page.wait_for_timeout(150)
+        if page.locator("#ak-print-list .ak-print-pick").count() == 2:
+            page.click("#ak-print-list .ak-print-pick >> nth=1")
+        page.wait_for_timeout(200)
+        axe_check(page, "aankleden-print", src, found)
         # Mijn tuintje in play (the garden with things in it, one picked, the catalog) and colouring an own flower
         home()
         page.evaluate("window.__bubbels.tuintje.open()")
@@ -17108,6 +17294,7 @@ def main():
             zweeds_layouts(browser, base, problems)
             aankleden_flow(browser, base, problems)
             aankleden_layouts(browser, base, problems)
+            aankleden_print(browser, base, problems)
             tuintje_flow(browser, base, problems)
             tuintje_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
@@ -17184,7 +17371,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "verf": (verf_flow, verf_full, verf_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
-         "aankleden": (aankleden_flow, aankleden_layouts),
+         "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print),
+         "aankleden-print": (aankleden_print,),
          "tuintje": (tuintje_flow, tuintje_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),

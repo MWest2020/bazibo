@@ -29,6 +29,8 @@ import {
   skirtShape,
   patternSpots,
   stripePaths,
+  printBox,
+  pathBox,
 } from './fit.js';
 import { ACCESSORY_ART, ACCESSORY_FRAMES } from './items-art.js';
 
@@ -94,6 +96,22 @@ export const OWN_PAGES = Object.freeze({
     ]),
   }),
 });
+
+/**
+ * Which own pieces can carry a print (a drawing from Tekenen, print.js) and on which region: the
+ * shirt's body and the dress's skirt (Mark, 5 Dec 2026).
+ */
+export const PRINT_ON = Object.freeze({ mijnshirt: 'romp', mijnjurk: 'rok' });
+export const PRINT_ITEMS = Object.freeze(Object.keys(PRINT_ON));
+
+/**
+ * The print over a region: `print(d, box)` (print.js printImage, bound to the drawing) gives the
+ * picture clipped to `d`; the region's outline is drawn again over it so the edge stays crisp.
+ */
+const withPrint = (print, d, box) => {
+  const img = typeof print === 'function' ? print(d, box) : '';
+  return img ? `${img}<path d="${d}" fill="none" ${LINE}/>` : '';
+};
 
 /** The region ids of an own piece (also what storage keeps for it). */
 export const ownRegions = (id) => (OWN_PAGES[id]?.regions || []).map((r) => r.id);
@@ -265,7 +283,7 @@ const FLAT = {
 };
 const flatPath = (d, fill, w = 3) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 
-export function flatSvg(id, own = {}) {
+export function flatSvg(id, own = {}, print = null) {
   const [c1, c2] = COLOURS[id] || ['#ffffff', '#dddddd'];
   let b = '';
   const each = (list, fill) => list.map((d) => flatPath(d, fill)).join('');
@@ -309,16 +327,23 @@ export function flatSvg(id, own = {}) {
     default:
       if (OWN_PAGES[id]) {
         const f = own[id] || {};
-        b = OWN_PAGES[id].regions.map((r) => flatPath(r.d, ownFill(f, r.id))).join('');
+        b = OWN_PAGES[id].regions.map((r) => flatPath(r.d, ownFill(f, r.id)) + (PRINT_ON[id] === r.id ? withPrint(print, r.d, pathBox(r.d)) : '')).join('');
       }
   }
   return `<svg viewBox="16 16 172 172" aria-hidden="true">${b}</svg>`;
 }
 
-/** An own piece cut to a friend, as the same layers, coloured from `fills` (region id -> palette index). */
-export function ownLayers(friend, id, fills = {}) {
+/**
+ * An own piece cut to a friend, as the same layers, coloured from `fills` (region id -> palette
+ * index), with its print (`print`, see withPrint) on the shirt's body below the neckline or on the
+ * dress's skirt.
+ */
+export function ownLayers(friend, id, fills = {}, print = null) {
   const L = { under: '', skirt: '', sleeve: '', over: '' };
-  for (const r of fittedOwn(friend, id)) L[r.layer] += fillPath(r.d, ownFill(fills, r.id));
+  for (const r of fittedOwn(friend, id)) {
+    L[r.layer] += fillPath(r.d, ownFill(fills, r.id));
+    if (print && PRINT_ON[id] === r.id) L[r.layer] += withPrint(print, r.d, r.id === 'romp' ? printBox(friend) : pathBox(r.d));
+  }
   return L;
 }
 
@@ -394,13 +419,13 @@ export const ART_OF = Object.freeze({
   gympen: 'sneakers', laarzen: 'boots', sloffen: 'slippers',
 });
 
-/** Every piece's drawing on a friend, as layers { under, sleeve, over, front, back } (SVG strings). */
-export function pieceLayers(friend, id, own = {}) {
+/** Every piece's drawing on a friend, as layers { under, sleeve, over, front, back } (SVG strings); `prints`: per own piece, see withPrint. */
+export function pieceLayers(friend, id, own = {}, prints = null) {
   const it = itemById(id);
   const L = { back: '', under: '', feet: '', skirt: '', sleeve: '', over: '', front: '' };
   if (!it) return L;
   if (it.kind === 'garment' || it.kind === 'own') {
-    const g = it.own ? ownLayers(friend, id, own[id]) : garmentLayers(friend, id);
+    const g = it.own ? ownLayers(friend, id, own[id], prints?.[id]) : garmentLayers(friend, id);
     L.under = g.under;
     L.skirt = g.skirt;
     L.sleeve = g.sleeve;
@@ -412,17 +437,18 @@ export function pieceLayers(friend, id, own = {}) {
 }
 
 /**
- * A friend in an outfit (catalog ids; `own`: the child's colours per own piece). Each piece sits
- * in a `<g data-item="<id>">` (the tests find them there). `cls` goes on the svg.
+ * A friend in an outfit (catalog ids; `own`: the child's colours per own piece; `prints`: a print
+ * per own piece, see withPrint). Each piece sits in a `<g data-item="<id>">` (the tests find them
+ * there). `cls` goes on the svg.
  */
-export function friendSvg(friend, outfit = [], own = {}, { cls = '', viewBox = VIEWBOX } = {}) {
+export function friendSvg(friend, outfit = [], own = {}, { cls = '', viewBox = VIEWBOX, prints = null } = {}) {
   const f = FRIENDS.includes(friend) ? friend : 'blokje';
   const parts = dancerParts(f);
   // shoes stand where the bare feet were: the feet are not drawn under them
   const legs = outfit.some((id) => itemById(id)?.slot === 'feet') ? parts.legs.replace(/<ellipse[^>]*\/>/g, '') : parts.legs;
   const L = { back: '', under: '', feet: '', skirt: '', sleeve: '', over: '', front: '' };
   for (const id of inDrawingOrder(outfit)) {
-    const p = pieceLayers(f, id, own);
+    const p = pieceLayers(f, id, own, prints);
     for (const k of Object.keys(L)) if (p[k]) L[k] += `<g data-item="${id}">${p[k]}</g>`;
   }
   return (
@@ -435,10 +461,10 @@ export function friendSvg(friend, outfit = [], own = {}, { cls = '', viewBox = V
  * A piece on its own, for its catalog button: a body-fitted piece laid flat (flatSvg), an
  * accessory in its own frame (both feet for shoes, both clips).
  */
-export function pieceSvg(id, friend = 'blokje', own = {}) {
+export function pieceSvg(id, friend = 'blokje', own = {}, prints = null) {
   const it = itemById(id);
   if (!it) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
-  if (it.kind === 'garment' || it.kind === 'own') return flatSvg(id, own);
+  if (it.kind === 'garment' || it.kind === 'own') return flatSvg(id, own, prints?.[id]);
   const art = ART_OF[id];
   const fr = ACCESSORY_FRAMES[art] || [-20, -20, 20, 20];
   let body = place(art, 0, 0);
@@ -460,8 +486,8 @@ export function pieceSvg(id, friend = 'blokje', own = {}) {
 }
 
 /** A friend's picture for its menu card (with its outfit). */
-export function friendCardSvg(friend, outfit, own) {
-  return friendSvg(friend, outfit, own);
+export function friendCardSvg(friend, outfit, own, prints = null) {
+  return friendSvg(friend, outfit, own, { prints });
 }
 
 /** The colours each friend's outline uses (from Disco), for the stage's soft backdrop. */
