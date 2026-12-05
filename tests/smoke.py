@@ -15565,7 +15565,9 @@ def woordzoeker_flow(browser, base, problems):
     left), a word by two taps, Help once (its first letter glows), the last word dragged; the end card
     with 2 stars saved; the next puzzle, back + keep searching (the found word kept), the Android back
     button; a puzzle found with the keyboard alone and Help's second step (the whole word); three
-    drags that find nothing make Help glow; the end of the free part offers only OK."""
+    drags that find nothing make Help glow; puzzle 5 (once a card: one word diagonally) with its
+    diagonal word by a real drag; the word list under the grid with a box per letter, the found word
+    written in and named found, the count; the end of the free part offers only OK."""
     label = "woordzoeker"
     ctx, page, cdp, errors, foreign = bz_page(browser, base)
     bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
@@ -15585,11 +15587,18 @@ def woordzoeker_flow(browser, base, problems):
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
     st = wz_state(page)
-    if len(st["grid"]) != 5 or len(st["words"]) != 3 or any(w["dir"] != "E" for w in st["words"]):
-        problems.append(f"{label}: 4-5 is not a 5x5 grid with 3 words left to right: {st['grid']} {st['words']}")
+    dirs = [w["dir"] for w in st["words"]]
+    if len(st["grid"]) != 5 or len(st["words"]) != 3 or not set(dirs) <= {"E", "S"} or "E" not in dirs or "S" not in dirs:
+        problems.append(f"{label}: 4-5 is not a 5x5 grid with 3 words across and down: {st['grid']} {st['words']}")
     page.screenshot(path=str(SHOTS / "woordzoeker-t1-390x844.png"))
     if page.locator("#wz-clues .wz-word.hidden-word").count() != 3:
         problems.append(f"{label}: the youngest see the words, not only the pictures")
+    # the word list: under the grid on an upright phone, a box per letter for each picture
+    lb, bb = page.locator("#wz-list").bounding_box(), page.locator("#wz-board").bounding_box()
+    slots = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map(e => e.querySelectorAll('.wz-slot').length)")
+    if lb["y"] < bb["y"] + bb["height"] or lb["y"] - (bb["y"] + bb["height"]) > 24 or page.inner_text("#wz-list-title") != "Woordenlijst" \
+            or page.inner_text("#wz-count") != "0/3" or slots != [len(w["word"]) for w in st["words"]]:
+        problems.append(f"{label}: the word list {lb} under the grid {bb}, {page.inner_text('#wz-count')!r}, letter boxes {slots}")
     # a drag over two letters is never a word: a calm line, nothing counted
     wz_drag(page, cdp, [4, 0], [4, 1])
     st = wz_state(page)
@@ -15609,8 +15618,10 @@ def woordzoeker_flow(browser, base, problems):
         problems.append(f"{label}: the first word dragged backwards: found {st['found']}, capsules {page.locator('#wz-marks .wz-cap').count()}")
     if page.inner_text("#wz-status") != f"Gevonden: {word0}! Nog 2 te gaan." or page.get_attribute("#wz-status", "aria-live") != "polite":
         problems.append(f"{label}: the live line says {page.inner_text('#wz-status')!r}")
-    if page.text_content("#wz-progress") != "1 van 3 gevonden":
-        problems.append(f"{label}: the progress line says {page.text_content('#wz-progress')!r}")
+    if page.text_content("#wz-progress") != "1 van 3 gevonden" or page.inner_text("#wz-count") != "1/3":
+        problems.append(f"{label}: the progress line says {page.text_content('#wz-progress')!r}, the count {page.inner_text('#wz-count')!r}")
+    if page.locator("#wz-clues .wz-clue[data-k='0'] .wz-word.hidden-word").count() or page.get_attribute("#wz-clues .wz-clue[data-k='0'] .wz-clue-btn", "aria-label") != f"{word0}, gevonden":
+        problems.append(f"{label}: the found word is not written in its boxes or named found")
     page.screenshot(path=str(SHOTS / "woordzoeker-found-390x844.png"))
     # the same word again: "already found", never a miss
     wz_find(page, cdp, 0)
@@ -15718,16 +15729,36 @@ def woordzoeker_flow(browser, base, problems):
         problems.append(f"{label}: after three empty drags Help is {page.get_attribute('#wz-help', 'class')!r}, the line {page.inner_text('#wz-status')!r}")
     page.screenshot(path=str(SHOTS / "woordzoeker-nudge-390x844.png"))
     # back during the moment before the end card: the stars are kept
-    page.evaluate("window.__bubbels.woordzoeker.start('t1-5')")
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-4')")
     page.wait_for_timeout(150)
     for k in range(3):
         wz_find(page, cdp, k)
     page.locator("#woordzoeker-back").tap()
     page.wait_for_timeout(1200)
-    if where(page) != ["woordzoeker-menu", False] or page.evaluate("window.__bubbels.woordzoeker.saved().stars['t1-5']") != 3:
+    if where(page) != ["woordzoeker-menu", False] or page.evaluate("window.__bubbels.woordzoeker.saved().stars['t1-4']") != 3:
         problems.append(f"{label}: back right after the last word: {where(page)}, saved {page.evaluate('window.__bubbels.woordzoeker.saved()')['stars']}")
-    # the end of the free part
+    # 4-5's hardest puzzles: one word diagonally, and once a card that says so
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-5')")
+    page.wait_for_timeout(150)
+    if not where(page)[1] or "schuin" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: puzzle 5 opens without the card about the diagonal word ({where(page)})")
+    else:
+        page.screenshot(path=str(SHOTS / "woordzoeker-diagonal-how-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    st = wz_state(page)
+    if [w["dir"] for w in st["words"]].count("SE") != 1:
+        problems.append(f"{label}: puzzle 5 has {[w['dir'] for w in st['words']]}, not one diagonal word")
+    k = next((i for i, w in enumerate(st["words"]) if w["dir"] == "SE"), 0)
+    wz_find(page, cdp, k)
+    if wz_state(page)["found"] != [k]:
+        problems.append(f"{label}: the diagonal word by a real drag: {wz_state(page)['found']}")
+    page.screenshot(path=str(SHOTS / "woordzoeker-diagonal-390x844.png"))
+    # the end of the free part (no card about the diagonal again)
     page.evaluate("window.__bubbels.woordzoeker.start('t1-6')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        problems.append(f"{label}: the diagonal card again at puzzle 6")
     page.wait_for_timeout(150)
     for k in range(3):
         wz_find(page, cdp, k)
@@ -15748,11 +15779,11 @@ def woordzoeker_flow(browser, base, problems):
 
 def woordzoeker_layouts(browser, base, problems):
     """Every age (the full version) at 320x568, 390x844 in English, 844x390 and desktop: the grid
-    square and on screen, every letter cell on screen, the clues on screen and clear of the grid and
-    of each other, the picture clues 48 px or more, Help 44 px or more, no sideways scroll; the
+    square and on screen, every letter cell on screen, the word list under the grid upright and beside
+    it sideways, the clues on screen and clear of the grid and of each other, the picture clues 48 px or more, Help 44 px or more, no sideways scroll; the
     9-10 puzzle (backwards and diagonal words) found by real drags (the mouse on desktop) to the end
     card, under the real CSP at 390x844."""
-    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl"), (1024, 600, "nl")):
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
         label = f"woordzoeker {w}x{h} {lang}"
@@ -15791,6 +15822,16 @@ def woordzoeker_layouts(browser, base, problems):
             names = page.eval_on_selector_all("#wz-clues .wz-clue", "els => els.map((e) => (e.querySelector('.wz-clue-btn')?.getAttribute('aria-label') || e.querySelector('.wz-sr')?.textContent || '').trim())")
             if names != [x["word"] for x in st["words"]]:
                 problems.append(f"{label} {tier}: the clues are named {names}")
+            # 4-5: every letter box inside its picture's button
+            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(), s = b.querySelector('.wz-slots').getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }).length")
+            if spill:
+                problems.append(f"{label} {tier}: letter boxes spill out of {spill} picture clues")
+            # the word list: under the grid when upright, beside it when sideways
+            lb = page.locator("#wz-list").bounding_box()
+            below = lb["y"] >= board["y"] + board["height"] - 0.5
+            beside = lb["x"] >= board["x"] + board["width"] - 0.5
+            if not bz_on_screen(lb, w, h) or (below if w > h else not below) or (w > h and not beside):
+                problems.append(f"{label} {tier}: the word list {lb} next to the grid {board}")
             hb = page.locator("#wz-help").bounding_box()
             if not bz_on_screen(hb, w, h) or hb["height"] < 44 or hb["width"] < 44 or bz_overlap(hb, board):
                 problems.append(f"{label} {tier}: Help {hb}")

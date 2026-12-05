@@ -5,14 +5,15 @@
 //   - no BLOCKLIST word or BLOCKED_PART can be read anywhere, in any of the eight directions, and no
 //     GRID_BLOCK word (rude words and slurs filler could spell) except inside a placed word read its
 //     own way ("rape" in "grapes");
-//   - the age's newest direction is in every puzzle (down 6-7, diagonal 8-10, backwards 9-10);
+//   - the puzzle's newest direction is in it (down 4-5 and 6-7, diagonal in 4-5's last two puzzles
+//     and at 8-10, backwards 9-10), and 4-5 always has a word across and one diagonal at most;
 //   - for 4-5 the filler holds no first letter of a word;
 //   - played to the end with the game's own rules: a child who drags each word (from either end)
 //     finds them all, and a child who only asks for help is always led to a word it can then drag,
 //     so nobody is ever stuck. A drag that finds nothing changes nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, LANGS, dirsFor, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
 import { BLOCKLIST, BLOCKED_PARTS } from '../web/games/letters/bank.js';
 
 const SOLVABLE_SEEDS = 200;
@@ -36,12 +37,15 @@ function readings(grid) {
 
 function check(p, where) {
   const T = TIERS[p.tier];
+  // written out here, not taken from the rules module: 4-5 across and down, its puzzles 5 and 6 also diagonal
+  const DIRS = p.tier === 't1' ? (p.round >= 5 ? ['E', 'S', 'SE'] : ['E', 'S']) : T.dirs;
+  assert.deepEqual(dirsFor(p.tier, p.round).dirs, DIRS, `${where}: the directions`);
   const reads = readings(p.grid);
   for (const w of p.words) {
     const at = reads.filter((x) => x.s.startsWith(w.word));
     assert.equal(at.length, 1, `${where}: "${w.word}" can be read ${at.length} times`);
     const [one] = at;
-    assert.ok(T.dirs.includes(one.dir), `${where}: "${w.word}" runs ${one.dir}, not allowed at ${T.age}`);
+    assert.ok(DIRS.includes(one.dir), `${where}: "${w.word}" runs ${one.dir}, not allowed at ${T.age}`);
     assert.deepEqual([one.r, one.c], w.cells[0], `${where}: "${w.word}" starts where the game thinks`);
   }
   const own = (x, len) => p.words.some((w) => {
@@ -55,9 +59,11 @@ function check(p, where) {
     for (const b of BLOCKED_PARTS) assert.ok(!x.s.includes(b), `${where}: "${b}"`);
     for (const b of GRID_BLOCK) assert.ok(!x.s.startsWith(b) || own(x, b.length), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`);
   }
-  const NEW = { t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
-  if (NEW) assert.ok(p.words.some((w) => NEW.includes(w.dir)), `${where}: no word ${NEW.join('/')}`);
+  const NEW = { t1: p.round >= 5 ? ['SE'] : ['S'], t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
+  assert.ok(p.words.some((w) => NEW.includes(w.dir)), `${where}: no word ${NEW.join('/')}`);
   if (p.tier === 't1') {
+    assert.ok(p.words.some((w) => w.dir === 'E'), `${where}: no word across`);
+    assert.ok(p.words.filter((w) => w.dir === 'SE').length <= 1, `${where}: more than one diagonal`);
     const firsts = new Set(p.words.map((w) => w.word[0]));
     const inWord = new Set(p.words.flatMap((w) => w.cells.map(([r, c]) => `${r},${c}`)));
     p.grid.forEach((row, r) => row.forEach((ch, c) => assert.ok(inWord.has(`${r},${c}`) || !firsts.has(ch), `${where}: filler ${ch} at ${r},${c}`)));
@@ -111,11 +117,13 @@ for (const tier of TIER_IDS) {
   test(`${tier} (${TIERS[tier].age}): every menu puzzle and ${SOLVABLE_SEEDS} random ones per language can be finished`, () => {
     for (const lang of LANGS) {
       const seeds = [];
-      for (let k = 1; k <= ROUNDS_PER_TIER; k++) seeds.push([`menu ${tier}-${k}`, roundSeed(`${tier}-${k}`, lang)]);
-      for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`seed ${s}`, s * 7919]);
-      for (const [name, seed] of seeds) {
+      for (let k = 1; k <= ROUNDS_PER_TIER; k++) seeds.push([`menu ${tier}-${k}`, roundSeed(`${tier}-${k}`, lang), k]);
+      for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`seed ${s}`, s * 7919, null]);
+      // 4-5's hardest puzzles (with a diagonal) over as many seeds too
+      if (TIERS[tier].hardFrom) for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`hard seed ${s}`, s * 7919, TIERS[tier].hardFrom]);
+      for (const [name, seed, round] of seeds) {
         const where = `${tier} ${lang} ${name}`;
-        const p = makePuzzle({ tier, lang, seed });
+        const p = makePuzzle({ tier, lang, seed, round });
         assert.equal(p.words.length, TIERS[tier].count, where);
         check(p, where);
         playByDrags(p, rng(seed ^ 0x9e37), where);

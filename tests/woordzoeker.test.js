@@ -1,19 +1,35 @@
 // Woordzoeker (Word Search): the rules module. Lines and the snap of a drag, what a selection finds
 // (either way round), the help in two steps, stars by help only, the tiers as Mark asked (4: 5x5,
-// left to right; 6-7: also down; 8-10: also diagonal; backwards only at the top level), the word
+// across and down, the last puzzles one diagonal word; 6-7: bigger; 8-10: also diagonal; backwards
+// only at the top level), the word
 // pools per language, the colours of found words under ink letters, the free part and the save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
 import { meta } from '../web/games/woordzoeker/meta.js';
 import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
 import { PICTURE_IDS } from '../web/games/letters/pictures.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
-test('the ages as Mark asked: 5x5 at 4-5 left to right only, then bigger grids and more directions; backwards only at the top', () => {
+test('the ages as Mark asked: 5x5 at 4-5 across and down, its hardest also diagonal, then bigger grids and more directions; backwards only at the top', () => {
   assert.deepEqual(TIER_IDS, ['t1', 't2', 't3', 't4']);
   assert.equal(TIERS.t1.size, 5);
-  assert.deepEqual(TIERS.t1.dirs, ['E']);
+  // Mark, 4 Dec 2026: "Woordzoeker is enkel horizontaal? mag ook verticaal en moeilijkste level voor 3-5 diagonaal"
+  assert.deepEqual(TIERS.t1.dirs, ['E', 'S']);
+  assert.deepEqual(dirsFor('t1', 1), { dirs: ['E', 'S'], fresh: ['S'] });
+  assert.deepEqual(dirsFor('t1', 4).dirs, ['E', 'S']);
+  assert.deepEqual(dirsFor('t1', 5), { dirs: ['E', 'S', 'SE'], fresh: ['SE'] });
+  assert.deepEqual(dirsFor('t1', 6).dirs, ['E', 'S', 'SE']);
+  assert.deepEqual(dirsFor('t1', null).dirs, ['E', 'S'], 'random 4-5: across and down');
+  assert.ok(!isHard('t1', 4) && isHard('t1', 5) && isHard('t1', 6) && !isHard('t1', null) && !isHard('t2', 6));
+  for (let k = 1; k <= ROUNDS_PER_TIER; k++) {
+    for (const lang of LANGS) {
+      const p = makePuzzle({ tier: 't1', lang, seed: roundSeed(`t1-${k}`, lang), round: k });
+      const dirs = p.words.map((w) => w.dir);
+      assert.ok(dirs.includes('E') && dirs.includes(k >= 5 ? 'SE' : 'S'), `t1-${k} ${lang}: ${dirs}`);
+      assert.ok(dirs.filter((d) => d === 'SE').length <= (k >= 5 ? 1 : 0), `t1-${k} ${lang}: one diagonal at most, only at the end (${dirs})`);
+    }
+  }
   assert.equal(TIERS.t1.count, 3);
   assert.equal(TIERS.t1.clue, 'pic');
   assert.equal(TIERS.t2.size, 7);
@@ -25,6 +41,25 @@ test('the ages as Mark asked: 5x5 at 4-5 left to right only, then bigger grids a
   for (const t of ['t1', 't2', 't3']) for (const d of back) assert.ok(!TIERS[t].dirs.includes(d), `${t} never backwards`);
   for (const d of Object.keys(DIRS)) assert.ok(TIERS.t4.dirs.includes(d), `the top level has ${d}`);
   for (let k = 1; k < TIER_IDS.length; k++) assert.ok(TIERS[TIER_IDS[k]].size >= TIERS[TIER_IDS[k - 1]].size, 'grids grow with age');
+});
+
+test('problems: a 4-5 puzzle without a word across, puzzles 1-4 without a word down or with a diagonal, puzzles 5-6 with none or two diagonals are refused', () => {
+  const p1 = makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-1', 'nl'), round: 1 });
+  assert.deepEqual(problems(p1), []);
+  const across = p1.words.find((w) => w.dir === 'E');
+  const down = p1.words.find((w) => w.dir === 'S');
+  // the same words read as another direction: only the direction checks are of interest here
+  const as = (p, w, dir) => problems({ ...p, words: p.words.map((x) => (x === w ? { ...x, dir } : x)) });
+  assert.ok(as(p1, across, 'S').some((m) => m.includes('no word across')) || p1.words.filter((w) => w.dir === 'E').length > 1);
+  if (p1.words.filter((w) => w.dir === 'S').length === 1) assert.ok(as(p1, down, 'E').some((m) => m.includes('no word S')), 'puzzle 1 needs a word down');
+  assert.ok(as(p1, down, 'SE').some((m) => m.includes('direction SE is not for 4-5')), 'no diagonal before puzzle 5');
+  const p5 = makePuzzle({ tier: 't1', lang: 'nl', seed: roundSeed('t1-5', 'nl'), round: 5 });
+  assert.deepEqual(problems(p5), []);
+  const diag = p5.words.find((w) => w.dir === 'SE');
+  assert.ok(as(p5, diag, 'E').some((m) => m.includes('no word SE')), 'puzzle 5 needs a diagonal');
+  const other = p5.words.find((w) => w.dir !== 'SE' && w !== p5.words.find((x) => x.dir === 'E'));
+  if (other) assert.ok(as(p5, other, 'SE').some((m) => m.includes('diagonal words at 4-5')), 'two diagonals are too many');
+  assert.ok(problems({ ...p5, round: 2 }).some((m) => m.includes('direction SE')), 'the same puzzle as puzzle 2 is refused');
 });
 
 test('lines: across, down and diagonal only; a drag snaps to the nearest of eight directions inside the grid', () => {

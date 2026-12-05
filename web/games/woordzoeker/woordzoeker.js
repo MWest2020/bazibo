@@ -1,6 +1,8 @@
-// Woordzoeker (Word Search): find the words in a grid of letters. Pictures beside the grid for 4-5
-// (a tap on one shows its word for a moment), a picture with its word for 6-7, written words from 8
-// on (rules.js, TIERS). The child drags from a word's first letter to its last (either way round);
+// Woordzoeker (Word Search): find the words in a grid of letters. A word list of the puzzle's own
+// words beside the grid (below it on upright phones; Mark, 4 Dec 2026: "woordzoeker mag woordenlijst
+// ernaast"): pictures with a box per letter for 4-5 (a tap on one shows its word for a moment), a
+// picture with its word for 6-7, written words from 8 on (rules.js, TIERS); a found word gets a tick,
+// its colour and a line through it. The child drags from a word's first letter to its last (either way round);
 // two taps work too, and so does the keyboard (the arrow keys and Enter on the first and the last
 // letter). A found word gets its own colour and its clue a tick; a drag that finds nothing only
 // says so, never counted. After three of those in a row the Help button glows; Help shows a word's
@@ -11,7 +13,7 @@
 // how-to cards seen and the last tier (`lastTier`). The puzzle in hand is kept while the app stays
 // open ("Verder zoeken").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, roundSeed, isHard, judge, snapLine, lineCells, nextHint } from './rules.js';
 import { tileSvg, howSvg, FOUND_COLOURS, TICK_SVG } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
 import * as store from '../../js/storage.js';
@@ -69,7 +71,7 @@ export function createWoordzoeker(shell) {
       const L = lang();
       const seed = game.roundId ? roundSeed(game.roundId, L) : game.seed;
       clearTimeout(peekTimer);
-      Object.assign(game, { lang: L, seed, p: makePuzzle({ tier: game.tier, lang: L, seed }), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
+      Object.assign(game, { lang: L, seed, p: puzzleFor(game.tier, game.roundId, L, seed), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
   });
@@ -78,6 +80,9 @@ export function createWoordzoeker(shell) {
   });
 
   const lang = () => (getLang() === 'en' ? 'en' : 'nl');
+  const roundNo = (roundId) => (roundId ? Number(roundId.split('-')[1]) : null);
+  /** The puzzle of a menu round (its number sets its directions: 4-5's last ones have a diagonal) or a random one. */
+  const puzzleFor = (tier, roundId, L, seed) => makePuzzle({ tier, lang: L, seed, round: roundNo(roundId) });
 
   // ---------- menu ----------
 
@@ -171,20 +176,22 @@ export function createWoordzoeker(shell) {
     endDrag();
     eat = false;
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    game = { tier, roundId, seed, lang: L, p: makePuzzle({ tier, lang: L, seed }), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
+    game = { tier, roundId, seed, lang: L, p: puzzleFor(tier, roundId, L, seed), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
     shell.show('woordzoeker');
     render();
-    if (!seenHow()[tier]) {
+    // the how-to card once per age, and once more when 4-5 first has a diagonal word ('t1d')
+    const how = [tier, ...(isHard(tier, roundNo(roundId)) ? [`${tier}d`] : [])].filter((k) => !seenHow()[k]);
+    if (how.length) {
       shell.showOverlay({
         art: howSvg(L),
         title: t('woordzoeker.howTitle'),
-        text: t(`woordzoeker.how.${tier}`),
+        text: how.map((k) => t(`woordzoeker.how.${k}`)).join(' '),
         buttons: [
           [
             t('common.ok'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [tier]: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), ...Object.fromEntries(how.map((k) => [k, true])) });
               shell.hideOverlay();
             },
           ],
@@ -280,10 +287,17 @@ export function createWoordzoeker(shell) {
     svg.innerHTML = s;
   }
 
+  /**
+   * The word list: the puzzle's own words, in reading order. 4-5: a picture and a box per letter (the
+   * letters show for a moment after a tap on it, and once found); 6-7: a picture with its word; 8 on:
+   * the words. A found word gets a tick, the colour of its capsule in the grid and a line through it.
+   * Each is named by its word ("zon, gevonden" once found), so a child who cannot see the picture hears it.
+   */
   function renderClues() {
     const box = $('#wz-clues');
     box.textContent = '';
-    box.setAttribute('aria-label', t('woordzoeker.clues'));
+    $('#wz-list-title').textContent = t('woordzoeker.listTitle');
+    $('#wz-list').dataset.clue = TIERS[game.tier].clue;
     const kind = TIERS[game.tier].clue;
     game.p.words.forEach((w, k) => {
       const li = document.createElement('li');
@@ -291,11 +305,16 @@ export function createWoordzoeker(shell) {
       const got = game.found.includes(k);
       li.classList.toggle('got', got);
       li.dataset.k = String(k);
-      if (got) li.style.setProperty('--wz-c', FOUND_COLOURS[k % FOUND_COLOURS.length]);
+      li.style.setProperty('--wz-c', FOUND_COLOURS[k % FOUND_COLOURS.length]);
       const label = t(got ? 'woordzoeker.clueWordFound' : 'woordzoeker.clueWord', { word: w.word });
       const showWord = kind !== 'pic' || got || game.peek === k;
-      const inner = `${w.pic && kind !== 'word' ? `<span class="wz-pic" aria-hidden="true">${wordPictureSvg(w.pic)}</span>` : ''}` +
-        `<span class="wz-word${showWord ? '' : ' hidden-word'}" aria-hidden="true">${w.word}</span>${got ? TICK_SVG : ''}`;
+      const check = `<span class="wz-check" aria-hidden="true">${got ? TICK_SVG : ''}</span>`;
+      const pic = w.pic && kind !== 'word' ? `<span class="wz-pic" aria-hidden="true">${wordPictureSvg(w.pic)}</span>` : '';
+      // 4-5: one box per letter, so the child sees how long the word is before it shows
+      const word = kind === 'pic'
+        ? `<span class="wz-word wz-slots${showWord ? '' : ' hidden-word'}" aria-hidden="true">${[...w.word].map((ch) => `<span class="wz-slot"><span class="wz-ch">${ch}</span></span>`).join('')}</span>`
+        : `<span class="wz-word" aria-hidden="true">${w.word}</span>`;
+      const inner = `${check}${pic}${word}`;
       if (kind === 'pic') {
         const b = document.createElement('button');
         b.type = 'button';
@@ -310,6 +329,7 @@ export function createWoordzoeker(shell) {
       }
       box.appendChild(li);
     });
+    $('#wz-count').textContent = t('woordzoeker.count', { n: game.found.length, total: game.p.words.length });
     $('#wz-progress').textContent = t('woordzoeker.progress', { n: game.found.length, total: game.p.words.length });
   }
 
@@ -340,6 +360,8 @@ export function createWoordzoeker(shell) {
   function fitBoard() {
     if (!game) return;
     const stage = $('#wz-boardbox');
+    stage.style.flex = '';
+    stage.style.height = '';
     $('#wz-board').style.width = '0px';
     $('#wz-board').style.height = '0px';
     const w = stage.clientWidth;
@@ -348,6 +370,12 @@ export function createWoordzoeker(shell) {
     const side = Math.floor(Math.min(w, h, 640));
     $('#wz-board').style.width = `${side}px`;
     $('#wz-board').style.height = `${side}px`;
+    // upright with room to spare below a grid as wide as the screen, the word list sits right under
+    // it (not at the bottom of the screen); a grid as tall as its room keeps the flexible box
+    if (getComputedStyle($('#wz-stage')).flexDirection === 'column' && w < h) {
+      stage.style.flex = '0 0 auto';
+      stage.style.height = `${side}px`;
+    }
   }
 
   // ---------- choosing letters ----------
