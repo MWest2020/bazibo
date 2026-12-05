@@ -10,9 +10,10 @@
 // A flag is a game id, or `<game>-<part>` for a new part of a live game, which the code of that part
 // checks with isOn().
 export const RELEASE = Object.freeze({
-  verf: false, // Verf mengen (#195): waits for Mark's "live"
+  verf: true, // Verf mengen (#195): Mark's "live" 5 Dec 2026
   'aankleden-print': true, // Aankleden, Uit mijn tekeningen (#206): Mark's "live" 5 Dec 2026
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
+  'tekenen-tools': false, // Tekenen's Verfemmer and Gladde lijnen (#210): wait for Mark's "live"
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */
