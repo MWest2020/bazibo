@@ -82,6 +82,11 @@
 .teken-size[data-z="1"] .dot { width: 13px; height: 13px; }
 .teken-size[data-z="2"] .dot { width: 22px; height: 22px; }
 .teken-tools .teken-size[aria-pressed="true"] .dot { box-shadow: 0 0 0 2.5px #fff; }
+/* the paint bucket: its paint in the chosen colour; "Gladde lijnen": the wave when on, the jagged line when off */
+#teken-fill .paint { fill: var(--c, #3a6fe8); }
+#teken-fill.white .paint { fill: #fff; stroke: currentColor; stroke-width: 1; }
+#teken-smooth[aria-pressed="true"] .jag, #teken-smooth[aria-pressed="false"] .wave { opacity: 0.35; }
+#teken-smooth[aria-pressed="false"] .jag { stroke-width: 2.4; }
 
 /* short sideways phones: the HUD is a column on the left; colours and tools stand side by side.
    Every swatch and tool stays at least 44 px (a child's fingertip). */
@@ -114,6 +119,14 @@
   .teken-tools { gap: 7px; }
   .teken-tools .tool { width: 46px; height: 46px; }
   .teken-tray .tool { width: 46px; height: 46px; }
+}
+
+/* upright: the eleven tools (with the bucket and "Gladde lijnen") in two rows of six, as big as the
+   width allows and never under 44 px (44.3 px at 320 wide), so the page keeps its size */
+#teken-stage:not(.side) .teken-tools { gap: 10px 6px; }
+#teken-stage:not(.side) .teken-tools .tool {
+  width: clamp(44px, calc((100vw - 54px) / 6), var(--bz-target-icon));
+  height: clamp(44px, calc((100vw - 54px) / 6), var(--bz-target-icon));
 }
 
 /* the done card shows the drawing */

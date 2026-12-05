@@ -1980,7 +1980,7 @@ def tekenen_fits(browser, base, problems):
         st = page.evaluate("window.__bubbels.teken.state()")
         if st["items"] != 2 or st["tool"] != "stamp" or st["stamp"] != "puppy":
             problems.append(f"{label}: the puppy stamp did not land: {st}")
-        for sel in ("#teken-page", "#teken-palette", "#teken-done", "#teken-back", "#teken-mirror", "#teken-stamp", "#teken-undo"):
+        for sel in ("#teken-page", "#teken-palette", "#teken-done", "#teken-back", "#teken-mirror", "#teken-stamp", "#teken-undo", "#teken-fill", "#teken-smooth"):
             r = page.locator(sel).bounding_box()
             if r is None or r["x"] < -0.5 or r["y"] < -0.5 or r["x"] + r["width"] > w + 0.5 or r["y"] + r["height"] > h + 0.5:
                 problems.append(f"{label}: {sel} off screen: {r}")
@@ -1993,6 +1993,160 @@ def tekenen_fits(browser, base, problems):
         if errors:
             problems.append(f"{label}: page errors: {errors}")
         ctx.close()
+
+
+TEKEN_TOOLS_ON = {"tekenen-tools": True}  # the bucket and "Gladde lijnen" (on unless release.js turns them off)
+
+
+def teken_halo(page, fy, x0, x1):
+    """Along one row of the page from x0 to x1 (fractions), the pixels after the first dark line
+    pixel and before the middle that are near white: a white halo between a line and its fill."""
+    return page.evaluate("""([fy, x0, x1]) => {
+      const c = document.querySelector('#teken-canvas');
+      const g = c.getContext('2d');
+      const y = Math.floor(fy * (c.height - 1));
+      const a = Math.floor(x0 * (c.width - 1));
+      const b = Math.floor(x1 * (c.width - 1));
+      const row = g.getImageData(a, y, b - a, 1).data;
+      let line = -1;
+      let white = 0;
+      for (let i = 0; i < b - a; i++) {
+        const [r, gg, bb] = [row[i * 4], row[i * 4 + 1], row[i * 4 + 2]];
+        if (line < 0) { if (r < 120 && gg < 120 && bb < 120) line = i; continue; }
+        if (r > 225 && gg > 225 && bb > 225) white++;
+      }
+      return { line, white };
+    }""", [fy, x0, x1])
+
+
+def near_rgb(rgb, want, tol=24):
+    return all(abs(a - b) <= tol for a, b in zip(rgb, want))
+
+
+def tekenen_bucket(browser, base, problems):
+    """The paint bucket (Verfemmer) and "Gladde lijnen" (Mark, 5 Dec 2026: "hebben we al de bucket
+    en no stabilizer optie"), at 390x844 by real input on the free web version: both buttons named,
+    keyboard operable, the toggle with aria-pressed; a closed square drawn by a real drag and filled
+    by a real tap (the colour inside and not outside, no white halo along the line), a tap on the
+    same colour adds nothing, undo takes the fill away, the outside filled to the edges; smoothing
+    off by the keyboard, a stroke kept with its raw points ('r'), remembered after a reload, the
+    drawing opened again with its fill; a mirrored fill (2 lines) fills both copies."""
+    YELLOW, BLUE, INK_ = (255, 210, 63), (58, 111, 232), (59, 59, 74)
+    label = "tekenen bucket"
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(TEKEN_TOOLS_ON))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.locator("#teken-list .teken-new").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    for sel, name, pressed in (("#teken-fill", "Verfemmer", "false"), ("#teken-smooth", "Gladde lijnen", "true")):
+        b = page.locator(sel)
+        r = b.bounding_box()
+        if not b.is_visible() or r is None or r["width"] < 43.5 or r["height"] < 43.5:
+            problems.append(f"{label}: {sel} is not a visible 44 px button: {r}")
+        if b.get_attribute("aria-label") != name or b.get_attribute("aria-pressed") != pressed:
+            problems.append(f"{label}: {sel} is {b.get_attribute('aria-label')!r}, aria-pressed {b.get_attribute('aria-pressed')!r}")
+        if b.locator(".kleur-badge.lock").count():
+            problems.append(f"{label}: {sel} is locked on the free version")
+    # a closed square in almost black, thick brush, by a real drag
+    page.locator("#teken-palette .swatch[data-c='14']").tap()
+    page.locator("#teken-stage .teken-size[data-z='1']").tap()
+    teken_drag(page, [(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75), (0.25, 0.25)])
+    page.locator("#teken-fill").tap()
+    page.locator("#teken-palette .swatch[data-c='2']").tap()
+    st = page.evaluate("window.__bubbels.teken.state()")
+    if st["tool"] != "fill" or page.get_attribute("#teken-fill", "aria-pressed") != "true":
+        problems.append(f"{label}: the bucket is not the tool after a tap and a colour: {st}")
+    box = page.locator("#teken-canvas").bounding_box()
+    tap_at = lambda fx, fy: page.touchscreen.tap(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+    tap_at(0.5, 0.5)
+    page.wait_for_timeout(150)
+    px = lambda fx, fy: page.evaluate(f"window.__bubbels.teken.pixel({fx}, {fy})")
+    items = page.evaluate("window.__bubbels.teken.items()")
+    if len(items) != 2 or items[-1]["k"] != "f" or items[-1]["c"] != 2:
+        problems.append(f"{label}: the fill is not one item with its colour: {items}")
+    for fx, fy in ((0.5, 0.5), (0.3, 0.3), (0.7, 0.7), (0.3, 0.7)):
+        if not near_rgb(px(fx, fy), YELLOW):
+            problems.append(f"{label}: no yellow inside the square at {fx}, {fy}: {px(fx, fy)}")
+    for fx, fy in ((0.1, 0.1), (0.9, 0.5), (0.5, 0.9), (0.2, 0.5)):
+        if not is_white(px(fx, fy)):
+            problems.append(f"{label}: the fill went outside the square at {fx}, {fy}: {px(fx, fy)}")
+    for fy in (0.4, 0.5, 0.6):
+        h = teken_halo(page, fy, 0.18, 0.5)
+        if h["line"] < 0 or h["white"]:
+            problems.append(f"{label}: a white halo between the line and the fill on row {fy}: {h}")
+    page.screenshot(path=str(SHOTS / "teken-bucket-fill.png"))
+    # the same colour again adds nothing; undo takes the fill away
+    tap_at(0.5, 0.5)
+    page.wait_for_timeout(100)
+    if page.evaluate("window.__bubbels.teken.state().items") != 2:
+        problems.append(f"{label}: a fill on its own colour was added")
+    page.locator("#teken-undo").tap()
+    page.wait_for_timeout(100)
+    if not is_white(px(0.5, 0.5)) or page.evaluate("window.__bubbels.teken.state().items") != 1:
+        problems.append(f"{label}: undo did not take the fill away: {px(0.5, 0.5)}")
+    tap_at(0.5, 0.5)
+    page.locator("#teken-palette .swatch[data-c='7']").tap()
+    tap_at(0.08, 0.08)  # outside: up to every edge of the page, the inside stays yellow
+    page.wait_for_timeout(150)
+    for fx, fy in ((0.005, 0.005), (0.995, 0.995), (0.005, 0.995), (0.5, 0.1)):
+        if not near_rgb(px(fx, fy), BLUE):
+            problems.append(f"{label}: the outside fill did not reach {fx}, {fy}: {px(fx, fy)}")
+    if not near_rgb(px(0.5, 0.5), YELLOW):
+        problems.append(f"{label}: the outside fill reached the inside: {px(0.5, 0.5)}")
+    page.screenshot(path=str(SHOTS / "teken-bucket-outside.png"))
+    # "Gladde lijnen" off by the keyboard, then a stroke keeps its raw points
+    page.focus("#teken-smooth")
+    page.keyboard.press("Enter")
+    if page.get_attribute("#teken-smooth", "aria-pressed") != "false" or page.evaluate("window.__bubbels.teken.state().smooth"):
+        problems.append(f"{label}: Enter on Gladde lijnen did not turn it off")
+    page.focus("#teken-fill")
+    page.keyboard.press("Space")
+    if page.evaluate("window.__bubbels.teken.state().tool") != "pen":
+        problems.append(f"{label}: Space on the bucket did not put the pen back")
+    page.locator("#teken-palette .swatch[data-c='0']").tap()
+    zig = [(0.3 + 0.04 * i, 0.4 + (0.05 if i % 2 else 0)) for i in range(11)]
+    teken_drag(page, zig)
+    last = page.evaluate("window.__bubbels.teken.items()")[-1]
+    if last.get("k") != "s" or last.get("r") != 1 or len(last.get("pts", [])) < 11:
+        problems.append(f"{label}: a stroke with smoothing off is not kept raw: {last}")
+    page.screenshot(path=str(SHOTS / "teken-bucket-raw.png"))
+    page.evaluate("window.__bubbels.teken.flush()")
+    texts = [d.get("s", "") for d in page.evaluate("window.__bubbels.teken.raw()").values()]
+    if len(texts) != 1 or not any(part.startswith("r") for part in texts[0].split(".")) or sum(part.startswith("f") for part in texts[0].split(".")) != 2:
+        problems.append(f"{label}: the saved text has no raw stroke or not two fills: {texts}")
+    drawing_id = page.evaluate("window.__bubbels.teken.state().id")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.wait_for_timeout(300)
+    page.locator(f"#teken-list .teken-card[data-id='{drawing_id}']").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    if page.get_attribute("#teken-smooth", "aria-pressed") != "false":
+        problems.append(f"{label}: Gladde lijnen off was not remembered after a reload")
+    if not near_rgb(px(0.5, 0.5), YELLOW) or not near_rgb(px(0.02, 0.02), BLUE):
+        problems.append(f"{label}: the fills are not there after a reload: {px(0.5, 0.5)} {px(0.02, 0.02)}")
+    # a mirrored fill: two lines, a small square on the left and its mirror on the right
+    page.evaluate("window.__bubbels.teken.open()")
+    page.wait_for_timeout(200)
+    page.evaluate("() => { const h = window.__bubbels.teken; h.mirror(2); h.pick(14); h.stroke([[0.15, 0.4], [0.35, 0.4], [0.35, 0.6], [0.15, 0.6], [0.15, 0.4]]); h.pick(9); h.tool('fill'); }")
+    tap_at(0.25, 0.5)
+    page.wait_for_timeout(150)
+    if not near_rgb(px(0.25, 0.5), (255, 143, 199)) or not near_rgb(px(0.75, 0.5), (255, 143, 199)) or not is_white(px(0.5, 0.5)):
+        problems.append(f"{label}: a mirrored fill did not fill both copies and only those: {px(0.25, 0.5)} {px(0.75, 0.5)} {px(0.5, 0.5)}")
+    page.screenshot(path=str(SHOTS / "teken-bucket-mirror.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
 
 
 def tekenen_locked_four(browser, base, problems):
@@ -17446,6 +17600,17 @@ def a11y(browser, base, problems):
             page.click("#ak-print-list .ak-print-pick >> nth=1")
         page.wait_for_timeout(200)
         axe_check(page, "aankleden-print", src, found)
+        # Tekenen's drawing page with its tools: the paint bucket picked and a fill made, "Gladde lijnen" off
+        home()
+        page.evaluate("window.__bubbels.teken.open()")
+        page.wait_for_selector("#screen-tekenen.active")
+        page.evaluate("window.__bubbels.teken.stroke([[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8], [0.2, 0.2]])")
+        page.click("#teken-fill")
+        page.evaluate("window.__bubbels.teken.fill(0.5, 0.5)")
+        page.click("#teken-smooth")
+        page.wait_for_timeout(150)
+        axe_check(page, "tekenen-draw", src, found)
+        page.click("#teken-smooth")
         # Mijn tuintje in play (the garden with things in it, one picked, the catalog) and colouring an own flower
         home()
         page.evaluate("window.__bubbels.tuintje.open()")
@@ -17543,6 +17708,7 @@ def main():
             kleuren_fits(browser, base, problems)
             tekenen_fits(browser, base, problems)
             tekenen_locked_four(browser, base, problems)
+            tekenen_bucket(browser, base, problems)
             tekenen_delete(browser, base, problems)
             kleuren_delete(browser, base, problems)
             klok_layouts(browser, base, problems)
@@ -17705,7 +17871,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
          "home": (home_grid, fav_flow),
          "favorites": (fav_flow,),
-         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four),
+         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket),
+         "tekenen_bucket": (tekenen_bucket,),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),

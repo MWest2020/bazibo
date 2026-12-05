@@ -1,11 +1,17 @@
 // Drawing the items of drawing.js on a canvas: the big page, the thumbnails in "my drawings" and
-// the home tile all use drawItems. Strokes are smoothed with curves through the midpoints; every
-// item is drawn once per copy of its mirror group (symmetry.js). Stamps are vectors in code, in a
-// box of -50..50 around their middle, filled with the chosen colour and outlined in ink.
+// the home tile all use drawItems. Strokes are smoothed with a small curve at every bend (a stroke
+// drawn with "Gladde lijnen" off, r: 1, goes straight from point to point); every item is drawn
+// once per copy of its mirror group (symmetry.js). Stamps are vectors in code, in a box of -50..50
+// around their middle, filled with the chosen colour and outlined in ink.
+// A fill (the paint bucket) is a raster: prepareFills works out, once per fill, which pixels of
+// the FILL_PX page it covers (fill.js), from the page as it was drawn up to that fill, and keeps
+// that; drawItem then paints those pixels, scaled to the canvas. Every canvas that shows a drawing
+// calls prepareFills with the whole list first (drawItems and drawMore do it themselves).
 import { PALETTE } from '../kleuren/art.js';
 import { INK } from '../kleuren/pictures.js';
 import { GRID, SIZES, STAMP_SIZES, STAMPS, visible } from './drawing.js';
-import { transforms } from './symmetry.js';
+import { transforms, copies } from './symmetry.js';
+import { FILL_PX, fillArea, rgbOf } from './fill.js';
 
 const HALF = GRID / 2;
 const CORNER = 100; // grid units (about 9 px on a 360 px page)
@@ -134,7 +140,7 @@ export function drawStamp(ctx, kind, col) {
 
 // ---------- strokes ----------
 
-function strokeLine(ctx, pts, width, col) {
+function strokeLine(ctx, pts, width, col, raw = false) {
   ctx.strokeStyle = col;
   ctx.fillStyle = col;
   ctx.lineWidth = width;
@@ -146,9 +152,15 @@ function strokeLine(ctx, pts, width, col) {
     ctx.fill();
     return;
   }
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  if (raw) {
+    // "Gladde lijnen" off: exactly the points the finger made, joined by straight lines
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+    return;
+  }
   // straight between the points, a small curve at each bend: at most CORNER from the point and
   // at most half of either line, so straight lines stay straight and dense curves stay smooth
-  ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length - 1; i++) {
     const [px, py] = pts[i - 1];
     const [x, y] = pts[i];
@@ -164,9 +176,154 @@ function strokeLine(ctx, pts, width, col) {
   ctx.stroke();
 }
 
+// ---------- fills ----------
+
+const fills = new WeakMap(); // fill item -> { area, noop } (fill.js fillArea), worked out once
+// the page at FILL_PX up to its first n items (n - 1 is `key`), and its pixels while they are
+// known without reading the canvas back (only fills, painted here too, since the last read)
+let raster = null; // { canvas, ctx, key, n, data }
+let scratch = null; // one canvas to paint a fill's pixels on before it is scaled
+let onScratch = null; // the fill whose pixels the scratch canvas holds now
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1; // the byte order of a pixel as one number
+
+function canvasOf(w, h, read = false) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', read ? { willReadFrequently: true } : undefined);
+  return g ? { canvas: c, ctx: g } : null;
+}
+
+/** A fill's pixels, in its colour, on the scratch canvas (top left); the box it fills or null. */
+function paintArea(it) {
+  const area = fills.get(it)?.area;
+  if (!area) return null;
+  if (onScratch === it) return area;
+  if (!scratch) scratch = canvasOf(FILL_PX, FILL_PX);
+  if (!scratch) return null;
+  const img = scratch.ctx.createImageData(area.w, area.h);
+  const px = new Uint32Array(img.data.buffer);
+  const one = pixelOf(it);
+  const bits = area.bits;
+  for (let i = 0, n = bits.length; i < n; i++) if (bits[i]) px[i] = one;
+  scratch.ctx.putImageData(img, 0, 0);
+  onScratch = it;
+  return area;
+}
+
+/** A fill's colour as one opaque pixel (a Uint32Array value over RGBA bytes). */
+function pixelOf(it) {
+  const [r, g, b] = rgbOf(PALETTE[it.c] || PALETTE[0]);
+  return LITTLE ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0;
+}
+
+/** The fill on the raster's own pixels too (exactly what drawFill puts on its canvas). */
+function paintData(data, it) {
+  const area = fills.get(it)?.area;
+  if (!area) return;
+  const px = new Uint32Array(data.buffer, data.byteOffset, FILL_PX * FILL_PX);
+  const one = pixelOf(it);
+  const { x0, y0, w, h, bits } = area;
+  for (let y = 0; y < h; y++) {
+    const row = (y0 + y) * FILL_PX + x0;
+    const src = y * w;
+    for (let x = 0; x < w; x++) if (bits[src + x]) px[row + x] = one;
+  }
+}
+
+/** Paint a fill on a canvas that is scaled to grid units (or, `k` = 1, on the FILL_PX raster). */
+function drawFill(ctx, it, k = GRID / FILL_PX) {
+  const area = paintArea(it);
+  if (!area) return;
+  ctx.drawImage(scratch.canvas, 0, 0, area.w, area.h, area.x0 * k, area.y0 * k, area.w * k, area.h * k);
+}
+
+/**
+ * Work out every fill in `items` that is not known yet, in draw order: the page is drawn at
+ * FILL_PX (white, then each item, earlier fills included) and each new fill floods it under its
+ * point. The page drawn so far is kept, so the next fill on the same drawing only draws what came
+ * after. Without a canvas (the tests) nothing happens and fills draw nothing.
+ */
+export function prepareFills(items) {
+  const vis = visible(items);
+  let last = -1;
+  for (let i = vis.length - 1; i >= 0; i--) {
+    if (vis[i].k === 'f' && !fills.has(vis[i])) {
+      last = i;
+      break;
+    }
+  }
+  if (last >= 0) advance(vis, last);
+}
+
+/**
+ * Draw the whole drawing on the fill raster ahead of time (when the bucket is picked), so the first
+ * tap fills at once instead of drawing every stroke first. Changes nothing that is drawn.
+ */
+export function warmFills(items) {
+  const vis = visible(items);
+  prepareFills(vis);
+  if (vis.length && !(raster && raster.n === vis.length && raster.key === vis[vis.length - 1])) advance(vis, vis.length - 1);
+  // read it back now: a canvas draws only when asked for its pixels
+  if (raster && raster.n && !raster.data) raster.data = raster.ctx.getImageData(0, 0, FILL_PX, FILL_PX).data;
+}
+
+/** The raster up to and with item `last` of `vis`, working out every new fill on the way. */
+function advance(vis, last) {
+  if (!raster) {
+    raster = canvasOf(FILL_PX, FILL_PX, true);
+    if (!raster) return;
+  }
+  const g = raster.ctx;
+  let from = 0;
+  if (raster.n > 0 && raster.n <= last && vis[raster.n - 1] === raster.key) from = raster.n;
+  else {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, FILL_PX, FILL_PX);
+    raster.data = new Uint8ClampedArray(FILL_PX * FILL_PX * 4).fill(255);
+  }
+  const s = FILL_PX / GRID;
+  for (let i = from; i <= last; i++) {
+    const it = vis[i];
+    if (it.k === 'f') {
+      if (!fills.has(it)) {
+        if (!raster.data) raster.data = g.getImageData(0, 0, FILL_PX, FILL_PX).data;
+        fills.set(it, fillArea(raster.data, FILL_PX, FILL_PX, copies(it.x, it.y, it.a || 0, GRID), GRID, rgbOf(PALETTE[it.c] || PALETTE[0])));
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      drawFill(g, it, 1);
+      if (raster.data) paintData(raster.data, it);
+    } else {
+      g.setTransform(s, 0, 0, s, 0, 0);
+      drawItem(g, it);
+      raster.data = null; // drawn by the canvas: read it back before the next fill
+    }
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  raster.n = last + 1;
+  raster.key = vis[last];
+}
+
+/**
+ * Would this fill change nothing (the area under every seed has its colour already)? `before` is
+ * the drawing it would be added to. Works it out (and keeps it), so adding it after is quick.
+ */
+export function fillChangesNothing(before, it) {
+  prepareFills([...visible(before), it]);
+  const f = fills.get(it);
+  return !f || f.noop;
+}
+
 /** One item with all its mirror copies; the canvas is already scaled to grid units. */
 export function drawItem(ctx, it) {
   const col = PALETTE[it.c] || PALETTE[0];
+  if (it.k === 'f') {
+    drawFill(ctx, it); // its mirror copies are in its pixels already
+    return;
+  }
   for (const m of transforms(it.a)) {
     ctx.save();
     if (it.a) {
@@ -179,7 +336,7 @@ export function drawItem(ctx, it) {
       ctx.translate(it.x, it.y);
       ctx.scale(s, s);
       drawStamp(ctx, STAMPS[it.s], col);
-    } else if (it.k === 's') strokeLine(ctx, it.pts, SIZES[it.z], col);
+    } else if (it.k === 's') strokeLine(ctx, it.pts, SIZES[it.z], col, !!it.r);
     ctx.restore();
   }
 }
@@ -220,8 +377,12 @@ export function drawStrokeTail(ctx, it, from) {
   }
 }
 
-/** More items on a canvas that already shows the page before them; a "clear" paints it white. */
-export function drawMore(ctx, items, px) {
+/**
+ * More items on a canvas that already shows the page before them; a "clear" paints it white.
+ * `all` is the whole drawing they belong to (a fill needs the page under it).
+ */
+export function drawMore(ctx, items, px, all = items) {
+  if (items.some((it) => it.k === 'f')) prepareFills(all);
   const s = px / GRID;
   for (const it of items) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -241,6 +402,7 @@ export function drawItems(ctx, items, px) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, px, px);
+  prepareFills(items);
   const s = px / GRID;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   for (const it of visible(items)) drawItem(ctx, it);

@@ -1,10 +1,47 @@
 # Tekenen (Drawing)
 
 Free drawing with a finger, in `web/games/tekenen/` (the drawing as data in `drawing.js`, pure and
-tested; the mirror lines in `symmetry.js`; drawing it again at any size in `render.js`; what is kept
-when in `session.js`, tested without a screen; the screen in `tekenen.js`).
+tested; the mirror lines in `symmetry.js`; the paint bucket's flood fill in `fill.js`, pure and
+tested; drawing it again at any size in `render.js`; what is kept when in `session.js`, tested
+without a screen; the screen in `tekenen.js`).
 
-- Every colour of Kleurplaten's palette, three brushes, an eraser, undo and "clear the page".
+- Every colour of Kleurplaten's palette, three brushes, an eraser, the paint bucket, "Gladde
+  lijnen", undo and "clear the page".
+- **Verfemmer / Paint bucket** (Mark, 5 Dec 2026: "hebben we al de bucket en no stabilizer optie"):
+  with the bucket picked, a tap fills the closed area under the finger with the chosen colour. It is
+  stored as an item, a point and a colour (`{k: 'f', c, a, x, y}`, 7 characters in the text), and
+  drawn by a scanline flood fill of the page as it was drawn up to that fill (`render.js`
+  `prepareFills`, `fill.js`). The fill is always worked out on a 1024 x 1024 raster (`FILL_PX`),
+  whatever the size of the canvas it is shown on, so the page, the thumbnails, the home tile, a
+  drawing that came in through Voortgang overzetten and Aankleden's print fill exactly the same
+  pixels; that size also caps the work on a phone. A pixel joins the area when every channel is
+  within 32 of the colour under the finger (`FILL_TOLERANCE`), and the area then grows one pixel
+  (`FILL_GROW`) under the soft edge of the line, so there is no white halo; the lightest colour of
+  the palette (light skin) is still a wall on white. A line that is not closed lets the fill run on,
+  at most to the edge of the page. Undo takes a fill away like a stroke; a tap on an area that has
+  that colour already adds nothing (a soft tick). The raster is drawn ahead when the bucket is
+  picked, so the first tap does not wait for every stroke: about 20 ms for a shape at 4x CPU
+  throttling in Chromium, about 200 ms to refill a whole page of a 121-stroke drawing.
+- **Mirror mode and the bucket**: a fill made with mirror lines on is mirrored too, like a stroke:
+  it fills the area under every copy of the point (each with its own colour as the target), so
+  filling one petal of a mandala fills all of them. The copies are part of the fill's own pixels.
+- **Gladde lijnen / Smooth lines**, a toggle (`aria-pressed`), on by default and remembered on the
+  device (`games.tekenen.smooth`, a plain option that travels with Voortgang overzetten). On, a
+  stroke is smoothed as every stroke was before (fewer points, `STROKE_TOLERANCE`, and a small curve
+  at each bend). Off, the stroke keeps the points as the finger moved: only points within 1 grid
+  unit (a third of a pixel on the biggest page, `RAW_TOLERANCE`) of the line through their
+  neighbours go, and it is drawn straight from point to point. Each stroke carries its own flag (`r:
+  1`, an `r` item in the text instead of `s`), so turning the toggle never changes a stroke that is
+  already drawn and old drawings look the same. A raw stroke takes up to about twice the text of a
+  smoothed one; a page that gets full is made coarser like before (`pack`).
+- Both are free (they are basic tools, like the brushes and the eraser) and keyboard operable
+  buttons with names ("Verfemmer" / "Paint bucket", "Gladde lijnen" / "Smooth lines"). On an
+  upright phone the eleven tools stand in two rows of six, never under 44 px.
+- Both wait for Mark's "live": if a promote has to leave them out before that, `'tekenen-tools':
+  false` in `web/js/release.js` hides both buttons (no new fills, every stroke smoothed); fills and
+  raw strokes already in a drawing are still drawn. Without that line they are on.
+- An older app version skips the `f` and `r` items it does not know and keeps the rest of the
+  drawing (and the text, unchanged).
 - Mirror mode (full version): 2, 4, 6 or 8 mirror lines through the middle, so every stroke becomes
   a mandala. Stamps are in the full version too.
 - A drawing is a list of strokes and stamps, saved as a short text through `saveDrawing` in
@@ -12,6 +49,11 @@ when in `session.js`, tested without a screen; the screen in `tekenen.js`).
   drawing only when the child leaves, never from the autosave.
 - "My drawings" keeps the drawings; each has a small bin on its corner that asks "Weggooien?" first
   (no parental gate: it is the child's own).
-- Free: drawing with every colour, brush and undo, and 3 kept drawings (`FREE_DRAWINGS`). The full
+- Free: drawing with every colour, brush, the eraser, the paint bucket, Gladde lijnen and undo, and 3 kept drawings (`FREE_DRAWINGS`). The full
   version adds mirror mode, stamps and an album of up to 100 drawings (`MAX_DRAWINGS`).
-- Saved under `games.tekenen.drawings`: every kept drawing as text, and a small "gone" marker for one thrown away.
+- Saved under `games.tekenen.drawings`: every kept drawing as text, and a small "gone" marker for one thrown away; `games.tekenen.smooth` is false once Gladde lijnen is turned off.
+- Smoke parts: `tekenen` (with `tekenen_bucket` alone: a closed square by a real drag filled by a real
+  tap, the colour inside and not outside and no white halo along the line, the same colour adding
+  nothing, undo, the outside filled to the edges, Gladde lijnen off by the keyboard and a raw stroke
+  saved as `r`, both remembered after a reload, a mirrored fill; `shots/teken-bucket-*`), and the
+  `a11y` part checks the drawing page with the bucket and the toggle.
