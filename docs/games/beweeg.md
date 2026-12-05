@@ -35,3 +35,5 @@ Disco's fitness variant, in `web/games/beweeg/` (id `beweeg`, in Actie; the move
 The menu says it too, in one line. Give your child room to move: nothing to bump into, no slippery socks on a smooth floor. Hopping on
 one foot can wobble; holding on to something is fine. Stop whenever your child is tired or out of
 breath, and have some water ready. The calm mode is slower and has no jumping.
+
+**The friend from Aankleden:** Blokje wears the outfit it has in [Aankleden](aankleden.md) (Mark, 5 Dec 2026), drawn in the same moving groups, so every move still shows.

@@ -3,7 +3,7 @@
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
-import { RELEASE, released } from './release.js';
+import { RELEASE, released, useFlags } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18n.js';
@@ -173,6 +173,7 @@ const unlockRevoked = () => (TESTING && Array.isArray(window.__baziboUnlockTestR
 // The games players see (release.js): a game whose flag is off gets no tile and cannot be opened.
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
 const RELEASE_FLAGS = TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE;
+useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
@@ -1520,7 +1521,6 @@ async function boot() {
     t,
     show,
     openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
-    released: (id) => released(id, RELEASE_FLAGS), // 'aankleden-print' (release.js)
     showOverlay,
     hideOverlay,
     offerUnlock,

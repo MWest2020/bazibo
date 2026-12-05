@@ -63,6 +63,20 @@ no timers, nothing spoken.
   pages (`art`, through `saveArt`, so a transfer and a merge treat them like Kleurplaten's), and
   `prints` (`{ mijnshirt, mijnjurk }`: the id of a drawing in Tekenen's album; a drawing thrown
   away there simply stops showing).
+- **The friend in other games** (hidden from players until Mark says "live": `RELEASE['aankleden-friend'] = false`
+  in `web/js/release.js`; while off Disco, Beweegdisco and the end cards are as before; smoke `friend` turns it on
+  for its pages after `friend_hidden`; Mark, 5 Dec 2026: "Het figuurtje dat we aankleden ook leuk terug te
+  zien in sommige games (maar nooit tamagotchi achtige dingen)"): Blokje, Bol and Punt wear their
+  saved outfit wherever they already are: the three dancers of [Disco](disco.md) and Blokje in
+  [Beweegdisco](beweeg.md) (`dressedDancerSvg` draws the outfit in Disco's own groups, so a sleeve
+  moves with its arm, a trouser leg and a shoe with their leg, and every move still works; with
+  nothing on it is exactly Disco's dancer, tested). The friend dressed last cheers quietly on the end
+  card of [Woordzoeker](woordzoeker.md), [Zweedse puzzel](zweeds.md) and [Legpuzzel](legpuzzel.md):
+  small, beside the stars or the picture, arms up, two little hops when the card appears and still
+  with reduced motion; a picture only (`aria-hidden`, not a button, the card's words unchanged).
+  Never a care mechanic: no needs, hunger, moods, reminders, streaks or anything that waits for the
+  child; nobody dressed means no cameo. `wardrobe.js` only reads the save (tested: no writes, no
+  clock, no words or buttons of its own). Smoke part `friend`.
 - **Voortgang overzetten:** the outfits, own colours and prints travel as they are (small options and
   colouring pages, `sanitizePayload`), Mijn tuintje's garden too; the drawings themselves travel
   with Tekenen, up to `DRAWINGS_BUDGET` characters per code, newest first. When the drawings do not

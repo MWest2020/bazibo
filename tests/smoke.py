@@ -16716,6 +16716,226 @@ def aankleden_print(browser, base, problems):
         ctx.close()
 
 
+FRIEND_PARTS_JS = """(sel) => {
+  const svg = document.querySelector(sel);
+  if (!svg) return null;
+  const items = (q) => [...new Set([...svg.querySelectorAll(q)].map((e) => e.dataset.item))].sort();
+  return {
+    all: items('[data-item]'),
+    arms: items('.dn-arm-l [data-item], .dn-arm-r [data-item]'),
+    legs: items('.dn-leg-l [data-item], .dn-leg-r [data-item]'),
+    bareFeet: svg.querySelectorAll('.dn-leg-l > ellipse, .dn-leg-r > ellipse').length,
+  };
+}"""
+
+
+# The dressed-up friend outside Aankleden waits for Mark's "live" (RELEASE['aankleden-friend'] in
+# web/js/release.js): friend_in_games turns it on for its pages (?test only); friend_hidden checks
+# that without it Disco, Beweegdisco and the end cards are as before.
+FRIEND_ON = {"aankleden-friend": True}
+
+
+def friend_hidden(browser, base, problems):
+    """While 'aankleden-friend' is off, 390x844 under the real CSP: Bol dressed in Aankleden (a
+    crown, a T-shirt), yet Disco's dancers and Beweegdisco's Blokje wear nothing and Woordzoeker's
+    end card has no cameo."""
+    label = "friend hidden"
+    if not flag_off("aankleden-friend"):
+        print("friend hidden: the flag is on in web/js/release.js; nothing to check")
+        return
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    for f in ("bol", "blokje"):
+        page.evaluate(f"window.__bubbels.aankleden.open('{f}')")
+        page.wait_for_timeout(150)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(100)
+        for iid in ("kroon", "tshirt"):
+            page.evaluate(f"window.__bubbels.aankleden.toggle('{iid}')")
+        page.wait_for_timeout(60)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.locator("#tile-disco").scroll_into_view_if_needed()
+    page.locator("#tile-disco").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#dc-dancers [data-item]").count():
+        problems.append(f"{label}: Disco's dancers wear Aankleden's clothes")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    page.locator("#tile-beweeg").scroll_into_view_if_needed()
+    page.locator("#tile-beweeg").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#bw-dancer [data-item]").count():
+        problems.append(f"{label}: Beweegdisco's Blokje wears Aankleden's clothes")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-1')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(150)
+    for k in range(len(wz_state(page)["words"])):
+        wz_find(page, cdp, k)
+    wz_end_card(page)
+    if page.locator("#ov-art .bz-cameo").count():
+        problems.append(f"{label}: a cameo on Woordzoeker's end card")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def friend_in_games(browser, base, problems):
+    """The dressed-up friend in other games (Mark, 5 Dec 2026: "ook leuk terug te zien in sommige
+    games (maar nooit tamagotchi achtige dingen)"), 390x844 under the real CSP by real touch: with
+    nobody dressed, Disco's dancers and Beweegdisco's Blokje wear nothing and Woordzoeker's end card
+    has no friend; Bol dressed in Aankleden by real taps (a T-shirt, trousers, a crown, trainers):
+    in Disco Bol wears exactly that, the sleeves in its arm groups, the trouser legs and shoes in
+    its leg groups, no bare feet, and a tap on Bol still dances; Blokje in Beweegdisco wears what it
+    wears in Aankleden; Woordzoeker t1-1 found by real drags: the end card shows Bol (dressed last)
+    cheering, arms up, aria-hidden and not a button, nothing in its words about the friend; a
+    Legpuzzel finished: Bol again; with reduced motion the cameo stands still; screenshots
+    `shots/friend-*`."""
+    label = "friend in games"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FRIEND_ON)
+    # nobody dressed: everything as before
+    page.locator("#tile-disco").scroll_into_view_if_needed()
+    page.locator("#tile-disco").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#dc-dancers [data-item]").count():
+        problems.append(f"{label}: Disco's dancers wear something before anything was dressed")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-1')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(150)
+    for k in range(len(wz_state(page)["words"])):
+        wz_find(page, cdp, k)
+    wz_end_card(page)
+    if page.locator("#ov-art .bz-cameo").count():
+        problems.append(f"{label}: a cameo on the end card with nobody dressed")
+    page.click("#ov-buttons button >> nth=-1")
+    page.wait_for_timeout(150)
+    # Bol dressed by real taps
+    page.evaluate("window.__bubbels.aankleden.open('bol')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    for tab, iid in (("tops", "tshirt"), ("bottoms", "broek"), ("extras", "kroon"), ("shoes", "gympen")):
+        ak_tab(page, tab)
+        ak_item(page, iid).tap()
+        page.wait_for_timeout(60)
+    worn = sorted(ak_state(page)["worn"])
+    if worn != ["broek", "gympen", "kroon", "tshirt"]:
+        problems.append(f"{label}: Bol wears {worn}")
+    # Disco: Bol in its outfit, moving parts on their limbs
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.locator("#tile-disco").scroll_into_view_if_needed()
+    page.locator("#tile-disco").tap()
+    page.wait_for_timeout(250)
+    bol = page.evaluate(FRIEND_PARTS_JS, "#dc-dancers .dn-bol svg")
+    if not bol or bol["all"] != worn or bol["arms"] != ["tshirt"] or bol["legs"] != ["broek", "gympen"] or bol["bareFeet"]:
+        problems.append(f"{label}: Bol in Disco {bol}")
+    if page.locator("#dc-dancers .dn-blokje [data-item], #dc-dancers .dn-punt [data-item]").count():
+        problems.append(f"{label}: Blokje or Punt wears Bol's clothes")
+    page.locator("#dc-dancers .dn-bol").tap()
+    page.wait_for_timeout(120)
+    if not page.evaluate("[...document.querySelector('#dc-dancers .dn-bol').classList].some((c) => c.startsWith('mv-'))"):
+        problems.append(f"{label}: a tap on the dressed Bol does not dance")
+    page.wait_for_timeout(600)
+    page.locator("#dc-room").screenshot(path=str(SHOTS / "friend-disco.png"))
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    # Blokje dressed (hook), then Beweegdisco
+    page.evaluate("window.__bubbels.aankleden.open('blokje')")
+    page.wait_for_timeout(150)
+    for iid in ("streep", "rok", "vlinder"):
+        page.evaluate(f"window.__bubbels.aankleden.toggle('{iid}')")
+    page.evaluate("window.__bubbels.aankleden.open('bol')")  # Bol is the friend dressed last
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    page.locator("#tile-beweeg").scroll_into_view_if_needed()
+    page.locator("#tile-beweeg").tap()
+    page.wait_for_timeout(250)
+    bw = page.evaluate(FRIEND_PARTS_JS, "#bw-dancer svg")
+    if not bw or bw["all"] != ["rok", "streep", "vlinder"] or bw["arms"] != ["streep"]:
+        problems.append(f"{label}: Blokje in Beweegdisco {bw}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    # Woordzoeker's end card: Bol cheering
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-2')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(150)
+    for k in range(len(wz_state(page)["words"])):
+        wz_find(page, cdp, k)
+    wz_end_card(page)
+    cameo = page.evaluate("""() => {
+      const c = document.querySelector('#ov-art .bz-cameo');
+      if (!c) return null;
+      const arm = c.querySelector('.dn-arm-l');
+      return { cls: c.className, hidden: c.getAttribute('aria-hidden'), button: !!c.closest('button'), items: [...new Set([...c.querySelectorAll('[data-item]')].map((e) => e.dataset.item))].sort(),
+               arm: getComputedStyle(arm).transform, box: c.getBoundingClientRect().toJSON() };
+    }""")
+    if not cameo or "bz-cameo-bol" not in cameo["cls"] or cameo["hidden"] != "true" or cameo["button"] or cameo["items"] != worn or cameo["arm"] in ("none", ""):
+        problems.append(f"{label}: the cameo on Woordzoeker's end card {cameo}")
+    elif not bz_on_screen(cameo["box"], 390, 844) or cameo["box"]["height"] < 60:
+        problems.append(f"{label}: the cameo is not in sight {cameo['box']}")
+    text = page.inner_text("#ov-title") + page.inner_text("#ov-text")
+    if "Bol" in text:
+        problems.append(f"{label}: the end card's words talk about the friend: {text!r}")
+    page.wait_for_timeout(1700)
+    page.locator("#overlay .card").screenshot(path=str(SHOTS / "friend-woordzoeker-card.png"))
+    page.click("#ov-buttons button >> nth=-1")
+    page.wait_for_timeout(150)
+    # Legpuzzel finished: Bol again
+    page.evaluate("window.__bubbels.puzzel.start({ picture: 'garden', size: 'p9' })")
+    for _ in range(50):
+        if page.evaluate("window.__bubbels.puzzel.ready()"):
+            break
+        page.wait_for_timeout(100)
+    for i in range(9):
+        page.evaluate(f"window.__bubbels.puzzel.place({i})")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    if page.locator("#ov-art .bz-cameo.bz-cameo-bol").count() != 1:
+        problems.append(f"{label}: no cameo on Legpuzzel's end card")
+    page.locator("#overlay .card").screenshot(path=str(SHOTS / "friend-legpuzzel-card.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: the cameo stands still
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(FRIEND_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.aankleden.open('punt')")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.aankleden.toggle('kroon')")
+    page.evaluate("window.__bubbels.puzzel.start({ picture: 'garden', size: 'p9' })")
+    for _ in range(50):
+        if page.evaluate("window.__bubbels.puzzel.ready()"):
+            break
+        page.wait_for_timeout(100)
+    for i in range(9):
+        page.evaluate(f"window.__bubbels.puzzel.place({i})")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    page.wait_for_timeout(300)
+    moving = page.evaluate("document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.bz-cameo') && a.playState === 'running').length")
+    if page.locator("#ov-art .bz-cameo.bz-cameo-punt").count() != 1 or moving:
+        problems.append(f"{label}: reduced motion: cameo {page.locator('#ov-art .bz-cameo').count()}, moving {moving}")
+    ctx.close()
+
+
 # ---------- Mijn tuintje (My Garden) ----------
 
 def tu_state(page):
@@ -17393,6 +17613,8 @@ def main():
             aankleden_layouts(browser, base, problems)
             aankleden_print_hidden(browser, base, problems)
             aankleden_print(browser, base, problems)
+            friend_hidden(browser, base, problems)
+            friend_in_games(browser, base, problems)
             tuintje_flow(browser, base, problems)
             tuintje_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
@@ -17471,6 +17693,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
          "aankleden-print": (aankleden_print_hidden, aankleden_print),
+         "friend": (friend_hidden, friend_in_games),
          "tuintje": (tuintje_flow, tuintje_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),

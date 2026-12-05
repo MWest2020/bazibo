@@ -16,10 +16,11 @@ import { meta } from './meta.js';
 import { MOVES, LENGTH_IDS, MODES, makeSession, bpmFor, positionAt, startOf, durationSec } from './plan.js';
 import { moveSvg, howSvg } from './art.js';
 import { SONGS, SONG_IDS, songById, events, LIGHTS, floorColours } from '../disco/songs.js';
-import { dancerSvg, ballSvg, spotsSvg, songSvg, CONFETTI } from '../disco/art.js';
+import { ballSvg, spotsSvg, songSvg, CONFETTI } from '../disco/art.js';
 import { newSeed } from '../../js/random.js';
 import * as music from '../../js/music.js';
 import * as store from '../../js/storage.js';
+import { dancerFor } from '../aankleden/wardrobe.js'; // Blokje in the outfit it wears in Aankleden
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
 
@@ -74,6 +75,7 @@ export function createBeweeg(shell) {
   });
   shell.onShow((name) => {
     if (name === 'beweeg-menu') renderMenu();
+    if (name === 'beweeg' || name === 'beweeg-menu') dress();
     if (name !== 'beweeg' && game && !game.paused && !game.done) pause();
   });
   shell.onLangChange(() => {
@@ -318,7 +320,7 @@ export function createBeweeg(shell) {
     later(500, () => music.play({ inst: 'bell', midi: 91, vol: 0.8 }));
     const g = game;
     shell.showOverlay({
-      art: `<span class="bw-ov-dancer">${dancerSvg('blokje')}</span>`,
+      art: `<span class="bw-ov-dancer">${dancerFor('blokje', shell.unlock.owned)}</span>`,
       title: t('beweeg.doneTitle'),
       text: t('beweeg.doneText'),
       buttons: [
@@ -350,7 +352,14 @@ export function createBeweeg(shell) {
   $('#bw-ball').innerHTML = ballSvg();
   $('#bw-spots').innerHTML = spotsSvg();
   for (let k = 0; k < TILES; k++) $('#bw-floor').appendChild(document.createElement('span'));
-  $('#bw-dancer').innerHTML = `<span class="dn-move">${dancerSvg('blokje')}</span>`;
+  $('#bw-dancer').innerHTML = '<span class="dn-move"></span>';
+  let look = '';
+  /** Blokje wears what it wears in Aankleden (Mark, 5 Dec 2026); redrawn only when that changed. */
+  const dress = () => {
+    const svg = dancerFor('blokje', shell.unlock.owned);
+    if (svg !== look) $('#bw-dancer .dn-move').innerHTML = look = svg;
+  };
+  dress();
   for (let k = 0; k < 8; k++) $('#bw-dots').appendChild(document.createElement('i'));
 
   function render() {

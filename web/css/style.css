@@ -618,6 +618,21 @@ html, body {
 .ov-art .star:nth-child(2).on { animation-delay: 0.15s; }
 .ov-art .star:nth-child(3).on { animation-delay: 0.3s; }
 .ov-art .lock { width: 84px; height: 84px; fill: var(--bz-brand); }
+/* the dressed-up friend cheering on an end card (Aankleden's wardrobe.js, Mark 5 Dec 2026: "ook leuk
+   terug te zien in sommige games"): a picture only, arms up, one small hop twice; still with reduced motion */
+.ov-art .bz-cameo { flex: none; align-self: flex-end; width: 56px; height: 78px; margin-left: 6px; transform-origin: 50% 100%; }
+.bz-cameo-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bz-cameo-svg g { transform-box: view-box; }
+.bz-cameo .dn-arm-l { transform-origin: 20px 56px; transform: rotate(130deg); }
+.bz-cameo .dn-arm-r { transform-origin: 80px 56px; transform: rotate(-130deg); }
+.bz-cameo-bol .dn-arm-l { transform-origin: 20px 58px; }
+.bz-cameo-bol .dn-arm-r { transform-origin: 80px 58px; }
+.bz-cameo-punt .dn-arm-l { transform-origin: 20px 66px; }
+.bz-cameo-punt .dn-arm-r { transform-origin: 80px 66px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ov-art .bz-cameo { animation: bz-cameo-hop 0.6s ease-out 0.4s 2 both; }
+}
+@keyframes bz-cameo-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-10px); } }
 .card { max-height: 100%; overflow-y: auto; }
 .gate-input {
   width: 100%;

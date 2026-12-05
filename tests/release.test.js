@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RELEASE, released, showReleased } from '../web/js/release.js';
+import { RELEASE, released, showReleased, useFlags, isOn } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 
 const WEB = new URL('../web/', import.meta.url);
@@ -18,6 +18,14 @@ test('a flag set to false hides its game; on (or no flag) shows it', () => {
   assert.equal(released('verf', { verf: true }), true, 'the smoke test can turn it on');
   assert.equal(released('verf', {}), true);
   assert.ok(Object.isFrozen(RELEASE));
+});
+
+test('isOn follows the page flags main.js sets (useFlags), else RELEASE', () => {
+  useFlags({ ...RELEASE, 'aankleden-friend': true });
+  assert.equal(isOn('aankleden-friend'), true);
+  useFlags(null);
+  assert.equal(isOn('aankleden-friend'), RELEASE['aankleden-friend'] !== false);
+  assert.equal(isOn('treintje'), true);
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {

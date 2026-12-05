@@ -18,6 +18,7 @@ import { meta } from './meta.js';
 import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
+import { isOn } from '../../js/release.js';
 import { printImage } from './print.js';
 import { decode } from '../tekenen/drawing.js';
 import { thumbCanvas } from '../tekenen/render.js';
@@ -49,7 +50,7 @@ export function createAankleden(shell) {
   const theItem = (id) => t(`aankleden.the.${id}`);
   // Uit mijn tekeningen waits for Mark's "live" (RELEASE['aankleden-print'] in js/release.js): while
   // off, no card and no print drawn (a print in a save stays stored)
-  const printsOn = () => shell.released?.('aankleden-print') !== false;
+  const printsOn = () => isOn('aankleden-print');
 
   let friend = 'blokje';
   let tab = TABS[0].id;

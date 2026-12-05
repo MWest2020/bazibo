@@ -27,3 +27,5 @@ nothing to win or lose, no score, no timers, nothing spoken.
   Sterretjes and Robotje. The song buttons are part of the play screen, a tool like Papegaai's voices:
   the locked songs come after the free ones, not in a fold.
 - Saved under `games.disco`: the last song (`lastSong`).
+
+**The friend from Aankleden:** Each dancer wears the outfit it has in [Aankleden](aankleden.md) (Mark, 5 Dec 2026), drawn in the same moving groups, so every move still works; with nothing on it is the plain dancer.
