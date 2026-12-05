@@ -26,6 +26,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, levelCell, menuHead } from '../../js/menu.js';
+import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
 import { isFreeOnly } from '../../js/free-only.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -486,7 +487,7 @@ export function createLegpuzzel(shell) {
 
   function showEndCard() {
     const p = { picture: game.picture, size: game.size };
-    const art = `<span class="puzzel-ov">${pictureSvg(p.picture, 160, 120)}</span>`;
+    const art = `<span class="puzzel-ov">${pictureSvg(p.picture, 160, 120)}</span>${cameoSvg(shell.unlock.owned)}`;
     const order = PICTURE_IDS.filter((id) => !locked({ picture: id, size: p.size }));
     const nextPic = order[(order.indexOf(p.picture) + 1) % order.length];
     const buttons = [[t('puzzel.next'), 'big primary', () => start({ picture: nextPic, size: p.size })]];

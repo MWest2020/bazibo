@@ -55,3 +55,5 @@ and in the list a tick, that colour and a line through it.
 - "beer" (Mark's example) is on the bank's blocklist because in English it is the drink, so no bear
   is hidden (not even "teddybeer", which holds it); the youngest find words like "zon", "vis" and
   "boom".
+
+**The friend from Aankleden:** With a friend dressed in [Aankleden](aankleden.md), the friend dressed last cheers quietly beside the stars on the end card (a picture only; Mark, 5 Dec 2026).

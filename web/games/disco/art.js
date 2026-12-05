@@ -36,11 +36,16 @@ export const BUILD = Object.freeze({
 function limbs(look, shoulderY, hipX, hipY) {
   const arm = (side) => {
     const x = side < 0 ? 20 : 80;
-    return `<g class="dn-arm-${side < 0 ? 'l' : 'r'}"><path d="M${x} ${shoulderY}L${x + side * 16} ${shoulderY + 18}" stroke="${look.edge}" stroke-width="7" stroke-linecap="round"/><circle cx="${x + side * 17}" cy="${shoulderY + 20}" r="6" fill="${look.body}" stroke="${look.edge}" stroke-width="3"/></g>`;
+    return `<path d="M${x} ${shoulderY}L${x + side * 16} ${shoulderY + 18}" stroke="${look.edge}" stroke-width="7" stroke-linecap="round"/><circle cx="${x + side * 17}" cy="${shoulderY + 20}" r="6" fill="${look.body}" stroke="${look.edge}" stroke-width="3"/>`;
   };
-  const leg = (side) =>
-    `<g class="dn-leg-${side < 0 ? 'l' : 'r'}"><path d="M${50 + side * hipX} ${hipY}L${50 + side * (hipX + 2)} 128" stroke="${look.edge}" stroke-width="7" stroke-linecap="round"/><ellipse cx="${50 + side * (hipX + 6)}" cy="131" rx="10" ry="5.5" fill="${INK}"/></g>`;
-  return { arms: arm(-1) + arm(1), legs: leg(-1) + leg(1) };
+  const leg = (side) => `<path d="M${50 + side * hipX} ${hipY}L${50 + side * (hipX + 2)} 128" stroke="${look.edge}" stroke-width="7" stroke-linecap="round"/>`;
+  const foot = (side) => `<ellipse cx="${50 + side * (hipX + 6)}" cy="131" rx="10" ry="5.5" fill="${INK}"/>`;
+  const one = { armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1), footL: foot(-1), footR: foot(1) };
+  return {
+    ...one,
+    arms: `<g class="dn-arm-l">${one.armL}</g><g class="dn-arm-r">${one.armR}</g>`,
+    legs: `<g class="dn-leg-l">${one.legL}${one.footL}</g><g class="dn-leg-r">${one.legR}${one.footR}</g>`,
+  };
 }
 
 /** A dancer's body without its face (the shape, its edge and the shine). */
@@ -51,13 +56,17 @@ export function bodyShape(id) {
   return `<rect x="17" y="28" width="66" height="66" rx="12" fill="${look.body}" stroke="${look.edge}" stroke-width="4"/><path d="M17 40Q17 28 29 28H71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>`;
 }
 
-/** A dancer in parts, so clothes can go between them: { legs, arms, body, face } (SVG strings). */
+/**
+ * A dancer in parts, so clothes can go between them: { legs, arms, body, face } (SVG strings), and
+ * each limb on its own without its group (`armL`, `armR`, `legL`, `legR`, the bare feet `footL`,
+ * `footR`), so Aankleden's clothes can move with the arm or leg they are on (wardrobe.js).
+ */
 export function dancerParts(id) {
   const key = BUILD[id] ? id : 'blokje';
   const look = LOOK[key];
   const b = BUILD[key];
   const l = limbs(look, b.shoulderY, b.hipX, b.hipY);
-  return { legs: l.legs, arms: l.arms, body: bodyShape(key), face: face(b.face[0], b.face[1], look.cheek, b.face[2]) };
+  return { ...l, body: bodyShape(key), face: face(b.face[0], b.face[1], look.cheek, b.face[2]) };
 }
 
 /** A dancer, standing (viewBox 0 0 100 140, its feet at the bottom). */

@@ -1201,7 +1201,13 @@ under Kleur zelf, puts a drawing from Tekenen's album on `mijnshirt` (below the 
 `mijnjurk` (the skirt) as a print (`PRINT_ON`): `prints` keeps only the drawing's id; `print.js` draws the
 drawn part (`contentBox`) scaled by `placement` (fill, at most `GROW` times "all fits") on a canvas clipped to
 the garment path and hands art.js an `<image>` with a `data:` URL (never a clipPath or id); art.js redraws the
-outline over it. Without a canvas (the tests) nothing is drawn.
+outline over it. Without a canvas (the tests) nothing is drawn. The friend in other games (Mark, 5 Dec 2026: "ook
+leuk terug te zien in sommige games (maar nooit tamagotchi achtige dingen)"): `wardrobe.js` (read only: no writes,
+no clock, no words or buttons, tested) gives Disco's three dancers and Beweegdisco's Blokje their saved outfit
+(`dressedDancerSvg`: sleeves in `dn-arm-*`, trouser legs and shoes in `dn-leg-*`, the rest in `dn-body`; with
+nothing on exactly `dancerSvg`) and the friend dressed last a cheering cameo on the end cards of Woordzoeker,
+Zweedse puzzel and Legpuzzel (`cameoSvg`, aria-hidden, `.bz-cameo` in style.css, still with reduced motion; none
+when nobody is dressed). Never a care mechanic: no needs, hunger, moods, reminders or streaks. Smoke part `friend`.
 Mijn tuintje (My Garden, id `tuintje`, in Creatief; Mark, 4 Dec 2026: "een tuintje die je kan versieren met
 bloemen, struiken, bomen, vogeltjes en diertjes, etc. En dat er ook een optie is om je bloemen zelf in te
 kleuren"): the rules are pure in `garden.js` (a place is x, y in percent, on the lawn from `GROUND_TOP`, a

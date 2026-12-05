@@ -39,3 +39,5 @@ age 3 (9 big pieces) up to 10 (60 pieces). A sliding puzzle is hard below about 
 - Saved under `games.legpuzzel`: every picture and size laid at least once (a tick in the menu),
   the last size, the example picture on or off and the magnifier on or off. A puzzle in progress is kept while the app
   stays open ("keep puzzling").
+
+**The friend from Aankleden:** With a friend dressed in [Aankleden](aankleden.md), the friend dressed last cheers quietly beside the picture on the end card (a picture only; Mark, 5 Dec 2026).

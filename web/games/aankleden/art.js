@@ -8,7 +8,7 @@
 // top, the face, then what goes round the neck, on the head and on the eyes. The body-fitted pieces
 // are cut by fit.js from the friend's own outline, so every piece lines up on every friend; the
 // accessories are drawn in their own frame (items-art.js) and placed at the friend's anchors.
-import { dancerParts, LOOK } from '../disco/art.js';
+import { dancerParts, dancerSvg, LOOK } from '../disco/art.js';
 import { PALETTE } from '../kleuren/art.js';
 import { itemById, inDrawingOrder } from './catalog.js';
 import {
@@ -175,11 +175,22 @@ const star = ([x, y], r, fill) => {
  */
 export function garmentLayers(friend, id) {
   const [c1, c2] = COLOURS[id] || ['#ffffff', '#dddddd'];
-  const L = { under: '', skirt: '', sleeve: '', over: '' };
+  // `seat` and `sides` (each side's sleeve and trouser leg on its own) are for a friend that moves
+  // its arms and legs (dancerLayers); `under` and `sleeve` hold the same, both sides together
+  const L = { under: '', skirt: '', sleeve: '', over: '', seat: '', sides: { sleeve: ['', ''], leg: ['', ''] } };
   const sleeves = (reach, w = 6.5, cuff = false) => {
-    let s = fillPath(sleevePath(friend, -1, reach, w), c1) + fillPath(sleevePath(friend, 1, reach, w), c1);
-    if (cuff) s += fillPath(cuffPath(friend, -1, reach), c2) + fillPath(cuffPath(friend, 1, reach), c2);
-    return s;
+    const one = (side) => fillPath(sleevePath(friend, side, reach, w), c1);
+    const cf = (side) => (cuff ? fillPath(cuffPath(friend, side, reach), c2) : '');
+    L.sides.sleeve = [one(-1) + cf(-1), one(1) + cf(1)];
+    return one(-1) + one(1) + cf(-1) + cf(1);
+  };
+  // trousers: the seat, then both legs, then both hems (`y1`, `hem`: where they end and their band)
+  const trousers = (y1, hem = []) => {
+    const leg = (side) => fillPath(y1 ? legPath(friend, side, y1) : legPath(friend, side), c1);
+    const band = (side) => (hem ? fillPath(y1 ? legHemPath(friend, side, y1, ...hem) : legHemPath(friend, side), c2) : '');
+    L.seat = fillPath(seatPath(friend), c1);
+    L.sides.leg = [leg(-1) + band(-1), leg(1) + band(1)];
+    return L.seat + leg(-1) + leg(1) + band(-1) + band(1);
   };
   switch (id) {
     case 'tshirt':
@@ -204,19 +215,18 @@ export function garmentLayers(friend, id) {
       break;
     }
     case 'broek':
-      L.under = fillPath(seatPath(friend), c1) + fillPath(legPath(friend, -1), c1) + fillPath(legPath(friend, 1), c1) + fillPath(legHemPath(friend, -1), c2) + fillPath(legHemPath(friend, 1), c2);
+      L.under = trousers(0);
       break;
     case 'kort':
-      L.under = fillPath(seatPath(friend), c1) + fillPath(legPath(friend, -1, 110), c1) + fillPath(legPath(friend, 1, 110), c1) + fillPath(legHemPath(friend, -1, 110, 8, 4), c2) + fillPath(legHemPath(friend, 1, 110, 8, 4), c2);
+      L.under = trousers(110, [8, 4]);
       break;
     case 'ruit': {
-      L.under = fillPath(seatPath(friend), c1) + fillPath(legPath(friend, -1), c1) + fillPath(legPath(friend, 1), c1);
+      L.under = trousers(0, null);
+      const checks = ([ax]) => [104, 113, 121].map((y) => `<path d="M${(ax - 7).toFixed(1)} ${y}L${(ax + 7).toFixed(1)} ${y}" stroke="${c2}" stroke-width="2"/>`).join('') + `<path d="M${(ax - 1).toFixed(1)} 98L${(ax - 1).toFixed(1)} 124" stroke="${c2}" stroke-width="2"/>`;
+      const outline = (side) => `<path d="${legPath(friend, side)}" fill="none" ${LINE}/>`;
       const [la, ra] = ankles(friend);
-      for (const [ax] of [la, ra]) {
-        for (const y of [104, 113, 121]) L.under += `<path d="M${(ax - 7).toFixed(1)} ${y}L${(ax + 7).toFixed(1)} ${y}" stroke="${c2}" stroke-width="2"/>`;
-        L.under += `<path d="M${(ax - 1).toFixed(1)} 98L${(ax - 1).toFixed(1)} 124" stroke="${c2}" stroke-width="2"/>`;
-      }
-      L.under += `<path d="${legPath(friend, -1)}" fill="none" ${LINE}/><path d="${legPath(friend, 1)}" fill="none" ${LINE}/>`;
+      L.under += checks(la) + checks(ra) + outline(-1) + outline(1);
+      L.sides.leg = [L.sides.leg[0] + checks(la) + outline(-1), L.sides.leg[1] + checks(ra) + outline(1)];
       break;
     }
     case 'rok': {
@@ -401,14 +411,19 @@ export function accessoryOn(friend, id) {
       return place('tail_unicorn', a.tail[0], a.tail[1], a.tail[2]);
     case 'gympen':
     case 'laarzen':
-    case 'sloffen': {
-      const art = { gympen: 'sneakers', laarzen: 'boots', sloffen: 'slippers' }[id];
-      const [l, r] = ankles(friend);
-      return place(art, l[0], l[1], 1, 0, true) + place(art, r[0], r[1]);
-    }
+    case 'sloffen':
+      return shoesOn(friend, id).join('');
     default:
       return '';
   }
+}
+
+/** A pair of shoes on a friend, one per foot: [left, right]. */
+export function shoesOn(friend, id) {
+  const art = { gympen: 'sneakers', laarzen: 'boots', sloffen: 'slippers' }[id];
+  if (!art) return ['', ''];
+  const [l, r] = ankles(friend);
+  return [place(art, l[0], l[1], 1, 0, true), place(art, r[0], r[1])];
 }
 
 /** The accessory art each catalog piece uses (for its thumbnail's frame). */
@@ -483,6 +498,68 @@ export function pieceSvg(id, friend = 'blokje', own = {}, prints = null) {
   const x = box[0] - pad - (side - w) / 2;
   const y = box[1] - pad - (side - h) / 2;
   return `<svg viewBox="${x.toFixed(1)} ${y.toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}" aria-hidden="true">${body}</svg>`;
+}
+
+/**
+ * A piece on a friend that moves (Disco, Beweegdisco, a cameo): the same drawing as pieceLayers,
+ * with what sits on an arm or a leg split per side, so it can move with that limb: { back, seat,
+ * leg: [l, r], feet: [l, r], skirt, sleeve: [l, r], over, front }.
+ */
+export function dancerLayers(friend, id, own = {}, prints = null) {
+  const it = itemById(id);
+  const L = { back: '', seat: '', leg: ['', ''], feet: ['', ''], skirt: '', sleeve: ['', ''], over: '', front: '' };
+  if (!it) return L;
+  if (it.own) {
+    const fills = own[id] || {};
+    const print = prints?.[id];
+    for (const r of fittedOwn(friend, id)) {
+      let svg = fillPath(r.d, ownFill(fills, r.id));
+      if (print && PRINT_ON[id] === r.id) svg += withPrint(print, r.d, r.id === 'romp' ? printBox(friend) : pathBox(r.d));
+      const side = r.id.endsWith('-l') ? 0 : r.id.endsWith('-r') ? 1 : -1;
+      if (r.layer === 'sleeve' && side >= 0) L.sleeve[side] += svg;
+      else if (r.layer === 'under') {
+        if (side >= 0) L.leg[side] += svg;
+        else L.seat += svg;
+      } else L[r.layer] += svg;
+    }
+  } else if (it.kind === 'garment') {
+    const g = garmentLayers(friend, id);
+    L.seat = g.seat;
+    L.leg = g.sides.leg.slice();
+    L.skirt = g.skirt;
+    L.sleeve = g.sides.sleeve.slice();
+    L.over = g.over;
+  } else if (it.slot === 'feet') L.feet = shoesOn(friend, id);
+  else if (it.slot === 'back' || it.slot === 'tail') L.back = accessoryOn(friend, id);
+  else L.front = accessoryOn(friend, id);
+  return L;
+}
+
+/**
+ * A friend in its outfit as one of Disco's dancers (viewBox 0 0 100 140, the groups Disco's and
+ * Beweegdisco's CSS moves: `dn-leg-l`/`-r`, `dn-body` with `dn-arm-l`/`-r` inside): a sleeve moves
+ * with its arm, a trouser leg and a shoe with their leg, the rest with the body (wings, tails and the
+ * trousers' seat in a `dn-body` group of their own behind the legs, as in the dressing room). With nothing on it is exactly `dancerSvg`.
+ */
+export function dressedDancerSvg(friend, outfit = [], own = {}, { prints = null, cls = 'dn-svg' } = {}) {
+  const f = FRIENDS.includes(friend) ? friend : 'blokje';
+  if (!outfit.length && cls === 'dn-svg') return dancerSvg(f);
+  const p = dancerParts(f);
+  const L = { back: '', seat: '', leg: ['', ''], feet: ['', ''], skirt: '', sleeve: ['', ''], over: '', front: '' };
+  const wrap = (id, svg) => (svg ? `<g data-item="${id}">${svg}</g>` : '');
+  for (const id of inDrawingOrder(outfit)) {
+    const d = dancerLayers(f, id, own, prints);
+    for (const k of ['back', 'seat', 'skirt', 'over', 'front']) L[k] += wrap(id, d[k]);
+    for (const k of ['leg', 'feet', 'sleeve']) for (const i of [0, 1]) L[k][i] += wrap(id, d[k][i]);
+  }
+  const shoes = outfit.some((id) => itemById(id)?.slot === 'feet');
+  const leg = (i) => `<g class="dn-leg-${i ? 'r' : 'l'}">${i ? p.legR : p.legL}${L.leg[i]}${shoes ? L.feet[i] : i ? p.footR : p.footL}</g>`;
+  const arm = (i) => `<g class="dn-arm-${i ? 'r' : 'l'}">${i ? p.armR : p.armL}${L.sleeve[i]}</g>`;
+  return (
+    `<svg class="${cls}" viewBox="0 0 100 140" aria-hidden="true">` +
+    `${L.back || L.seat ? `<g class="dn-body">${L.back}${L.seat}</g>` : ''}${leg(0)}${leg(1)}` +
+    `<g class="dn-body">${L.skirt}${arm(0)}${arm(1)}${p.body}${L.over}${p.face}${L.front}</g></svg>`
+  );
 }
 
 /** A friend's picture for its menu card (with its outfit). */
