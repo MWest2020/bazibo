@@ -16748,10 +16748,13 @@ def friend_in_games(browser, base, problems):
     page.click("#ov-buttons button >> nth=-1")
     page.wait_for_timeout(150)
     # Legpuzzel finished: Bol again
-    page.evaluate("window.__bubbels.legpuzzel.start({ picture: 'garden', size: 9 })")
-    page.wait_for_function("window.__bubbels.legpuzzel.ready()")
+    page.evaluate("window.__bubbels.puzzel.start({ picture: 'garden', size: 'p9' })")
+    for _ in range(50):
+        if page.evaluate("window.__bubbels.puzzel.ready()"):
+            break
+        page.wait_for_timeout(100)
     for i in range(9):
-        page.evaluate(f"window.__bubbels.legpuzzel.place({i})")
+        page.evaluate(f"window.__bubbels.puzzel.place({i})")
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
     if page.locator("#ov-art .bz-cameo.bz-cameo-bol").count() != 1:
         problems.append(f"{label}: no cameo on Legpuzzel's end card")
@@ -16766,10 +16769,13 @@ def friend_in_games(browser, base, problems):
     page.evaluate("window.__bubbels.aankleden.open('punt')")
     page.wait_for_timeout(150)
     page.evaluate("window.__bubbels.aankleden.toggle('kroon')")
-    page.evaluate("window.__bubbels.legpuzzel.start({ picture: 'garden', size: 9 })")
-    page.wait_for_function("window.__bubbels.legpuzzel.ready()")
+    page.evaluate("window.__bubbels.puzzel.start({ picture: 'garden', size: 'p9' })")
+    for _ in range(50):
+        if page.evaluate("window.__bubbels.puzzel.ready()"):
+            break
+        page.wait_for_timeout(100)
     for i in range(9):
-        page.evaluate(f"window.__bubbels.legpuzzel.place({i})")
+        page.evaluate(f"window.__bubbels.puzzel.place({i})")
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
     page.wait_for_timeout(300)
     moving = page.evaluate("document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.bz-cameo') && a.playState === 'running').length")
