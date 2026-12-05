@@ -90,6 +90,30 @@
 .letters-slots.peek .ghost { opacity: 0.8; transition: none; }
 .letters-slot.filled { border-style: solid; border-color: #9be15d; background: #eaffdc; }
 .letters-slots.done .letters-slot { animation: klok-hop 0.5s ease-out; }
+/* build: the letter that hops in from its tile (letters.js hopIn), and its slot waiting for it */
+.letters-fly {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 900 clamp(2rem, 9vw, 2.6rem)/1 var(--font);
+  color: var(--ink);
+}
+.letters-slot.arriving { color: transparent; }
+/* a whole word: its letters hop one after the other, a little wave, and the picture blooms softly */
+.letters-slots.done .letters-slot:nth-child(2) { animation-delay: 0.08s; }
+.letters-slots.done .letters-slot:nth-child(3) { animation-delay: 0.16s; }
+.letters-slots.done .letters-slot:nth-child(4) { animation-delay: 0.24s; }
+.letters-slots.done .letters-slot:nth-child(5) { animation-delay: 0.32s; }
+.letters-slots.done .letters-slot:nth-child(6) { animation-delay: 0.4s; }
+.letters-slots.done .letters-slot:nth-child(n + 7) { animation-delay: 0.48s; }
+#letters-stage.happy.built .letters-picbox { animation: letters-bloom 0.9s ease-out; }
+@keyframes letters-bloom {
+  0% { transform: scale(1); box-shadow: 0 5px 0 #d6cff7, 0 0 0 0 rgba(155, 225, 93, 0); }
+  45% { transform: scale(1.06); box-shadow: 0 5px 0 #9be15d, 0 0 0 12px rgba(155, 225, 93, 0.35); }
+  100% { transform: scale(1); box-shadow: 0 5px 0 #d6cff7, 0 0 0 18px rgba(155, 225, 93, 0); }
+}
 
 .letters-options { width: min(100%, 520px); display: grid; gap: 12px; justify-content: center; }
 .letters-options.n3 { grid-template-columns: repeat(3, minmax(0, 104px)); }
@@ -150,7 +174,9 @@
 .letters-trace .trace-fill { fill: #2f730c; opacity: 0; animation: letters-fade 0.45s ease-out 1.2s forwards; }
 @keyframes letters-trace { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .letters-tile.wrong, #letters-stage.happy .letters-picbox, .letters-slots.done .letters-slot { animation: none; }
+  .letters-tile.wrong, #letters-stage.happy .letters-picbox, #letters-stage.happy.built .letters-picbox, .letters-slots.done .letters-slot { animation: none; }
+  .letters-fly { display: none; }
+  .letters-slot.arriving { color: inherit; }
   .letters-slot .ghost { transition: none; }
   .letters-picbox.example > *, .letters-trace .trace-line, .letters-trace .trace-fill { animation: none; }
   .letters-trace .trace-line { stroke-dashoffset: 0; }

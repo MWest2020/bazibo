@@ -572,7 +572,9 @@ gap at the start or inside it, a word to build); the rounds are pure in
 `web/games/letters/round.js`, tested per mode and tier. Four kinds: `tap`, `first`, `middle`,
 `build`. A tier is harder by what must be told apart (look-alikes in `SIMILAR`/`SIMILAR_UPPER`,
 mirrors in `LOOKALIKE` from tier 3, the other case) and how much of the word is given, never by
-the number of tiles (Mark, 18 Nov 2026). Keep `first` as it is (Mark's children like it). A word
+the number of tiles (Mark, 18 Nov 2026). Keep `first` as it is (Mark's children like it). In `build` a right letter hops from its tile into
+its slot (`hopIn`, `HOP_MS`; the game never waits for it, a slot keeps `arriving` while its letter flies) and a
+whole word waves and the picture blooms (CSS, all off with reduced motion; smoke `letters_hop`). A word
 in `middle` needs its gaps in `MIDDLE` with the words a wrong letter would spell there. The Piper voice was removed on Mark's word (13 Nov 2026: children did not like the robot
 voice); do not add speech back, recorded or generated, without him. The words of all three word
 games (Letters, Egeltje, Slangetje) are one word bank, `web/games/letters/bank.js` (Mark, 3 Dec
