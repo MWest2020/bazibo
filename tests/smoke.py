@@ -16254,6 +16254,308 @@ def aankleden_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Mijn tuintje (My Garden) ----------
+
+def tu_state(page):
+    return page.evaluate("window.__bubbels.tuintje.state()")
+
+
+def tu_item(page, iid):
+    return page.locator(f"#tj-items .ak-item[data-item='{iid}']")
+
+
+def tu_plants(page):
+    return page.eval_on_selector_all("#tj-plants .tj-plant", "els => els.map((e) => e.dataset.item)")
+
+
+def tuintje_flow(browser, base, problems):
+    """Mijn tuintje at 390x844 under the real CSP by real touch: the tile in Creatief, the how-to
+    card; a tulip planted by a tap (the live line), a sunflower dragged into the garden by a finger
+    and standing where it was dropped, a drag along the catalog scrolling it and planting nothing; a
+    thing picked by a tap, moved by a finger and with the arrow keys, taken away with the bin and by
+    a drag back into the catalog; a locked thing offering only OK; Kleur je bloem: a new daisy coloured
+    by a tap on the page and the parts' buttons, undo, Klaar planting it; the garden and the own flower
+    kept after a reload; a full garden saying so; Alles weghalen after its question; the Android back
+    button. Then the full version: every thing of every tab planted by a real tap and drawn."""
+    label = "tuintje"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    bz_tile(page, "tuintje", "Mijn tuintje", "Creatief", label, problems)
+    if where(page) != ["tuintje", True] or page.inner_text("#ov-title") != "Mijn tuintje":
+        problems.append(f"{label}: the tile opens {where(page)} without the how-to card")
+    page.screenshot(path=str(SHOTS / "tuintje-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    tu_item(page, "tulp").tap()
+    page.wait_for_timeout(100)
+    st = tu_state(page)
+    if [p["id"] for p in st["garden"]] != ["tulp"] or tu_plants(page) != ["tulp"]:
+        problems.append(f"{label}: a tap on the tulip: {st['garden']}")
+    if page.inner_text("#tj-say").strip() != "De tulp staat in de tuin." or page.get_attribute("#tj-say", "aria-live") != "polite":
+        problems.append(f"{label}: the live line says {page.inner_text('#tj-say')!r}")
+    # a sunflower dragged into the garden by a finger: it stands where the finger let go
+    b = tu_item(page, "zonnebloem").bounding_box()
+    g = page.locator("#tj-garden").bounding_box()
+    tx, ty = g["x"] + g["width"] * 0.25, g["y"] + g["height"] * 0.8
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] + b["width"] / 2, b["y"] - 30), (tx, ty)], steps=8)
+    page.wait_for_timeout(300)
+    st = tu_state(page)
+    sun = [p for p in st["garden"] if p["id"] == "zonnebloem"]
+    if len(sun) != 1 or abs(sun[0]["x"] - 25) > 2 or abs(sun[0]["y"] - 80) > 2 or page.locator(".ak-ghost").count():
+        problems.append(f"{label}: the sunflower dragged to 25,80: {sun}")
+    # a drag along the catalog scrolls it and plants nothing
+    n = len(st["garden"])
+    b = tu_item(page, "madelief").bounding_box()
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] - 60, b["y"] + b["height"] / 2 + 3)], steps=6)
+    page.wait_for_timeout(250)
+    if len(tu_state(page)["garden"]) != n:
+        problems.append(f"{label}: a swipe along the catalog planted something")
+    page.screenshot(path=str(SHOTS / "tuintje-planted-390x844.png"))
+    # pick the tulip, move it by a finger, then with the arrow keys
+    tulip = page.locator("#tj-plants .tj-plant[data-item='tulp']")
+    tulip.tap()
+    page.wait_for_timeout(80)
+    if tu_state(page)["selected"] != 0 or tulip.get_attribute("aria-pressed") != "true" or page.is_disabled("#tj-remove"):
+        problems.append(f"{label}: a tap on the tulip does not pick it ({tu_state(page)['selected']})")
+    tb = tulip.bounding_box()
+    sx, sy = tb["x"] + tb["width"] / 2, tb["y"] + tb["height"] * 0.7
+    bz_finger(cdp, page, [(sx, sy), (g["x"] + g["width"] * 0.7, g["y"] + g["height"] * 0.6)], steps=8)
+    page.wait_for_timeout(250)
+    p0 = tu_state(page)["garden"][0]
+    if abs(p0["x"] - 70) > 6 or p0["y"] < 55 or p0["y"] > 75:
+        problems.append(f"{label}: the tulip moved by a finger is at {p0}")
+    page.locator("#tj-plants .tj-plant[data-item='tulp']").focus()
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(80)
+    p1 = tu_state(page)["garden"][0]
+    if p1["x"] != p0["x"] - 3 or p1["y"] != p0["y"] - 3 or not page.evaluate("document.activeElement.dataset.item === 'tulp'"):
+        problems.append(f"{label}: the arrow keys moved the tulip from {p0} to {p1} (focus kept: {page.evaluate('document.activeElement.className')})")
+    page.locator("#tj-remove").tap()
+    page.wait_for_timeout(100)
+    if [p["id"] for p in tu_state(page)["garden"]] != ["zonnebloem"] or "weg uit de tuin" not in page.inner_text("#tj-say"):
+        problems.append(f"{label}: the bin: {tu_state(page)['garden']}, says {page.inner_text('#tj-say')!r}")
+    # a drag back into the catalog takes the sunflower away
+    sb = page.locator("#tj-plants .tj-plant[data-item='zonnebloem']").bounding_box()
+    cb = page.locator("#tj-catalog").bounding_box()
+    bz_finger(cdp, page, [(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.7), (cb["x"] + cb["width"] / 2, cb["y"] + cb["height"] / 2)], steps=8)
+    page.wait_for_timeout(250)
+    if tu_state(page)["garden"]:
+        problems.append(f"{label}: dragged into the catalog, still in the garden: {tu_state(page)['garden']}")
+    # a locked thing offers only OK, and the child stays in the garden
+    tu_item(page, "roos").tap()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the locked rose offers {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    if where(page) != ["tuintje", False] or tu_state(page)["garden"]:
+        problems.append(f"{label}: after OK on the rose: {where(page)} {tu_state(page)['garden']}")
+    # Kleur je bloem: a new daisy
+    page.locator("#tj-tabs .ak-tab[data-tab='own']").tap()
+    page.locator("#tj-items .tj-new[data-new-kind='madelief']").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["tuintje-kleur", False] or page.locator("#tj-palette .swatch").count() != 16:
+        problems.append(f"{label}: Kleur je bloem opens {where(page)}")
+    page.locator("#tj-palette .swatch[data-c='9']").tap()  # pink
+    box = page.locator("#tj-kleur-page path[data-r='b1']").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.35)
+    page.locator("#tj-parts .ak-part[data-part='b4']").tap()
+    page.locator("#tj-palette .swatch[data-c='2']").tap()  # yellow
+    page.locator("#tj-parts .ak-part[data-part='hart']").tap()
+    page.locator("#tj-parts .ak-part[data-part='steel']").tap()
+    page.locator("#tj-undo").tap()
+    page.wait_for_timeout(100)
+    st = tu_state(page)
+    if st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2} or st["kinds"] != {"eigen1": "madelief"}:
+        problems.append(f"{label}: the daisy coloured {st['own']} kinds {st['kinds']}")
+    if page.inner_text("#tj-kleur-say").strip() != "De steel is weer wit.":
+        problems.append(f"{label}: undo says {page.inner_text('#tj-kleur-say')!r}")
+    if page.get_attribute("#tj-parts .ak-part[data-part='hart']", "aria-label") != "het hart kleuren, nu geel":
+        problems.append(f"{label}: the heart's button says {page.get_attribute('#tj-parts .ak-part[data-part=hart]', 'aria-label')!r}")
+    page.screenshot(path=str(SHOTS / "tuintje-kleur-390x844.png"))
+    page.locator("#tj-done").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tuintje", False] or [p["id"] for p in tu_state(page)["garden"]] != ["eigen1"] or "#ff8fc7" not in page.inner_html("#tj-plants"):
+        problems.append(f"{label}: Klaar: {where(page)} {tu_state(page)['garden']}")
+    # kept after a reload
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tuintje").scroll_into_view_if_needed()
+    page.locator("#tile-tuintje").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        problems.append(f"{label}: the how-to card again after a reload")
+        page.click("#ov-buttons button")
+    st = tu_state(page)
+    if [p["id"] for p in st["garden"]] != ["eigen1"] or st["own"].get("eigen1") != {"b1": 9, "b4": 9, "hart": 2}:
+        problems.append(f"{label}: after a reload: {st['garden']} {st['own']}")
+    # a tap beside a tree's trunk reaches the hedgehog behind it (a tree takes taps on its drawing only)
+    page.evaluate("window.__bubbels.tuintje.plant('egel', 31, 64)")
+    page.evaluate("window.__bubbels.tuintje.plant('appelboom', 40, 65)")
+    page.wait_for_timeout(150)
+    lb = page.locator("#tj-plants .tj-plant[data-item='egel'] .tj-art").bounding_box()
+    tb = page.locator("#tj-plants .tj-plant[data-item='appelboom']").bounding_box()
+    if not bz_overlap(lb, tb):
+        problems.append(f"{label}: the hedgehog {lb} is not behind the tree's box {tb} (the check means nothing)")
+    page.touchscreen.tap(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
+    page.wait_for_timeout(100)
+    st = tu_state(page)
+    if st["selected"] < 0 or st["garden"][st["selected"]]["id"] != "egel":
+        problems.append(f"{label}: a tap on the hedgehog behind the apple tree picked {st['selected']}")
+    page.evaluate("window.__bubbels.tuintje.select(-1)")
+    page.evaluate("window.__bubbels.tuintje.remove(2); window.__bubbels.tuintje.remove(1)")
+    # an own flower thrown away with its bin (asked first), gone from the garden too
+    page.locator("#tj-tabs .ak-tab[data-tab='own']").tap()
+    page.wait_for_timeout(80)
+    page.locator("#tj-items .trash-btn").first.tap()
+    page.wait_for_timeout(700)
+    page.click("#ov-buttons .throw-yes")
+    page.wait_for_timeout(150)
+    st = tu_state(page)
+    if st["kinds"] or st["garden"] or page.locator("#tj-items .ak-colour-btn").count():
+        problems.append(f"{label}: the own flower thrown away: kinds {st['kinds']}, garden {st['garden']}")
+    page.evaluate("window.__bubbels.tuintje.newFlower('madelief')")
+    page.evaluate("window.__bubbels.tuintje.pick(9); window.__bubbels.tuintje.paint('b1'); window.__bubbels.tuintje.done()")
+    page.wait_for_timeout(150)
+    # a full garden says so
+    for k in range(31):
+        page.evaluate("window.__bubbels.tuintje.plant('egel')")
+    tu_item(page, "tulp").scroll_into_view_if_needed() if page.locator("#tj-items .ak-item[data-item='tulp']").count() else None
+    page.locator("#tj-tabs .ak-tab[data-tab='flowers']").tap()
+    tu_item(page, "tulp").tap()
+    page.wait_for_timeout(100)
+    if len(tu_state(page)["garden"]) != 32 or "vol" not in page.inner_text("#tj-say"):
+        problems.append(f"{label}: a full garden: {len(tu_state(page)['garden'])} things, says {page.inner_text('#tj-say')!r}")
+    page.screenshot(path=str(SHOTS / "tuintje-full-390x844.png"))
+    # Alles weghalen asks first; cancel keeps, yes empties
+    page.locator("#tj-clear").tap()
+    page.wait_for_timeout(120)
+    if page.inner_text("#ov-title") != "Alles weghalen?":
+        problems.append(f"{label}: Alles weghalen asks {page.inner_text('#ov-title')!r}")
+    page.click("#ov-buttons button >> nth=1")
+    page.wait_for_timeout(100)
+    if len(tu_state(page)["garden"]) != 32:
+        problems.append(f"{label}: cancel emptied the garden")
+    page.locator("#tj-clear").tap()
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(100)
+    if tu_state(page)["garden"] or not page.is_disabled("#tj-clear"):
+        problems.append(f"{label}: Alles weghalen left {len(tu_state(page)['garden'])}")
+    page.evaluate("window.__bubbels.tuintje.colour('eigen1')")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["tuintje", False]:
+        problems.append(f"{label}: the Android back button from colouring went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the Android back button from the garden went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    label = "tuintje full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True)
+    page.evaluate("window.__bubbels.tuintje.open()")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    items = page.evaluate("window.__bubbels.tuintje.items()")
+    if any(i["locked"] for i in items):
+        problems.append(f"{label}: locked in the full version: {[i['id'] for i in items if i['locked']]}")
+    for tab in ("flowers", "bushes", "birds", "animals", "things"):
+        page.locator(f"#tj-tabs .ak-tab[data-tab='{tab}']").tap()
+        page.wait_for_timeout(60)
+        for iid in [i["id"] for i in items if i["tab"] == tab]:
+            tu_item(page, iid).scroll_into_view_if_needed()
+            tu_item(page, iid).tap()
+            page.wait_for_timeout(40)
+            if iid not in tu_plants(page):
+                problems.append(f"{label}: {iid} not in the garden after a tap")
+    small = page.eval_on_selector_all("#tj-plants .tj-plant", "els => els.map((e) => [e.dataset.item, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44)")
+    if small:
+        problems.append(f"{label}: things in the garden under 44 px: {small}")
+    page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-full-garden.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def tuintje_layouts(browser, base, problems):
+    """The garden and colouring at every size: the garden in sight and big enough, every thing in it
+    inside it, the tabs, pieces and HUD 44 px or more, no sideways scroll of the page; colouring: every
+    colour and part 44 px or more and on screen. Reduced motion: nothing hops, flutters or sways; and
+    without it the birds do hop."""
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "en"), (1280, 800, "nl")):
+        label = f"tuintje {w}x{h} {lang}"
+        ctx = browser.new_context(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=1,
+                                  is_mobile=w < 1000, has_touch=w < 1000, reduced_motion="reduce")
+        ctx.add_init_script(OWNED_APP)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.evaluate("window.__bubbels.tuintje.open()")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        for iid, x, y in (("appelboom", 20, 50), ("den", 85, 48), ("zonnebloem", 50, 95), ("merel", 10, 97), ("vlinder", 90, 15), ("vijver", 60, 75), ("lieveheersbeestje", 96, 97)):
+            page.evaluate(f"window.__bubbels.tuintje.plant('{iid}', {x}, {y})")
+        page.wait_for_timeout(150)
+        gb = page.locator("#tj-garden").bounding_box()
+        if not bz_on_screen(gb, w, h) or gb["height"] < 140:
+            problems.append(f"{label}: the garden {gb}")
+        out = page.eval_on_selector_all("#tj-plants .tj-plant", """(els) => { const g = document.querySelector('#tj-garden').getBoundingClientRect();
+          return els.map((e) => { const r = e.querySelector('.tj-art').getBoundingClientRect(); return [e.dataset.item, r.left < g.left - 30 || r.right > g.right + 30 || r.bottom > g.bottom + 2 || r.top < g.top - 40]; }).filter(([, o]) => o).map(([i]) => i); }""")
+        if out:
+            problems.append(f"{label}: outside the garden: {out}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            problems.append(f"{label}: the page scrolls sideways")
+        if page.evaluate("document.getAnimations().filter((a) => a.playState === 'running').length"):
+            problems.append(f"{label}: something moves with reduced motion")
+        small = page.eval_on_selector_all("#tj-tabs .ak-tab, #tj-items .ak-item, #tj-back, #tj-remove, #tj-clear, #tj-plants .tj-plant", "els => els.map((e) => [e.dataset.item || e.dataset.tab || e.id, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, a, b]) => a < 44 || b < 44)")
+        if small:
+            problems.append(f"{label}: under 44 px: {small}")
+        first = page.locator("#tj-items .ak-item >> nth=0").bounding_box()
+        if not bz_on_screen(first, w, h) or bz_overlap(first, gb):
+            problems.append(f"{label}: the first thing of the catalog {first} (garden {gb})")
+        page.screenshot(path=str(SHOTS / f"tuintje-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.tuintje.newFlower('tulp')")
+        page.wait_for_timeout(200)
+        pb = page.locator("#tj-kleur-page").bounding_box()
+        if not pb or pb["height"] < 100 or not bz_on_screen(pb, w, h):
+            problems.append(f"{label}: the colouring page {pb}")
+        for sel in ("#tj-palette .swatch", "#tj-parts .ak-part", "#tj-undo", "#tj-done"):
+            for k in range(page.locator(sel).count()):
+                el = page.locator(f"{sel} >> nth={k}")
+                el.scroll_into_view_if_needed()
+                bb = el.bounding_box()
+                if bb["width"] < 44 or bb["height"] < 44 or not bz_on_screen(bb, w, h):
+                    problems.append(f"{label}: {sel} #{k} {bb}")
+        page.screenshot(path=str(SHOTS / f"tuintje-kleur-{w}x{h}-{lang}.png"))
+        if errors:
+            problems.append(f"{label}: page errors {errors[:3]}")
+        ctx.close()
+    # without reduced motion the birds hop (calmly: a slow cycle)
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="no-preference")
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("localStorage.clear(); window.__bubbels.tuintje.open()")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+    page.evaluate("window.__bubbels.tuintje.plant('merel', 30, 80)")
+    page.wait_for_timeout(150)
+    anims = page.evaluate("document.getAnimations().map((a) => [a.animationName, a.effect.getTiming().duration])")
+    if not any(n == "tj-hop" and d >= 5000 for n, d in anims):
+        problems.append(f"tuintje motion: the blackbird does not hop calmly: {anims}")
+    ctx.close()
+
+
 def axe_source():
     """axe.min.js of AXE_VERSION from the npm registry, cached in ~/.cache/bazibo-axe/<version>/."""
     import hashlib
@@ -16443,6 +16745,21 @@ def a11y(browser, base, problems):
         page.click("#ak-parts .ak-part[data-part='romp']")
         page.wait_for_timeout(200)
         axe_check(page, "aankleden-kleur", src, found)
+        # Mijn tuintje in play (the garden with things in it, one picked, the catalog) and colouring an own flower
+        home()
+        page.evaluate("window.__bubbels.tuintje.open()")
+        page.wait_for_selector("#overlay:not([hidden])")
+        axe_check(page, "tuintje-card", src, found)
+        page.click("#ov-buttons button >> nth=0")
+        for iid in ("tulp", "merel", "appelboom"):
+            page.click(f"#tj-items .ak-item[data-item='{iid}']") if page.locator(f"#tj-items .ak-item[data-item='{iid}']").count() else page.evaluate(f"window.__bubbels.tuintje.plant('{iid}')")
+        page.click("#tj-plants .tj-plant >> nth=0")
+        page.wait_for_timeout(200)
+        axe_check(page, "tuintje-play", src, found)
+        page.evaluate("window.__bubbels.tuintje.newFlower('bloem')")
+        page.click("#tj-parts .ak-part[data-part='hart']")
+        page.wait_for_timeout(200)
+        axe_check(page, "tuintje-kleur", src, found)
         for path in ("nl/privacy/index.html", "en/privacy/index.html", "nl/voorwaarden/index.html", "en/terms/index.html",
                      "nl/plannen/index.html", "en/roadmap/index.html"):
             page.goto(f"{base}/{path}")
@@ -16592,6 +16909,8 @@ def main():
             zweeds_layouts(browser, base, problems)
             aankleden_flow(browser, base, problems)
             aankleden_layouts(browser, base, problems)
+            tuintje_flow(browser, base, problems)
+            tuintje_layouts(browser, base, problems)
             kangoeroe_flow(browser, base, problems)
             kangoeroe_layouts(browser, base, problems)
             keuken_flow(browser, base, problems)
@@ -16666,6 +16985,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts),
+         "tuintje": (tuintje_flow, tuintje_layouts),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),

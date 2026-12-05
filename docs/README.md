@@ -32,6 +32,7 @@ row in the README's games table.
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
 - [Verf mengen / Mixing Paint](games/verf.md) (`verf`)
 - [Aankleden / Dress Up](games/aankleden.md) (`aankleden`)
+- [Mijn tuintje / My Garden](games/tuintje.md) (`tuintje`)
 - [Piano / Piano](games/piano.md) (`piano`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)
