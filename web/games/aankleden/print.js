@@ -9,10 +9,12 @@
 // on counts (`contentBox`, mirror copies too), scaled to fill the print box but never more than
 // GROW times the size where all of it fits (`placement`), so a print is big and clipped at the
 // garment's edge, and still shows what was drawn. The page's white stays clear: the garment's own
-// colour shows round the lines, and the eraser takes paint away.
+// colour shows round the lines, and the eraser takes paint away. A fill from Tekenen's paint bucket
+// is the same pixels as on the page (render.js prepareFills); a white fill, like the eraser, takes
+// paint away.
 import { GRID, SIZES, STAMP_SIZES, ERASER, decode, visible } from '../tekenen/drawing.js';
 import { transforms } from '../tekenen/symmetry.js';
-import { drawItem } from '../tekenen/render.js';
+import { drawItem, prepareFills } from '../tekenen/render.js';
 import { pathBox } from './fit.js';
 
 /** How much bigger than "all of it fits" a print may grow (cut off by the garment's edge). */
@@ -34,9 +36,10 @@ export function contentBox(items) {
     y1 = Math.max(y1, y + r);
   };
   for (const it of visible(items || [])) {
-    if (it.k === 's' && it.c === ERASER) continue; // the eraser adds nothing to see
-    const pts = it.k === 'p' ? [[it.x, it.y]] : it.k === 's' ? it.pts : [];
-    const r = it.k === 'p' ? STAMP_SIZES[it.z] / 2 : SIZES[it.z] / 2;
+    if ((it.k === 's' || it.k === 'f') && it.c === ERASER) continue; // the eraser adds nothing to see
+    const pts = it.k === 'p' || it.k === 'f' ? [[it.x, it.y]] : it.k === 's' ? it.pts : [];
+    // a fill counts where it was tapped (its area is round the lines that are counted already)
+    const r = it.k === 'p' ? STAMP_SIZES[it.z] / 2 : it.k === 'f' ? 0 : SIZES[it.z] / 2;
     for (const m of transforms(it.a || 0)) {
       for (const [x, y] of pts) {
         const dx = x - HALF;
@@ -117,9 +120,10 @@ function makeImage(d, box, text) {
   const p = placement(content, box);
   ctx.setTransform(k * p.s, 0, 0, k * p.s, (p.x - area.x0) * k, (p.y - area.y0) * k);
   const base = ctx.getTransform();
+  prepareFills(items);
   for (const it of visible(items)) {
     ctx.setTransform(base);
-    ctx.globalCompositeOperation = it.k === 's' && it.c === ERASER ? 'destination-out' : 'source-over';
+    ctx.globalCompositeOperation = (it.k === 's' || it.k === 'f') && it.c === ERASER ? 'destination-out' : 'source-over';
     drawItem(ctx, it);
   }
   let url = '';
