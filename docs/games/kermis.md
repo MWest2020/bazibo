@@ -11,9 +11,12 @@ every line in a speech bubble. Harder by what must be told apart, never by speed
 - 6-7: rood, blauw, geel or groen in its own or another ink: does the word match the colour?
 - 8-10: the real Stroop task: tap the colour of the letters, not the word, from four colours.
 - Rustig (the default): no time; a tap that does not fit is greyed with "kijk nog eens", stars by
-  mistakes only. Together (2-4 children on one tablet) each child has a corner and they take turns;
-  the far corners face the other way and the sign shows the question twice.
-- Race (full version, the only Bazibo game with one): every child at once in their own corner, by
+  mistakes only. Together (2 children on one tablet) each child has a corner and they take turns;
+  the far corner faces the other way and the sign shows the question twice. One or two players
+  only (Mark's playtest, 5 Dec 2026: "Optie om met 4 mensen te spelen is onnodig en niet te doen op
+  laptop/computer. Hou het bij 1-2 mensen."); a save from before with 3 or 4 players plays with 2
+  (`cleanPlayers`).
+- Race (full version, the only Bazibo game with one): both children at once in their own corner, by
   multi-touch; the first right tap wins the star, a wrong tap only pauses that child for a moment
   (never minus points) and a wrong guess puts that child out of the question, so guessing never wins
   by elimination; alone, a race against a little turtle; a cheerful end with everyone placed.

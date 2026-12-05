@@ -22,7 +22,7 @@
 // and number of players (`lastPlayers`). An unfinished game is kept while the app stays open
 // ("keep playing").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, PLAYER_IDS, SLOTS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, PAUSE_MS, NEXT_MS, makeRound, starsFor, hashSeed, startState, tapAnswer, raceStart, raceNext, raceTap, isOut, allOut, places, turtlePlan, hostLine, lineText } from './rules.js';
+import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, PAUSE_MS, NEXT_MS, makeRound, starsFor, hashSeed, startState, tapAnswer, raceStart, raceNext, raceTap, isOut, allOut, places, turtlePlan, hostLine, lineText } from './rules.js';
 import { INKS } from './colours.js';
 import { thingSvg, hostSvg, turtleSvg, playerSvg, swatchSvg, YES_SVG, NO_SVG, flagSvg, playersSvg, stallSvg } from './art.js';
 import * as store from '../../js/storage.js';
@@ -49,8 +49,7 @@ export function createKermis(shell) {
     return MODES.includes(v) ? v : 'calm';
   };
   const savedPlayers = () => {
-    const v = store.loadGameOption(meta.id, 'lastPlayers', 1);
-    return PLAYER_COUNTS.includes(v) ? v : 1;
+    return cleanPlayers(store.loadGameOption(meta.id, 'lastPlayers', 1)); // 3 or 4 from before: 2
   };
   const owned = () => shell.unlock.owned;
   /** The mode to play: race only in the full version (a refund or the website falls back to calm). */

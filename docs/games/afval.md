@@ -24,6 +24,14 @@ nothing spoken.
   (round eyes, one brow up, a small "o"; never sad or cross) on a bin that does not fit, and dances in
   full bloom with sparkles at the end of a round and on the end card. With reduced motion it stands
   still and its face still changes.
+- **More for 3-5** (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"):
+  behind the release flag `afval-meer` (`web/js/release.js`), 3-5 asks 22 things instead of 8: new
+  are an orange peel, a melon rind, an old carrot, cut grass, an empty cereal box, a paper bag, an old
+  magazine, an apple sauce jar, a pickle jar and an olive oil bottle (drawn in `art.js`, `more` in
+  `items.js`), and the plain things of 6-7 come earlier (old flowers, potato peels, a toilet roll tube,
+  a glass jar; `young`). Only things a toddler cannot sort two ways. The six free rounds together show
+  all 22 (tested), and with the flag off the rounds are exactly those of before (pinned in
+  `tests/afval.test.js`); `tests/afval.solvable.test.js` plays every round both ways.
 - Ages: 3-5 three bins (gft, papier, glas) with plain things; 6-7 the five bins at home; 8-10 the five
   bins and the shop, with the tricky ones (a tea bag and egg shells are gft, a milk carton and a crisp
   packet are pmd, a broken drinking glass is not for the bottle bank, styrofoam and an orange net are

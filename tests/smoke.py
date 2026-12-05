@@ -11919,11 +11919,47 @@ def kermis_race(browser, base, problems):
     ctx.close()
 
 
-KK_LAYOUT = (("t1", "calm", 1), ("t3", "calm", 1), ("t2", "calm", 2), ("t3", "race", 4), ("t1", "race", 1))
+KK_LAYOUT = (("t1", "calm", 1), ("t3", "calm", 1), ("t2", "calm", 2), ("t3", "race", 2), ("t1", "race", 1))
+
+
+def kermis_players(browser, base, problems):
+    """1 or 2 players only (Mark's playtest, 5 Dec 2026: "Hou het bij 1-2 mensen"): the menu has Alleen
+    and Met 2 and nothing more, in the free and the full version, and a save from before with 4 (or 3)
+    players opens with Met 2 chosen and plays two corners."""
+    for owned in (False, True):
+        ctx, page, errors, _ = ke_context(browser, base, owned=owned)
+        page.click("#tile-kermis")
+        page.wait_for_timeout(200)
+        ks = page.eval_on_selector_all("#kermis-menu [data-players]", "els => els.map(e => e.dataset.players)")
+        if ks != ["1", "2"]:
+            problems.append(f"kermis players ({'full' if owned else 'free'}): the menu offers {ks}")
+        if owned:
+            for old in (4, 3):
+                page.evaluate("(n) => { const s = JSON.parse(localStorage.getItem('bubbels.save')); s.games.kermis = { ...(s.games.kermis || {}), lastPlayers: n }; localStorage.setItem('bubbels.save', JSON.stringify(s)); }", old)
+                page.reload()
+                page.wait_for_selector("html[data-ready='1']")
+                page.wait_for_function("window.__bubbels.full()", timeout=8000)
+                page.click("#tile-kermis")
+                page.wait_for_timeout(200)
+                pressed = page.eval_on_selector_all("#kermis-menu [data-players][aria-pressed='true']", "els => els.map(e => e.dataset.players)")
+                if pressed != ["2"] or page.evaluate("window.__bubbels.kermis.saved().lastPlayers") != 2:
+                    problems.append(f"kermis players: a saved {old} shows {pressed}")
+                if old == 4:
+                    page.screenshot(path=str(SHOTS / "kermis-players-menu.png"))
+                page.locator("#kermis-menu .level-cell[data-round='t1-1']").tap()
+                kk_cards(page)
+                n = page.locator("#kk-pads .kk-pad").count()
+                if n != 2:
+                    problems.append(f"kermis players: a saved {old} plays with {n} corners")
+                page.evaluate("window.__bubbels.back()")
+                page.wait_for_timeout(100)
+        if errors:
+            problems.append(f"kermis players: page errors {errors[:3]}")
+        ctx.close()
 
 
 def kermis_layouts(browser, base, problems):
-    """Alone (Ja/Nee and the four colours), two together taking turns, four racing and one racing the
+    """Alone (Ja/Nee and the four colours), two together taking turns, two racing and one racing the
     turtle at 320x568, 390x844 in English (Colour Fair), 568x320, 844x390 and desktop: every target
     (the back button, every answer) 48 px or more, on screen and not overlapping another; the sign and
     both its copies on screen; the chameleon and its bubble (when shown) inside the stall with the
@@ -14709,6 +14745,60 @@ def af_drag(page, bin_id):
     page.mouse.move(x1, y1, steps=8)
     page.mouse.up()
     page.wait_for_timeout(120)
+
+
+AF_OLD_T1 = {"banaan", "klokhuis", "bladeren", "krant", "doos", "tekening", "jampot", "fles"}
+AF_MORE = {"sinaasappel", "meloen", "wortel", "gras", "cornflakes", "papierzak", "tijdschrift", "appelmoes", "augurken", "olie", "bloemen", "schillen", "wcrol", "potje"}
+
+
+def afval_meer(browser, base, problems):
+    """More things for 3-5 (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"),
+    behind the release flag afval-meer, at 390x844 under the real CSP: with the flag off the six free
+    rounds ask only the eight things of before (t1-1 exactly as it shipped); with it on they ask new
+    ones too, together all 22 things, each drawn, and t1-1 is played to the end by real taps on the
+    right bin; the same in English. Screenshots shots/afval-meer-*."""
+    for on, lang in ((False, "nl"), (True, "nl"), (True, "en")):
+        label = f"afval-meer {'on' if on else 'off'} {lang}"
+        ctx = b2_context(browser, 390, 844, lang=lang, csp=True)
+        ctx.add_init_script(release_on({"afval-meer": on}))
+        page, errors, foreign = b2_open(ctx, base)
+        seen = set()
+        for n in range(1, 7):
+            page.evaluate(f"window.__bubbels.afval.start('t1-{n}')")
+            af_skip_how(page)
+            items = page.evaluate("window.__bubbels.afval.state().items")
+            seen.update(items)
+            if n == 1 and not on and items != ["doos", "krant", "tekening", "banaan", "jampot", "fles"]:
+                problems.append(f"{label}: t1-1 asks {items}, not the round of before")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(80)
+        if not on and seen != AF_OLD_T1:
+            problems.append(f"{label}: the free rounds ask {sorted(seen)}")
+        if on and seen != AF_OLD_T1 | AF_MORE:
+            problems.append(f"{label}: the free rounds ask {sorted(seen)} (missing {sorted((AF_OLD_T1 | AF_MORE) - seen)})")
+        if on:
+            page.evaluate("window.__bubbels.afval.start('t1-1')")
+            af_skip_how(page)
+            shot = False
+            for i in range(6):
+                st = page.evaluate("window.__bubbels.afval.state()")
+                if page.locator("#af-thing svg path").count() == 0:
+                    problems.append(f"{label}: {st['item']} has no picture")
+                if not shot and st["item"] in AF_MORE - {"bloemen", "schillen", "wcrol", "potje"}:
+                    page.screenshot(path=str(SHOTS / f"afval-meer-{st['item']}-{lang}.png"))
+                    shot = True
+                page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").tap()
+                page.wait_for_timeout(150)
+                if page.evaluate("window.__bubbels.afval.state().mistakes"):
+                    problems.append(f"{label}: the right bin for {st['item']} counted a mistake")
+                page.evaluate("window.__bubbels.afval.next()")
+                page.wait_for_timeout(150)
+            if not page.evaluate("window.__bubbels.afval.state().done") and not where(page)[1]:
+                problems.append(f"{label}: t1-1 did not end ({page.evaluate('window.__bubbels.afval.state()')})")
+            if not shot:
+                problems.append(f"{label}: t1-1 had none of the new things")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
 
 
 def afval_flow(browser, base, problems):
@@ -17855,7 +17945,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
-         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_layouts, kermis_csp),
+         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
          "blokken": (blokken_flow, blokken_layouts),
@@ -17882,7 +17972,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket),
          "tekenen_bucket": (tekenen_bucket,),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),

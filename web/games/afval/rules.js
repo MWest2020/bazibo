@@ -4,7 +4,7 @@
 // older child's round). A choice is right (the thing goes in) or not (it bounces back with a short
 // line, that bin is greyed for this thing, a mistake is counted once per thing); after MAX_TRIES the
 // right bin glows. Stars count mistakes only, never time.
-import { ITEMS, TIERS, TIER_IDS, itemById } from './items.js';
+import { ITEMS, TIERS, TIER_IDS, itemById, tierOf } from './items.js';
 
 export const ROUNDS_PER_TIER = 6;
 export const ROUND_LEN = 6;
@@ -35,10 +35,10 @@ function shuffle(arr, rand) {
   return arr;
 }
 
-/** The things a tier may ask: up to its age, into its bins. */
-export function itemsFor(tier) {
+/** The things a tier may ask: up to its age, into its bins. `more`: the release flag `afval-meer` (items.js). */
+export function itemsFor(tier, more = false) {
   const t = TIERS[tier];
-  return ITEMS.filter((it) => it.tier <= t.n && t.bins.includes(it.bin));
+  return ITEMS.filter((it) => tierOf(it, more) <= t.n && t.bins.includes(it.bin));
 }
 
 /**
@@ -46,12 +46,13 @@ export function itemsFor(tier) {
  * bin of the tier is in it (t3: the five at home and, in every round, the shop); from t2 on at least
  * half are things new at that tier; never one thing twice.
  */
-export function makeRound({ tier, seed, shown = null }) {
+export function makeRound({ tier, seed, shown = null, more = false }) {
   const t = TIERS[tier];
   if (!t) throw new Error(`afval: unknown tier ${tier}`);
   const rand = rng(seed);
+  const fresh = (it) => tierOf(it, more) === t.n; // new at this tier
   // things not shown yet in this tier's rounds first (the menu's rounds go round all of them)
-  const pool = shuffle(itemsFor(tier).slice(), rand).sort((a, b) => (shown ? shown.has(a.id) - shown.has(b.id) : 0));
+  const pool = shuffle(itemsFor(tier, more).slice(), rand).sort((a, b) => (shown ? shown.has(a.id) - shown.has(b.id) : 0));
   const picked = [];
   const take = (it) => {
     if (it && !picked.includes(it) && picked.length < ROUND_LEN) picked.push(it);
@@ -59,11 +60,11 @@ export function makeRound({ tier, seed, shown = null }) {
   // one of every bin first (the newest kind of thing for that bin when there is one)
   for (const bin of shuffle(t.bins.slice(), rand)) {
     const own = pool.filter((it) => it.bin === bin);
-    take(own.find((it) => it.tier === t.n) || own[0]);
+    take(own.find(fresh) || own[0]);
   }
   // then the tier's own things until they are at least half, then anything
   const want = t.n > 1 ? Math.ceil(ROUND_LEN / 2) : 0;
-  for (const it of pool) if (it.tier === t.n && picked.filter((p) => p.tier === t.n).length < want) take(it);
+  for (const it of pool) if (fresh(it) && picked.filter(fresh).length < want) take(it);
   for (const it of pool) take(it);
   return { tier, items: shuffle(picked, rand).map((it) => it.id) };
 }
@@ -74,17 +75,18 @@ const fixed = new Map();
  * prefers the things the tier's rounds before it did not show yet, so the menu's rounds together
  * show every thing of the tier (tested).
  */
-export function fixedRound(id) {
-  if (fixed.has(id)) return fixed.get(id);
+export function fixedRound(id, more = false) {
+  const key = `${id}|${more ? 1 : 0}`;
+  if (fixed.has(key)) return fixed.get(key);
   const [tier, n] = String(id).split('-');
   if (!TIER_IDS.includes(tier) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
   const shown = new Set();
   for (let k = 1; k < Number(n); k++) {
-    for (const x of fixedRound(`${tier}-${k}`).items) shown.add(x);
-    if (shown.size >= itemsFor(tier).length) shown.clear(); // all shown: go round again
+    for (const x of fixedRound(`${tier}-${k}`, more).items) shown.add(x);
+    if (shown.size >= itemsFor(tier, more).length) shown.clear(); // all shown: go round again
   }
-  const r = makeRound({ tier, seed: hashSeed(`afval:${id}`), shown });
-  fixed.set(id, r);
+  const r = makeRound({ tier, seed: hashSeed(`afval:${id}`), shown, more });
+  fixed.set(key, r);
   return r;
 }
 

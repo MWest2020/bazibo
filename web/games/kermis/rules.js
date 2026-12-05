@@ -23,10 +23,18 @@ export const TIERS = Object.freeze({
   t3: Object.freeze({ age: '8-10', kind: 'stroop' }),
 });
 export const MODES = Object.freeze(['calm', 'race']);
-export const PLAYER_COUNTS = Object.freeze([1, 2, 3, 4]);
+// 1 or 2 children (Mark's playtest, 5 Dec 2026: "Optie om met 4 mensen te spelen is onnodig en niet te
+// doen op laptop/computer. Hou het bij 1-2 mensen."); a save from before with 3 or 4 plays with 2.
+export const PLAYER_COUNTS = Object.freeze([1, 2]);
 /** The players, by corner: Zon bottom left, Maan top right (far apart), then Wolk, Bloem. */
 export const PLAYER_IDS = Object.freeze(['zon', 'maan', 'wolk', 'bloem']);
 export const SLOTS = Object.freeze(['bl', 'tr', 'br', 'tl']);
+
+/** The number of players from a save (anything): 1 or 2; 3 or 4 (an older version's choice) become 2. */
+export function cleanPlayers(v) {
+  if (PLAYER_COUNTS.includes(v)) return v;
+  return v === 3 || v === 4 ? 2 : 1;
+}
 export const ROUNDS_PER_TIER = 3;
 export const ROUND_LEN = 8;
 export const MAX_TRIES = 2; // wrong taps on one question before the answer glows (tier 3)

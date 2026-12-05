@@ -13,6 +13,7 @@ export const RELEASE = Object.freeze({
   verf: false, // Verf mengen (#195): waits for Mark's "live"
   'aankleden-print': true, // Aankleden, Uit mijn tekeningen (#206): Mark's "live" 5 Dec 2026
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
+  'afval-meer': true, // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026): waits for Mark's "live"
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */

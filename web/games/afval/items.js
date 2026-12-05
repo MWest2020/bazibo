@@ -26,6 +26,12 @@
 // Every thing has a tier (the youngest get only things that are plainly what they are), its bin,
 // and a name, an article form and a short "why" in both languages (strings.js: afval.item.<id>,
 // afval.the.<id>, afval.why.<id>).
+//
+// More for the youngest (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"),
+// behind the release flag `afval-meer` (web/js/release.js): `more` things are asked only with it on;
+// `young` things are asked from 3-5 with it on (else from their own tier). Only things a toddler
+// cannot sort two ways: peels, food scraps and garden waste; paper and cardboard with nothing else
+// on it; glass jars and bottles. While the flag is off the game asks exactly what it did before.
 
 export const BINS = Object.freeze({
   gft: Object.freeze({ colour: '#3f9a4a', dark: '#256b2f' }),
@@ -42,16 +48,23 @@ const RAW = [
   ['banaan', 'gft', 1],
   ['klokhuis', 'gft', 1],
   ['bladeren', 'gft', 1],
-  ['bloemen', 'gft', 2],
+  ['sinaasappel', 'gft', 1, 'more'],
+  ['meloen', 'gft', 1, 'more'],
+  ['wortel', 'gft', 1, 'more'],
+  ['gras', 'gft', 1, 'more'],
+  ['bloemen', 'gft', 2, 'young'],
   ['eierschalen', 'gft', 2],
-  ['schillen', 'gft', 2],
+  ['schillen', 'gft', 2, 'young'],
   ['theezakje', 'gft', 3],
   ['korst', 'gft', 3],
   ['krant', 'papier', 1],
   ['doos', 'papier', 1],
   ['tekening', 'papier', 1],
+  ['cornflakes', 'papier', 1, 'more'],
+  ['papierzak', 'papier', 1, 'more'],
+  ['tijdschrift', 'papier', 1, 'more'],
   ['eierdoos', 'papier', 2],
-  ['wcrol', 'papier', 2],
+  ['wcrol', 'papier', 2, 'young'],
   ['pizzadoos', 'papier', 3],
   ['envelop', 'papier', 3],
   ['shampoo', 'pmd', 2],
@@ -62,7 +75,10 @@ const RAW = [
   ['bakje', 'pmd', 3],
   ['jampot', 'glas', 1],
   ['fles', 'glas', 1],
-  ['potje', 'glas', 2],
+  ['appelmoes', 'glas', 1, 'more'],
+  ['augurken', 'glas', 1, 'more'],
+  ['olie', 'glas', 1, 'more'],
+  ['potje', 'glas', 2, 'young'],
   ['luier', 'rest', 2],
   ['kauwgom', 'rest', 2],
   ['drinkglas', 'rest', 3],
@@ -74,9 +90,17 @@ const RAW = [
   ['telefoon', 'winkel', 3],
 ];
 
-export const ITEMS = Object.freeze(RAW.map(([id, bin, tier]) => Object.freeze({ id, bin, tier })));
+export const ITEMS = Object.freeze(
+  RAW.map(([id, bin, tier, extra]) => Object.freeze({ id, bin, tier, ...(extra === 'more' ? { more: true } : extra === 'young' ? { young: true } : {}) })),
+);
 export const ITEM_IDS = Object.freeze(ITEMS.map((it) => it.id));
 export const itemById = (id) => ITEMS.find((it) => it.id === id) || null;
+
+/** The youngest tier a thing is asked at: with `afval-meer` on (`more`), a `young` thing from 3-5; a `more` thing never without it (Infinity). */
+export function tierOf(it, more = false) {
+  if (it.more && !more) return Infinity;
+  return more && it.young ? 1 : it.tier;
+}
 
 /**
  * The tiers by age, harder by what must be told apart, never by speed:
