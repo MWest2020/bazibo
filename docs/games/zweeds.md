@@ -58,3 +58,5 @@ device's keyboard.
 - No timers, no voice; the shell's sounds.
 - Saved under `games.zweeds`: stars per puzzle, random puzzles per age, the how-to cards seen and the
   last age.
+
+**The friend from Aankleden:** With a friend dressed in [Aankleden](aankleden.md), the friend dressed last cheers quietly beside the stars on the end card (a picture only; Mark, 5 Dec 2026).

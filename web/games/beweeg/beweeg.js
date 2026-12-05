@@ -75,7 +75,7 @@ export function createBeweeg(shell) {
   });
   shell.onShow((name) => {
     if (name === 'beweeg-menu') renderMenu();
-    if (name === 'beweeg') dress();
+    if (name === 'beweeg' || name === 'beweeg-menu') dress();
     if (name !== 'beweeg' && game && !game.paused && !game.done) pause();
   });
   shell.onLangChange(() => {
