@@ -17527,7 +17527,6 @@ def tuintje_playtest(browser, base, problems):
     page.wait_for_timeout(150)
     if tu_state(page)["selected"] != 1:
         problems.append(f"{label}: the night button let go of the picked thing")
-    page.evaluate("window.__bubbels.tuintje.select(-1)")
     if nb.get_attribute("aria-pressed") != "true" or "night" not in (page.get_attribute("#tj-garden", "class") or "") or "#26315f" not in page.inner_html("#tj-scene") or page.locator("#tj-fireflies .tj-ff").count() != 8:
         problems.append(f"{label}: a tap on the night button does not make it night")
     if "nacht" not in page.inner_text("#tj-say") or "bij nacht" not in (page.get_attribute("#tj-garden", "aria-label") or ""):
