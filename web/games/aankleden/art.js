@@ -538,8 +538,8 @@ export function dancerLayers(friend, id, own = {}, prints = null) {
 /**
  * A friend in its outfit as one of Disco's dancers (viewBox 0 0 100 140, the groups Disco's and
  * Beweegdisco's CSS moves: `dn-leg-l`/`-r`, `dn-body` with `dn-arm-l`/`-r` inside): a sleeve moves
- * with its arm, a trouser leg and a shoe with their leg, the rest with the body (wings and tails in
- * a `dn-body` group of their own behind the legs). With nothing on it is exactly `dancerSvg`.
+ * with its arm, a trouser leg and a shoe with their leg, the rest with the body (wings, tails and the
+ * trousers' seat in a `dn-body` group of their own behind the legs, as in the dressing room). With nothing on it is exactly `dancerSvg`.
  */
 export function dressedDancerSvg(friend, outfit = [], own = {}, { prints = null, cls = 'dn-svg' } = {}) {
   const f = FRIENDS.includes(friend) ? friend : 'blokje';
@@ -557,8 +557,8 @@ export function dressedDancerSvg(friend, outfit = [], own = {}, { prints = null,
   const arm = (i) => `<g class="dn-arm-${i ? 'r' : 'l'}">${i ? p.armR : p.armL}${L.sleeve[i]}</g>`;
   return (
     `<svg class="${cls}" viewBox="0 0 100 140" aria-hidden="true">` +
-    `${L.back ? `<g class="dn-body">${L.back}</g>` : ''}${leg(0)}${leg(1)}` +
-    `<g class="dn-body">${L.seat}${L.skirt}${arm(0)}${arm(1)}${p.body}${L.over}${p.face}${L.front}</g></svg>`
+    `${L.back || L.seat ? `<g class="dn-body">${L.back}${L.seat}</g>` : ''}${leg(0)}${leg(1)}` +
+    `<g class="dn-body">${L.skirt}${arm(0)}${arm(1)}${p.body}${L.over}${p.face}${L.front}</g></svg>`
   );
 }
 

@@ -352,7 +352,13 @@ export function createBeweeg(shell) {
   $('#bw-ball').innerHTML = ballSvg();
   $('#bw-spots').innerHTML = spotsSvg();
   for (let k = 0; k < TILES; k++) $('#bw-floor').appendChild(document.createElement('span'));
-  const dress = () => ($('#bw-dancer').innerHTML = `<span class="dn-move">${dancerFor('blokje', shell.unlock.owned)}</span>`);
+  $('#bw-dancer').innerHTML = '<span class="dn-move"></span>';
+  let look = '';
+  /** Blokje wears what it wears in Aankleden (Mark, 5 Dec 2026); redrawn only when that changed. */
+  const dress = () => {
+    const svg = dancerFor('blokje', shell.unlock.owned);
+    if (svg !== look) $('#bw-dancer .dn-move').innerHTML = look = svg;
+  };
   dress();
   for (let k = 0; k < 8; k++) $('#bw-dots').appendChild(document.createElement('i'));
 

@@ -82,9 +82,16 @@ export function createDisco(shell) {
     dancerEls[id] = b;
   }
 
+  const looks = {}; // the drawing each dancer shows now
   /** Each friend wears what it wears in Aankleden (Mark, 5 Dec 2026); a dance going on keeps going. */
   function dress() {
-    for (const [id, el] of Object.entries(dancerEls)) el.querySelector('.dn-move').innerHTML = dancerFor(id, shell.unlock.owned);
+    for (const [id, el] of Object.entries(dancerEls)) {
+      const svg = dancerFor(id, shell.unlock.owned);
+      if (looks[id] !== svg) {
+        el.querySelector('.dn-move').innerHTML = svg; // only when the outfit changed
+        looks[id] = svg;
+      }
+    }
   }
 
   function paintLights(beat = lastBeat) {

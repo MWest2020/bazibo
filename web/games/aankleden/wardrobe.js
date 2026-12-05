@@ -17,19 +17,24 @@ import { cleanFills } from '../kleuren/colour-in.js';
 
 const DRAWINGS = 'tekenen';
 
+/** The pieces `friend` wears now that this device may show. */
+function wornBy(friend, owned) {
+  const raw = store.loadGameOption(meta.id, 'outfits', {});
+  return cleanOutfit(raw && typeof raw === 'object' ? raw[friend] : []).filter((id) => !meta.isLocked(id, owned));
+}
+
 /** What `friend` wears now, as this device may show it: { outfit, own, prints }. */
 export function savedLook(friend, owned) {
-  const raw = store.loadGameOption(meta.id, 'outfits', {});
-  const outfit = cleanOutfit(raw && typeof raw === 'object' ? raw[friend] : []).filter((id) => !meta.isLocked(id, owned));
+  const outfit = wornBy(friend, owned);
   const own = {};
   const prints = {};
   if (outfit.some((id) => OWN_ITEMS.includes(id))) {
     const art = store.loadArt(meta.id);
-    for (const id of OWN_ITEMS) own[id] = cleanFills(art[id]?.f, ownRegions(id));
+    for (const id of OWN_ITEMS) own[id] = cleanFills(art?.[id]?.f, ownRegions(id));
     const chosen = store.loadGameOption(meta.id, 'prints', {});
     for (const id of PRINT_ITEMS) {
       const e = chosen && typeof chosen[id] === 'string' && outfit.includes(id) ? store.loadDrawing(DRAWINGS, chosen[id]) : null;
-      if (e) prints[id] = (d, box) => printImage(d, box, e.s);
+      if (e && typeof e.s === 'string') prints[id] = (d, box) => printImage(d, box, e.s);
     }
   }
   return { outfit, own, prints };
@@ -48,7 +53,7 @@ export function dancerFor(friend, owned, cls = 'dn-svg') {
 export function cameoFriend(owned) {
   const last = store.loadGameOption(meta.id, 'lastFriend', null);
   const order = FRIENDS.includes(last) ? [last, ...FRIENDS.filter((f) => f !== last)] : FRIENDS;
-  return order.find((f) => savedLook(f, owned).outfit.length > 0) || null;
+  return order.find((f) => wornBy(f, owned).length > 0) || null;
 }
 
 /**
@@ -59,5 +64,5 @@ export function cameoFriend(owned) {
 export function cameoSvg(owned) {
   const f = cameoFriend(owned);
   if (!f) return '';
-  return `<span class="bz-cameo bz-cameo-${f}" aria-hidden="true">${dancerFor(f, owned, 'dn-svg bz-cameo-svg')}</span>`;
+  return `<span class="bz-cameo bz-cameo-${f}" aria-hidden="true">${dancerFor(f, owned, 'bz-cameo-svg')}</span>`;
 }
