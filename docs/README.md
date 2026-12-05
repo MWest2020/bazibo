@@ -63,6 +63,9 @@ row in the README's games table.
   enters it in the Android app (a restricted profile without Google Play), step by step.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
   and promoting to bazibo.nl and GitHub Pages on Mark's word.
+- [Test links](how-to/test-links.md): for testers, the acceptance and preview links come with
+  everything unlocked (a badge says so, a toggle locks it again); how production stays locked, and
+  how branches and previews are cleaned up after a merge.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
 - [Instagram](how-to/instagram.md): the post queue, Mark's approval mail per post, pacing, and

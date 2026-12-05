@@ -20,10 +20,15 @@ The store apps are released separately ([release.md](../release.md)).
 - **A merge to `main`**: after `test`, `smoke` and `fastlane` pass, the `accept` job deploys `web/`
   to https://bazibo-accept.pages.dev and moves the branch `accept` to that commit. The branch
   `accept` is the record of what is on acceptance; never push to it by hand.
+- **A PR merged or closed**: GitHub deletes its branch, and `.github/workflows/preview-cleanup.yml`
+  deletes its preview deployments on Cloudflare Pages ([test links](test-links.md#after-a-merge)).
 - **Nothing else.** GitHub Pages and bazibo.nl stay where the last promote put them.
 
-The acceptance site and the previews serve the same files with the same CSP. Only
-`tools/stage-accept.sh` adds three files for Cloudflare: a `robots.txt` that forbids crawling, an
+The acceptance site and the previews are **test builds**: everything is unlocked for testers, with
+a badge, and a Settings toggle locks it again ([test links](test-links.md)). `tools/stage-accept.sh`
+replaces `js/test-build.js` with `tools/test-build.on.js` and marks the service worker's cache name
+`-test`; production and the apps never get it (`tools/check-no-test-build.mjs`). Otherwise they
+serve the same files with the same CSP. The script also adds three files for Cloudflare: a `robots.txt` that forbids crawling, an
 `X-Robots-Tag: noindex` header, and `_redirects` rules that serve each `.html` page at its own
 address (Cloudflare would otherwise redirect `/x/index.html` to `/x/`, and the service worker
 cannot use a cached redirect). Each site is its own origin, so its saves, its offline cache and its

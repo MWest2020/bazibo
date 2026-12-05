@@ -27,6 +27,12 @@ def need_upload_key!
   UI.user_error!("No upload key: #{KEYSTORE} does not exist (docs/release.md, \"The upload key\").")
 end
 
+# A store build never carries the test build (the acceptance site's "everything unlocked", Mark 5 Dec
+# 2026; docs/how-to/test-links.md): checked on what cap sync copied into the app, right after it.
+def no_test_build!(dir)
+  sh("node", File.join(ROOT, "tools", "check-no-test-build.mjs"), File.join(ROOT, dir))
+end
+
 def store_metadata!
   sh("node", File.join(ROOT, "tools", "store-to-fastlane.mjs"))
 end
@@ -56,6 +62,7 @@ platform :android do
   lane :build do |options|
     need_upload_key!
     sh("cd #{ROOT} && npx cap sync android")
+    no_test_build!("android/app/src/main/assets/public")
     props = {}
     props["bubbelsVersionCode"] = options[:version_code].to_s if options[:version_code]
     props["bubbelsVersionName"] = options[:version_name].to_s if options[:version_name]
@@ -116,6 +123,7 @@ platform :ios do
   lane :beta do
     key = asc_key
     sh("cd #{ROOT} && npx cap sync ios")
+    no_test_build!("ios/App/App/public")
     increment_build_number(xcodeproj: File.join(ROOT, "ios/App/App.xcodeproj"),
                            build_number: latest_testflight_build_number(api_key: key) + 1)
     build_app(project: File.join(ROOT, "ios/App/App.xcodeproj"), scheme: "App", export_method: "app-store")

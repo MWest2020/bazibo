@@ -3,6 +3,8 @@
 # linked in a PR comment); every merge to main goes to the acceptance site, https://bazibo-accept.pages.dev,
 # after the tests. Production (GitHub Pages and bazibo.nl) changes only through promote.yml, on Mark's
 # word (docs/how-to/web-release.md). Without the Cloudflare secrets the preview and accept jobs skip.
+# The accept and preview copies are test builds (tools/stage-accept.sh): everything unlocked, with a
+# badge, never indexed; production and the store apps never are (docs/how-to/test-links.md).
 name: ci
 on:
   push:
@@ -24,6 +26,10 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      # what production ships (promote.yml uploads web/ of a commit that passed here) and what the
+      # apps are built from is never the test build of the acceptance site (docs/how-to/test-links.md)
+      - name: production carries no test build
+        run: node tools/check-no-test-build.mjs web
       # every level game proves its levels can be finished (tests/<id>.solvable.test.js); on a PR,
       # the solver of each level game it changes runs again and its result goes in the job summary
       - name: completability
@@ -132,8 +138,9 @@ jobs:
 
           This commit only: $URL
 
-          Try it on a phone before merging. It is a copy for testing: not indexed, and its own origin, so its
-          saves and offline cache are separate from bazibo.nl. A merge to main goes to
+          Try it on a phone before merging. It is a test build with everything unlocked (a badge says so;
+          Settings can lock it to test the purchase), not indexed, and its own origin, so its saves and
+          offline cache are separate from bazibo.nl (docs/how-to/test-links.md). A merge to main goes to
           https://bazibo-accept.pages.dev, not to production (docs/how-to/web-release.md)."
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id" | head -1)

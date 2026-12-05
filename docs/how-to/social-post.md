@@ -30,7 +30,7 @@ npm run social -- --update treintje-hekjes --games treintje \
 | `--hashtags a,b` | extra hashtags; the tool keeps 5 to 10 in all |
 | `--theme ink\|cream` | the background. Without it the tool takes the opposite of the last update it made in this output folder, so the grid alternates ink and cream like the kit (the kit ended on cream, so the first update is ink). That memory is the gitignored folder on one machine: on a fresh checkout, check the last post on Instagram and pass `--theme` |
 | `--base <url>` | the site to shoot, default https://bazibo-accept.pages.dev |
-| `--free` | shoot the free web version. By default the screenshots are taken as the full version (a stand-in for the store plugin, as in the smoke test), so no padlock shows. Nothing is bought |
+| `--free` | shoot the free web version. By default the screenshots are taken as the full version (a stand-in for the store plugin, as in the smoke test), so no padlock shows. Nothing is bought. The acceptance site is a test build with everything unlocked and a badge ([test links](test-links.md)), so for the free version use `--base https://bazibo.nl` |
 | `--no-shoot` | reuse the screenshots already in the folder, for example after changing the title |
 | `--out <dir>` | the output root instead of `tools/social/out/`; a run only replaces its own `<slug>.png` / `<slug>-a/b/c.png` there |
 
