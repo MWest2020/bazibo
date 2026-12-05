@@ -13762,12 +13762,21 @@ def release_on(flags):
     return f"window.__baziboRelease = {json.dumps(flags)};"
 
 
+def verf_flag_off():
+    """Whether web/js/release.js has `verf: false` (Verf mengen hidden from players)."""
+    src = (Path(__file__).resolve().parent.parent / "web" / "js" / "release.js").read_text()
+    return re.search(r"^\s*verf:\s*false\b", src, re.M) is not None
+
+
 def verf_hidden(browser, base, problems):
     """Verf mengen while its release flag is off, at 390x844 under the real CSP: no tile and Creatief
     one tile shorter (balanced rows), no way in by #verf, ?game=verf or a starred id in the save
     (Mijn spelletjes shows the other star only), the flag cannot be turned on without ?test, and
     its line on Plannen and Roadmap stays hidden (Kralenketting's beside it shows)."""
     label = "verf hidden"
+    if not verf_flag_off():
+        print("verf hidden: RELEASE.verf is on in web/js/release.js; nothing to check")
+        return
     for url in ("/index.html?test", "/index.html?test#verf", "/index.html?game=verf#verf", "/index.html#verf-menu"):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(fav_seed(["verf", "treintje"]))
@@ -13888,6 +13897,7 @@ def verf_flow(browser, base, problems):
     if not page.locator("details.full-fold #verf-studio.locked").count():
         problems.append(f"{label}: the studio is not locked in the fold")
     page.screenshot(path=str(SHOTS / "verf-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verf-menu", problems)  # the a11y part walks only the tiles shown, so not this one while hidden
     bz_locked_offers_ok(page, "#verf-menu .level-cell[data-round='t2-1']", "verf-menu", label, problems)
     bz_locked_offers_ok(page, "#verf-menu #verf-studio", "verf-menu", label, problems)
     bz_locked_offers_ok(page, "#verf-menu .random-btn", "verf-menu", label, problems)

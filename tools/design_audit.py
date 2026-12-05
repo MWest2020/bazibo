@@ -273,7 +273,10 @@ def run():
 
             ctx, page, foreign = new_page(browser, base, size)
             foreign_all += foreign
-            for gid in ids:
+            page.goto(base + "/index.html")
+            page.wait_for_selector("html[data-ready='1']")
+            shown = set(page.eval_on_selector_all("#tile-groups .tile[data-game]", "els => els.map((e) => e.dataset.game)"))
+            for gid in [g for g in ids if g in shown]:  # a game hidden by its release flag (web/js/release.js) has no tile
                 page.goto(base + "/index.html")
                 page.wait_for_selector("html[data-ready='1']")
                 page.wait_for_timeout(250)

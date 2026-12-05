@@ -13,16 +13,17 @@ test('every flag names a game in GAMES, and every game without a flag is release
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
-test('Verf mengen stays hidden until Mark says live (#195)', () => {
-  assert.equal(RELEASE.verf, false);
-  assert.equal(released('verf'), false);
-  assert.equal(released('verf', { ...RELEASE, verf: true }), true, 'the smoke test can turn it on');
+test('a flag set to false hides its game; on (or no flag) shows it', () => {
+  assert.equal(released('verf', { verf: false }), false);
+  assert.equal(released('verf', { verf: true }), true, 'the smoke test can turn it on');
+  assert.equal(released('verf', {}), true);
+  assert.ok(Object.isFrozen(RELEASE));
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {
   const els = [{ dataset: { release: 'verf' }, hidden: true }, { dataset: { release: 'treintje' }, hidden: true }];
   const doc = { querySelectorAll: (sel) => (sel === '[data-release]' ? els : []) };
-  assert.equal(showReleased(doc), 1);
+  assert.equal(showReleased(doc, { verf: false }), 1);
   assert.deepEqual(els.map((e) => e.hidden), [true, false]);
   assert.equal(showReleased(doc, { verf: true }), 2);
   assert.equal(showReleased(null), 0);

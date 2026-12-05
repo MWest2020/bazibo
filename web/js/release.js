@@ -3,6 +3,8 @@
 // home tile, no way in (main.js only opens what a tile shows, and a starred id stays stored but is
 // not shown), and its line on the parents' pages Plannen / Roadmap (`data-release="<id>"`, shipped
 // `hidden`) stays hidden. Turning a game on is one line: `verf: true` (or the line removed).
+// Before hiding another game: its draw...Tile() in main.js must allow for a missing tile (as
+// drawVerfTile does), or the start of the app throws.
 // The smoke test forces a flag on with ?test and `window.__baziboRelease` (main.js), so a hidden
 // game is still played start to finish in CI and does not rot.
 export const RELEASE = Object.freeze({

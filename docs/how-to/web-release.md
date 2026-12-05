@@ -73,7 +73,8 @@ but not for one in between, that one is hidden with its release flag instead of 
 game has no tile, cannot be opened (no route, no starred id in Mijn spelletjes) and its line on
 Plannen / Roadmap (`<li data-release="verf" hidden>`) stays hidden; its code stays and its smoke
 parts still play it (they turn the flag on with `?test`). On his "live", set the flag to `true` (one
-line), `npm run stamp`, merge, and promote.
+line), `npm run stamp`, merge, and promote. (The Plannen / Roadmap line then shows by script; take its
+`hidden` off later for readers without scripts.)
 
 ## Roll back
 
