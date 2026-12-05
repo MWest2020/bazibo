@@ -224,8 +224,9 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
   test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
-  (main.js sets the page's flags with `useFlags`). Hidden now: Verf mengen (`verf: false`, #195).
-  On since Mark's "live" of 5 Dec 2026: `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
+  (main.js sets the page's flags with `useFlags`). Hidden now: Tekenen's Verfemmer and Gladde lijnen
+  (`'tekenen-tools': false`, #210). On since Mark's "live" of 5 Dec 2026: `verf` (#195),
+  `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
