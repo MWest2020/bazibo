@@ -21,6 +21,7 @@ export const RELEASE = Object.freeze({
   'tuintje-nacht': false, // Mijn tuintje, the night garden (playtest 5 Dec 2026): waits for Mark's "live"
   'tuintje-merel': false, // Mijn tuintje, a female blackbird half of the time: waits for Mark's "live"
   'tuintje-zwemmen': false, // Mijn tuintje, the duck swims on the pond: waits for Mark's "live"
+  'afval-meer': false, // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026): waits for Mark's "live"
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */
