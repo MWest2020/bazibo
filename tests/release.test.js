@@ -30,7 +30,7 @@ test('isOn follows the page flags main.js sets (useFlags), else RELEASE', () => 
   assert.equal(isOn('aankleden-friend'), true);
   useFlags(null);
   assert.equal(isOn('aankleden-friend'), RELEASE['aankleden-friend'] !== false);
-  assert.equal(isOn('treintje'), true);
+  assert.equal(isOn('treintje'), RELEASE.treintje !== false, 'a game without a flag is on (a kill may have switched it off)');
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {
@@ -47,8 +47,10 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
     const html = readFileSync(new URL(page, WEB), 'utf8');
     for (const [id, on] of Object.entries(RELEASE).filter(([k]) => !k.includes('-'))) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
-      assert.equal(lines.length, 1, `${page}: one line marked data-release="${id}"`);
-      if (!on) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
+      // a game waiting for its "live" has its line; a live game switched off by a kill (promote.yml)
+      // may have none
+      assert.ok(lines.length <= 1, `${page}: at most one line marked data-release="${id}"`);
+      if (!on && lines.length) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
     }
     assert.match(html, /store-links\.js/, `${page}: nothing runs showReleased`);
   }

@@ -446,6 +446,13 @@ for (const id of ['#made-by-home', '#made-by-settings']) {
 
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.5 6.6-.8z"/></svg>';
 
+/** A tile's picture box, or a loose one when the game has no tile: a game whose release flag is off
+ *  (release.js) has none, and any game may be switched off in production at once (promote.yml
+ *  `kill`), so no drawing may assume its tile is there (tests/release.test.js checks main.js). */
+function tileArt(id, tag = 'span') {
+  return $(`#tile-${id} .tile-art`) || document.createElement(tag);
+}
+
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
@@ -571,7 +578,7 @@ function markGroups() {
 markGroups();
 
 function drawTileArt() {
-  const c = $('#tile-bubbels .tile-art');
+  const c = tileArt('bubbels', 'canvas');
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   for (const [x, y, r, col] of [
@@ -585,7 +592,7 @@ function drawTileArt() {
 
 function drawDoguTile() {
   // a little 3×3 garden with two puppies, from the game's own pictures
-  const box = $('#tile-dogudoku .tile-art');
+  const box = tileArt('dogudoku');
   box.innerHTML = `<span class="mini-board">${'<span></span>'.repeat(9)}</span>`;
   const spots = box.querySelectorAll('.mini-board span');
   spots[2].innerHTML = dogSvg(0);
@@ -595,21 +602,21 @@ function drawDoguTile() {
 
 function drawPicturedokuTile() {
   // a little 2×2 sudoku with four of the game's pictures
-  const box = $('#tile-picturedoku .tile-art');
+  const box = tileArt('picturedoku');
   box.innerHTML = `<span class="mini-sudoku">${[1, 2, 3, 4].map((v) => `<span>${pictureSvg(v)}</span>`).join('')}</span>`;
 }
 
 function drawMemoryTile() {
-  $('#tile-memory .tile-art').innerHTML = memoryTileSvg();
+  tileArt('memory').innerHTML = memoryTileSvg();
 }
 
 function drawPuzzelTile() {
-  $('#tile-legpuzzel .tile-art').innerHTML = puzzelTileSvg();
+  tileArt('legpuzzel').innerHTML = puzzelTileSvg();
 }
 
 function drawVierTile() {
   // a little board with three tokens in a slanting row
-  const box = $('#tile-vier .tile-art');
+  const box = tileArt('vier');
   const spots = new Array(12).fill('');
   spots[9] = tokenSvg('pup');
   spots[6] = tokenSvg('pup');
@@ -621,129 +628,128 @@ function drawVierTile() {
 }
 
 function drawDammenTile() {
-  $('#tile-dammen .tile-art').innerHTML = dammenTileSvg();
+  tileArt('dammen').innerHTML = dammenTileSvg();
 }
 
 function drawBaghchalTile() {
-  $('#tile-baghchal .tile-art').innerHTML = baghchalTileSvg();
+  tileArt('baghchal').innerHTML = baghchalTileSvg();
 }
 
 function drawSchaakTile() {
-  $('#tile-schaak .tile-art').innerHTML = schaakTileSvg();
+  tileArt('schaak').innerHTML = schaakTileSvg();
 }
 
 function drawGanzenTile() {
-  $('#tile-ganzen .tile-art').innerHTML = ganzenTileSvg();
+  tileArt('ganzen').innerHTML = ganzenTileSvg();
 }
 
 function drawPachisiTile() {
-  $('#tile-pachisi .tile-art').innerHTML = pachisiTileSvg();
+  tileArt('pachisi').innerHTML = pachisiTileSvg();
 }
 
 function drawKwartetTile() {
-  $('#tile-kwartet .tile-art').innerHTML = kwartetTileSvg();
+  tileArt('kwartet').innerHTML = kwartetTileSvg();
 }
 
 function drawSlangTile() {
-  $('#tile-slang .tile-art').innerHTML = snakeSvg();
+  tileArt('slang').innerHTML = snakeSvg();
 }
 
 function drawKleurenTile() {
-  $('#tile-kleuren .tile-art').innerHTML = tileMandalaSvg();
+  tileArt('kleuren').innerHTML = tileMandalaSvg();
 }
 
 function drawAankledenTile() {
-  $('#tile-aankleden .tile-art').innerHTML = aankledenTileSvg();
-  $('#tile-tuintje .tile-art').innerHTML = tuintjeTileSvg();
+  tileArt('aankleden').innerHTML = aankledenTileSvg();
+  tileArt('tuintje').innerHTML = tuintjeTileSvg();
 }
 
 function drawTekenenTile() {
-  const box = $('#tile-tekenen .tile-art');
+  const box = tileArt('tekenen');
   box.textContent = '';
   box.appendChild(tekenenTileCanvas());
 }
 
 function drawLettersTile() {
-  $('#tile-letters .tile-art').innerHTML = lettersTileSvg();
+  tileArt('letters').innerHTML = lettersTileSvg();
 }
 
 function drawVerstopTile() {
-  $('#tile-verstop .tile-art').innerHTML = verstopTileSvg();
+  tileArt('verstop').innerHTML = verstopTileSvg();
 }
 
 function drawTreintjeTile() {
-  $('#tile-treintje .tile-art').innerHTML = treintjeTileSvg();
+  tileArt('treintje').innerHTML = treintjeTileSvg();
 }
 
 function drawBlokkenTile() {
-  $('#tile-blokken .tile-art').innerHTML = blokkenTileSvg();
+  tileArt('blokken').innerHTML = blokkenTileSvg();
 }
 
 function drawMollenTile() {
-  $('#tile-mollen .tile-art').innerHTML = mollenTileSvg();
+  tileArt('mollen').innerHTML = mollenTileSvg();
 }
 
 function drawSpsTile() {
-  $('#tile-sps .tile-art').innerHTML = spsTileSvg();
+  tileArt('sps').innerHTML = spsTileSvg();
 }
 
 function drawVerfTile() {
-  const art = $('#tile-verf .tile-art'); // no tile while its release flag is off (release.js)
-  if (art) art.innerHTML = verfTileSvg();
+  tileArt('verf').innerHTML = verfTileSvg();
 }
 
 function drawKralenTile() {
-  $('#tile-kralen .tile-art').innerHTML = kralenTileSvg();
-  $('#tile-woordzoeker .tile-art').innerHTML = woordzoekerTileSvg();
-  $('#tile-zweeds .tile-art').innerHTML = zweedsTileSvg();
+  tileArt('kralen').innerHTML = kralenTileSvg();
+  tileArt('woordzoeker').innerHTML = woordzoekerTileSvg();
+  tileArt('zweeds').innerHTML = zweedsTileSvg();
 }
 
 function drawKermisTile() {
-  $('#tile-kermis .tile-art').innerHTML = kermisTileSvg();
+  tileArt('kermis').innerHTML = kermisTileSvg();
 }
 
 function drawKeukenTile() {
-  $('#tile-keuken .tile-art').innerHTML = keukenTileSvg();
+  tileArt('keuken').innerHTML = keukenTileSvg();
 }
 
 function drawKangoeroeTile() {
-  $('#tile-kangoeroe .tile-art').innerHTML = kangoeroeTileSvg();
+  tileArt('kangoeroe').innerHTML = kangoeroeTileSvg();
 }
 
 function drawWinkelTile() {
-  $('#tile-winkel .tile-art').innerHTML = winkelTileSvg();
+  tileArt('winkel').innerHTML = winkelTileSvg();
 }
 
 function drawKaartTile() {
-  $('#tile-kaart .tile-art').innerHTML = kaartTileSvg();
+  tileArt('kaart').innerHTML = kaartTileSvg();
 }
 
 function drawDoolhofTile() {
-  $('#tile-doolhof .tile-art').innerHTML = doolhofTileSvg();
+  tileArt('doolhof').innerHTML = doolhofTileSvg();
 }
 
 function drawPianoTile() {
-  $('#tile-piano .tile-art').innerHTML = pianoTileSvg();
+  tileArt('piano').innerHTML = pianoTileSvg();
 }
 
 function drawDrumsTile() {
-  $('#tile-drums .tile-art').innerHTML = drumsTileSvg();
+  tileArt('drums').innerHTML = drumsTileSvg();
 }
 
 function drawPapegaaiTile() {
-  $('#tile-papegaai .tile-art').innerHTML = papegaaiTileSvg();
+  tileArt('papegaai').innerHTML = papegaaiTileSvg();
 }
 
 function drawBatch2Tiles() {
-  $('#tile-disco .tile-art').innerHTML = discoTileSvg();
-  $('#tile-dj .tile-art').innerHTML = djTileSvg();
-  $('#tile-afval .tile-art').innerHTML = afvalTileSvg();
-  $('#tile-schenken .tile-art').innerHTML = schenkenTileSvg();
-  $('#tile-beweeg .tile-art').innerHTML = beweegTileSvg();
+  tileArt('disco').innerHTML = discoTileSvg();
+  tileArt('dj').innerHTML = djTileSvg();
+  tileArt('afval').innerHTML = afvalTileSvg();
+  tileArt('schenken').innerHTML = schenkenTileSvg();
+  tileArt('beweeg').innerHTML = beweegTileSvg();
 }
 
 function drawKlokTile() {
-  $('#tile-klok .tile-art').innerHTML = klokTileSvg();
+  tileArt('klok').innerHTML = klokTileSvg();
 }
 
 const games = {};
@@ -1593,7 +1599,7 @@ async function boot() {
   games.aankleden = createAankleden({
     t,
     show,
-    openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
+    openGame: (id) => SHOWN.some((g) => g.id === id) && games[id]?.open(), // "Naar Tekenen" when there are no drawings yet; never a game switched off
     showOverlay,
     hideOverlay,
     offerUnlock,
