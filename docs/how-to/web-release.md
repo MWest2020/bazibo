@@ -111,12 +111,14 @@ What it does (the `kill` job in `.github/workflows/promote.yml`):
    home screen starts in a phone-sized Chromium under the real CSP in Dutch and English, with no page
    error, and a killed game has no tile. Every tile is drawn through `tileArt()` in `main.js`, so
    any game can go.
-4. The commit `kill: <flag> off in production (promote run <id>)` goes on top of production: to
-   GitHub Pages and the branch `production` (a fast-forward, so Plesk follows it as usual), tagged
-   `prod/<time>` and `kill/<flag>`.
+4. The commit `kill: <flag> off in production (promote run <id>)` goes on top of production: first
+   the branch `production` (a fast-forward, so Plesk follows it as usual) with its tags `prod/<time>`
+   and `kill/<flag>` in one atomic push, then GitHub Pages. If a job after the kill job fails, use
+   **Re-run failed jobs** on that run: the commit waits on the branch `kill-run/<run id>`, which goes
+   once production has it.
 
-A name that is no flag, no game and no flag the code checks is refused, so a typo
-(`home-favorites`) never deploys a change that does nothing.
+A name that is no flag in `RELEASE`, no game, and no flag the code checks with `isOn('<flag>')` is
+refused, so a typo (`home-favorites`) never deploys a change that does nothing.
 
 Switching off a whole game needs a production with this kill switch (from 6 Dec 2026: before it,
 most tiles could not be missing, and the unit tests or the browser start stop the kill). It refuses when production is a commit from before the release flags (before 4 Dec 2026, such as
@@ -131,7 +133,8 @@ The flag is off only in production. Land the same on `main` (set it to `false` i
 Each kill leaves a tag `kill/<flag>`. While it is there, every promote (a rollback too) **refuses**
 a commit that turns that flag on again, or may (a part flag the commit does not hold: the part may
 be there without a flag). When Mark says it may come back (fixed, tested, "live"), promote with
-that flag in **reenable**; after that deploy the tag goes:
+that flag in **reenable**. The tag goes only with a commit whose `RELEASE` has the flag `true` (a
+rollback to a commit without the flag keeps it, so the next promote is still checked):
 
 ```sh
 gh workflow run promote.yml -R MWest2020/bazibo --ref main -f reenable=<flag>

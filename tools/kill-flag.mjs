@@ -46,13 +46,11 @@ export function readFlags(text) {
   return out;
 }
 
-/** Whether the code of a checkout names this flag (where isOn() checks it): `'flag'` or `"flag"` in a .js file under web/. */
+/** Whether the code of a checkout checks this flag: `isOn('flag')` (or released('flag', ...)) in a .js file under web/. */
 export function mentioned(root, flag) {
-  const quoted = [`'${flag}'`, `"${flag}"`];
+  const call = new RegExp(`\\b(isOn|released)\\(\\s*['"]${flag}['"]`);
   const walk = (dir) =>
-    readdirSync(dir, { withFileTypes: true }).some((e) =>
-      e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.js') && e.name !== 'release.js' && quoted.some((q) => readFileSync(join(dir, e.name), 'utf8').includes(q)),
-    );
+    readdirSync(dir, { withFileTypes: true }).some((e) => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.js') && call.test(readFileSync(join(dir, e.name), 'utf8'))));
   return existsSync(join(root, 'web')) && walk(join(root, 'web'));
 }
 
@@ -80,11 +78,14 @@ export function killInRelease(text, flag, known = () => false, note = 'switched 
     const last = lines.reduce((n, l, i) => (LINE_RE.test(l) ? i : n), -1);
     const line = `  ${key}: false, // ${note}`;
     if (last >= 0) {
-      if (!/,\s*(\/\/.*)?$/.test(lines[last])) lines[last] = lines[last].replace(/(true|false)\s*(\/\/.*)?$/, (m, v, c) => `${v},${c ? ` ${c}` : ''}`);
+      if (!/(true|false)\s*,/.test(lines[last])) lines[last] = lines[last].replace(/(true|false)/, '$1,');
       lines.splice(last + 1, 0, line);
       body = lines.join('\n');
     } else body = `\n${line}\n`; // an empty block
   }
+  // a line comment must never reach the closing `});` (a block written on one line)
+  if (!body.startsWith('\n')) body = `\n${body}`;
+  if (!body.endsWith('\n')) body = `${body}\n`;
   return { text: text.slice(0, b.from) + body + text.slice(b.to), changed: true };
 }
 
@@ -108,12 +109,18 @@ export function onlyKilled(before, after, flag) {
  * 4 Dec 2026), so that counts as on: promote then asks for `reenable`.
  */
 export function turnsOn(root, flag) {
+  return onState(root, flag) !== 'off';
+}
+
+/** 'on' (its RELEASE says true, or a game that is there without a flag), 'maybe' (a part flag that
+ *  commit does not hold), or 'off'. Only 'on' takes a kill's tag away after a promote with reenable. */
+export function onState(root, flag) {
   const file = join(root, 'web/js/release.js');
   const flags = existsSync(file) ? readFlags(readFileSync(file, 'utf8')) || {} : {};
-  if (flags[flag] === false) return false;
-  if (flags[flag] === true) return true;
-  if (!flag.includes('-')) return existsSync(join(root, 'web/games', flag, 'meta.js'));
-  return true;
+  if (flags[flag] === false) return 'off';
+  if (flags[flag] === true) return 'on';
+  if (!flag.includes('-')) return existsSync(join(root, 'web/games', flag, 'meta.js')) ? 'on' : 'off';
+  return 'maybe';
 }
 
 async function main(argv) {
@@ -129,12 +136,17 @@ async function main(argv) {
       console.error(`::error::not flag names: ${bad.join(' ')}`);
       return 1;
     }
-    const on = flags.filter((f) => turnsOn(resolve(root), f));
-    for (const f of on) console.log(f);
-    return on.length ? 5 : 0;
+    // one line per flag that comes back: "<flag> on" or "<flag> maybe"
+    const back = flags.map((f) => [f, onState(resolve(root), f)]).filter(([, st]) => st !== 'off');
+    for (const [f, st] of back) console.log(`${f} ${st}`);
+    return back.length ? 5 : 0;
   }
   const ri = args.indexOf('--root');
-  const root = resolve(ri >= 0 ? args.splice(ri, 2)[1] || '.' : new URL('..', import.meta.url).pathname);
+  if (ri >= 0 && (!args[ri + 1] || args[ri + 1].startsWith('-'))) {
+    console.error('::error::--root needs a checkout');
+    return 3;
+  }
+  const root = resolve(ri >= 0 ? args.splice(ri, 2)[1] : new URL('..', import.meta.url).pathname);
   if (args.length !== 1 || args[0].startsWith('-')) {
     console.error(`::error::give one flag name: node tools/kill-flag.mjs --root <checkout> <flag> (got ${JSON.stringify(args)})`);
     return 3;
@@ -162,12 +174,20 @@ async function main(argv) {
   }
   writeFileSync(file, out.text);
   // the module itself, as the browser reads it: only this flag changed, and it is off
-  const was = { ...(await import(`data:text/javascript,${encodeURIComponent(before)}`)).RELEASE };
-  const now = await import(`${pathToFileURL(file).href}?k=${Date.now()}`);
-  const after = { ...now.RELEASE };
-  if (!onlyKilled(was, after, flag) || now.released(flag) !== false) {
+  let was;
+  let after;
+  let off = false;
+  try {
+    was = { ...(await import(`data:text/javascript,${encodeURIComponent(before)}`)).RELEASE };
+    const now = await import(`${pathToFileURL(file).href}?k=${Date.now()}`);
+    after = { ...now.RELEASE };
+    off = now.released(flag) === false;
+  } catch (e) {
+    after = String(e);
+  }
+  if (!off || !onlyKilled(was, after, flag)) {
     writeFileSync(file, before);
-    console.error(`::error::the check afterwards failed: before ${JSON.stringify(was)}, after ${JSON.stringify(after)}`);
+    console.error(`::error::the check afterwards failed (release.js left as it was): before ${JSON.stringify(was)}, after ${JSON.stringify(after)}`);
     return 4;
   }
   if (!flag.includes('-')) {

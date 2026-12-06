@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { killInRelease, readFlags, hideOnPage, onlyKilled, turnsOn, mentioned, FLAG_RE } from '../tools/kill-flag.mjs';
+import { killInRelease, readFlags, hideOnPage, onlyKilled, turnsOn, onState, mentioned, FLAG_RE } from '../tools/kill-flag.mjs';
 import { execFileSync } from 'node:child_process';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
@@ -44,20 +44,20 @@ test('a kill never turns a flag on, and refuses what is not a flag', () => {
   const allOff = SOURCE.replace(/:\s*true\s*,/g, ': false,');
   for (const flag of Object.keys(RELEASE)) assert.equal(killInRelease(allOff, flag, known).text, allOff);
   // a typo of a part flag must not deploy a no-op: only a flag in RELEASE, a game, or one the code checks
-  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-favorites', 'aankleden-prints', '--guard', '--root']) {
+  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-favorites', 'aankleden-prints', 'aankleden-room', 'tekenen-list', '--guard', '--root']) {
     assert.throws(() => killInRelease(SOURCE, bad, known), (e) => e.code === 3, JSON.stringify(bad));
   }
   assert.throws(() => killInRelease('// no flags here\n', 'verf', known), (e) => e.code === 2);
   assert.ok(!FLAG_RE.test('home-'));
   // the command line: a flag that looks like an option is refused, never read as one
-  for (const bad of ['--guard', '--root', '-x']) {
+  for (const argv of [['--root', '/nonexistent', '--guard'], ['--root', '/nonexistent', '--root'], ['--root', '/nonexistent', '-x'], ['verf', '--root']]) {
     let code = 0;
     try {
-      execFileSync('node', ['tools/kill-flag.mjs', '--root', '/nonexistent', bad], { cwd: ROOT, stdio: 'pipe' });
+      execFileSync('node', ['tools/kill-flag.mjs', ...argv], { cwd: ROOT, stdio: 'pipe' });
     } catch (e) {
       code = e.status;
     }
-    assert.equal(code, 3, bad);
+    assert.equal(code, 3, argv.join(' '));
   }
 });
 
@@ -66,6 +66,8 @@ test('release.js written another way still gets exactly one flag off', async () 
     'export const RELEASE = Object.freeze({});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
     'export const RELEASE = Object.freeze({\n});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
     'export const RELEASE = Object.freeze({\n  "verf": true, // costs $5 $& $1\n  \'tekenen-tools\': false\n});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
+    'export const RELEASE = Object.freeze({ verf: true });\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
+    'export const RELEASE = Object.freeze({\n  verf: true // wait,\n});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
   ];
   for (const src of forms) {
     for (const flag of ['verf', 'treintje']) {
@@ -114,6 +116,27 @@ test('the guard: which killed flags a commit to promote would turn on again', ()
     assert.equal(turnsOn(root, 'aankleden-print'), true, 'on there');
     assert.equal(turnsOn(root, 'ruimte'), false, 'a game that is not there');
     assert.equal(turnsOn(root, 'ruimte-raket'), true, 'a part flag that commit does not hold may be on there without one: ask for reenable');
+    assert.deepEqual(['verf', 'aankleden-print', 'ruimte-raket', 'tekenen-tools', 'ruimte'].map((f) => onState(root, f)), ['on', 'on', 'maybe', 'off', 'off']);
+    // the command line promote.yml reads: one "<flag> <on|maybe>" line per flag that comes back, exit 5
+    let out = '';
+    let code = 0;
+    try {
+      execFileSync('node', ['tools/kill-flag.mjs', '--guard', root, 'verf', 'tekenen-tools', 'ruimte-raket'], { cwd: ROOT, stdio: 'pipe' });
+    } catch (e) {
+      code = e.status;
+      out = String(e.stdout);
+    }
+    assert.deepEqual([code, out], [5, 'verf on\nruimte-raket maybe\n']);
+    assert.equal(execFileSync('node', ['tools/kill-flag.mjs', '--guard', root, 'tekenen-tools', 'ruimte'], { cwd: ROOT }).toString(), '', 'none back: exit 0');
+    for (const args of [['--guard', join(root, 'nope'), 'verf'], ['--guard', root, 'Bad']]) {
+      let c = 0;
+      try {
+        execFileSync('node', ['tools/kill-flag.mjs', ...args], { cwd: ROOT, stdio: 'pipe' });
+      } catch (e) {
+        c = e.status;
+      }
+      assert.equal(c, 1, `an error is neither 0 nor 5, so promote fails closed: ${args.join(' ')}`);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
