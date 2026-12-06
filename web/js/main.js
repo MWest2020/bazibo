@@ -1599,7 +1599,7 @@ async function boot() {
   games.aankleden = createAankleden({
     t,
     show,
-    openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
+    openGame: (id) => SHOWN.some((g) => g.id === id) && games[id]?.open(), // "Naar Tekenen" when there are no drawings yet; never a game switched off
     showOverlay,
     hideOverlay,
     offerUnlock,

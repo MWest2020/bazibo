@@ -5,13 +5,16 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { killInRelease, readFlags, hideOnPage, onlyKilled, killedBy, turnsOn, FLAG_RE } from '../tools/kill-flag.mjs';
+import { killInRelease, readFlags, hideOnPage, onlyKilled, turnsOn, mentioned, FLAG_RE } from '../tools/kill-flag.mjs';
+import { execFileSync } from 'node:child_process';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 
 const WEB = new URL('../web/', import.meta.url);
 const SOURCE = readFileSync(new URL('js/release.js', WEB), 'utf8');
 const IDS = GAMES.map((g) => g.id);
+const ROOT = new URL('..', import.meta.url).pathname;
+const known = (f) => IDS.includes(f) || (f.includes('-') && mentioned(ROOT, f));
 
 /** Evaluates a release.js text as the browser would (it imports nothing). */
 async function evaluate(text) {
@@ -24,8 +27,8 @@ test('readFlags reads release.js as the module has it', () => {
 });
 
 test('every flag and every game can be killed, and nothing else changes', async () => {
-  for (const flag of [...Object.keys(RELEASE), ...IDS, 'home-iets-nieuws', `${IDS[0]}-deel`]) {
-    const { text, changed } = killInRelease(SOURCE, flag, IDS);
+  for (const flag of [...Object.keys(RELEASE), ...IDS]) {
+    const { text, changed } = killInRelease(SOURCE, flag, known);
     assert.equal(changed, RELEASE[flag] !== false, flag);
     const mod = await evaluate(text);
     assert.equal(mod.released(flag), false, `${flag} is off afterwards`);
@@ -33,18 +36,47 @@ test('every flag and every game can be killed, and nothing else changes', async 
     assert.ok(Object.isFrozen(mod.RELEASE));
     assert.deepEqual(readFlags(text), { ...mod.RELEASE }, 'the tool reads back what the module says');
     // twice is the same as once
-    assert.equal(killInRelease(text, flag, IDS).changed, false, `${flag}: a second kill changes nothing`);
+    assert.equal(killInRelease(text, flag, known).changed, false, `${flag}: a second kill changes nothing`);
   }
 });
 
 test('a kill never turns a flag on, and refuses what is not a flag', () => {
   const allOff = SOURCE.replace(/:\s*true\s*,/g, ': false,');
-  for (const flag of Object.keys(RELEASE)) assert.equal(killInRelease(allOff, flag, IDS).text, allOff);
-  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel']) {
-    assert.throws(() => killInRelease(SOURCE, bad, IDS), (e) => e.code === 3, JSON.stringify(bad));
+  for (const flag of Object.keys(RELEASE)) assert.equal(killInRelease(allOff, flag, known).text, allOff);
+  // a typo of a part flag must not deploy a no-op: only a flag in RELEASE, a game, or one the code checks
+  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-favorites', 'aankleden-prints', '--guard', '--root']) {
+    assert.throws(() => killInRelease(SOURCE, bad, known), (e) => e.code === 3, JSON.stringify(bad));
   }
-  assert.throws(() => killInRelease('// no flags here\n', 'verf', IDS), (e) => e.code === 2);
+  assert.throws(() => killInRelease('// no flags here\n', 'verf', known), (e) => e.code === 2);
   assert.ok(!FLAG_RE.test('home-'));
+  // the command line: a flag that looks like an option is refused, never read as one
+  for (const bad of ['--guard', '--root', '-x']) {
+    let code = 0;
+    try {
+      execFileSync('node', ['tools/kill-flag.mjs', '--root', '/nonexistent', bad], { cwd: ROOT, stdio: 'pipe' });
+    } catch (e) {
+      code = e.status;
+    }
+    assert.equal(code, 3, bad);
+  }
+});
+
+test('release.js written another way still gets exactly one flag off', async () => {
+  const forms = [
+    'export const RELEASE = Object.freeze({});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
+    'export const RELEASE = Object.freeze({\n});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
+    'export const RELEASE = Object.freeze({\n  "verf": true, // costs $5 $& $1\n  \'tekenen-tools\': false\n});\nexport const released = (id, f = RELEASE) => f[id] !== false;\n',
+  ];
+  for (const src of forms) {
+    for (const flag of ['verf', 'treintje']) {
+      const before = { ...(await evaluate(src)).RELEASE };
+      const { text } = killInRelease(src, flag, (f) => IDS.includes(f));
+      const mod = await evaluate(text);
+      assert.equal(mod.released(flag), false, `${flag} in ${JSON.stringify(src)}`);
+      assert.ok(onlyKilled(before, { ...mod.RELEASE }, flag), `${flag}: only that flag, in ${JSON.stringify(text)}`);
+      assert.deepEqual(readFlags(text), { ...mod.RELEASE });
+    }
+  }
 });
 
 test('onlyKilled catches any other change', () => {
@@ -63,13 +95,12 @@ test('a killed game ships hidden on Plannen and Roadmap', () => {
   assert.equal(hideOnPage(hideOnPage(li, 'verf'), 'verf'), hideOnPage(li, 'verf'), 'once');
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const id of Object.keys(RELEASE).filter((k) => !k.includes('-'))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`));
+    for (const id of IDS.filter((g) => html.includes(`data-release="${g}"`))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`));
+    for (const id of IDS.filter((g) => !html.includes(`data-release="${g}"`))) assert.equal(hideOnPage(html, id), html, `${id} has no line: the page stays as it is`);
   }
 });
 
 test('the guard: which killed flags a commit to promote would turn on again', () => {
-  assert.deepEqual(killedBy(['kill: verf off in production (promote run 1)', 'Something else', 'kill: home-favorieten off in production', 'kill: verf off again']), ['verf', 'home-favorieten']);
-  assert.deepEqual(killedBy(['kill: Bad off', 'kill: ; rm off']), []);
   const root = mkdtempSync(join(tmpdir(), 'bz-guard-'));
   try {
     mkdirSync(join(root, 'web/js'), { recursive: true });
@@ -82,7 +113,7 @@ test('the guard: which killed flags a commit to promote would turn on again', ()
     assert.equal(turnsOn(root, 'tekenen-tools'), false, 'off there');
     assert.equal(turnsOn(root, 'aankleden-print'), true, 'on there');
     assert.equal(turnsOn(root, 'ruimte'), false, 'a game that is not there');
-    assert.equal(turnsOn(root, 'ruimte-raket'), false, 'a part that is not there');
+    assert.equal(turnsOn(root, 'ruimte-raket'), true, 'a part flag that commit does not hold may be on there without one: ask for reenable');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -92,8 +123,8 @@ test('main.js draws every tile through tileArt(), so any game can be killed with
   const main = readFileSync(new URL('js/main.js', WEB), 'utf8');
   assert.doesNotMatch(main, /\$\(['`"]#tile-(?!groups['`"])[a-z0-9]+[ .'`"]/, 'a tile looked up directly: a killed game has none');
   assert.doesNotMatch(main, /getElementById\(['`"]tile-/);
-  for (const id of IDS) {
-    if (!main.includes(`tileArt('${id}'`)) continue;
-    assert.match(main, new RegExp(`tileArt\\('${id}'(, '[a-z]+')?\\)`), id);
-  }
+  assert.doesNotMatch(main, /querySelector(All)?\(['`"][^'`"]*#tile-(?!groups)/, 'a tile looked up directly');
+  for (const id of IDS) assert.match(main, new RegExp(`tileArt\\('${id}'(, '[a-z]+')?\\)`), `${id}: its tile drawn through tileArt()`);
+  // and a killed game is never opened from another game (Aankleden's "Naar Tekenen")
+  assert.match(main, /openGame: \(id\) => SHOWN\.some/);
 });

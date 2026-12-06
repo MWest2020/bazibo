@@ -30,7 +30,7 @@ test('isOn follows the page flags main.js sets (useFlags), else RELEASE', () => 
   assert.equal(isOn('aankleden-friend'), true);
   useFlags(null);
   assert.equal(isOn('aankleden-friend'), RELEASE['aankleden-friend'] !== false);
-  assert.equal(isOn('treintje'), true);
+  assert.equal(isOn('treintje'), RELEASE.treintje !== false, 'a game without a flag is on (a kill may have switched it off)');
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {

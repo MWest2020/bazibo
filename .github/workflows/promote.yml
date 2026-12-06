@@ -45,17 +45,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
+      reenabled: ${{ steps.pick.outputs.reenabled }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
           INPUT_SHA: ${{ inputs.sha }}
           REENABLE: ${{ inputs.reenable }}
         run: |
-          git fetch -q origin 'refs/tags/prod/*:refs/tags/prod/*' || true
+          git fetch -q origin 'refs/tags/prod/*:refs/tags/prod/*' 'refs/tags/kill/*:refs/tags/kill/*' || true
           if [ "$EVENT" = push ]; then
             sha=$(git rev-parse --verify "$GITHUB_SHA^{commit}")
             from="the tag $GITHUB_REF_NAME"
@@ -78,28 +82,31 @@ jobs:
               echo "::warning::There is no branch accept yet; promoting a commit from main given by hand"
             fi
           fi
-          # a flag switched off by a kill stays off: the commit to promote must have it off too, unless
-          # Mark said it may come back (reenable)
-          if prod=$(git rev-parse --verify -q origin/production); then
-            killed=$(git log --format=%s "$prod" --not "$sha" | sed -n 's/^kill: \([a-z0-9-]*\) off.*/\1/p' | sort -u)
-            if [ -n "$killed" ]; then
-              git worktree add -q --detach /tmp/candidate "$sha"
-              back=$(node tools/kill-flag.mjs --guard /tmp/candidate $killed || true)
-              for f in $back; do
-                case " $REENABLE " in
-                  *" $f "*) echo "::warning::$f was switched off by a kill and comes back on with this promote (reenable)";;
-                  *) echo "::error::$f was switched off in production by a kill, and $sha turns it on again. Land the flag off on main first (docs/how-to/web-release.md#after-a-kill), or, if Mark said it may come back, run again with reenable=$f"; exit 1;;
-                esac
-              done
-            fi
+          # a flag switched off by a kill stays off (a tag kill/<flag> per kill, kept until a promote
+          # with reenable): the commit to promote, a rollback too, must have it off, unless Mark said
+          # it may come back (reenable). The guard fails closed: any error stops the promote.
+          killed=$(git tag -l 'kill/*' | sed 's|^kill/||' | grep -xE '[a-z0-9]+(-[a-z0-9]+)*' || true)
+          reenabled=""
+          if [ -n "$killed" ]; then
+            git worktree add -q --detach /tmp/candidate "$sha"
+            rc=0
+            back=$(node tools/kill-flag.mjs --guard /tmp/candidate $killed) || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 5 ] || { echo "::error::the check of the killed flags ($killed) failed (exit $rc): nothing promoted"; exit 1; }
+            for f in $back; do
+              case " $REENABLE " in
+                *" $f "*) echo "::warning::$f was switched off by a kill and comes back on with this promote (reenable)"; reenabled="$reenabled $f";;
+                *) echo "::error::$f was switched off in production by a kill, and $sha (may) turn it on again. Land the flag off on main first (docs/how-to/web-release.md#after-a-kill), or, if Mark said it may come back, run again with reenable=$f"; exit 1;;
+              esac
+            done
           fi
+          echo "reenabled=$reenabled" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           {
             echo "### Promote to production"
             echo "From $from: \`$sha\`"
             echo
             git log -1 --format='> %s (%an, %cs)' "$sha"
-            if [ -n "${prod:-}" ]; then
+            if prod=$(git rev-parse --verify -q origin/production); then
               echo
               echo "Production was \`$prod\`. What changes:"
               echo
@@ -131,6 +138,7 @@ jobs:
           DRY: ${{ inputs.dry_run }}
         run: |
           date +%s > /tmp/kill-start
+          [[ "$FLAG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::not a flag name: $FLAG"; exit 1; }
           base=$(git rev-parse --verify -q origin/production) || { echo "::error::There is no branch production"; exit 1; }
           if ! git cat-file -e "$base:web/js/release.js" 2>/dev/null; then
             if [ "$DRY" = true ]; then
@@ -143,7 +151,7 @@ jobs:
           fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
           git worktree add -q --detach prod "$base"
-          out=$(node tools/kill-flag.mjs "$FLAG" --root prod)
+          out=$(node tools/kill-flag.mjs --root prod "$FLAG")
           echo "$out"
           case "$out" in
             changed:*) ;;
@@ -190,13 +198,13 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$DRY" != true ]; then
-            git -C prod push -q origin "HEAD:refs/heads/kill/$GITHUB_RUN_ID"
+            git -C prod push -q origin "HEAD:refs/heads/kill-run/$GITHUB_RUN_ID"
             echo "sha=$sha" >> "$GITHUB_OUTPUT"
           else
             # the rehearsal checks that this job may push the commit (and takes it away again)
-            git -C prod push -q origin "HEAD:refs/heads/kill/$GITHUB_RUN_ID-dry"
-            git -C prod push -q origin --delete "refs/heads/kill/$GITHUB_RUN_ID-dry"
-            echo "The push of the kill commit works (pushed and deleted \`kill/$GITHUB_RUN_ID-dry\`)." >> "$GITHUB_STEP_SUMMARY"
+            git -C prod push -q origin "HEAD:refs/heads/kill-run/$GITHUB_RUN_ID-dry"
+            git -C prod push -q origin --delete "refs/heads/kill-run/$GITHUB_RUN_ID-dry"
+            echo "The push of the kill commit works (pushed and deleted \`kill-run/$GITHUB_RUN_ID-dry\`)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.commit.outputs.sha
         uses: actions/upload-pages-artifact@v3
@@ -210,7 +218,7 @@ jobs:
           retention-days: 3
   pages:
     needs: [pick, kill]
-    if: ${{ !cancelled() && (needs.pick.outputs.sha || needs.kill.outputs.sha) }}
+    if: ${{ !cancelled() && ((needs.pick.result == 'success' && needs.pick.outputs.sha) || (needs.kill.result == 'success' && needs.kill.outputs.sha)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -220,13 +228,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
-      - if: needs.pick.outputs.sha
+      - if: needs.pick.result == 'success'
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.pick.outputs.sha }}
       - uses: actions/configure-pages@v5
       # a kill uploaded its own web/ already (the kill job)
-      - if: needs.pick.outputs.sha
+      - if: needs.pick.result == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: web
@@ -255,15 +263,19 @@ jobs:
       - env:
           SHA: ${{ needs.pick.outputs.sha || needs.kill.outputs.sha }}
           KILL: ${{ needs.kill.outputs.sha }}
+          FLAG: ${{ inputs.kill }}
+          REENABLED: ${{ needs.pick.outputs.reenabled }}
         run: |
           git fetch -q origin 'refs/tags/prod/*:refs/tags/prod/*' || true
           if [ -n "$KILL" ]; then
             # a kill sits on top of production: a plain push, refused if production moved meanwhile
-            git fetch -q origin "refs/heads/kill/$GITHUB_RUN_ID"
+            git fetch -q origin "refs/heads/kill-run/$GITHUB_RUN_ID"
             git push origin "$SHA:refs/heads/production"
-            git push -q origin --delete "refs/heads/kill/$GITHUB_RUN_ID" || true
+            # the flag stays off until a promote says reenable (the guard in pick reads these tags)
+            git tag -f "kill/$FLAG" "$SHA" && git push -q -f origin "refs/tags/kill/$FLAG"
           else
             git push --force origin "$SHA:refs/heads/production"
+            for f in $REENABLED; do git push -q origin --delete "refs/tags/kill/$f" || true; done
           fi
           tag="prod/$(date -u +%Y-%m-%dT%H%M%SZ)"
           git tag "$tag" "$SHA" && git push -q origin "refs/tags/$tag"
@@ -274,4 +286,16 @@ jobs:
             echo
             git for-each-ref --sort=-refname --count=6 refs/tags/prod/ --format='%(refname:short) %(objectname)' |
               while read -r t s; do echo "- \`$s\` $t: $(git log -1 --format=%s "$s")"; done
+            killed=$(git ls-remote --tags origin 'refs/tags/kill/*' | sed 's|.*refs/tags/kill/||' | tr '\n' ' ')
+            [ -z "$killed" ] || { echo; echo "Switched off by a kill (stays off until a promote with reenable): $killed"; }
           } >> "$GITHUB_STEP_SUMMARY"
+  cleanup:
+    # the kill commit's temporary branch goes, whatever happened
+    needs: [kill, production]
+    if: ${{ always() && needs.kill.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: git push -q origin --delete "refs/heads/kill-run/$GITHUB_RUN_ID" 2>/dev/null || true
