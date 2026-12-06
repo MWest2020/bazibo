@@ -24,12 +24,17 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # a start opens hundreds of module requests at once (tests/smoke.py)
+    daemon_threads = True
+
+
 def main(web, flag):
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=web))
+    httpd = Server(("127.0.0.1", port), functools.partial(Quiet, directory=web))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{port}"
     problems = []
