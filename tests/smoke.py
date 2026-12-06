@@ -35,7 +35,7 @@ import sys
 import threading
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -57,11 +57,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-# The test server runs in this process, beside Playwright; Python's listen backlog of 5 can overflow
-# when a start opens hundreds of module requests at once, and a dropped connection waits 1 + 2 + 4 + 8
-# + 16 s before the browser tries again (6 Dec 2026: a start that never got ready in CI).
-http.server.ThreadingHTTPServer.request_queue_size = 128
-http.server.ThreadingHTTPServer.daemon_threads = True
+class TestServer(http.server.ThreadingHTTPServer):
+    """The test server runs in this process, beside Playwright; Python's listen backlog of 5 can
+    overflow when a start opens hundreds of module requests at once, and a dropped connection waits
+    1 + 2 + 4 + 8 + 16 s before the browser tries again (6 Dec 2026: a start that never got ready)."""
+
+    request_queue_size = 128
 
 
 def watch_requests(page):
@@ -75,25 +76,32 @@ def watch_requests(page):
 def start_page(page, url, label, timeout=30000):
     """Opens `url` and waits until the app has started (html[data-ready]). One start in some dozens
     never gets there in CI and now and then locally (1 Dec 2026 in the unlock part; 6 Dec 2026 it
-    failed main's smoke run, #216): the page loads, no page error, but the module graph never runs
-    (once caught: two of main.js's module imports came back net::ERR_ABORTED). A second start is
-    allowed, and printed with what was still open or had failed, so it stays visible; a second hang
-    fails the test."""
+    failed main's smoke run, #216): the page loads, no page error, but main.js never runs (once
+    caught: two of its module imports came back net::ERR_ABORTED). Only then a second start is
+    allowed (main.js never ran, so nothing was read, saved or sent), printed with what was still
+    open or had failed, so it stays visible. A start where main.js ran (its tiles are there) but the
+    app never got ready is a hanging boot, a bug: no second start. A second hang fails too."""
     for attempt in (1, 2):
-        if hasattr(page, "_bz_open"):
-            page._bz_open.clear()
-            page._bz_failed.clear()
-        if "#" in url:
-            page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
-        page.goto(url)
         try:
+            if "#" in url:
+                page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
+            page.goto(url, wait_until="commit")
+            if hasattr(page, "_bz_open"):  # from here on, what this start asks for
+                page._bz_open.clear()
+                page._bz_failed.clear()
             page.wait_for_selector("html[data-ready='1']", timeout=timeout)
             return
-        except Exception:
+        except PlaywrightTimeout:
             still = [u.split("/", 3)[-1] for u in getattr(page, "_bz_open", {}).values()][:10]
             failed = [u.split("/", 3)[-1] for u in getattr(page, "_bz_failed", [])][:10]
-            print(f"WARNING {label}: a start never got ready (attempt {attempt}); open: {still}; failed: {failed}")
-    raise TimeoutError(f"{label}: the app did not start twice in a row ({url})")
+            try:
+                ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
+            except Exception:
+                ran = False
+            print(f"WARNING {label}: a start never got ready (attempt {attempt}, main.js ran: {ran}); open: {still}; failed: {failed}")
+            if ran:
+                raise TimeoutError(f"{label}: main.js ran but the app never got ready: a boot that hangs ({url})")
+    raise TimeoutError(f"{label}: main.js did not run twice in a row ({url})")
 
 
 WORDS = {
@@ -12495,7 +12503,7 @@ def test_build(browser, base, problems):
     site = tmp / "site"
     subprocess.run(["sh", str(ROOT / "tools" / "stage-accept.sh"), str(site)], check=True)
     port = free_port()
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
         for lang, locale, badge, locked_badge in (
@@ -12591,7 +12599,7 @@ def sw_update(browser, base, problems):
     (root / "js" / "main.js").write_text(old_main + "\nwindow.__swBuild = 0;\n")
     (root / "sw.js").write_text(re.sub(r"const VERSION = '[^']+';", "const VERSION = 'bubbels-smoke-0';", old_sw))
     port = free_port()
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(root)))
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(root)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/index.html?test"
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
@@ -17911,7 +17919,7 @@ def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(WEB)))
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(WEB)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     problems = []
     only = sorted(set(sys.argv[1:]))  # e.g. `tests/smoke.py dammen`: only that game's parts
