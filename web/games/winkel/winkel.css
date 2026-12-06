@@ -8,6 +8,9 @@
 .wk-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; overflow: visible; }
 .wk-menu-art { display: flex; justify-content: center; margin: 0 0 8px; }
 .wk-menu-art svg { width: 180px; height: auto; display: block; }
+/* the money of the menu (release flag winkel-dollar): euros or US dollars, two cards side by side */
+.wk-currency { margin: 0 0 8px; }
+.wk-currency .option-card { flex: 1 1 140px; }
 .wk-ov { display: inline-flex; width: 170px; height: 117px; }
 .wk-ov svg { width: 100%; height: 100%; }
 .wk-face, .wk-unit { font-family: var(--bz-font); }
@@ -312,6 +315,10 @@ button.wk-good:focus-visible { outline: 4px solid var(--bz-focus); outline-offse
   .wk-till-art { width: 30px; height: 25px; }
   .wk-sum { font-size: 1.1rem; }
   .wk-shelf { padding-bottom: 2px; border-bottom-width: 5px; }
+  /* change for a note of 20 has long lines (€ 12,55 ... € 20,00): keep the bubble and the count up
+     tight, so the till's two rows and Teruggeven stay on screen (beats the 700px rule below) */
+  #screen-winkel .wk-say { font-size: 0.84rem; line-height: 1.2; }
+  #screen-winkel .wk-upline { font-size: 0.8rem; line-height: 1.12; }
 }
 
 /* short phones: smaller shop and counter, so the purse keeps its room */

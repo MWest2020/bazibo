@@ -22,6 +22,10 @@ export const RELEASE = Object.freeze({
   'tuintje-merel': false, // Mijn tuintje, a female blackbird half of the time: waits for Mark's "live"
   'tuintje-zwemmen': false, // Mijn tuintje, the duck swims on the pond: waits for Mark's "live"
   'afval-meer': false, // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026): waits for Mark's "live"
+  // Winkeltje, Mark's playtest of 5 Dec 2026: off for players until Mark says "live" (the acceptance
+  // site and previews get them once the test-build flag value lands, #209)
+  'winkel-briefjes': false, // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
+  'winkel-dollar': false, // the money setting in the menu: euros or US dollars
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */

@@ -8333,6 +8333,7 @@ def winkel_flow(browser, base, problems):
     button) + keep playing with the counter kept; the end of the free part offers only OK and lands
     on the menu with the save kept; no voice, nothing from outside."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(WK_MONEY_OFF))
     page = ctx.new_page()
     errors, foreign = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -8593,6 +8594,7 @@ def winkel_full(browser, base, problems):
     (one coin too many first: it is marked, the line says how much, a tap on its pile takes it
     back); a budget question by real taps (a pair that costs too much first, then one that fits)."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(WK_MONEY_OFF))
     ctx.add_init_script(OWNED_APP)
     page = ctx.new_page()
     errors = []
@@ -8779,6 +8781,7 @@ def winkel_motion(browser, base, problems):
     (the bag lands without moving too)."""
     for reduce in (False, True):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, reduced_motion="reduce" if reduce else "no-preference")
+        ctx.add_init_script(release_on(WK_MONEY_OFF))
         page = ctx.new_page()
         page.goto(base + "/index.html?test")
         page.wait_for_selector("html[data-ready='1']")
@@ -8799,25 +8802,29 @@ def winkel_motion(browser, base, problems):
         ctx.close()
 
 
-def winkel_layouts(browser, base, problems):
+def winkel_layouts(browser, base, problems, currency=None, layout=WK_LAYOUT, tag=""):
     """Winkeltje (full version) at 320x568, 390x844 in English, 568x320, 844x390 and desktop for
     every kind of question with the counter as full as it gets (every coin of the youngest's purse,
     a pile of every coin and note at 8-10): every coin, note, pile, thing and button 48 px or more
-    and on screen, no sideways scroll."""
+    and on screen, no sideways scroll. With `currency` (winkel_money_layouts): the same with the
+    release flags winkel-briefjes and winkel-dollar on, in that money."""
     for w, h, english in ((320, 568, False), (320, 568, True), (390, 844, True), (568, 320, False), (844, 390, False), (1280, 800, False)):
         mobile = w < 1000
         ctx = browser.new_context(bypass_csp=True, locale="en-GB" if english else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
         ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(WK_MONEY_ON if currency else WK_MONEY_OFF))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(base + "/index.html?test")
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
+        if currency:
+            page.evaluate(f"window.__bubbels.winkel.currency('{currency}')")
         if english and page.inner_text("#tile-winkel .tile-name").strip() != "Little Shop":
             problems.append(f"winkel {w}x{h}: the English tile says {page.inner_text('#tile-winkel .tile-name')!r}")
-        for rid, kind, fill in WK_LAYOUT:
-            label = f"winkel {w}x{h}{' en' if english else ''} {rid} {kind}"
+        for rid, kind, fill in layout:
+            label = f"winkel{tag} {w}x{h}{' en' if english else ''} {rid} {kind}"
             page.evaluate(f"window.__bubbels.winkel.start('{rid}')")
             page.wait_for_timeout(150)
             if page.is_visible("#overlay"):
@@ -8842,7 +8849,7 @@ def winkel_layouts(browser, base, problems):
                 for d in q["wallet"]:
                     page.evaluate(f"window.__bubbels.winkel.lay({d})")
             elif fill == "solution+1":
-                for d in sorted(q["solution"]) + [next(d for d in (10, 20, 50, 5) if q["wallet"].get(str(d), 0) > q["solution"].count(d))]:
+                for d in sorted(q["solution"]) + [next(d for d in (10, 20, 50, 25, 5) if q["wallet"].get(str(d), 0) > q["solution"].count(d))]:
                     page.evaluate(f"window.__bubbels.winkel.lay({d})")
             else:
                 for k in q["best"]:
@@ -8885,10 +8892,10 @@ def winkel_layouts(browser, base, problems):
                 problems.append(f"{label}: English title {page.inner_text('#wk-sub')!r}")
             if english and kind in ("cents", "change") and "." not in page.inner_text("#wk-goods"):
                 problems.append(f"{label}: English prices {page.inner_text('#wk-goods')!r}")
-            page.screenshot(path=str(SHOTS / f"winkel-layout-{kind}-{w}x{h}{'-en' if english else ''}.png"))
+            page.screenshot(path=str(SHOTS / f"winkel{tag}-layout-{kind}-{w}x{h}{'-en' if english else ''}.png"))
             if kind != "budget":
                 wk_short_ghosts(page, w, h, f"{label} short", problems)
-                page.screenshot(path=str(SHOTS / f"winkel-layout-{kind}-short-{w}x{h}{'-en' if english else ''}.png"))
+                page.screenshot(path=str(SHOTS / f"winkel{tag}-layout-{kind}-short-{w}x{h}{'-en' if english else ''}.png"))
             page.evaluate("window.__bubbels.back()")
             page.wait_for_timeout(80)
         if errors:
@@ -8896,10 +8903,239 @@ def winkel_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Winkeltje's notes and US dollars (Mark's playtest, 5 Dec 2026) ----------
+# Behind the release flags winkel-briefjes and winkel-dollar (web/js/release.js): the parts below
+# turn both on for their page (?test only).
+WK_MONEY_ON = {"winkel-briefjes": True, "winkel-dollar": True}
+# the parts before them check the game as it is while both are off (as players have it until Mark says "live")
+WK_MONEY_OFF = {"winkel-briefjes": False, "winkel-dollar": False}
+# the kinds that change with them: 3-5's note of 5 (t1-2), dollars' bills and quarters, change for a note of 20
+WK_MONEY_LAYOUT = (("t1-2", "notes", "all"), ("t1-1", "count", "all"), ("t2-2", "exact", "all"), ("t2-3", "fewest", "all"), ("t3-2", "cents", "one-each"), ("t3-2", "change", "solution+1"), ("t3-3", "budget", "two"))
+
+
+def wk_money_text(cents, currency, lang):
+    """An amount as the game writes it, with a plain space for the no-break space."""
+    e, r = divmod(cents, 100)
+    sign = ("$" if lang == "en" else "$ ") if currency == "usd" else "€ "
+    return f"{sign}{e}" if r == 0 else f"{sign}{e}{'.' if lang == 'en' else ','}{r:02d}"
+
+
+def winkel_money(browser, base, problems):
+    """Winkeltje with its notes and US dollars at 390x844 under the real CSP, the free web version:
+    round t1-2 (3-5) played to its end card by real taps, its questions with the note of 5 paid with
+    the note (a dashed note shown when only coins lie there, the line "Een briefje van 5 telt voor
+    vijf!"); the money cards in the menu (Euro pressed), Dollar by a real tap, kept after
+    a reload, the tiers then about dollars; t1-1 in dollars paid with $1 bills by real taps and a real
+    drag, the counter saying "$ 3"; in English the cards say "Dollars" and "$2.50". Then in the
+    full version: a change question for a note of 20 in euros and a 6-7 question with quarters in
+    dollars, each paid by real taps. Screenshots shots/winkel-money-*."""
+    label = "winkel money"
+    shots = []
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=WK_MONEY_ON)
+    page.locator("#tile-winkel").scroll_into_view_if_needed()
+    page.locator("#tile-winkel").tap()
+    page.wait_for_timeout(150)
+    cards = page.locator("#winkel-menu .wk-currency .option-card")
+    if cards.count() != 2:
+        problems.append(f"{label}: {cards.count()} money cards in the menu, expected 2")
+    elif page.get_attribute("#winkel-menu [data-currency='eur']", "aria-pressed") != "true":
+        problems.append(f"{label}: Euro is not the money to start with")
+    t1line = page.locator("#winkel-menu .menu-line").nth(1).inner_text() if page.locator("#winkel-menu .menu-line").count() > 1 else ""
+    if "briefje van 5" not in t1line:
+        problems.append(f"{label}: the 3-5 line does not name the note: {t1line!r}")
+    page.screenshot(path=str(SHOTS / "winkel-money-menu-390x844.png"), full_page=True)
+    choose(page, "#winkel-menu .level-cell[data-round='t1-2']", tap=True)
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    notes_seen = 0
+    for i in range(6):
+        st = wk_state(page)
+        q = st["q"]
+        lab = f"{label} t1-2 q{i + 1} {q['kind']} {q['target']}"
+        if q["kind"] == "notes":
+            notes_seen += 1
+            if "Een briefje van 5 telt voor vijf!" not in wk_say(page):
+                problems.append(f"{lab}: the shopkeeper says {wk_say(page)!r}")
+            if not page.locator("#wk-wallet .wk-stack.note[data-d='500'] svg.wk-note").count():
+                problems.append(f"{lab}: no note of 5 in the purse")
+            if notes_seen == 1:
+                # four coins first: too little, and the help shows the note
+                wk_lay_taps(page, [100] * 4)
+                wk_tap(page, "#wk-pay")
+                page.wait_for_timeout(120)
+                st = wk_state(page)
+                if not st["fb"] or st["fb"]["why"] != "short" or 500 not in (st["fb"]["ghosts"] or []):
+                    problems.append(f"{lab}: four coins did not show the note to lay: {st['fb']}")
+                elif not page.locator("#wk-laid .wk-ghost.note").count():
+                    problems.append(f"{lab}: no dashed note on the counter")
+                page.screenshot(path=str(SHOTS / "winkel-money-note-help-390x844.png"))
+                # follow the help: take back what it says, lay what it shows
+                for k in sorted((st["fb"] or {}).get("back") or [], reverse=True):
+                    page.locator(f"#wk-laid button[data-i='{k}']").tap()
+                wk_lay_taps(page, (st["fb"] or {}).get("ghosts") or [])
+            else:
+                wk_lay_taps(page, sorted(q["solution"], reverse=True))
+            if page.locator("#wk-laid .wk-piece.note").count() != 1:
+                problems.append(f"{lab}: the note on the counter is not drawn as a note")
+            if notes_seen == 1:
+                page.screenshot(path=str(SHOTS / "winkel-money-note-390x844.png"))
+                shots.append("winkel-money-note-390x844.png")
+        else:
+            wk_lay_taps(page, q["solution"])
+        wk_tap(page, "#wk-pay")
+        wk_next(page, i, problems, lab)
+    if notes_seen < 3:
+        problems.append(f"{label}: t1-2 asked {notes_seen} questions with the note, expected 3")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    page.click("#ov-buttons button >> text=Rondes")
+    page.wait_for_timeout(200)
+    # dollars by a real tap on its card; kept after a reload
+    page.locator("#winkel-menu [data-currency='usd']").tap()
+    page.wait_for_timeout(150)
+    if page.get_attribute("#winkel-menu [data-currency='usd']", "aria-pressed") != "true":
+        problems.append(f"{label}: the dollar card is not pressed after a tap")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-winkel").scroll_into_view_if_needed()
+    page.locator("#tile-winkel").tap()
+    page.wait_for_timeout(150)
+    if page.get_attribute("#winkel-menu [data-currency='usd']", "aria-pressed") != "true":
+        problems.append(f"{label}: dollars were not kept after a reload")
+    lines = page.locator("#winkel-menu .menu-line").all_inner_texts()
+    if not any("hele dollars" in x for x in lines):
+        problems.append(f"{label}: the tiers do not say dollars: {lines}")
+    page.screenshot(path=str(SHOTS / "winkel-money-currency-390x844.png"), full_page=True)
+    shots.append("winkel-money-currency-390x844.png")
+    choose(page, "#winkel-menu .level-cell[data-round='t1-1']", tap=True)
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        if "briefje" not in page.inner_text("#ov-text"):
+            problems.append(f"{label}: the dollar how-to card says {page.inner_text('#ov-text')!r}")
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    for i in range(2):
+        q = wk_state(page)["q"]
+        lab = f"{label} usd t1-1 q{i + 1}"
+        if wk_state(page)["cur"] != "usd":
+            problems.append(f"{lab}: the round is not in dollars")
+        if not page.locator("#wk-wallet .wk-stack.note[data-d='100'] svg.wk-note").count():
+            problems.append(f"{lab}: no $1 bill in the purse")
+        n = q["target"] // 100
+        wk_drag(page, "#wk-wallet .wk-stack[data-d='100']", "#wk-counter")
+        wk_lay_taps(page, [100] * (n - 1))
+        want = f"{wk_money_text(q['target'], 'usd', 'nl')}"
+        total = page.inner_text("#wk-total").replace(" ", " ")
+        if want not in total:
+            problems.append(f"{lab}: the counter says {total!r}, expected {want}")
+        if "$" not in wk_say(page) or "€" in page.inner_text("#screen-winkel"):
+            problems.append(f"{lab}: euros in a dollar round: {wk_say(page)!r}")
+        if i == 0:
+            page.screenshot(path=str(SHOTS / "winkel-money-dollar-t1-390x844.png"))
+            shots.append("winkel-money-dollar-t1-390x844.png")
+        wk_tap(page, "#wk-pay")
+        wk_next(page, i, problems, lab)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # English: the cards' names and money
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="en", release=WK_MONEY_ON)
+    page.locator("#tile-winkel").scroll_into_view_if_needed()
+    page.locator("#tile-winkel").tap()
+    page.wait_for_timeout(150)
+    for c, name, money in (("eur", "Euros", "€ 2.50"), ("usd", "Dollars", "$2.50")):
+        txt = page.inner_text(f"#winkel-menu [data-currency='{c}']").replace(" ", " ")
+        if name not in txt or money not in txt:
+            problems.append(f"{label} en: the {c} card says {txt!r}")
+    page.screenshot(path=str(SHOTS / "winkel-money-menu-390x844-en.png"), full_page=True)
+    bz_done(f"{label} en", page, errors, foreign, problems)
+    ctx.close()
+    # the full version: change for a note of 20 (euros), quarters at 6-7 (dollars)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=WK_MONEY_ON)
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    found = False
+    page.evaluate("window.__bubbels.winkel.start('t3-2')")
+    page.wait_for_timeout(40)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(80)
+    for k in range(6):
+        page.evaluate(f"window.__bubbels.winkel.show({k})")
+        q = wk_state(page)["q"]
+        if q["ask"] == "change" and q["paid"] == 2000:
+            found = True
+            break
+    if not found:
+        # the fixed round may not have one: a random round of 8-10 until one comes
+        for _ in range(60):
+            page.evaluate("window.__bubbels.winkel.random('t3')")
+            page.wait_for_timeout(30)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(60)
+            for k in range(6):
+                page.evaluate(f"window.__bubbels.winkel.show({k})")
+                q = wk_state(page)["q"]
+                if q["ask"] == "change" and q["paid"] == 2000:
+                    found = True
+                    break
+            if found:
+                break
+    if not found:
+        problems.append(f"{label}: no change question for a note of 20")
+    else:
+        lab = f"{label} change for 20"
+        if not page.locator("#wk-goods .wk-paid svg.wk-note").count():
+            problems.append(f"{lab}: the note of 20 paid is not shown")
+        wk_lay_taps(page, sorted(q["solution"]))
+        page.screenshot(path=str(SHOTS / "winkel-money-change20-390x844.png"))
+        shots.append("winkel-money-change20-390x844.png")
+        i = wk_state(page)["i"]
+        wk_tap(page, "#wk-pay")
+        st = wk_poll(page, lambda s: s["waiting"] or s["i"] > i, f"{lab}: not right", problems)
+        if st and st.get("fb"):
+            problems.append(f"{lab}: judged {st['fb']}")
+    page.evaluate("window.__bubbels.winkel.currency('usd')")
+    page.evaluate("window.__bubbels.winkel.start('t2-2')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+    quarter = None
+    for k in range(6):
+        page.evaluate(f"window.__bubbels.winkel.show({k})")
+        q = wk_state(page)["q"]
+        if 25 in q["solution"]:
+            quarter = k
+            break
+    if quarter is None:
+        problems.append(f"{label}: no question with a quarter in dollars t2-2")
+    else:
+        lab = f"{label} usd t2-2 q{quarter + 1}"
+        wk_lay_taps(page, q["solution"])
+        page.screenshot(path=str(SHOTS / "winkel-money-dollar-quarters-390x844.png"))
+        shots.append("winkel-money-dollar-quarters-390x844.png")
+        wk_tap(page, "#wk-pay")
+        st = wk_poll(page, lambda s: s["waiting"] or s["i"] > quarter, f"{lab}: not right", problems)
+        if st and st.get("fb"):
+            problems.append(f"{lab}: judged {st['fb']}")
+    bz_done(f"{label} full", page, errors, foreign, problems)
+    ctx.close()
+    print("winkel money: screenshots", ", ".join(shots))
+
+
+def winkel_money_layouts(browser, base, problems):
+    """winkel_layouts with the notes and in US dollars (both flags on): every bill, coin and button
+    48 px or more and on screen at every size, no sideways scroll."""
+    winkel_layouts(browser, base, problems, currency="usd", layout=WK_MONEY_LAYOUT, tag="-usd")
+    winkel_layouts(browser, base, problems, currency="eur", layout=WK_MONEY_LAYOUT[:1] + (("t3-2", "change", "solution+1"),), tag="-notes")
+
+
 def winkel_csp(browser, base, problems):
     """Winkeltje under the real CSP (no bypass): a 3-5 question paid by real taps and a real drag
     (the dragged coin is moved through el.style, never an inline style), without a single violation."""
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(WK_MONEY_OFF))
     ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI} ${e.sample || ''}`.trim()))")
     page = ctx.new_page()
     errors = []
@@ -18462,7 +18698,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp),
-         "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion),
+         "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
+         "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),

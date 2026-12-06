@@ -230,7 +230,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
   (main.js sets the page's flags with `useFlags`). Hidden now: Tekenen's Verfemmer and Gladde lijnen
   (`'tekenen-tools': false`, #210). Waiting for Mark's "live": `'afval-meer'` (more things for 3-5 in
-  Afval sorteren). On since Mark's "live" of 5 Dec 2026: `verf` (#195),
+  Afval sorteren) and Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`. On since Mark's "live"
+  of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
   Waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
@@ -863,6 +864,19 @@ rounds (`randomCard`, `recordRandomSolved`). Saved: stars per round, random roun
 cards seen and the last tier (all shapes `sanitizePayload` already knows; a transfer round trip is
 tested). New things need a drawing in `ITEM_ART`, a price range in `ITEMS` (and `food` if eaten),
 `winkel.item.<id>` and `winkel.a.<id>` in both languages.
+**Notes and US dollars** (Mark's playtest, 5 Dec 2026: "Geen optie om met Amerikaans geld te betalen
+en geen biljetten"), each behind a release flag: `winkel-briefjes` brings the note of 5 to 3-5 (kind
+`notes`: € 5 to € 9 from a purse of one note and four € 1 coins, so the note is always needed; in
+round t1-2 and the random rounds, `KINDS_NOTES`; "Een briefje van 5 telt voor vijf!") and lets 8-10
+pay with a note of 20 for something of € 10 or more and count the change (from the same till); `winkel-dollar` adds the money cards Euro / Dollar
+at the top of the menu (saved as `currency`, anything else is euro: `cleanCurrency`; a round
+in the other money is dropped on a switch). In dollars (`WALLETS_USD`, `CURRENCIES.usd`): coins 1,
+5, 10 and 25 cent, bills of 1, 5, 10 and 20; 3-5 pays with $1 bills and the $5 bill (`twos` becomes
+`notes`, there is no 2), 6-7 with quarters, 8-10 the same kinds; "$2.50" in English, "$ 2,50" in
+Dutch. The bills are a toy look of our own (`NOTE_USD`, each bill its own soft colour, as wide as the
+box in its real proportions), never a portrait, seal, building or the words of a real bill (tested,
+as for the euro). `tests/winkel.solvable.test.js` plays every fixed and 200 random rounds per tier in
+both currencies, with and without the notes. While a flag is off the game is exactly as before.
 Kleurenkermis (Colour Fair, id `kermis`; Mark, 26 Nov 2026, after a C64 mini-game: a colour word in
 another ink, does the word match the colour?): the Stroop effect, a generic psychology principle,
 made our own. Never use the original's name ("Red is Blue") or its look or art, in code, strings or

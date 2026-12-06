@@ -26,11 +26,29 @@ export const PICK = 2; // things to pick in a budget question
 export const COINS = Object.freeze([1, 2, 5, 10, 20, 50, 100, 200]);
 export const NOTES = Object.freeze([500, 1000, 2000]);
 export const DENOMS = Object.freeze([...COINS, ...NOTES]);
-export const isNote = (d) => d >= 500;
+/**
+ * The money of a currency (Mark, 5 Dec 2026: "Geen optie om met Amerikaans geld te betalen"): euro
+ * (the default) or US dollars, each with its own coins and notes in cents. In dollars the 1 is a
+ * bill and there is no 2; the quarter (25 cents) takes the place of the 50-cent coin.
+ */
+export const CURRENCY_IDS = Object.freeze(['eur', 'usd']);
+export const CURRENCIES = Object.freeze({
+  eur: Object.freeze({ coins: COINS, notes: NOTES }),
+  usd: Object.freeze({ coins: Object.freeze([1, 5, 10, 25]), notes: Object.freeze([100, 500, 1000, 2000]) }),
+});
+/** A currency from anything (a save, a transfer): 'usd', else always 'eur'. */
+export const cleanCurrency = (v) => (CURRENCY_IDS.includes(v) ? v : 'eur');
+/** Is this a note (a bill) in that currency? */
+export const isNote = (d, cur = 'eur') => CURRENCIES[cleanCurrency(cur)].notes.includes(Number(d));
 /** The real sizes in mm (diameter of a coin; width and height of a note), for drawing to scale. */
 export const SIZE_MM = Object.freeze({
   1: 16.25, 2: 18.75, 5: 21.25, 10: 19.75, 20: 22.25, 50: 24.25, 100: 23.25, 200: 25.75,
   500: [120, 62], 1000: [127, 67], 2000: [133, 72],
+});
+/** The same for US dollars: the coins' diameters, and every bill the same size. */
+export const SIZE_MM_USD = Object.freeze({
+  1: 19.05, 5: 21.21, 10: 17.91, 25: 24.26,
+  100: [156, 66], 500: [156, 66], 1000: [156, 66], 2000: [156, 66],
 });
 
 // What lies in the purse (or the till) per kind of question: enough of each to pay every price
@@ -43,6 +61,29 @@ export const WALLETS = Object.freeze({
   half: Object.freeze({ 50: 2, 100: 3, 200: 3, 500: 2, 1000: 1 }),
   cents: Object.freeze({ 1: 3, 2: 2, 5: 2, 10: 3, 20: 2, 50: 2, 100: 3, 200: 2, 500: 1 }),
   till: Object.freeze({ 5: 2, 10: 3, 20: 2, 50: 2, 100: 4, 200: 2, 500: 1 }),
+  // with the notes (release flag winkel-briefjes): 3-5 pays € 5 to € 9 with a € 5 note and € 1 coins
+  // (four coins never make five, so the note is always needed)
+  notes: Object.freeze({ 100: 4, 500: 1 }),
+});
+/**
+ * The same purses in US dollars: $1 bills where the euro has € 1 and € 2 coins, quarters where it
+ * has 50 cents. `twos` is never asked in dollars (there is no 2): 3-5 gets `notes` instead.
+ */
+export const WALLETS_USD = Object.freeze({
+  ones: Object.freeze({ 100: 6 }),
+  notes: Object.freeze({ 100: 4, 500: 1 }),
+  whole: Object.freeze({ 100: 4, 500: 1, 1000: 1 }),
+  // enough of each that a 'fewest' price can also be paid with more pieces (so "fewer, please" can come up)
+  half: Object.freeze({ 25: 7, 100: 5, 500: 3, 1000: 1 }),
+  cents: Object.freeze({ 1: 4, 5: 2, 10: 3, 25: 3, 100: 4, 500: 1 }),
+  till: Object.freeze({ 5: 2, 10: 3, 25: 3, 100: 4, 500: 1 }),
+});
+/** The purses of a currency. */
+export const walletsFor = (cur = 'eur') => (cleanCurrency(cur) === 'usd' ? WALLETS_USD : WALLETS);
+/** What a child has in a budget question, to look at (the fewest pieces of the budget). */
+export const BUDGET_PURSE = Object.freeze({
+  eur: Object.freeze({ 100: 5, 200: 5, 500: 2, 1000: 1 }),
+  usd: Object.freeze({ 100: 5, 500: 2, 1000: 1 }),
 });
 
 /**
@@ -93,6 +134,26 @@ export const KINDS = Object.freeze({
   ]),
 });
 
+/**
+ * With the notes (release flag winkel-briefjes): 3-5's second round and its random rounds bring the
+ * € 5 note ("a note of 5 counts as five"). Index 0 is the random round; the rest stay as KINDS.
+ */
+export const KINDS_NOTES = Object.freeze({
+  t1: Object.freeze({
+    0: Object.freeze(['count', 'count', 'twos', 'twos', 'notes', 'notes']),
+    2: Object.freeze(['count', 'count', 'count', 'notes', 'notes', 'notes']),
+  }),
+});
+
+/**
+ * The kinds of question of a round: KINDS, with the notes the rounds of KINDS_NOTES, and in dollars
+ * the € 2 coin's questions (`twos`) asked with the $5 bill (`notes`) instead.
+ */
+export function kindsFor(tier, round, { currency = 'eur', notes = false } = {}) {
+  const base = (notes && KINDS_NOTES[tier]?.[round]) || KINDS[tier][round];
+  return cleanCurrency(currency) === 'usd' ? base.map((k) => (k === 'twos' ? 'notes' : k)) : [...base];
+}
+
 /** Stars by mistakes (questions with a wrong try): none 3, one or two 2, more 1. Never time. */
 export const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
 
@@ -134,12 +195,14 @@ export const total = (laid) => laid.reduce((s, d) => s + d, 0);
  * An amount the way a shop writes it: "€ 2,50" in Dutch, "€ 2.50" in English, whole euros as
  * "€ 3" (or "€ 3,00" with `decimals`, for the cents tier). A no-break space after the €.
  */
-export function money(cents, lang = 'nl', { decimals = false } = {}) {
+export function money(cents, lang = 'nl', { decimals = false, currency = 'eur' } = {}) {
   const c = Math.max(0, Math.round(cents));
   const e = Math.floor(c / 100);
   const r = c % 100;
-  if (r === 0 && !decimals) return `€ ${e}`;
-  return `€ ${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
+  // dollars: "$2.50" in English, "$ 2,50" in Dutch (as a Dutch shop writes a foreign price)
+  const sign = cleanCurrency(currency) === 'usd' ? (lang === 'en' ? '$' : '$ ') : '€ ';
+  if (r === 0 && !decimals) return `${sign}${e}`;
+  return `${sign}${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
 }
 
 /** How many of each coin are still in the wallet with `laid` on the counter. */
@@ -352,42 +415,51 @@ function payQ(kind, price, wallet, rand, extra = {}) {
   return { kind, ask: 'pay', goal: extra.goal || 'exact', items: [{ id: item.id, price }], target: price, wallet, solution };
 }
 
-function make(kind, tier, round, rand) {
+function make(kind, tier, round, rand, { currency = 'eur', notes = false } = {}) {
+  const usd = currency === 'usd';
+  const W = walletsFor(currency);
   if (kind === 'count') {
     const most = round === 1 ? 3 : 5;
-    return payQ('count', int(rand, 1, most) * 100, WALLETS.ones, rand);
+    return payQ('count', int(rand, 1, most) * 100, W.ones, rand);
   }
-  if (kind === 'twos') return payQ('twos', int(rand, 2, 5) * 100, WALLETS.twos, rand);
+  if (kind === 'twos') return payQ('twos', int(rand, 2, 5) * 100, W.twos, rand);
+  // the note of 5 (3-5): € 5 to € 9 (or $5 to $9) with one note and four ones, so the note is always needed
+  if (kind === 'notes') return payQ('notes', int(rand, 5, 9) * 100, W.notes, rand);
   if (kind === 'exact') {
-    if (round === 1) return payQ('exact', int(rand, 3, 10) * 100, WALLETS.whole, rand);
-    // mostly with a 50-cent coin in it: that is what is new here
+    if (round === 1) return payQ('exact', int(rand, 3, 10) * 100, W.whole, rand);
+    // mostly with a 50-cent coin in it (in dollars: quarters): that is what is new here
     const half = rand() < 0.6;
-    const price = half ? int(rand, 2, 19) * 100 + 50 : int(rand, 3, 20) * 100;
-    return payQ('exact', price, WALLETS.half, rand);
+    const cents = usd ? [25, 50, 75][int(rand, 0, 2)] : 50;
+    const price = half ? int(rand, 2, 19) * 100 + cents : int(rand, 3, 20) * 100;
+    return payQ('exact', price, W.half, rand);
   }
-  if (kind === 'fewest') return payQ('fewest', int(rand, 7, 39) * 50, WALLETS.half, rand, { goal: 'fewest' });
+  if (kind === 'fewest') return payQ('fewest', usd ? int(rand, 14, 79) * 25 : int(rand, 7, 39) * 50, W.half, rand, { goal: 'fewest' });
   if (kind === 'cents') {
     let price = int(rand, 15, 999);
     if (price % 100 === 0) price += int(rand, 1, 99);
-    return payQ('cents', Math.min(999, price), WALLETS.cents, rand);
+    return payQ('cents', Math.min(999, price), W.cents, rand);
   }
   if (kind === 'two') {
     const a = int(rand, 15, 600);
     const b = int(rand, 15, Math.min(600, 990 - a));
     const first = itemsFor(a, rand)[0];
     const second = first && itemsFor(b, rand, [first.id])[0];
-    const solution = fewest(a + b, WALLETS.cents);
+    const solution = fewest(a + b, W.cents);
     if (!first || !second || !solution || (a % 100 === 0 && b % 100 === 0)) return null;
-    return { kind, ask: 'pay', goal: 'exact', items: [{ id: first.id, price: a }, { id: second.id, price: b }], target: a + b, wallet: WALLETS.cents, solution };
+    return { kind, ask: 'pay', goal: 'exact', items: [{ id: first.id, price: a }, { id: second.id, price: b }], target: a + b, wallet: W.cents, solution };
   }
   if (kind === 'change') {
-    const paid = rand() < 0.5 ? 500 : 1000;
-    const price = int(rand, Math.ceil((paid * 0.3) / 5), paid / 5 - 1) * 5;
+    // with the notes the child may also pay with a note of 20 (a third of the time) for something of
+    // € 10 or more, so the change stays under € 10 and comes from the same till
+    const r = rand();
+    const paid = notes && r < 1 / 3 ? 2000 : (notes ? r < 2 / 3 : r < 0.5) ? 500 : 1000;
+    const lo = paid === 2000 ? 1000 : paid * 0.3;
+    const price = int(rand, Math.ceil(lo / 5), paid / 5 - 1) * 5;
     if (price % 100 === 0) return null;
     const item = itemsFor(price, rand)[0];
-    const solution = fewest(paid - price, WALLETS.till);
+    const solution = fewest(paid - price, W.till);
     if (!item || !solution) return null;
-    return { kind, ask: 'change', goal: 'exact', items: [{ id: item.id, price }], price, paid, target: paid - price, wallet: WALLETS.till, solution };
+    return { kind, ask: 'change', goal: 'exact', items: [{ id: item.id, price }], price, paid, target: paid - price, wallet: W.till, solution };
   }
   if (kind === 'budget') {
     const budget = [300, 500, 1000][int(rand, 0, 2)];
@@ -407,33 +479,36 @@ function make(kind, tier, round, rand) {
 }
 
 /** The same kind of question again with a new number, never the same as the one before. */
-function question(kind, tier, round, rand, before) {
+function question(kind, tier, round, rand, before, opts) {
   const prev = before[before.length - 1];
   const key = (x) => (x.ask === 'basket' ? `${x.budget}:${x.items.map((i) => i.price).join(',')}` : String(x.target));
   for (let tries = 0; tries < 300; tries++) {
-    const q = make(kind, tier, round, rand);
+    const q = make(kind, tier, round, rand, opts);
     if (!q) continue;
     if (prev && prev.kind === q.kind && key(prev) === key(q)) continue;
     // an amount at most once per kind in a round while there are others to ask, then twice
     const seen = before.filter((x) => x.kind === q.kind && key(x) === key(q)).length;
     if (seen >= (tries < 150 ? 1 : 2) && tries < 250) continue;
-    return Object.freeze(q);
+    return Object.freeze({ ...q, cur: opts.currency });
   }
   throw new Error(`no ${kind} question`);
 }
 
 /**
  * The questions of a round: `round` 1-3 is a fixed round of the menu (the same every time for the
- * same seed), 0 a random one.
+ * same seed), 0 a random one. `currency` 'eur' (the default) or 'usd'; `notes` (release flag
+ * winkel-briefjes): 3-5 also pays with a note of 5 and change may be for a note of 20. Without
+ * either, a round is exactly what it was before them. Every question carries its `cur`.
  */
-export function makeRound({ tier, seed, round = 0 }) {
+export function makeRound({ tier, seed, round = 0, currency = 'eur', notes = false }) {
   if (!TIER_IDS.includes(tier)) throw new Error(`unknown tier ${tier}`);
   const r = round >= 1 && round <= ROUNDS_PER_TIER ? round : 0;
+  const opts = { currency: cleanCurrency(currency), notes: !!notes };
   const rand = rng(seed);
   // the first rounds start with their easiest kind; the rest are shuffled
-  const kinds = shuffle(KINDS[tier][r], rand);
+  const kinds = shuffle(kindsFor(tier, r, opts), rand);
   const out = [];
-  for (const kind of kinds) out.push(question(kind, tier, r, rand, out));
+  for (const kind of kinds) out.push(question(kind, tier, r, rand, out, opts));
   return out;
 }
 
@@ -459,6 +534,7 @@ export function shopLine(q, { say, i = 0, again = false, res = null, laid = [] }
     if (q.kind === 'budget') return { key: 'winkel.say.budget', vars: { hi, budget: q.budget } };
     if (q.goal === 'fewest') return { key: 'winkel.say.fewest', vars: { item: a(0), price: q.target } };
     if (q.kind === 'twos') return { key: 'winkel.say.twos', vars: { hi, item: a(0), price: q.target } };
+    if (q.kind === 'notes') return { key: q.cur === 'usd' ? 'winkel.say.notesUsd' : 'winkel.say.notes', vars: { hi, item: a(0), price: q.target } };
     return { key: 'winkel.say.price', vars: { hi, item: a(0), price: q.target } };
   }
   if (say === 'show') return { key: q.ask === 'change' ? 'winkel.say.showChange' : q.ask === 'basket' ? 'winkel.say.showBasket' : 'winkel.say.show', vars: {} };
@@ -481,7 +557,7 @@ export function shopLine(q, { say, i = 0, again = false, res = null, laid = [] }
 
 /** Every key a line may use, for the strings test. */
 export const LINE_KEYS = Object.freeze([
-  ...['two', 'change', 'budget', 'fewest', 'twos', 'price', 'show', 'showChange', 'showBasket', 'changeRight', 'thanksTwo', 'thanksFood', 'thanks', 'swap', 'short', 'more', 'overBudget', 'overChange', 'overThis', 'over', 'count'].map((k) => `winkel.say.${k}`),
+  ...['two', 'change', 'budget', 'fewest', 'twos', 'notes', 'notesUsd', 'price', 'show', 'showChange', 'showBasket', 'changeRight', 'thanksTwo', 'thanksFood', 'thanks', 'swap', 'short', 'more', 'overBudget', 'overChange', 'overThis', 'over', 'count'].map((k) => `winkel.say.${k}`),
   ...Array.from({ length: GREETINGS }, (_, k) => `winkel.hi.${k}`),
   ...ITEM_IDS.map((id) => `winkel.a.${id}`),
 ]);
