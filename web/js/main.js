@@ -3,7 +3,7 @@
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
-import { RELEASE, released, useFlags } from './release.js';
+import { RELEASE, released, useFlags, isOn } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings } from './i18n.js';
@@ -771,6 +771,9 @@ $('#tile-groups').addEventListener('click', (e) => {
 // it) until Klaar. The starred games stand in their own section at the top, in the order they were
 // starred, and stay in their own sections too (with a small gold star there).
 
+// Off for players until Mark says it works again (release.js `home-favorieten`, 6 Dec 2026): no button, no
+// section, no stars; a starred list in the save stays stored, so nothing is lost when it comes back.
+const FAV_ON = isOn('home-favorieten');
 let favEditing = false;
 // While choosing, the section keeps every tile it showed (an unstarred one stays, with an empty
 // star, until Klaar): nothing moves under a finger that taps twice, and focus stays on its tile.
@@ -808,6 +811,15 @@ function favCopy(src) {
  *  toggle state of every tile, then the grid again (balanced rows with the new section). */
 function renderFavorites() {
   const box = $('#tile-groups');
+  if (!FAV_ON) {
+    $('#fav-group')?.remove();
+    for (const tile of box.querySelectorAll('[data-game]')) {
+      tile.classList.remove('fav');
+      tile.removeAttribute('aria-pressed');
+    }
+    layoutTiles();
+    return;
+  }
   const list = store.loadFavorites(); // empty until boot() has loaded the save
   const shown = shownFavorites(favEditing ? favPinned : list, SHOWN.map((g) => g.id));
   // the focus on a tile of the old section goes to the same tile of the new one
@@ -895,7 +907,7 @@ function favSay(text) {
 }
 
 function setFavEditing(on) {
-  if (favEditing === on) return;
+  if (favEditing === on || (on && !FAV_ON)) return;
   favEditing = on;
   favPinned = on ? store.loadFavorites() : [];
   $('#fav-bar').classList.toggle('editing', on);
@@ -918,6 +930,7 @@ function endFavEditing() {
   if (document.activeElement === document.body || !document.activeElement?.isConnected) $('#btn-fav-edit').focus({ preventScroll: true });
 }
 
+$('#fav-bar').hidden = !FAV_ON;
 $('#btn-fav-edit').addEventListener('click', () => {
   if (starting()) return;
   tap();
