@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { allStrings, LANGS, setLang, t as tr } from '../web/js/i18n.js';
 import '../web/games/kermis/strings.js';
 import { INKS, INK_IDS, WORD_COLOURS, STROOP_COLOURS, SHAPES, THINGS, THING_IDS } from '../web/games/kermis/colours.js';
-import { TIERS, TIER_IDS, MODES, PLAYER_IDS, SLOTS, ROUND_LEN, ROUNDS_PER_TIER, CONGRUENT, STROOP_OPTIONS, MAX_TRIES, PAUSE_MS, NEXT_MS, TURTLE, makeRound, starsFor, hashSeed, rng, startState, tapAnswer, raceStart, raceNext, raceTap, isPaused, isOut, allOut, triesFor, places, turtlePlan, hostLine, lineText, LINE_KEYS } from '../web/games/kermis/rules.js';
+import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUND_LEN, ROUNDS_PER_TIER, CONGRUENT, STROOP_OPTIONS, MAX_TRIES, PAUSE_MS, NEXT_MS, TURTLE, makeRound, starsFor, hashSeed, rng, startState, tapAnswer, raceStart, raceNext, raceTap, isPaused, isOut, allOut, triesFor, places, turtlePlan, hostLine, lineText, LINE_KEYS } from '../web/games/kermis/rules.js';
 import { thingSvg, ART_IDS, hostSvg, HOST, turtleSvg, playerSvg, PLAYER_ART_IDS, swatchSvg, SHAPE_IDS, YES_SVG, NO_SVG, flagSvg, playersSvg, stallSvg, tileSvg } from '../web/games/kermis/art.js';
 import { meta } from '../web/games/kermis/meta.js';
 import { sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
@@ -398,6 +398,17 @@ test('free: tier 1 in Rustig; tiers 2-3 and the race in the full version; four p
   for (const tier of TIER_IDS) assert.ok(has(`kermis.tier.${tier}`) && has(`kermis.short.${tier}`) && has(`kermis.how.${tier}`));
   assert.equal(S.nl['games.kermis'], 'Kleurenkermis');
   assert.equal(S.en['games.kermis'], 'Colour Fair');
+});
+
+test("1 or 2 players (Mark's playtest, 5 Dec 2026: 'Hou het bij 1-2 mensen'); a saved 3 or 4 plays with 2", () => {
+  assert.deepEqual([...PLAYER_COUNTS], [1, 2]);
+  assert.equal(cleanPlayers(1), 1);
+  assert.equal(cleanPlayers(2), 2);
+  assert.equal(cleanPlayers(3), 2, 'three from an older version: two');
+  assert.equal(cleanPlayers(4), 2, 'four from an older version: two');
+  for (const v of [undefined, null, 0, 5, -1, '2', 1.5, {}, []]) assert.equal(cleanPlayers(v), 1, String(v));
+  const S = allStrings();
+  for (const l of LANGS) for (const k of [3, 4]) assert.equal(S[l][`kermis.players.${k}`], undefined, `no Met ${k} in ${l}`);
 });
 
 test('the save survives a transfer: stars per round, random rounds per tier, how-to cards seen, the last tier, mode and players', () => {

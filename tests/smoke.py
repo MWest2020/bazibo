@@ -12278,11 +12278,47 @@ def kermis_race(browser, base, problems):
     ctx.close()
 
 
-KK_LAYOUT = (("t1", "calm", 1), ("t3", "calm", 1), ("t2", "calm", 2), ("t3", "race", 4), ("t1", "race", 1))
+KK_LAYOUT = (("t1", "calm", 1), ("t3", "calm", 1), ("t2", "calm", 2), ("t3", "race", 2), ("t1", "race", 1))
+
+
+def kermis_players(browser, base, problems):
+    """1 or 2 players only (Mark's playtest, 5 Dec 2026: "Hou het bij 1-2 mensen"): the menu has Alleen
+    and Met 2 and nothing more, in the free and the full version, and a save from before with 4 (or 3)
+    players opens with Met 2 chosen and plays two corners."""
+    for owned in (False, True):
+        ctx, page, errors, _ = ke_context(browser, base, owned=owned)
+        page.click("#tile-kermis")
+        page.wait_for_timeout(200)
+        ks = page.eval_on_selector_all("#kermis-menu [data-players]", "els => els.map(e => e.dataset.players)")
+        if ks != ["1", "2"]:
+            problems.append(f"kermis players ({'full' if owned else 'free'}): the menu offers {ks}")
+        if owned:
+            for old in (4, 3):
+                page.evaluate("(n) => { const s = JSON.parse(localStorage.getItem('bubbels.save')); s.games.kermis = { ...(s.games.kermis || {}), lastPlayers: n }; localStorage.setItem('bubbels.save', JSON.stringify(s)); }", old)
+                page.reload()
+                page.wait_for_selector("html[data-ready='1']")
+                page.wait_for_function("window.__bubbels.full()", timeout=8000)
+                page.click("#tile-kermis")
+                page.wait_for_timeout(200)
+                pressed = page.eval_on_selector_all("#kermis-menu [data-players][aria-pressed='true']", "els => els.map(e => e.dataset.players)")
+                if pressed != ["2"] or page.evaluate("window.__bubbels.kermis.saved().lastPlayers") != 2:
+                    problems.append(f"kermis players: a saved {old} shows {pressed}")
+                if old == 4:
+                    page.screenshot(path=str(SHOTS / "kermis-players-menu.png"))
+                page.locator("#kermis-menu .level-cell[data-round='t1-1']").tap()
+                kk_cards(page)
+                n = page.locator("#kk-pads .kk-pad").count()
+                if n != 2:
+                    problems.append(f"kermis players: a saved {old} plays with {n} corners")
+                page.evaluate("window.__bubbels.back()")
+                page.wait_for_timeout(100)
+        if errors:
+            problems.append(f"kermis players: page errors {errors[:3]}")
+        ctx.close()
 
 
 def kermis_layouts(browser, base, problems):
-    """Alone (Ja/Nee and the four colours), two together taking turns, four racing and one racing the
+    """Alone (Ja/Nee and the four colours), two together taking turns, two racing and one racing the
     turtle at 320x568, 390x844 in English (Colour Fair), 568x320, 844x390 and desktop: every target
     (the back button, every answer) 48 px or more, on screen and not overlapping another; the sign and
     both its copies on screen; the chameleon and its bubble (when shown) inside the stall with the
@@ -15194,6 +15230,69 @@ def af_drag(page, bin_id):
     page.wait_for_timeout(120)
 
 
+AF_OLD_T1 = {"banaan", "klokhuis", "bladeren", "krant", "doos", "tekening", "jampot", "fles"}
+AF_MORE = {"sinaasappel", "meloen", "wortel", "gras", "cornflakes", "papierzak", "tijdschrift", "appelmoes", "augurken", "olie", "bloemen", "schillen", "wcrol", "potje"}
+
+
+def afval_meer(browser, base, problems):
+    """More things for 3-5 (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"),
+    behind the release flag afval-meer, at 390x844 under the real CSP: with the flag off the six free
+    rounds ask only the eight things of before (t1-1 exactly as it shipped); with it on they ask new
+    ones too, together all 22 things; then every free round is played to the end by real taps on the
+    right bin, so every one of the 22 is on screen with its drawing; the same in English. Screenshots
+    shots/afval-meer-*."""
+    for on, lang in ((False, "nl"), (True, "nl"), (True, "en")):
+        label = f"afval-meer {'on' if on else 'off'} {lang}"
+        ctx = b2_context(browser, 390, 844, lang=lang, csp=True)
+        ctx.add_init_script(release_on({"afval-meer": on}))
+        page, errors, foreign = b2_open(ctx, base)
+        seen = set()
+        for n in range(1, 7):
+            page.evaluate(f"window.__bubbels.afval.start('t1-{n}')")
+            af_skip_how(page)
+            items = page.evaluate("window.__bubbels.afval.state().items")
+            seen.update(items)
+            if n == 1 and not on and items != ["doos", "krant", "tekening", "banaan", "jampot", "fles"]:
+                problems.append(f"{label}: t1-1 asks {items}, not the round of before")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(80)
+        if not on and seen != AF_OLD_T1:
+            problems.append(f"{label}: the free rounds ask {sorted(seen)}")
+        if on and seen != AF_OLD_T1 | AF_MORE:
+            problems.append(f"{label}: the free rounds ask {sorted(seen)} (missing {sorted((AF_OLD_T1 | AF_MORE) - seen)})")
+        drawn = set()
+        shot = False
+        for n in range(1, 7) if on else ():
+            page.evaluate(f"window.__bubbels.afval.start('t1-{n}')")
+            af_skip_how(page)
+            for i in range(6):
+                st = page.evaluate("window.__bubbels.afval.state()")
+                if page.locator("#af-thing svg path").count() == 0:
+                    problems.append(f"{label}: {st['item']} has no picture")
+                else:
+                    drawn.add(st["item"])
+                if not shot and st["item"] in AF_MORE - {"bloemen", "schillen", "wcrol", "potje"}:
+                    page.screenshot(path=str(SHOTS / f"afval-meer-{st['item']}-{lang}.png"))
+                    shot = True
+                page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").tap()
+                page.wait_for_timeout(150)
+                if page.evaluate("window.__bubbels.afval.state().mistakes"):
+                    problems.append(f"{label}: the right bin for {st['item']} counted a mistake")
+                page.evaluate("window.__bubbels.afval.next()")
+                page.wait_for_timeout(150)
+            page.wait_for_timeout(500)
+            if not page.evaluate("window.__bubbels.afval.state().done") or not where(page)[1]:
+                problems.append(f"{label}: t1-{n} did not end with its card ({page.evaluate('window.__bubbels.afval.state()')})")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        if on and drawn != AF_OLD_T1 | AF_MORE:
+            problems.append(f"{label}: played and drawn {sorted(drawn)}")
+        if on and not shot:
+            problems.append(f"{label}: no new thing shown")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 def afval_flow(browser, base, problems):
     """Afval sorteren under the real CSP (390x844, the web build): the tile in Leren, 6-7 and 8-10 in
     the fold offering only OK on the web; round t1-1 (after the how-to card): a wrong bin first by a
@@ -17799,12 +17898,267 @@ def tuintje_flow(browser, base, problems):
             tu_item(page, iid).scroll_into_view_if_needed()
             tu_item(page, iid).tap()
             page.wait_for_timeout(40)
-            if iid not in tu_plants(page):
+            if iid not in [{"merelv": "merel"}.get(x, x) for x in tu_plants(page)]:
                 problems.append(f"{label}: {iid} not in the garden after a tap")
     small = page.eval_on_selector_all("#tj-plants .tj-plant", "els => els.map((e) => [e.dataset.item, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44)")
     if small:
         problems.append(f"{label}: things in the garden under 44 px: {small}")
     page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-full-garden.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+# Mark's playtest of 5 Dec 2026 (mail 1a247ec7): the new parts wait for his "live" behind release
+# flags (web/js/release.js); these parts turn them on for their page (?test only).
+TUINTJE_ON = {"tuintje-nacht": True, "tuintje-merel": True, "tuintje-zwemmen": True}
+
+
+def tu_open(page):
+    page.evaluate("window.__bubbels.tuintje.open()")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(100)
+
+
+def tu_top(page, sel):
+    """For every element matching sel: is the element on top at its centre inside it, or what is."""
+    return page.evaluate("""(sel) => [...document.querySelectorAll(sel)].map((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.6);
+      return top ? (top.closest('#overlay') ? 'overlay' : top.closest('header') ? 'header' : top.closest('.tj-plant') ? 'plant:' + top.closest('.tj-plant').dataset.item : top.id || top.tagName) : null;
+    })""", sel)
+
+
+def tuintje_playtest(browser, base, problems):
+    """Mark's playtest of Mijn tuintje (5 Dec 2026), at 390x844 under the real CSP by real taps:
+    in English the tile and the screen say "My garden" and nothing on the screen is Dutch (its title
+    once shared Treintje's id); a new thing and the picked one never in front of a card (Alles
+    weghalen) or the bar; a hedgehog dragged onto the pond stands in front of it and is tapped
+    there; the duck on the pond swims (and not with reduced motion); the blackbird yellow, a female
+    brown when the dice say so, the same after a reload; the night garden by its button (moon,
+    stars, fireflies, the live line), kept after a reload, still fireflies with reduced motion."""
+    label = "tuintje playtest"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="en", csp=True, owned=True, release=TUINTJE_ON)
+    bz_tile(page, "tuintje", "My Garden", "Creative", label, problems)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if page.inner_text("#tu-title").strip() != "My Garden":
+        problems.append(f"{label}: the English title is {page.inner_text('#tu-title')!r}")
+    if "tuin" in page.inner_text("#screen-treintje").lower():
+        problems.append(f"{label}: Mijn tuintje wrote into Treintje's screen")
+    # nothing Dutch on the English screen (texts and names), with things in the garden and one picked
+    for iid in ("tulp", "merel", "vijver", "egel"):
+        page.evaluate(f"window.__bubbels.tuintje.plant('{iid}')")
+    page.locator("#tj-plants .tj-plant").first.tap()
+    page.wait_for_timeout(100)
+    dutch = page.evaluate("""async () => {
+      const { allStrings } = await import('./js/i18n.js');
+      const T = allStrings();
+      const nl = new Set(Object.keys(T.nl).filter((k) => T.en[k] && T.en[k] !== T.nl[k] && T.nl[k].length > 2).map((k) => T.nl[k]));
+      const out = [];
+      for (const el of document.querySelectorAll('#screen-tuintje, #screen-tuintje *')) {
+        if (!el.getClientRects().length) continue;
+        const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+        for (const v of [own, el.getAttribute('aria-label') || '']) if (v && nl.has(v)) out.push(v);
+      }
+      return out;
+    }""")
+    if dutch:
+        problems.append(f"{label}: Dutch on the English screen: {dutch}")
+    page.screenshot(path=str(SHOTS / "tuintje-playtest-en-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    label = "tuintje playtest z-order"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=TUINTJE_ON)
+    tu_open(page)
+    for k in range(14):
+        page.evaluate(f"window.__bubbels.tuintje.plant('{['tulp', 'egel', 'konijn', 'merel', 'struik', 'eend', 'zonnebloem'][k % 7]}')")
+    tu_item(page, "tulp").tap()  # the newest thing, planted by a real tap
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.tuintje.select(6)")  # and one picked (a sunflower behind the others)
+    page.wait_for_timeout(100)
+    if page.evaluate("document.querySelectorAll('#tj-plants .tj-plant[aria-pressed=true]').length") != 1:
+        problems.append(f"{label}: nothing picked")
+    page.locator("#tj-clear").tap()
+    page.wait_for_timeout(700)
+    tops = tu_top(page, "#tj-plants .tj-plant")
+    if any(x != "overlay" for x in tops):
+        problems.append(f"{label}: with Alles weghalen open, things in front of the card: {[x for x in tops if x != 'overlay']}")
+    page.screenshot(path=str(SHOTS / "tuintje-playtest-card-390x844.png"))
+    page.click("#ov-buttons button >> nth=1")
+    page.wait_for_timeout(100)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=TUINTJE_ON)
+    tu_open(page)
+    for k in range(12):
+        page.evaluate("window.__bubbels.tuintje.plant('konijn')")
+    page.locator("#tj-plants .tj-plant").last.tap()
+    page.locator("#tj-tabs .ak-tab[data-tab='birds']").tap()
+    page.wait_for_timeout(80)
+    page.locator("#tj-items .ak-item.locked").first.tap()
+    page.wait_for_timeout(500)
+    if where(page)[1]:
+        tops = tu_top(page, "#tj-plants .tj-plant")
+        if any(x != "overlay" for x in tops):
+            problems.append(f"{label}: with the offer open, things in front of it: {[x for x in tops if x != 'overlay']}")
+        page.click("#ov-buttons button >> nth=0")
+    else:
+        problems.append(f"{label}: a locked bird opened no offer")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    label = "tuintje playtest pond"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=TUINTJE_ON)
+    tu_open(page)
+    page.evaluate("window.__bubbels.tuintje.plant('vijver', 50, 80)")
+    page.wait_for_timeout(100)
+    water = page.locator("#tj-plants .tj-plant[data-item='vijver'] .tj-art").bounding_box()
+    page.locator("#tj-tabs .ak-tab[data-tab='animals']").tap()
+    page.wait_for_timeout(80)
+    b = tu_item(page, "egel").bounding_box()
+    tx, ty = water["x"] + water["width"] * 0.42, water["y"] + water["height"] * 0.5
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2), (b["x"] + b["width"] / 2, b["y"] - 30), (tx, ty)], steps=8)
+    page.wait_for_timeout(300)
+    if [p["id"] for p in tu_state(page)["garden"]] != ["vijver", "egel"]:
+        problems.append(f"{label}: the hedgehog dragged onto the pond: {tu_state(page)['garden']}")
+    z = page.evaluate("Object.fromEntries([...document.querySelectorAll('#tj-plants .tj-plant')].map((e) => [e.dataset.item, Number(e.style.zIndex)]))")
+    if not z.get("egel", 0) > z.get("vijver", 99) or "on-pond" not in (page.get_attribute("#tj-plants .tj-plant[data-item='egel']", "class") or ""):
+        problems.append(f"{label}: the hedgehog on the pond is drawn behind it: {z}")
+    if tu_top(page, "#tj-plants .tj-plant[data-item='egel'] .tj-art") != ["plant:egel"]:
+        problems.append(f"{label}: the hedgehog on the pond is hidden: {tu_top(page, '#tj-plants .tj-plant[data-item=egel] .tj-art')}")
+    page.locator("#tj-plants .tj-plant[data-item='egel']").tap()
+    page.wait_for_timeout(80)
+    st = tu_state(page)
+    if st["selected"] != 1:
+        problems.append(f"{label}: a tap on the hedgehog on the pond picked {st['selected']}")
+    page.evaluate("window.__bubbels.tuintje.select(-1)")
+    # the duck on the pond swims slowly to and fro
+    page.evaluate("window.__bubbels.tuintje.plant('eend', 56, 76)")
+    page.wait_for_timeout(200)
+    cls = page.get_attribute("#tj-plants .tj-plant[data-item='eend']", "class") or ""
+    anims = page.evaluate("document.getAnimations().map((a) => [a.animationName, a.effect.getTiming().duration])")
+    if "swims" not in cls or not any(n == "tj-swim" and d >= 8000 for n, d in anims):
+        problems.append(f"{label}: the duck on the pond does not swim calmly: {cls}, {anims}")
+    if not page.evaluate("Number(document.querySelector('#tj-plants .tj-plant[data-item=eend]').style.zIndex) > Number(document.querySelector('#tj-plants .tj-plant[data-item=vijver]').style.zIndex)"):
+        problems.append(f"{label}: the duck sits behind the pond")
+    page.evaluate("window.__bubbels.tuintje.plant('eend', 20, 92)")
+    page.wait_for_timeout(100)
+    if "swims" in (page.locator("#tj-plants .tj-plant[data-item='eend']").nth(1).get_attribute("class") or "") and "swims" in (page.locator("#tj-plants .tj-plant[data-item='eend']").nth(0).get_attribute("class") or ""):
+        problems.append(f"{label}: a duck on the lawn swims")
+    page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-playtest-pond.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on(TUINTJE_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    tu_open(page)
+    page.evaluate("window.__bubbels.tuintje.plant('vijver', 50, 80); window.__bubbels.tuintje.plant('eend', 52, 76); window.__bubbels.tuintje.night(true)")
+    page.wait_for_timeout(200)
+    anims = page.evaluate("document.getAnimations().map((a) => a.animationName)")
+    if "tj-swim" in anims or "tj-glow" in anims or "swims" not in (page.get_attribute("#tj-plants .tj-plant[data-item='eend']", "class") or ""):
+        problems.append(f"{label}: with reduced motion: {anims}")
+    if page.locator("#tj-fireflies .tj-ff").count() != 8:
+        problems.append(f"{label}: no still fireflies with reduced motion")
+    ctx.close()
+
+    label = "tuintje playtest blackbird"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=TUINTJE_ON)
+    tu_open(page)
+    page.locator("#tj-tabs .ak-tab[data-tab='birds']").tap()
+    page.wait_for_timeout(80)
+    for r in (0.9, 0.1):
+        page.evaluate(f"Math.random = () => {r}")
+        tu_item(page, "merel").tap()
+        page.wait_for_timeout(100)
+    ids = [p["id"] for p in tu_state(page)["garden"]]
+    html = {i: page.inner_html(f"#tj-plants .tj-plant[data-item='{i}']") for i in ("merel", "merelv") if i in ids}
+    if ids != ["merel", "merelv"] or "#ffc12e" not in html.get("merel", "") or "#9a7048" not in html.get("merelv", "") or "#ffc12e" in html.get("merelv", ""):
+        problems.append(f"{label}: a male (yellow beak and legs) then a female (brown): {ids}")
+    if page.get_attribute("#tj-plants .tj-plant[data-item='merelv']", "aria-label") != "Merelvrouwtje, in de tuin":
+        problems.append(f"{label}: the female's name is {page.get_attribute('#tj-plants .tj-plant[data-item=merelv]', 'aria-label')!r}")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    tu_open(page)
+    if [p["id"] for p in tu_state(page)["garden"]] != ["merel", "merelv"]:
+        problems.append(f"{label}: after a reload the blackbirds are {tu_state(page)['garden']}")
+    page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-playtest-merels.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    label = "tuintje playtest night"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=TUINTJE_ON)
+    tu_open(page)
+    for iid, x, y in (("appelboom", 20, 55), ("vijver", 60, 80), ("eend", 62, 76), ("egel", 30, 88), ("merel", 80, 70), ("zonnebloem", 45, 66), ("tulp", 85, 92), ("konijn", 12, 80)):
+        page.evaluate(f"window.__bubbels.tuintje.plant('{iid}', {x}, {y})")
+    page.wait_for_timeout(100)
+    page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-playtest-day.png"))
+    nb = page.locator("#tj-night")
+    if not nb.is_visible() or nb.get_attribute("aria-pressed") != "false" or nb.get_attribute("aria-label") != "Nachttuin":
+        problems.append(f"{label}: the night button: visible {nb.is_visible()}, {nb.get_attribute('aria-pressed')}, {nb.get_attribute('aria-label')}")
+    bb = nb.bounding_box()
+    if not bb or bb["width"] < 48 or bb["height"] < 48:
+        problems.append(f"{label}: the night button is {bb}")
+    page.evaluate("window.__bubbels.tuintje.select(1)")
+    nb.tap()
+    page.wait_for_timeout(150)
+    if tu_state(page)["selected"] != 1:
+        problems.append(f"{label}: the night button let go of the picked thing")
+    if nb.get_attribute("aria-pressed") != "true" or "night" not in (page.get_attribute("#tj-garden", "class") or "") or "#26315f" not in page.inner_html("#tj-scene") or page.locator("#tj-fireflies .tj-ff").count() != 8:
+        problems.append(f"{label}: a tap on the night button does not make it night")
+    if "nacht" not in page.inner_text("#tj-say") or "bij nacht" not in (page.get_attribute("#tj-garden", "aria-label") or ""):
+        problems.append(f"{label}: the live line says {page.inner_text('#tj-say')!r}, the garden is {page.get_attribute('#tj-garden', 'aria-label')!r}")
+    anims = page.evaluate("document.getAnimations().map((a) => [a.animationName, a.effect.getTiming().duration])")
+    if not any(n == "tj-glow" and d >= 5000 for n, d in anims):
+        problems.append(f"{label}: the fireflies do not glow slowly: {anims}")
+    page.locator("#tj-garden").screenshot(path=str(SHOTS / "tuintje-playtest-night.png"))
+    page.screenshot(path=str(SHOTS / "tuintje-playtest-night-390x844.png"))
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    tu_open(page)
+    if not tu_state(page)["night"] or page.get_attribute("#tj-night", "aria-pressed") != "true":
+        problems.append(f"{label}: the night garden is not kept after a reload")
+    page.locator("#tj-night").tap()
+    page.wait_for_timeout(100)
+    if tu_state(page)["night"] or page.locator("#tj-fireflies .tj-ff").count() or "dag" not in page.inner_text("#tj-say"):
+        problems.append(f"{label}: back to day: {tu_state(page)['night']}, {page.inner_text('#tj-say')!r}")
+    for w, h in ((320, 568), (844, 390)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(200)
+        for sel in ("#tj-back", "#tj-night", "#tj-remove", "#tj-clear", "#tu-title"):
+            if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                problems.append(f"{label}: {sel} off screen at {w}x{h}")
+        if bz_overlap(page.locator("#tu-title").bounding_box(), page.locator("#tj-remove").bounding_box()):
+            problems.append(f"{label}: the title runs under the bin at {w}x{h}")
+        if page.evaluate("document.documentElement.scrollWidth") > w + 1:
+            problems.append(f"{label}: sideways scroll at {w}x{h}")
+        page.screenshot(path=str(SHOTS / f"tuintje-playtest-{w}x{h}.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def tuintje_playtest_hidden(browser, base, problems):
+    """While their release flags are off: no night button (a saved night shows the day), a
+    blackbird is always the male, a duck on the pond does not swim."""
+    label = "tuintje playtest hidden"
+    if not all(flag_off(f) for f in TUINTJE_ON):
+        print("tuintje playtest hidden: a flag is on in web/js/release.js; nothing to check")
+        return
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True)
+    page.evaluate("window.__bubbels.tuintje.open()")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+    page.evaluate("Math.random = () => 0.1; window.__bubbels.tuintje.night(true); window.__bubbels.tuintje.plant('merel'); window.__bubbels.tuintje.plant('vijver', 50, 80); window.__bubbels.tuintje.plant('eend', 52, 76)")
+    page.wait_for_timeout(150)
+    st = tu_state(page)
+    if page.locator("#tj-night").is_visible() or st["night"] or [p["id"] for p in st["garden"]][0] != "merel" or page.locator("#tj-plants .swims").count():
+        problems.append(f"{label}: a hidden part shows: night {st['night']}, {st['garden']}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 
@@ -18284,6 +18638,7 @@ def main():
             kermis_flow(browser, base, problems)
             kermis_full(browser, base, problems)
             kermis_race(browser, base, problems)
+            kermis_players(browser, base, problems)
             kermis_layouts(browser, base, problems)
             kermis_csp(browser, base, problems)
             winkel_flow(browser, base, problems)
@@ -18312,6 +18667,7 @@ def main():
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
+            afval_meer(browser, base, problems)
             schenken_flow(browser, base, problems)
             schenken_lost(browser, base, problems)
             doku_stuck(browser, base, problems)
@@ -18341,7 +18697,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
-         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_layouts, kermis_csp),
+         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
@@ -18355,7 +18711,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
          "aankleden-print": (aankleden_print_hidden, aankleden_print),
          "friend": (friend_hidden, friend_in_games),
-         "tuintje": (tuintje_flow, tuintje_layouts),
+         "tuintje": (tuintje_flow, tuintje_layouts, tuintje_playtest_hidden, tuintje_playtest), "tuintje-playtest": (tuintje_playtest_hidden, tuintje_playtest),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_layouts),
@@ -18370,8 +18726,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
-         "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
+         "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),
          "ios": (ios_app,),

@@ -1,4 +1,5 @@
-// Completability (AGENTS.md, Hard rules; #148): every Afval sorteren round can be finished. Every
+// Completability (AGENTS.md, Hard rules; #148): every Afval sorteren round can be finished, with the
+// release flag afval-meer off and on. Every
 // thing of every menu round and of 300 random rounds per tier has exactly one bin among the tier's
 // bins that takes it (judge), so a child always has a right answer on screen; and the round is
 // played to its end through the game's own choice rule (tryBin), with two wrong bins first on every
@@ -23,9 +24,10 @@ function playRound(round) {
   return done === ROUND_LEN;
 }
 
-for (const tier of TIER_IDS) {
-  test(`${tier}: every menu round and 300 random rounds can be finished`, () => {
-    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`)), `${tier}-${n}`);
-    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729 })), `${tier} seed ${seed}`);
+// with the release flag afval-meer off (the things of before) and on (more things for 3-5, Mark 5 Dec 2026)
+for (const tier of TIER_IDS) for (const more of [false, true]) {
+  test(`${tier}${more ? ' (afval-meer)' : ''}: every menu round and 300 random rounds can be finished`, () => {
+    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, more)), `${tier}-${n}`);
+    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, more })), `${tier} seed ${seed}`);
   });
 }
