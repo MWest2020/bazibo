@@ -10,6 +10,26 @@ Mijn spelletjes (the starred games on the home screen, `web/js/favorites.js`) is
 `settings.favorites`: game ids in the order they were starred. An id this version does not know
 stays in the list (a newer version may have written it) and is not shown.
 
+## Going back to an older version (rollback)
+
+A rollback ([web release](../how-to/web-release.md#roll-back)) runs older code on a save that newer
+code wrote. Older code keeps everything it does not know (Mark, 6 Dec 2026: "voortaan een rollback
+kunnen uitvoeren is essentieel"):
+
+- `migrate()` reads a save of any newer `version` as it is: games this version does not have,
+  settings, top-level fields and fields inside a game all stay, and the version number stays.
+- Every write in `storage.js` changes only what it writes: a colouring page coloured or thrown away
+  keeps the fields of that page it does not know, a drawing likewise, the same web code its other
+  fields, a game option the rest of its game section.
+- A game that writes back a whole value it cleaned on reading keeps what it did not understand:
+  Mijn tuintje writes the garden things and own flowers it does not know back after its own
+  (`unknownPlants`, `unknownOwnKinds`), Aankleden the friends, pieces and prints it does not know
+  (`unknownPieces`; unknown pieces before the known ones, so a piece put on here still wins its
+  slot in the newer version).
+- `tests/forward-compat.test.js` loads a save from a "newer" version through every write and checks
+  that nothing it did not know is gone. A new game that cleans a stored value on reading and writes
+  it back whole does the same and adds itself to that test.
+
 ## Voortgang overzetten (move progress)
 
 Settings › Voortgang overzetten, behind the parental gate. One device shows its progress (the

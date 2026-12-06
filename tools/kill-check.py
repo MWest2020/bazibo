@@ -48,11 +48,19 @@ def main(web, flag):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))
             started = time.time()
-            page.goto(base + "/index.html")
-            try:
-                page.wait_for_selector("html[data-ready='1']", timeout=30000)
-            except Exception:
-                problems.append(f"{lang}: the home screen never got ready")
+            for attempt in (1, 2):
+                page.goto(base + "/index.html", wait_until="commit")
+                try:
+                    page.wait_for_selector("html[data-ready='1']", timeout=30000)
+                    break
+                except Exception:
+                    # a start where main.js never ran (its module imports cancelled, rare: tests/smoke.py
+                    # start_page) gets one more; one where it ran but never got ready is a real failure
+                    ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
+                    print(f"[kill-check {lang}] not ready (attempt {attempt}, main.js ran: {ran})")
+                    if ran or attempt == 2:
+                        problems.append(f"{lang}: the home screen never got ready")
+                        break
             tiles = page.eval_on_selector_all("#tile-groups .tile[data-game]", "els => els.map(e => e.dataset.game)")
             if len(tiles) < 10:
                 problems.append(f"{lang}: only {len(tiles)} tiles on the home screen")

@@ -163,7 +163,7 @@ that turns a killed flag on again needs `reenable`. (Before 6 Dec 2026 there wer
 promote run, Actions › promote, shows the commit it deployed.)
 
 **Progress is safe:** older code keeps what it does not know in the save (games, settings,
-fields, garden things, outfits; [save data](../reference/save-data.md)),
+fields, garden things, outfits; [save data](../reference/save-data.md#going-back-to-an-older-version-rollback)),
 so a rollback wipes nothing, and going forward again brings it all back.
 
 Then fix the problem on `main` as usual; it goes to acceptance first again. A rollback goes
