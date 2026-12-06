@@ -362,3 +362,13 @@ test('Over Bazibo: every paragraph in both languages, short, Mark by first name 
   assert.match(html, /id="btn-about"[^>]*data-go="about"/);
   assert.match(screen, /data-go="settings"/);
 });
+
+// Mark's playtest of 5 Dec 2026: in English, Mijn tuintje's title said "Mijn tuintje". Its title had
+// the same id as Treintje's (`tj-title`), so the game wrote its English title into Treintje's bar
+// and its own kept the Dutch of index.html. A game finds its elements by id: every id is used once.
+test('index.html: every id is used once (a game never writes into another game\'s element)', () => {
+  const html = readFileSync(join(WEB, 'index.html'), 'utf8');
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const twice = [...new Set(ids.filter((id, k) => ids.indexOf(id) !== k))];
+  assert.deepEqual(twice, [], `ids used more than once: ${twice.join(', ')}`);
+});

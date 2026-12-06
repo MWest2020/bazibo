@@ -8,7 +8,7 @@
 // the saved garden loads back the same, and from any garden everything can be taken away again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEM_IDS, OWN_IDS, MAX_PLANTS, GROUND_TOP, itemById, plant, move, remove, freeSpot, encode, decode } from '../web/games/tuintje/garden.js';
+import { ITEM_IDS, VARIANTS, OWN_IDS, MAX_PLANTS, GROUND_TOP, itemById, plant, move, remove, freeSpot, encode, decode } from '../web/games/tuintje/garden.js';
 
 const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 200;
 const STEPS = 120;
@@ -38,7 +38,7 @@ function empty(g, where) {
   assert.deepEqual(cur, [], `${where}: everything can be taken away`);
 }
 
-const ALL = [...ITEM_IDS, ...OWN_IDS];
+const ALL = [...ITEM_IDS, ...Object.keys(VARIANTS), ...OWN_IDS]; // with the looks a thing gets in the garden (the female blackbird)
 
 test('tuintje solvable: every thing goes in by a tap and by a drop anywhere, moves, and comes out', () => {
   for (const id of ALL) {

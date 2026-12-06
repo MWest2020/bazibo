@@ -66,6 +66,21 @@ export const ITEM_IDS = Object.freeze(ITEMS.map((i) => i.id));
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 export const FREE_ITEMS = Object.freeze(ITEMS.filter((i) => i.free).map((i) => i.id));
 
+/**
+ * Looks of a thing that are not in the catalog: the catalog's blackbird is a male, and each one put
+ * in the garden is a female (brown, a duller beak) half of the time (Mark, 5 Dec 2026: "50% kans om
+ * ook een vrouwelijke merel (bruin) te krijgen"). The choice is the id kept in the save, so it never
+ * changes on a reload; it is free or locked as the thing it is a look of.
+ */
+export const VARIANTS = Object.freeze({ merelv: 'merel' });
+/** The catalog thing an id is (a look's own thing), or the id itself. */
+export const isVariant = (id) => Object.hasOwn(VARIANTS, id);
+export const baseOf = (id) => (isVariant(id) ? VARIANTS[id] : id);
+/** The id a thing from the catalog gets in the garden: a blackbird is a female when `random()` < 0.5. */
+export function lookOf(id, random = Math.random) {
+  return id === 'merel' && random() < 0.5 ? 'merelv' : id;
+}
+
 /** An own flower's id: eigen1 .. eigen6. */
 export const OWN_IDS = Object.freeze(Array.from({ length: MAX_OWN }, (_, k) => `eigen${k + 1}`));
 export const isOwnId = (id) => OWN_IDS.includes(id);
@@ -75,6 +90,7 @@ export const OWN_SIZE = Object.freeze({ w: 28, h: 38 });
 /** A thing (or an own flower: { id, kind: 'own', w, h, free: true }), or null. */
 export function itemById(id) {
   if (BY_ID.has(id)) return BY_ID.get(id);
+  if (isVariant(id)) return Object.freeze({ ...BY_ID.get(VARIANTS[id]), id, variantOf: VARIANTS[id] });
   if (isOwnId(id)) return { id, kind: 'own', ...OWN_SIZE, free: true };
   return null;
 }
@@ -156,10 +172,60 @@ export function freeSpot(garden, id) {
   return best;
 }
 
-/** The indices of the garden in drawing order: back (smaller y) to front; a butterfly last. */
-export function drawOrder(garden) {
+/**
+ * Where a pond's water is, in percent of the garden: an ellipse around (cx, cy) with radii rx, ry.
+ * `aspect` is the garden's width over its height (things are drawn in units of
+ * min(width, 1.3 x height) / 220 px, see tuintje.js), so the same pond covers a different share of
+ * a wide garden than of a tall one. The water of the drawing (garden-art.js) is the ellipse
+ * (0, -10) with radii 30.8 and 8.8 units above the pond's ground point.
+ */
+export function pondWater(p, aspect = 1) {
+  const s = depthScale(p.y);
+  const kx = (s * 100 * Math.min(1, 1.3 / aspect)) / 220;
+  const ky = (s * 100 * Math.min(aspect, 1.3)) / 220;
+  return { cx: p.x, cy: p.y - 10 * ky, rx: 30.8 * kx, ry: 8.8 * ky };
+}
+
+/** Is (x, y) on this pond's water (`grow` > 1: also near it)? */
+function onWater(p, x, y, aspect, grow = 1) {
+  const w = pondWater(p, aspect);
+  return ((x - w.cx) / (w.rx * grow)) ** 2 + ((y - w.cy) / (w.ry * grow)) ** 2 <= 1;
+}
+
+/** Can this thing sit on a pond? Small things can (a creature, a flower, a bird); a tree, a bush or a garden thing cannot. */
+const SITS_ON_WATER = new Set(['flower', 'bird', 'animal', 'own']);
+
+/**
+ * The index of the pond the thing at index i sits on (its ground point on the water; a duck also
+ * near it), or -1. A thing on a pond is drawn just in front of that pond, never behind it (Mark,
+ * 5 Dec 2026: "Dieren verdwijnen achter de vijver als je ze erop plaatst").
+ */
+export function pondOf(garden, i, aspect = 1) {
+  const p = garden[i];
+  const it = p && itemById(p.id);
+  if (!it || !SITS_ON_WATER.has(it.kind) || it.flies) return -1;
+  const grow = baseOf(p.id) === 'eend' ? 1.35 : 1;
+  let best = -1;
+  garden.forEach((q, k) => {
+    if (q.id === 'vijver' && onWater(q, p.x, p.y, aspect, grow) && (best < 0 || q.y > garden[best].y)) best = k;
+  });
+  return best;
+}
+
+/** Is the thing at index i a duck on (or near) a pond? Then it swims there. */
+export const swims = (garden, i, aspect = 1) => baseOf(garden[i]?.id) === 'eend' && pondOf(garden, i, aspect) >= 0;
+
+/**
+ * The indices of the garden in drawing order: back (smaller y) to front; a thing on a pond just in
+ * front of its pond; a butterfly last.
+ */
+export function drawOrder(garden, aspect = 1) {
   return garden
-    .map((p, i) => [i, itemById(p.id)?.flies ? 1000 + p.y : p.y])
+    .map((p, i) => {
+      if (itemById(p.id)?.flies) return [i, 1000 + p.y];
+      const k = pondOf(garden, i, aspect);
+      return [i, k >= 0 ? garden[k].y + 0.5 + p.y / 1000 : p.y];
+    })
     .sort((a, b) => a[1] - b[1] || a[0] - b[0])
     .map(([i]) => i);
 }
@@ -185,7 +251,7 @@ export function decode(obj, ownOk = () => false) {
     const m = PLANT_RE.exec(String(obj[k]));
     if (!m) continue;
     const id = m[1];
-    if (!BY_ID.has(id) && !(isOwnId(id) && ownOk(id))) continue;
+    if (!BY_ID.has(id) && !isVariant(id) && !(isOwnId(id) && ownOk(id))) continue;
     const [x, y] = clampSpot(id, Number(m[2]), Number(m[3]));
     out.push({ id, x, y });
     if (out.length >= MAX_PLANTS) break;
@@ -203,7 +269,7 @@ export function unknownPlants(obj, ownOk = () => false, ownKept = () => false) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
   for (const k of Object.keys(obj).filter((key) => /^p\d{1,2}$/.test(key)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))) {
     const m = PLANT_RE.exec(String(obj[k]));
-    if (!m || BY_ID.has(m[1]) || ownOk(m[1])) continue;
+    if (!m || BY_ID.has(m[1]) || isVariant(m[1]) || ownOk(m[1])) continue;
     // an own flower of a kind this version does not know is kept (ownKept); one without any kind is
     // nobody's (no version can draw it), and its id may be given to a new flower here
     if (isOwnId(m[1]) && !ownKept(m[1])) continue;

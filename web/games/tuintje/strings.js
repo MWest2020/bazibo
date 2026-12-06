@@ -11,6 +11,7 @@ const NL_ITEMS = {
   egel: ['Egel', 'de egel'], konijn: ['Konijn', 'het konijn'], vlinder: ['Vlinder', 'de vlinder'], kikker: ['Kikker', 'de kikker'],
   slak: ['Slak', 'de slak'], lieveheersbeestje: ['Lieveheersbeestje', 'het lieveheersbeestje'], eekhoorn: ['Eekhoorn', 'de eekhoorn'],
   vijver: ['Vijvertje', 'het vijvertje'], bankje: ['Bankje', 'het bankje'], vogelhuisje: ['Vogelhuisje', 'het vogelhuisje'],
+  merelv: ['Merelvrouwtje', 'het merelvrouwtje'], // a look of the blackbird (VARIANTS in garden.js), not in the catalog
 };
 const EN_ITEMS = {
   tulp: ['Tulip', 'the tulip'], zonnebloem: ['Sunflower', 'the sunflower'], madelief: ['Daisy', 'the daisy'],
@@ -21,6 +22,7 @@ const EN_ITEMS = {
   egel: ['Hedgehog', 'the hedgehog'], konijn: ['Rabbit', 'the rabbit'], vlinder: ['Butterfly', 'the butterfly'], kikker: ['Frog', 'the frog'],
   slak: ['Snail', 'the snail'], lieveheersbeestje: ['Ladybird', 'the ladybird'], eekhoorn: ['Squirrel', 'the squirrel'],
   vijver: ['Little pond', 'the little pond'], bankje: ['Bench', 'the bench'], vogelhuisje: ['Birdhouse', 'the birdhouse'],
+  merelv: ['Female blackbird', 'the female blackbird'],
 };
 const items = (table) => Object.fromEntries(Object.entries(table).flatMap(([id, [name, the]]) => [[`tuintje.item.${id}`, name], [`tuintje.the.${id}`, the]]));
 
@@ -33,6 +35,11 @@ addStrings({
     'tuintje.howOk': 'Naar de tuin!',
     'tuintje.garden': 'De tuin, met {n} dingen',
     'tuintje.gardenEmpty': 'De tuin is nog leeg',
+    'tuintje.gardenNight': 'De tuin bij nacht, met {n} dingen',
+    'tuintje.gardenEmptyNight': 'De tuin bij nacht is nog leeg',
+    'tuintje.night': 'Nachttuin',
+    'tuintje.nightOn': 'Het is nacht in je tuin. De maan en de sterren zijn op.',
+    'tuintje.dayOn': 'Het is weer dag in je tuin.',
     'tuintje.planted': '{item} staat in de tuin.',
     'tuintje.moved': '{item} staat nu ergens anders.',
     'tuintje.removed': '{item} is weg uit de tuin.',
@@ -100,6 +107,11 @@ addStrings({
     'tuintje.howOk': 'To the garden!',
     'tuintje.garden': 'The garden, with {n} things',
     'tuintje.gardenEmpty': 'The garden is still empty',
+    'tuintje.gardenNight': 'The garden at night, with {n} things',
+    'tuintje.gardenEmptyNight': 'The garden at night is still empty',
+    'tuintje.night': 'Night garden',
+    'tuintje.nightOn': 'It is night in your garden. The moon and the stars are out.',
+    'tuintje.dayOn': 'It is day in your garden again.',
     'tuintje.planted': '{item} is in the garden.',
     'tuintje.moved': '{item} has moved.',
     'tuintje.removed': '{item} has gone from the garden.',
