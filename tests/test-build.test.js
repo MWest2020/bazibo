@@ -60,8 +60,11 @@ test('only the accept and preview jobs stage the test build; promote ships web/ 
   assert.deepEqual(staging.sort(), ['accept', 'preview']);
   assert.match(ci, /node tools\/check-no-test-build\.mjs web/);
   const promote = read('.github/workflows/promote.yml');
-  assert.doesNotMatch(promote, /stage-accept|test-build/);
+  assert.doesNotMatch(promote, /stage-accept|test-build\.on/);
   assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: web\n/);
+  // the kill switch ships production's web/ with one flag off, checked before it goes
+  assert.match(promote, /node tools\/check-no-test-build\.mjs prod\/web\n/);
+  assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: prod\/web\n/);
   const others = readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f) && f !== 'ci.yml');
   assert.ok(others.includes('promote.yml') && others.includes('ios.yml'));
   for (const wf of others) assert.doesNotMatch(read(`.github/workflows/${wf}`), /stage-accept|test-build\.on/, wf);
