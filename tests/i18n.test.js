@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { LANGS, allStrings, pickLang, setLang, t, getLang } from '../web/js/i18n.js';
+import { LANGS, allStrings, pickLang, setLang, t, getLang, addStrings } from '../web/js/i18n.js';
+// the test build's words live outside web/ (tools/test-build.on.js; main.js adds them only there)
+import { TEST_BUILD as TEST_BUILD_ON } from '../tools/test-build.on.js';
 import '../web/games/bubbels/strings.js';
 import '../web/games/dogudoku/strings.js';
 import '../web/games/picturedoku/strings.js';
@@ -85,6 +87,8 @@ import { MOVE_IDS as BEWEEG_MOVES, LENGTH_IDS as BEWEEG_LENGTHS, MODES as BEWEEG
 import '../web/js/random.js';
 import { GAMES, GROUPS, OTHER_GROUP } from '../web/js/games.js';
 import { BRAND } from '../web/js/brand.js';
+
+addStrings(TEST_BUILD_ON.strings);
 
 const WEB = new URL('../web/', import.meta.url).pathname;
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

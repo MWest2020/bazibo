@@ -677,6 +677,10 @@ html, body {
 .small-links { margin: 28px 0 8px; text-align: center; font-size: 0.95rem; font-weight: 700; }
 .small-links a { color: var(--bz-ink-soft); }
 /* "© 2026 westerweel.work": the maker, small at the foot of the home screen and of Settings */
+/* the test build only (bazibo-accept.pages.dev and the PR previews; main.js showTestBuild): a badge
+   so nobody takes it for bazibo.nl. Board ink on board tint (4.5:1 or more), a dashed edge. */
+.test-badge { width: fit-content; max-width: 100%; margin: 8px auto; padding: 6px 12px; border: 2px dashed var(--bz-board-ink); border-radius: var(--bz-radius-s); background: var(--bz-board-tint); color: var(--bz-board-ink); font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); text-align: center; }
+.test-setting .test-badge { margin-top: 0; margin-bottom: 12px; }
 .made-by { margin: 4px 0 12px; text-align: center; font-size: 0.85rem; font-weight: 700; }
 .made-by-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; color: var(--bz-ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .made-by-link:focus-visible { outline: 3px solid var(--bz-ink); outline-offset: 2px; border-radius: 6px; }

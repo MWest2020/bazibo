@@ -6,7 +6,7 @@ import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
 import { RELEASE, released, useFlags } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -19,6 +19,8 @@ import { createTransfer } from './transfer-ui.js';
 import { PLAY_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { REVOKED } from './revoked.js';
+import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
+import { testBuildOn, withTestUnlock } from './test-unlock.js';
 import { urlLang, setCanonical } from './seo.js';
 import '../games/bubbels/strings.js';
 import { createBubbels } from '../games/bubbels/bubbels.js';
@@ -284,12 +286,64 @@ document.querySelectorAll('[data-sound]').forEach((b) =>
 function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
-  $('#full-status').textContent = unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
+  $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
   $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
   if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
+}
+
+// ---------- the test build (bazibo-accept.pages.dev and the PR previews only) ----------
+
+// TEST_BUILD is null in every build that ships (test-build.js); tools/stage-accept.sh puts the test
+// build in for the acceptance copy only, and testBuildOn also wants the acceptance host and the web.
+const TEST_ON = testBuildOn(TEST_BUILD, { host: location.hostname, native: isNativeApp() });
+if (TEST_ON) addStrings(TEST_BUILD.strings); // its words come with it: a build that ships has none
+
+// A badge under the home screen and in Settings, so nobody takes this for bazibo.nl, and in Settings
+// a toggle that locks the full version again to test the offer and the purchase (until a reload).
+// Built here, never in index.html.
+function showTestBuild() {
+  const badge = (id) => {
+    const p = document.createElement('p');
+    p.id = id;
+    p.className = 'test-badge';
+    return p;
+  };
+  $('#made-by-home').closest('.made-by').before(badge('test-badge-home'));
+  const box = document.createElement('div');
+  box.id = 'test-setting';
+  box.className = 'setting test-setting';
+  box.innerHTML = `<h3 id="test-title"></h3><p id="test-text" class="setting-text"></p>
+    <div class="seg" role="group" aria-labelledby="test-title">
+      <button type="button" class="seg-btn" data-test-unlock="on"></button>
+      <button type="button" class="seg-btn" data-test-unlock="off"></button>
+    </div>`;
+  box.prepend(badge('test-badge-settings'));
+  $('#screen-settings .settings-scroll').prepend(box);
+  for (const b of box.querySelectorAll('[data-test-unlock]')) {
+    b.addEventListener('click', () => {
+      unlock.setTestUnlocked(b.dataset.testUnlock === 'on');
+      renderTestBuild();
+      renderSettings();
+      sfx.unlock();
+      sfx.click();
+    });
+  }
+  onLangChange(renderTestBuild);
+  renderTestBuild();
+}
+
+function renderTestBuild() {
+  const on = unlock.testUnlocked;
+  for (const id of ['#test-badge-home', '#test-badge-settings']) $(id).textContent = t(on ? 'testBuild.badge' : 'testBuild.badgeLocked');
+  $('#test-title').textContent = t('testBuild.title');
+  $('#test-text').textContent = t('testBuild.text');
+  for (const b of document.querySelectorAll('[data-test-unlock]')) {
+    b.textContent = t(b.dataset.testUnlock === 'on' ? 'testBuild.on' : 'testBuild.off');
+    b.setAttribute('aria-pressed', String((b.dataset.testUnlock === 'on') === on));
+  }
 }
 
 // The Android app only (unlock.codeEntry): a parent who already has a Bazibo code enters it here,
@@ -1267,6 +1321,12 @@ async function boot() {
   // the iOS app with its App Store purchase off: no locks, no fold, no offer; the free part is the app
   if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
   unlock = createUnlock({ billing, cache: billing.kind === 'code' ? NO_CACHE : store.fullCache });
+  // the acceptance site and the PR previews only (test-build.js): everything open for testers, with a
+  // badge and a Settings toggle to lock it again; before the games get `unlock`
+  if (TEST_ON) {
+    unlock = withTestUnlock(unlock);
+    showTestBuild();
+  }
   unlock.onChange(() => {
     if ($('#screen-settings').classList.contains('active')) renderSettings();
   });

@@ -50,6 +50,8 @@ jobs:
       # no build step: web/ ships as it is (AGENTS.md); npm test is the same gate as in ci.yml
       - run: npm test
       - run: npx cap sync ios
+      - name: no test build in the app
+        run: node tools/check-no-test-build.mjs ios/App/App/public
       - name: Version and build number
         env:
           INPUT_VERSION: ${{ inputs.version }}
