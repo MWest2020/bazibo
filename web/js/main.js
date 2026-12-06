@@ -3,10 +3,10 @@
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
-import { RELEASE, released, useFlags } from './release.js';
+import { RELEASE, released, useFlags, isOn } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -19,6 +19,8 @@ import { createTransfer } from './transfer-ui.js';
 import { PLAY_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { REVOKED } from './revoked.js';
+import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
+import { testBuildOn, withTestUnlock } from './test-unlock.js';
 import { urlLang, setCanonical } from './seo.js';
 import '../games/bubbels/strings.js';
 import { createBubbels } from '../games/bubbels/bubbels.js';
@@ -284,12 +286,64 @@ document.querySelectorAll('[data-sound]').forEach((b) =>
 function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
-  $('#full-status').textContent = unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
+  $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
   $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
   if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
+}
+
+// ---------- the test build (bazibo-accept.pages.dev and the PR previews only) ----------
+
+// TEST_BUILD is null in every build that ships (test-build.js); tools/stage-accept.sh puts the test
+// build in for the acceptance copy only, and testBuildOn also wants the acceptance host and the web.
+const TEST_ON = testBuildOn(TEST_BUILD, { host: location.hostname, native: isNativeApp() });
+if (TEST_ON) addStrings(TEST_BUILD.strings); // its words come with it: a build that ships has none
+
+// A badge under the home screen and in Settings, so nobody takes this for bazibo.nl, and in Settings
+// a toggle that locks the full version again to test the offer and the purchase (until a reload).
+// Built here, never in index.html.
+function showTestBuild() {
+  const badge = (id) => {
+    const p = document.createElement('p');
+    p.id = id;
+    p.className = 'test-badge';
+    return p;
+  };
+  $('#made-by-home').closest('.made-by').before(badge('test-badge-home'));
+  const box = document.createElement('div');
+  box.id = 'test-setting';
+  box.className = 'setting test-setting';
+  box.innerHTML = `<h3 id="test-title"></h3><p id="test-text" class="setting-text"></p>
+    <div class="seg" role="group" aria-labelledby="test-title">
+      <button type="button" class="seg-btn" data-test-unlock="on"></button>
+      <button type="button" class="seg-btn" data-test-unlock="off"></button>
+    </div>`;
+  box.prepend(badge('test-badge-settings'));
+  $('#screen-settings .settings-scroll').prepend(box);
+  for (const b of box.querySelectorAll('[data-test-unlock]')) {
+    b.addEventListener('click', () => {
+      unlock.setTestUnlocked(b.dataset.testUnlock === 'on');
+      renderTestBuild();
+      renderSettings();
+      sfx.unlock();
+      sfx.click();
+    });
+  }
+  onLangChange(renderTestBuild);
+  renderTestBuild();
+}
+
+function renderTestBuild() {
+  const on = unlock.testUnlocked;
+  for (const id of ['#test-badge-home', '#test-badge-settings']) $(id).textContent = t(on ? 'testBuild.badge' : 'testBuild.badgeLocked');
+  $('#test-title').textContent = t('testBuild.title');
+  $('#test-text').textContent = t('testBuild.text');
+  for (const b of document.querySelectorAll('[data-test-unlock]')) {
+    b.textContent = t(b.dataset.testUnlock === 'on' ? 'testBuild.on' : 'testBuild.off');
+    b.setAttribute('aria-pressed', String((b.dataset.testUnlock === 'on') === on));
+  }
 }
 
 // The Android app only (unlock.codeEntry): a parent who already has a Bazibo code enters it here,
@@ -391,6 +445,13 @@ for (const id of ['#made-by-home', '#made-by-settings']) {
 // ---------- home tiles ----------
 
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.5 6.6-.8z"/></svg>';
+
+/** A tile's picture box, or a loose one when the game has no tile: a game whose release flag is off
+ *  (release.js) has none, and any game may be switched off in production at once (promote.yml
+ *  `kill`), so no drawing may assume its tile is there (tests/release.test.js checks main.js). */
+function tileArt(id, tag = 'span') {
+  return $(`#tile-${id} .tile-art`) || document.createElement(tag);
+}
 
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
@@ -517,7 +578,7 @@ function markGroups() {
 markGroups();
 
 function drawTileArt() {
-  const c = $('#tile-bubbels .tile-art');
+  const c = tileArt('bubbels', 'canvas');
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   for (const [x, y, r, col] of [
@@ -531,7 +592,7 @@ function drawTileArt() {
 
 function drawDoguTile() {
   // a little 3×3 garden with two puppies, from the game's own pictures
-  const box = $('#tile-dogudoku .tile-art');
+  const box = tileArt('dogudoku');
   box.innerHTML = `<span class="mini-board">${'<span></span>'.repeat(9)}</span>`;
   const spots = box.querySelectorAll('.mini-board span');
   spots[2].innerHTML = dogSvg(0);
@@ -541,21 +602,21 @@ function drawDoguTile() {
 
 function drawPicturedokuTile() {
   // a little 2×2 sudoku with four of the game's pictures
-  const box = $('#tile-picturedoku .tile-art');
+  const box = tileArt('picturedoku');
   box.innerHTML = `<span class="mini-sudoku">${[1, 2, 3, 4].map((v) => `<span>${pictureSvg(v)}</span>`).join('')}</span>`;
 }
 
 function drawMemoryTile() {
-  $('#tile-memory .tile-art').innerHTML = memoryTileSvg();
+  tileArt('memory').innerHTML = memoryTileSvg();
 }
 
 function drawPuzzelTile() {
-  $('#tile-legpuzzel .tile-art').innerHTML = puzzelTileSvg();
+  tileArt('legpuzzel').innerHTML = puzzelTileSvg();
 }
 
 function drawVierTile() {
   // a little board with three tokens in a slanting row
-  const box = $('#tile-vier .tile-art');
+  const box = tileArt('vier');
   const spots = new Array(12).fill('');
   spots[9] = tokenSvg('pup');
   spots[6] = tokenSvg('pup');
@@ -567,129 +628,128 @@ function drawVierTile() {
 }
 
 function drawDammenTile() {
-  $('#tile-dammen .tile-art').innerHTML = dammenTileSvg();
+  tileArt('dammen').innerHTML = dammenTileSvg();
 }
 
 function drawBaghchalTile() {
-  $('#tile-baghchal .tile-art').innerHTML = baghchalTileSvg();
+  tileArt('baghchal').innerHTML = baghchalTileSvg();
 }
 
 function drawSchaakTile() {
-  $('#tile-schaak .tile-art').innerHTML = schaakTileSvg();
+  tileArt('schaak').innerHTML = schaakTileSvg();
 }
 
 function drawGanzenTile() {
-  $('#tile-ganzen .tile-art').innerHTML = ganzenTileSvg();
+  tileArt('ganzen').innerHTML = ganzenTileSvg();
 }
 
 function drawPachisiTile() {
-  $('#tile-pachisi .tile-art').innerHTML = pachisiTileSvg();
+  tileArt('pachisi').innerHTML = pachisiTileSvg();
 }
 
 function drawKwartetTile() {
-  $('#tile-kwartet .tile-art').innerHTML = kwartetTileSvg();
+  tileArt('kwartet').innerHTML = kwartetTileSvg();
 }
 
 function drawSlangTile() {
-  $('#tile-slang .tile-art').innerHTML = snakeSvg();
+  tileArt('slang').innerHTML = snakeSvg();
 }
 
 function drawKleurenTile() {
-  $('#tile-kleuren .tile-art').innerHTML = tileMandalaSvg();
+  tileArt('kleuren').innerHTML = tileMandalaSvg();
 }
 
 function drawAankledenTile() {
-  $('#tile-aankleden .tile-art').innerHTML = aankledenTileSvg();
-  $('#tile-tuintje .tile-art').innerHTML = tuintjeTileSvg();
+  tileArt('aankleden').innerHTML = aankledenTileSvg();
+  tileArt('tuintje').innerHTML = tuintjeTileSvg();
 }
 
 function drawTekenenTile() {
-  const box = $('#tile-tekenen .tile-art');
+  const box = tileArt('tekenen');
   box.textContent = '';
   box.appendChild(tekenenTileCanvas());
 }
 
 function drawLettersTile() {
-  $('#tile-letters .tile-art').innerHTML = lettersTileSvg();
+  tileArt('letters').innerHTML = lettersTileSvg();
 }
 
 function drawVerstopTile() {
-  $('#tile-verstop .tile-art').innerHTML = verstopTileSvg();
+  tileArt('verstop').innerHTML = verstopTileSvg();
 }
 
 function drawTreintjeTile() {
-  $('#tile-treintje .tile-art').innerHTML = treintjeTileSvg();
+  tileArt('treintje').innerHTML = treintjeTileSvg();
 }
 
 function drawBlokkenTile() {
-  $('#tile-blokken .tile-art').innerHTML = blokkenTileSvg();
+  tileArt('blokken').innerHTML = blokkenTileSvg();
 }
 
 function drawMollenTile() {
-  $('#tile-mollen .tile-art').innerHTML = mollenTileSvg();
+  tileArt('mollen').innerHTML = mollenTileSvg();
 }
 
 function drawSpsTile() {
-  $('#tile-sps .tile-art').innerHTML = spsTileSvg();
+  tileArt('sps').innerHTML = spsTileSvg();
 }
 
 function drawVerfTile() {
-  const art = $('#tile-verf .tile-art'); // no tile while its release flag is off (release.js)
-  if (art) art.innerHTML = verfTileSvg();
+  tileArt('verf').innerHTML = verfTileSvg();
 }
 
 function drawKralenTile() {
-  $('#tile-kralen .tile-art').innerHTML = kralenTileSvg();
-  $('#tile-woordzoeker .tile-art').innerHTML = woordzoekerTileSvg();
-  $('#tile-zweeds .tile-art').innerHTML = zweedsTileSvg();
+  tileArt('kralen').innerHTML = kralenTileSvg();
+  tileArt('woordzoeker').innerHTML = woordzoekerTileSvg();
+  tileArt('zweeds').innerHTML = zweedsTileSvg();
 }
 
 function drawKermisTile() {
-  $('#tile-kermis .tile-art').innerHTML = kermisTileSvg();
+  tileArt('kermis').innerHTML = kermisTileSvg();
 }
 
 function drawKeukenTile() {
-  $('#tile-keuken .tile-art').innerHTML = keukenTileSvg();
+  tileArt('keuken').innerHTML = keukenTileSvg();
 }
 
 function drawKangoeroeTile() {
-  $('#tile-kangoeroe .tile-art').innerHTML = kangoeroeTileSvg();
+  tileArt('kangoeroe').innerHTML = kangoeroeTileSvg();
 }
 
 function drawWinkelTile() {
-  $('#tile-winkel .tile-art').innerHTML = winkelTileSvg();
+  tileArt('winkel').innerHTML = winkelTileSvg();
 }
 
 function drawKaartTile() {
-  $('#tile-kaart .tile-art').innerHTML = kaartTileSvg();
+  tileArt('kaart').innerHTML = kaartTileSvg();
 }
 
 function drawDoolhofTile() {
-  $('#tile-doolhof .tile-art').innerHTML = doolhofTileSvg();
+  tileArt('doolhof').innerHTML = doolhofTileSvg();
 }
 
 function drawPianoTile() {
-  $('#tile-piano .tile-art').innerHTML = pianoTileSvg();
+  tileArt('piano').innerHTML = pianoTileSvg();
 }
 
 function drawDrumsTile() {
-  $('#tile-drums .tile-art').innerHTML = drumsTileSvg();
+  tileArt('drums').innerHTML = drumsTileSvg();
 }
 
 function drawPapegaaiTile() {
-  $('#tile-papegaai .tile-art').innerHTML = papegaaiTileSvg();
+  tileArt('papegaai').innerHTML = papegaaiTileSvg();
 }
 
 function drawBatch2Tiles() {
-  $('#tile-disco .tile-art').innerHTML = discoTileSvg();
-  $('#tile-dj .tile-art').innerHTML = djTileSvg();
-  $('#tile-afval .tile-art').innerHTML = afvalTileSvg();
-  $('#tile-schenken .tile-art').innerHTML = schenkenTileSvg();
-  $('#tile-beweeg .tile-art').innerHTML = beweegTileSvg();
+  tileArt('disco').innerHTML = discoTileSvg();
+  tileArt('dj').innerHTML = djTileSvg();
+  tileArt('afval').innerHTML = afvalTileSvg();
+  tileArt('schenken').innerHTML = schenkenTileSvg();
+  tileArt('beweeg').innerHTML = beweegTileSvg();
 }
 
 function drawKlokTile() {
-  $('#tile-klok .tile-art').innerHTML = klokTileSvg();
+  tileArt('klok').innerHTML = klokTileSvg();
 }
 
 const games = {};
@@ -717,6 +777,9 @@ $('#tile-groups').addEventListener('click', (e) => {
 // it) until Klaar. The starred games stand in their own section at the top, in the order they were
 // starred, and stay in their own sections too (with a small gold star there).
 
+// Off for players until Mark says it works again (release.js `home-favorieten`, 6 Dec 2026): no button, no
+// section, no stars; a starred list in the save stays stored, so nothing is lost when it comes back.
+const FAV_ON = isOn('home-favorieten');
 let favEditing = false;
 // While choosing, the section keeps every tile it showed (an unstarred one stays, with an empty
 // star, until Klaar): nothing moves under a finger that taps twice, and focus stays on its tile.
@@ -754,6 +817,15 @@ function favCopy(src) {
  *  toggle state of every tile, then the grid again (balanced rows with the new section). */
 function renderFavorites() {
   const box = $('#tile-groups');
+  if (!FAV_ON) {
+    $('#fav-group')?.remove();
+    for (const tile of box.querySelectorAll('[data-game]')) {
+      tile.classList.remove('fav');
+      tile.removeAttribute('aria-pressed');
+    }
+    layoutTiles();
+    return;
+  }
   const list = store.loadFavorites(); // empty until boot() has loaded the save
   const shown = shownFavorites(favEditing ? favPinned : list, SHOWN.map((g) => g.id));
   // the focus on a tile of the old section goes to the same tile of the new one
@@ -841,7 +913,7 @@ function favSay(text) {
 }
 
 function setFavEditing(on) {
-  if (favEditing === on) return;
+  if (favEditing === on || (on && !FAV_ON)) return;
   favEditing = on;
   favPinned = on ? store.loadFavorites() : [];
   $('#fav-bar').classList.toggle('editing', on);
@@ -864,6 +936,7 @@ function endFavEditing() {
   if (document.activeElement === document.body || !document.activeElement?.isConnected) $('#btn-fav-edit').focus({ preventScroll: true });
 }
 
+$('#fav-bar').hidden = !FAV_ON;
 $('#btn-fav-edit').addEventListener('click', () => {
   if (starting()) return;
   tap();
@@ -1267,6 +1340,12 @@ async function boot() {
   // the iOS app with its App Store purchase off: no locks, no fold, no offer; the free part is the app
   if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
   unlock = createUnlock({ billing, cache: billing.kind === 'code' ? NO_CACHE : store.fullCache });
+  // the acceptance site and the PR previews only (test-build.js): everything open for testers, with a
+  // badge and a Settings toggle to lock it again; before the games get `unlock`
+  if (TEST_ON) {
+    unlock = withTestUnlock(unlock);
+    showTestBuild();
+  }
   unlock.onChange(() => {
     if ($('#screen-settings').classList.contains('active')) renderSettings();
   });
@@ -1520,7 +1599,7 @@ async function boot() {
   games.aankleden = createAankleden({
     t,
     show,
-    openGame: (id) => games[id]?.open(), // "Naar Tekenen" when there are no drawings yet
+    openGame: (id) => SHOWN.some((g) => g.id === id) && games[id]?.open(), // "Naar Tekenen" when there are no drawings yet; never a game switched off
     showOverlay,
     hideOverlay,
     offerUnlock,

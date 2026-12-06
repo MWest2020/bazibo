@@ -223,10 +223,15 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
   Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
   test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
+  Something live broken: switch its flag off in production within minutes with promote.yml
+  `kill=<flag>` (kill only: production's own commit with that one flag false, its unit tests and a
+  browser start, no smoke run; then land the flag off on `main`), or roll back with promote
+  `sha=<an earlier prod/* tag>` ([kill and roll back](docs/how-to/web-release.md#kill-a-flag)).
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
-  (main.js sets the page's flags with `useFlags`). Hidden now: Verf mengen (`verf: false`, #195). Winkeltje's `winkel-briefjes` and `winkel-dollar`
-  stay `true` until main.js can turn a flag on for the acceptance site and the previews only.
-  On since Mark's "live" of 5 Dec 2026: `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
+  (main.js sets the page's flags with `useFlags`). Hidden now: Tekenen's Verfemmer and Gladde lijnen
+  (`'tekenen-tools': false`, #210). Waiting for Mark's "live": Winkeltje's `'winkel-briefjes'` and
+  `'winkel-dollar'`. On since Mark's "live" of 5 Dec 2026: `verf` (#195),
+  `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
 
 **Search engines** (`web/js/seo.js`, `tests/seo.test.js`): `web/robots.txt`, `web/sitemap.xml`, and in
 the heads of `index.html` and the eight parents' pages a title, a description, the canonical address,
@@ -305,6 +310,15 @@ Backup: `android/app/src/main/res/xml/backup_rules.xml` (Android 6-11) and
 (`node tools/check-completability.mjs`), the Playwright smoke test and a fastlane check on every push
 and PR, puts a preview of every PR on `<branch>.bazibo-accept.pages.dev` (a comment on the PR links
 it), and after the tests on `main` deploys `web/` to the acceptance site https://bazibo-accept.pages.dev.
+Both are **test builds** (Mark, 5 Dec 2026: everything unlocked for testers, with a badge
+"Testversie: alles ontgrendeld" under the home screen and in Settings, and a Settings toggle that
+locks it again to test the offer): `tools/stage-accept.sh` swaps `web/js/test-build.js` (`TEST_BUILD
+= null`, what every build that ships carries) for `tools/test-build.on.js`, and `web/js/test-unlock.js`
+opens it only on the acceptance hosts and never in the app. Production and the store apps never get
+it: `tools/check-no-test-build.mjs` runs in `npm test`, in ci.yml, in the fastlane build lanes and in
+ios.yml after `cap sync`. Never stage it anywhere else, never make it settable by an address or a
+setting ([test links](docs/how-to/test-links.md)). After a merge the branch is deleted (repo setting)
+and `preview-cleanup.yml` deletes its Cloudflare preview deployments.
 Production (bazibo.nl and GitHub Pages) only through `.github/workflows/promote.yml` on Mark's word
 ([web release](docs/how-to/web-release.md)). Store releases go through the lanes in
 `fastlane/Fastfile` (table in `docs/release.md`, section 6); store texts and images stay in

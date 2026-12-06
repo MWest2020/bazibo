@@ -114,6 +114,20 @@ export function cleanOutfit(list) {
   return out;
 }
 
+/**
+ * The pieces in a saved outfit that this version does not know (a newer version had them), as they
+ * were stored: saved back before the known ones, so a rollback never takes them off and a piece the
+ * child puts on here still wins its slot in the newer version (wear() order).
+ */
+export function unknownPieces(list) {
+  return (Array.isArray(list) ? list.slice(0, 32) : []).filter((id) => typeof id === 'string' && KEPT_ID.test(id) && !BY_ID.has(id)).slice(0, KEPT_MAX);
+}
+
+/** What a kept id (friend, piece, print) may look like, and how many of each are kept: small, so an
+ *  outfit stays well inside cleanOutfit's 32 and the transfer's 16 (transfer.js cleanOption). */
+export const KEPT_ID = /^[a-z0-9-]{1,24}$/;
+export const KEPT_MAX = 8;
+
 /** Put a piece on: what was in its slot (and what clashes) comes off. Returns a new outfit. */
 export function wear(outfit, id) {
   const it = itemById(id);
