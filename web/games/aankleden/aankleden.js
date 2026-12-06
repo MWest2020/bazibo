@@ -15,7 +15,7 @@
 // we het ook kunnen overbrengen, na opslaan in vrij tekenen"; only the drawing's id, the drawing
 // itself stays in Tekenen's album; print.js draws it, "Uit mijn tekeningen" under Kleur zelf picks it).
 import { meta } from './meta.js';
-import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
+import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, unknownPieces, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
 import { isOn } from '../../js/release.js';
@@ -54,6 +54,10 @@ export function createAankleden(shell) {
 
   let friend = 'blokje';
   let tab = TABS[0].id;
+  // what a newer version saved that this one does not know (friends, pieces, prints): written back
+  // as it was, so a rollback never takes a child's clothes off (loadOutfits and loadPrints fill these)
+  let keptOutfits = {};
+  let keptPrints = {};
   let outfits = loadOutfits();
   let own = loadOwn();
   let prints = loadPrints();
@@ -71,8 +75,15 @@ export function createAankleden(shell) {
 
   function loadOutfits() {
     const raw = store.loadGameOption(meta.id, 'outfits', {});
+    const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const out = {};
-    for (const f of FRIENDS) out[f] = cleanOutfit(raw && typeof raw === 'object' ? raw[f] : []);
+    keptOutfits = {};
+    for (const [f, list] of Object.entries(obj)) if (!FRIENDS.includes(f) && Array.isArray(list)) keptOutfits[f] = list.slice(0, 32);
+    for (const f of FRIENDS) {
+      out[f] = cleanOutfit(obj[f]);
+      const unknown = unknownPieces(obj[f]);
+      if (unknown.length) keptOutfits[f] = unknown;
+    }
     return out;
   }
   function loadOwn() {
@@ -84,11 +95,16 @@ export function createAankleden(shell) {
   function loadPrints() {
     const raw = store.loadGameOption(meta.id, 'prints', {});
     const out = {};
-    for (const id of PRINT_ITEMS) if (raw && typeof raw[id] === 'string' && raw[id]) out[id] = raw[id];
+    keptPrints = {};
+    for (const [id, v] of Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {})) {
+      if (typeof v !== 'string' || !v) continue;
+      if (PRINT_ITEMS.includes(id)) out[id] = v;
+      else keptPrints[id] = v;
+    }
     return out;
   }
   function savePrints() {
-    store.saveGameOption(meta.id, 'prints', { ...prints });
+    store.saveGameOption(meta.id, 'prints', { ...keptPrints, ...prints });
   }
   /** The drawings in Tekenen's album, newest first: [{ id, s }]. */
   function drawings() {
@@ -111,7 +127,9 @@ export function createAankleden(shell) {
   const worn = (f = friend) => outfits[f].filter((id) => !locked(id));
 
   function saveOutfits() {
-    store.saveGameOption(meta.id, 'outfits', Object.fromEntries(FRIENDS.map((f) => [f, outfits[f].slice()])));
+    const out = { ...keptOutfits };
+    for (const f of FRIENDS) out[f] = [...(keptOutfits[f] || []), ...outfits[f]];
+    store.saveGameOption(meta.id, 'outfits', out);
   }
 
   shell.unlock.onChange(() => {

@@ -114,6 +114,15 @@ export function cleanOutfit(list) {
   return out;
 }
 
+/**
+ * The pieces in a saved outfit that this version does not know (a newer version had them), as they
+ * were stored: saved back before the known ones, so a rollback never takes them off and a piece the
+ * child puts on here still wins its slot in the newer version (wear() order).
+ */
+export function unknownPieces(list) {
+  return (Array.isArray(list) ? list.slice(0, 32) : []).filter((id) => typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id) && !BY_ID.has(id));
+}
+
 /** Put a piece on: what was in its slot (and what clashes) comes off. Returns a new outfit. */
 export function wear(outfit, id) {
   const it = itemById(id);

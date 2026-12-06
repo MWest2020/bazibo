@@ -558,10 +558,13 @@ export function saveArt(gameId, id, { f = {}, done = false, t = Date.now(), coun
   const was = art[id];
   const c = counted || (isObj(was) && was.c) ? { c: 1 } : {};
   const time = Number(t) || Date.now();
+  // fields a newer version wrote on this page are kept (a rollback must not wipe them)
+  const rest = isObj(was) ? { ...was } : {};
+  for (const k of ['f', 't', 'done', 'gone', 'c']) delete rest[k];
   if (!Object.keys(fills).length) {
     if (!isObj(was)) return;
-    art[id] = { t: time, gone: true, ...c };
-  } else art[id] = { f: fills, t: time, done: !!done, ...c };
+    art[id] = { ...rest, t: time, gone: true, ...c };
+  } else art[id] = { ...rest, f: fills, t: time, done: !!done, ...c };
   boundArt(art);
   save.games[gameId] = { ...g, art };
   persist();
@@ -703,7 +706,9 @@ export function loadWebUnlock() {
 
 /** Keep a code that passed (or clear it with null: tampered, revoked, over the device limit). */
 export function saveWebUnlock(entry) {
-  if (isWebUnlock(entry)) save.webUnlock = { code: entry.code, activated: entry.activated === true, retried: entry.retried === true };
+  // the same code again: fields a newer version kept with it stay (a rollback must not wipe them)
+  const rest = isWebUnlock(save.webUnlock) && isWebUnlock(entry) && save.webUnlock.code === entry.code ? save.webUnlock : {};
+  if (isWebUnlock(entry)) save.webUnlock = { ...rest, code: entry.code, activated: entry.activated === true, retried: entry.retried === true };
   else delete save.webUnlock;
   persist();
 }
