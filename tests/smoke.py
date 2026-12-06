@@ -57,6 +57,45 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+# The test server runs in this process, beside Playwright; Python's listen backlog of 5 can overflow
+# when a start opens hundreds of module requests at once, and a dropped connection waits 1 + 2 + 4 + 8
+# + 16 s before the browser tries again (6 Dec 2026: a start that never got ready in CI).
+http.server.ThreadingHTTPServer.request_queue_size = 128
+http.server.ThreadingHTTPServer.daemon_threads = True
+
+
+def watch_requests(page):
+    """Keeps the page's requests that are still open or failed, for start_page's report."""
+    page._bz_open, page._bz_failed = {}, []
+    page.on("request", lambda r: page._bz_open.__setitem__(id(r), r.url))
+    page.on("requestfinished", lambda r: page._bz_open.pop(id(r), None))
+    page.on("requestfailed", lambda r: (page._bz_open.pop(id(r), None), page._bz_failed.append(f"{r.url} {r.failure}")))
+
+
+def start_page(page, url, label, timeout=30000):
+    """Opens `url` and waits until the app has started (html[data-ready]). One start in some dozens
+    never gets there in CI and now and then locally (1 Dec 2026 in the unlock part; 6 Dec 2026 it
+    failed main's smoke run, #216): the page loads, no page error, but the module graph never runs
+    (once caught: two of main.js's module imports came back net::ERR_ABORTED). A second start is
+    allowed, and printed with what was still open or had failed, so it stays visible; a second hang
+    fails the test."""
+    for attempt in (1, 2):
+        if hasattr(page, "_bz_open"):
+            page._bz_open.clear()
+            page._bz_failed.clear()
+        if "#" in url:
+            page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
+        page.goto(url)
+        try:
+            page.wait_for_selector("html[data-ready='1']", timeout=timeout)
+            return
+        except Exception:
+            still = [u.split("/", 3)[-1] for u in getattr(page, "_bz_open", {}).values()][:10]
+            failed = [u.split("/", 3)[-1] for u in getattr(page, "_bz_failed", [])][:10]
+            print(f"WARNING {label}: a start never got ready (attempt {attempt}); open: {still}; failed: {failed}")
+    raise TimeoutError(f"{label}: the app did not start twice in a row ({url})")
+
+
 WORDS = {
     "nl": ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"],
     "en": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
@@ -12132,18 +12171,9 @@ def wu_locked_counts(page, base, url):
     out = {}
     ids = page.evaluate("[...document.querySelectorAll('#tile-groups .tile[data-game]')].map(t => t.dataset.game)")
     for gid in ids:
-        ok = False
-        for attempt in range(2):
-            page.goto(url)
-            try:
-                page.wait_for_selector("html[data-ready='1']", timeout=30000)
-                ok = True
-                break
-            except Exception:
-                # one start in about 40 hung here now and then (ganzen locally, kralen in CI, 1 Dec
-                # 2026); a second start is allowed, but it is printed so it stays visible
-                print(f"WARNING unlock: a start before {gid} never got ready (attempt {attempt + 1}): {page.evaluate('document.documentElement.dataset.ready')}")
-        if not ok:
+        try:
+            start_page(page, url, f"unlock: the start before {gid}")
+        except TimeoutError:
             out[gid] = f"not ready after {gid}: {page.evaluate('document.documentElement.dataset.ready')}"
             continue
         page.locator(f"#tile-{gid}").click()
@@ -12193,11 +12223,10 @@ def web_unlock(browser, base, problems):
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
     url = base + "/index.html?test"
 
+    watch_requests(page)
+
     def ready(u=url):
-        if "#" in u:
-            page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
-        page.goto(u)
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, u, "unlock")
         page.wait_for_timeout(200)
 
     def text():
