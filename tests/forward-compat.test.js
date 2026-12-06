@@ -120,6 +120,15 @@ test('Mijn tuintje: things a newer version planted stay in the garden when this 
   assert.deepEqual(encode([], []), {});
 });
 
+test('Mijn tuintje: a look of a known thing (the female blackbird) is known, never kept twice', () => {
+  const raw = { p0: 'merel:20:40', p1: 'merelv:40:40', p2: 'raket:50:60' };
+  const garden = decode(raw);
+  const kept = unknownPlants(raw);
+  assert.deepEqual(garden.map((p) => p.id), ['merel', 'merelv'], 'drawn here');
+  assert.deepEqual(kept, ['raket:50:60'], 'only what this version cannot draw is kept');
+  assert.equal(Object.keys(encode(garden, kept)).length, 3, 'saving does not double the blackbird');
+});
+
 test('Aankleden: pieces a newer version had stay on, before the ones this version knows', () => {
   const known = CLOTHES[0].id;
   const list = ['vleugels', known, 'superpak', 42, '__proto__', 'Hoofd'];
