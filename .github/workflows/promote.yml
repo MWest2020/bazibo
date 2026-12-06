@@ -2,14 +2,34 @@
 # acceptance site (the branch `accept`, moved by ci.yml after each deploy to bazibo-accept.pages.dev)
 # goes to GitHub Pages (mwest2020.github.io/bazibo), and the branch `production` moves to it, which
 # is what bazibo.nl's Plesk deploys. Started by "Run workflow" (Actions > promote), or by pushing a
-# tag web-v* (then the tagged commit). A commit that is not on main is refused.
+# tag web-v* (then the tagged commit). A commit that is not on main is refused, unless it was on
+# production before (a tag prod/*): that is a rollback.
+#
+# The kill switch (input `kill`; Mark, 6 Dec 2026: "voortaan een rollback kunnen uitvoeren is
+# essentieel"): what production runs now, with ONE release flag switched off (tools/kill-flag.mjs,
+# kill only), its own unit tests and a browser start (tools/kill-check.py), then straight to GitHub
+# Pages and `production`, in minutes instead of the smoke test's hour. With `dry_run` nothing is
+# deployed (a rehearsal). Every deploy gets a tag prod/<time>; the summary lists the last ones.
 name: promote
-run-name: "promote ${{ github.event_name == 'push' && github.ref_name || inputs.sha || 'accept' }} to production"
+run-name: "${{ inputs.kill && format('kill {0}{1}', inputs.kill, inputs.dry_run && ' (dry run)' || '') || format('promote {0} to production', github.event_name == 'push' && github.ref_name || inputs.sha || 'accept') }}"
 on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "Leave empty to promote what is on bazibo-accept.pages.dev. Only for a rollback: a commit on main (full SHA)."
+        description: "Leave empty to promote what is on bazibo-accept.pages.dev. Only for a rollback: a commit on main, or one from the list of production commits (full SHA)."
+        required: false
+        default: ''
+      kill:
+        description: "KILL SWITCH: a release flag to switch OFF in production at once (e.g. home-favorieten). Leave empty for a normal promote."
+        required: false
+        default: ''
+      dry_run:
+        description: "With kill: rehearse only, deploy nothing."
+        type: boolean
+        required: false
+        default: false
+      reenable:
+        description: "Flags switched off by a kill that this promote may turn on again (Mark said so), separated by spaces."
         required: false
         default: ''
   push:
@@ -21,18 +41,25 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pick:
+    if: ${{ !inputs.kill }}
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
+      reenabled: ${{ steps.pick.outputs.reenabled }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
           INPUT_SHA: ${{ inputs.sha }}
+          REENABLE: ${{ inputs.reenable }}
         run: |
+          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*' '+refs/tags/kill/*:refs/tags/kill/*'
           if [ "$EVENT" = push ]; then
             sha=$(git rev-parse --verify "$GITHUB_SHA^{commit}")
             from="the tag $GITHUB_REF_NAME"
@@ -43,13 +70,41 @@ jobs:
             sha=$(git rev-parse --verify -q origin/accept) || { echo "::error::There is no branch accept yet: nothing has been deployed to bazibo-accept.pages.dev (are the Cloudflare secrets set?). Give a commit by hand to promote anyway."; exit 1; }
             from="bazibo-accept.pages.dev (branch accept)"
           fi
-          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main; only commits from main go to production"; exit 1; }
-          # only what has been on acceptance (accept or older): a commit whose tests failed never was
-          if git rev-parse -q --verify origin/accept > /dev/null; then
-            git merge-base --is-ancestor "$sha" origin/accept || { echo "::error::$sha is not (yet) on acceptance (branch accept); wait for the accept job, or pick an older commit"; exit 1; }
+          was=$(git tag -l 'prod/*' --points-at "$sha" | head -1)
+          if [ -n "$was" ]; then
+            from="$from, production before ($was)" # going back to it is a rollback
           else
-            echo "::warning::There is no branch accept yet; promoting a commit from main given by hand"
+            git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main (nor a production commit of before); only commits from main go to production"; exit 1; }
+            # only what has been on acceptance (accept or older): a commit whose tests failed never was
+            if git rev-parse -q --verify origin/accept > /dev/null; then
+              git merge-base --is-ancestor "$sha" origin/accept || { echo "::error::$sha is not (yet) on acceptance (branch accept); wait for the accept job, or pick an older commit"; exit 1; }
+            else
+              echo "::warning::There is no branch accept yet; promoting a commit from main given by hand"
+            fi
           fi
+          # a flag switched off by a kill stays off (a tag kill/<flag> per kill, kept until a promote
+          # with reenable): the commit to promote, a rollback too, must have it off, unless Mark said
+          # it may come back (reenable). The guard fails closed: any error stops the promote.
+          killed=$(git tag -l 'kill/*' | sed 's|^kill/||')
+          for f in $killed; do [[ "$f" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::a tag kill/$f that is no flag name: remove it by hand first"; exit 1; }; done
+          reenabled=""
+          if [ -n "$killed" ]; then
+            git worktree add -q --detach /tmp/candidate "$sha"
+            rc=0
+            back=$(node tools/kill-flag.mjs --guard /tmp/candidate $killed) || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 5 ] || { echo "::error::the check of the killed flags ($killed) failed (exit $rc): nothing promoted"; exit 1; }
+            while read -r f state; do
+              [ -n "$f" ] || continue
+              case " $REENABLE " in
+                *" $f "*)
+                  echo "::warning::$f was switched off by a kill and comes back ($state) with this promote (reenable)"
+                  # only a commit that really has it on ends the kill; 'maybe' (a commit without the flag) keeps the tag
+                  [ "$state" = on ] && reenabled="$reenabled $f";;
+                *) echo "::error::$f was switched off in production by a kill, and $sha turns it on again ($state). Land the flag off on main first (docs/how-to/web-release.md#after-a-kill), or, if Mark said it may come back, run again with reenable=$f"; exit 1;;
+              esac
+            done <<< "$back"
+          fi
+          echo "reenabled=$reenabled" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           {
             echo "### Promote to production"
@@ -63,8 +118,154 @@ jobs:
               git log --format='- %s' "$prod..$sha" | head -50
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+  kill:
+    # what production runs, with one flag off: its unit tests and a browser start, then pages and production
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.kill }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: prep
+        env:
+          FLAG: ${{ inputs.kill }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          date +%s > /tmp/kill-start
+          [[ "$FLAG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::not a flag name: $FLAG"; exit 1; }
+          base=$(git rev-parse --verify -q origin/production) || { echo "::error::There is no branch production"; exit 1; }
+          if ! git cat-file -e "$base:web/js/release.js" 2>/dev/null; then
+            if [ "$DRY" = true ]; then
+              echo "::notice::Production ($base) has no release flags; the rehearsal uses acceptance (branch accept) instead"
+              base=$(git rev-parse --verify origin/accept)
+            else
+              echo "::error::Production ($base) is a commit from before the release flags: a kill cannot work there. Roll back instead (docs/how-to/web-release.md#roll-back)."
+              exit 1
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          git worktree add -q --detach prod "$base"
+          out=$(node tools/kill-flag.mjs --root prod "$FLAG")
+          echo "$out"
+          case "$out" in
+            changed:*) ;;
+            *) echo "changed=false" >> "$GITHUB_OUTPUT"; echo "### Kill $FLAG: already off in production ($base), nothing deployed" >> "$GITHUB_STEP_SUMMARY"; exit 0;;
+          esac
+          (cd prod && npm run -s stamp)
+          # kill only: nothing but the flag, its lines on Plannen / Roadmap and the worker's stamp
+          other=$(git -C prod status --porcelain | awk '{print $2}' | grep -vxE 'web/js/release.js|web/sw.js|web/nl/plannen/index.html|web/en/roadmap/index.html' || true)
+          [ -z "$other" ] || { echo "::error::the kill changed more than the flag: $other"; exit 1; }
+          git -C prod diff --stat
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: unit tests of that commit, and a browser start
+        if: steps.prep.outputs.changed == 'true'
+        env:
+          FLAG: ${{ inputs.kill }}
+        run: |
+          # the browser is installed while the tests run
+          (pip install -q playwright==1.65.2 && python -m playwright install --with-deps --only-shell chromium) > /tmp/playwright.log 2>&1 &
+          pw=$!
+          unit=0
+          (cd prod && npm test) > /tmp/unit.log 2>&1 || unit=$?
+          tail -n 9 /tmp/unit.log
+          if [ "$unit" != 0 ]; then grep -E '^not ok' /tmp/unit.log | head -20; echo "::error::the unit tests failed with $FLAG off: nothing deployed"; exit 1; fi
+          node tools/check-no-test-build.mjs prod/web
+          wait $pw || { cat /tmp/playwright.log; exit 1; }
+          python tools/kill-check.py prod/web "$FLAG"
+      - id: commit
+        if: steps.prep.outputs.changed == 'true'
+        env:
+          FLAG: ${{ inputs.kill }}
+          DRY: ${{ inputs.dry_run }}
+          BASE: ${{ steps.prep.outputs.base }}
+        run: |
+          git -C prod -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -am "kill: $FLAG off in production (promote run $GITHUB_RUN_ID)"
+          sha=$(git -C prod rev-parse HEAD)
+          took=$(( $(date +%s) - $(cat /tmp/kill-start) ))
+          {
+            echo "### Kill $FLAG$( [ "$DRY" = true ] && echo ' (dry run: nothing deployed)')"
+            echo "Production was \`$BASE\`; with $FLAG off: \`$sha\`, tested in $took s."
+            echo
+            echo '```diff'
+            git -C prod diff HEAD~1 -- web/js/release.js | tail -n +5
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DRY" != true ]; then
+            git -C prod push -q origin "HEAD:refs/heads/kill-run/$GITHUB_RUN_ID"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            # the rehearsal checks that this job may push the commit (and takes it away again)
+            git -C prod push -q origin "HEAD:refs/heads/kill-run/$GITHUB_RUN_ID-dry"
+            git -C prod push -q origin --delete "refs/heads/kill-run/$GITHUB_RUN_ID-dry"
+            echo "The push of the kill commit works (pushed and deleted \`kill-run/$GITHUB_RUN_ID-dry\`)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.commit.outputs.sha
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: prod/web
+      - if: steps.prep.outputs.changed == 'true' && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: kill-rehearsal-web
+          path: prod/web
+          retention-days: 3
+  production:
+    # bazibo.nl: Plesk deploys the branch `production` (GitHub push webhook), so moving it is the deploy.
+    # First, in one atomic push with its tags, so bazibo.nl never waits on GitHub Pages.
+    needs: [pick, kill]
+    if: ${{ !cancelled() && ((needs.pick.result == 'success' && needs.pick.outputs.sha) || (needs.kill.result == 'success' && needs.kill.outputs.sha)) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          SHA: ${{ needs.pick.outputs.sha || needs.kill.outputs.sha }}
+          KILL: ${{ needs.kill.outputs.sha }}
+          FLAG: ${{ inputs.kill }}
+          REENABLED: ${{ needs.pick.outputs.reenabled }}
+        run: |
+          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
+          tag="prod/$(date -u +%Y-%m-%dT%H%M%SZ)"
+          if [ -n "$KILL" ]; then
+            # a kill sits on top of production: a fast-forward (refused if production moved meanwhile),
+            # and the tag kill/<flag> that keeps the flag off until a promote with reenable
+            git fetch -q origin "refs/heads/kill-run/$GITHUB_RUN_ID"
+            git push --atomic origin "$SHA:refs/heads/production" "$SHA:refs/tags/$tag" "+$SHA:refs/tags/kill/$FLAG"
+          else
+            dels=""
+            for f in $REENABLED; do dels="$dels :refs/tags/kill/$f"; done
+            git push --atomic origin "+$SHA:refs/heads/production" "$SHA:refs/tags/$tag" $dels
+          fi
+          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
+          {
+            echo "The branch production is on \`$SHA\` (tag \`$tag\`); GitHub Pages follows in the next job."
+            echo
+            echo "#### The last production commits (roll back: promote with sha=<one of these>)"
+            echo
+            git for-each-ref --sort=-refname --count=6 refs/tags/prod/ --format='%(refname:short) %(objectname)' |
+              while read -r t s; do echo "- \`$s\` $t: $(git log -1 --format=%s "$s")"; done
+            killed=$(git ls-remote --tags origin 'refs/tags/kill/*' | sed 's|.*refs/tags/kill/||' | tr '\n' ' ')
+            [ -z "$killed" ] || { echo; echo "Switched off by a kill (stays off until a promote with reenable): $killed"; }
+          } >> "$GITHUB_STEP_SUMMARY"
   pages:
-    needs: pick
+    # mwest2020.github.io/bazibo, after production
+    needs: [pick, kill, production]
+    if: ${{ !cancelled() && needs.production.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,11 +275,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - if: needs.pick.result == 'success'
+        uses: actions/checkout@v4
         with:
           ref: ${{ needs.pick.outputs.sha }}
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # a kill uploaded its own web/ already (the kill job)
+      - if: needs.pick.result == 'success'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: web
       # deploy-pages sometimes asks for the artifact before GitHub lists it ("Fetching artifact
@@ -92,18 +296,17 @@ jobs:
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
-  production:
-    # bazibo.nl: Plesk deploys the branch `production` (GitHub push webhook), so moving it is the deploy
-    needs: [pick, pages]
+  cleanup:
+    # the kill commit's temporary branches go once production has it (the tags keep it); after a
+    # failed production job the branch stays, so "Re-run failed jobs" still finds the commit
+    needs: [kill, production]
+    if: ${{ always() && needs.kill.result != 'skipped' && (needs.production.result == 'success' || needs.kill.outputs.sha == '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - env:
-          SHA: ${{ needs.pick.outputs.sha }}
-        run: |
-          git push --force origin "$SHA:refs/heads/production"
-          echo "GitHub Pages and the branch production are on \`$SHA\`." >> "$GITHUB_STEP_SUMMARY"
+      - run: |
+          for b in "kill-run/$GITHUB_RUN_ID" "kill-run/$GITHUB_RUN_ID-dry"; do
+            git ls-remote --exit-code origin "refs/heads/$b" > /dev/null && git push -q origin --delete "refs/heads/$b" || true
+          done

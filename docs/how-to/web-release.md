@@ -85,14 +85,86 @@ on after Mark's "live" of 5 Dec 2026. On his "live", set the flag to `true` (one
 line), `npm run stamp`, merge, and promote. (The Plannen / Roadmap line then shows by script; take its
 `hidden` off later for readers without scripts.)
 
+## Kill a flag
+
+Something live is broken and has a release flag (`RELEASE` in `web/js/release.js`: a game id, or a
+part such as `home-favorieten` or `aankleden-friend`)? Switch it off in production in about five
+minutes, without waiting for the smoke test (Mark, 6 Dec 2026: "voortaan een rollback kunnen
+uitvoeren is essentieel"):
+
+```sh
+gh workflow run promote.yml -R MWest2020/bazibo --ref main -f kill=<flag>
+gh run watch -R MWest2020/bazibo "$(gh run list -R MWest2020/bazibo -w promote -L 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Or in the browser: Actions › promote › Run workflow, fill in **kill** with the flag, and leave the
+rest empty.
+
+What it does (the `kill` job in `.github/workflows/promote.yml`):
+
+1. It takes the commit production runs now (the branch `production`), not `main` or acceptance.
+2. `tools/kill-flag.mjs` sets that one flag to `false` (an existing line changed, or a line added),
+   and puts `hidden` on a game's line on Plannen / Roadmap. Kill only: it never writes `true`, refuses
+   a name that is no flag or game of that commit, and checks afterwards with the module itself that
+   only this flag changed. Then `npm run stamp`, and the job fails if anything else changed.
+3. That commit's own unit tests (`npm test`), `check-no-test-build`, and `tools/kill-check.py`: the
+   home screen starts in a phone-sized Chromium under the real CSP in Dutch and English, with no page
+   error, and a killed game has no tile. Every tile is drawn through `tileArt()` in `main.js`, so
+   any game can go.
+4. The commit `kill: <flag> off in production (promote run <id>)` goes on top of production: first
+   the branch `production` (a fast-forward, so Plesk follows it as usual) with its tags `prod/<time>`
+   and `kill/<flag>` in one atomic push, then GitHub Pages. If a job after the kill job fails, use
+   **Re-run failed jobs** on that run: the commit waits on the branch `kill-run/<run id>`, which goes
+   once production has it.
+
+A name that is no flag in `RELEASE`, no game, and no flag the code checks with `isOn('<flag>')` is
+refused, so a typo (`home-favorites`) never deploys a change that does nothing.
+
+Switching off a whole game needs a production with this kill switch (from 6 Dec 2026: before it,
+most tiles could not be missing, and the unit tests or the browser start stop the kill). It refuses when production is a commit from before the release flags (before 4 Dec 2026, such as
+`08fd60e`): roll back instead. A flag that is already off deploys nothing. A rehearsal that deploys
+nothing: add `-f dry_run=true` (its web/ is kept as the artifact `kill-rehearsal-web`; when
+production has no flags it rehearses on acceptance).
+
+### After a kill
+
+The flag is off only in production. Land the same on `main` (set it to `false` in
+`web/js/release.js`, `npm run stamp`, a PR), so acceptance and the next promote have it off too.
+Each kill leaves a tag `kill/<flag>`. While it is there, every promote (a rollback too) **refuses**
+a commit that turns that flag on again, or may (a part flag the commit does not hold: the part may
+be there without a flag). When Mark says it may come back (fixed, tested, "live"), promote with
+that flag in **reenable**. The tag goes only with a commit whose `RELEASE` has the flag `true` (a
+rollback to a commit without the flag keeps it, so the next promote is still checked):
+
+```sh
+gh workflow run promote.yml -R MWest2020/bazibo --ref main -f reenable=<flag>
+```
+
 ## Roll back
 
-Run **promote** with an older commit in the field **sha** (the full SHA of a commit on `main`; the
-summary of an earlier promote run shows the one it deployed):
+A rollback is promote with the commit production had before:
 
 ```sh
 gh workflow run promote.yml -R MWest2020/bazibo --ref main -f sha=<full sha>
 ```
+
+**Which commit:** every deploy (promote, kill, rollback) tags the commit `prod/<UTC time>`, and the
+summary of each promote run lists the last ones. From a terminal:
+
+```sh
+git fetch -q origin 'refs/tags/prod/*:refs/tags/prod/*'
+git for-each-ref --sort=-refname --count=5 refs/tags/prod/ --format='%(refname:short) %(objectname) %(subject)'
+```
+
+The second line is the production before the current one. Promote accepts a commit on `main`
+that has been on acceptance, or any commit with a `prod/*` tag (a kill commit is not on `main`).
+A kill that is still in effect (a `kill/<flag>` tag) is checked as above: a rollback to a commit
+that turns a killed flag on again needs `reenable`. (Before 6 Dec 2026 there were no tags: the summary of an earlier
+promote run, Actions › promote, shows the commit it deployed.)
+
+**Progress is safe:** older code keeps what it does not know in the save (games, settings,
+fields, garden things, outfits; [save data](../reference/save-data.md#going-back-to-an-older-version-rollback)),
+so a rollback wipes nothing, and going forward again brings it all back.
 
 Then fix the problem on `main` as usual; it goes to acceptance first again. A rollback goes
 through this field, not through a tag: a `web-v*` tag runs the workflow file of the tagged commit,

@@ -223,6 +223,10 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
   Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
   test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
+  Something live broken: switch its flag off in production within minutes with promote.yml
+  `kill=<flag>` (kill only: production's own commit with that one flag false, its unit tests and a
+  browser start, no smoke run; then land the flag off on `main`), or roll back with promote
+  `sha=<an earlier prod/* tag>` ([kill and roll back](docs/how-to/web-release.md#kill-a-flag)).
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
   (main.js sets the page's flags with `useFlags`). Hidden now: Tekenen's Verfemmer and Gladde lijnen
   (`'tekenen-tools': false`, #210). On since Mark's "live" of 5 Dec 2026: `verf` (#195),
