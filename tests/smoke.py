@@ -12913,10 +12913,50 @@ FAV_SEVEN = ["treintje", "piano", "letters", "bubbels", "memory", "vier", "kleur
 FAV_SIXTEEN = FAV_SEVEN + ["klok", "dogudoku", "legpuzzel", "dammen", "schaak", "tekenen", "drums", "disco", "afval"]
 
 
-def fav_seed(favs):
-    """An init script that starts the page with these games starred (Mijn spelletjes), once."""
+# Mijn spelletjes is off for players since 6 Dec 2026 (release.js `home-favorieten`, Mark: "buggy, we
+# testen het later"): its parts turn the flag on for their page (?test only); fav_hidden checks the off state.
+FAV_ON = {"home-favorieten": True}
+
+
+def fav_seed(favs, on=True):
+    """An init script that starts the page with these games starred (Mijn spelletjes), once, and
+    (unless on=False) Mijn spelletjes turned on for the page (?test only)."""
     doc = json.dumps({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "favorites": favs}, "purchase": {"owned": False}})
-    return f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+    seed = f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+    return (release_on(FAV_ON) + " " + seed) if on else seed
+
+
+def fav_hidden(browser, base, problems):
+    """Mijn spelletjes while its release flag is off, at 390x844 under the real CSP, with two games
+    starred in the save: no "Mijn spelletjes kiezen" button, no section on top, no star on a tile,
+    and the starred list still in the save (nothing lost); without ?test the flag cannot be turned on."""
+    label = "favorites hidden"
+    if not flag_off("home-favorieten"):
+        print("favorites hidden: RELEASE['home-favorieten'] is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(fav_seed(["treintje", "piano"], on=False))
+        if "test" not in url:
+            ctx.add_init_script(release_on(FAV_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("#btn-fav-edit").is_visible():
+            problems.append(f"{label} {url}: the Mijn spelletjes button is shown")
+        if page.locator("#fav-group").count():
+            problems.append(f"{label} {url}: a Mijn spelletjes section is shown")
+        if page.locator("#tile-groups [data-game].fav").count():
+            problems.append(f"{label} {url}: a tile has a star")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings?.favorites")
+        if saved != ["treintje", "piano"]:
+            problems.append(f"{label} {url}: the starred list in the save is {saved!r}, not kept")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors}")
+        ctx.close()
 
 
 def home_grid(browser, base, problems):
@@ -13005,7 +13045,7 @@ def fav_flow(browser, base, problems):
     there; unstarring them all takes the section away. Then in English at 320x568 (the names, no
     sideways scroll). Screenshots `shots/favorites-*.png`."""
     label = "favorites"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FAV_ON)
     home = "document.querySelector('.screen.active').id"
     if page.locator("#fav-group").count():
         problems.append(f"{label}: a Mijn spelletjes section without a starred game")
@@ -13119,7 +13159,7 @@ def fav_flow(browser, base, problems):
     ctx.close()
     # English, 320 px wide
     label = "favorites en 320x568"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, lang="en", csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, lang="en", csp=True, release=FAV_ON)
     if page.inner_text("#btn-fav-edit").strip() != "Choose my games":
         problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r}")
     page.tap("#btn-fav-edit")
@@ -14091,7 +14131,7 @@ VERF_ON = {"verf": True}
 
 def release_on(flags):
     """An init script that turns these release flags on (main.js reads it only with ?test)."""
-    return f"window.__baziboRelease = {json.dumps(flags)};"
+    return f"window.__baziboRelease = Object.assign({{}}, window.__baziboRelease, {json.dumps(flags)});"
 
 
 def verf_hidden(browser, base, problems):
@@ -17627,7 +17667,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **FAV_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -17995,6 +18035,7 @@ def main():
             test_build(browser, base, problems)
             home_grid(browser, base, problems)
             fav_flow(browser, base, problems)
+            fav_hidden(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
@@ -18050,8 +18091,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "store": (store_links, home_targets, home_calm),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
          "test-build": (test_build,),
-         "home": (home_grid, fav_flow),
-         "favorites": (fav_flow,),
+         "home": (home_grid, fav_flow, fav_hidden),
+         "favorites": (fav_flow, fav_hidden),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),

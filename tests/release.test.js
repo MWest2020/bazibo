@@ -7,10 +7,15 @@ import { GAMES } from '../web/js/games.js';
 
 const WEB = new URL('../web/', import.meta.url);
 
-test('every flag names a game in GAMES (or <game>-<part>), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, or home-<part> for the home screen), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]), `RELEASE.${id} is not a game or a part of one`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-'), `RELEASE.${id} is not a game, a part of one or a part of the home screen`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
+});
+
+test('Mijn spelletjes is off for players (Mark, 6 Dec 2026: "buggy, we testen het later")', () => {
+  assert.equal(released('home-favorieten'), false);
+  assert.equal(released('home-favorieten', { ...RELEASE, 'home-favorieten': true }), true, 'the smoke test can turn it on');
 });
 
 test('a flag set to false hides its game; on (or no flag) shows it', () => {
