@@ -12432,6 +12432,100 @@ def web_unlock(browser, base, problems):
     ctx.close()
 
 
+def test_build(browser, base, problems):
+    """The test build (Mark, 5 Dec 2026; docs/how-to/test-links.md). web/ as it ships has no badge, no
+    toggle and Bubbels' locked levels in their fold. The acceptance copy (tools/stage-accept.sh, served
+    on its own 127.0.0.1 server like bazibo-accept.pages.dev) shows the badge under the home screen and
+    in Settings, every level open with no fold and no code; the Settings toggle locks it again, so the
+    offer can be tested, and unlocks it again. Screenshots `shots/test-build-*`."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    def bubbels_fold(page):
+        page.click("#tile-bubbels")
+        page.wait_for_selector("#screen-levels.active")
+        page.wait_for_timeout(150)
+        n = page.locator("#screen-levels details.full-fold").count() + page.locator("#screen-levels .level-cell.locked").count()
+        page.click("#screen-levels [data-go=home]")
+        page.wait_for_selector("#screen-home.active")
+        return n
+
+    # production: none of it
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-ready='1']")
+    if page.locator(".test-badge, #test-setting, [data-test-unlock]").count():
+        problems.append("test build: web/ as it ships shows the test badge or toggle")
+    if not bubbels_fold(page):
+        problems.append("test build: web/ as it ships has Bubbels unlocked")
+    ctx.close()
+
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-testbuild-"))
+    site = tmp / "site"
+    subprocess.run(["sh", str(ROOT / "tools" / "stage-accept.sh"), str(site)], check=True)
+    port = free_port()
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        for lang, locale, badge, locked_badge in (
+            ("nl", "nl-NL", "Testversie: alles ontgrendeld", "Testversie: op slot, om de aankoop te testen"),
+            ("en", "en-GB", "Test build: everything unlocked", "Test build: locked, to test the purchase"),
+        ):
+            label = f"test build {lang}"
+            ctx = browser.new_context(locale=locale, viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            page = ctx.new_page()
+            errors, foreign = [], []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: not r.url.startswith(f"http://127.0.0.1:{port}") and not r.url.startswith("data:") and foreign.append(r.url))
+            page.goto(f"http://127.0.0.1:{port}/index.html")
+            page.wait_for_selector("html[data-ready='1']")
+            if not page.is_visible("#test-badge-home") or page.inner_text("#test-badge-home") != badge:
+                problems.append(f"{label}: no badge under the home screen ({page.locator('#test-badge-home').count()})")
+            page.locator("#test-badge-home").scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOTS / f"test-build-home-{lang}.png"))
+            if bubbels_fold(page):
+                problems.append(f"{label}: Bubbels still has locked levels")
+            page.click("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+            if page.inner_text("#test-badge-settings") != badge or page.inner_text("#full-status") != badge or page.is_visible("#btn-full"):
+                problems.append(f"{label}: Settings does not say it is the unlocked test build: {page.inner_text('#full-status')!r}")
+            page.screenshot(path=str(SHOTS / f"test-build-settings-{lang}.png"))
+            # lock it: the paywall as players see it, to test the offer and the purchase
+            page.click("[data-test-unlock=off]")
+            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not page.is_visible("#btn-full"):
+                problems.append(f"{label}: the toggle did not lock it ({page.inner_text('#test-badge-settings')!r})")
+            page.click("#screen-settings [data-go=home]")
+            page.wait_for_selector("#screen-home.active")
+            if page.inner_text("#test-badge-home") != locked_badge:
+                problems.append(f"{label}: the home badge does not say it is locked")
+            if not bubbels_fold(page):
+                problems.append(f"{label}: locked in Settings, but Bubbels has no locked levels")
+            page.click("#tile-bubbels")
+            page.wait_for_selector("#screen-levels.active")
+            choose(page, "#screen-levels .level-cell.locked >> nth=0")
+            page.wait_for_selector("#overlay:not([hidden])")
+            offered = page.inner_text("#overlay")
+            page.click("#ov-buttons button >> nth=0")
+            page.click("#screen-levels [data-go=home]")
+            page.wait_for_selector("#screen-home.active")
+            if not offered.strip():
+                problems.append(f"{label}: a locked level offered nothing")
+            # and open again
+            page.click("#btn-settings")
+            page.click("[data-test-unlock=on]")
+            page.click("#screen-settings [data-go=home]")
+            if bubbels_fold(page):
+                problems.append(f"{label}: unlocked again, but Bubbels still has locked levels")
+            if errors or foreign:
+                problems.append(f"{label}: page errors {errors[:3]} or requests outside the server {foreign[:3]}")
+            ctx.close()
+    finally:
+        httpd.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def sw_update(browser, base, problems):
     """A new version reaches a returning visitor without a second reload (27 Nov 2026: a browser that had
     visited bazibo.nl kept the old cached build, without the code entry): the app is served from a copy
@@ -17898,6 +17992,7 @@ def main():
             web_unlock_native(browser, base, problems)
             web_unlock_android_code(browser, base, problems)
             sw_update(browser, base, problems)
+            test_build(browser, base, problems)
             home_grid(browser, base, problems)
             fav_flow(browser, base, problems)
             disco_flow(browser, base, problems)
@@ -17953,7 +18048,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
-         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
+         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
+         "test-build": (test_build,),
          "home": (home_grid, fav_flow),
          "favorites": (fav_flow,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),

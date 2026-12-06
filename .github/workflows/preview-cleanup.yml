@@ -1,0 +1,91 @@
+# Cleans up after a PR (Mark, 5 Dec 2026: "na een merge de branch verwijderen"): when a PR is merged
+# or closed, the Cloudflare Pages preview deployments of its branch (<branch>.bazibo-accept.pages.dev,
+# made by ci.yml's preview job) are deleted, and with them the branch's alias. The branch itself is
+# deleted by GitHub ("Automatically delete head branches" is on) or by `gh pr merge --delete-branch`.
+# By hand (Actions > preview-cleanup > Run workflow): one branch, or empty for every preview branch
+# that has no open PR. Never the acceptance site itself (branch main, the production environment of
+# the Pages project) and never the Instagram image hosts (ig-*, social-media.yml).
+# Without the Cloudflare secrets it skips, like ci.yml's preview job. docs/how-to/test-links.md.
+name: preview-cleanup
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "The branch whose previews go; empty: every preview branch without an open PR"
+        required: false
+        default: ''
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: preview-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    # a PR from a fork never had a preview (no secrets there)
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      HAVE_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - if: env.HAVE_CF != 'true'
+        run: echo "::notice::No CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets, so no previews to clean up"
+      - if: env.HAVE_CF == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/bazibo-accept/deployments"
+          auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          # every preview deployment as JSON lines {id, branch} (the --branch ci.yml gave wrangler)
+          : > deployments.jsonl
+          for page in $(seq 1 100); do
+            body=$(curl -fsS "${auth[@]}" "$api?env=preview&per_page=25&page=$page")
+            echo "$body" | jq -e '.success == true' > /dev/null || { echo "::error::Cloudflare said: $(echo "$body" | jq -c '.errors')"; exit 1; }
+            n=$(echo "$body" | jq '.result | length')
+            [ "$n" -gt 0 ] || break
+            echo "$body" | jq -c '.result[] | select(.environment == "preview") | {id, branch: (.deployment_trigger.metadata.branch // "")}' >> deployments.jsonl
+          done
+          echo "$(wc -l < deployments.jsonl) preview deployments in bazibo-accept"
+          keep() {  # the acceptance site, the Instagram hosts, and anything without a branch name
+            alias=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//' | cut -c1-28)
+            for n in "$1" "$alias"; do
+              case "$n" in ''|main|accept|production|ig-*) return 0;; esac
+            done
+            return 1
+          }
+          if [ "$EVENT" = pull_request ]; then
+            branches="$PR_BRANCH"
+          elif [ -n "$INPUT_BRANCH" ]; then
+            branches="$INPUT_BRANCH"
+          else
+            open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 200 --json headRefName --jq '.[].headRefName')
+            branches=$(jq -r '.branch' deployments.jsonl | sort -u | grep -vxF -f <(printf '%s\n' "$open" "") || true)
+          fi
+          deleted=0
+          cleaned=0
+          while IFS= read -r b; do
+            [ -n "$b" ] || continue
+            if keep "$b"; then echo "::notice::kept $b"; continue; fi
+            gone=0
+            while IFS= read -r id; do
+              [ -n "$id" ] || continue
+              # force: the newest deployment of a branch carries its alias and is refused without it
+              if curl -fsS -X DELETE "${auth[@]}" "$api/$id?force=true" > /dev/null; then
+                gone=$((gone + 1))
+              else
+                echo "::warning::could not delete deployment $id of $b (does the token have Cloudflare Pages: Edit?)"
+              fi
+            done < <(jq -r --arg b "$b" 'select(.branch == $b) | .id' deployments.jsonl)
+            echo "$b: $gone preview deployment(s) deleted"
+            deleted=$((deleted + gone))
+            [ "$gone" -eq 0 ] || cleaned=$((cleaned + 1))
+          done <<< "$branches"
+          echo "Deleted $deleted preview deployments of $cleaned branch(es)." >> "$GITHUB_STEP_SUMMARY"
