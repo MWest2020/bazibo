@@ -1929,6 +1929,7 @@ def tekenen_fits(browser, base, problems):
     for w, h in ((320, 568), (844, 390), (568, 320)):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(TEKEN_TOOLS_ON))  # all eleven tools must fit, the bucket and Gladde lijnen too
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -2152,6 +2153,81 @@ def tekenen_bucket(browser, base, problems):
     if not near_rgb(px(0.25, 0.5), (255, 143, 199)) or not near_rgb(px(0.75, 0.5), (255, 143, 199)) or not is_white(px(0.5, 0.5)):
         problems.append(f"{label}: a mirrored fill did not fill both copies and only those: {px(0.25, 0.5)} {px(0.75, 0.5)} {px(0.5, 0.5)}")
     page.screenshot(path=str(SHOTS / "teken-bucket-mirror.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+
+
+def tekenen_tools_hidden(browser, base, problems):
+    """While release.js has 'tekenen-tools': false, at 390x844 on the free web version: a drawing
+    made with the tools on (a fill, a raw stroke) and opened with them off shows no Verfemmer and no
+    Gladde lijnen button, still draws its fill and its raw stroke, smooths every new stroke even with
+    "smooth" off in the save, and a tap with the pen adds no fill."""
+    label = "tekenen tools hidden"
+    if not flag_off("tekenen-tools"):
+        print("tekenen tools hidden: 'tekenen-tools' is on in web/js/release.js; nothing to check")
+        return
+    YELLOW = (255, 210, 63)
+    # 1. a drawing with a fill and a raw stroke, made with the tools forced on
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844})
+    ctx.add_init_script(release_on(TEKEN_TOOLS_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.teken.open()")
+    page.wait_for_selector("#screen-tekenen.active")
+    page.evaluate("""() => { const h = window.__bubbels.teken; h.size(1); h.pick(14);
+      h.stroke([[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75], [0.25, 0.25]]);
+      h.pick(2); h.tool('fill'); h.fill(0.5, 0.5); h.tool('pen'); }""")
+    page.click("#teken-smooth")
+    page.evaluate("window.__bubbels.teken.stroke([[0.1, 0.85], [0.2, 0.9], [0.3, 0.85], [0.4, 0.9]])")
+    page.evaluate("window.__bubbels.teken.flush()")
+    made = page.evaluate("window.__bubbels.teken.items()")
+    drawings = page.evaluate("window.__bubbels.teken.raw()")
+    drawing_id = page.evaluate("window.__bubbels.teken.state().id")
+    ctx.close()
+    if [it["k"] for it in made] != ["s", "f", "s"] or made[-1].get("r") != 1:
+        problems.append(f"{label}: the drawing to open was not made with a fill and a raw stroke: {made}")
+        return
+    # 2. that save opened as players get it, under the real CSP: no flags, "Gladde lijnen" stored off
+    save = {"version": 1, "games": {"tekenen": {"drawings": drawings, "smooth": False}},
+            "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.wait_for_timeout(300)
+    page.locator(f"#teken-list .teken-card[data-id='{drawing_id}']").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    for sel in ("#teken-fill", "#teken-smooth"):
+        if page.locator(sel).is_visible():
+            problems.append(f"{label}: {sel} is shown to players")
+    px = lambda fx, fy: page.evaluate(f"window.__bubbels.teken.pixel({fx}, {fy})")
+    if not near_rgb(px(0.5, 0.5), YELLOW):
+        problems.append(f"{label}: the fill in the saved drawing is not drawn: {px(0.5, 0.5)}")
+    kept = page.evaluate("window.__bubbels.teken.items()")
+    if [it["k"] for it in kept] != ["s", "f", "s"] or kept[-1].get("r") != 1:
+        problems.append(f"{label}: the saved fill or raw stroke is gone: {kept}")
+    if not page.evaluate("window.__bubbels.teken.state().smooth"):
+        problems.append(f"{label}: smoothing is off for a player who cannot see the toggle")
+    teken_drag(page, [(0.3 + 0.04 * i, 0.12 + (0.04 if i % 2 else 0)) for i in range(8)])
+    box = page.locator("#teken-canvas").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    page.wait_for_timeout(150)
+    after = page.evaluate("window.__bubbels.teken.items()")
+    if sum(it["k"] == "f" for it in after) != 1:
+        problems.append(f"{label}: a tap with the pen made a fill: {[it['k'] for it in after]}")
+    strokes = [it for it in after[3:] if it["k"] == "s"]
+    if not strokes or any(it.get("r") for it in strokes):
+        problems.append(f"{label}: a new stroke was not smoothed: {strokes}")
+    page.screenshot(path=str(SHOTS / "teken-tools-hidden.png"))
     if errors:
         problems.append(f"{label}: page errors {errors[:2]}")
     ctx.close()
@@ -17712,7 +17788,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on(AK_PRINT_ON))  # axe on Uit mijn tekeningen too while it waits for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -17972,6 +18048,7 @@ def main():
             tekenen_fits(browser, base, problems)
             tekenen_locked_four(browser, base, problems)
             tekenen_bucket(browser, base, problems)
+            tekenen_tools_hidden(browser, base, problems)
             tekenen_delete(browser, base, problems)
             kleuren_delete(browser, base, problems)
             klok_layouts(browser, base, problems)
@@ -18134,8 +18211,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
          "home": (home_grid, fav_flow),
          "favorites": (fav_flow,),
-         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket),
-         "tekenen_bucket": (tekenen_bucket,),
+         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
+         "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, schenken_flow),
