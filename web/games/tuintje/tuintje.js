@@ -11,7 +11,7 @@
 // `plants` (the garden, { p0: 'id:x:y', ... }), `ownKinds` (which kind each own flower is),
 // `howSeen`; the own flowers' colours as colouring pages (`art`, through saveArt like Kleurplaten).
 import { meta } from './meta.js';
-import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS } from './garden.js';
+import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, unknownPlants, unknownOwnKinds, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS } from './garden.js';
 import { sceneSvg, skySvg, itemSvg, itemBox, howSvg, OWN_PAGES, ownRegions } from './art.js';
 import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
@@ -54,12 +54,21 @@ export function createTuintje(shell) {
   let press = null;
 
   function load() {
-    kinds = cleanOwnKinds(store.loadGameOption(meta.id, 'ownKinds', {}));
+    const rawKinds = store.loadGameOption(meta.id, 'ownKinds', {});
+    kinds = cleanOwnKinds(rawKinds);
+    keptKinds = unknownOwnKinds(rawKinds);
     const art = store.loadArt(meta.id);
     own = {};
     for (const id of Object.keys(kinds)) own[id] = cleanFills(art[id]?.f, ownRegions(kinds[id]));
-    garden = decode(store.loadGameOption(meta.id, 'plants', {}), (id) => !!kinds[id]);
+    const rawPlants = store.loadGameOption(meta.id, 'plants', {});
+    garden = decode(rawPlants, (id) => !!kinds[id]);
+    keptPlants = unknownPlants(rawPlants, (id) => !!kinds[id], (id) => id in keptKinds);
   }
+  // what a newer version saved that this one does not know: written back as it was (a rollback
+  // must never take a child's things out of the garden)
+  let keptPlants = [];
+  let keptKinds = {};
+  const saveKinds = () => store.saveGameOption(meta.id, 'ownKinds', { ...keptKinds, ...kinds });
   load();
 
   const nameOf = (id) => (isOwnId(id) ? t('tuintje.ownFlower', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.item.${id}`));
@@ -70,7 +79,7 @@ export function createTuintje(shell) {
   const visible = () => garden.map((p, i) => [p, i]).filter(([p]) => !locked(p.id));
 
   function saveGarden() {
-    store.saveGameOption(meta.id, 'plants', encode(garden));
+    store.saveGameOption(meta.id, 'plants', encode(garden, keptPlants));
   }
 
   shell.unlock.onChange(() => {
@@ -134,7 +143,7 @@ export function createTuintje(shell) {
             t('tuintje.howOk'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { seen: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...(store.loadGameOption(meta.id, 'howSeen', {}) || {}), seen: true }); // other flags kept
               shell.hideOverlay();
             },
           ],
@@ -243,9 +252,10 @@ export function createTuintje(shell) {
   /** Put a thing in the garden at (x, y), or at a free place. */
   function plantAt(id, x = null, y = null) {
     if (!itemById(id) || locked(id)) return false;
-    if (garden.length >= MAX_PLANTS && visible().length < MAX_PLANTS) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
+    if (garden.length + keptPlants.length >= MAX_PLANTS && visible().length < garden.length) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
     const spot = x === null ? freeSpot(garden, id) : [x, y];
-    const next = plant(garden, id, spot[0], spot[1]);
+    // things a newer version planted take their place too (kept, not shown): never pushed out
+    const next = garden.length + keptPlants.length < MAX_PLANTS ? plant(garden, id, spot[0], spot[1]) : null;
     if (!next) {
       say(t('tuintje.full'));
       sfx.boop?.();
@@ -426,7 +436,7 @@ export function createTuintje(shell) {
         const { [id]: _gone, ...rest } = kinds;
         kinds = rest;
         delete own[id];
-        store.saveGameOption(meta.id, 'ownKinds', kinds);
+        saveKinds();
         store.deleteArt(meta.id, id);
         garden = removeAll(garden, id);
         selected = -1;
@@ -585,7 +595,7 @@ export function createTuintje(shell) {
   // ---------- colouring your own flower ----------
 
   function newFlower(kind) {
-    const id = nextOwnId(kinds);
+    const id = nextOwnId({ ...keptKinds, ...kinds });
     if (!id) {
       say(t('tuintje.ownFull', { n: MAX_OWN }));
       sfx.boop?.();
@@ -666,7 +676,7 @@ export function createTuintje(shell) {
     if (!kinds[colourId]) {
       // a new flower is yours from its first colour
       kinds = { ...kinds, [colourId]: colourKind };
-      store.saveGameOption(meta.id, 'ownKinds', kinds);
+      saveKinds();
     }
     afterChange(region);
     sfx.plink((colour % 9) + 1);
@@ -710,7 +720,7 @@ export function createTuintje(shell) {
     if (done && colourId && !kinds[colourId]) {
       // Klaar on a flower left white: it is kept, white
       kinds = { ...kinds, [colourId]: colourKind };
-      store.saveGameOption(meta.id, 'ownKinds', kinds);
+      saveKinds();
       dirty = true;
     }
     flushOwn();

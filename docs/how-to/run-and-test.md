@@ -51,7 +51,11 @@ ouders: ik heb een code" behind the gate (gone once open, absent in the app); `s
 own server over a copy of `web/`: the build from before the update fix, opened from a `#unlock=`
 link, replaced by a new one (the worker reloads the old page itself and the code comes along as
 `?unlock=`), then a new build reaching the page on the home screen without a second reload, and
-with a card open only after it is closed; screenshots `shots/unlock-*`).
+with a card open only after it is closed; screenshots `shots/unlock-*`; and `test_build`, also alone
+as `test-build`: `web/` as it ships has no test badge and Bubbels locked, the copy staged by
+`tools/stage-accept.sh` on its own 127.0.0.1 server shows the badge under the home screen and in
+Settings in Dutch and English, every level open, and the Settings toggle locks it (the offer shows)
+and opens it again, `shots/test-build-*`; [test links](test-links.md)).
 
 CI runs the whole smoke test on every push and PR (the `smoke` job in `.github/workflows/ci.yml`,
 Playwright 1.65.2 and its headless Chromium installed on the runner; the screenshots are kept as

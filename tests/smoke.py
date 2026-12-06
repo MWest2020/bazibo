@@ -35,7 +35,7 @@ import sys
 import threading
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -55,6 +55,53 @@ ANGLES = [90, 68, 112, 50, 32]  # the last one goes off the right wall
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+class TestServer(http.server.ThreadingHTTPServer):
+    """The test server runs in this process, beside Playwright; Python's listen backlog of 5 can
+    overflow when a start opens hundreds of module requests at once, and a dropped connection waits
+    1 + 2 + 4 + 8 + 16 s before the browser tries again (6 Dec 2026: a start that never got ready)."""
+
+    request_queue_size = 128
+
+
+def watch_requests(page):
+    """Keeps the page's requests that are still open or failed, for start_page's report."""
+    page._bz_open, page._bz_failed = {}, []
+    page.on("request", lambda r: page._bz_open.__setitem__(id(r), r.url))
+    page.on("requestfinished", lambda r: page._bz_open.pop(id(r), None))
+    page.on("requestfailed", lambda r: (page._bz_open.pop(id(r), None), page._bz_failed.append(f"{r.url} {r.failure}")))
+
+
+def start_page(page, url, label, timeout=30000):
+    """Opens `url` and waits until the app has started (html[data-ready]). One start in some dozens
+    never gets there in CI and now and then locally (1 Dec 2026 in the unlock part; 6 Dec 2026 it
+    failed main's smoke run, #216): the page loads, no page error, but main.js never runs (once
+    caught: two of its module imports came back net::ERR_ABORTED). Only then a second start is
+    allowed (main.js never ran, so nothing was read, saved or sent), printed with what was still
+    open or had failed, so it stays visible. A start where main.js ran (its tiles are there) but the
+    app never got ready is a hanging boot, a bug: no second start. A second hang fails too."""
+    for attempt in (1, 2):
+        try:
+            if "#" in url:
+                page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
+            page.goto(url, wait_until="commit")
+            if hasattr(page, "_bz_open"):  # from here on, what this start asks for
+                page._bz_open.clear()
+                page._bz_failed.clear()
+            page.wait_for_selector("html[data-ready='1']", timeout=timeout)
+            return
+        except PlaywrightTimeout:
+            still = [u.split("/", 3)[-1] for u in getattr(page, "_bz_open", {}).values()][:10]
+            failed = [u.split("/", 3)[-1] for u in getattr(page, "_bz_failed", [])][:10]
+            try:
+                ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
+            except Exception:
+                ran = False
+            print(f"WARNING {label}: a start never got ready (attempt {attempt}, main.js ran: {ran}); open: {still}; failed: {failed}")
+            if ran:
+                raise TimeoutError(f"{label}: main.js ran but the app never got ready: a boot that hangs ({url})")
+    raise TimeoutError(f"{label}: main.js did not run twice in a row ({url})")
 
 
 WORDS = {
@@ -1929,6 +1976,7 @@ def tekenen_fits(browser, base, problems):
     for w, h in ((320, 568), (844, 390), (568, 320)):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(TEKEN_TOOLS_ON))  # all eleven tools must fit, the bucket and Gladde lijnen too
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -2152,6 +2200,81 @@ def tekenen_bucket(browser, base, problems):
     if not near_rgb(px(0.25, 0.5), (255, 143, 199)) or not near_rgb(px(0.75, 0.5), (255, 143, 199)) or not is_white(px(0.5, 0.5)):
         problems.append(f"{label}: a mirrored fill did not fill both copies and only those: {px(0.25, 0.5)} {px(0.75, 0.5)} {px(0.5, 0.5)}")
     page.screenshot(path=str(SHOTS / "teken-bucket-mirror.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+
+
+def tekenen_tools_hidden(browser, base, problems):
+    """While release.js has 'tekenen-tools': false, at 390x844 on the free web version: a drawing
+    made with the tools on (a fill, a raw stroke) and opened with them off shows no Verfemmer and no
+    Gladde lijnen button, still draws its fill and its raw stroke, smooths every new stroke even with
+    "smooth" off in the save, and a tap with the pen adds no fill."""
+    label = "tekenen tools hidden"
+    if not flag_off("tekenen-tools"):
+        print("tekenen tools hidden: 'tekenen-tools' is on in web/js/release.js; nothing to check")
+        return
+    YELLOW = (255, 210, 63)
+    # 1. a drawing with a fill and a raw stroke, made with the tools forced on
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844})
+    ctx.add_init_script(release_on(TEKEN_TOOLS_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.teken.open()")
+    page.wait_for_selector("#screen-tekenen.active")
+    page.evaluate("""() => { const h = window.__bubbels.teken; h.size(1); h.pick(14);
+      h.stroke([[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75], [0.25, 0.25]]);
+      h.pick(2); h.tool('fill'); h.fill(0.5, 0.5); h.tool('pen'); }""")
+    page.click("#teken-smooth")
+    page.evaluate("window.__bubbels.teken.stroke([[0.1, 0.85], [0.2, 0.9], [0.3, 0.85], [0.4, 0.9]])")
+    page.evaluate("window.__bubbels.teken.flush()")
+    made = page.evaluate("window.__bubbels.teken.items()")
+    drawings = page.evaluate("window.__bubbels.teken.raw()")
+    drawing_id = page.evaluate("window.__bubbels.teken.state().id")
+    ctx.close()
+    if [it["k"] for it in made] != ["s", "f", "s"] or made[-1].get("r") != 1:
+        problems.append(f"{label}: the drawing to open was not made with a fill and a raw stroke: {made}")
+        return
+    # 2. that save opened as players get it, under the real CSP: no flags, "Gladde lijnen" stored off
+    save = {"version": 1, "games": {"tekenen": {"drawings": drawings, "smooth": False}},
+            "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.wait_for_timeout(300)
+    page.locator(f"#teken-list .teken-card[data-id='{drawing_id}']").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    for sel in ("#teken-fill", "#teken-smooth"):
+        if page.locator(sel).is_visible():
+            problems.append(f"{label}: {sel} is shown to players")
+    px = lambda fx, fy: page.evaluate(f"window.__bubbels.teken.pixel({fx}, {fy})")
+    if not near_rgb(px(0.5, 0.5), YELLOW):
+        problems.append(f"{label}: the fill in the saved drawing is not drawn: {px(0.5, 0.5)}")
+    kept = page.evaluate("window.__bubbels.teken.items()")
+    if [it["k"] for it in kept] != ["s", "f", "s"] or kept[-1].get("r") != 1:
+        problems.append(f"{label}: the saved fill or raw stroke is gone: {kept}")
+    if not page.evaluate("window.__bubbels.teken.state().smooth"):
+        problems.append(f"{label}: smoothing is off for a player who cannot see the toggle")
+    teken_drag(page, [(0.3 + 0.04 * i, 0.12 + (0.04 if i % 2 else 0)) for i in range(8)])
+    box = page.locator("#teken-canvas").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    page.wait_for_timeout(150)
+    after = page.evaluate("window.__bubbels.teken.items()")
+    if sum(it["k"] == "f" for it in after) != 1:
+        problems.append(f"{label}: a tap with the pen made a fill: {[it['k'] for it in after]}")
+    strokes = [it for it in after[3:] if it["k"] == "s"]
+    if not strokes or any(it.get("r") for it in strokes):
+        problems.append(f"{label}: a new stroke was not smoothed: {strokes}")
+    page.screenshot(path=str(SHOTS / "teken-tools-hidden.png"))
     if errors:
         problems.append(f"{label}: page errors {errors[:2]}")
     ctx.close()
@@ -12092,18 +12215,9 @@ def wu_locked_counts(page, base, url):
     out = {}
     ids = page.evaluate("[...document.querySelectorAll('#tile-groups .tile[data-game]')].map(t => t.dataset.game)")
     for gid in ids:
-        ok = False
-        for attempt in range(2):
-            page.goto(url)
-            try:
-                page.wait_for_selector("html[data-ready='1']", timeout=30000)
-                ok = True
-                break
-            except Exception:
-                # one start in about 40 hung here now and then (ganzen locally, kralen in CI, 1 Dec
-                # 2026); a second start is allowed, but it is printed so it stays visible
-                print(f"WARNING unlock: a start before {gid} never got ready (attempt {attempt + 1}): {page.evaluate('document.documentElement.dataset.ready')}")
-        if not ok:
+        try:
+            start_page(page, url, f"unlock: the start before {gid}")
+        except TimeoutError:
             out[gid] = f"not ready after {gid}: {page.evaluate('document.documentElement.dataset.ready')}"
             continue
         page.locator(f"#tile-{gid}").click()
@@ -12153,11 +12267,10 @@ def web_unlock(browser, base, problems):
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
     url = base + "/index.html?test"
 
+    watch_requests(page)
+
     def ready(u=url):
-        if "#" in u:
-            page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
-        page.goto(u)
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, u, "unlock")
         page.wait_for_timeout(200)
 
     def text():
@@ -12392,6 +12505,100 @@ def web_unlock(browser, base, problems):
     ctx.close()
 
 
+def test_build(browser, base, problems):
+    """The test build (Mark, 5 Dec 2026; docs/how-to/test-links.md). web/ as it ships has no badge, no
+    toggle and Bubbels' locked levels in their fold. The acceptance copy (tools/stage-accept.sh, served
+    on its own 127.0.0.1 server like bazibo-accept.pages.dev) shows the badge under the home screen and
+    in Settings, every level open with no fold and no code; the Settings toggle locks it again, so the
+    offer can be tested, and unlocks it again. Screenshots `shots/test-build-*`."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    def bubbels_fold(page):
+        page.click("#tile-bubbels")
+        page.wait_for_selector("#screen-levels.active")
+        page.wait_for_timeout(150)
+        n = page.locator("#screen-levels details.full-fold").count() + page.locator("#screen-levels .level-cell.locked").count()
+        page.click("#screen-levels [data-go=home]")
+        page.wait_for_selector("#screen-home.active")
+        return n
+
+    # production: none of it
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-ready='1']")
+    if page.locator(".test-badge, #test-setting, [data-test-unlock]").count():
+        problems.append("test build: web/ as it ships shows the test badge or toggle")
+    if not bubbels_fold(page):
+        problems.append("test build: web/ as it ships has Bubbels unlocked")
+    ctx.close()
+
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-testbuild-"))
+    site = tmp / "site"
+    subprocess.run(["sh", str(ROOT / "tools" / "stage-accept.sh"), str(site)], check=True)
+    port = free_port()
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        for lang, locale, badge, locked_badge in (
+            ("nl", "nl-NL", "Testversie: alles ontgrendeld", "Testversie: op slot, om de aankoop te testen"),
+            ("en", "en-GB", "Test build: everything unlocked", "Test build: locked, to test the purchase"),
+        ):
+            label = f"test build {lang}"
+            ctx = browser.new_context(locale=locale, viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            page = ctx.new_page()
+            errors, foreign = [], []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: not r.url.startswith(f"http://127.0.0.1:{port}") and not r.url.startswith("data:") and foreign.append(r.url))
+            page.goto(f"http://127.0.0.1:{port}/index.html")
+            page.wait_for_selector("html[data-ready='1']")
+            if not page.is_visible("#test-badge-home") or page.inner_text("#test-badge-home") != badge:
+                problems.append(f"{label}: no badge under the home screen ({page.locator('#test-badge-home').count()})")
+            page.locator("#test-badge-home").scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOTS / f"test-build-home-{lang}.png"))
+            if bubbels_fold(page):
+                problems.append(f"{label}: Bubbels still has locked levels")
+            page.click("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+            if page.inner_text("#test-badge-settings") != badge or page.inner_text("#full-status") != badge or page.is_visible("#btn-full"):
+                problems.append(f"{label}: Settings does not say it is the unlocked test build: {page.inner_text('#full-status')!r}")
+            page.screenshot(path=str(SHOTS / f"test-build-settings-{lang}.png"))
+            # lock it: the paywall as players see it, to test the offer and the purchase
+            page.click("[data-test-unlock=off]")
+            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not page.is_visible("#btn-full"):
+                problems.append(f"{label}: the toggle did not lock it ({page.inner_text('#test-badge-settings')!r})")
+            page.click("#screen-settings [data-go=home]")
+            page.wait_for_selector("#screen-home.active")
+            if page.inner_text("#test-badge-home") != locked_badge:
+                problems.append(f"{label}: the home badge does not say it is locked")
+            if not bubbels_fold(page):
+                problems.append(f"{label}: locked in Settings, but Bubbels has no locked levels")
+            page.click("#tile-bubbels")
+            page.wait_for_selector("#screen-levels.active")
+            choose(page, "#screen-levels .level-cell.locked >> nth=0")
+            page.wait_for_selector("#overlay:not([hidden])")
+            offered = page.inner_text("#overlay")
+            page.click("#ov-buttons button >> nth=0")
+            page.click("#screen-levels [data-go=home]")
+            page.wait_for_selector("#screen-home.active")
+            if not offered.strip():
+                problems.append(f"{label}: a locked level offered nothing")
+            # and open again
+            page.click("#btn-settings")
+            page.click("[data-test-unlock=on]")
+            page.click("#screen-settings [data-go=home]")
+            if bubbels_fold(page):
+                problems.append(f"{label}: unlocked again, but Bubbels still has locked levels")
+            if errors or foreign:
+                problems.append(f"{label}: page errors {errors[:3]} or requests outside the server {foreign[:3]}")
+            ctx.close()
+    finally:
+        httpd.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def sw_update(browser, base, problems):
     """A new version reaches a returning visitor without a second reload (27 Nov 2026: a browser that had
     visited bazibo.nl kept the old cached build, without the code entry): the app is served from a copy
@@ -12428,7 +12635,7 @@ def sw_update(browser, base, problems):
     (root / "js" / "main.js").write_text(old_main + "\nwindow.__swBuild = 0;\n")
     (root / "sw.js").write_text(re.sub(r"const VERSION = '[^']+';", "const VERSION = 'bubbels-smoke-0';", old_sw))
     port = free_port()
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(root)))
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(root)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/index.html?test"
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
@@ -12779,10 +12986,50 @@ FAV_SEVEN = ["treintje", "piano", "letters", "bubbels", "memory", "vier", "kleur
 FAV_SIXTEEN = FAV_SEVEN + ["klok", "dogudoku", "legpuzzel", "dammen", "schaak", "tekenen", "drums", "disco", "afval"]
 
 
-def fav_seed(favs):
-    """An init script that starts the page with these games starred (Mijn spelletjes), once."""
+# Mijn spelletjes is off for players since 6 Dec 2026 (release.js `home-favorieten`, Mark: "buggy, we
+# testen het later"): its parts turn the flag on for their page (?test only); fav_hidden checks the off state.
+FAV_ON = {"home-favorieten": True}
+
+
+def fav_seed(favs, on=True):
+    """An init script that starts the page with these games starred (Mijn spelletjes), once, and
+    (unless on=False) Mijn spelletjes turned on for the page (?test only)."""
     doc = json.dumps({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "favorites": favs}, "purchase": {"owned": False}})
-    return f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+    seed = f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+    return (release_on(FAV_ON) + " " + seed) if on else seed
+
+
+def fav_hidden(browser, base, problems):
+    """Mijn spelletjes while its release flag is off, at 390x844 under the real CSP, with two games
+    starred in the save: no "Mijn spelletjes kiezen" button, no section on top, no star on a tile,
+    and the starred list still in the save (nothing lost); without ?test the flag cannot be turned on."""
+    label = "favorites hidden"
+    if not flag_off("home-favorieten"):
+        print("favorites hidden: RELEASE['home-favorieten'] is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(fav_seed(["treintje", "piano"], on=False))
+        if "test" not in url:
+            ctx.add_init_script(release_on(FAV_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("#btn-fav-edit").is_visible():
+            problems.append(f"{label} {url}: the Mijn spelletjes button is shown")
+        if page.locator("#fav-group").count():
+            problems.append(f"{label} {url}: a Mijn spelletjes section is shown")
+        if page.locator("#tile-groups [data-game].fav").count():
+            problems.append(f"{label} {url}: a tile has a star")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings?.favorites")
+        if saved != ["treintje", "piano"]:
+            problems.append(f"{label} {url}: the starred list in the save is {saved!r}, not kept")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors}")
+        ctx.close()
 
 
 def home_grid(browser, base, problems):
@@ -12871,7 +13118,7 @@ def fav_flow(browser, base, problems):
     there; unstarring them all takes the section away. Then in English at 320x568 (the names, no
     sideways scroll). Screenshots `shots/favorites-*.png`."""
     label = "favorites"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FAV_ON)
     home = "document.querySelector('.screen.active').id"
     if page.locator("#fav-group").count():
         problems.append(f"{label}: a Mijn spelletjes section without a starred game")
@@ -12985,7 +13232,7 @@ def fav_flow(browser, base, problems):
     ctx.close()
     # English, 320 px wide
     label = "favorites en 320x568"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, lang="en", csp=True)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, lang="en", csp=True, release=FAV_ON)
     if page.inner_text("#btn-fav-edit").strip() != "Choose my games":
         problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r}")
     page.tap("#btn-fav-edit")
@@ -13957,7 +14204,7 @@ VERF_ON = {"verf": True}
 
 def release_on(flags):
     """An init script that turns these release flags on (main.js reads it only with ?test)."""
-    return f"window.__baziboRelease = {json.dumps(flags)};"
+    return f"window.__baziboRelease = Object.assign({{}}, window.__baziboRelease, {json.dumps(flags)});"
 
 
 def verf_hidden(browser, base, problems):
@@ -17556,7 +17803,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on(AK_PRINT_ON))  # axe on Uit mijn tekeningen too while it waits for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **FAV_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -17771,7 +18018,7 @@ def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(WEB)))
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(WEB)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     problems = []
     only = sorted(set(sys.argv[1:]))  # e.g. `tests/smoke.py dammen`: only that game's parts
@@ -17816,6 +18063,7 @@ def main():
             tekenen_fits(browser, base, problems)
             tekenen_locked_four(browser, base, problems)
             tekenen_bucket(browser, base, problems)
+            tekenen_tools_hidden(browser, base, problems)
             tekenen_delete(browser, base, problems)
             kleuren_delete(browser, base, problems)
             klok_layouts(browser, base, problems)
@@ -17921,8 +18169,10 @@ def main():
             web_unlock_native(browser, base, problems)
             web_unlock_android_code(browser, base, problems)
             sw_update(browser, base, problems)
+            test_build(browser, base, problems)
             home_grid(browser, base, problems)
             fav_flow(browser, base, problems)
+            fav_hidden(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
@@ -17977,11 +18227,12 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
-         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update),
-         "home": (home_grid, fav_flow),
-         "favorites": (fav_flow,),
-         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket),
-         "tekenen_bucket": (tekenen_bucket,),
+         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
+         "test-build": (test_build,),
+         "home": (home_grid, fav_flow, fav_hidden),
+         "favorites": (fav_flow, fav_hidden),
+         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
+         "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
