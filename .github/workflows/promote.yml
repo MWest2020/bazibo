@@ -192,6 +192,11 @@ jobs:
           if [ "$DRY" != true ]; then
             git -C prod push -q origin "HEAD:refs/heads/kill/$GITHUB_RUN_ID"
             echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            # the rehearsal checks that this job may push the commit (and takes it away again)
+            git -C prod push -q origin "HEAD:refs/heads/kill/$GITHUB_RUN_ID-dry"
+            git -C prod push -q origin --delete "refs/heads/kill/$GITHUB_RUN_ID-dry"
+            echo "The push of the kill commit works (pushed and deleted \`kill/$GITHUB_RUN_ID-dry\`)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.commit.outputs.sha
         uses: actions/upload-pages-artifact@v3
