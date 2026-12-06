@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as store from '../web/js/storage.js';
 import { sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
 import { decode, encode, unknownPlants, unknownOwnKinds, cleanOwnKinds, ITEMS as GARDEN_ITEMS } from '../web/games/tuintje/garden.js';
-import { cleanOutfit, unknownPieces, ITEMS as CLOTHES } from '../web/games/aankleden/catalog.js';
+import { cleanOutfit, unknownPieces, KEPT_MAX, ITEMS as CLOTHES } from '../web/games/aankleden/catalog.js';
 
 function fakePreferences(initial = {}) {
   const m = new Map(Object.entries(initial));
@@ -37,7 +37,7 @@ const FUTURE = {
     bubbels: { stars: { 1: 3, 99: 2 }, newMode: 'zen' },
     kleuren: { art: { zon: { f: { a: 1 }, t: 5, done: true, layers: [1, 2], brush: 'big' } }, palette: 'pastel' },
     tekenen: { drawings: { d1: { s: DRAW_A, t: 5, title: 'mijn huis' } }, paper: 'grid' },
-    tuintje: { plants: { p0: 'zon:20:70', p1: 'raket:50:60' }, ownKinds: { eigen1: 'tulp', eigen7: 'roos' }, season: 'winter' },
+    tuintje: { plants: { p0: 'zonnebloem:20:70', p1: 'raket:50:60' }, ownKinds: { eigen1: 'tulp', eigen7: 'roos' }, season: 'winter' },
     aankleden: { outfits: { blokje: ['vleugels', 'cape'], kat: ['strik'] }, prints: { mijnshirt: 'd1', mijnpet: 'd2' }, music: true },
   },
 };
@@ -80,40 +80,55 @@ test('a newer save keeps everything this version does not know, through every ki
   assert.equal(saved.games.tekenen.paper, 'grid');
   assert.equal(saved.games.tekenen.drawings.d1.title, 'mijn huis', 'a drawing saved again keeps its unknown fields');
   assert.equal(saved.games.tekenen.drawings.d1.s, DRAW_B);
+  assert.equal(store.deleteDrawing('tekenen', 'd1', 15), true);
+  await store.flushed();
+  const gone = JSON.parse(prefs.dump()[store.SAVE_KEY]).games.tekenen.drawings.d1;
+  assert.equal(gone.gone, true);
+  assert.equal(gone.title, 'mijn huis', 'a drawing thrown away keeps its unknown fields');
+  assert.equal(gone.s, undefined);
   assert.deepEqual(saved.games.tuintje, FUTURE.games.tuintje, 'a game section nobody wrote to is untouched');
   assert.deepEqual(saved.games.aankleden, FUTURE.games.aankleden);
 
-  // a page thrown away keeps its unknown fields too
-  store.deleteArt('kleuren', 'zon', 20);
-  store.saveArt('kleuren', 'zon', { f: {}, t: 21 });
+  // a page thrown away keeps its unknown fields too, and so does one cleared and coloured again
+  assert.equal(store.deleteArt('kleuren', 'zon', 20), true);
   await store.flushed();
-  const after = JSON.parse(prefs.dump()[store.SAVE_KEY]);
-  assert.equal(after.games.kleuren.art.zon.gone, true);
-  assert.equal(after.games.kleuren.art.zon.brush, 'big');
+  let zon = JSON.parse(prefs.dump()[store.SAVE_KEY]).games.kleuren.art.zon;
+  assert.equal(zon.gone, true);
+  assert.equal(zon.brush, 'big');
+  store.saveArt('kleuren', 'zon', { f: { a: 4 }, t: 22 });
+  await store.flushed();
+  zon = JSON.parse(prefs.dump()[store.SAVE_KEY]).games.kleuren.art.zon;
+  assert.deepEqual([zon.f, zon.gone, zon.brush], [{ a: 4 }, undefined, 'big']);
 });
 
 test('Mijn tuintje: things a newer version planted stay in the garden when this version saves it', () => {
   const known = GARDEN_ITEMS[0].id;
-  const raw = { p0: `${known}:20:70`, p1: 'raket:50:60', p2: 'eigen7:30:80', p3: 'eigen1:40:75', p4: 'kapot', p5: `${known}:60:70` };
+  const raw = { p0: `${known}:20:70`, p1: 'raket:50:60', p2: 'eigen7:30:80', p3: 'eigen1:40:75', p4: 'kapot', p5: `${known}:60:70`, p6: 'eigen2:50:80' };
   const kinds = cleanOwnKinds({ eigen1: 'tulp', eigen7: 'roos' });
   const ownOk = (id) => !!kinds[id];
   const garden = decode(raw, ownOk);
-  const kept = unknownPlants(raw, ownOk);
-  assert.deepEqual(kept, ['raket:50:60', 'eigen7:30:80'], 'unknown things and own flowers this version does not know, as stored');
+  const keptKinds = unknownOwnKinds({ eigen1: 'tulp', eigen7: 'roos', eigen3: 'orchidee' });
+  const raw3 = { ...raw, p7: 'eigen3:20:90' };
+  const kept = unknownPlants(raw3, ownOk, (id) => id in keptKinds);
+  assert.deepEqual(kept, ['raket:50:60', 'eigen7:30:80', 'eigen3:20:90'], 'unknown things, and an own flower of a kind this version does not know, as stored');
+  assert.ok(!kept.includes('eigen2:50:80'), 'an own flower without any kind is nobody\'s: not kept');
   assert.ok(garden.every((p) => p.id !== 'raket' && p.id !== 'eigen7'), 'not drawn here');
   const out = encode(garden, kept);
-  assert.deepEqual(Object.values(out).slice(-2), kept, 'written back after the known ones');
+  assert.deepEqual(Object.values(out).slice(-kept.length), kept, 'written back after the known ones');
   assert.equal(Object.keys(out).length, garden.length + kept.length);
-  assert.deepEqual(unknownOwnKinds({ eigen1: 'tulp', eigen7: 'roos', eigen2: 'nieuw' }), { eigen7: 'roos', eigen2: 'nieuw' });
+  assert.deepEqual(unknownOwnKinds({ eigen1: 'tulp', eigen7: 'roos', eigen2: 'nieuw', eigen3: '', __proto__x: 'a', eigen4: 'Roos!' }), { eigen7: 'roos', eigen2: 'nieuw' }, 'only ids and kinds of the right shape, never empty');
   assert.deepEqual(encode([], []), {});
 });
 
 test('Aankleden: pieces a newer version had stay on, before the ones this version knows', () => {
   const known = CLOTHES[0].id;
-  const list = ['vleugels', known, 'superpak', 42];
-  assert.deepEqual(unknownPieces(list), ['vleugels', 'superpak']);
+  const list = ['vleugels', known, 'superpak', 42, '__proto__', 'Hoofd'];
+  assert.deepEqual(unknownPieces(list), ['vleugels', 'superpak'], 'only ids of the right shape');
   assert.deepEqual(cleanOutfit(list), [known]);
   assert.deepEqual(unknownPieces('kapot'), []);
+  const many = Array.from({ length: 30 }, (_, i) => `nieuw${i}`);
+  assert.equal(unknownPieces(many).length, KEPT_MAX, 'a bounded number, so an outfit stays inside 32 and the transfer\'s 16');
+  assert.ok(KEPT_MAX + 8 <= 16);
 });
 
 test('Voortgang overzetten keeps a game section this version does not know, and the receiver keeps its own unknown data', () => {
@@ -127,6 +142,14 @@ test('Voortgang overzetten keeps a game section this version does not know, and 
   assert.deepEqual(merged.future, FUTURE.future);
   assert.equal(merged.settings.theme, 'dark');
   assert.deepEqual(merged.games.ruimte.deep, FUTURE.games.ruimte.deep, 'the receiver keeps its own unknown values');
+  assert.deepEqual(merged.games.kleuren.art.zon.layers, [1, 2], 'a merged colouring page keeps the fields this version does not know');
+  assert.equal(merged.games.kleuren.art.zon.brush, 'big');
+  // a newer drawing coming in keeps the unknown fields of mine under its own
+  const incoming = { games: { tekenen: { drawings: { d1: { s: DRAW_B, t: 99 } } } }, settings: {} };
+  const withDrawing = mergeTransfer(stored, incoming);
+  assert.deepEqual([withDrawing.games.tekenen.drawings.d1.s, withDrawing.games.tekenen.drawings.d1.title], [DRAW_B, 'mijn huis']);
+  const deleted = mergeTransfer(stored, { games: { tekenen: { drawings: { d1: { t: 99, gone: true } } } }, settings: {} });
+  assert.deepEqual([deleted.games.tekenen.drawings.d1.gone, deleted.games.tekenen.drawings.d1.s, deleted.games.tekenen.drawings.d1.title], [true, undefined, 'mijn huis']);
   const replaced = replaceTransfer(stored, payload);
   assert.deepEqual(replaced.future, FUTURE.future);
   assert.equal(replaced.settings.theme, 'dark');

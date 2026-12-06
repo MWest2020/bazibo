@@ -62,7 +62,7 @@ export function createTuintje(shell) {
     for (const id of Object.keys(kinds)) own[id] = cleanFills(art[id]?.f, ownRegions(kinds[id]));
     const rawPlants = store.loadGameOption(meta.id, 'plants', {});
     garden = decode(rawPlants, (id) => !!kinds[id]);
-    keptPlants = unknownPlants(rawPlants, (id) => !!kinds[id]);
+    keptPlants = unknownPlants(rawPlants, (id) => !!kinds[id], (id) => id in keptKinds);
   }
   // what a newer version saved that this one does not know: written back as it was (a rollback
   // must never take a child's things out of the garden)
@@ -143,7 +143,7 @@ export function createTuintje(shell) {
             t('tuintje.howOk'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { seen: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...(store.loadGameOption(meta.id, 'howSeen', {}) || {}), seen: true }); // other flags kept
               shell.hideOverlay();
             },
           ],
@@ -252,7 +252,7 @@ export function createTuintje(shell) {
   /** Put a thing in the garden at (x, y), or at a free place. */
   function plantAt(id, x = null, y = null) {
     if (!itemById(id) || locked(id)) return false;
-    if (garden.length >= MAX_PLANTS && visible().length < MAX_PLANTS) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
+    if (garden.length + keptPlants.length >= MAX_PLANTS && visible().length < garden.length) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
     const spot = x === null ? freeSpot(garden, id) : [x, y];
     // things a newer version planted take their place too (kept, not shown): never pushed out
     const next = garden.length + keptPlants.length < MAX_PLANTS ? plant(garden, id, spot[0], spot[1]) : null;

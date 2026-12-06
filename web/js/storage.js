@@ -515,9 +515,20 @@ function mergeArtPage(a, b) {
   if (!isObj(b)) return clone(a);
   const [older, newer] = (Number(a.t) || 0) > (Number(b.t) || 0) ? [b, a] : [a, b];
   const counted = older.c || newer.c ? { c: 1 } : {};
-  if (newer.gone) return { t: newer.t, gone: true, ...counted };
-  if (older.gone) return { ...clone(newer), ...counted };
-  return { f: { ...(isObj(older.f) ? older.f : {}), ...(isObj(newer.f) ? newer.f : {}) }, t: newer.t, done: !!newer.done, ...counted };
+  // fields this version does not know: from both, the newer one's winning (a rollback keeps them)
+  const extra = { ...unknownFields(older, ART_FIELDS), ...unknownFields(newer, ART_FIELDS) };
+  if (newer.gone) return { ...extra, t: newer.t, gone: true, ...counted };
+  if (older.gone) return { ...extra, ...clone(newer), ...counted };
+  return { ...extra, f: { ...(isObj(older.f) ? older.f : {}), ...(isObj(newer.f) ? newer.f : {}) }, t: newer.t, done: !!newer.done, ...counted };
+}
+
+const ART_FIELDS = ['f', 't', 'done', 'gone', 'c'];
+const DRAWING_FIELDS = ['s', 't', 'gone'];
+/** The fields of an entry that this version does not know (a newer one wrote them), copied. */
+function unknownFields(entry, known) {
+  const out = {};
+  if (isObj(entry)) for (const [k, v] of Object.entries(entry)) if (!known.includes(k) && k !== '__proto__') out[k] = clone(v);
+  return out;
 }
 
 const live = (entry) => isObj(entry) && !entry.gone && isObj(entry.f);
@@ -559,8 +570,7 @@ export function saveArt(gameId, id, { f = {}, done = false, t = Date.now(), coun
   const c = counted || (isObj(was) && was.c) ? { c: 1 } : {};
   const time = Number(t) || Date.now();
   // fields a newer version wrote on this page are kept (a rollback must not wipe them)
-  const rest = isObj(was) ? { ...was } : {};
-  for (const k of ['f', 't', 'done', 'gone', 'c']) delete rest[k];
+  const rest = unknownFields(was, ART_FIELDS);
   if (!Object.keys(fills).length) {
     if (!isObj(was)) return;
     art[id] = { ...rest, t: time, gone: true, ...c };
@@ -617,7 +627,8 @@ export function mergeDrawings(mine, incoming) {
     if (!isObj(entry)) continue;
     if (!isObj(mine[id]) || (Number(entry.t) || 0) > (Number(mine[id].t) || 0)) {
       before[id] = mine[id];
-      mine[id] = clone(entry);
+      // the fields of mine this version does not know stay under the newer drawing's (a rollback)
+      mine[id] = { ...unknownFields(mine[id], DRAWING_FIELDS), ...clone(entry) };
     }
   }
   const live = Object.keys(mine).filter((id) => liveDrawing(mine[id]));

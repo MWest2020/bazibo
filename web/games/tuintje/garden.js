@@ -198,12 +198,16 @@ export function decode(obj, ownOk = () => false) {
  * they were stored: encode() writes them back after the known ones, so going back to an older
  * version (a rollback) never takes them out of the garden. Not drawn, not counted, not moved here.
  */
-export function unknownPlants(obj, ownOk = () => false) {
+export function unknownPlants(obj, ownOk = () => false, ownKept = () => false) {
   const out = [];
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
   for (const k of Object.keys(obj).filter((key) => /^p\d{1,2}$/.test(key)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))) {
     const m = PLANT_RE.exec(String(obj[k]));
-    if (m && !BY_ID.has(m[1]) && !(isOwnId(m[1]) && ownOk(m[1]))) out.push(m[0]);
+    if (!m || BY_ID.has(m[1]) || ownOk(m[1])) continue;
+    // an own flower of a kind this version does not know is kept (ownKept); one without any kind is
+    // nobody's (no version can draw it), and its id may be given to a new flower here
+    if (isOwnId(m[1]) && !ownKept(m[1])) continue;
+    out.push(m[0]);
   }
   return out.slice(0, MAX_PLANTS);
 }
@@ -212,8 +216,8 @@ export function unknownPlants(obj, ownOk = () => false) {
 export function unknownOwnKinds(obj) {
   const out = {};
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
-  for (const [id, kind] of Object.entries(obj).slice(0, 32)) {
-    if (/^[a-z0-9]{1,24}$/.test(id) && typeof kind === 'string' && kind.length <= 24 && !(OWN_IDS.includes(id) && OWN_KINDS.includes(kind))) out[id] = kind;
+  for (const [id, kind] of Object.entries(obj).slice(0, 16)) {
+    if (/^[a-z0-9]{1,24}$/.test(id) && typeof kind === 'string' && /^[a-z0-9]{1,24}$/.test(kind) && !(OWN_IDS.includes(id) && OWN_KINDS.includes(kind))) out[id] = kind;
   }
   return out;
 }

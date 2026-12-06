@@ -15,7 +15,7 @@
 // we het ook kunnen overbrengen, na opslaan in vrij tekenen"; only the drawing's id, the drawing
 // itself stays in Tekenen's album; print.js draws it, "Uit mijn tekeningen" under Kleur zelf picks it).
 import { meta } from './meta.js';
-import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, unknownPieces, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
+import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, unknownPieces, KEPT_ID, KEPT_MAX, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
 import { isOn } from '../../js/release.js';
@@ -78,7 +78,10 @@ export function createAankleden(shell) {
     const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const out = {};
     keptOutfits = {};
-    for (const [f, list] of Object.entries(obj)) if (!FRIENDS.includes(f) && Array.isArray(list)) keptOutfits[f] = list.slice(0, 32);
+    for (const [f, list] of Object.entries(obj).filter(([f]) => !FRIENDS.includes(f) && KEPT_ID.test(f)).slice(0, KEPT_MAX)) {
+      const pieces = Array.isArray(list) ? list.filter((id) => typeof id === 'string' && KEPT_ID.test(id)).slice(0, KEPT_MAX) : [];
+      if (pieces.length) keptOutfits[f] = pieces;
+    }
     for (const f of FRIENDS) {
       out[f] = cleanOutfit(obj[f]);
       const unknown = unknownPieces(obj[f]);
@@ -99,7 +102,7 @@ export function createAankleden(shell) {
     for (const [id, v] of Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {})) {
       if (typeof v !== 'string' || !v) continue;
       if (PRINT_ITEMS.includes(id)) out[id] = v;
-      else keptPrints[id] = v;
+      else if (KEPT_ID.test(id) && /^[A-Za-z0-9_-]{1,40}$/.test(v) && Object.keys(keptPrints).length < KEPT_MAX) keptPrints[id] = v;
     }
     return out;
   }
@@ -197,7 +200,7 @@ export function createAankleden(shell) {
             t('aankleden.howOk'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { seen: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...(store.loadGameOption(meta.id, 'howSeen', {}) || {}), seen: true }); // other flags kept
               shell.hideOverlay();
             },
           ],
