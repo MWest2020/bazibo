@@ -254,7 +254,8 @@ export function createTuintje(shell) {
     if (!itemById(id) || locked(id)) return false;
     if (garden.length >= MAX_PLANTS && visible().length < MAX_PLANTS) garden = garden.filter((p) => !locked(p.id)); // room from what this device may not show
     const spot = x === null ? freeSpot(garden, id) : [x, y];
-    const next = plant(garden, id, spot[0], spot[1]);
+    // things a newer version planted take their place too (kept, not shown): never pushed out
+    const next = garden.length + keptPlants.length < MAX_PLANTS ? plant(garden, id, spot[0], spot[1]) : null;
     if (!next) {
       say(t('tuintje.full'));
       sfx.boop?.();
