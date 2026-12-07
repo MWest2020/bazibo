@@ -1,0 +1,165 @@
+# The safety net after every promote (Mark, 7 Dec 2026: "Ik wil altijd de zekerheid hebben dat als we
+# iets deployen, het goed komt. Als ik de human in de loop moet zijn met incognito-browsers, goed, maar
+# liefst geautomatiseerd"). Mark stays the gate ("live" before a promote); this checks what the
+# promote did, the way he would in an incognito window, and puts the previous production back when
+# it fails (docs/how-to/web-release.md#after-a-promote-the-automatic-check).
+#
+# Runs when a promote run (promote.yml) finished green, or by hand (Actions > verify-production; by
+# hand it only checks unless rollback is ticked). Its own file, so promote.yml stays as it is. What it
+# does after a check is tools/prod-facts.mjs decide() (unit-tested in tests/verify-production.test.js).
+name: verify-production
+run-name: "verify production${{ github.event_name == 'workflow_run' && format(' after {0}', github.event.workflow_run.display_title) || ' (by hand)' }}"
+on:
+  workflow_run:
+    workflows: [promote]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      rollback:
+        description: "Roll back to the previous production when the check fails (by hand: off = check only)."
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+  actions: write   # to start promote.yml for the rollback (a workflow_dispatch from GITHUB_TOKEN does run)
+  issues: write    # the issue that tells Mark (waiting-on-mark reaches his daily digest)
+concurrency:
+  group: verify-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    # a kill rehearsal (dry run) deploys nothing: nothing to check
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.display_title, '(dry run)')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: facts
+        env:
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          PROMOTE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          (pip install -q playwright==1.65.2 && python -m playwright install --with-deps --only-shell chromium) > /tmp/playwright.log 2>&1 &
+          pw=$!
+          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
+          prod=$(git rev-parse --verify origin/production)
+          git worktree add -q --detach /tmp/prod "$prod"
+          facts=$(node tools/prod-facts.mjs /tmp/prod)
+          version=$(node -e 'console.log(JSON.parse(process.argv[1]).version)' "$facts")
+          tiles=$(node -e 'console.log(JSON.parse(process.argv[1]).tiles)' "$facts")
+          prev=$(node tools/prod-facts.mjs --previous "$prod" || true)
+          # the Cloudflare Pages mirror only when the promote that ran deploys it (#224); a failure
+          # there is reported, never a reason to roll bazibo.nl back
+          mirror=""
+          promote_file=$(git show "$PROMOTE_SHA:.github/workflows/promote.yml" 2>/dev/null || true)
+          if printf '%s\n' "$promote_file" | grep 'bazibo-prod\.pages\.dev\|project-name=bazibo-prod\|bazibo-prod ' > /dev/null; then mirror="https://bazibo-prod.pages.dev/"; fi
+          kind=promote
+          case "$TITLE" in kill\ *) kind=kill;; esac
+          {
+            echo "prod=$prod"; echo "version=$version"; echo "tiles=$tiles"; echo "prev=$prev"
+            echo "mirror=$mirror"; echo "kind=$kind"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Verify production"
+            echo "Production \`$prod\`, service worker \`$version\`, $tiles tiles; checked: https://bazibo.nl/ ${mirror:+and $mirror (report only)}"
+            echo "Previous production (for a rollback): \`${prev:-none}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          wait "$pw" || { cat /tmp/playwright.log; echo "::error::Playwright did not install"; exit 1; }
+      - id: check
+        env:
+          VERSION: ${{ steps.facts.outputs.version }}
+          TILES: ${{ steps.facts.outputs.tiles }}
+          MIRROR: ${{ steps.facts.outputs.mirror }}
+        run: |
+          # Plesk pulls the branch production after GitHub's webhook: give it a moment, then at most
+          # four sw.js requests a minute apart (never a loop on bazibo.nl: its firewall bans us)
+          sleep 60
+          set +e
+          python tools/verify-production.py --version "$VERSION" --tiles "$TILES" --tries 4 https://bazibo.nl/ > /tmp/verify.log 2>&1
+          rc=$?
+          mrc=0
+          if [ -n "$MIRROR" ]; then
+            python tools/verify-production.py --version "$VERSION" --tiles "$TILES" --tries 4 --sw "$MIRROR" "$MIRROR" > /tmp/mirror.log 2>&1
+            mrc=$?
+          fi
+          set -e
+          touch /tmp/mirror.log
+          cat /tmp/verify.log /tmp/mirror.log
+          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+          echo "mirror_exit=$mrc" >> "$GITHUB_OUTPUT"
+          cat /tmp/verify.log /tmp/mirror.log | sed -n 's/^::error::/- /p' > /tmp/problems.md
+          if [ ! -s /tmp/problems.md ]; then
+            # no ::error:: line: the tool itself broke; the last lines of the run that failed say why
+            failed_log=/tmp/verify.log
+            if [ "$rc" = 0 ]; then failed_log=/tmp/mirror.log; fi
+            tail -n 20 "$failed_log" | sed 's/^/    /' > /tmp/problems.md
+          fi
+          if [ "$rc" = 0 ] && [ "$mrc" = 0 ]; then echo "**Production verified.**" >> "$GITHUB_STEP_SUMMARY"; else { echo "**Production check: bazibo.nl exit $rc, mirror exit $mrc**"; cat /tmp/problems.md; } >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: roll back and tell Mark
+        if: ${{ steps.check.outputs.exit != '0' || steps.check.outputs.mirror_exit != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOL_EXIT: ${{ steps.check.outputs.exit }}
+          MIRROR_EXIT: ${{ steps.check.outputs.mirror_exit }}
+          EVENT: ${{ github.event_name }}
+          BY_HAND_ROLLBACK: ${{ inputs.rollback }}
+          KIND: ${{ steps.facts.outputs.kind }}
+          PROD: ${{ steps.facts.outputs.prod }}
+          PREV: ${{ steps.facts.outputs.prev }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create auto-rollback -R "$GITHUB_REPOSITORY" --force --color B60205 --description "verify-production rolled production back"
+          gh label create waiting-on-mark -R "$GITHUB_REPOSITORY" --force --color D93F0B --description "A decision only Mark can take"
+          gh label create verify-production -R "$GITHUB_REPOSITORY" --force --color FBCA04 --description "the automatic check after a promote failed"
+          OPEN_ISSUE=$(gh issue list -R "$GITHUB_REPOSITORY" --label auto-rollback --state open --json number --jq '.[0].number // empty')
+          git fetch -q origin production
+          PROD_NOW=$(git rev-parse --verify origin/production)
+          export OPEN_ISSUE PROD_NOW
+          node tools/prod-facts.mjs --decide > /tmp/decision
+          action=$(sed -n 's/^action=//p' /tmp/decision)
+          why=$(sed -n 's/^why=//p' /tmp/decision)
+          echo "Decision: $action ($why)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$action" = none ]; then exit 0; fi
+          if [ "$action" = rollback ]; then
+            default="productie wordt automatisch teruggezet naar \`$PREV\` (de vorige prod/* tag; promote.yml is gestart, zie Actions). Die blijft staan tot jij weer \"live\" zegt voor een nieuwe versie"
+            title="Productie-check faalde na promote: automatisch teruggezet naar ${PREV:0:7}"
+            labels="waiting-on-mark,auto-rollback,verify-production"
+          else
+            default="niets automatisch gedaan ($why); productie blijft op \`$PROD\` tot iemand kijkt"
+            title="Productie-check faalde na promote (niet teruggezet)"
+            labels="waiting-on-mark,verify-production"
+          fi
+          {
+            echo "**Vraag:** de automatische controle na de promote faalde op productie \`$PROD\`. Wat nu?"
+            echo
+            echo "**Default:** $default."
+            echo
+            echo "Wat faalde:"
+            cat /tmp/problems.md
+            echo
+            echo "Run: $RUN_URL"
+            if [ "$action" = rollback ]; then
+              echo
+              echo "Sluit dit issue als het bekeken is; zolang het open is doet de controle geen tweede automatische rollback."
+            fi
+          } > /tmp/issue.md
+          # the issue first: it is what stops a second rollback, so without it no rollback starts
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --label verify-production --state open --json number --jq '.[0].number // empty')
+          if [ "$action" = report ] && [ -n "$existing" ]; then
+            gh issue comment "$existing" -R "$GITHUB_REPOSITORY" --body-file /tmp/issue.md
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --label "$labels" --title "$title" --body-file /tmp/issue.md
+          fi
+          if [ "$action" = rollback ]; then
+            gh workflow run promote.yml -R "$GITHUB_REPOSITORY" --ref main -f sha="$PREV"
+          fi
+          exit 1

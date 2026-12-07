@@ -182,8 +182,14 @@ test('production on Cloudflare: the app unchanged, noindex only on the pages.dev
     for (const f of web) assert.ok(readFileSync(join(site, f)).equals(readFileSync(join(ROOT, 'web', f))), f);
     const headers = readFileSync(join(site, '_headers'), 'utf8');
     const rules = headers.split('\n').filter((l) => l && !/^\s/.test(l));
-    assert.deepEqual(rules, ['https://bazibo-prod.pages.dev/*', 'https://:version.bazibo-prod.pages.dev/*']);
+    assert.deepEqual(rules, ['/*', 'https://bazibo-prod.pages.dev/*', 'https://:version.bazibo-prod.pages.dev/*']);
     assert.match(headers, /X-Robots-Tag: noindex/);
+    // the security headers bazibo.nl's Plesk sends, on every address (a move of bazibo.nl keeps them)
+    const all = `${headers.split('\n\n')[0]}\n`;
+    assert.doesNotMatch(all, /X-Robots-Tag/, 'no noindex for bazibo.nl itself');
+    for (const h of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin', 'Permissions-Policy: accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=()']) assert.ok(all.includes(`  ${h}\n`), h);
+    const meta = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(read('web/index.html'))[1];
+    assert.ok(all.includes(`  Content-Security-Policy: ${meta}; frame-ancestors 'none'\n`), 'the CSP header is the meta CSP plus frame-ancestors');
     assert.match(readFileSync(join(site, '_redirects'), 'utf8'), /^\/nl\/privacy\/index\.html \/nl\/privacy\/ 200$/m);
     assert.equal(readFileSync(join(site, 'robots.txt'), 'utf8'), read('web/robots.txt'));
   } finally {

@@ -1297,6 +1297,7 @@ async function boot() {
     hideOverlay,
     offerUnlock,
     unlock,
+    askParent, // Van een foto: the gate before the camera (foto.js)
     onShow: (fn) => showHooks.push(fn),
     onLangChange,
     tap,
@@ -1783,6 +1784,7 @@ function onBack() {
   else if (action === 'kwartet-menu') games.kwartet.leave();
   else if (action === 'slang-menu') games.slang.leave();
   else if (action === 'kleuren-list') games.kleuren.leave();
+  else if (action === 'kleuren-foto-back') games.kleuren.fotoBack();
   else if (action === 'tekenen-list') games.tekenen.back();
   else if (action === 'klok-menu') games.klok.leave();
   else if (action === 'klok-menu-back') games.klok.menuBack();
