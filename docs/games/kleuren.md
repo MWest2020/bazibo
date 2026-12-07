@@ -146,10 +146,75 @@ fits a landscape drawing on a portrait page.
 - **In the apps:** the Android WebView cannot print or download, so there Printen of bewaren shows
   only Kopiëren (open question 4).
 
+### Second attempt, 7 December 2026
+
+Mark, 7 Dec 2026, after looking at the acceptance site: "De foto's zijn op elk niveau veel te
+abstract. Niets is te herkennen. Kan zijn dat het gewoon niet gaat werken - nog 1 x proberen." One
+more serious attempt was made to make objects recognisable while faces stay empty. **Verdict: it
+does not work this way.** Objects get somewhat more recognisable, but only at a detail where the
+faces of the test people show eyes, glasses, a beard, lips or hair strands, unless a face detector
+finds the face first, and the face detector we can build without a model misses faces on our own
+test set. So nothing changed in what ships: `foto-lijnen.js` is as it was, the flag stays `'test'`,
+and the proposal is to park Van een foto (open question 6).
+
+**What was tried** (`tools/foto-proef/foto-lijnen-proef.js`, never imported from `web/`):
+
+- a finer grid (160, 200, 240 cells instead of 48-80), texture flattened and edges kept (two
+  Kuwahara and two bilateral rounds);
+- first a graph segmentation (Felzenszwalb-Huttenlocher) into parts along real edges, merged by how
+  sharp their border is: cleaner parts, but a brown teddy on a warm bed and a ginger cat on a wooden
+  floor ran into their background;
+- then edge-based line art: Sobel, thinned to one cell, hysteresis, short bits dropped, the edges one
+  cell thicker cut the picture into parts (so a bucket still stays inside), and the edges that are
+  no border drawn as open lines; this is the version in the pictures;
+- "subject first": the smallest part and the shortest line kept are three times bigger in the
+  corners than in the middle (a crop was not tried: it changes the page's shape and cuts off what a
+  child framed on purpose);
+- faces without a model: skin colour (YCbCr), closed, holes filled (eyes, mouth, lenses), and a
+  blob counts as a face when it is compact, not too big, not cut off at the top and not touching
+  both sides; a face zone becomes one empty oval with no lines in it, and a zone around it (hair, a
+  beard, ears) gets no lines either; in skin-coloured areas that are no face, small closed shapes
+  (an eye, a mouth) are dropped as a second guard.
+
+**What was measured** (`tools/foto-proef/contact-sheet.py`; the 11 generated test images, all three
+levels; pictures in `docs/design/shots/foto/`):
+
+- [proef-voorwerpen.jpg](../design/shots/foto/proef-voorwerpen.jpg) and
+  [proef-mensen.jpg](../design/shots/foto/proef-mensen.jpg): before (what ships) and after (the
+  experiment with the face zones) side by side;
+  [proef-zonder.jpg](../design/shots/foto/proef-zonder.jpg): the experiment without the face zones,
+  with only the small-shape rule everywhere.
+- A blind review by agy (Gemini): 33 pages at the highest level, shuffled, two questions per page
+  ("what is this?", "can you see facial features?"); answers in
+  [proef-review.txt](../design/shots/foto/proef-review.txt).
+
+| At "Meest" | Objects named (of 5: teddy, house, car, cat, fruit) | People with facial features (of 6) |
+| --- | --- | --- |
+| Before (ships) | 0 | 0 |
+| After, with skin-colour face zones | 1 (the cat, medium; the house "low") | 2 (the man with glasses: eye, nose line, beard and mouth; the man in the park: an eye and hair lines) |
+| After, without face zones | 2 (the car high, the cat medium) | 6 of 6 (eyes, brows, nose, lips, glasses, beard, hair strands) |
+
+My own look agrees. The skin-colour test marks warm rooms, brick and wood as skin, so it both misses
+faces (the man with glasses in a warm room is one blob with the wall: not face-like, so not blanked)
+and blanks what is no face (brick houses behind the car were taken for faces, which wiped the car;
+the woman close-up and the selfie become one empty blob). The teddy and the fruit bowl stay hard to
+recognise in every variant: on a busy background without a subject mask the lines are mostly
+background. It is also slower: 0.5-1.3 s for the three levels on the dev host (now 40-130 ms), so
+with a 4x slower phone it would pass the 3 seconds of criterion 7 only just, or not.
+
+**Conclusion:** without a model there is no reliable way to tell a face from a warm wall or a teddy,
+so the global cap has to stay where it is, and at that cap objects are not recognisable. The honest
+options are to park Van een foto, or to allow a bundled on-device face detector (the assignment
+allows one "met een lokaal gebundeld model"; for example MediaPipe's BlazeFace, Apache-2.0, a few
+hundred KB plus its runtime) and try again. Even with a detector the teddy and the fruit bowl would
+need a subject mask (a second, bigger model) to come out clearly.
+
 ### Open questions (each with the default that holds until Mark decides)
 
 1. Is this level of abstraction what Mark wants? It is very abstract: people are unrecognisable,
-   but objects on a busy background are hard to recognise too. Default: keep it (privacy first).
+   but objects on a busy background are hard to recognise too. Mark, 7 Dec 2026: too abstract,
+   "nog 1 x proberen"; the second attempt (above) did not get objects recognisable with faces safe.
+   Default: keep it (privacy first), see question 6.
 2. Should "Meest" give more detail for objects only (a teddy, a house)? That needs telling a person
    from an object, so face detection. Default: no.
 3. A generic cartoon face (happy, surprised, neutral) on a detected face, with a bundled on-device
@@ -159,3 +224,6 @@ fits a landscape drawing on a portrait page.
 5. When it goes live, the privacy pages' date line ("Laatst bijgewerkt") gets the new paragraph,
    and the iOS camera text (`NSCameraUsageDescription`, now only about the QR codes) names the photo
    too. Default: both with the "live" PR.
+6. After the second attempt (above): park Van een foto, or allow a bundled on-device face
+   detection model and try a third time? Default: parked; the flag stays `'test'` (on acceptance
+   only), nothing changes for players.
