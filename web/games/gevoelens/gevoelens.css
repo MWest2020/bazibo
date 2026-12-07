@@ -188,3 +188,94 @@
 @media (orientation: landscape) and (max-height: 360px) {
   .ov-art .gv-ov-end { display: none; }
 }
+
+/* ---------- the two free corners: how do you feel today, draw a feeling ---------- */
+.gv-corners { display: flex; flex-direction: column; gap: var(--bz-space-3); margin-bottom: var(--bz-space-3); }
+.gv-corners .option-card + .option-card.wide { margin-top: 0; }
+.gv-smiley-svg { width: 100%; height: 100%; display: block; }
+.option-art .gv-head-svg { width: 100%; height: 100%; display: block; }
+
+.gv-today, .gv-draw {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+}
+.gv-today > *, .gv-draw > *, .gv-draw-panel > * { flex: none; }
+.gv-today .gv-status, .gv-draw .gv-status { width: min(100%, 640px); margin: 0; }
+.gv-today-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ov-art .gv-today-friend { height: 140px; display: flex; justify-content: center; }
+.ov-art .gv-today-friend .gv-friend-svg { height: 100%; width: auto; }
+
+/* upright: the line and the feelings above the page, the crayons and buttons under it */
+.gv-draw-panel { display: contents; }
+.gv-draw .gv-status { order: 1; }
+.gv-chips { order: 2; }
+.gv-draw-wrap { order: 3; }
+.gv-draw-tools { order: 4; }
+.gv-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(100%, 640px); }
+.gv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 4px 12px 4px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  font: inherit;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
+  cursor: pointer;
+}
+.gv-chip .gv-head-svg { width: 30px; height: 30px; display: block; }
+.gv-chip[aria-pressed='true'] { background: var(--bz-group-tint); color: var(--bz-group-ink); box-shadow: 0 0 0 3px var(--bz-group-acc); }
+.gv-chip:focus-visible, .gv-crayon:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+
+.gv-draw > .gv-draw-wrap { flex: 1 1 0; min-height: 140px; width: min(100%, 520px); display: flex; align-items: center; justify-content: center; }
+.gv-draw-canvas { display: block; border-radius: var(--bz-radius-l); background: #fff; box-shadow: var(--bz-shadow-s); touch-action: none; cursor: crosshair; }
+.gv-draw-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: min(100%, 640px); }
+.gv-crayons { display: flex; gap: 6px; }
+.gv-crayon { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.gv-crayon[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bz-group-acc); }
+.gv-crayon-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--bz-ink); }
+.gv-crayon-dot.c14 { background: #3b3b4a; }
+.gv-crayon-dot.c0 { background: #e5484d; }
+.gv-crayon-dot.c7 { background: #3a6fe8; }
+.gv-crayon-dot.c9 { background: #ff8fc7; }
+.gv-draw-tools .btn { min-height: 48px; padding-inline: 14px; }
+
+.ov-art .gv-draw-end { display: flex; align-items: flex-end; justify-content: center; gap: 12px; }
+.ov-art .gv-draw-thumb { width: 104px; height: 104px; border-radius: 12px; box-shadow: var(--bz-shadow-s); }
+.ov-art .gv-draw-friend { height: 112px; }
+.ov-art .gv-draw-friend .gv-friend-svg { height: 100%; width: auto; }
+
+/* short upright phones: smaller chips, so the page keeps its room */
+@media (orientation: portrait) and (max-height: 620px) {
+  .gv-chip { min-height: 44px; padding: 2px 10px 2px 4px; }
+  .gv-chip .gv-head-svg { width: 24px; height: 24px; }
+  .gv-draw .gv-status { font-size: var(--bz-text-m); min-height: 0; }
+}
+
+/* sideways: the line, the feelings and the tools on the left, the page on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gv-draw { flex-direction: row; align-items: stretch; padding: 4px 12px 8px; }
+  .gv-draw-panel { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; overflow-y: auto; }
+  .gv-draw > .gv-draw-wrap { flex: none; width: auto; aspect-ratio: 1; height: 100%; min-height: 0; }
+  .gv-chip { min-height: 44px; padding: 2px 10px 2px 4px; }
+  .gv-chip .gv-head-svg { width: 24px; height: 24px; }
+  .gv-draw .gv-status { min-height: 0; }
+  .gv-today-faces { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ov-art .gv-today-friend { height: 80px; }
+  .ov-art .gv-draw-thumb { width: 64px; height: 64px; }
+  .ov-art .gv-draw-friend { height: 64px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .ov-art .gv-today-friend, .ov-art .gv-draw-end { display: none; }
+}

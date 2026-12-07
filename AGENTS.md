@@ -1299,7 +1299,10 @@ in both languages and must pass `tests/gevoelens.test.js`. Questions are about a
 **Nothing about how the child feels, or what the child picked, is stored or sent**: saved are only `stars` and
 `howSeen`; the test reads every `store.` call in `gevoelens.js` and fails on browser storage,
 network or analytics in the folder. Never "zijn"/"haar"/he/she for a friend (tested). Free: t1. Release flag
-`gevoelens` (`'test'`). Smoke part `gevoelens`.
+`gevoelens` (`'test'`). Smoke part `gevoelens`. Two free corners above the rounds (`extras.js`, Mark 7 Dec 2026):
+"Hoe voel jij je vandaag?" (a mirror moment; the pick is never stored, sent or kept after its card: the test reads
+its click handler) and "Teken een gevoel" (an empty smiley on Tekenen's drawing model; dropped on leaving unless the
+child keeps it in Tekenen's album with `saveDrawing`, never with the feeling). One tile: Mark sees one emotion game.
 Planeten (Planets, id `planeten`, in Leren; proposed 5 Dec 2026, Mark's "Maak maar" of 7 Dec 2026; release
 flag `planeten`, `'test'`): every number is in `facts.js` (pure) from NASA's Planetary Fact Sheet, the moons
 from NASA Science as of 2025, sources in its header and in `docs/games/planeten.md`; `tests/planeten.test.js`

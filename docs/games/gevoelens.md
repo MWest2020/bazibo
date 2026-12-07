@@ -43,6 +43,18 @@ brief, checked by hand); the screens in `gevoelens.js`.
   de mond naar beneden"), never the feeling's name; every option is a button named by its word (the face is `aria-hidden`), the mixed
   faces have `aria-pressed`, the line under the HUD is `aria-live`, the thermometer says how far it is
   filled; reduced motion: no glow pulse and no pop-in.
+- **Hoe voel jij je vandaag?** (Mark, 7 Dec 2026: "misschien een vraag hoe ze zich voelen vandaag? Goed
+  voor eigen herkenning? we doen er verder niets mee"), free, the first card of the menu: six faces of Bol
+  and "Liever niet". A pick shows Bol with the same feeling and one kind line (for sad, angry and scared a
+  gentle idea: a hug, breathing slowly, talking to someone you trust). A mirror moment only: the pick is
+  never stored or sent, not even in the game's memory after the card (`extras.js`; the test reads the
+  click handler, the smoke test compares the whole save before and after).
+- **Teken een gevoel** (Mark: "we kunnen ook een smiley doen en dat het kind de emotie tekent"), free: an
+  empty yellow smiley with its outline on Tekenen's drawing model (`tekenen/drawing.js`, `render.js`),
+  four crayons, Eentje terug, Opnieuw; the child picks a feeling and draws the face; Klaar shows the
+  drawing beside Bol with that feeling. Gone when the child leaves, unless the child taps "Bewaar bij mijn
+  tekeningen": then it is an ordinary drawing in Tekenen's album (Tekenen's own limits; the feeling is not
+  saved with it).
 - Rounds of 5 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
 - Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
