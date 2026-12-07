@@ -1,10 +1,12 @@
 // Planeten's drawings, all ours, in code (no ids, url(#), styles or text in any drawing; tested): the
 // eight planets and the Sun (planet-art.js, drawn by agy from our brief and checked by hand), the Sun
 // as the friend beside the line (a face like Disco's dancers: happy, cheering, curious, a party), the
-// ghost of a planet on its empty place, the jump scene (a pole with a mark every 50 cm, Blokje from
-// Disco jumping), the tier pictures, the how-to picture and the home tile.
+// ghost of a planet on its empty place and the ring of its size (6-7, 8-10), the turning solar system's
+// orbits and stars, the jump scene (a pole with a mark every 50 cm, Blokje from Disco jumping), the tier
+// pictures, the how-to picture and the home tile.
 import { PLANET_ART, SUN_ART } from './planet-art.js';
 import { PLANET_IDS } from './facts.js';
+import { orbitLayout, spotXY, START_ROT, SUN_R } from './orbit.js';
 import { dancerSvg } from '../disco/art.js';
 
 const INK = '#28245c';
@@ -40,6 +42,57 @@ export function planetSvg(id, { scale, cls = 'pl-planet-svg' } = {}) {
 export function ghostSvg(id) {
   const r = 40 * DRAW_SIZE[id] * (id === 'saturnus' ? 0.75 : 1);
   return `<svg class="pl-ghost-svg" viewBox="0 0 100 100" aria-hidden="true"><g opacity="0.42">${inner(id)}</g><circle cx="50" cy="50" r="${r.toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.8"/></svg>`;
+}
+
+/** An empty spot for 6-7 and 8-10: only a dashed ring the size of its planet (no colour, no picture). */
+export function ringSvg(id) {
+  const r = 40 * DRAW_SIZE[id] * (id === 'saturnus' ? 0.75 : 1);
+  return `<svg class="pl-ghost-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r.toFixed(1)}" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-width="3" stroke-dasharray="6 5" opacity="0.85"/></svg>`;
+}
+
+/** The stars behind the solar system (they turn with it), in units of half the square. */
+const STARS = (() => {
+  let a = 20261207;
+  const rand = () => ((a = (Math.imul(a, 1103515245) + 12345) >>> 0) / 4294967296);
+  const out = [];
+  for (let k = 0; k < 46; k++) out.push([rand() * 2.8 - 1.4, rand() * 2.8 - 1.4, 0.006 + rand() * 0.01, 0.35 + rand() * 0.5]);
+  return out;
+})();
+
+/** The orbits of the turning solar system (viewBox -1 -1 2 2, the centre at 0,0): a thin ring per planet
+ *  and the stars in a group (class pl-stars) that the game turns with the system. The Sun and the spots
+ *  are drawn on top by the game. */
+export function orbitSvg(n) {
+  const lay = orbitLayout(n);
+  const stars = STARS.map(([x, y, r, o]) => `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="${r.toFixed(4)}" fill="#fff" opacity="${o.toFixed(2)}"/>`).join('');
+  const rings = lay.orbits.map((r) => `<circle cx="0" cy="0" r="${r.toFixed(4)}" fill="none" stroke="#fff" stroke-width="0.008" opacity="0.38"/>`).join('');
+  return `<svg class="pl-orbit-svg" viewBox="-1 -1 2 2" aria-hidden="true"><g class="pl-stars">${stars}</g>${rings}</svg>`;
+}
+
+/** The Sun in the middle of the solar system, its disc SUN_R across (viewBox -1 -1 2 2 like the orbits). */
+export function orbitSunSvg() {
+  const k = SUN_R / 34; // the Sun's disc is 34 of its 100
+  return `<svg class="pl-orbit-sun-svg" viewBox="-1 -1 2 2" aria-hidden="true"><g transform="scale(${k.toFixed(5)}) translate(-50 -50)">${SUN_ART}</g></svg>`;
+}
+
+/** A small solar system for a menu picture: the Sun, `planets` on their orbits, the last `empty` of them
+ *  only a dashed ring (viewBox 0 0 220 90, the system in a circle of radius 44 on the left half). */
+function miniOrbit(planets, empty = 0) {
+  const n = planets.length;
+  const lay = orbitLayout(n);
+  const R = 44;
+  let s = '';
+  for (const r of lay.orbits) s += `<circle cx="110" cy="45" r="${(r * R).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.2" opacity="0.35"/>`;
+  s += `<g transform="translate(110 45) scale(${((SUN_R * R) / 34).toFixed(4)}) translate(-50 -50)">${SUN_ART}</g>`;
+  planets.forEach((id, k) => {
+    const [x, y] = spotXY(lay, k, START_ROT);
+    const d = lay.spot * R * 2;
+    const cx = 110 + x * R;
+    const cy = 45 + y * R;
+    if (k >= n - empty) s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${((d / 2) * 0.8 * DRAW_SIZE[id]).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.7"/>`;
+    else s += `<g transform="translate(${(cx - d / 2).toFixed(1)} ${(cy - d / 2).toFixed(1)}) scale(${(d / 100).toFixed(4)})">${inner(id, Math.max(0.7, DRAW_SIZE[id]))}</g>`;
+  });
+  return s;
 }
 
 /** A face on the Sun (centre cx, cy): eyes with a glint, cheeks, and the mouth of a mood. */
@@ -95,15 +148,10 @@ export function jumpSvg(id, { cm = 0, jumped = false, gas = false } = {}) {
 export function tierArt(tier) {
   let body = '';
   if (tier === 't1') {
-    // the Sun on the left and four planets in a row, the last place empty
-    body = `<g transform="translate(-18 4) scale(0.72)">${SUN_ART}</g>`;
-    const row = ['mercurius', 'venus', 'aarde', 'mars'];
-    row.forEach((id, i) => {
-      const x = 62 + i * 46;
-      body += i < 3 ? `<g transform="translate(${x} 10) scale(0.5)">${inner(id)}</g>` : `<g transform="translate(${x} 10) scale(0.5)"><circle cx="50" cy="50" r="${(40 * DRAW_SIZE[id]).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="6 6" opacity="0.6"/></g>`;
-    });
+    // a small solar system of three, the last spot still empty
+    body = miniOrbit(['aarde', 'mars', 'saturnus'], 1);
   } else if (tier === 't2') {
-    body = `<g transform="translate(10 6) scale(0.62)">${inner('jupiter', 1)}</g><g transform="translate(92 22) scale(0.4)">${inner('mars', 1)}</g><g transform="translate(150 6) scale(0.62)">${inner('saturnus', 1)}</g>`;
+    body = miniOrbit(['mercurius', 'venus', 'aarde', 'mars', 'jupiter'], 2);
   } else {
     const dancer = dancerSvg('blokje').replace(/^<svg[^>]*>|<\/svg>$/g, '');
     body = `<g transform="translate(16 8) scale(0.62)">${inner('mars', 1)}</g><path d="M100 72q20-60 40 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/><g transform="translate(110 6) scale(0.26)">${dancer}</g><rect x="88" y="74" width="120" height="8" rx="4" fill="${TINT.mars}" stroke="${INK}" stroke-width="2"/>`;

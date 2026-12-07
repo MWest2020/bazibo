@@ -1,27 +1,49 @@
 // Planeten (Planets): the rounds, pure and seeded (tested in tests/planeten.test.js over 200 seeds per
 // tier, and played to the end in tests/planeten.solvable.test.js).
 //
-// t1 (3-5): put the planets in order from the Sun. The row of eight places shows each planet's ghost
-//   (its size and colour, faint), so a child who does not know the order yet still finds the place by
-//   looking; the names are said in the line. Round 1 the four rocky planets, round 2 the four giants,
-//   then 4, 5, 6 and all 8 from a seed.
-// t2 (6-7): big or small, warm or cold, how many moons: pick one of three planets (or a number).
-// t3 (8-10): the jump ("on Earth you jump 50 cm: how high on Mars?"), where you jump highest, and a
-//   quiz: farthest from or nearest to the Sun, the shortest year, the most moons, the hottest.
+// Every round starts with the turning solar system (orbit.js): the Sun in the middle, an orbit per planet
+// of the round, and the child drags each planet from the tray to its spot on its orbit (or taps it and
+// then the spot). Mark, 7 Dec 2026: "kunnen we een zonnestelsel maken dat een beetje te draaien is en
+// dat de kleuter de planeten sleept? Oudere ages kan het wel, een compleet of deel van een zonnestelsel,
+// maar zou ze ook slepen. het hele zonnestelsel is denk ik wel 8-10?"
 //
-// Never "wrong": a choice that does not fit is greyed and counted once per question (once per planet
-// in t1); after MAX_TRIES the right one glows. Stars count mistakes only, never time.
+// t1 (3-5): three or four planets that look nothing alike (T1_SETS: the Earth, Mars, Jupiter, Saturn,
+//   and once Mercury or Neptune), every spot showing the ghost of its planet (`help: 'ghost'`): no
+//   reading and no knowing needed, only looking.
+// t2 (6-7): a part of the solar system, five planets in a row from the Sun (rounds 1-3) or six (4-6),
+//   the spots only a dashed ring the size of their planet (`help: 'ring'`: knowing the order helps);
+//   then QUIZ_LEN.t2 questions of before: big or small, warm or cold, how many moons.
+// t3 (8-10): the whole solar system, all eight (rings), then QUIZ_LEN.t3 questions: the jump ("on
+//   Earth you jump 50 cm: how high on Mars?"), where you jump highest, and a quiz: farthest from or
+//   nearest to the Sun, the shortest year, the most moons, the hottest.
+//
+// Never "wrong": a planet dropped on a spot that is not its own floats back, counted once per planet;
+// after ORBIT_TRIES its own spot glows stronger (and shows its ghost). A question's choice that does not
+// fit is greyed and counted once per question; after MAX_TRIES the right one glows. Stars count mistakes
+// only, never time.
 import { PLANET_IDS, PLANETS, value, clearlyApart, jumpCm } from './facts.js';
 
 export const TIERS = Object.freeze({ t1: { age: '3-5' }, t2: { age: '6-7' }, t3: { age: '8-10' } });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const ROUNDS_PER_TIER = 6;
-export const QUIZ_LEN = 6;
+/** Questions after the solar system (none for 3-5). */
+export const QUIZ_LEN = Object.freeze({ t1: 0, t2: 3, t3: 4 });
+/** Tries at a question before the right answer glows. */
 export const MAX_TRIES = Object.freeze({ t1: 1, t2: 1, t3: 1 });
+/** Tries with one planet on spots that are not its own before its own spot glows stronger. */
+export const ORBIT_TRIES = Object.freeze({ t1: 1, t2: 1, t3: 2 });
+/** What an empty spot shows: the ghost of its planet (3-5), or only a ring of its size. */
+export const HELP = Object.freeze({ t1: 'ghost', t2: 'ring', t3: 'ring' });
+/** 3-5: the planets per round, few and nothing alike (seeds only shuffle the tray). */
+export const T1_SETS = Object.freeze({
+  1: Object.freeze(['aarde', 'mars', 'saturnus']),
+  2: Object.freeze(['aarde', 'jupiter', 'saturnus']),
+  3: Object.freeze(['mars', 'jupiter', 'neptunus']),
+  4: Object.freeze(['aarde', 'mars', 'jupiter', 'saturnus']),
+  5: Object.freeze(['mercurius', 'aarde', 'jupiter', 'saturnus']),
+  6: Object.freeze(['aarde', 'mars', 'saturnus', 'neptunus']),
+});
 export const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
-
-/** How many planets a t1 round leaves to place (round 1 and 2 have their own four). */
-const ORDER_MISSING = Object.freeze({ 1: 4, 2: 4, 3: 4, 4: 5, 5: 6, 6: 8 });
 
 // the kinds of question per tier, in the order a round asks them (each round starts at its own place)
 export const KINDS = Object.freeze({
@@ -59,25 +81,38 @@ function shuffle(list, rand) {
   return a;
 }
 
-// ---------- t1: the order ----------
+// ---------- the solar system: which planets, and the tray ----------
 
-/** A t1 round: which planets are still to place (in the tray, shuffled) and which stand already. */
-export function makeOrder(round, seed) {
-  const rand = rng(seed);
-  let missing;
-  if (round === 1) missing = PLANET_IDS.slice(0, 4);
-  else if (round === 2) missing = PLANET_IDS.slice(4);
-  else missing = shuffle(PLANET_IDS, rand).slice(0, ORDER_MISSING[round] || 4);
-  const tray = shuffle(missing, rand);
-  // never the tray in the order of the row (nothing to find then)
-  if (tray.length > 1 && tray.every((p, i) => i === 0 || PLANET_IDS.indexOf(p) > PLANET_IDS.indexOf(tray[i - 1]))) tray.push(tray.shift());
-  return { kind: 'order', tray, placed: PLANET_IDS.filter((p) => !missing.includes(p)) };
+/** 6-7: how many planets in a round (a row from the Sun). */
+export const T2_COUNT = Object.freeze({ 1: 5, 2: 5, 3: 5, 4: 6, 5: 6, 6: 6 });
+
+/** The planets of a round's solar system, in order from the Sun. */
+export function orbitPlanets(tier, round, rand) {
+  if (tier === 't1') return PLANET_IDS.filter((p) => (T1_SETS[round] || T1_SETS[1]).includes(p));
+  if (tier === 't2') {
+    const n = T2_COUNT[round] || 5;
+    const start = round === 1 ? 0 : Math.floor(rand() * (PLANET_IDS.length - n + 1));
+    return PLANET_IDS.slice(start, start + n);
+  }
+  return PLANET_IDS.slice();
 }
 
-/** Does planet `p` belong in place `i` (0 = next to the Sun)? */
-export const placeFits = (p, i) => PLANET_IDS[i] === p;
+/** The solar system of a round: its planets (from the Sun out), the tray (shuffled, never already in
+ *  order) and what the empty spots show. */
+export function makeOrbit(tier, round, rand) {
+  const planets = orbitPlanets(tier, round, rand);
+  const tray = shuffle(planets, rand);
+  if (tray.every((p, i) => p === planets[i])) tray.push(tray.shift());
+  return { kind: 'orbit', planets, tray, help: HELP[tier] };
+}
 
-/** The place where planet `p` belongs. */
+/** Spot k of the round's solar system is planet p's own. */
+export const placeFits = (orbit, p, k) => orbit.planets[k] === p;
+
+/** The spot of planet p in the round's solar system. */
+export const spotOf = (orbit, p) => orbit.planets.indexOf(p);
+
+/** Planet p's place from the Sun (0 = next to the Sun). */
 export const placeOf = (p) => PLANET_IDS.indexOf(p);
 
 // ---------- t2 and t3: questions ----------
@@ -133,16 +168,20 @@ export function makeQuestion(kind, rand, avoid = new Set()) {
   return { kind, prop, dir: how, type: 'planet', options, answer };
 }
 
-/** A round of a tier. t1: one order puzzle; t2 and t3: QUIZ_LEN questions. */
+/** A round of a tier: `{ orbit, qs }`, the solar system to fill, then QUIZ_LEN[tier] questions. */
 export function makeRound({ tier, round, seed }) {
-  if (tier === 't1') return [makeOrder(round, seed)];
   const rand = rng(seed);
-  const kinds = KINDS[tier];
-  const avoid = new Set();
-  const start = ((round || 1) - 1) % kinds.length;
+  const r = round || 1;
+  const orbit = makeOrbit(tier, r, rand);
   const qs = [];
-  for (let i = 0; i < QUIZ_LEN; i++) qs.push(makeQuestion(kinds[(start + i) % kinds.length], rand, avoid));
-  return qs;
+  const len = QUIZ_LEN[tier] || 0;
+  if (len) {
+    const kinds = KINDS[tier];
+    const avoid = new Set();
+    const start = ((r - 1) * len) % kinds.length;
+    for (let i = 0; i < len; i++) qs.push(makeQuestion(kinds[(start + i) % kinds.length], rand, avoid));
+  }
+  return { orbit, qs };
 }
 
 /** The round of menu cell `id` ("t2-3"). */
