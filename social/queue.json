@@ -73,6 +73,23 @@
       "posted_at": null
     },
     {
+      "id": "dec-7-appstore",
+      "title": "Nog even wachten op Apple",
+      "kind": "kit",
+      "not_before": "2026-12-07",
+      "status": "draft",
+      "note": "Mark 6 dec: als de DSA-review van Apple op 7 dec nog niet is goedgekeurd, dat melden, en dat er een update aankomt. Op 7 dec 09:15 gaf de Nederlandse App Store-pagina nog 404. Geen datum en geen spelnamen voor de update. Staat in de wachtrij vóór 03-ouders, zodat hij vanavond om 19:05 kan; 03-ouders vraag ik daarna opnieuw.",
+      "caption": "Nog even wachten op Apple.\n\nBazibo staat nog niet in de App Store in Nederland en België. Apple kijkt eerst onze gegevens als aanbieder na; dat is in de EU verplicht. Zodra Apple akkoord geeft, staat Bazibo er ook voor iPhone en iPad.\n\nTot die tijd: speel gratis op bazibo.nl, in de browser, ook op een iPhone of iPad. Op Android staat Bazibo in Google Play.\n\nEn er komt een update aan, met nieuwe spelletjes. We testen ze eerst goed. Als ze er zijn, laten we hier zien wat er nieuw is.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #leerspelletjes #kinderspelletjes #kinderapps #zonderreclame #kleuters #spelenderwijsleren #educatieveapp",
+      "images": [
+        {
+          "file": "dec-7-appstore/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Nog even wachten op Apple. Daaronder: In de App Store in Nederland en België staat Bazibo er nog niet. Apple kijkt eerst onze gegevens als aanbieder na. Drie regels met icoontjes: Speel nu al in de browser, op bazibo.nl, ook op iPhone en iPad. Op Android, Bazibo staat in Google Play. Er komt een update aan, met nieuwe spelletjes, zodra alles goed getest is. Rechts een telefoon met het beginscherm van de Bazibo-app: het logo, de regel Spelen en leren, zonder reclame, en speltegels zoals Klok kijken, Letters en Egeltje. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "03-ouders",
       "title": "Voor ouders",
       "kind": "kit",

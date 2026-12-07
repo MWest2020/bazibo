@@ -16,11 +16,6 @@ test('every flag names a game in GAMES (or <game>-<part>, or home-<part> for the
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
-test('Mijn spelletjes is off for players (Mark, 6 Dec 2026: "buggy, we testen het later")', () => {
-  assert.equal(released('home-favorieten'), false);
-  assert.equal(released('home-favorieten', { ...RELEASE, 'home-favorieten': true }), true, 'the smoke test can turn it on');
-});
-
 test('a flag set to false hides its game; on (or no flag) shows it', () => {
   assert.equal(released('verf', { verf: false }), false);
   assert.equal(released('verf', { verf: true }), true, 'the smoke test can turn it on');

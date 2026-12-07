@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as store from '../web/js/storage.js';
-import { sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
+import { sanitizePayload, mergeTransfer, replaceTransfer, payloadOf, encodeSave, decodeText } from '../web/js/transfer.js';
 import { decode, encode, unknownPlants, unknownOwnKinds, cleanOwnKinds, ITEMS as GARDEN_ITEMS } from '../web/games/tuintje/garden.js';
 import { cleanOutfit, unknownPieces, KEPT_MAX, ITEMS as CLOTHES } from '../web/games/aankleden/catalog.js';
 
@@ -47,7 +47,6 @@ test('a newer save keeps everything this version does not know, through every ki
   assert.equal(await store.init({ backend: store.preferencesBackend(prefs), legacyStorage: noLegacy }), 'newer');
   // every write function of storage.js, as the games and the shell use them
   store.saveSettings({ muted: true, lang: 'en' });
-  store.saveFavorites(['tuintje', 'ruimte', 'verf']);
   store.saveMicGatePassed();
   store.recordStars('bubbels', '2', 3);
   store.saveProgress('bubbels', { stars: { 3: 1 } });
@@ -68,7 +67,7 @@ test('a newer save keeps everything this version does not know, through every ki
   assert.deepEqual(saved.games.ruimte, FUTURE.games.ruimte, 'a game this version does not have stays as it was');
   assert.equal(saved.settings.theme, 'dark');
   assert.equal(saved.settings.textSize, 2);
-  assert.deepEqual(saved.settings.favorites, ['tuintje', 'ruimte', 'verf'], 'a starred game this version does not have stays');
+  assert.deepEqual(saved.settings.favorites, ['tuintje', 'ruimte'], 'the list of the parked home-screen feature stays as it was');
   assert.equal(saved.purchase.store, 'play');
   assert.equal(saved.webUnlock.device, 'abc', 'a field kept with the same code stays');
   assert.equal(saved.games.bubbels.newMode, 'zen');
@@ -163,4 +162,43 @@ test('Voortgang overzetten keeps a game section this version does not know, and 
   assert.deepEqual(replaced.future, FUTURE.future);
   assert.equal(replaced.settings.theme, 'dark');
   assert.equal(replaced.purchase.store, 'play');
+});
+
+// Mijn spelletjes was taken out of the code on 7 Dec 2026 (Mark: "tijdelijk volledig weg", to come
+// back in a controlled way). The lists children already made must survive this version untouched:
+// it shows nothing of them, but loads, saves and transfers them as they are.
+test('a save of this version with settings.favorites keeps the list through load, every write, a reload and a transfer', async () => {
+  const LIST = ['treintje', 'piano', 'ruimte'];
+  const doc = { version: store.VERSION, games: { bubbels: { stars: { 1: 2 } } }, settings: { muted: false, lang: 'nl', favorites: LIST }, purchase: { owned: false } };
+  const prefs = fakePreferences({ [store.SAVE_KEY]: JSON.stringify(doc) });
+  await store.init({ backend: store.preferencesBackend(prefs), legacyStorage: noLegacy });
+  assert.deepEqual(store.snapshot().settings.favorites, LIST, 'loaded as it was');
+  store.saveSettings({ muted: true, lang: 'en' });
+  store.saveMicGatePassed();
+  store.recordStars('bubbels', '2', 3);
+  store.saveGameOption('bubbels', 'lastLevel', 2);
+  await store.flushed();
+  const saved = JSON.parse(prefs.dump()[store.SAVE_KEY]);
+  assert.deepEqual(saved.settings.favorites, LIST, 'saved back as it was');
+  assert.deepEqual([saved.settings.muted, saved.settings.lang, saved.games.bubbels.stars[2]], [true, 'en', 3], 'the writes themselves landed');
+  // the next start reads it again
+  const again = fakePreferences({ [store.SAVE_KEY]: prefs.dump()[store.SAVE_KEY] });
+  await store.init({ backend: store.preferencesBackend(again), legacyStorage: noLegacy });
+  assert.deepEqual(store.snapshot().settings.favorites, LIST, 'still there after a reload');
+
+  // Voortgang overzetten: the list travels in the code, and a receiver keeps it
+  const sent = await decodeText(await encodeSave(store.snapshot()));
+  assert.deepEqual(sent.settings.favorites, LIST, 'it travels in the code');
+  assert.deepEqual(sanitizePayload(payloadOf(store.snapshot())).settings.favorites, LIST);
+  const blank = { version: store.VERSION, games: {}, settings: { muted: false, lang: 'nl' }, purchase: { owned: false } };
+  assert.deepEqual(replaceTransfer(blank, sent).settings.favorites, LIST, 'replace takes it');
+  assert.deepEqual(mergeTransfer(blank, sent).settings.favorites, LIST, 'merge takes it');
+  const own = { ...blank, settings: { ...blank.settings, favorites: ['kwartet', 'piano'] } };
+  assert.deepEqual(mergeTransfer(own, sent).settings.favorites, ['kwartet', 'piano', 'treintje', 'ruimte'], "merge keeps the receiver's first");
+  const plain = sanitizePayload(payloadOf(blank));
+  assert.deepEqual(replaceTransfer(own, plain).settings.favorites, ['kwartet', 'piano'], 'a code without the list leaves the receiver\'s alone');
+  // and the receiver, applying it, saves it
+  assert.equal(await store.applyTransfer(replaceTransfer(blank, sent)), true);
+  await store.flushed();
+  assert.deepEqual(JSON.parse(again.dump()[store.SAVE_KEY]).settings.favorites, LIST, 'saved on the receiving device');
 });

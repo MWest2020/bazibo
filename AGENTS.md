@@ -49,18 +49,10 @@ The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the 
 audience: Leren first for teachers, then Puzzels, Bordspellen, Creatief, Actie; a new game picks
 one); each section sits on its group's tint with its name in the group's ink; an optional `subKey`
 puts a small second line under the name (Ludo); a section's name stands beside its group mark.
-**Mijn spelletjes** (Mark, 4 Dec 2026: starred games pinned on top): `web/js/favorites.js` (pure,
-`tests/favorites.test.js`) keeps `settings.favorites` (game ids in the order they were starred; ids
-this version does not know stay stored and are not shown; it travels in Voortgang overzetten).
-Choosing is a mode, never a small button on every tile: "Mijn spelletjes kiezen" (`#btn-fav-edit`)
-turns every tile into a star toggle (`aria-pressed`, one name in both states, "Zet Treintje bij
-Mijn spelletjes", from hidden words around the visible name; a live region says each change)
-until Klaar or Escape or the Android back; the whole tile is the target, a tap then never opens
-the game, and outside the mode a tap always opens it and never stars it. While choosing, an
-unstarred tile stays in the section (empty star) until Klaar, so nothing moves under a finger. The
-section `#fav-group` stands first in `#tile-groups` only with a starred game (or while choosing),
-holds copies of the tiles (`fav-tile-<id>`, the drawing copied), takes part in the balanced grid,
-and the games stay in their own sections with a small gold star. Smoke parts `favorites` and `home`.
+**Mijn spelletjes** (starred games on top, #194) is parked: taken out of the code completely on 7 Dec
+2026 (Mark: "niet commented out, maar tijdelijk volledig weg"), to come back in a controlled way,
+step by step on acceptance first. Only the data stays: `settings.favorites` in a save is kept as
+it is and still travels (`keptList` in `web/js/transfer.js`; [save data](docs/reference/save-data.md)).
 
 **Docs** (Mark, 26 Nov 2026: the README was 917 lines): `README.md` stays short (what Bazibo is,
 the games table, run and test, links, licence; `npm test` fails above 120 lines). Everything else
@@ -95,7 +87,7 @@ frame of that language (`design/brand/store/screenshot-frame-{nl,en}.svg`: the m
 on top, the trust row below, on paper); every shot after the first has its own caption naming the game as the app does
 (`tools/store_captions.py` sets them in Fredoka as outlines into `design/brand/store/captions.json`; run it before
 `store_shots.py` when a caption or a scene changes); for the App Store sizes the frame's top and trust row are
-scaled as one and the screen takes the rest. Never put a locked choice in a shot. Each section is a CSS grid of balanced rows (Mark, 27 Nov 2026: "Should be 2*4 tiles"): `web/js/home-grid.js` (pure, `tests/home-grid.test.js`) takes the room for c tiles of at least `--tile-min` and gives n tiles rows = ceil(n/c), columns = ceil(n/rows) (8 where 7 fit: 2 rows of 4), and when one tile would still stand alone in the last row (7 in 3 columns), or the last row would be two or more short (16 in 6 columns, a full Mijn spelletjes), the last rows take one tile less and stand centred (3, 2, 2; 6, 5, 5; `.tiles.brick`); `main.js` (`layoutTiles`, on load and on every resize) sets `--cols`/`--tracks` per section and `--tile`/`--groups-w` on `#tile-groups`. 3 tiles a row on most phones (filling the row; a section with fewer tiles keeps that row's columns, left-aligned), 2 at 320 px (an odd count ends in one centred tile there: 3 columns would be under `--tile-min`), tiles of exactly `--tile-min` on wider screens; the sections are stacked and all as wide as the widest, never wider than the screen, so there is never sideways scroll from 320 px up (`tests/smoke.py home`).
+scaled as one and the screen takes the rest. Never put a locked choice in a shot. Each section is a CSS grid of balanced rows (Mark, 27 Nov 2026: "Should be 2*4 tiles"): `web/js/home-grid.js` (pure, `tests/home-grid.test.js`) takes the room for c tiles of at least `--tile-min` and gives n tiles rows = ceil(n/c), columns = ceil(n/rows) (8 where 7 fit: 2 rows of 4), and when one tile would still stand alone in the last row (7 in 3 columns), or the last row would be two or more short (16 in 6 columns), the last rows take one tile less and stand centred (3, 2, 2; 6, 5, 5; `.tiles.brick`); `main.js` (`layoutTiles`, on load and on every resize) sets `--cols`/`--tracks` per section and `--tile`/`--groups-w` on `#tile-groups`. 3 tiles a row on most phones (filling the row; a section with fewer tiles keeps that row's columns, left-aligned), 2 at 320 px (an odd count ends in one centred tile there: 3 columns would be under `--tile-min`), tiles of exactly `--tile-min` on wider screens; the sections are stacked and all as wide as the widest, never wider than the screen, so there is never sideways scroll from 320 px up (`tests/smoke.py home`).
 
 **Hard rules**
 - No ads, no trackers, no analytics, no accounts, no third-party SDKs. Ever. Zero network
