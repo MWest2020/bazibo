@@ -68,8 +68,8 @@ no age band of its own.
 
 ## Foto → kleurplaat
 
-Kleurplaten › Van een foto (behind the release flag `kleuren-foto`, off for players until Mark's
-"live"): after the parental gate the child takes a photo, and the app turns it into a very simple
+Kleurplaten › Van een foto (release flag `kleuren-foto`: `'test'`, on the acceptance site only,
+off for players until Mark's "live"): after the parental gate the child takes a photo, and the app turns it into a very simple
 colouring page to colour on screen, print on A4 (also as a puzzle of 6, 12 or 24 pieces) or copy
 and download. Everything happens on the device: a camera stream, one frame averaged down to a tiny
 grid, k-means to 3-5 colours, a majority filter, small parts away from the edge dissolved and small

@@ -7,7 +7,7 @@ import { photoToPage, pageFromRegions, DETAIL, MAX_DETAIL, MAX_SIDE, STROKE } fr
 import { puzzleGrid, puzzlePaths, PUZZLE_SIZES } from '../web/games/kleuren/foto-puzzel.js';
 import { maskOf, rasterize, flatten } from '../web/games/kleuren/raster.js';
 import { PALETTE } from '../web/games/kleuren/art.js';
-import { RELEASE, released } from '../web/js/release.js';
+import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { backAction } from '../web/js/back.js';
 
 const KLEUREN = new URL('../web/games/kleuren/', import.meta.url);
