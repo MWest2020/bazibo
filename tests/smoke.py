@@ -24,6 +24,7 @@ Run: uv run --with playwright python tests/smoke.py
 """
 import base64
 import functools
+import hashlib
 import json
 import time
 import http.server
@@ -12928,9 +12929,18 @@ def sw_update(browser, base, problems):
     sw0 = (root / "js" / "main.js").read_text()
     sw_src = (root / "sw.js").read_text()
 
+    def with_hash(src, name, text):
+        # the worker checks what it fetches against HASHES (sw.js): a changed file gets its own hash
+        h = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+        out, n = re.subn(r"'" + re.escape(name) + r"': '[0-9a-f]{16}'", f"'{name}': '{h}'", src)
+        if n != 1:
+            problems.append(f"sw update: no hash for {name} in sw.js")
+        return out
+
     def release(n):
-        (root / "js" / "main.js").write_text(sw0 + f"\nwindow.__swBuild = {n};\n")
-        (root / "sw.js").write_text(re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'bubbels-smoke-{n}';", sw_src))
+        main = sw0 + f"\nwindow.__swBuild = {n};\n"
+        (root / "js" / "main.js").write_text(main)
+        (root / "sw.js").write_text(with_hash(re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'bubbels-smoke-{n}';", sw_src), "js/main.js", main))
 
     # the build that was live before this fix (bazibo #127): its worker took over without telling
     # anyone and its page never reloaded, so the old page has no listener and does not answer
@@ -12939,8 +12949,8 @@ def sw_update(browser, base, problems):
 });
 """
     old_sw = re.sub(r"// A page that answers.*?\n\}\);\n", lambda m: old_activate, sw_src, count=1, flags=re.S)
-    old_sw = old_sw.replace("c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))", "c.addAll(ASSETS)")
-    if "tellOrReload" in old_sw or "new Request(url" in old_sw or "e.data?.type !== 'bazibo-updated'" not in sw0:
+    old_sw = old_sw.replace("event.waitUntil(precache().then(() => self.skipWaiting()));", "event.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));")
+    if "tellOrReload" in old_sw or "precache().then" in old_sw or "e.data?.type !== 'bazibo-updated'" not in sw0:
         problems.append("sw update: could not build the old version for the test")
     # ... and, like the builds from before the code existed, it leaves the mail's #unlock= alone
     old_main = sw0.replace("e.data?.type !== 'bazibo-updated'", "true").replace("const deepCode = takeUnlockParam(window);", "const deepCode = null;").replace("if (WEB_CODE) {\n  window.addEventListener('hashchange'", "if (false) {\n  window.addEventListener('hashchange'")
