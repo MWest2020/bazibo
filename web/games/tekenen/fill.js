@@ -147,8 +147,16 @@ export function crop(mask, w, h, box = null) {
 /** '#rrggbb' as [r, g, b]. */
 export const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+/**
+ * How far (0-255, per channel) the colour under the finger may be from the fill's colour and still
+ * count as "that colour already" (a tap adds nothing). Tighter than FILL_TOLERANCE, so a colour from
+ * "Meer kleuren" next to a palette colour (lichtgeel on geel) still fills, while the colour itself
+ * (give or take the rounding of a scaled page) is a soft tick.
+ */
+export const SAME_TOLERANCE = 8;
+
 /** Would a fill in `rgb` change nothing? Every area it starts in has that colour already. */
-export function changesNothing(targets, rgb, tol = FILL_TOLERANCE) {
+export function changesNothing(targets, rgb, tol = SAME_TOLERANCE) {
   return targets.every((t) => t.every((v, i) => Math.abs(v - rgb[i]) <= tol));
 }
 
