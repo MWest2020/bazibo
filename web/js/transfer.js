@@ -15,9 +15,25 @@ import { mergeSaves, mergeDrawings, VERSION, DRAWINGS_KEEP } from './storage.js'
 import { isDrawingText } from '../games/tekenen/drawing.js';
 import { isSetText } from '../games/dj/mix.js';
 import { parseCode } from './unlock-code.js';
-import { readFavorites, mergeFavorites } from './favorites.js';
 
 export const FORMAT = 1;
+
+// settings.favorites: the list of a parked home-screen feature (taken out on 7 Dec 2026, to come back
+// in a controlled way). This version shows nothing of it, but a save that has the list keeps it, and
+// it still travels, so a device that gets the feature back has it on both sides: game ids of the
+// right shape, each once, in their order, at most KEPT_MAX.
+const KEPT_MAX = 96;
+const KEPT_ID = /^[a-z][a-z0-9_-]{0,31}$/;
+const NOT_IDS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
+export function keptList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const v of raw) {
+    if (out.length >= KEPT_MAX) break;
+    if (typeof v === 'string' && KEPT_ID.test(v) && !NOT_IDS.has(v) && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
 // Characters per QR code. A multiple of 3 (a base45 group), so no part ends inside one. With the
 // 12-character header that is 612 alphanumeric characters: QR version 13 (69x69) at error
 // correction L, which a phone camera reads easily from another screen.
@@ -162,8 +178,8 @@ export function payloadOf(save, { withArt = true, withDrawings = true, drawingLi
   }
   const s = isObj(save?.settings) ? save.settings : {};
   const out = { v: VERSION, games, settings: { muted: !!s.muted, lang: typeof s.lang === 'string' ? s.lang : null } };
-  const favorites = readFavorites(s.favorites); // "Mijn spelletjes"
-  if (favorites.length) out.settings.favorites = favorites;
+  const kept = keptList(s.favorites); // the parked list (keptList)
+  if (kept.length) out.settings.favorites = kept;
   if (typeof save?.webUnlock?.code === 'string') out.unlockCode = save.webUnlock.code;
   if (!withArt) out.noArt = true;
   if (!withDrawings) out.noDrawings = true;
@@ -487,9 +503,9 @@ export function sanitizePayload(doc) {
   const s = isObj(doc.settings) ? doc.settings : {};
   const lang = s.lang === 'nl' || s.lang === 'en' ? s.lang : null;
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
-  // "Mijn spelletjes": game ids of the right shape, each once (readFavorites)
-  const favorites = readFavorites(s.favorites); // an empty list never clears the receiver's (payloadOf sends none)
-  if (favorites.length) out.settings.favorites = favorites;
+  // the parked list (keptList): an empty list never clears the receiver's (payloadOf sends none)
+  const kept = keptList(s.favorites);
+  if (kept.length) out.settings.favorites = kept;
   // the website's code: only its exact shape (prefix, lengths, version, product, base64url); the
   // signature is checked at the next start, so a forged one never opens anything
   const code = typeof doc.unlockCode === 'string' && doc.unlockCode.length <= 200 ? parseCode(doc.unlockCode) : null;
@@ -528,7 +544,7 @@ const SPECIAL = new Set(['stars', 'random', 'howSeen', 'art', 'drawings']);
  * Merge: what this device has, plus what came in. Stars and counts keep the higher value, colouring
  * pages merge per region (newer wins), how-to cards seen in either stay seen; a game option this
  * device already has stays, a missing one is taken. Settings and the purchase stay this device's,
- * except "Mijn spelletjes": this device's starred games, then the ones that came in.
+ * except the parked list (keptList): this device's ids, then the ones that came in.
  */
 export function mergeTransfer(stored, payload, { withCode: keepCode = true } = {}) {
   const incoming = clone(payload.games || {});
@@ -548,7 +564,7 @@ export function mergeTransfer(stored, payload, { withCode: keepCode = true } = {
     for (const [k, v] of Object.entries(g)) if (!SPECIAL.has(k) && !(k in mine)) mine[k] = clone(v);
   }
   const theirs = payload.settings?.favorites;
-  if (Array.isArray(theirs) && theirs.length) out.settings = { ...out.settings, favorites: mergeFavorites(stored.settings?.favorites, theirs) };
+  if (Array.isArray(theirs) && theirs.length) out.settings = { ...out.settings, favorites: keptList([...keptList(stored.settings?.favorites), ...keptList(theirs)]) };
   return withCode(out, stored, payload, keepCode);
 }
 

@@ -16,7 +16,6 @@ export const RELEASE = Object.freeze({
   verf: true, // Verf mengen (#195): Mark's "live" 5 Dec 2026
   'aankleden-print': true, // Aankleden, Uit mijn tekeningen (#206): Mark's "live" 5 Dec 2026
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
-  'home-favorieten': false, // Mijn spelletjes (a part of the home screen) (#194): off again on Mark's word, 6 Dec 2026 ("Haal favoriete weg van de site, asap. Het is buggy. We testen het later.")
   'tekenen-tools': false, // Tekenen's Verfemmer and Gladde lijnen (#210): wait for Mark's "live"
   'tuintje-nacht': false, // Mijn tuintje, the night garden (playtest 5 Dec 2026): waits for Mark's "live"
   'tuintje-merel': false, // Mijn tuintje, a female blackbird half of the time: waits for Mark's "live"
