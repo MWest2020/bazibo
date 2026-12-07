@@ -1,5 +1,5 @@
 // The test build (Mark, 5 Dec 2026): the acceptance site and the PR previews come unlocked, and
-// production (GitHub Pages, bazibo.nl) and the store apps never do. docs/how-to/test-links.md.
+// production (bazibo.nl, bazibo-prod.pages.dev) and the store apps never do. docs/how-to/test-links.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -62,10 +62,13 @@ test('only the accept and preview jobs stage the test build; promote ships web/ 
   assert.match(ci, /node tools\/check-no-test-build\.mjs web/);
   const promote = read('.github/workflows/promote.yml');
   assert.doesNotMatch(promote, /stage-accept|test-build\.on/);
-  assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: web\n/);
+  // production: the promoted commit's web/ as it is (tools/stage-prod.sh adds only Cloudflare's
+  // _headers and _redirects), checked again after staging
+  assert.match(promote, /tools\/stage-prod\.sh "\$RUNNER_TEMP\/site" promoted\/web\n/);
+  assert.match(promote, /if \[ -f promoted\/web\/js\/test-build\.js \]; then\n\s+node tools\/check-no-test-build\.mjs "\$RUNNER_TEMP\/site"\n/);
+  assert.doesNotMatch(read('tools/stage-prod.sh').replace(/^#.*\n/gm, ''), /stage-accept|test-build/);
   // the kill switch ships production's web/ with one flag off, checked before it goes
   assert.match(promote, /node tools\/check-no-test-build\.mjs prod\/web\n/);
-  assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: prod\/web\n/);
   const others = readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f) && f !== 'ci.yml');
   assert.ok(others.includes('promote.yml') && others.includes('ios.yml'));
   for (const wf of others) assert.doesNotMatch(read(`.github/workflows/${wf}`), /stage-accept|test-build\.on/, wf);
