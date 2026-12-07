@@ -504,10 +504,10 @@ test('the puzzle: 6, 12 or 24 pieces, the long side of the grid along the long s
 
 // ---------- the flag ----------
 
-test('Van een foto is off for players until Mark says "live"; the Android back button knows its screen', () => {
+test('Van een foto is on for players (Mark\'s "live"); the Android back button knows its screen', () => {
   assert.equal(FOTO_FLAG, 'kleuren-foto');
-  assert.equal(RELEASE['kleuren-foto'], false);
-  assert.equal(released('kleuren-foto'), false);
+  assert.equal(RELEASE['kleuren-foto'], true);
+  assert.equal(released('kleuren-foto'), true);
   assert.equal(released('kleuren-foto', { ...RELEASE, 'kleuren-foto': true }), true, 'the smoke test can turn it on');
   assert.equal(backAction({ screen: 'kleuren-foto' }), 'kleuren-foto-back');
   assert.equal(backAction({ screen: 'kleuren-foto', overlay: 'card' }), 'close');

@@ -26,7 +26,7 @@ export const RELEASE = Object.freeze({
   // site and previews get them once the test-build flag value lands, #209)
   'winkel-briefjes': false, // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
   'winkel-dollar': false, // the money setting in the menu: euros or US dollars
-  'kleuren-foto': false, // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026): waits for Mark's check on acceptance and his "live"
+  'kleuren-foto': true, // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026): on with Mark's "live"
 });
 
 /** Whether game `id` is shown to players: every game is, unless its flag is false. */
