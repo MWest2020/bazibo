@@ -5,6 +5,7 @@
 //
 //   node tools/prod-facts.mjs <checkout>          {"version": "...", "tiles": 41, "games": [...]}
 //   node tools/prod-facts.mjs --previous <sha>    the production commit before <sha> (prod/* tags)
+//   node tools/prod-facts.mjs --decide            what verify-production.yml does after a check (env)
 //
 // The facts come from the commit itself: the service worker's cache name in web/sw.js, and the games
 // a player sees (GAMES without the ones whose release flag is off; a flag set to 'test' is off in
@@ -39,15 +40,54 @@ export function previousProd(lines, current) {
   return null;
 }
 
+/**
+ * After a check, what verify-production.yml does: { action: 'none' | 'report' | 'rollback', why }.
+ * - toolExit 0: bazibo.nl is fine; a failing mirror (mirrorExit) is only reported;
+ * - toolExit other than 1 (a crash, a broken runner): report only, never a rollback on a broken tool;
+ * - a failed check (exit 1) rolls back only when all of these hold: not started by hand without
+ *   rollback, not a kill (a rollback would turn the flag on again), no open auto-rollback issue (at
+ *   most one until a person looked), production still the commit that was checked (no newer promote
+ *   meanwhile), and an earlier production commit exists.
+ */
+export function decide({ toolExit, mirrorExit = 0, event, byHandRollback, kind, openIssue, prev, prod, prodNow }) {
+  if (toolExit === 0 && mirrorExit === 0) return { action: 'none', why: 'production verified' };
+  if (toolExit === 0) return { action: 'report', why: `bazibo.nl is fine, the Cloudflare Pages mirror failed (exit ${mirrorExit}): reported, never a rollback of bazibo.nl` };
+  if (toolExit !== 1) return { action: 'report', why: `the check itself broke (exit ${toolExit}): no rollback on a broken tool` };
+  if (event === 'workflow_dispatch' && byHandRollback !== true) return { action: 'report', why: 'started by hand without rollback: check only' };
+  if (kind === 'kill') return { action: 'report', why: 'this was a kill (production with one flag off); rolling it back would turn the flag on again' };
+  if (openIssue) return { action: 'report', why: `an automatic rollback is already waiting for a look (#${openIssue})` };
+  if (prodNow !== prod) return { action: 'report', why: `production moved on to ${prodNow} meanwhile; that promote gets its own check` };
+  if (!prev) return { action: 'report', why: 'there is no earlier production commit (prod/* tag)' };
+  return { action: 'rollback', why: `back to the previous production ${prev}` };
+}
+
 async function main(argv) {
   const args = argv.slice(2);
+  if (args[0] === '--decide') {
+    const e = process.env;
+    const d = decide({
+      toolExit: Number(e.TOOL_EXIT),
+      mirrorExit: Number(e.MIRROR_EXIT || 0),
+      event: e.EVENT,
+      byHandRollback: e.BY_HAND_ROLLBACK === 'true',
+      kind: e.KIND,
+      openIssue: e.OPEN_ISSUE || '',
+      prev: e.PREV || '',
+      prod: e.PROD,
+      prodNow: e.PROD_NOW,
+    });
+    console.log(`action=${d.action}`);
+    console.log(`why=${d.why.replace(/\n/g, ' ')}`);
+    return 0;
+  }
   if (args[0] === '--previous') {
     const current = args[1];
     if (!/^[0-9a-f]{40}$/.test(current || '')) {
       console.error('give the full sha of the production commit');
       return 2;
     }
-    const out = execFileSync('git', ['for-each-ref', '--sort=-refname', 'refs/tags/prod/', '--format=%(refname:short) %(objectname)'], { encoding: 'utf8' });
+    // the commit of each tag (an annotated tag's own object would never equal a commit sha)
+    const out = execFileSync('git', ['for-each-ref', '--sort=-refname', 'refs/tags/prod/', '--format=%(refname:short) %(if)%(*objectname)%(then)%(*objectname)%(else)%(objectname)%(end)'], { encoding: 'utf8' });
     const prev = previousProd(out.split('\n').filter(Boolean), current);
     if (!prev) {
       console.error('no earlier production commit (prod/* tag)');

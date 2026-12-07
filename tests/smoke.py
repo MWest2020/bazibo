@@ -12860,8 +12860,8 @@ def verify_prod(browser, base, problems):
     """The rehearsal of the automatic check after a promote (tools/verify-production.py, workflow
     verify-production.yml), never on production: web/ served on its own 127.0.0.1 server passes with
     the facts of this commit (tools/prod-facts.mjs) and its service worker let in; a copy whose
-    main.js throws (a deliberately broken no-op deploy), a wrong cache name and a wrong tile count
-    each fail. `browser` and `base` are not used: the tool starts its own browser."""
+    main.js throws (a deliberately broken no-op deploy), a wrong cache name, a wrong tile count and a
+    broken service worker each fail, with their own reason. `browser` and `base` are not used: the tool starts its own browser."""
     import shutil
     import subprocess
     import tempfile
@@ -12872,6 +12872,9 @@ def verify_prod(browser, base, problems):
     shutil.copytree(WEB, broken)
     main = broken / "js" / "main.js"
     main.write_text("throw new Error('a broken deploy (rehearsal)');\n" + main.read_text())
+    badsw = tmp / "badsw"
+    shutil.copytree(WEB, badsw)
+    (badsw / "sw.js").write_text((badsw / "sw.js").read_text() + "\n}{ // a broken worker (rehearsal)\n")
     servers = []
 
     def serve(directory):
@@ -12889,16 +12892,19 @@ def verify_prod(browser, base, problems):
         return r.returncode, r.stdout + r.stderr
 
     try:
-        good, bad = serve(WEB), serve(broken)
-        rc, out = run(good, facts["version"], facts["tiles"], sw=True)
-        if rc != 0:
-            problems.append(f"verify prod: web/ as it is did not pass: {out[-600:]}")
-        for label, args in (("a broken main.js", (bad, facts["version"], facts["tiles"])),
-                            ("a wrong cache name", (good, "bubbels-0000000000", facts["tiles"])),
-                            ("a wrong tile count", (good, facts["version"], facts["tiles"] + 1))):
+        good, bad, worker = serve(WEB), serve(broken), serve(badsw)
+        for sw in (True, False):  # with the worker (the mirror) and without (bazibo.nl)
+            rc, out = run(good, facts["version"], facts["tiles"], sw=sw)
+            if rc != 0:
+                problems.append(f"verify prod: web/ as it is did not pass (service worker {'in' if sw else 'blocked'}): {out[-600:]}")
+        for label, args, want in (("a broken main.js", (bad, facts["version"], facts["tiles"]), "a broken deploy (rehearsal)"),
+                                  ("a wrong cache name", (good, "bubbels-0000000000", facts["tiles"]), "sw.js says"),
+                                  ("a wrong tile count", (good, facts["version"], facts["tiles"] + 1), f"expected {facts['tiles'] + 1}"),
+                                  ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker")):
             rc, out = run(*args)
-            if rc != 1 or "::error::" not in out:
-                problems.append(f"verify prod: {label} was not caught (exit {rc}): {out[-400:]}")
+            errs = [line for line in out.splitlines() if line.startswith("::error::")]
+            if rc != 1 or not any(want in e for e in errs):
+                problems.append(f"verify prod: {label} was not caught as such (exit {rc}, wanted {want!r}): {errs[:3] or out[-400:]}")
             else:
                 print(f"[verify prod] {label}: caught ({[line for line in out.splitlines() if line.startswith('::error::')][:1]})")
     finally:

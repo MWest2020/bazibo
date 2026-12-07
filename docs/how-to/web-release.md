@@ -79,17 +79,21 @@ under it. It starts by itself when a promote run is green (a kill and a rollback
 
 1. `tools/prod-facts.mjs` reads what production should be from the commit on the branch
    `production`: the service worker's cache name and the games a player sees (flags off and `'test'`
-   left out).
+   left out). A kill rehearsal (dry run) deploys nothing and is not checked.
 2. After a minute (Plesk pulls a little later), `tools/verify-production.py` checks bazibo.nl, and
-   the Cloudflare Pages mirror `bazibo-prod.pages.dev` once promote.yml deploys it: `sw.js` has
-   that cache name (at most three requests, a minute apart: never a loop on bazibo.nl), and in a
+   the Cloudflare Pages mirror `bazibo-prod.pages.dev` when the promote that ran deploys it (a failure
+   there is reported, never a reason to roll bazibo.nl back): `sw.js` has that cache name (at most
+   four requests, a minute apart: never a loop on bazibo.nl), and in a
    fresh browser profile, like an incognito window, the home screen gets ready with exactly that
    many tiles, three games open from their tile, no page error, no CSP violation. On the mirror the
-   service worker is let in and must fill its cache under that name; on bazibo.nl it is blocked
-   (its host bans an address that sends many requests).
-3. When that fails it **promotes the previous production back** (the newest `prod/*` tag that is
-   not the current commit, through promote.yml with `sha=`) and opens an issue labelled
-   `waiting-on-mark` and `auto-rollback`, which reaches Mark's daily digest. While that issue is
+   service worker is let in and must be active with its cache under that name; on bazibo.nl it is
+   blocked (its host bans an address that sends many requests). A crash of the check itself (not a
+   failed check) is reported, never rolled back.
+3. When that fails it first opens an issue labelled `waiting-on-mark` and `auto-rollback` (it
+   reaches Mark's daily digest), then **promotes the previous production back** (the newest `prod/*`
+   tag that is not the current commit, through promote.yml with `sha=`), unless production moved on
+   to a newer promote meanwhile. The decision is `decide()` in `tools/prod-facts.mjs`;
+   `tests/verify-production.test.js` runs that step in bash with a stand-in `gh`. While that issue is
    open there is no second automatic rollback (the rollback's own check only reports). After a kill
    it only reports: rolling a kill back would turn the flag on again.
 
