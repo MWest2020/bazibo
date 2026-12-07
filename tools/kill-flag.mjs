@@ -80,7 +80,8 @@ export function killInRelease(text, flag, known = () => false, note = 'switched 
     const last = lines.reduce((n, l, i) => (LINE_RE.test(l) ? i : n), -1);
     const line = `  ${key}: false, // ${note}`;
     if (last >= 0) {
-      if (!/(true|false|'test'|"test")\s*,/.test(lines[last])) lines[last] = lines[last].replace(/(true|false|'test'|"test")/, '$1,');
+      // the comma goes right after the value (never into a key or a comment that holds such a word)
+      if (!/:\s*(true|false|'test'|"test")\s*,/.test(lines[last])) lines[last] = lines[last].replace(/(:\s*(?:true|false|'test'|"test"))/, '$1,');
       lines.splice(last + 1, 0, line);
       body = lines.join('\n');
     } else body = `\n${line}\n`; // an empty block

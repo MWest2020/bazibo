@@ -12747,8 +12747,8 @@ def test_build(browser, base, problems):
     on its own 127.0.0.1 server like bazibo-accept.pages.dev) shows the badge under the home screen and
     in Settings, every level open with no fold and no code; the Settings toggle locks it again, so the
     offer can be tested, and unlocks it again. A release flag set to 'test' (release.js; Tekenen's
-    Verfemmer and Gladde lijnen) is off in web/ as it ships and on in the acceptance copy, without
-    any ?test override. Screenshots `shots/test-build-*`."""
+    Verfemmer and Gladde lijnen) is off in web/ as it ships and on in the acceptance copy, with no
+    release flag set by the test (?test only for the hook that opens the game). Screenshots `shots/test-build-*`."""
     import shutil
     import subprocess
     import tempfile
@@ -17308,7 +17308,7 @@ def flag_off(name):
     """Whether web/js/release.js has this release flag off for players: false, or 'test' (on in the
     test builds only; web/ as this test serves it is no test build, so there it is off too)."""
     src = (Path(__file__).resolve().parent.parent / "web" / "js" / "release.js").read_text()
-    return re.search(r"^\s*'?" + re.escape(name) + r"'?:\s*(false\b|'test')", src, re.M) is not None
+    return re.search(r"^\s*['\"]?" + re.escape(name) + r"['\"]?:\s*(false\b|'test'|\"test\")", src, re.M) is not None
 
 
 def aankleden_print_hidden(browser, base, problems):

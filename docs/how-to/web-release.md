@@ -98,7 +98,9 @@ before anything reads them. Without that, `released()` and `isOn()` read `'test'
 Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Mijn tuintje's night
 garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
 Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
-(`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above.
+(`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to
+`'test'` would have its tile on acceptance, but its line on Plannen / Roadmap stays hidden there too:
+those pages read `RELEASE` without the test build.)
 
 Guards: `tests/release.test.js` (`released()` is false for every `'test'` flag without `TEST_ON`,
 in every form; the shipped `test-build.js` is null), `tools/check-no-test-build.mjs` (`checkFlags`:

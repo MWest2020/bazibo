@@ -11,6 +11,7 @@ import { TEST_BUILD as ON } from '../tools/test-build.on.js';
 import { testBuildOn, withTestUnlock } from '../web/js/test-unlock.js';
 import { createUnlock } from '../web/js/unlock.js';
 import { checkDir, checkFlags, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
+import { RELEASE } from '../web/js/release.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -204,15 +205,22 @@ test("the guard: every 'test' release flag is off in web/, and the acceptance co
     const site = join(out, 'site');
     execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), site]);
     const problems = (await checkFlags(site)).join('\n');
-    assert.match(problems, /TEST_ON can be true \(hosts: bazibo-accept\.pages\.dev/);
-    assert.match(problems, /the 'test' flag tekenen-tools is on in a build that ships/);
-    assert.match(problems, /the 'test' flag winkel-dollar is on in a build that ships/);
+    // (the kill job runs npm test with one flag killed: only the flags that are 'test' now)
+    const tests = Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test');
+    if (tests.length) assert.match(problems, /TEST_ON can be true \(hosts: bazibo-accept\.pages\.dev/);
+    for (const f of tests) assert.match(problems, new RegExp(`the 'test' flag ${f} is on in a build that ships`));
     // web/ with main.js no longer resolving the flags with TEST_ON is caught too
     const copy = join(out, 'web');
     cpSync(join(ROOT, 'web'), copy, { recursive: true });
     const main = join(copy, 'js/main.js');
-    writeFileSync(main, readFileSync(main, 'utf8').replace(/, TEST_ON\);/, ', true);'));
-    assert.match((await checkFlags(copy)).join('\n'), /not resolved with TEST_ON/);
+    const src = readFileSync(main, 'utf8');
+    if (tests.length) {
+      for (const bad of [src.replace(/, TEST_ON\);/, ', true);'), src.replace(/^const TEST_ON = testBuildOn\(TEST_BUILD,[^\n]*$/m, 'const TEST_ON = true;'), src.replace(/^(const RELEASE_FLAGS = resolveFlags\()/m, '// $1'), src.replace('useFlags(RELEASE_FLAGS);', 'useFlags(RELEASE);')]) {
+        assert.notEqual(bad, src);
+        writeFileSync(main, bad);
+        assert.match((await checkFlags(copy)).join('\n'), /main\.js/, bad.slice(0, 0));
+      }
+    }
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

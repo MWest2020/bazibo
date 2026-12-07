@@ -17,7 +17,7 @@
 // guard catches that copy).
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { TEST_BUILD as ON } from './test-build.on.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -84,7 +84,8 @@ const HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'bazibo-prod
 export async function checkFlags(dir) {
   const rel = join(dir, 'js', 'release.js');
   if (!existsSync(rel)) return []; // a build from before the release flags
-  const at = (f) => `${pathToFileURL(join(dir, 'js', f)).href}?check=${Date.now()}`;
+  // each module read as text (they import nothing), so no module cache and no package.json decide
+  const at = (f) => `data:text/javascript,${encodeURIComponent(readFileSync(join(dir, 'js', f), 'utf8'))}`;
   const problems = [];
   let mod;
   let build;
@@ -99,14 +100,18 @@ export async function checkFlags(dir) {
   const tests = Object.keys(mod.RELEASE || {}).filter((k) => mod.RELEASE[k] === 'test');
   if (!tests.length) return [];
   if (typeof mod.resolveFlags !== 'function' || typeof mod.released !== 'function') return [`${show(rel)}: flags set to 'test' but no resolveFlags/released to read them`];
-  const on = HOSTS.filter((host) => (unlock ? unlock.testBuildOn(build.TEST_BUILD, { host }) : !!build.TEST_BUILD));
+  if (unlock && typeof unlock.testBuildOn !== 'function') return [`${show(join(dir, 'js', 'test-unlock.js'))}: no testBuildOn to check`];
+  const on = HOSTS.filter((host) => [false, true].some((native) => (unlock ? unlock.testBuildOn(build.TEST_BUILD, { host, native }) : !!build.TEST_BUILD)));
   if (build.TEST_BUILD !== null || on.length) problems.push(`${show(join(dir, 'js', 'test-build.js'))}: TEST_ON can be true (hosts: ${on.join(', ') || 'none'}), so the 'test' flags would show`);
   for (const testOn of [false, on.length > 0]) {
     const flags = mod.resolveFlags(mod.RELEASE, testOn);
     for (const f of tests) if (mod.released(f, flags) || mod.released(f)) problems.push(`${show(rel)}: the 'test' flag ${f} is on in a build that ships`);
   }
   const main = join(dir, 'js', 'main.js');
-  if (!existsSync(main) || !/const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/.test(readFileSync(main, 'utf8'))) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (resolveFlags(…, TEST_ON))`);
+  // main.js: TEST_ON from the build's own test-build.js, the page's flags resolved with it, and used
+  const src = existsSync(main) ? readFileSync(main, 'utf8') : '';
+  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS\);/m.test(src);
+  if (!wired) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (const TEST_ON = testBuildOn(TEST_BUILD, …), const RELEASE_FLAGS = resolveFlags(…, TEST_ON), useFlags(RELEASE_FLAGS))`);
   return [...new Set(problems)];
 }
 

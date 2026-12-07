@@ -32,8 +32,8 @@ test('isOn follows the page flags main.js sets (useFlags), else RELEASE', () => 
   useFlags({ ...RELEASE, 'aankleden-friend': true });
   assert.equal(isOn('aankleden-friend'), true);
   useFlags(null);
-  assert.equal(isOn('aankleden-friend'), RELEASE['aankleden-friend'] !== false);
-  assert.equal(isOn('treintje'), RELEASE.treintje !== false, 'a game without a flag is on (a kill may have switched it off)');
+  assert.equal(isOn('aankleden-friend'), released('aankleden-friend'));
+  assert.equal(isOn('treintje'), released('treintje'), 'a game without a flag is on (a kill may have switched it off)');
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {
@@ -48,12 +48,12 @@ test('showReleased shows a parents-page line only for a released game', () => {
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const [id, on] of Object.entries(RELEASE).filter(([k]) => !k.includes('-'))) {
+    for (const id of Object.keys(RELEASE).filter((k) => !k.includes('-'))) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
       // a game waiting for its "live" has its line; a live game switched off by a kill (promote.yml)
       // may have none
       assert.ok(lines.length <= 1, `${page}: at most one line marked data-release="${id}"`);
-      if (!on && lines.length) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
+      if (!released(id) && lines.length) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
     }
     assert.match(html, /store-links\.js/, `${page}: nothing runs showReleased`);
   }
@@ -65,13 +65,14 @@ const WAITING = ['tekenen-tools', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwe
 const PLAYER_HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'localhost', 'bazibo-prod.pages.dev', ''];
 const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev', '127.0.0.1'];
 
+// (npm test also runs in the kill job on production's commit with one flag killed to false: a
+// waiting part may then be false, never true)
 test("the parts waiting for Mark's live are 'test': on the acceptance site and previews, not for players", () => {
-  for (const f of WAITING) assert.equal(RELEASE[f], TEST, f);
+  for (const f of WAITING) assert.ok(RELEASE[f] === TEST || RELEASE[f] === false, `${f}: 'test' (or false after a kill), never live yet`);
   assert.deepEqual(testFlags().sort(), Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test').sort());
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
-  assert.ok(testFlags().length >= WAITING.length);
   for (const f of testFlags()) {
     assert.equal(released(f), false, `${f} with RELEASE as it is`);
     for (const off of [false, undefined, null, 0, 1, 'true', 'yes', {}, [], () => true]) {
@@ -79,7 +80,9 @@ test("released() is false for every 'test' flag without TEST_ON, in every form m
     }
     assert.equal(released(f, resolveFlags(RELEASE, true)), true, `${f} in a test build`);
     // the smoke test turning one on (?test) still works, and only for that one
-    assert.equal(released(f, resolveFlags({ ...RELEASE, [f]: true }, false)), true, f);
+    const one = resolveFlags({ ...RELEASE, [f]: true }, false);
+    assert.equal(released(f, one), true, f);
+    for (const g of testFlags().filter((x) => x !== f)) assert.equal(released(g, one), false, `${g} stays off while the smoke test turns on ${f}`);
     useFlags(resolveFlags(RELEASE, false));
     assert.equal(isOn(f), false, `isOn('${f}') where players are`);
     useFlags(resolveFlags(RELEASE, true));

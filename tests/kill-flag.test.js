@@ -94,6 +94,15 @@ test("a flag set to 'test' (on in test builds only) is killed like a true one: f
     assert.deepEqual(readFlags(text), { ...mod.RELEASE });
     assert.equal(killInRelease(text, flag, () => false).changed, false, 'a second kill changes nothing');
   }
+  // a new flag added after a last line without a comma, whose key or comment holds such a word
+  for (const tail of ["  'winkel-dollar': 'test' // 'test', false, on acceptance only\n", "  'afval-meer': \"test\"\n", "  'tuintje-merel': true // true, false\n"]) {
+    const s2 = `export const RELEASE = Object.freeze({\n  verf: true,\n${tail}});\nexport const released = (id, f = RELEASE) => f[id] === true || f[id] === undefined;\n`;
+    const before = { ...(await evaluate(s2)).RELEASE };
+    const { text } = killInRelease(s2, 'treintje', (f) => f === 'treintje');
+    const mod = await evaluate(text); // a syntax error would throw here
+    assert.equal(mod.RELEASE.treintje, false, text);
+    assert.ok(onlyKilled(before, { ...mod.RELEASE }, 'treintje'), text);
+  }
   // the real release.js: every 'test' flag in it can be killed
   for (const flag of Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test')) {
     const { text, changed } = killInRelease(SOURCE, flag, known);
