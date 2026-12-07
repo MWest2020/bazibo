@@ -26,9 +26,10 @@ const PAD = STROKE; // room for the frame's line inside the viewBox
 
 /**
  * The detail levels, simplest first. grid: cells on the long side; k: colours; minArea: the
- * smallest part as a share of the picture; maxRegions: at most this many parts; hole: a part that
- * lies (almost) inside one other part goes when it is smaller than this share of the picture or
- * than holeRel of that part. MAX_DETAIL is the highest a child can choose.
+ * smallest part as a share of the picture; maxRegions: at most this many parts; hole: every part
+ * away from the picture's edge smaller than this share is dissolved into the parts around it;
+ * holeRel: a bigger part that lies (almost) inside one other part is merged into it when it is
+ * smaller than this share of that part. MAX_DETAIL is the highest a child can choose.
  */
 export const DETAIL = Object.freeze([
   Object.freeze({ grid: 48, k: 3, minArea: 0.06, maxRegions: 7, hole: 0.1, holeRel: 0.35 }),
@@ -237,6 +238,7 @@ function components(label, gw, gh) {
     }
     n++;
   }
+  stack.fill(0);
   return { comp, n };
 }
 
@@ -281,6 +283,8 @@ export function dissolveInterior(label, comp, n, gw, gh, maxShare) {
     }
   }
   queue.fill(0);
+  area.fill(0);
+  edge.fill(0);
   return gone;
 }
 
