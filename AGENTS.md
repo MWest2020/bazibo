@@ -230,13 +230,16 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   browser start, no smoke run; then land the flag off on `main`), or roll back with promote
   `sha=<an earlier prod/* tag>` ([kill and roll back](docs/how-to/web-release.md#kill-a-flag)).
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
-  (main.js sets the page's flags with `useFlags`). Hidden now: Tekenen's Verfemmer and Gladde lijnen
-  (`'tekenen-tools': false`, #210). Waiting for Mark's "live": `'afval-meer'` (more things for 3-5 in
+  (main.js sets the page's flags with `useFlags`). A flag set to `'test'` is on on the acceptance site
+  and the PR previews (the test build, `TEST_ON`; main.js `resolveFlags`) and off for players
+  (Mark, 6 Dec 2026: nothing live before he has seen it on acceptance;
+  [web release](docs/how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
+  Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), `'afval-meer'` (more things for 3-5 in
   Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, and Kleurplaten's
   `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
-  Waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
+  `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
   share a prefix (Treintje and Tuintje are both `tj-`) once shared `tj-title`, and Tuintje's English
@@ -587,7 +590,7 @@ print) fills the same pixels; with mirror lines on it fills every copy. "Gladde 
 default, `games.tekenen.smooth`) is per stroke: off, the stroke is stored with its raw points
 (`RAW_TOLERANCE`) and an `R` item after it (an older app draws it as an ordinary stroke) and drawn
 straight; strokes without the flag stay smoothed, so old
-drawings never change. Both hang on `isOn('tekenen-tools')` (on unless `release.js` says false;
+drawings never change. Both hang on `isOn('tekenen-tools')` (`'test'` in `release.js`: on on acceptance only;
 details in [the game's page](docs/games/tekenen.md)). Free: every colour, brush, the eraser, the
 bucket, Gladde lijnen, undo and `FREE_DRAWINGS` (3) kept drawings; the full
 version adds mirror mode, stamps and up to `MAX_DRAWINGS` (100). Touch targets stay 44 px or more.

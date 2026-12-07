@@ -38,11 +38,10 @@ is part of the full version (the card is locked otherwise) and sits in the Kleur
 pure), `foto-puzzel.js` (the puzzle layer, pure); tests in `tests/foto.test.js` and the smoke parts
 `tests/smoke.py kfoto`.
 
-**Release flag:** `'kleuren-foto': false` in `web/js/release.js`. Players see nothing of it (no
-section, no screen, the privacy pages' paragraph hidden), on bazibo.nl, in the apps and on the
-acceptance site, until Mark checks it and says "live". To try it before then: the preview of the
-pull request that turns the flag on (its link is in that PR's comment "Preview of this PR"; a test
-build, everything unlocked).
+**Release flag:** `'kleuren-foto': 'test'` in `web/js/release.js`: on on the acceptance site
+https://bazibo-accept.pages.dev and the PR previews (test builds, everything unlocked), off for
+players (no section, no screen, the privacy pages' paragraph hidden) on bazibo.nl and in the apps,
+until Mark checks it on acceptance and says "live" (then `true`, #234).
 
 ### The pipeline
 

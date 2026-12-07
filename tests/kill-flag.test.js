@@ -41,7 +41,7 @@ test('every flag and every game can be killed, and nothing else changes', async 
 });
 
 test('a kill never turns a flag on, and refuses what is not a flag', () => {
-  const allOff = SOURCE.replace(/:\s*true\s*,/g, ': false,');
+  const allOff = SOURCE.replace(/:\s*(true|'test')\s*,/g, ': false,');
   for (const flag of Object.keys(RELEASE)) assert.equal(killInRelease(allOff, flag, known).text, allOff);
   // a typo of a part flag must not deploy a no-op: only a flag in RELEASE, a game, or one the code checks
   for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-sterren', 'aankleden-prints', 'aankleden-room', 'tekenen-list', '--guard', '--root']) {
@@ -81,6 +81,36 @@ test('release.js written another way still gets exactly one flag off', async () 
   }
 });
 
+test("a flag set to 'test' (on in test builds only) is killed like a true one: false, and nothing else changes", async () => {
+  const src = "export const RELEASE = Object.freeze({\n  verf: true,\n  'winkel-dollar': 'test', // money\n  'afval-meer': \"test\",\n  'tekenen-tools': false,\n});\nexport const released = (id, f = RELEASE) => f[id] === true || f[id] === undefined;\n";
+  assert.deepEqual(readFlags(src), { verf: true, 'winkel-dollar': 'test', 'afval-meer': 'test', 'tekenen-tools': false });
+  for (const flag of ['winkel-dollar', 'afval-meer']) {
+    const before = { ...(await evaluate(src)).RELEASE };
+    const { text, changed } = killInRelease(src, flag, () => false);
+    assert.equal(changed, true, flag);
+    const mod = await evaluate(text);
+    assert.equal(mod.RELEASE[flag], false, `${flag} is false afterwards, not 'test'`);
+    assert.ok(onlyKilled(before, { ...mod.RELEASE }, flag), `${flag}: only that flag changed: ${text}`);
+    assert.deepEqual(readFlags(text), { ...mod.RELEASE });
+    assert.equal(killInRelease(text, flag, () => false).changed, false, 'a second kill changes nothing');
+  }
+  // a new flag added after a last line without a comma, whose key or comment holds such a word
+  for (const tail of ["  'winkel-dollar': 'test' // 'test', false, on acceptance only\n", "  'afval-meer': \"test\"\n", "  'tuintje-merel': true // true, false\n"]) {
+    const s2 = `export const RELEASE = Object.freeze({\n  verf: true,\n${tail}});\nexport const released = (id, f = RELEASE) => f[id] === true || f[id] === undefined;\n`;
+    const before = { ...(await evaluate(s2)).RELEASE };
+    const { text } = killInRelease(s2, 'treintje', (f) => f === 'treintje');
+    const mod = await evaluate(text); // a syntax error would throw here
+    assert.equal(mod.RELEASE.treintje, false, text);
+    assert.ok(onlyKilled(before, { ...mod.RELEASE }, 'treintje'), text);
+  }
+  // the real release.js: every 'test' flag in it can be killed
+  for (const flag of Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test')) {
+    const { text, changed } = killInRelease(SOURCE, flag, known);
+    assert.equal(changed, true, flag);
+    assert.equal((await evaluate(text)).RELEASE[flag], false, flag);
+  }
+});
+
 test('onlyKilled catches any other change', () => {
   const before = { a: true, b: false };
   assert.ok(onlyKilled(before, { a: false, b: false }, 'a'));
@@ -109,10 +139,11 @@ test('the guard: which killed flags a commit to promote would turn on again', ()
     mkdirSync(join(root, 'web/games/verf'), { recursive: true });
     writeFileSync(join(root, 'web/games/verf/meta.js'), 'export const meta = {};');
     writeFileSync(join(root, 'web/js/main.js'), "if (isOn('home-sterren')) go();");
-    writeFileSync(join(root, 'web/js/release.js'), "export const RELEASE = Object.freeze({\n  'tekenen-tools': false,\n  'aankleden-print': true,\n});\n");
+    writeFileSync(join(root, 'web/js/release.js'), "export const RELEASE = Object.freeze({\n  'tekenen-tools': false,\n  'aankleden-print': true,\n  'winkel-dollar': 'test',\n});\n");
     assert.equal(turnsOn(root, 'verf'), true, 'a game that is there and not off');
     assert.equal(turnsOn(root, 'home-sterren'), true, 'a part its code checks and no flag holds back');
     assert.equal(turnsOn(root, 'tekenen-tools'), false, 'off there');
+    assert.equal(turnsOn(root, 'winkel-dollar'), false, "'test' is off in production: a promote may take it while a kill holds");
     assert.equal(turnsOn(root, 'aankleden-print'), true, 'on there');
     assert.equal(turnsOn(root, 'ruimte'), false, 'a game that is not there');
     assert.equal(turnsOn(root, 'ruimte-raket'), true, 'a part flag that commit does not hold may be on there without one: ask for reenable');

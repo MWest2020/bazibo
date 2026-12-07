@@ -7,7 +7,7 @@ import { photoToPage, pageFromRegions, DETAIL, MAX_DETAIL, MAX_SIDE, STROKE } fr
 import { puzzleGrid, puzzlePaths, PUZZLE_SIZES } from '../web/games/kleuren/foto-puzzel.js';
 import { maskOf, rasterize, flatten } from '../web/games/kleuren/raster.js';
 import { PALETTE } from '../web/games/kleuren/art.js';
-import { RELEASE, released } from '../web/js/release.js';
+import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { backAction } from '../web/js/back.js';
 
 const KLEUREN = new URL('../web/games/kleuren/', import.meta.url);
@@ -504,10 +504,12 @@ test('the puzzle: 6, 12 or 24 pieces, the long side of the grid along the long s
 
 // ---------- the flag ----------
 
-test('Van een foto is off for players until Mark says "live"; the Android back button knows its screen', () => {
+test('Van een foto is on the acceptance site only (\'test\'), off for players until Mark says "live"; the Android back button knows its screen', () => {
   assert.equal(FOTO_FLAG, 'kleuren-foto');
-  assert.equal(RELEASE['kleuren-foto'], false);
-  assert.equal(released('kleuren-foto'), false);
+  assert.equal(RELEASE['kleuren-foto'], 'test');
+  assert.equal(released('kleuren-foto'), false, 'off for players');
+  assert.equal(released('kleuren-foto', resolveFlags(RELEASE, true)), true, 'on in a test build');
+  assert.equal(released('kleuren-foto', resolveFlags(RELEASE, false)), false);
   assert.equal(released('kleuren-foto', { ...RELEASE, 'kleuren-foto': true }), true, 'the smoke test can turn it on');
   assert.equal(backAction({ screen: 'kleuren-foto' }), 'kleuren-foto-back');
   assert.equal(backAction({ screen: 'kleuren-foto', overlay: 'card' }), 'close');
