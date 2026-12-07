@@ -56,12 +56,12 @@
   background: var(--bz-surface);
   box-shadow: var(--bz-shadow-s);
 }
-.gv-pic { width: clamp(96px, 30vw, 150px); aspect-ratio: 1; flex: none; }
+.gv-pic { width: clamp(100px, 36vw, 190px); aspect-ratio: 1; flex: none; }
 .gv-pic-svg { width: 100%; height: 100%; display: block; }
-.gv-friend { height: clamp(112px, 22vh, 170px); flex: none; display: flex; align-items: flex-end; gap: 4px; }
+.gv-friend { height: clamp(112px, 24vh, 210px); flex: none; display: flex; align-items: flex-end; gap: 4px; }
 .gv-friend .gv-friend-svg { height: 100%; width: auto; display: block; }
 .gv-friend.pair .gv-head-svg { height: 72%; width: auto; display: block; }
-.gv-meter { height: clamp(150px, 26vh, 220px); flex: none; }
+.gv-meter { height: clamp(150px, 28vh, 240px); flex: none; }
 .gv-meter-svg { height: 100%; width: auto; display: block; }
 .gv-story {
   flex: 1 1 100%;
@@ -72,7 +72,7 @@
   color: var(--bz-ink);
   text-wrap: balance;
 }
-#screen-gevoelens[data-kind='word'] .gv-friend { height: clamp(150px, 30vh, 230px); }
+#screen-gevoelens[data-kind='word'] .gv-friend { height: clamp(150px, 32vh, 260px); }
 
 /* the options */
 .gv-opts {
@@ -108,8 +108,8 @@
   -webkit-touch-callout: none;
 }
 .gv-opt svg { pointer-events: none; }
-.gv-opt .gv-head-svg { width: min(100%, 92px); height: auto; aspect-ratio: 1; display: block; }
-.gv-opt .gv-opt-pic { width: min(100%, 72px); height: auto; aspect-ratio: 1; display: block; }
+.gv-opt .gv-head-svg { width: min(100%, 104px); height: auto; aspect-ratio: 1; display: block; }
+.gv-opt .gv-opt-pic { width: min(100%, 84px); height: auto; aspect-ratio: 1; display: block; }
 .gv-opt .gv-word { display: block; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .gv-wordbtn { min-height: 64px; font-size: var(--bz-text-l); }
 .gv-opt:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
@@ -170,4 +170,10 @@
   .gv-opt .gv-opt-pic { width: min(100%, 44px); }
   .ov-art .gv-ov-end { flex-direction: row; gap: 8px; }
   .ov-art .gv-ov-party { width: 120px; height: 54px; }
+}
+
+/* very short sideways phones (568x320): the end card without its picture (every round has its three
+   stars anyway), so its two lines and three buttons fit */
+@media (orientation: landscape) and (max-height: 360px) {
+  .ov-art .gv-ov-end { display: none; }
 }
