@@ -94,6 +94,7 @@
   <link rel="stylesheet" href="games/sps/sps.css">
   <link rel="stylesheet" href="games/kralen/kralen.css">
   <link rel="stylesheet" href="games/verf/verf.css">
+  <link rel="stylesheet" href="games/planeten/planeten.css">
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/zweeds/zweeds.css">
   <link rel="stylesheet" href="games/aankleden/aankleden.css">
@@ -1701,6 +1702,53 @@
         </div>
       </div>
       <div id="vm-drag" class="vm-drag" aria-hidden="true" hidden></div>
+    </section>
+
+    <!-- Planeten: Het zonnestelsel (tap a planet for its facts) and a round per age (the order, big and small, warm and cold, moons, the jump, a quiz) -->
+    <section id="screen-planeten-menu" class="screen" data-i18n-aria="games.planeten" aria-label="Planeten">
+      <header class="bar">
+        <button id="planeten-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="planeten.menu">Planeten</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="planeten-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Planeten: put the planets in their place, or answer a question about them (no timer, never wrong) -->
+    <section id="screen-planeten" class="screen" data-i18n-aria="games.planeten" aria-label="Planeten">
+      <header class="bar dogu-hud pl-hud">
+        <button id="planeten-back" class="btn icon" type="button" data-i18n-aria="planeten.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="pl-sub" class="hud-level"></div>
+          <div id="pl-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="pl-stage">
+        <div class="pl-top">
+          <div class="pl-chat">
+            <div id="pl-sun" class="pl-sun" aria-hidden="true"></div>
+            <p id="pl-status" class="pl-status" aria-live="polite"></p>
+          </div>
+          <p id="pl-dots" class="pl-dots" role="img"></p>
+        </div>
+        <div id="pl-work" class="pl-work">
+          <div id="pl-sky" class="pl-sky" role="group"></div>
+          <div id="pl-tray" class="pl-tray" role="group"></div>
+        </div>
+        <div id="pl-ask" class="pl-ask" hidden>
+          <p id="pl-q" class="pl-q" aria-live="polite"></p>
+          <div id="pl-scene" class="pl-scene" role="img" hidden></div>
+          <div id="pl-options" class="pl-options" role="group"></div>
+          <button id="pl-next" class="btn big primary pl-next" type="button" hidden></button>
+        </div>
+        <p id="pl-scale" class="pl-scale" data-i18n="planeten.notToScale">De zon en de planeten zijn niet op schaal getekend.</p>
+      </div>
+      <div id="pl-drag" class="pl-drag" aria-hidden="true" hidden></div>
     </section>
 
     <!-- Egeltje: choose a round (the alphabet, words, counting) -->

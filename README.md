@@ -33,6 +33,7 @@ no age band of its own.
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 6-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
 | [Kralenketting / Bead Patterns](docs/games/kralen.md) | Learning | 3-10 | Continue the pattern on a string of beads: colours, shapes, sizes, then numbers. |
+| [Planeten / Planets](docs/games/planeten.md) | Learning | 3-10 | A touchable solar system: the planets in order, big and small, warm and cold, moons, how high you jump on Mars. |
 | [Dogudoku / Dogudoku](docs/games/dogudoku.md) | Puzzles | 3-10 | A Queens / Star Battle logic puzzle with puppies; 60 puzzles. |
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |
