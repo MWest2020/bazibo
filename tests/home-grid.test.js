@@ -66,7 +66,7 @@ test('every section as wide as the widest, tiles within the minimum and the maxi
   assert.ok(small.tile >= 96);
 });
 
-test('Mijn spelletjes on top (1 to every game starred): balanced rows, the other sections unchanged', () => {
+test('an extra section on top (1 tile to every game): balanced rows, the other sections unchanged', () => {
   const counts = [8, 6, 7, 5, 2];
   const sizes = [
     { width: 1180, tileMin: 140, tileMax: 140, gap: 12, pad: 12 },
@@ -76,18 +76,18 @@ test('Mijn spelletjes on top (1 to every game starred): balanced rows, the other
   ];
   for (const size of sizes) {
     const without = homeLayout(counts, size);
-    for (let fav = 1; fav <= counts.reduce((a, b) => a + b, 0); fav++) {
-      const lay = homeLayout([fav, ...counts], size);
+    for (let n = 1; n <= counts.reduce((a, b) => a + b, 0); n++) {
+      const lay = homeLayout([n, ...counts], size);
       const { cols, shortStarts } = lay.sections[0];
       const rows = [];
       if (shortStarts.length) {
         for (let i = 0; i < shortStarts[0]; i += cols) rows.push(cols);
         for (const _ of shortStarts) rows.push(cols - 1);
       } else {
-        for (let i = 0; i < fav; i += cols) rows.push(Math.min(cols, fav - i));
+        for (let i = 0; i < n; i += cols) rows.push(Math.min(cols, n - i));
       }
-      const at = `${fav} starred at ${size.width}px: ${rows}`;
-      assert.equal(rows.reduce((a, b) => a + b, 0), fav, at);
+      const at = `${n} tiles on top at ${size.width}px: ${rows}`;
+      assert.equal(rows.reduce((a, b) => a + b, 0), n, at);
       assert.ok(rows.length === 1 || rows.at(-1) > 1 || cols === 2, `one tile alone: ${at}`);
       assert.ok(Math.max(...rows) - Math.min(...rows) <= 1 || rows.length === 1, `unbalanced: ${at}`);
       assert.ok(cols <= lay.most, at);
