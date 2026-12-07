@@ -271,9 +271,10 @@ export function createGevoelens(shell) {
       b.classList.toggle('on', picked);
       b.classList.toggle('tried', tried);
       b.classList.toggle('glow', glow.includes(opt) && !st.done);
-      // a face that fits stays lit; the rest stays readable but rests once the question is done
+      // a face that fits stays lit; the rest stays readable but rests once the question is done (every
+      // helper helps, so the helpers not picked never rest: they were good too)
       b.disabled = tried || picked || st.done;
-      b.classList.toggle('rest', st.done && !picked);
+      b.classList.toggle('rest', st.done && !picked && qq.kind !== 'help');
       box.appendChild(b);
     }
   }
