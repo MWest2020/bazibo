@@ -48,15 +48,15 @@ All numbers are in `facts.js`, with the sources in its header, and checked again
 | Mars | 6,792 | -65 | 3.7 | 228.0 | 687 | 2 | 130 cm |
 | Jupiter | 142,984 | -110 | 23.1 | 778.5 | 4,331 | 97 ("meer dan 90") | 20 cm* |
 | Saturnus | 120,536 | -140 | 9.0 | 1,432 | 10,747 | 274 ("meer dan 250") | 55 cm* |
-| Uranus | 51,118 | -195 | 8.7 | 2,867 | 30,589 | 29 ("bijna 30") | 55 cm* |
-| Neptunus | 49,528 | -200 | 11.0 | 4,515 | 59,800 | 16 ("16 bekende") | 45 cm* |
+| Uranus | 51,118 | -195 | 8.7 | 2,867 | 30,589 | 29 ("meer dan 25") | 55 cm* |
+| Neptunus | 49,528 | -200 | 11.0 | 4,515 | 59,800 | 16 ("meer dan 15") | 45 cm* |
 
 - Diameter, temperature, gravity, distance and year: NASA Planetary Fact Sheet (metric),
   https://nssdc.gsfc.nasa.gov/planetary/factsheet/.
 - Moons: NASA Science (https://science.nasa.gov/solar-system/moons/) and the IAU Minor Planet
   Center's announcements (Saturn's 128 new moons in March 2025; Uranus's S/2025 U1 in August 2025;
   Neptune's two in February 2024). New small moons are still being found, so the game never asks
-  the exact count of a giant: it says "meer dan" / "bijna" / "bekende".
+  the exact count of a giant: it says "meer dan 90 / 250 / 25 / 15 bekende manen", a lower bound that stays true.
 - The jump: 50 cm on the Earth (a round number, said as such), scaled by 9.8 / gravity and rounded
   to 5 cm. *The giants have no solid ground: the fact sheet's gravity is at the cloud tops (1 bar), so
   the game says "geen vaste grond" and "als je op de wolken kon staan".
@@ -65,6 +65,9 @@ All numbers are in `facts.js`, with the sources in its header, and checked again
   days under two Earth years, else in years.
 - Never a question that hangs on a few percent (`clearlyApart`): Venus and the Earth (5% apart in
   size) or Uranus and Neptune (3% in size, 5 °C in temperature) are never the two to choose between.
+- Jupiter and Saturn are gas giants, Uranus and Neptune ice giants (NASA's terms); none of the four has
+  solid ground. Temperatures say °C; a year says "aardse dagen" or "aardse jaren"; every jump is said
+  together with the 50 cm on the Earth it is compared with.
 - Eight planets: Pluto is a dwarf planet since 2006 (IAU) and the Moon is no planet; neither is in
   the game.
 

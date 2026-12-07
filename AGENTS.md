@@ -1276,7 +1276,7 @@ Planeten (Planets, id `planeten`, in Leren; proposed 5 Dec 2026, Mark's "Maak ma
 flag `planeten`, `'test'`): every number is in `facts.js` (pure) from NASA's Planetary Fact Sheet, the moons
 from NASA Science as of 2025, sources in its header and in `docs/games/planeten.md`; `tests/planeten.test.js`
 checks them against a second copy. Real facts only, rounded for children: the giants' moons said as "meer
-dan 90" / "meer dan 250" / "bijna 30" / "16 bekende" (new ones keep being found) and never asked as a number;
+dan 90 / 250 / 25 / 15 bekende manen", a lower bound (new ones keep being found) and never asked as a number;
 the jump is 50 cm × 9.8 / g to 5 cm, and for the giants the game says there is no solid ground ("als je op de
 wolken kon staan"); eight planets (no Pluto, no Moon); never a question that hangs on a few percent
 (`clearlyApart`: not Venus against the Earth in size, not Uranus against Neptune). A new fact needs its

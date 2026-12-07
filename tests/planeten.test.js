@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLANET_IDS, PLANETS, jumpCm, gravityRel, widthRel, diameterRounded, yearLength, value, clearlyApart, EARTH_JUMP_CM } from '../web/games/planeten/facts.js';
+import { PLANET_IDS, PLANETS, hasGround, jumpCm, gravityRel, widthRel, diameterRounded, yearLength, value, clearlyApart, EARTH_JUMP_CM } from '../web/games/planeten/facts.js';
 import { TIER_IDS, KINDS, ROUNDS_PER_TIER, QUIZ_LEN, makeRound, fixedRound, makeOrder, placeFits, placeOf, judge, starsFor, JUMP_CHOICES } from '../web/games/planeten/rules.js';
 import { meta } from '../web/games/planeten/meta.js';
 import { planetSvg, ghostSvg, sunSvg, jumpSvg, tierArt, howSvg, tileSvg, SUN_MOODS, DRAW_SIZE } from '../web/games/planeten/art.js';
@@ -39,7 +39,8 @@ test('the facts are the NASA fact sheet numbers, eight planets in order (no Plut
   // moons: the settled ones exact, the giants (as of 2025) never asked exactly
   assert.deepEqual(PLANET_IDS.map((p) => PLANETS[p].moons), [0, 0, 1, 2, 97, 274, 29, 16]);
   assert.deepEqual(PLANET_IDS.filter((p) => PLANETS[p].moonsExact), ['mercurius', 'venus', 'aarde', 'mars']);
-  assert.deepEqual(PLANET_IDS.filter((p) => PLANETS[p].gas), ['jupiter', 'saturnus', 'uranus', 'neptunus']);
+  assert.deepEqual(PLANET_IDS.map((p) => PLANETS[p].kind), ['rock', 'rock', 'rock', 'rock', 'gas', 'gas', 'ice', 'ice'], 'gas giants and ice giants, as NASA calls them');
+  assert.deepEqual(PLANET_IDS.filter((p) => !hasGround(p)), ['jupiter', 'saturnus', 'uranus', 'neptunus']);
   const src = readFileSync(new URL('../web/games/planeten/facts.js', import.meta.url), 'utf8');
   assert.match(src, /nssdc\.gsfc\.nasa\.gov\/planetary\/factsheet/, 'the source is named');
   assert.match(src, /science\.nasa\.gov/, 'the moon counts have their source');
@@ -148,18 +149,24 @@ test('strings: both languages, every planet, every question, the names not mixed
   for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(s[lang][k], `${lang} ${k}`);
   assert.equal(s.nl['games.planeten'], 'Planeten');
   assert.equal(s.en['games.planeten'], 'Planets');
-  // the giants' moons as "more than" / "almost", never an exact count that goes stale (Neptune's 16 is "known")
+  // the giants' moons as a lower bound ("more than"), never an exact count that goes stale
   assert.match(s.nl['planeten.moons.jupiter'], /meer dan 90/);
   assert.match(s.nl['planeten.moons.saturnus'], /meer dan 250/);
-  assert.match(s.en['planeten.moons.uranus'], /almost 30/);
-  assert.match(s.en['planeten.moons.neptunus'], /known/);
+  assert.match(s.en['planeten.moons.uranus'], /more than 25/);
+  assert.match(s.en['planeten.moons.neptunus'], /more than 15/);
+  // a temperature always says Celsius, a year says Earth days or years, a jump says the 50 cm on Earth
+  for (const lang of ['nl', 'en']) {
+    for (const k of ['planeten.fact.tempWarm', 'planeten.fact.tempCold']) assert.match(s[lang][k], /°C/, `${lang} ${k}`);
+    for (const k of ['planeten.fact.yearDays', 'planeten.fact.yearYears']) assert.match(s[lang][k], /aardse|Earth/, `${lang} ${k}`);
+    for (const k of ['planeten.fact.jump', 'planeten.fact.jumpGas']) assert.match(s[lang][k], /50 cm/, `${lang} ${k}`);
+  }
   // no word of Pluto as a planet
   for (const lang of ['nl', 'en']) for (const [k, v] of Object.entries(s[lang])) if (k.startsWith('planeten.')) assert.doesNotMatch(v, /pluto/i, k);
 });
 
 test('drawings: every planet and the Sun drawn, no ids, url(#), styles, text or scripts', () => {
   const all = [
-    ...PLANET_IDS.flatMap((p) => [planetSvg(p), ghostSvg(p), PLANET_ART[p], jumpSvg(p, { cm: jumpCm(p), jumped: true, gas: PLANETS[p].gas })]),
+    ...PLANET_IDS.flatMap((p) => [planetSvg(p), ghostSvg(p), PLANET_ART[p], jumpSvg(p, { cm: jumpCm(p), jumped: true, gas: !hasGround(p) })]),
     ...SUN_MOODS.map(sunSvg),
     SUN_ART,
     ...TIER_IDS.map(tierArt),

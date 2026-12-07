@@ -13,7 +13,7 @@
 // Nothing else; the round in hand is kept while the app stays open.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, MAX_TRIES, starsFor, fixedRound, placeFits, placeOf, judge } from './rules.js';
-import { PLANET_IDS, PLANETS, jumpCm, widthRel, diameterRounded, yearLength } from './facts.js';
+import { PLANET_IDS, PLANETS, jumpCm, widthRel, diameterRounded, yearLength, hasGround } from './facts.js';
 import { planetSvg, ghostSvg, sunSvg, jumpSvg, tierArt, howSvg } from './art.js';
 import { SUN_ART } from './planet-art.js';
 import * as store from '../../js/storage.js';
@@ -86,12 +86,13 @@ export function createPlaneten(shell) {
       return p === 'venus' ? `${s} ${t('planeten.fact.venusHot')}` : s;
     }
     if (prop === 'moons') return t(`planeten.moons.${p}`);
-    if (prop === 'jump') return t(f.gas ? 'planeten.fact.jumpGas' : 'planeten.fact.jump', vars(p, { h: height(jumpCm(p)) }));
+    if (prop === 'jump') return t(hasGround(p) ? 'planeten.fact.jump' : 'planeten.fact.jumpGas', vars(p, { h: height(jumpCm(p)) }));
     if (prop === 'distance') {
       return f.distance < 1000 ? t('planeten.fact.distanceM', vars(p, { n: Math.round(f.distance) })) : t('planeten.fact.distanceB', vars(p, { n: num(Math.round(f.distance / 100) / 10) }));
     }
     if (prop === 'year') {
       const y = yearLength(p);
+      if (p === 'aarde') return t('planeten.fact.yearEarth', { n: y.n });
       return t(y.unit === 'days' ? 'planeten.fact.yearDays' : 'planeten.fact.yearYears', vars(p, { n: y.n }));
     }
     return '';
@@ -268,7 +269,7 @@ export function createPlaneten(shell) {
   /** The question in hand (t2, t3), shown above its options the whole time. */
   function question() {
     const qq = q();
-    if (qq.kind === 'jump-height') return t(PLANETS[qq.subject].gas ? 'planeten.q.jump-heightGas' : 'planeten.q.jump-height', vars(qq.subject));
+    if (qq.kind === 'jump-height') return t(hasGround(qq.subject) ? 'planeten.q.jump-height' : 'planeten.q.jump-heightGas', vars(qq.subject));
     if (qq.subject) return t(`planeten.q.${qq.kind}`, vars(qq.subject));
     return t(`planeten.q.${qq.kind}`);
   }
@@ -310,7 +311,7 @@ export function createPlaneten(shell) {
       const n = i + 1;
       if (game.mode === 'explore') b.setAttribute('aria-label', `${pname(p)}, ${t('planeten.number', { n })}`);
       else if (filled) b.setAttribute('aria-label', t('planeten.slotFull', { n, name: pname(p) }));
-      else if (glow) b.setAttribute('aria-label', t('planeten.slotGlow', { n, hint: t(`planeten.hint.${p}`), name: pname(game.order.sel) }));
+      else if (glow) b.setAttribute('aria-label', t('planeten.slotGlow', { n, hint: t(`planeten.hint.${p}`), the: the(game.order.sel) }));
       else b.setAttribute('aria-label', t('planeten.slotEmpty', { n, hint: t(`planeten.hint.${p}`) }));
     }
   }
@@ -344,10 +345,10 @@ export function createPlaneten(shell) {
     if (qq.kind === 'jump-height') {
       const p = qq.subject;
       const jumped = game.quiz.answered;
-      scene.innerHTML = jumpSvg(p, { cm: jumpCm(p), jumped, gas: PLANETS[p].gas });
+      scene.innerHTML = jumpSvg(p, { cm: jumpCm(p), jumped, gas: !hasGround(p) });
       // the jump rises from the ground to its height (CSS, only without reduced motion): px are user units in SVG
       scene.querySelector('.pl-jumper')?.style.setProperty('--pl-drop', `${Math.min(150, jumpCm(p))}px`);
-      scene.setAttribute('aria-label', jumped ? fact(p, 'jump') : t(PLANETS[p].gas ? 'planeten.q.jump-heightGas' : 'planeten.q.jump-height', vars(p)));
+      scene.setAttribute('aria-label', jumped ? fact(p, 'jump') : t(hasGround(p) ? 'planeten.q.jump-height' : 'planeten.q.jump-heightGas', vars(p)));
       scene.hidden = false;
       scene.classList.add('jump');
     } else if (qq.subject) {
@@ -452,7 +453,7 @@ export function createPlaneten(shell) {
     if (placeFits(p, i)) {
       o.placed.add(p);
       o.sel = null;
-      game.said = t('planeten.placed', { name: pname(p), n: i + 1 });
+      game.said = t('planeten.placed', vars(p, { n: i + 1 }));
       game.mood = 'cheer';
       sfx.chime();
       render();
@@ -480,7 +481,7 @@ export function createPlaneten(shell) {
     if (o.tried[p].size >= MAX_TRIES.t1) o.help.add(p);
     o.sel = p;
     const hint = t(`planeten.hint.${PLANET_IDS[i]}`);
-    game.said = o.help.has(p) ? t('planeten.notHereHelp', { hint, name: pname(p) }) : t('planeten.notHere', { hint });
+    game.said = o.help.has(p) ? t('planeten.notHereHelp', vars(p, { hint })) : t('planeten.notHere', { hint });
     game.mood = 'curious';
     sfx.boop();
     render();
@@ -494,7 +495,8 @@ export function createPlaneten(shell) {
     if (!seen.includes(p)) store.saveGameOption(meta.id, 'seen', [...seen, p]);
     sfx.plink();
     const f = PLANETS[p];
-    const lines = [t('planeten.number', { n: placeOf(p) + 1 }) + '.', fact(p, 'size'), fact(p, 'temp'), t(`planeten.moons.${p}`), fact(p, 'year'), f.gas ? t('planeten.gas', vars(p)) : t('planeten.rock', vars(p)), fact(p, 'jump')];
+    const lines = [t('planeten.number', { n: placeOf(p) + 1 }) + '.', fact(p, 'size'), fact(p, 'temp'), t(`planeten.moons.${p}`), fact(p, 'year'), t(`planeten.${f.kind}`, vars(p))];
+    if (p !== 'aarde') lines.push(fact(p, 'jump')); // the jump is compared with 50 cm on the Earth
     shell.showOverlay({
       art: `<div class="pl-ov-planet">${planetSvg(p, { scale: 1 })}</div>`,
       title: pname(p),
@@ -636,7 +638,11 @@ export function createPlaneten(shell) {
     if (g.tries >= MAX_TRIES[game.tier] || g.tried.size >= qq.options.length - 1) g.help = true;
     const o = qq.options[k];
     const tail = g.help ? t('planeten.tryHelp') : t('planeten.try');
-    game.said = qq.type === 'planet' ? `${fact(o, qq.prop)} ${tail}` : qq.prop === 'jump' ? t('planeten.tryNum', { n: height(o) }).replace(t('planeten.try'), tail) : t('planeten.tryNum', { n: o }).replace(t('planeten.try'), tail);
+    let why;
+    if (qq.type === 'planet') why = fact(o, qq.prop);
+    else if (qq.prop === 'jump') why = t(jumpCm(qq.subject) > o ? 'planeten.tryHigher' : 'planeten.tryLower', vars(qq.subject, { h: height(o) }));
+    else why = t('planeten.tryMoons', vars(qq.subject));
+    game.said = `${why} ${tail}`;
     game.mood = 'curious';
     sfx.boop();
     render();

@@ -14975,7 +14975,7 @@ def planeten_full(browser, base, problems):
     page.screenshot(path=str(SHOTS / "planeten-t3-390x844.png"))
     pl_answer(page, cdp, st["q"]["answer"])
     page.wait_for_timeout(1000)
-    if not page.locator("#pl-scene .pl-jumper.up").count() or "spring je ongeveer" not in page.inner_text("#pl-status"):
+    if not page.locator("#pl-scene .pl-jumper.up").count() or "ongeveer" not in page.inner_text("#pl-status") or "50 cm" not in page.inner_text("#pl-status"):
         problems.append(f"{label}: after the right height: jumper {page.locator('#pl-scene .pl-jumper.up').count()}, says {page.inner_text('#pl-status')!r}")
     page.screenshot(path=str(SHOTS / "planeten-jump-390x844.png"))
     bz_done(label, page, errors, foreign, problems)

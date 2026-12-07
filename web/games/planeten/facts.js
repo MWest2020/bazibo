@@ -9,7 +9,7 @@
 //   Jupiter 97 and Saturn 274 (March 2025, 128 new small moons of Saturn), Uranus 29 (S/2025 U1,
 //   found with JWST, August 2025), Neptune 16 (February 2024). New small moons are still being found,
 //   so the game never asks for the exact count of a giant planet: it says "more than 90" / "more than
-//   250" / "almost 30", and asks the exact number only for Mercury (0), Venus (0), Earth (1) and Mars
+//   250" / "more than 25" / "more than 15" (a lower bound stays true when more are found), and asks the exact number only for Mercury (0), Venus (0), Earth (1) and Mars
 //   (2), which do not change. ESA's planet pages (https://www.esa.int/Science_Exploration/Space_Science)
 //   agree on all of these.
 //
@@ -34,18 +34,23 @@ export const PLANET_IDS = Object.freeze(['mercurius', 'venus', 'aarde', 'mars', 
 /**
  * Per planet (NASA Planetary Fact Sheet, metric): diameter km, mean temperature °C, gravity m/s²,
  * distance from the Sun 10^6 km, orbital period in Earth days, moons (see above, as of 2025),
- * `gas`: no solid surface (gravity at 1 bar), `moonsExact`: the count is settled and may be asked.
+ * `kind`: 'rock', 'gas' (the gas giants Jupiter and Saturn) or 'ice' (the ice giants Uranus and Neptune:
+ * mostly water, methane and ammonia under a gas atmosphere, as NASA calls them); the giants have no solid
+ * surface (their gravity is at 1 bar). `moonsExact`: the count is settled and may be asked.
  */
 export const PLANETS = Object.freeze({
-  mercurius: Object.freeze({ diameter: 4879, temp: 167, gravity: 3.7, distance: 57.9, year: 88.0, moons: 0, moonsExact: true, gas: false }),
-  venus: Object.freeze({ diameter: 12104, temp: 464, gravity: 8.9, distance: 108.2, year: 224.7, moons: 0, moonsExact: true, gas: false }),
-  aarde: Object.freeze({ diameter: 12756, temp: 15, gravity: 9.8, distance: 149.6, year: 365.2, moons: 1, moonsExact: true, gas: false }),
-  mars: Object.freeze({ diameter: 6792, temp: -65, gravity: 3.7, distance: 228.0, year: 687.0, moons: 2, moonsExact: true, gas: false }),
-  jupiter: Object.freeze({ diameter: 142984, temp: -110, gravity: 23.1, distance: 778.5, year: 4331, moons: 97, moonsExact: false, gas: true }),
-  saturnus: Object.freeze({ diameter: 120536, temp: -140, gravity: 9.0, distance: 1432.0, year: 10747, moons: 274, moonsExact: false, gas: true }),
-  uranus: Object.freeze({ diameter: 51118, temp: -195, gravity: 8.7, distance: 2867.0, year: 30589, moons: 29, moonsExact: false, gas: true }),
-  neptunus: Object.freeze({ diameter: 49528, temp: -200, gravity: 11.0, distance: 4515.0, year: 59800, moons: 16, moonsExact: false, gas: true }),
+  mercurius: Object.freeze({ diameter: 4879, temp: 167, gravity: 3.7, distance: 57.9, year: 88.0, moons: 0, moonsExact: true, kind: 'rock' }),
+  venus: Object.freeze({ diameter: 12104, temp: 464, gravity: 8.9, distance: 108.2, year: 224.7, moons: 0, moonsExact: true, kind: 'rock' }),
+  aarde: Object.freeze({ diameter: 12756, temp: 15, gravity: 9.8, distance: 149.6, year: 365.2, moons: 1, moonsExact: true, kind: 'rock' }),
+  mars: Object.freeze({ diameter: 6792, temp: -65, gravity: 3.7, distance: 228.0, year: 687.0, moons: 2, moonsExact: true, kind: 'rock' }),
+  jupiter: Object.freeze({ diameter: 142984, temp: -110, gravity: 23.1, distance: 778.5, year: 4331, moons: 97, moonsExact: false, kind: 'gas' }),
+  saturnus: Object.freeze({ diameter: 120536, temp: -140, gravity: 9.0, distance: 1432.0, year: 10747, moons: 274, moonsExact: false, kind: 'gas' }),
+  uranus: Object.freeze({ diameter: 51118, temp: -195, gravity: 8.7, distance: 2867.0, year: 30589, moons: 29, moonsExact: false, kind: 'ice' }),
+  neptunus: Object.freeze({ diameter: 49528, temp: -200, gravity: 11.0, distance: 4515.0, year: 59800, moons: 16, moonsExact: false, kind: 'ice' }),
 });
+
+/** Whether you could stand on it (the giants, gas or ice, have no solid ground). */
+export const hasGround = (id) => PLANETS[id].kind === 'rock';
 
 /** How high a 50 cm Earth jump goes there, rounded to 5 cm. */
 export function jumpCm(id) {
