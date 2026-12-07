@@ -2,7 +2,7 @@
 
 Since 5 Dec 2026 (Mark: "kunnen we de testbranches van bazibo unlocked leveren? ... maakt het
 makkelijker voor testers") the test links come with everything unlocked. Testers need no code
-and no purchase. Production (bazibo.nl, GitHub Pages) and the store apps stay locked as before.
+and no purchase. Production (bazibo.nl, bazibo-prod.pages.dev) and the store apps stay locked as before.
 
 ## The links
 

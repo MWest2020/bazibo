@@ -62,7 +62,7 @@ row in the README's games table.
 - [Unlock the Android app with a code](how-to/app-code.md): a parent with a code from bazibo.nl
   enters it in the Android app (a restricted profile without Google Play), step by step.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
-  and promoting to bazibo.nl and GitHub Pages on Mark's word.
+  and promoting to bazibo.nl (and its Cloudflare mirror) on Mark's word.
 - [Test links](how-to/test-links.md): for testers, the acceptance and preview links come with
   everything unlocked (a badge says so, a toggle locks it again); how production stays locked, and
   how branches and previews are cleaned up after a merge.
