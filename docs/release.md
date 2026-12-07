@@ -24,7 +24,7 @@ Android Studio brings the JDK and the SDK.
 ## 1. Every release
 
 1. `npm test` and `uv run --with playwright python tests/smoke.py` pass.
-2. After changing anything under `web/`, run `npm run stamp`.
+2. After changing anything under `web/`, run `npm run stamp` (the cache name and the per-file hashes in `web/sw.js`).
    Write what is new for children and parents in `store/release-notes.md`, Dutch and English, at
    most 500 characters each (`tests/store.test.js`). The notes go up with the release through the
    Play API (`releaseNotes`); fastlane's lanes skip changelogs.

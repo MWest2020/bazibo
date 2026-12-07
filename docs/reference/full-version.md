@@ -73,7 +73,9 @@ their claim link again (homelab runbook `bazibo-nl`).
 **A new version reaches returning visitors at once** (27 Nov 2026: Mark scanned the mail's QR on
 one device, then found no code entry in a browser that had visited bazibo.nl before: it was still
 running the cached build from before the code existed; closing and reopening fixed it).
-`web/sw.js` fills its new cache past the browser's HTTP cache (`cache: 'reload'`), takes over at
+`web/sw.js` fills its new cache with this version's files only (every file checked byte for byte
+against `HASHES`; a stale copy from the HTTP cache is fetched again past it with `cache: 'reload'`;
+without a burst on the server, see [web release](../how-to/web-release.md#the-service-worker-and-the-server)), takes over at
 once (`skipWaiting`, `clients.claim`) and, once activated, posts `bazibo-updated` to every open
 page. `main.js` answers and reloads itself at a calm moment only: the home screen with no card
 open; never in a game, in Settings or on a card (also not when the tab is hidden: a parent copying

@@ -30,6 +30,31 @@ export function expectedVersion(list = assets()) {
   return `bubbels-${h.digest('hex').slice(0, 10)}`;
 }
 
+/** The first 16 hex characters of the SHA-256 of one ASSETS entry's bytes ('./' is index.html). */
+export function fileHash(a) {
+  return createHash('sha256').update(readFileSync(join(WEB, a === './' ? 'index.html' : a))).digest('hex').slice(0, 16);
+}
+
+/** { asset: hash } for every entry of ASSETS, in its order. */
+export function expectedHashes(list = assets()) {
+  return Object.fromEntries(list.map((a) => [a, fileHash(a)]));
+}
+
+/** The HASHES object as written in web/sw.js; null without one. */
+export function currentHashes(src = readFileSync(SW, 'utf8')) {
+  const m = src.match(/const HASHES = \{([\s\S]*?)\};/);
+  if (!m) return null;
+  return Object.fromEntries([...m[1].matchAll(/'([^']*)': '([0-9a-f]*)'/g)].map((x) => [x[1], x[2]]));
+}
+
+/** web/sw.js with its HASHES block written for `hashes`. */
+export function withHashes(src, hashes) {
+  const body = Object.entries(hashes).map(([a, h]) => `  '${a}': '${h}',\n`).join('');
+  const out = src.replace(/const HASHES = \{[\s\S]*?\};/, () => `const HASHES = {\n${body}};`);
+  if (out === src && !src.includes(`const HASHES = {\n${body}};`)) throw new Error('HASHES block not found in web/sw.js');
+  return out;
+}
+
 /** Every file under web/ except sw.js itself, as paths relative to web/. */
 export function webFiles(dir = WEB) {
   const out = [];
