@@ -14,7 +14,7 @@ part; one €1 purchase opens every game. More in [About Bazibo](docs/explanatio
 - **PEGI 3.**
 - **Dutch and English:** it follows the device; Dutch is the fallback.
 
-Play it: https://bazibo.nl/ (also at https://mwest2020.github.io/bazibo/).
+Play it: https://bazibo.nl/.
 
 ## Games
 
