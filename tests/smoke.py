@@ -13633,6 +13633,138 @@ HOME_GRID_JS = """() => {
 }"""
 
 
+FASTLOAD_INIT = """
+const fastloadMarks = setInterval(() => {
+  const d = document.documentElement ? document.documentElement.dataset : {};
+  if (d.home && !window.__homeAt) window.__homeAt = performance.now();
+  if (d.ready && !window.__readyAt) window.__readyAt = performance.now();
+  if (window.__readyAt) clearInterval(fastloadMarks);
+}, 10);
+"""
+
+# the game controllers (web/js/game-loaders.js): web/games/<id>/<id>.js, loaded on demand
+FASTLOAD_EARLY = """() => performance.getEntriesByType('resource')
+  .filter((e) => /\\/games\\/(\\w+)\\/\\1\\.js$/.test(new URL(e.name).pathname) && e.startTime < window.__homeAt)
+  .map((e) => new URL(e.name).pathname)"""
+
+
+def fastload(browser, base, problems):
+    """The home screen first, the games' code after (Mark, 7 Dec 2026: "de pagina laadt nu wel iets
+    langzamer ... wachten we daar op? anders eerst de learning sectie altijd laden en een spinnertje
+    on pageload?"). Without ?test, as players start: the home works (`data-home`) with every tile and
+    its picture before any game's code (web/games/<id>/<id>.js) is asked for; a tap on a game whose
+    code is slow shows no card under 300 ms, then the calm "Even laden…" card with its dots, and the
+    game opens once it is in; Terug on that card stays home, and the game does not open later; then
+    every game at idle (`data-ready`), the service worker only after that, and offline the next start
+    works with a game opened by a tap; a game whose code cannot come says so with Opnieuw (a new
+    start), after which it opens. Screenshot `shots/fastload-card.png`."""
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(FASTLOAD_INIT)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # every request 300 ms away, so a game's code (a few module round trips) takes well over 300 ms,
+    # and the idle loading (Leren first, two at a time) is far from the board games when we tap
+    cdp = ctx.new_cdp_session(page)
+    cdp.send("Network.enable")
+    cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 300, "downloadThroughput": -1, "uploadThroughput": -1})
+    print("[fastload] start", flush=True)
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-home='1']", timeout=30000)
+    early = page.evaluate(FASTLOAD_EARLY)
+    if early:
+        problems.append(f"fastload: game code asked for before the home screen worked: {early}")
+    art = page.evaluate("""() => [...document.querySelectorAll('#tile-groups .tile')].filter((t) => {
+      const a = t.querySelector('.tile-art');
+      return !(a && (a.tagName === 'CANVAS' || a.firstElementChild));
+    }).map((t) => t.dataset.game)""")
+    if art:
+        problems.append(f"fastload: tiles without their picture when the home screen works: {art}")
+    if page.evaluate("document.documentElement.dataset.ready === '1'"):
+        problems.append("fastload: every game was in before the home screen worked (expected after, at idle)")
+    if page.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!r)"):
+        problems.append("fastload: the service worker registered before the games were in")
+
+    print("[fastload] vier", flush=True)
+    # Vier (slow): no card in the first 300 ms, then the calm card, then the game
+    page.locator("#tile-vier").click()
+    page.wait_for_timeout(150)
+    if page.is_visible("#overlay"):
+        problems.append("fastload: a card within 150 ms of the tap (a flash)")
+    try:
+        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=1200)
+        title = page.text_content("#ov-title")
+        if title != "Even laden…":
+            problems.append(f"fastload: the loading card says {title!r}")
+        page.screenshot(path=str(SHOTS / "fastload-card.png"))
+    except PlaywrightTimeout:
+        problems.append("fastload: no loading card while Vier's code was coming")
+    try:
+        page.wait_for_selector("#screen-vier-menu.active", timeout=10000)
+        if page.is_visible("#overlay"):
+            problems.append("fastload: the loading card stayed over Vier")
+    except PlaywrightTimeout:
+        problems.append("fastload: Vier did not open after its code came")
+    page.locator("#screen-vier-menu.active [data-go='home']").first.click()
+    page.wait_for_selector("#screen-home.active", timeout=5000)
+
+    print("[fastload] dammen", flush=True)
+    # Dammen (slow): Terug on the card stays home, and Dammen does not open when it is in
+    page.locator("#tile-dammen").click()
+    try:
+        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=1200)
+        page.locator("#ov-buttons button", has_text="Terug").click()
+    except PlaywrightTimeout:
+        problems.append("fastload: no loading card for Dammen")
+    page.wait_for_timeout(4000)
+    if not page.is_visible("#screen-home") or page.is_visible("#overlay"):
+        problems.append("fastload: after Terug on the loading card the home screen is not shown alone")
+
+    print("[fastload] idle", flush=True)
+    # every game at idle, then the worker; offline the next start works, and a tap opens a game
+    cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+    page.wait_for_selector("html[data-ready='1']", timeout=60000)
+    page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    for _ in range(100):
+        if page.evaluate("!!navigator.serviceWorker.controller"):
+            break
+        page.wait_for_timeout(100)
+    page.wait_for_timeout(500)
+    ctx.set_offline(True)
+    page.reload()
+    try:
+        page.wait_for_selector("html[data-home='1']", timeout=15000)
+        page.locator("#tile-schaak").click()
+        page.wait_for_selector("#screen-schaak-menu.active", timeout=15000)
+        page.wait_for_selector("html[data-ready='1']", timeout=30000)
+    except PlaywrightTimeout:
+        problems.append("fastload: offline after the first visit the home or a game did not start")
+    ctx.set_offline(False)
+    if errors:
+        problems.append(f"fastload: page errors: {errors}")
+    ctx.close()
+
+    print("[fastload] fail", flush=True)
+    # a game whose code cannot come (a fresh visitor whose connection broke): the card, then a new start
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, service_workers="block")
+    page = ctx.new_page()
+    page.route("**/games/schaak/schaak.js", lambda r: r.abort())
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-home='1']", timeout=30000)
+    page.locator("#tile-schaak").click()
+    try:
+        page.wait_for_selector("#ov-text:has-text('kon niet laden')", timeout=10000)
+        page.unroute("**/games/schaak/schaak.js")
+        page.get_by_role("button", name="Opnieuw").click()
+        page.wait_for_selector("html[data-home='1']", timeout=30000)
+        page.locator("#tile-schaak").click()
+        page.wait_for_selector("#screen-schaak-menu.active", timeout=15000)
+    except PlaywrightTimeout:
+        problems.append("fastload: a game whose code failed did not say so, or did not open after Opnieuw")
+    ctx.close()
+    print("[fastload] done")
+
+
 def home_grid(browser, base, problems):
     """Balanced rows on the home screen (Mark, 27 Nov 2026: "Should be 2*4 tiles", Leren was 7 and
     one alone): at 1920x1080, 1366x768, 1024x768, 820x1180, 390x844, 844x390, 360x640 and
@@ -20230,6 +20362,7 @@ def main():
             test_build(browser, base, problems)
             verify_prod(browser, base, problems)
             home_grid(browser, base, problems)
+            fastload(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
@@ -20291,6 +20424,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "home": (home_grid,),
+         "fastload": (fastload,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden, tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "tekenen_kleur": (tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),

@@ -1,0 +1,68 @@
+# First load
+
+How the website starts, and the numbers (Mark, 7 December 2026: "de pagina laadt nu wel iets
+langzamer. In networktab zie ik dat we veel js files laden. wachten we daar op? anders eerst de
+learning sectie altijd laden en een spinnertje on pageload?").
+
+## What loads when
+
+1. **The home screen** (`web/js/main.js` and what it imports): the shell, every game's `meta.js`
+   (its section and free part) and `strings.js` (the tile's name, in both languages), and the
+   tiles' pictures in one module, `web/js/tile-art.js`. That module is made by
+   `tools/gen-tile-art.mjs` (`npm run tiles`) from each game's own art code, the same functions
+   main.js called before; `tests/tile-art.test.js` fails when it is stale. Bubbels' and Tekenen's
+   tiles are canvases, drawn in the page as before. When the save is read and the tiles are drawn,
+   `<html data-home="1">`: from then on a tap works.
+2. **A game's code** (`web/games/<id>/<id>.js` and everything it imports, listed in
+   `web/js/game-loaders.js`) comes when its tile is tapped (`startGame`), or at idle once the home
+   screen is up (`prefetchGames`: in the order of the tiles, two at a time, so a tapped game is never
+   stuck behind a crowd). Each game is made and its `init` run once (`loadGame`).
+   - A tapped game that is already in opens at once. One that is still coming shows nothing for
+     300 ms (no flash for a quick load), then a calm card "Even laden…" / "Loading…" with three
+     slowly pulsing dots (still dots with reduced motion) and Terug; the game opens when it is in,
+     unless the child went back or elsewhere meanwhile. No update reload happens in between.
+   - A game whose code cannot come (a first visit that went offline) says so: "Dit spel kon niet
+     laden. Is er internet? Probeer het nog eens." with Opnieuw (a new start: the browser keeps a
+     failed module import for the page) and Terug.
+3. **When every game is in:** the service worker registers (`registerWorker`), and only then
+   `<html data-ready="1">` (the smoke test waits for it, and the test hook `window.__bubbels` with
+   `?test` is set just before). The worker's precache (`web/sw.js`, at most 6 requests at a time,
+   #228) so never competes with the home screen or a tapped game, and finds most files in the
+   browser's HTTP cache. It still caches every file of every game: after the first visit everything
+   works offline, as before.
+
+The smoke test (`?test`) loads every game at once instead of at idle, so its parts start as before.
+The smoke part `fastload` checks the player's path without `?test`: no game code before
+`data-home`, every tile with its picture, no card in the first 150 ms, the loading card for a held
+back game, Terug on it, the worker only after `data-ready`, an offline start and a tap after the
+first visit, and the failure card with Opnieuw.
+
+## Measured
+
+`tools/load-timing.py`: a fresh headless Chromium (empty cache, no worker yet) at 390x844, the
+network at Chrome DevTools' "Slow 4G" (562.5 ms latency, 1.44 Mbit/s down) and the CPU slowed 4x,
+the median of 3 runs. "First tile": the first home tile on screen with its name; the JS counts and
+kilobytes are what the page fetched until then (transferred: compressed on Cloudflare Pages,
+uncompressed from the local Python server, so compare a site with itself, not with the other).
+
+| 7 Dec 2026 | first tile | JS requests before it | JS KB before it | everything in (`data-ready`) |
+| --- | --- | --- | --- | --- |
+| acceptance site, before (main `b567d8d`) | 13.2 s | 303 | 1277 | 13.8 s |
+| PR preview, after | AFTER_PREVIEW |
+| local `web/`, before | 43.3 s | 312 | 3538 | 44.0 s |
+| local `web/`, after | AFTER_LOCAL |
+
+Before, the home screen waited for all 44 games' code (311 modules, 3.5 MB uncompressed), because
+main.js imported every game. After, it waits for the shell, the names and the pictures only; the
+games come after the first tile, and a tap on one that is not in yet waits for that one only.
+
+Not done here: a game's `strings.js` stays in the first load (the tile's name needs a few of its
+keys; splitting the names out would touch every game's strings), and so does `transfer-ui.js` with
+its QR code library.
+
+Run it again:
+
+```sh
+uv run --with playwright python tools/load-timing.py                                   # local web/
+uv run --with playwright python tools/load-timing.py https://bazibo-accept.pages.dev/  # acceptance
+```

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-07e98b6b69';
+const VERSION = 'bubbels-0e53c5dbdf';
 const ASSETS = [
   './',
   'index.html',
@@ -36,6 +36,8 @@ const ASSETS = [
   'js/app-csp.js',
   'js/test-build.js',
   'js/test-unlock.js',
+  'js/tile-art.js',
+  'js/game-loaders.js',
   'vendor/README.md',
   'vendor/qrcode-generator/qrcode.min.js',
   'vendor/qrcode-generator/LICENSE',
@@ -420,14 +422,14 @@ const ASSETS = [
 const HASHES = {
   './': '071d5bdfc60757b3',
   'index.html': '071d5bdfc60757b3',
-  'css/style.css': 'b66ff272354fb2a7',
+  'css/style.css': 'ea9750366aa2c7e6',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
-  'js/main.js': 'e40392b672a2eb39',
+  'js/main.js': 'e265175239bb35d5',
   'js/brand.js': '542825fccea593c3',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '0ddd02c07c8e4f8c',
-  'js/games.js': '95e33421538bcbaa',
+  'js/i18n.js': '0aca49807cf90650',
+  'js/games.js': '78c41c9236261a21',
   'js/release.js': 'f08fd64c3f5c9f8c',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
@@ -451,6 +453,8 @@ const HASHES = {
   'js/app-csp.js': 'f5e414ad63c3dbce',
   'js/test-build.js': '47aec9bcd034c957',
   'js/test-unlock.js': 'c06bdbec53dc9879',
+  'js/tile-art.js': 'e68be10138be28f3',
+  'js/game-loaders.js': '69bb21dd1a23a3e4',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
   'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',

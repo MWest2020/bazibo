@@ -20,138 +20,54 @@ import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activat
 import { REVOKED } from './revoked.js';
 import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
 import { testBuildOn, withTestUnlock } from './test-unlock.js';
+import { TILE_ART } from './tile-art.js'; // the tiles' pictures, made from each game's art by tools/gen-tile-art.mjs
+import { LOADERS } from './game-loaders.js'; // each game's code, loaded on demand (loadGame)
 import { urlLang, setCanonical } from './seo.js';
 import '../games/bubbels/strings.js';
-import { createBubbels } from '../games/bubbels/bubbels.js';
 import '../games/dogudoku/strings.js';
-import { createDogudoku } from '../games/dogudoku/dogudoku.js';
-import { dogSvg } from '../games/dogudoku/art.js';
 import '../games/picturedoku/strings.js';
-import { createPicturedoku } from '../games/picturedoku/picturedoku.js';
-import { pictureSvg } from '../games/picturedoku/art.js';
 import '../games/memory/strings.js';
-import { createMemory } from '../games/memory/memory.js';
-import { tileSvg as memoryTileSvg } from '../games/memory/art.js';
 import '../games/legpuzzel/strings.js';
-import { createLegpuzzel } from '../games/legpuzzel/legpuzzel.js';
-import { tileSvg as puzzelTileSvg } from '../games/legpuzzel/art.js';
 import '../games/vier/strings.js';
-import { createVier } from '../games/vier/vier.js';
-import { tokenSvg } from '../games/vier/art.js';
 import '../games/dammen/strings.js';
-import { createDammen } from '../games/dammen/dammen.js';
-import { tileSvg as dammenTileSvg } from '../games/dammen/art.js';
 import '../games/baghchal/strings.js';
-import { createBaghchal } from '../games/baghchal/baghchal.js';
-import { tileSvg as baghchalTileSvg } from '../games/baghchal/art.js';
 import '../games/schaak/strings.js';
-import { createSchaak } from '../games/schaak/schaak.js';
-import { tileSvg as schaakTileSvg } from '../games/schaak/art.js';
 import '../games/ganzen/strings.js';
-import { createGanzen } from '../games/ganzen/ganzen.js';
-import { tileSvg as ganzenTileSvg } from '../games/ganzen/art.js';
 import '../games/pachisi/strings.js';
-import { createPachisi } from '../games/pachisi/pachisi.js';
-import { tileSvg as pachisiTileSvg } from '../games/pachisi/ludo-art.js'; // Ludo is the tile (Pachisi is its second mode)
 import '../games/kwartet/strings.js';
-import { createKwartet } from '../games/kwartet/kwartet.js';
-import { tileSvg as kwartetTileSvg } from '../games/kwartet/art.js';
 import '../games/slang/strings.js';
-import { createSlang } from '../games/slang/slang.js';
-import { snakeSvg } from '../games/slang/art.js';
 import '../games/kleuren/strings.js';
-import { createKleuren } from '../games/kleuren/kleuren.js';
-import { tileMandalaSvg } from '../games/kleuren/tile.js';
 import '../games/tekenen/strings.js';
-import { createTekenen } from '../games/tekenen/tekenen.js';
 import { tileCanvas as tekenenTileCanvas } from '../games/tekenen/tile.js';
 import '../games/klok/strings.js';
-import { createKlok } from '../games/klok/klok.js';
-import { tileSvg as klokTileSvg } from '../games/klok/art.js';
 import '../games/letters/strings.js';
-import { createLetters } from '../games/letters/letters.js';
-import { tileSvg as lettersTileSvg } from '../games/letters/art.js';
 import '../games/verstop/strings.js';
-import { createVerstop } from '../games/verstop/verstop.js';
-import { tileSvg as verstopTileSvg } from '../games/verstop/art.js';
 import '../games/treintje/strings.js';
-import { createTreintje } from '../games/treintje/treintje.js';
-import { tileSvg as treintjeTileSvg } from '../games/treintje/art.js';
 import '../games/blokken/strings.js';
-import { createBlokken } from '../games/blokken/blokken.js';
-import { tileSvg as blokkenTileSvg } from '../games/blokken/art.js';
 import '../games/mollen/strings.js';
-import { createMollen } from '../games/mollen/mollen.js';
-import { tileSvg as mollenTileSvg } from '../games/mollen/art.js';
 import '../games/sps/strings.js';
-import { createSps } from '../games/sps/sps.js';
-import { tileSvg as spsTileSvg } from '../games/sps/art.js';
 import '../games/verf/strings.js';
-import { createVerf } from '../games/verf/verf.js';
-import { tileSvg as verfTileSvg } from '../games/verf/art.js';
 import '../games/kralen/strings.js';
-import { createKralen } from '../games/kralen/kralen.js';
-import { tileSvg as kralenTileSvg } from '../games/kralen/art.js';
 import '../games/planeten/strings.js';
-import { createPlaneten } from '../games/planeten/planeten.js';
-import { tileSvg as planetenTileSvg } from '../games/planeten/art.js';
 import '../games/woordzoeker/strings.js';
-import { createWoordzoeker } from '../games/woordzoeker/woordzoeker.js';
-import { tileSvg as woordzoekerTileSvg } from '../games/woordzoeker/art.js';
 import '../games/aankleden/strings.js';
-import { createAankleden } from '../games/aankleden/aankleden.js';
-import { tileSvg as aankledenTileSvg } from '../games/aankleden/art.js';
 import '../games/tuintje/strings.js';
-import { createTuintje } from '../games/tuintje/tuintje.js';
-import { tileSvg as tuintjeTileSvg } from '../games/tuintje/art.js';
 import '../games/zweeds/strings.js';
-import { createZweeds } from '../games/zweeds/zweeds.js';
-import { tileSvg as zweedsTileSvg } from '../games/zweeds/art.js';
 import '../games/kermis/strings.js';
-import { createKermis } from '../games/kermis/kermis.js';
-import { tileSvg as kermisTileSvg } from '../games/kermis/art.js';
 import '../games/keuken/strings.js';
-import { createKeuken } from '../games/keuken/keuken.js';
-import { tileSvg as keukenTileSvg } from '../games/keuken/art.js';
 import '../games/kangoeroe/strings.js';
-import { createKangoeroe } from '../games/kangoeroe/kangoeroe.js';
-import { tileSvg as kangoeroeTileSvg } from '../games/kangoeroe/art.js';
 import '../games/winkel/strings.js';
-import { createWinkel } from '../games/winkel/winkel.js';
-import { tileSvg as winkelTileSvg } from '../games/winkel/art.js';
 import '../games/kaart/strings.js';
-import { createKaart } from '../games/kaart/kaart.js';
-import { tileSvg as kaartTileSvg } from '../games/kaart/art.js';
 import '../games/doolhof/strings.js';
-import { createDoolhof } from '../games/doolhof/doolhof.js';
-import { tileSvg as doolhofTileSvg } from '../games/doolhof/art.js';
 import '../games/piano/strings.js';
-import { createPiano } from '../games/piano/piano.js';
-import { tileSvg as pianoTileSvg } from '../games/piano/art.js';
 import '../games/drums/strings.js';
-import { createDrums } from '../games/drums/drums.js';
-import { tileSvg as drumsTileSvg } from '../games/drums/art.js';
 import '../games/papegaai/strings.js';
-import { createPapegaai } from '../games/papegaai/papegaai.js';
-import { tileSvg as papegaaiTileSvg } from '../games/papegaai/art.js';
 import '../games/disco/strings.js';
-import { createDisco } from '../games/disco/disco.js';
-import { tileSvg as discoTileSvg } from '../games/disco/art.js';
 import '../games/dj/strings.js';
-import { createDj } from '../games/dj/dj.js';
-import { tileSvg as djTileSvg } from '../games/dj/art.js';
 import '../games/afval/strings.js';
-import { createAfval } from '../games/afval/afval.js';
-import { tileSvg as afvalTileSvg } from '../games/afval/art.js';
 import '../games/gevoelens/strings.js';
-import { createGevoelens } from '../games/gevoelens/gevoelens.js';
-import { tileSvg as gevoelensTileSvg } from '../games/gevoelens/art.js';
 import '../games/schenken/strings.js';
-import { createSchenken } from '../games/schenken/schenken.js';
-import { tileSvg as schenkenTileSvg } from '../games/schenken/art.js';
 import '../games/beweeg/strings.js';
-import { createBeweeg } from '../games/beweeg/beweeg.js';
-import { tileSvg as beweegTileSvg } from '../games/beweeg/art.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -219,7 +135,7 @@ function show(name) {
 }
 
 // Until boot() has loaded the save data, settings taps would change a default save (review of PR #3).
-const starting = () => !document.documentElement.dataset.ready;
+const starting = () => !document.documentElement.dataset.home;
 
 const tap = () => {
   sfx.unlock();
@@ -587,77 +503,63 @@ function drawTileArt() {
 }
 
 function drawDoguTile() {
-  // a little 3×3 garden with two puppies, from the game's own pictures
-  const box = tileArt('dogudoku');
-  box.innerHTML = `<span class="mini-board">${'<span></span>'.repeat(9)}</span>`;
-  const spots = box.querySelectorAll('.mini-board span');
-  spots[2].innerHTML = dogSvg(0);
-  spots[3].innerHTML = dogSvg(3);
-  spots[7].innerHTML = dogSvg(4);
+  // a little 3×3 garden with three puppies, from the game's own pictures (tools/gen-tile-art.mjs)
+  tileArt('dogudoku').innerHTML = TILE_ART.dogudoku;
 }
 
 function drawPicturedokuTile() {
   // a little 2×2 sudoku with four of the game's pictures
-  const box = tileArt('picturedoku');
-  box.innerHTML = `<span class="mini-sudoku">${[1, 2, 3, 4].map((v) => `<span>${pictureSvg(v)}</span>`).join('')}</span>`;
+  tileArt('picturedoku').innerHTML = TILE_ART.picturedoku;
 }
 
 function drawMemoryTile() {
-  tileArt('memory').innerHTML = memoryTileSvg();
+  tileArt('memory').innerHTML = TILE_ART.memory;
 }
 
 function drawPuzzelTile() {
-  tileArt('legpuzzel').innerHTML = puzzelTileSvg();
+  tileArt('legpuzzel').innerHTML = TILE_ART.legpuzzel;
 }
 
 function drawVierTile() {
   // a little board with three tokens in a slanting row
-  const box = tileArt('vier');
-  const spots = new Array(12).fill('');
-  spots[9] = tokenSvg('pup');
-  spots[6] = tokenSvg('pup');
-  spots[3] = tokenSvg('pup');
-  spots[10] = tokenSvg('bubble');
-  spots[11] = tokenSvg('bubble');
-  spots[7] = tokenSvg('bubble');
-  box.innerHTML = `<span class="mini-vier-tile">${spots.map((s) => `<span>${s}</span>`).join('')}</span>`;
+  tileArt('vier').innerHTML = TILE_ART.vier;
 }
 
 function drawDammenTile() {
-  tileArt('dammen').innerHTML = dammenTileSvg();
+  tileArt('dammen').innerHTML = TILE_ART.dammen;
 }
 
 function drawBaghchalTile() {
-  tileArt('baghchal').innerHTML = baghchalTileSvg();
+  tileArt('baghchal').innerHTML = TILE_ART.baghchal;
 }
 
 function drawSchaakTile() {
-  tileArt('schaak').innerHTML = schaakTileSvg();
+  tileArt('schaak').innerHTML = TILE_ART.schaak;
 }
 
 function drawGanzenTile() {
-  tileArt('ganzen').innerHTML = ganzenTileSvg();
+  tileArt('ganzen').innerHTML = TILE_ART.ganzen;
 }
 
 function drawPachisiTile() {
-  tileArt('pachisi').innerHTML = pachisiTileSvg();
+  tileArt('pachisi').innerHTML = TILE_ART.pachisi;
 }
 
 function drawKwartetTile() {
-  tileArt('kwartet').innerHTML = kwartetTileSvg();
+  tileArt('kwartet').innerHTML = TILE_ART.kwartet;
 }
 
 function drawSlangTile() {
-  tileArt('slang').innerHTML = snakeSvg();
+  tileArt('slang').innerHTML = TILE_ART.slang;
 }
 
 function drawKleurenTile() {
-  tileArt('kleuren').innerHTML = tileMandalaSvg();
+  tileArt('kleuren').innerHTML = TILE_ART.kleuren;
 }
 
 function drawAankledenTile() {
-  tileArt('aankleden').innerHTML = aankledenTileSvg();
-  tileArt('tuintje').innerHTML = tuintjeTileSvg();
+  tileArt('aankleden').innerHTML = TILE_ART.aankleden;
+  tileArt('tuintje').innerHTML = TILE_ART.tuintje;
 }
 
 function drawTekenenTile() {
@@ -667,100 +569,239 @@ function drawTekenenTile() {
 }
 
 function drawLettersTile() {
-  tileArt('letters').innerHTML = lettersTileSvg();
+  tileArt('letters').innerHTML = TILE_ART.letters;
 }
 
 function drawVerstopTile() {
-  tileArt('verstop').innerHTML = verstopTileSvg();
+  tileArt('verstop').innerHTML = TILE_ART.verstop;
 }
 
 function drawTreintjeTile() {
-  tileArt('treintje').innerHTML = treintjeTileSvg();
+  tileArt('treintje').innerHTML = TILE_ART.treintje;
 }
 
 function drawBlokkenTile() {
-  tileArt('blokken').innerHTML = blokkenTileSvg();
+  tileArt('blokken').innerHTML = TILE_ART.blokken;
 }
 
 function drawMollenTile() {
-  tileArt('mollen').innerHTML = mollenTileSvg();
+  tileArt('mollen').innerHTML = TILE_ART.mollen;
 }
 
 function drawSpsTile() {
-  tileArt('sps').innerHTML = spsTileSvg();
+  tileArt('sps').innerHTML = TILE_ART.sps;
 }
 
 function drawVerfTile() {
-  tileArt('verf').innerHTML = verfTileSvg();
+  tileArt('verf').innerHTML = TILE_ART.verf;
 }
 
 function drawKralenTile() {
-  tileArt('kralen').innerHTML = kralenTileSvg();
-  tileArt('planeten').innerHTML = planetenTileSvg();
-  tileArt('woordzoeker').innerHTML = woordzoekerTileSvg();
-  tileArt('zweeds').innerHTML = zweedsTileSvg();
+  tileArt('kralen').innerHTML = TILE_ART.kralen;
+  tileArt('planeten').innerHTML = TILE_ART.planeten;
+  tileArt('woordzoeker').innerHTML = TILE_ART.woordzoeker;
+  tileArt('zweeds').innerHTML = TILE_ART.zweeds;
 }
 
 function drawKermisTile() {
-  tileArt('kermis').innerHTML = kermisTileSvg();
+  tileArt('kermis').innerHTML = TILE_ART.kermis;
 }
 
 function drawKeukenTile() {
-  tileArt('keuken').innerHTML = keukenTileSvg();
+  tileArt('keuken').innerHTML = TILE_ART.keuken;
 }
 
 function drawKangoeroeTile() {
-  tileArt('kangoeroe').innerHTML = kangoeroeTileSvg();
+  tileArt('kangoeroe').innerHTML = TILE_ART.kangoeroe;
 }
 
 function drawWinkelTile() {
-  tileArt('winkel').innerHTML = winkelTileSvg();
+  tileArt('winkel').innerHTML = TILE_ART.winkel;
 }
 
 function drawKaartTile() {
-  tileArt('kaart').innerHTML = kaartTileSvg();
+  tileArt('kaart').innerHTML = TILE_ART.kaart;
 }
 
 function drawDoolhofTile() {
-  tileArt('doolhof').innerHTML = doolhofTileSvg();
+  tileArt('doolhof').innerHTML = TILE_ART.doolhof;
 }
 
 function drawPianoTile() {
-  tileArt('piano').innerHTML = pianoTileSvg();
+  tileArt('piano').innerHTML = TILE_ART.piano;
 }
 
 function drawDrumsTile() {
-  tileArt('drums').innerHTML = drumsTileSvg();
+  tileArt('drums').innerHTML = TILE_ART.drums;
 }
 
 function drawPapegaaiTile() {
-  tileArt('papegaai').innerHTML = papegaaiTileSvg();
+  tileArt('papegaai').innerHTML = TILE_ART.papegaai;
 }
 
 function drawBatch2Tiles() {
-  tileArt('disco').innerHTML = discoTileSvg();
-  tileArt('dj').innerHTML = djTileSvg();
-  tileArt('afval').innerHTML = afvalTileSvg();
-  tileArt('gevoelens').innerHTML = gevoelensTileSvg();
-  tileArt('schenken').innerHTML = schenkenTileSvg();
-  tileArt('beweeg').innerHTML = beweegTileSvg();
+  tileArt('disco').innerHTML = TILE_ART.disco;
+  tileArt('dj').innerHTML = TILE_ART.dj;
+  tileArt('afval').innerHTML = TILE_ART.afval;
+  tileArt('gevoelens').innerHTML = TILE_ART.gevoelens;
+  tileArt('schenken').innerHTML = TILE_ART.schenken;
+  tileArt('beweeg').innerHTML = TILE_ART.beweeg;
 }
 
 function drawKlokTile() {
-  tileArt('klok').innerHTML = klokTileSvg();
+  tileArt('klok').innerHTML = TILE_ART.klok;
 }
 
 const games = {};
 
-// A tap on a tile opens its game (one listener for every section's tiles).
+// A tap on a tile opens its game (one listener for every section's tiles); a game whose code is not
+// in yet is loaded first (startGame).
 $('#tile-groups').addEventListener('click', (e) => {
   const tile = e.target.closest('[data-game]');
   if (!tile || starting()) return;
   tap();
   const game = SHOWN.find((g) => g.id === tile.dataset.game); // never a game whose release flag is off
-  if (game?.status === 'ready' && games[game.id]) games[game.id].open();
+  if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id);
   else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 });
+
+// ---------- the games' code, on demand ----------
+
+// The home screen needs none of the games' code (Mark, 7 Dec 2026: "de pagina laadt nu wel iets
+// langzamer ... we laden veel js files. wachten we daar op?"): main.js loads only the shell, the
+// games' names (strings.js) and the tiles' pictures (tile-art.js). A game's code (game-loaders.js)
+// comes when its tile is tapped, or at idle once the home screen is up (prefetchGames), and the
+// service worker registers after that, so its precache never competes with the first paint.
+
+/** What every game gets from the shell, and the extras a few need (sound, the gate, another game). */
+function shellFor(gameId) {
+  const shell = { t, show, showOverlay, hideOverlay, offerUnlock, unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
+  // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
+  if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
+    Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
+  }
+  if (gameId === 'kleuren') shell.askParent = askParent; // Van een foto: the gate before the camera (foto.js)
+  // Papegaai asks a grown-up (the parental gate) before the microphone the first time on a device;
+  // the shell keeps only that yes (storage.js `micGate`), never anything the game heard
+  if (gameId === 'papegaai') {
+    Object.assign(shell, { askParent, micGate: { passed: () => store.micGatePassed(), pass: () => store.saveMicGatePassed() } });
+  }
+  if (gameId === 'aankleden') {
+    Object.assign(shell, {
+      openGame: (id) => SHOWN.some((g) => g.id === id) && startGame(id), // "Naar Tekenen" when there are no drawings yet; never a game switched off
+    });
+  }
+  return shell;
+}
+
+const loading = {}; // id -> the promise of that game, made and loaded (init) once
+const loaded = {}; // id -> true once the game is made and its init went well (it can open)
+
+/** Load a game's code, make it and run its init, once (a failed load is tried again next time). */
+function loadGame(id) {
+  if (!loading[id]) {
+    loading[id] = LOADERS[id]()
+      .then(async (make) => {
+        const game = make(shellFor(id));
+        games[id] = game;
+        // the canvas games draw text in "Bazibo Sans" (fontReady); Bubbels' init says false after its own card
+        const [ok] = await Promise.all([game.init(), fontReady()]);
+        loaded[id] = ok !== false;
+        return game;
+      })
+      .catch((err) => {
+        loading[id] = null; // offline on the first visit, a connection that broke: a later tap asks again
+        throw err;
+      });
+  }
+  return loading[id];
+}
+
+// A tap on a game whose code is not in yet: a calm card only when loading takes longer than
+// LOADING_DELAY_MS (no flash for a quick load), with a way back; the game opens when it is in, unless
+// the child went elsewhere meanwhile. No update reload in between (reloadIfUpdated).
+const LOADING_DELAY_MS = 300;
+const LOADING_ART = '<span class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>';
+let opening = null; // { id, screen }: the game a tap waits for
+
+function startGame(id) {
+  if (loaded[id]) {
+    games[id].open();
+    return true;
+  }
+  const want = { id, screen: currentScreen() };
+  opening = want;
+  let card = false;
+  const slow = setTimeout(() => {
+    if (opening !== want) return;
+    card = true;
+    showOverlay({ art: LOADING_ART, title: t('home.loading'), buttons: [[t('common.back'), 'big secondary', cancelOpening]] });
+  }, LOADING_DELAY_MS);
+  loadGame(id).then(
+    () => {
+      clearTimeout(slow);
+      if (opening !== want) return; // Back, or another tile, meanwhile
+      opening = null;
+      if (!loaded[id]) {
+        // its init said why on a card of its own (Bubbels' levels); a later tap says it again
+        if ($('#overlay').hidden) showLoadFailed();
+        return;
+      }
+      if (card) $('#overlay').hidden = true; // not hideOverlay(): no update reload between the tap and its game
+      if (currentScreen() === want.screen) games[id].open();
+    },
+    (err) => {
+      clearTimeout(slow);
+      if (opening !== want) return;
+      opening = null;
+      console.error(err);
+      showLoadFailed();
+    },
+  );
+  return true;
+}
+
+function cancelOpening() {
+  opening = null;
+  hideOverlay();
+}
+
+/** A game's code did not come (offline on the first visit, a connection that broke) or its init failed:
+ *  try again (a new start, since the browser keeps a failed module import for the page), or back. */
+function showLoadFailed() {
+  showOverlay({
+    title: t('error.title'),
+    text: t('home.loadFailed'),
+    buttons: [
+      [t('error.retry'), 'big primary', () => location.reload()],
+      [t('common.back'), 'big secondary', hideOverlay],
+    ],
+  });
+}
+
+const whenIdle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+
+/**
+ * Every game's code once the home screen is up, in the order of the tiles (the games switched off
+ * last), two at a time so a tap's own game is never stuck behind a crowd. The smoke test (?test)
+ * loads them all at once and waits for `data-ready`. A game that fails to load is tried again when
+ * its tile is tapped.
+ */
+function prefetchGames() {
+  const onHome = [...document.querySelectorAll('#tile-groups [data-game]')].map((b) => b.dataset.game);
+  const queue = [...new Set([...onHome, ...Object.keys(LOADERS)])].filter((id) => LOADERS[id]);
+  const lane = async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      try {
+        await loadGame(id);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+  return Promise.all(Array.from({ length: TESTING ? queue.length : 2 }, lane));
+}
 
 // ---------- the full version ----------
 
@@ -1159,472 +1200,6 @@ async function boot() {
   });
   // the website checks its kept code before the games draw their menus (offline, a few ms)
   const codeStart = unlock.kind === 'code' ? await unlock.start() : null;
-  games.bubbels = createBubbels({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    isMuted: () => settings.muted,
-    setMuted,
-    onMutedChange: (fn) => soundListeners.add(fn),
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.dogudoku = createDogudoku({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.picturedoku = createPicturedoku({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.memory = createMemory({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.legpuzzel = createLegpuzzel({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.vier = createVier({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.dammen = createDammen({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.baghchal = createBaghchal({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.schaak = createSchaak({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.ganzen = createGanzen({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.pachisi = createPachisi({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kwartet = createKwartet({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kleuren = createKleuren({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    askParent, // Van een foto: the gate before the camera (foto.js)
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.tekenen = createTekenen({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.slang = createSlang({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.klok = createKlok({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.letters = createLetters({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.verstop = createVerstop({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.treintje = createTreintje({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.blokken = createBlokken({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.mollen = createMollen({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.sps = createSps({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.aankleden = createAankleden({
-    t,
-    show,
-    openGame: (id) => SHOWN.some((g) => g.id === id) && games[id]?.open(), // "Naar Tekenen" when there are no drawings yet; never a game switched off
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.tuintje = createTuintje({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.verf = createVerf({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.zweeds = createZweeds({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.woordzoeker = createWoordzoeker({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.planeten = createPlaneten({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kralen = createKralen({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kermis = createKermis({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.keuken = createKeuken({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kangoeroe = createKangoeroe({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.winkel = createWinkel({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.kaart = createKaart({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.doolhof = createDoolhof({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.piano = createPiano({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    isMuted: () => settings.muted,
-    setMuted,
-    onMutedChange: (fn) => soundListeners.add(fn),
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  games.drums = createDrums({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    unlock,
-    isMuted: () => settings.muted,
-    setMuted,
-    onMutedChange: (fn) => soundListeners.add(fn),
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  // Papegaai asks a grown-up (the parental gate) before the microphone the first time on a device;
-  // the shell keeps only that yes (storage.js `micGate`), never anything the game heard
-  games.papegaai = createPapegaai({
-    t,
-    show,
-    showOverlay,
-    hideOverlay,
-    offerUnlock,
-    askParent,
-    micGate: { passed: () => store.micGatePassed(), pass: () => store.saveMicGatePassed() },
-    unlock,
-    isMuted: () => settings.muted,
-    setMuted,
-    onMutedChange: (fn) => soundListeners.add(fn),
-    onShow: (fn) => showHooks.push(fn),
-    onLangChange,
-    tap,
-  });
-  // the music games (js/music.js): their sound follows the setting like Drumstel's
-  for (const [id, make] of [['disco', createDisco], ['dj', createDj], ['beweeg', createBeweeg]]) {
-    games[id] = make({
-      t,
-      show,
-      showOverlay,
-      hideOverlay,
-      offerUnlock,
-      unlock,
-      isMuted: () => settings.muted,
-      setMuted,
-      onMutedChange: (fn) => soundListeners.add(fn),
-      onShow: (fn) => showHooks.push(fn),
-      onLangChange,
-      tap,
-    });
-  }
-  for (const [id, make] of [['afval', createAfval], ['schenken', createSchenken], ['gevoelens', createGevoelens]]) {
-    games[id] = make({
-      t,
-      show,
-      showOverlay,
-      hideOverlay,
-      offerUnlock,
-      unlock,
-      onShow: (fn) => showHooks.push(fn),
-      onLangChange,
-      tap,
-    });
-  }
   games.transfer = createTransfer({
     t,
     show,
@@ -1671,10 +1246,29 @@ async function boot() {
   drawDrumsTile();
   drawPapegaaiTile();
   drawBatch2Tiles();
-  // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
-  // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.planeten.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.gevoelens.init(), games.beweeg.init(), fontReady()]);
-  if (!ok) return;
+  // the home screen works from here: a tap loads its game when it is not in yet (startGame)
+  document.documentElement.dataset.home = '1';
+  const holdForCode = unlock.kind === 'code' && deepCode !== null;
+  if (holdForCode) redeeming += 1; // the queued update reload must not drop the mail's code
+  for (const fn of readyQueue.splice(0)) fn();
+  if (holdForCode) redeeming -= 1;
+  if (unlock.kind === 'code') {
+    // the mail's link first; otherwise say kindly why a kept code no longer opens anything
+    if (deepCode !== null) redeemCode(deepCode);
+    else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
+  } else {
+    // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
+    unlock.start().then((r) => {
+      noteStore(r, { boot: true });
+      // only when it closed something, and never over a game the child has started meanwhile
+      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden;
+      if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
+    });
+  }
+  // then every game's code at idle (the smoke test: at once), then the service worker
+  await new Promise((done) => (TESTING ? done() : whenIdle(done)));
+  await prefetchGames();
+  registerWorker();
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
     window.__bubbels = {
@@ -1732,24 +1326,7 @@ async function boot() {
       back: () => onBack(),
     };
   }
-  document.documentElement.dataset.ready = '1';
-  const holdForCode = unlock.kind === 'code' && deepCode !== null;
-  if (holdForCode) redeeming += 1; // the queued update reload must not drop the mail's code
-  for (const fn of readyQueue.splice(0)) fn();
-  if (holdForCode) redeeming -= 1;
-  if (unlock.kind === 'code') {
-    // the mail's link first; otherwise say kindly why a kept code no longer opens anything
-    if (deepCode !== null) redeemCode(deepCode);
-    else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
-  } else {
-    // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
-    unlock.start().then((r) => {
-      noteStore(r, { boot: true });
-      // only when it closed something, and never over a game the child has started meanwhile
-      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden;
-      if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
-    });
-  }
+  document.documentElement.dataset.ready = '1'; // every game is in (the smoke test waits for this)
 }
 
 // Cards that must wait until the home screen is up (a refused activation retry at startup).
@@ -1773,7 +1350,7 @@ function overlayState() {
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
   const action = backAction({ screen: currentScreen(), overlay: overlayState() });
-  if (action === 'close') hideOverlay();
+  if (action === 'close') cancelOpening(); // also a card waiting for a game's code: that game does not open
   else if (action === 'levels') show('levels');
   else if (action === 'dogudoku-levels') games.dogudoku.leave();
   else if (action === 'picturedoku-levels') games.picturedoku.leave();
@@ -1851,6 +1428,7 @@ boot();
 // the worker's message is reloaded by the worker itself.
 function reloadIfUpdated() {
   if (!updateReady || redeeming) return;
+  if (opening) return; // a tap waits for its game: never between the tap and the game
   // calm: the home screen with no card open. Never a game, Settings or a card (a hidden tab is no
   // excuse: a parent copying the code from the mail app comes back to the card they left).
   const calm = currentScreen() === 'home' && $('#overlay').hidden;
@@ -1866,5 +1444,17 @@ if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol.startsWi
     whenReady(reloadIfUpdated);
   });
   navigator.serviceWorker.startMessages?.();
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+// The worker registers once every game's code is in (prefetchGames, at the end of boot), never during
+// the first paint: its precache (sw.js: at most BATCH requests at a time, the whole app with every
+// game) then finds most files in the browser's HTTP cache and never competes with the home screen or
+// with a tapped game. After the first visit everything works offline, as before.
+let workerAsked = false;
+function registerWorker() {
+  if (workerAsked || isNativeApp() || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  workerAsked = true;
+  const go = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
 }

@@ -1,0 +1,156 @@
+"""The cold first load of the home screen, measured the same way before and after a change.
+
+Opens Bazibo in a fresh headless Chromium (empty cache, no service worker yet) with the network
+throttled to Chrome DevTools' "Slow 4G" (562.5 ms latency, 1.44 Mbit/s down, 675 kbit/s up) and the
+CPU throttled 4x, and reports, as the median of a few runs:
+  first_tile_ms   the first home tile on screen with its name (from the start of the navigation)
+  tiles_art_ms    every tile on the home screen with its picture
+  ready_ms        `data-ready` on <html> (every game loaded; the smoke test waits for it)
+  js_first / kb_first   JavaScript requests and transferred KB until the first tile
+  js_total / kb_total   JavaScript requests and transferred KB until ready
+  req_total / kb_all    every request of the page until ready
+The service worker's own requests (its precache) are not the page's and are not counted here.
+
+Run (one browser at a time on the dev host, memory-capped):
+  uv run --with playwright python tools/load-timing.py                      # serves web/ locally
+  uv run --with playwright python tools/load-timing.py https://bazibo-accept.pages.dev/
+  uv run --with playwright python tools/load-timing.py --runs 5 --no-throttle <url>
+The local server sends files uncompressed (Python's http.server); Cloudflare Pages sends them
+compressed, so compare a site with itself before and after, not the two with each other.
+"""
+import argparse
+import functools
+import http.server
+import json
+import socket
+import statistics
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SLOW_4G = {"offline": False, "latency": 562.5, "downloadThroughput": 180000, "uploadThroughput": 84375}
+
+# Marks taken inside the page, from the start of the navigation (performance.now()).
+MARKS = """
+(() => {
+  const m = (window.__loadMarks = {});
+  const look = () => {
+    const tiles = [...document.querySelectorAll('#tile-groups .tile')];
+    if (!m.first_tile_ms && tiles.some((t) => t.offsetWidth > 0 && t.textContent.trim())) {
+      requestAnimationFrame(() => (m.first_tile_ms = performance.now()));
+    }
+    if (!m.tiles_art_ms && tiles.length && tiles.every((t) => t.querySelector('.tile-art')?.firstElementChild || t.querySelector('canvas.tile-art'))) {
+      requestAnimationFrame(() => (m.tiles_art_ms = performance.now()));
+    }
+    if (!m.ready_ms && document.documentElement.dataset.ready === '1') m.ready_ms = performance.now();
+    if (!m.ready_ms) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+})();
+"""
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(ROOT / "web")))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{port}/"
+
+
+def one_run(browser, url, throttle):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="allow")
+    page = ctx.new_page()
+    page.add_init_script(MARKS)
+    cdp = ctx.new_cdp_session(page)
+    cdp.send("Network.enable")
+    if throttle:
+        cdp.send("Network.emulateNetworkConditions", SLOW_4G)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    reqs = {}
+
+    def on_response(e):
+        r = reqs.setdefault(e["requestId"], {})
+        r["type"] = e.get("type")
+        r["url"] = e["response"]["url"]
+
+    def on_finished(e):
+        r = reqs.setdefault(e["requestId"], {})
+        r["bytes"] = e.get("encodedDataLength", 0)
+        r["at"] = e["timestamp"]
+
+    def on_sent(e):
+        r = reqs.setdefault(e["requestId"], {})
+        r.setdefault("start", e["timestamp"])
+        if e.get("type") == "Document" and "nav" not in state:
+            state["nav"] = e["timestamp"]
+
+    state = {}
+    cdp.on("Network.requestWillBeSent", on_sent)
+    cdp.on("Network.responseReceived", on_response)
+    cdp.on("Network.loadingFinished", on_finished)
+    page.goto(url, wait_until="commit", timeout=180000)
+    # polled from here: the page's CSP (script-src 'self') refuses wait_for_function's string predicate
+    deadline = time.time() + 300
+    marks = {}
+    while not (marks.get("ready_ms") and marks.get("tiles_art_ms") and marks.get("first_tile_ms")):
+        if time.time() > deadline:
+            raise TimeoutError(f"not ready after 300 s: {marks}")
+        time.sleep(0.25)
+        marks = page.evaluate("() => ({ ...(window.__loadMarks || {}) })")
+    nav = state.get("nav") or min(r.get("start", 1e18) for r in reqs.values())
+    first_at = nav + marks["first_tile_ms"] / 1000
+    ready_at = nav + marks["ready_ms"] / 1000
+    done = [r for r in reqs.values() if "at" in r and "url" in r]
+    js = [r for r in done if r.get("type") == "Script" or r["url"].split("?")[0].endswith(".js")]
+    before = [r for r in js if r["at"] <= first_at]
+    until = [r for r in js if r["at"] <= ready_at]
+    all_until = [r for r in done if r["at"] <= ready_at]
+    out = {
+        "first_tile_ms": round(marks["first_tile_ms"]),
+        "tiles_art_ms": round(marks["tiles_art_ms"]),
+        "ready_ms": round(marks["ready_ms"]),
+        "js_first": len(before),
+        "kb_first": round(sum(r.get("bytes", 0) for r in before) / 1024),
+        "js_total": len(until),
+        "kb_total": round(sum(r.get("bytes", 0) for r in until) / 1024),
+        "req_total": len(all_until),
+        "kb_all": round(sum(r.get("bytes", 0) for r in all_until) / 1024),
+    }
+    ctx.close()
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("url", nargs="?")
+    ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--no-throttle", action="store_true")
+    ap.add_argument("--json", help="write the runs and the medians here")
+    a = ap.parse_args()
+    url = a.url or serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        runs = [one_run(browser, url, not a.no_throttle) for _ in range(a.runs)]
+        browser.close()
+    med = {k: statistics.median(r[k] for r in runs) for k in runs[0]}
+    for r in runs:
+        print(json.dumps(r))
+    print("median", json.dumps(med))
+    if a.json:
+        Path(a.json).write_text(json.dumps({"url": url, "throttle": not a.no_throttle, "runs": runs, "median": med}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
