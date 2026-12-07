@@ -794,71 +794,120 @@ const HASHES = {
 };
 
 // Filling the cache without a burst on the server (Mark, 6 Dec 2026: bazibo.nl's host answered his
-// address with 403 after an update fetched all ~345 files at once, past every cache):
+// address with 403 after an update fetched all ~390 files at once, past every cache):
 // - at most BATCH requests at a time;
 // - a file whose bytes this version already has (HASHES: an older version's cache, or this version's
 //   own from an install that stopped half way) is copied, not fetched: an update fetches only what
 //   changed;
 // - a fetch may first come from the browser's HTTP cache, and only bytes that match HASHES count: a
 //   stale copy (the old version) is fetched again past that cache (`cache: 'reload'`), so the new
-//   cache never holds old files. A server that sends a file changed twice (a CDN that rewrites a
-//   page) gets its copy as it comes, as before;
-// - a failed request (403, 429, 5xx, no network) pauses every request, longer after each failure
-//   (PAUSE_MS, doubled), and after TRIES failures of one file the install stops: no new requests, the
-//   old version keeps running, and the browser tries again on a later visit.
+//   cache never holds old files. Only a page (HTML) that the server sends changed twice (a CDN that
+//   rewrites a page) is kept as it comes; any other file must match, or it counts as a failure;
+// - a failure (403, 429, 5xx, no network, a body that broke off, other bytes) pauses every request,
+//   longer after each failure of that file (PAUSE_MS, doubled); after TRIES failures of one file, or
+//   STRIKES failures in all, the install stops: no new requests, the old version keeps running, and
+//   the browser tries again on a later visit.
 const BATCH = 6;
 const TRIES = 4;
+const STRIKES = 12;
 const PAUSE_MS = 1500;
 
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-/** The first 16 hex characters of the SHA-256 of a response's body (the response itself stays unread). */
-async function sumOf(res) {
-  return hex(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer())).slice(0, 16);
+/** The first 16 hex characters of the SHA-256 of a response's body; `keep` leaves the response unread. */
+async function sumOf(res, keep = true) {
+  const buf = await (keep ? res.clone() : res).arrayBuffer();
+  return hex(await crypto.subtle.digest('SHA-256', buf)).slice(0, 16);
 }
+/** A response not kept: its body is let go. */
+function drop(res) {
+  try {
+    res?.body?.cancel?.().catch(() => {});
+  } catch {
+    /* already read */
+  }
+}
+// by its name, never by what the server says it is (a portal page that answers for a script is no page)
+const isPage = (url) => url === './' || url.endsWith('.html');
 
 async function precache() {
   const cache = await caches.open(VERSION);
   const olds = await Promise.all((await caches.keys()).filter((k) => k !== VERSION).map((k) => caches.open(k)));
   const queue = ASSETS.slice();
   let pauseUntil = 0;
+  let strikes = 0;
   let failed = null;
   const pause = (ms) => (pauseUntil = Math.max(pauseUntil, Date.now() + ms));
-  const paused = () => {
-    const wait = pauseUntil - Date.now();
-    return wait > 0 ? new Promise((done) => setTimeout(done, wait)) : null;
-  };
+  // waits until no pause holds (a pause can grow while waiting), in short steps so a stop is seen soon
+  async function waitOut() {
+    for (;;) {
+      if (failed) throw failed;
+      const wait = pauseUntil - Date.now();
+      if (wait <= 0) return;
+      await new Promise((done) => setTimeout(done, Math.min(wait, 500)));
+    }
+  }
+  async function matches(res, want, keep) {
+    try {
+      return !!res && res.ok && (await sumOf(res, keep)) === want;
+    } catch {
+      return false; // a broken entry: fetched instead
+    }
+  }
 
   async function one(url) {
     const want = HASHES[url];
-    const mine = await cache.match(url);
-    if (mine && (await sumOf(mine)) === want) return;
+    try {
+      if (await matches(await cache.match(url), want, false)) return;
+    } catch {
+      /* fetched below */
+    }
     for (const old of olds) {
-      const res = await old.match(url);
-      if (res && res.ok && (await sumOf(res)) === want) return cache.put(url, res);
+      let res;
+      try {
+        res = await old.match(url);
+      } catch {
+        continue;
+      }
+      if (await matches(res, want, true)) return cache.put(url, res);
+      drop(res);
     }
     let mode = 'default';
     let fails = 0;
     let changed = 0;
     for (;;) {
-      await paused();
-      if (failed) throw failed;
+      await waitOut();
       let res = null;
       try {
         res = await fetch(new Request(url, { cache: mode }));
       } catch {
-        /* no network: counts as a failure */
+        /* no network: a failure */
       }
-      if (res && res.ok) {
-        if ((await sumOf(res)) === want) return cache.put(url, res);
+      if (failed) {
+        drop(res);
+        throw failed;
+      }
+      let sum = null;
+      if (res?.ok) {
+        try {
+          sum = await sumOf(res);
+        } catch {
+          /* the body broke off: a failure */
+        }
+      }
+      if (sum === want) return cache.put(url, res);
+      if (sum !== null) {
         if (mode === 'default') {
+          drop(res);
           mode = 'reload'; // a stale copy from the HTTP cache: past it, at once
           continue;
         }
-        if (++changed >= 2) return cache.put(url, res); // the server sends it changed: as it comes
-        pause(PAUSE_MS); // perhaps a deploy half way: once more in a moment
-        continue;
+        if (isPage(url) && ++changed >= 2) return cache.put(url, res); // a page the server rewrites: as it comes
       }
-      if (++fails >= TRIES) throw new Error(`precache: ${url} failed ${fails} times (${res ? res.status : 'no network'})`);
+      const why = sum !== null ? 'other bytes' : res ? res.status : 'no network';
+      drop(res);
+      fails += 1;
+      strikes += 1;
+      if (fails >= TRIES || strikes >= STRIKES) throw new Error(`precache: ${url} failed ${fails} times (${why}), ${strikes} failures in all`);
       mode = 'reload';
       pause(PAUSE_MS * 2 ** (fails - 1));
     }
