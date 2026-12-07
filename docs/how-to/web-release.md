@@ -268,7 +268,11 @@ Plesk, so bazibo.nl can move there without GitHub Pages and without Plesk:
   works too): `web/` unchanged, never the test build (`check-no-test-build`), plus `_redirects` (every
   `.html` page at its own address, as on acceptance, `tools/cf-redirects.sh`) and `_headers` with
   `X-Robots-Tag: noindex` for the `*.pages.dev` addresses only. A custom domain added later
-  (bazibo.nl) gets no noindex; `robots.txt` is production's own.
+  (bazibo.nl) gets no noindex; `robots.txt` is production's own. `_headers` also carries, on every
+  address, the security headers Plesk sends for bazibo.nl (read 7 Dec 2026): HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, the Referrer-Policy, the Permissions-Policy (camera and microphone for
+  the page itself) and a `Content-Security-Policy` header that is `index.html`'s meta CSP plus
+  `frame-ancestors 'none'`, so moving bazibo.nl here changes none of them.
 - If the job fails after `production` moved, bazibo.nl (Plesk) already has the new commit: use
   **Re-run failed jobs** on the run.
 - **Not yet:** bazibo.nl itself still points at Plesk. Moving it is a DNS change done at night, with
