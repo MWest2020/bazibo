@@ -57,25 +57,37 @@ first visit, and the failure card with Opnieuw.
 ## Measured
 
 `tools/load-timing.py`: a fresh headless Chromium (empty cache, no worker yet) at 390x844, the
-network at Chrome DevTools' "Slow 4G" (562.5 ms latency, 1.44 Mbit/s down) and the CPU slowed 4x,
-the median of 3 runs. "First tile": the first home tile on screen with its name; the JS counts and
-kilobytes are what the page fetched until then (transferred: compressed on Cloudflare Pages,
-uncompressed from the local Python server, so compare a site with itself, not with the other).
+network at Chrome DevTools' "Slow 4G" (562.5 ms latency, 1.44 Mbit/s down) and the CPU slowed 4x.
+"First paint" is the first contentful paint (after: the splash's mark; before: the empty home
+header); "first tile": the first home tile on screen with its name; the JS counts and kilobytes are
+what the page fetched until then (transferred: compressed on Cloudflare Pages, uncompressed from the
+local Python server, so compare a site with itself, not with the other).
 
-| 7 Dec 2026 | first tile | JS requests before it | JS KB before it | everything in (`data-ready`) |
-| --- | --- | --- | --- | --- |
-| acceptance site, before (main `b567d8d`) | 13.2 s | 303 | 1277 | 13.8 s |
-| PR preview, after (#250, `ea5a6da2`) | 5.4 s | 132 | 349 | 38.4 s |
-| local `web/`, before | 43.3 s | 312 | 3538 | 44.0 s |
-| local `web/`, after | 21.1 s | 132 | 1045 | 61.1 s |
+| 7 Dec 2026 | first paint | first tile | JS requests before it | JS KB before it | every game in (`data-ready`) |
+| --- | --- | --- | --- | --- | --- |
+| acceptance site, before (main `b567d8d`, median of 3) | - | 13.2 s | 303 | 1277 | 13.8 s |
+| bazibo.nl on Cloudflare Pages, before (8b48b08, median of 2) | 3.1 s | 13.3 s | 295 | 1322 | 13.8 s |
+| PR preview, after (#250, `bc73765`, median of 3) | **2.0 s** (the splash) | **6.1 s** | **132** | **368** | 38.7 s |
+| local `web/`, before | - | 43.3 s | 312 | 3538 | 44.0 s |
+| local `web/`, after | 1.9 s (the splash) | 16.4 s | 132 | 1048 | 61.4 s |
+
+Filmstrips, every 0.5 s until the tiles (black: nothing painted yet, what a phone in dark mode
+shows then): [before, bazibo.nl](../design/shots/first-load/voor-bazibo-nl.png) (black until 3 s,
+then the header without logo or tiles until 13 s) and [after, the PR preview](../design/shots/first-load/na-preview.png)
+(the mark on paper from 2 s, a spinner from 2.5 s, the tiles at 6 s).
+
+What held the first paint back: every stylesheet (style.css and the 44 games' sheets) blocked it, and
+on the first try with the splash the 131 modulepreloads shared the slow line with the splash's own
+two files (splash.css came at 3.3 s). Now the app's sheets are print media until main.js (they block
+no paint) and the modulepreloads have `fetchpriority="low"`: splash.css comes at 1.8 s. About 2 s is
+close to the floor on Slow 4G: the connection itself (DNS, TCP, TLS) and the page take that long.
 
 Before, the home screen waited for all 44 games' code (311 modules, 3.5 MB uncompressed), because
-main.js imported every game. After, it waits for the shell, the names and the pictures only: on
-Cloudflare the first tile comes 59% sooner (13.2 s to 5.4 s on Slow 4G) with 73% fewer kilobytes
-of JavaScript. "Everything in" is later on purpose: the games now load at idle, two at a time,
-after the first tile (and a tapped game first), and the service worker only after them. The local
-server gains less (HTTP/1.1: six connections, no compression), and its total grows by the tile
-pictures module (about 225 KB uncompressed).
+main.js imported every game. After, it waits for the shell, the names, the pictures and style.css
+only: on Cloudflare the first tile comes 54% sooner (13.3 s to 6.1 s on Slow 4G) with 72% fewer
+kilobytes of JavaScript, and the splash replaces the black screen from 2 s. "Every game in" is later
+on purpose: the games load at idle after the first tile, two at a time (a tapped game first), and the
+service worker only after them.
 
 Not done here: a game's `strings.js` stays in the first load (the tile's name needs a few of its
 keys; splitting the names out would touch every game's strings), and so does `transfer-ui.js` with
