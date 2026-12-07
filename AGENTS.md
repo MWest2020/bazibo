@@ -176,6 +176,16 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   transferred). The microphone is on only while recording. A refused or missing microphone gives a
   calm card and nothing else changes. No speech synthesis and no recorded voices of others: every
   voice is the child's own recording, changed on the device.
+- Kleurplaten › **Van een foto**'s photo never leaves the device and is never saved (Mark, 4 Dec
+  2026; `docs/games/kleuren.md#van-een-foto`): a camera stream only after `askParent` (every visit),
+  one frame into a canvas that is never in the page, the camera stopped, the canvas emptied to 0 x 0,
+  the pixels and every grid overwritten with zeros once the three drawings are made
+  (`captureFrame` in `web/games/kleuren/foto.js`); no file input, no EXIF, no ImageBitmap of the
+  photo. Nothing in `foto*.js` may use `storage.js`, browser storage, the network, a log, a worker or
+  run-time imports (`tests/foto.test.js` fails on it), and the drawing is not saved either. The
+  drawing has no colour of the photo, and the detail levels (`DETAIL` in `foto-lijnen.js`) are a
+  frozen table whose highest step stays abstract (eyes, nose, mouth and hair texture never come back;
+  the tests draw faces and check). Only the drawing is printed, copied or downloaded.
 - **Over Bazibo** (Settings › Over Bazibo, `#screen-about`, `about.*` strings; Mark, 2 Dec 2026):
   Mark's own words from his answers to a journalist, first person, his first name only, his son
   only as "mijn zoon", nothing he did not say (`docs/explanation/about.md`). The mail address is
@@ -226,7 +236,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   [web release](docs/how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
   Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
   (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
-  Afval sorteren) and Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, and the game `planeten` (Planeten, 7 Dec 2026). On since Mark's "live"
+  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), and Kleurplaten's
+  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night

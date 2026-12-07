@@ -4,6 +4,8 @@ __pycache__/
 *.log
 shots/*.png
 shots/*.json
+shots/*.har
+shots/*.pdf
 *.jks
 *.keystore
 keystore.properties
