@@ -14,6 +14,8 @@ import { newSeed, randomCard } from '../../js/random.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, withTrash, askThrowAway } from '../../js/menu.js';
 import { renderPalette as renderPaletteButtons } from './colour-in.js';
+import { createFoto, FOTO_FLAG, CAMERA_ART } from './foto.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -37,6 +39,8 @@ export function createKleuren(shell) {
   const locked = (p) => !p.free && !owned();
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const nameOf = (p) => (p.kind === 'picture' ? t(`kleur.pic.${p.name}`) : t('kleur.mandala'));
+  // Van een foto (foto.js): a part of Kleurplaten behind its own release flag, in the full version
+  const foto = createFoto(shell, { owned, offer: () => offer() });
 
   shell.unlock.onChange(() => onScreen('kleuren-list') && renderList());
   shell.onShow((name) => {
@@ -134,6 +138,23 @@ export function createKleuren(shell) {
       c.setAttribute('aria-label', `${t(age === 7 ? 'kleur.newMandala7' : 'kleur.newMandala9')}${owned() ? '' : `, ${t('random.full')}`}`);
       c.dataset.tier = tier;
       mand.appendChild(c);
+    }
+    if (isOn(FOTO_FLAG)) {
+      const grid = section(t('kfoto.section'), t('kfoto.sectionAge'), 'kf-grid');
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'kleur-card kf-card';
+      c.innerHTML = `<svg class="kleur-thumb" viewBox="0 0 48 48" aria-hidden="true">${CAMERA_ART}</svg>`;
+      if (!owned()) {
+        c.classList.add('locked');
+        c.insertAdjacentHTML('beforeend', `<svg class="kleur-badge lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`);
+      }
+      c.setAttribute('aria-label', owned() ? t('kfoto.card') : t('kleur.pageLocked', { name: t('kfoto.card') }));
+      c.addEventListener('click', () => {
+        tap();
+        foto.open();
+      });
+      grid.appendChild(c);
     }
     foldLocked(box);
   }
@@ -428,6 +449,7 @@ export function createKleuren(shell) {
       shell.show('kleuren-list');
     },
     leave,
+    fotoBack: () => foto.back(),
     async init() {
       return true; // everything is drawn in code: nothing to load
     },
@@ -449,6 +471,7 @@ export function createKleuren(shell) {
         flush: () => flush(),
         state: () => ({ key: page?.key || null, kind: page?.kind || null, fills: { ...fills }, done, undo: undo.length, colour, mirror, zoomed, regions: page ? page.regions.map((r) => r.id) : [] }),
         art: () => store.loadArt(meta.id),
+        foto: foto.testHook(),
       };
     },
   };

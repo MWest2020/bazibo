@@ -1,0 +1,24 @@
+{
+ "before": {
+  "localStorage": {},
+  "sessionStorage": {},
+  "indexedDB": [],
+  "caches": {
+   "bubbels-e47703057a-835579763-test": 0
+  }
+ },
+ "after": {
+  "localStorage": {},
+  "sessionStorage": {},
+  "indexedDB": [],
+  "caches": {
+   "bubbels-e47703057a-835579763-test": 394
+  }
+ },
+ "new_localStorage_keys": [],
+ "changed_localStorage_keys": [],
+ "picture_like_values": [],
+ "cache_entries_not_app_files": [],
+ "new_cache_entries": 394,
+ "new_cache_entries_not_in_the_service_worker_list": []
+}

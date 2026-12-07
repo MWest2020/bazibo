@@ -36,6 +36,7 @@ export const RELEASE = Object.freeze({
   'winkel-dollar': 'test', // the money setting in the menu: euros or US dollars
   gevoelens: 'test', // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept")
   planeten: 'test', // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026)
+  'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
 });
 
 /** The value that shows a flag in the test builds only (see above). */
