@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RELEASE, released, showReleased, useFlags, isOn } from '../web/js/release.js';
+import { RELEASE, released, showReleased, useFlags, isOn, resolveFlags, testFlags, TEST } from '../web/js/release.js';
+import { TEST_BUILD } from '../web/js/test-build.js';
+import { TEST_BUILD as TEST_BUILD_ON } from '../tools/test-build.on.js';
+import { testBuildOn } from '../web/js/test-unlock.js';
 import { GAMES } from '../web/js/games.js';
 
 const WEB = new URL('../web/', import.meta.url);
@@ -24,8 +27,8 @@ test('isOn follows the page flags main.js sets (useFlags), else RELEASE', () => 
   useFlags({ ...RELEASE, 'aankleden-friend': true });
   assert.equal(isOn('aankleden-friend'), true);
   useFlags(null);
-  assert.equal(isOn('aankleden-friend'), RELEASE['aankleden-friend'] !== false);
-  assert.equal(isOn('treintje'), RELEASE.treintje !== false, 'a game without a flag is on (a kill may have switched it off)');
+  assert.equal(isOn('aankleden-friend'), released('aankleden-friend'));
+  assert.equal(isOn('treintje'), released('treintje'), 'a game without a flag is on (a kill may have switched it off)');
 });
 
 test('showReleased shows a parents-page line only for a released game', () => {
@@ -40,13 +43,68 @@ test('showReleased shows a parents-page line only for a released game', () => {
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const [id, on] of Object.entries(RELEASE).filter(([k]) => !k.includes('-'))) {
+    for (const id of Object.keys(RELEASE).filter((k) => !k.includes('-'))) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
       // a game waiting for its "live" has its line; a live game switched off by a kill (promote.yml)
       // may have none
       assert.ok(lines.length <= 1, `${page}: at most one line marked data-release="${id}"`);
-      if (!on && lines.length) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
+      if (!released(id) && lines.length) assert.match(lines[0], /\shidden[\s>]/, `${page}: ${id} must ship hidden`);
     }
     assert.match(html, /store-links\.js/, `${page}: nothing runs showReleased`);
   }
+});
+
+// 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
+// the test builds (the acceptance site, the PR previews), never where players are.
+const WAITING = ['tekenen-tools', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
+const PLAYER_HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'localhost', 'bazibo-prod.pages.dev', ''];
+const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev', '127.0.0.1'];
+
+// (npm test also runs in the kill job on production's commit with one flag killed to false: a
+// waiting part may then be false, never true)
+test("the parts waiting for Mark's live are 'test': on the acceptance site and previews, not for players", () => {
+  for (const f of WAITING) assert.ok(RELEASE[f] === TEST || RELEASE[f] === false, `${f}: 'test' (or false after a kill), never live yet`);
+  assert.deepEqual(testFlags().sort(), Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test').sort());
+});
+
+test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
+  for (const f of testFlags()) {
+    assert.equal(released(f), false, `${f} with RELEASE as it is`);
+    for (const off of [false, undefined, null, 0, 1, 'true', 'yes', {}, [], () => true]) {
+      assert.equal(released(f, resolveFlags(RELEASE, off)), false, `${f} with testOn ${String(off)}`);
+    }
+    assert.equal(released(f, resolveFlags(RELEASE, true)), true, `${f} in a test build`);
+    // the smoke test turning one on (?test) still works, and only for that one
+    const one = resolveFlags({ ...RELEASE, [f]: true }, false);
+    assert.equal(released(f, one), true, f);
+    for (const g of testFlags().filter((x) => x !== f)) assert.equal(released(g, one), false, `${g} stays off while the smoke test turns on ${f}`);
+    useFlags(resolveFlags(RELEASE, false));
+    assert.equal(isOn(f), false, `isOn('${f}') where players are`);
+    useFlags(resolveFlags(RELEASE, true));
+    assert.equal(isOn(f), true, `isOn('${f}') in a test build`);
+    useFlags(null);
+    assert.equal(isOn(f), false, `isOn('${f}') before main.js set the flags`);
+  }
+  // true and false are untouched by the resolution
+  for (const [k, v] of Object.entries(RELEASE)) if (v !== TEST) for (const on of [true, false]) assert.equal(resolveFlags(RELEASE, on)[k], v, k);
+  // any value but true (or no flag) is off: a typo in release.js fails closed
+  for (const v of ['tset', 'Test', 1, 'true', null]) assert.equal(released('x', { x: v }), false, String(v));
+  assert.equal(released('x', {}), true);
+  assert.equal(released('constructor', {}), true, 'only own flags count');
+});
+
+test('TEST_ON is never true where players are: the shipped test-build.js is null, and the host is checked too', () => {
+  assert.equal(TEST_BUILD, null);
+  for (const host of [...PLAYER_HOSTS, ...TEST_HOSTS]) assert.equal(testBuildOn(TEST_BUILD, { host }), false, host);
+  // the acceptance copy's file turns it on only on the acceptance host, never in the app
+  for (const host of PLAYER_HOSTS) assert.equal(testBuildOn(TEST_BUILD_ON, { host }), false, host);
+  for (const host of TEST_HOSTS) assert.equal(testBuildOn(TEST_BUILD_ON, { host }), true, host);
+  assert.equal(testBuildOn(TEST_BUILD_ON, { host: 'bazibo-accept.pages.dev', native: true }), false);
+  // main.js resolves the flags with TEST_ON before anything reads them
+  const main = readFileSync(new URL('js/main.js', WEB), 'utf8');
+  const on = main.indexOf('const TEST_ON = testBuildOn(TEST_BUILD,');
+  const flags = main.indexOf('const RELEASE_FLAGS = resolveFlags(');
+  assert.ok(on > 0 && flags > on, 'TEST_ON first, then RELEASE_FLAGS = resolveFlags(..., TEST_ON)');
+  assert.match(main.slice(flags, main.indexOf('\n', flags)), /, TEST_ON\);$/);
+  assert.ok(main.indexOf('useFlags(RELEASE_FLAGS)') > flags);
 });

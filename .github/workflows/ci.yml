@@ -30,6 +30,13 @@ jobs:
       # apps are built from is never the test build of the acceptance site (docs/how-to/test-links.md)
       - name: production carries no test build
         run: node tools/check-no-test-build.mjs web
+      # the promote artifact itself: promote.yml publishes web/ of the commit exactly as git has it, so
+      # that tree is checked too: no test build, and every release flag set to 'test' off on every host
+      # (checkFlags imports the build's own release.js, test-build.js and test-unlock.js)
+      - name: the promote artifact has no TEST_ON
+        run: |
+          rm -rf /tmp/promote && mkdir -p /tmp/promote && git archive HEAD web | tar -x -C /tmp/promote
+          node tools/check-no-test-build.mjs /tmp/promote/web
       # every level game proves its levels can be finished (tests/<id>.solvable.test.js); on a PR,
       # the solver of each level game it changes runs again and its result goes in the job summary
       - name: completability

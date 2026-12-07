@@ -9,7 +9,10 @@
 // android` (the fastlane build lane), ios/App/App/public after `cap sync ios` (ios.yml). It fails when
 //   - js/test-build.js is anything but `export const TEST_BUILD = null;` and `//` comment lines;
 //   - any file carries the test build's marker or its words (the badge, the Settings text);
-//   - sw.js has the test build's cache name (…-test).
+//   - sw.js has the test build's cache name (…-test);
+//   - a release flag set to 'test' (web/js/release.js: on in the test builds only) would be on there,
+//     on any host: it imports that build's own release.js, test-build.js and test-unlock.js, and
+//     main.js must resolve the flags with TEST_ON (checkFlags).
 // tools/stage-accept.sh makes the one copy that may have them (tests/test-build.test.js proves this
 // guard catches that copy).
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -70,9 +73,53 @@ export function checkDir(dir) {
   return problems;
 }
 
+// every host a build can run on: the players' sites, the acceptance site and its previews, the smoke
+// test's own server, the app's (https://localhost, capacitor://localhost)
+const HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'bazibo-prod.pages.dev', 'bazibo-accept.pages.dev', 'x.bazibo-accept.pages.dev', '127.0.0.1', 'localhost', ''];
+
+/**
+ * The release flags of a build that ships: every flag set to 'test' must be off there on every host.
+ * Async (it imports the build's own modules); [] when it is clean or the build has no release flags.
+ */
+export async function checkFlags(dir) {
+  const rel = join(dir, 'js', 'release.js');
+  if (!existsSync(rel)) return []; // a build from before the release flags
+  // each module read as text (they import nothing), so no module cache and no package.json decide
+  const at = (f) => `data:text/javascript,${encodeURIComponent(readFileSync(join(dir, 'js', f), 'utf8'))}`;
+  const problems = [];
+  let mod;
+  let build;
+  let unlock;
+  try {
+    mod = await import(at('release.js'));
+    build = await import(at('test-build.js'));
+    unlock = existsSync(join(dir, 'js', 'test-unlock.js')) ? await import(at('test-unlock.js')) : null;
+  } catch (e) {
+    return [`${show(rel)}: could not be imported to check the release flags (${e.message})`];
+  }
+  const tests = Object.keys(mod.RELEASE || {}).filter((k) => mod.RELEASE[k] === 'test');
+  if (!tests.length) return [];
+  if (typeof mod.resolveFlags !== 'function' || typeof mod.released !== 'function') return [`${show(rel)}: flags set to 'test' but no resolveFlags/released to read them`];
+  if (unlock && typeof unlock.testBuildOn !== 'function') return [`${show(join(dir, 'js', 'test-unlock.js'))}: no testBuildOn to check`];
+  const on = HOSTS.filter((host) => [false, true].some((native) => (unlock ? unlock.testBuildOn(build.TEST_BUILD, { host, native }) : !!build.TEST_BUILD)));
+  if (build.TEST_BUILD !== null || on.length) problems.push(`${show(join(dir, 'js', 'test-build.js'))}: TEST_ON can be true (hosts: ${on.join(', ') || 'none'}), so the 'test' flags would show`);
+  for (const testOn of [false, on.length > 0]) {
+    const flags = mod.resolveFlags(mod.RELEASE, testOn);
+    for (const f of tests) if (mod.released(f, flags) || mod.released(f)) problems.push(`${show(rel)}: the 'test' flag ${f} is on in a build that ships`);
+  }
+  const main = join(dir, 'js', 'main.js');
+  // main.js: TEST_ON from the build's own test-build.js, the page's flags resolved with it, and used
+  const src = existsSync(main) ? readFileSync(main, 'utf8') : '';
+  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS\);/m.test(src);
+  if (!wired) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (const TEST_ON = testBuildOn(TEST_BUILD, …), const RELEASE_FLAGS = resolveFlags(…, TEST_ON), useFlags(RELEASE_FLAGS))`);
+  return [...new Set(problems)];
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dirs = process.argv.slice(2);
-  const all = (dirs.length ? dirs : [join(ROOT, 'web')]).flatMap((d) => checkDir(resolve(d)));
+  const list = (dirs.length ? dirs : [join(ROOT, 'web')]).map((d) => resolve(d));
+  const all = list.flatMap((d) => checkDir(d));
+  for (const d of list) if (existsSync(join(d, 'index.html'))) all.push(...(await checkFlags(d)));
   if (all.length) {
     console.error('A build that ships carries the test build (docs/how-to/test-links.md):');
     for (const p of all) console.error(` - ${p}`);
