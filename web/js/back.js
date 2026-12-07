@@ -107,6 +107,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'blokken') return 'blokken-menu';
   if (screen === 'afval') return 'afval-menu';
   if (screen === 'gevoelens') return 'gevoelens-menu';
+  if (screen === 'gevoelens-vandaag' || screen === 'gevoelens-teken') return 'gevoelens-menu'; // nothing is kept
   if (screen === 'schenken') return 'schenken-menu';
   if (screen === 'beweeg') return 'beweeg-menu';
   if (screen === 'doolhof') return 'doolhof-menu';

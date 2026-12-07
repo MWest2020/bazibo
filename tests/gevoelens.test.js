@@ -18,6 +18,9 @@ import { meta } from '../web/games/gevoelens/meta.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/gevoelens/strings.js';
 import { sanitizePayload } from '../web/js/transfer.js';
+import { smileyItems, CRAYONS, PEN } from '../web/games/gevoelens/extras.js';
+import { pack, decode, GRID } from '../web/games/tekenen/drawing.js';
+import { PALETTE, WHITE } from '../web/games/kleuren/art.js';
 
 const DIR = new URL('../web/games/gevoelens/', import.meta.url);
 const clean = (s, where) => {
@@ -249,16 +252,25 @@ test('the free part is 3-5; a transfer keeps stars and the how-to cards', () => 
 });
 
 test('privacy: nothing about how the child feels is saved or sent', () => {
-  // the only saves are the stars of a round and the how-to cards seen
-  const src = readFileSync(new URL('gevoelens.js', DIR), 'utf8');
-  const calls = [...src.matchAll(/store\.(\w+)\(([^)]*)\)/g)].map((m) => [m[1], m[2]]);
-  const allowed = new Set(['loadProgress', 'loadGameOption', 'saveGameOption', 'recordStars']);
-  for (const [fn, args] of calls) {
-    assert.ok(allowed.has(fn), `store.${fn} is not allowed in Gevoelens`);
+  // the only saves are the stars of a round and the how-to cards seen, and a drawing the child
+  // chooses to keep in Tekenen's album (without the feeling it was meant to be)
+  const files = readdirSync(DIR).filter((f) => f.endsWith('.js'));
+  const calls = files.flatMap((f) => [...readFileSync(new URL(f, DIR), 'utf8').matchAll(/store\.(\w+)\(([^)]*)\)/g)].map((m) => [f, m[1], m[2]]));
+  const allowed = { 'gevoelens.js': ['loadProgress', 'loadGameOption', 'saveGameOption', 'recordStars'], 'extras.js': ['countDrawings', 'saveDrawing'] };
+  for (const [f, fn, args] of calls) {
+    assert.ok((allowed[f] || []).includes(fn), `store.${fn} is not allowed in ${f}`);
     if (fn === 'saveGameOption') assert.match(args, /^meta\.id, 'howSeen'/, `saveGameOption(${args})`);
     if (fn === 'recordStars') assert.match(args, /^meta\.id, game\.roundId, n$/, `recordStars(${args})`);
+    if (fn === 'countDrawings') assert.equal(args, 'TEKENEN');
+    if (fn === 'saveDrawing') assert.equal(args, 'TEKENEN, id, text', 'only the drawing itself, never the feeling');
   }
-  assert.ok(calls.some(([fn]) => fn === 'recordStars'), 'the stars are kept');
+  assert.ok(calls.some(([, fn]) => fn === 'recordStars'), 'the stars are kept');
+  // "Hoe voel jij je vandaag?": the pick is never stored or sent; its click handler touches no store, no game state
+  const extras = readFileSync(new URL('extras.js', DIR), 'utf8');
+  const todayHandler = extras.slice(extras.indexOf("$('#gv-today-faces').addEventListener"), extras.indexOf("$('#gv-today-skip')"));
+  assert.ok(todayHandler.length > 100, 'the today handler is found');
+  assert.ok(!/store\.|game\b|page\b|localStorage|sessionStorage|fetch|console\./.test(todayHandler), 'the today pick goes nowhere');
+  assert.ok(!/saveDrawing\([^)]*feeling/.test(extras));
   // no other way out: no browser storage, network, transfer, files or analytics in the game's folder
   for (const f of readdirSync(DIR)) {
     const s = readFileSync(new URL(f, DIR), 'utf8');
@@ -266,4 +278,20 @@ test('privacy: nothing about how the child feels is saved or sent', () => {
   }
   // the stars never say which faces were picked: the same three for every finished round
   assert.equal(starsFor({ tries: 9 }), starsFor());
+});
+
+test('Teken een gevoel: the empty smiley is a Tekenen drawing (a dark outline, a yellow fill), crayons from the palette', () => {
+  const items = smileyItems();
+  assert.equal(items.length, 2);
+  assert.equal(items[0].k, 's');
+  assert.equal(items[1].k, 'f');
+  assert.equal(PALETTE[items[1].c], '#ffd23f', 'a yellow face');
+  for (const [x, y] of items[0].pts) assert.ok(x >= 0 && x < GRID && y >= 0 && y < GRID);
+  const text = pack(items);
+  assert.ok(text && text.length < 400, 'small enough to keep');
+  assert.equal(decode(text).length, 2, 'it comes back as it was');
+  const withFace = [...items, { k: 's', c: CRAYONS[0], z: PEN, a: 0, pts: [[1500, 1600], [1520, 1620]] }];
+  assert.equal(decode(pack(withFace)).length, 3);
+  for (const c of CRAYONS) assert.ok(c >= 0 && c < WHITE, `crayon ${c} is a palette colour, never white`);
+  assert.equal(new Set(CRAYONS).size, CRAYONS.length);
 });
