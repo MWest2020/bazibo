@@ -10,7 +10,8 @@ The store apps are released separately ([release.md](../release.md)).
 | --- | --- | --- |
 | PR preview | `https://<branch>.bazibo-accept.pages.dev` (the branch name lowercased, `/` and other signs as `-`; the comment on the PR has the exact link) | every push to a PR |
 | Acceptance | https://bazibo-accept.pages.dev | every merge to `main`, after the tests pass |
-| Production | https://bazibo.nl/ and https://mwest2020.github.io/bazibo/ | only through the workflow **promote** |
+| Production | https://bazibo.nl/ (Plesk, the branch `production`) and its mirror https://bazibo-prod.pages.dev (Cloudflare Pages, noindex) | only through the workflow **promote** |
+| Old address | https://mwest2020.github.io/bazibo/ only redirects to bazibo.nl ([below](#github-pages-only-a-redirect)) | only through the workflow **pages-redirect** |
 
 ## What happens on its own
 
@@ -22,11 +23,11 @@ The store apps are released separately ([release.md](../release.md)).
   `accept` is the record of what is on acceptance; never push to it by hand.
 - **A PR merged or closed**: GitHub deletes its branch, and `.github/workflows/preview-cleanup.yml`
   deletes its preview deployments on Cloudflare Pages ([test links](test-links.md#after-a-merge)).
-- **Nothing else.** GitHub Pages and bazibo.nl stay where the last promote put them.
+- **Nothing else.** bazibo.nl and bazibo-prod.pages.dev stay where the last promote put them.
 
 The acceptance site and the previews are **test builds**: everything is unlocked for testers, with
 a badge, and a Settings toggle locks it again ([test links](test-links.md)). `tools/stage-accept.sh`
-replaces `js/test-build.js` with `tools/test-build.on.js` and marks the service worker's cache name
+replaces `js/test-build.js` with `tools/test-build.on.js`, writes the worker's per-file hashes for it (`tools/stamp-sw.mjs --hashes`) and marks the service worker's cache name
 `-test`; production and the apps never get it (`tools/check-no-test-build.mjs`). Otherwise they
 serve the same files with the same CSP. The script also adds three files for Cloudflare: a `robots.txt` that forbids crawling, an
 `X-Robots-Tag: noindex` header, and `_redirects` rules that serve each `.html` page at its own
@@ -34,7 +35,8 @@ address (Cloudflare would otherwise redirect `/x/index.html` to `/x/`, and the s
 cannot use a cached redirect). Each site is its own origin, so its saves, its offline cache and its
 service worker never touch bazibo.nl's. There is no analytics on any of them. A code entered on
 acceptance unlocks the copy, but only as if offline: the activation server at api.westerweel.work
-accepts bazibo.nl and mwest2020.github.io only, so on acceptance the code is neither counted as a
+accepts bazibo.nl (and, from before, mwest2020.github.io) only, so on acceptance (and on the
+bazibo-prod.pages.dev mirror) the code is neither counted as a
 device nor checked against the server's revocations. Testing activation itself needs
 `https://bazibo-accept.pages.dev` in the issuer's `NETNL_BAZIBO_ALLOWED_ORIGINS` (homelab).
 
@@ -60,15 +62,49 @@ The run promotes the commit the branch `accept` points at, which is exactly what
 https://bazibo-accept.pages.dev, even if `main` has moved on since. (Right after a merge, wait
 until the `accept` job of that merge is green: until then acceptance and `accept` still show the
 commit before it.) The `accept` job never moves acceptance back to an older commit, and promote
-refuses a commit that has not been on acceptance (not `accept` or older). It publishes that commit's
-`web/` to GitHub Pages and moves the branch `production` to it; Plesk deploys `production` to
-bazibo.nl (see below).
+refuses a commit that has not been on acceptance (not `accept` or older). It moves the branch
+`production` to that commit, which Plesk deploys to bazibo.nl (see below), and then publishes its
+`web/` to the Cloudflare Pages project `bazibo-prod` and checks that https://bazibo-prod.pages.dev
+serves that build (its service worker's `VERSION`) with `X-Robots-Tag: noindex`
+([below](#cloudflare-pages-bazibo-prod)). It never deploys to GitHub Pages.
 
 The same happens when a tag `web-v*` is pushed, then with the tagged commit (it must be on `main`):
 
 ```sh
 git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
 ```
+
+## After a promote: the automatic check
+
+Mark, 7 Dec 2026: "Ik wil altijd de zekerheid hebben dat als we iets deployen, het goed komt. Als
+ik de human in de loop moet zijn met incognito-browsers, goed, maar liefst geautomatiseerd." Mark
+stays the gate (his "live" before a promote); `.github/workflows/verify-production.yml` is the net
+under it. It starts by itself when a promote run is green (a kill and a rollback are promote runs too):
+
+1. `tools/prod-facts.mjs` reads what production should be from the commit on the branch
+   `production`: the service worker's cache name and the games a player sees (flags off and `'test'`
+   left out). A kill rehearsal (dry run) deploys nothing and is not checked.
+2. After a minute (Plesk pulls a little later), `tools/verify-production.py` checks bazibo.nl, and
+   the Cloudflare Pages mirror `bazibo-prod.pages.dev` when the promote that ran deploys it (a failure
+   there is reported, never a reason to roll bazibo.nl back): `sw.js` has that cache name (at most
+   four requests, a minute apart: never a loop on bazibo.nl), and in a
+   fresh browser profile, like an incognito window, the home screen gets ready with exactly that
+   many tiles, three games open from their tile, no page error, no CSP violation. On the mirror the
+   service worker is let in and must be active with its cache under that name; on bazibo.nl it is
+   blocked (its host bans an address that sends many requests). A crash of the check itself (not a
+   failed check) is reported, never rolled back.
+3. When that fails it first opens an issue labelled `waiting-on-mark` and `auto-rollback` (it
+   reaches Mark's daily digest), then **promotes the previous production back** (the newest `prod/*`
+   tag that is not the current commit, through promote.yml with `sha=`) when the check failed (exit 3;
+   a crash exits 1 and is only reported), unless production moved on
+   to a newer promote meanwhile. The decision is `decide()` in `tools/prod-facts.mjs`;
+   `tests/verify-production.test.js` runs that step in bash with a stand-in `gh`. While that issue is
+   open there is no second automatic rollback (the rollback's own check only reports). After a kill
+   it only reports: rolling a kill back would turn the flag on again.
+
+By hand (Actions › verify-production › Run workflow) it checks production now; it rolls back only
+with **rollback** ticked. The browser part is rehearsed by the smoke part `verify-prod` on
+127.0.0.1 with a deliberately broken copy, never on production. promote.yml itself is unchanged.
 
 ## A game that waits for its "live"
 
@@ -95,7 +131,8 @@ acceptance before he says "live". It hangs on the test build (#209): main.js wor
 acceptance host, never in the app) and resolves the flags with `resolveFlags(RELEASE, TEST_ON)`
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
-Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Mijn tuintje's night
+Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Tekenen's circle and
+square stamps (`tekenen-stempels2`) and Meer kleuren (`tekenen-kleurwiel`), Mijn tuintje's night
 garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
 Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
 (`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to
@@ -140,7 +177,7 @@ What it does (the `kill` job in `.github/workflows/promote.yml`):
    any game can go.
 4. The commit `kill: <flag> off in production (promote run <id>)` goes on top of production: first
    the branch `production` (a fast-forward, so Plesk follows it as usual) with its tags `prod/<time>`
-   and `kill/<flag>` in one atomic push, then GitHub Pages. If a job after the kill job fails, use
+   and `kill/<flag>` in one atomic push, then Cloudflare Pages (`bazibo-prod`). If a job after the kill job fails, use
    **Re-run failed jobs** on that run: the commit waits on the branch `kill-run/<run id>`, which goes
    once production has it.
 
@@ -205,8 +242,8 @@ branch**. Until 1 Dec 2026 that was `main`, so every merge went live. The new se
 `production`. That switch is a setting in the Plesk panel, issue #147:
 
 - **Until the switch**, the webhook (hook id 709372838) is off (turned off just before this setup
-  was merged), so bazibo.nl stays on the commit it had then, which the first promote also put on
-  GitHub Pages. A promote then updates GitHub Pages only.
+  was merged), so bazibo.nl stays on the commit it had then. A promote then updates `production`
+  and bazibo-prod.pages.dev only.
 - **The switch** needs the branch `production` to exist, so the first promote comes first. Plesk
   then deploys `production` right away (or after its pull button).
 - **After the switch**, turn the webhook on again. When `production` already points at the commit
@@ -222,15 +259,86 @@ branch**. Until 1 Dec 2026 that was `main`, so every merge went live. The new se
   From then on a push to any other branch makes Plesk pull, but it deploys only `production`. A
   rollback force-moves `production` backwards; check once, the first time, that Plesk follows it.
 
+### The service worker and the server
+
+Mark, 6 Dec 2026: bazibo.nl answered his own address with 403. Static files there come back
+`cf-cache-status: DYNAMIC` (Cloudflare passes every request to the Plesk origin), and the service
+worker then fetched all of its ~390 files at once, past every cache, on every install and update:
+a burst that the host's firewall or rate limit (fail2ban, ModSecurity) can take for an attack, for
+real visitors too. Since 7 Dec 2026 `web/sw.js` fills its cache gently (`precache`):
+
+- at most 6 requests at a time (`BATCH`);
+- `npm run stamp` writes a hash of every file into `web/sw.js` (`HASHES`, beside `VERSION`); a file
+  with the same bytes in the old version's cache is copied, not fetched, so an update fetches only
+  what changed, and an install that stopped half way goes on where it was;
+- the browser's HTTP cache may answer first, but only bytes that match `HASHES` count: a stale copy
+  is fetched again past that cache (`cache: 'reload'`), so one cache never mixes two versions. Only
+  a page (`.html`, `./`) the server sends changed twice (a CDN that rewrites a page) is kept as it
+  comes; a script, style or picture with other bytes (an old deploy, a Wi-Fi login page) is a failure;
+- a failure (403, 429, 5xx, no network, a broken-off body, other bytes) pauses every request (1.5 s,
+  then 3 and 6 s for that file; a request waits until no pause holds); after four failures of one
+  file, or twelve in all, the install stops without starting more requests. The old version keeps
+  running and the browser tries again on a later visit.
+
+`tests/sw.test.js` measures it with a fake network: at most 6 requests at once, one per file on a
+first install, only the changed files on an update, no request inside a pause (a virtual clock),
+and no more than 18 requests to a server that refuses. Caching the static files at Cloudflare's edge, which would keep these requests off Plesk
+entirely, is a separate decision for Mark (a `waiting-on-mark` issue).
+
 Never check bazibo.nl in a loop (its firewall bans our address); one request to see it changed is
-enough, and GitHub Pages shows the same commit.
+enough, and https://bazibo-prod.pages.dev shows the same commit (its `sw.js` has the same `VERSION`).
+
+## Cloudflare Pages: bazibo-prod
+
+Mark, 6 Dec 2026: "dus enkel cloudflare". Production is built for Cloudflare Pages as well as
+Plesk, so bazibo.nl can move there without GitHub Pages and without Plesk:
+
+- The Pages project `bazibo-prod` (production branch `production`, made on 7 Dec 2026 with
+  `npx --yes -p node@22 -p wrangler@4.162.0 wrangler pages project create bazibo-prod --production-branch production --force`)
+  gets every promote, kill and rollback from the `cloudflare` job of `promote.yml`, after the branch
+  `production` has moved. The job checks out the promoted commit beside the workflow's own and stages
+  it with this workflow's `tools/stage-prod.sh` (so a rollback to a commit from before the script
+  works too): `web/` unchanged, never the test build (`check-no-test-build`), plus `_redirects` (every
+  `.html` page at its own address, as on acceptance, `tools/cf-redirects.sh`) and `_headers` with
+  `X-Robots-Tag: noindex` for the `*.pages.dev` addresses only. A custom domain added later
+  (bazibo.nl) gets no noindex; `robots.txt` is production's own.
+- If the job fails after `production` moved, bazibo.nl (Plesk) already has the new commit: use
+  **Re-run failed jobs** on the run.
+- **Not yet:** bazibo.nl itself still points at Plesk. Moving it is a DNS change done at night, with
+  a rollback ready, on Mark's "ja": the steps are in the issue "bazibo.nl web van Plesk naar
+  Cloudflare Pages?" (label `waiting-on-mark`). Mail stays on Plesk / yourfilter.
+
+## GitHub Pages: only a redirect
+
+GitHub's terms do not allow Pages as free hosting for a site that is mainly about selling something,
+and Bazibo sells its full version (Mark, 6 Dec 2026: "niet dat we terms en conditions schenden").
+Since 7 Dec 2026 https://mwest2020.github.io/bazibo/ serves only `tools/gh-pages-redirect/`:
+
+- `index.html` and `404.html` (the same page; GitHub Pages answers every unknown path with
+  `404.html`) load `go.js`, which sends the visitor to the same path, query and fragment on
+  https://bazibo.nl, so old links, bookmarks and a mail's `#unlock=` link keep working. A web code
+  that was bought on the old copy is kept in that browser's save, which bazibo.nl cannot read (another
+  origin), so `go.js` carries it along as `#unlock=<code>`, exactly like the mail's link (one more
+  device of the code's ten). Progress (stars, drawings) stays behind in that browser.
+  Without JavaScript a `<meta refresh>` goes to https://bazibo.nl/. Both pages are noindex with
+  bazibo.nl as canonical.
+- `sw.js` replaces the game's service worker for a browser that installed the old copy: it deletes
+  Bazibo's caches (names starting with `bubbels`; the origin is shared with other projects), unregisters
+  itself and reloads the open pages, which then get the redirect.
+
+Only `.github/workflows/pages-redirect.yml` deploys to GitHub Pages, by hand (Actions ›
+pages-redirect › Run workflow) after a change to that folder. `tests/no-gh-pages.test.js` fails when
+any workflow uploads anything else to Pages, pushes a `gh-pages` branch, when `promote.yml` loses
+its Cloudflare deploy, or when anything for players (web/, store/, fastlane/, the apps) names
+`github.io`. Switching GitHub Pages off entirely would break every old link (no redirect is possible
+without it), so it stays on with only this page.
 
 ## Secrets and the token
 
-The `preview` and `accept` jobs need the repository secrets `CLOUDFLARE_API_TOKEN` (Cloudflare
+The `preview` and `accept` jobs (and promote's `cloudflare` job) need the repository secrets `CLOUDFLARE_API_TOKEN` (Cloudflare
 Pages: Edit on Mark's account) and `CLOUDFLARE_ACCOUNT_ID`. Without them both jobs skip (`preview`
 with a notice, `accept` with a warning), `accept` does not move, and promote keeps deploying the last accepted commit (or one given
-by hand). The token set on 1 Dec 2026 expires on 5 Dec 2026 unless Mark removes its TTL; a
+by hand); promote's `cloudflare` job fails without them (after `production` moved). The token set on 1 Dec 2026 expires on 5 Dec 2026 unless Mark removes its TTL; a
 replacement goes in with `gh secret set CLOUDFLARE_API_TOKEN -R MWest2020/bazibo`.
 
 The Pages project `bazibo-accept` was made once with

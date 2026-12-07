@@ -24,6 +24,7 @@ Run: uv run --with playwright python tests/smoke.py
 """
 import base64
 import functools
+import hashlib
 import json
 import time
 import http.server
@@ -2275,6 +2276,318 @@ def tekenen_tools_hidden(browser, base, problems):
     if not strokes or any(it.get("r") for it in strokes):
         problems.append(f"{label}: a new stroke was not smoothed: {strokes}")
     page.screenshot(path=str(SHOTS / "teken-tools-hidden.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+
+
+TEKEN_NEW_ON = {"tekenen-kleurwiel": True, "tekenen-stempels2": True}  # Mark's mails of 7 Dec 2026 ('test' in release.js)
+
+
+def teken_open_new(ctx, base, label, errors):
+    """A page on Tekenen's new drawing, opened by real taps from the home tile."""
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(f"{label}: {e}"))
+    page.on("console", lambda m: m.type == "error" and errors.append(f"{label}: {m.text}"))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.locator("#teken-list .teken-new").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    return page
+
+
+def teken_sheet_ok(page, label, w, h, problems):
+    """The sheet of Meer kleuren as it shows: a dialog, every swatch named, 44 px or more, on screen."""
+    page.wait_for_timeout(350)  # after its pop-in
+    info = page.evaluate("""() => {
+      const box = document.querySelector('#teken-colours');
+      const card = box.querySelector('.teken-colours-card').getBoundingClientRect();
+      const sw = [...box.querySelectorAll('.teken-colours-grid .swatch')];
+      return {
+        role: box.getAttribute('role'), modal: box.getAttribute('aria-modal'), title: box.querySelector('h2')?.textContent,
+        n: sw.length, names: sw.map((b) => b.getAttribute('aria-label')),
+        small: sw.map((b) => b.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length,
+        card: [card.left, card.top, card.right, card.bottom],
+        close: (() => { const r = box.querySelector('.teken-colours-close').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.width, r.height]; })(),
+        focusIn: box.contains(document.activeElement),
+        scrollX: document.documentElement.scrollWidth,
+        cut: (() => { const b = box.querySelector('.teken-colours-body'); const r = b.getBoundingClientRect();
+          return sw.filter((x) => { const q = x.getBoundingClientRect(); return q.left < r.left - 0.5 || q.right > r.right + 0.5; }).length; })(),
+      };
+    }""")
+    if info["role"] != "dialog" or info["modal"] != "true" or not info["title"]:
+        problems.append(f"{label}: the sheet is not a named modal dialog: {info['role']} {info['modal']} {info['title']!r}")
+    if info["n"] != 44 or len(set(info["names"])) != 44 or not all(info["names"]):
+        problems.append(f"{label}: {info['n']} swatches, {len(set(info['names']))} different names")
+    if info["small"]:
+        problems.append(f"{label}: {info['small']} swatches under 44 px")
+    if info["cut"]:
+        problems.append(f"{label}: {info['cut']} swatches cut off at the side of the sheet")
+    l, t_, r, b = info["card"]
+    if l < -0.5 or t_ < -0.5 or r > w + 0.5 or b > h + 0.5:
+        problems.append(f"{label}: the sheet is off screen: {info['card']}")
+    cl = info["close"]
+    if cl[0] < 0 or cl[1] < 0 or cl[2] > w + 0.5 or cl[3] > h + 0.5 or cl[4] < 47.5 or cl[5] < 47.5:
+        problems.append(f"{label}: the close button is not a 48 px button on screen: {cl}")
+    if not info["focusIn"]:
+        problems.append(f"{label}: the focus is not in the sheet")
+    if info["scrollX"] > w + 1:
+        problems.append(f"{label}: the page scrolls sideways")
+    return info
+
+
+def tekenen_kleurwiel(browser, base, problems):
+    """Meer kleuren (Mark, 7 Dec 2026: "is een colour picker of wheel een optie?"), at 390x844 on the
+    free web version by real touch: the button after the palette, the sheet of 44 named swatches as
+    a dialog, a colour picked (the sheet closes, the colour is in hand and one tap away in the
+    palette), a real stroke in it saved with its K, the paint bucket pouring a sheet colour into a
+    closed square (no white halo) and a palette colour over it, Escape and the keyboard, the
+    remembered colours after a reload, Gladde lijnen off with a sheet colour (R then K); the sheet
+    at 320x568, 844x390 and 568x320 and in English; reduced motion."""
+    label = "tekenen kleurwiel"
+    errors = []
+    LIGHTBLUE, PALEYELLOW, YELLOW = (143, 184, 255), (255, 243, 176), (255, 210, 63)
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on({**TEKEN_TOOLS_ON, **TEKEN_NEW_ON}))
+    page = teken_open_new(ctx, base, label, errors)
+    more = page.locator("#teken-more")
+    r = more.bounding_box()
+    if not more.is_visible() or r is None or r["width"] < 43.5 or more.get_attribute("aria-label") != "Meer kleuren":
+        problems.append(f"{label}: no 44 px button Meer kleuren after the palette: {r} {more.get_attribute('aria-label') if more.count() else None!r}")
+    if page.locator("#teken-palette .teken-recent").count():
+        problems.append(f"{label}: a last colour is shown before any was picked")
+    page.screenshot(path=str(SHOTS / "teken-kleur-palette.png"))
+    more.tap()
+    page.wait_for_selector("#teken-colours:not([hidden])")
+    teken_sheet_ok(page, f"{label} 390x844", 390, 844, problems)
+    page.screenshot(path=str(SHOTS / "teken-kleur-sheet.png"))
+    page.locator("#teken-colours .teken-colours-grid .swatch[data-hex='#8fb8ff']").tap()
+    page.wait_for_timeout(100)
+    st = page.evaluate("window.__bubbels.teken.state()")
+    rec = page.locator("#teken-palette .teken-recent")
+    if st["custom"] != "#8fb8ff" or st["sheet"] or not page.locator("#teken-colours").is_hidden():
+        problems.append(f"{label}: picking lichtblauw did not close the sheet with it in hand: {st}")
+    if rec.count() != 1 or rec.get_attribute("aria-label") != "lichtblauw" or rec.get_attribute("aria-pressed") != "true":
+        problems.append(f"{label}: the palette does not show lichtblauw pressed as the last colour")
+    if page.locator("#teken-palette .swatch[data-c][aria-pressed='true']").count():
+        problems.append(f"{label}: a palette colour is still pressed with a sheet colour in hand")
+    if not page.evaluate("document.activeElement === document.querySelector('#teken-palette .teken-recent')"):
+        problems.append(f"{label}: the focus did not come back on the colour just picked")
+    teken_drag(page, [(0.15, 0.1), (0.85, 0.1)])
+    last = page.evaluate("window.__bubbels.teken.items()")[-1]
+    if last.get("h") != "#8fb8ff" or last.get("c") == 15:
+        problems.append(f"{label}: the stroke is not in lichtblauw: {last}")
+    if not near_rgb(page.evaluate("window.__bubbels.teken.pixel(0.5, 0.1)"), LIGHTBLUE, 12):
+        problems.append(f"{label}: the stroke is not lichtblauw on the page: {page.evaluate('window.__bubbels.teken.pixel(0.5, 0.1)')}")
+    # the paint bucket with a sheet colour: a closed square in almost black, heel lichtgeel poured in
+    page.locator("#teken-palette .swatch[data-c='14']").tap()
+    teken_drag(page, [(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75), (0.25, 0.25)])
+    page.locator("#teken-fill").tap()
+    more.tap()
+    page.wait_for_selector("#teken-colours:not([hidden])")
+    if page.locator("#teken-colours .teken-colours-row .swatch").count() != 1:
+        problems.append(f"{label}: Net gebruikt does not show the one colour picked")
+    page.locator("#teken-colours .teken-colours-grid .swatch[data-hex='#fff3b0']").tap()
+    if page.evaluate("window.__bubbels.teken.state().tool") != "fill":
+        problems.append(f"{label}: a sheet colour put the bucket down")
+    box = page.locator("#teken-canvas").bounding_box()
+    tap_at = lambda fx, fy: page.touchscreen.tap(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+    tap_at(0.5, 0.5)
+    page.wait_for_timeout(150)
+    px = lambda fx, fy: page.evaluate(f"window.__bubbels.teken.pixel({fx}, {fy})")
+    if not near_rgb(px(0.5, 0.5), PALEYELLOW, 6) or not is_white(px(0.1, 0.5)):
+        problems.append(f"{label}: heel lichtgeel did not fill the square only: {px(0.5, 0.5)} {px(0.1, 0.5)}")
+    for fy in (0.4, 0.6):
+        hl = teken_halo(page, fy, 0.18, 0.5)
+        if hl["line"] < 0 or hl["white"]:
+            problems.append(f"{label}: a white halo between the line and a sheet colour on row {fy}: {hl}")
+    n = page.evaluate("window.__bubbels.teken.state().items")
+    page.locator("#teken-palette .swatch[data-c='2']").tap()
+    tap_at(0.5, 0.5)
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.teken.state().items") != n + 1 or not near_rgb(px(0.5, 0.5), YELLOW, 6):
+        problems.append(f"{label}: palette yellow over heel lichtgeel was taken for the same colour: {px(0.5, 0.5)}")
+    page.screenshot(path=str(SHOTS / "teken-kleur-bucket.png"))
+    # the keyboard: Enter opens, the focus is in the sheet, Escape closes it back on the button
+    page.locator("#teken-palette .teken-recent").tap()  # heel lichtgeel again, one tap
+    if page.evaluate("window.__bubbels.teken.state().custom") != "#fff3b0":
+        problems.append(f"{label}: the last colour in the palette did not take one tap")
+    page.focus("#teken-more")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#teken-colours:not([hidden])")
+    if not page.evaluate("document.querySelector('#teken-colours').contains(document.activeElement)"):
+        problems.append(f"{label}: Enter on Meer kleuren left the focus outside the sheet")
+    if not page.evaluate("document.activeElement?.dataset.hex === '#fff3b0' && !!document.activeElement.closest('.teken-colours-recent')"):
+        problems.append(f"{label}: the sheet did not open on the colour in hand under Net gebruikt")
+    if not page.evaluate("document.querySelector('#teken-stage').inert && document.querySelector('#screen-tekenen > header').inert"):
+        problems.append(f"{label}: the page behind the sheet is not inert while it is open")
+    page.locator("#teken-colours h2").click()  # the focus leaves the buttons: Escape still closes
+    page.keyboard.press("Escape")
+    if not page.locator("#teken-colours").is_hidden() or not page.evaluate("document.activeElement?.id === 'teken-more'"):
+        problems.append(f"{label}: Escape did not close the sheet back on its button")
+    if page.evaluate("document.querySelector('#teken-stage').inert"):
+        problems.append(f"{label}: the page stays inert after the sheet closed")
+    # Gladde lijnen off with a sheet colour: the stroke keeps its R, then its K
+    page.locator("#teken-smooth").tap()
+    page.locator("#teken-stage .teken-size[data-z='1']").tap()
+    more.tap()
+    page.locator("#teken-colours .teken-colours-grid .swatch[data-hex='#8c1010']").tap()
+    teken_drag(page, [(0.3 + 0.04 * i, 0.88 + (0.03 if i % 2 else 0)) for i in range(11)])
+    page.evaluate("window.__bubbels.teken.flush()")
+    texts = [d.get("s", "") for d in page.evaluate("window.__bubbels.teken.raw()").values()]
+    parts = texts[0].split(".") if len(texts) == 1 else []
+    ks = [i for i, p in enumerate(parts) if p.startswith("K")]
+    if len(ks) != 3 or parts[-2:-1] != ["R"] or not parts[-1].startswith("K"):
+        problems.append(f"{label}: the saved text does not carry the sheet colours as K items (a raw stroke R then K): {parts[-4:]} {len(ks)}")
+    drawing_id = page.evaluate("window.__bubbels.teken.state().id")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.wait_for_timeout(300)
+    page.locator(f"#teken-list .teken-card[data-id='{drawing_id}']").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.teken.state()")
+    if st["recent"] != ["#8c1010", "#fff3b0", "#8fb8ff"] or page.get_attribute("#teken-palette .teken-recent", "aria-label") != "donkerrood":
+        problems.append(f"{label}: the colours from the sheet are not remembered after a reload: {st['recent']}")
+    if st["custom"] is not None:
+        problems.append(f"{label}: a reload kept a sheet colour in hand: {st['custom']}")
+    if not near_rgb(px(0.5, 0.1), LIGHTBLUE, 12) or not near_rgb(px(0.5, 0.5), YELLOW, 6):
+        problems.append(f"{label}: the drawing lost its colours after a reload: {px(0.5, 0.1)} {px(0.5, 0.5)}")
+    ctx.close()
+    # the sheet on small and sideways phones, in English, with reduced motion
+    for w, h, lang in ((320, 568, "nl"), (844, 390, "nl"), (568, 320, "nl"), (800, 540, "nl"), (390, 844, "en"), (768, 1024, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+        ctx.add_init_script(release_on({**TEKEN_TOOLS_ON, **TEKEN_NEW_ON}))
+        page = teken_open_new(ctx, base, lab, errors)
+        page.evaluate("window.__bubbels.teken.pickHex('#7b3fd1')")
+        for sel in ("#teken-more", "#teken-palette .teken-recent", "#teken-done", "#teken-page"):
+            rb = page.locator(sel).bounding_box()
+            if rb is None or rb["x"] < -0.5 or rb["y"] < -0.5 or rb["x"] + rb["width"] > w + 0.5 or rb["y"] + rb["height"] > h + 0.5:
+                problems.append(f"{lab}: {sel} off screen: {rb}")
+        small = page.evaluate("""() => [...document.querySelectorAll('#teken-palette .swatch, #teken-stage .tool')]
+          .map((b) => b.getBoundingClientRect()).filter((r) => r.width && (r.width < 43.5 || r.height < 43.5)).length""")
+        if small:
+            problems.append(f"{lab}: {small} colours or tools under 44 px")
+        page.locator("#teken-more").tap()
+        page.wait_for_selector("#teken-colours:not([hidden])")
+        info = teken_sheet_ok(page, lab, w, h, problems)
+        if lang == "en" and ("light blue" not in info["names"] or page.inner_text("#teken-colours h2") != "More colours"):
+            problems.append(f"{lab}: the sheet is not in English: {info['title']!r} {info['names'][:4]}")
+        anim = page.evaluate("getComputedStyle(document.querySelector('.teken-colours-card')).animationName")
+        if anim != "none":
+            problems.append(f"{lab}: the sheet moves with reduced motion: {anim}")
+        page.screenshot(path=str(SHOTS / f"teken-kleur-sheet-{w}x{h}-{lang}.png"))
+        page.locator("#teken-colours .teken-colours-close").tap()
+        if not page.locator("#teken-colours").is_hidden():
+            problems.append(f"{lab}: the close button did not close the sheet")
+        ctx.close()
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+
+
+def tekenen_stempels2(browser, base, problems):
+    """The circle and square stamps (Mark, 7 Dec 2026: "de vraag voor een circle en vierkante
+    stempel"), in the full version at 390x844 by real touch: both in the row of stamps with their
+    names, each stamped on the page filled with the chosen colour and outlined in ink, also in a
+    colour from Meer kleuren; saved and drawn again after a reload."""
+    label = "tekenen stempels2"
+    errors = []
+    INK_ = (59, 59, 74)
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on({**TEKEN_TOOLS_ON, **TEKEN_NEW_ON}))
+    page = teken_open_new(ctx, base, label, errors)
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    page.locator("#teken-stamp").tap()
+    page.wait_for_selector("#teken-tray:not([hidden])")
+    names = page.evaluate("[...document.querySelectorAll('#teken-tray button')].map((b) => [b.dataset.stamp, b.getAttribute('aria-label')])")
+    if names[-2:] != [["circle", "Rondje"], ["square", "Vierkant"]] or len(names) != 7:
+        problems.append(f"{label}: the row of stamps is {names}")
+    page.screenshot(path=str(SHOTS / "teken-stempels2-tray.png"))
+    page.locator("#teken-tray button[data-stamp='circle']").tap()
+    page.locator("#teken-palette .swatch[data-c='0']").tap()
+    page.locator("#teken-stage .teken-size[data-z='2']").tap()
+    box = page.locator("#teken-canvas").bounding_box()
+    tap_at = lambda fx, fy: page.touchscreen.tap(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+    px = lambda fx, fy: page.evaluate(f"window.__bubbels.teken.pixel({fx}, {fy})")
+    tap_at(0.3, 0.3)
+    page.locator("#teken-stamp").tap()
+    page.locator("#teken-tray button[data-stamp='square']").tap()
+    page.evaluate("window.__bubbels.teken.pickHex('#119e93')")  # turquoise from the sheet
+    tap_at(0.7, 0.7)
+    page.wait_for_timeout(100)
+    items = page.evaluate("window.__bubbels.teken.items()")
+    if [(i.get("s"), i.get("c"), i.get("h")) for i in items] != [(5, 0, None), (6, items[1].get("c"), "#119e93")]:
+        problems.append(f"{label}: the circle and square did not land in their colours: {items}")
+    # a stamp of 820 grid units: the circle's middle red, its edge ink, beside it white; the square's corner in turquoise
+    if not near_rgb(px(0.3, 0.3), (229, 72, 77), 8) or not is_white(px(0.3, 0.3 + 0.115)):
+        problems.append(f"{label}: the circle is not a red disc: {px(0.3, 0.3)} {px(0.3, 0.415)}")
+    edge = [px(0.3 + 0.0900 + d, 0.3) for d in (-0.004, -0.002, 0, 0.002, 0.004)]
+    if not any(near_rgb(e, INK_, 40) for e in edge):
+        problems.append(f"{label}: the circle has no ink outline: {edge}")
+    if not near_rgb(px(0.7 + 0.07, 0.7 + 0.07), (17, 158, 147), 8) or not near_rgb(px(0.7, 0.7), (17, 158, 147), 8):
+        problems.append(f"{label}: the square is not turquoise to its corner: {px(0.77, 0.77)}")
+    page.screenshot(path=str(SHOTS / "teken-stempels2.png"))
+    page.evaluate("window.__bubbels.teken.flush()")
+    drawing_id = page.evaluate("window.__bubbels.teken.state().id")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate(f"window.__bubbels.teken.open('{drawing_id}')")
+    page.wait_for_timeout(300)
+    if not near_rgb(px(0.3, 0.3), (229, 72, 77), 8) or not near_rgb(px(0.7, 0.7), (17, 158, 147), 8):
+        problems.append(f"{label}: the stamps are not there after a reload: {px(0.3, 0.3)} {px(0.7, 0.7)}")
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+
+
+def tekenen_new_hidden(browser, base, problems):
+    """While release.js has 'tekenen-kleurwiel' and 'tekenen-stempels2' off for players ('test' or
+    false), in the full version at 390x844: no Meer kleuren and no last colour in the palette, five
+    stamps in the row; a drawing with sheet colours and a circle that came in (an acceptance phone,
+    a transfer) is still drawn in its own colours."""
+    label = "tekenen new parts hidden"
+    if not (flag_off("tekenen-kleurwiel") and flag_off("tekenen-stempels2")):
+        print("tekenen new parts hidden: a flag is on in web/js/release.js; nothing to check")
+        return
+    errors = []
+    # a lichtblauw stroke (K item) and a red circle, as this version saves them
+    text = "sGBADIAg88Ag.Kj7j_.pFACAgAgA"
+    save = {"version": 1, "games": {"tekenen": {"drawings": {"k1": {"s": text, "t": 1000}}, "colours": ["#8fb8ff"]}},
+            "settings": {"muted": True, "lang": "nl"}}
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-tekenen").tap()
+    page.wait_for_selector("#screen-tekenen-list.active")
+    page.wait_for_timeout(300)
+    page.locator("#teken-list .teken-card[data-id='k1']").tap()
+    page.wait_for_selector("#screen-tekenen.active")
+    page.wait_for_timeout(300)
+    if page.locator("#teken-more").count() or page.locator("#teken-palette .teken-recent").count():
+        problems.append(f"{label}: Meer kleuren or a last colour shows while its flag is off")
+    items = page.evaluate("window.__bubbels.teken.items()")
+    if [(i["k"], i.get("h"), i.get("s")) for i in items] != [("s", "#8fb8ff", None), ("p", None, 5)]:
+        problems.append(f"{label}: the drawing did not come in with its sheet colour and circle: {items}")
+    if not near_rgb(page.evaluate("window.__bubbels.teken.pixel(0.5, 0.0078)"), (143, 184, 255), 14):
+        problems.append(f"{label}: the stroke is not drawn in its sheet colour: {page.evaluate('window.__bubbels.teken.pixel(0.5, 0.0078)')}")
+    if not near_rgb(page.evaluate("window.__bubbels.teken.pixel(0.5, 0.5)"), (229, 72, 77), 8):
+        problems.append(f"{label}: the circle is not drawn: {page.evaluate('window.__bubbels.teken.pixel(0.5, 0.5)')}")
+    page.locator("#teken-stamp").tap()
+    page.wait_for_selector("#teken-tray:not([hidden])")
+    stamps = page.evaluate("[...document.querySelectorAll('#teken-tray button')].map((b) => b.dataset.stamp)")
+    if stamps != ["star", "heart", "sun", "flower", "puppy"]:
+        problems.append(f"{label}: the row of stamps is {stamps}")
     if errors:
         problems.append(f"{label}: page errors {errors[:2]}")
     ctx.close()
@@ -12796,6 +13109,21 @@ def test_build(browser, base, problems):
     httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
+        # the worker installs on the staged copy too: its HASHES are the staged files' (stage-accept.sh)
+        c = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        pg = c.new_page()
+        pg.goto(f"http://127.0.0.1:{port}/index.html")
+        pg.wait_for_selector("html[data-ready='1']")
+        sw_state = pg.evaluate("""async () => {
+          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 60000))]);
+          if (!reg) return 'no worker within 60 s';
+          for (let i = 0; i < 60 && reg.active.state !== 'activated'; i++) await new Promise((r) => setTimeout(r, 500));
+          const names = await caches.keys();
+          return reg.active.state === 'activated' && names.some((n) => n.endsWith('-test')) ? 'ok' : `${reg.active.state} ${names}`;
+        }""")
+        c.close()
+        if sw_state != "ok":
+            problems.append(f"test build: the service worker did not install on the acceptance copy ({sw_state})")
         if test_flag_shown(f"http://127.0.0.1:{port}") != [True, True]:
             problems.append("test build: the acceptance copy does not show Tekenen's Verfemmer and Gladde lijnen ('test' flag)")
         for lang, locale, badge, locked_badge in (
@@ -12855,6 +13183,64 @@ def test_build(browser, base, problems):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+
+def verify_prod(browser, base, problems):
+    """The rehearsal of the automatic check after a promote (tools/verify-production.py, workflow
+    verify-production.yml), never on production: web/ served on its own 127.0.0.1 server passes with
+    the facts of this commit (tools/prod-facts.mjs) and its service worker let in; a copy whose
+    main.js throws (a deliberately broken no-op deploy), a wrong cache name, a wrong tile count and a
+    broken service worker each fail, with their own reason. `browser` and `base` are not used: the tool starts its own browser."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    facts = json.loads(subprocess.run(["node", str(ROOT / "tools" / "prod-facts.mjs"), str(ROOT)], check=True, capture_output=True, text=True).stdout)
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-verify-"))
+    broken = tmp / "broken"
+    shutil.copytree(WEB, broken)
+    main = broken / "js" / "main.js"
+    main.write_text("throw new Error('a broken deploy (rehearsal)');\n" + main.read_text())
+    badsw = tmp / "badsw"
+    shutil.copytree(WEB, badsw)
+    (badsw / "sw.js").write_text((badsw / "sw.js").read_text() + "\n}{ // a broken worker (rehearsal)\n")
+    servers = []
+
+    def serve(directory):
+        port = free_port()
+        httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(directory)))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        servers.append(httpd)
+        return f"http://127.0.0.1:{port}/"
+
+    def run(url, version, tiles, sw=False):
+        cmd = [sys.executable, str(ROOT / "tools" / "verify-production.py"), "--version", version, "--tiles", str(tiles), "--tries", "1", "--delay", "0"]
+        if sw:
+            cmd += ["--sw", url]
+        r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=600)
+        return r.returncode, r.stdout + r.stderr
+
+    try:
+        good, bad, worker = serve(WEB), serve(broken), serve(badsw)
+        for sw in (True, False):  # with the worker (the mirror) and without (bazibo.nl)
+            rc, out = run(good, facts["version"], facts["tiles"], sw=sw)
+            if rc != 0:
+                problems.append(f"verify prod: web/ as it is did not pass (service worker {'in' if sw else 'blocked'}): {out[-600:]}")
+        for label, args, want in (("a broken main.js", (bad, facts["version"], facts["tiles"]), "a broken deploy (rehearsal)"),
+                                  ("a wrong cache name", (good, "bubbels-0000000000", facts["tiles"]), "sw.js says"),
+                                  ("a wrong tile count", (good, facts["version"], facts["tiles"] + 1), f"expected {facts['tiles'] + 1}"),
+                                  ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker")):
+            rc, out = run(*args)
+            errs = [line for line in out.splitlines() if line.startswith("::error::")]
+            if rc != 3 or not any(want in e for e in errs):
+                problems.append(f"verify prod: {label} was not caught as such (exit {rc}, wanted {want!r}): {errs[:3] or out[-400:]}")
+            else:
+                print(f"[verify prod] {label}: caught ({[line for line in out.splitlines() if line.startswith('::error::')][:1]})")
+    finally:
+        for httpd in servers:
+            httpd.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def sw_update(browser, base, problems):
     """A new version reaches a returning visitor without a second reload (27 Nov 2026: a browser that had
     visited bazibo.nl kept the old cached build, without the code entry): the app is served from a copy
@@ -12870,9 +13256,18 @@ def sw_update(browser, base, problems):
     sw0 = (root / "js" / "main.js").read_text()
     sw_src = (root / "sw.js").read_text()
 
+    def with_hash(src, name, text):
+        # the worker checks what it fetches against HASHES (sw.js): a changed file gets its own hash
+        h = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+        out, n = re.subn(r"'" + re.escape(name) + r"': '[0-9a-f]{16}'", f"'{name}': '{h}'", src)
+        if n != 1:
+            problems.append(f"sw update: no hash for {name} in sw.js")
+        return out
+
     def release(n):
-        (root / "js" / "main.js").write_text(sw0 + f"\nwindow.__swBuild = {n};\n")
-        (root / "sw.js").write_text(re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'bubbels-smoke-{n}';", sw_src))
+        main = sw0 + f"\nwindow.__swBuild = {n};\n"
+        (root / "js" / "main.js").write_text(main)
+        (root / "sw.js").write_text(with_hash(re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'bubbels-smoke-{n}';", sw_src), "js/main.js", main))
 
     # the build that was live before this fix (bazibo #127): its worker took over without telling
     # anyone and its page never reloaded, so the old page has no listener and does not answer
@@ -12881,8 +13276,8 @@ def sw_update(browser, base, problems):
 });
 """
     old_sw = re.sub(r"// A page that answers.*?\n\}\);\n", lambda m: old_activate, sw_src, count=1, flags=re.S)
-    old_sw = old_sw.replace("c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))", "c.addAll(ASSETS)")
-    if "tellOrReload" in old_sw or "new Request(url" in old_sw or "e.data?.type !== 'bazibo-updated'" not in sw0:
+    old_sw = old_sw.replace("event.waitUntil(precache().then(() => self.skipWaiting()));", "event.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));")
+    if "tellOrReload" in old_sw or "precache().then" in old_sw or "e.data?.type !== 'bazibo-updated'" not in sw0:
         problems.append("sw update: could not build the old version for the test")
     # ... and, like the builds from before the code existed, it leaves the mail's #unlock= alone
     old_main = sw0.replace("e.data?.type !== 'bazibo-updated'", "true").replace("const deepCode = takeUnlockParam(window);", "const deepCode = null;").replace("if (WEB_CODE) {\n  window.addEventListener('hashchange'", "if (false) {\n  window.addEventListener('hashchange'")
@@ -14678,6 +15073,396 @@ def verf_layouts(browser, base, problems):
             else:
                 page.evaluate("window.__bubbels.back()")
                 page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
+# ---------- Planeten (Planets) ----------
+# Hidden from players until Mark says "live" (RELEASE.planeten is 'test' in web/js/release.js: on in the
+# test builds only): the parts below turn the flag on for their page (?test only), so the game is still
+# played start to finish; planeten_hidden checks that without it there is no way in.
+PLANETEN_ON = {"planeten": True}
+
+
+def planeten_hidden(browser, base, problems):
+    """Planeten while its release flag is off, at 390x844 under the real CSP: no tile in Leren, no way in
+    by #planeten or ?game=planeten, the flag cannot be turned on without ?test, and its line on Plannen
+    and Roadmap stays hidden (Kralenketting's beside it shows)."""
+    label = "planeten hidden"
+    if not flag_off("planeten"):
+        print("planeten hidden: RELEASE.planeten is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html?test#planeten", "/index.html?game=planeten#planeten", "/index.html#planeten-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(PLANETEN_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='planeten']").count():
+            problems.append(f"{label} {url}: a Planeten tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "planeten" in learning or "kralen" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        if "Planeten" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Planeten")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Planeten", "Kralenketting"), ("en/roadmap/index.html", "Planets", "Bead Patterns")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if f"{name}:" in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name + ':' in text}, {other!r}: {other in text}")
+    ctx.close()
+
+
+def pl_state(page):
+    return page.evaluate("window.__bubbels.planeten.state()")
+
+
+def pl_tap(page, cdp, xy):
+    bz_finger(cdp, page, [tuple(xy)], steps=1)
+    page.wait_for_timeout(80)
+
+
+def pl_drag(page, cdp, planet, i, touch=True):
+    """A real drag of a tray planet to place i (0 = next to the Sun), by a finger or the mouse."""
+    x, y = page.evaluate(f"window.__bubbels.planeten.trayAt('{planet}')")
+    tx, ty = page.evaluate(f"window.__bubbels.planeten.slotAt({i})")
+    if touch:
+        bz_finger(cdp, page, [(x, y), ((x + tx) / 2, (y + ty) / 2), (tx, ty)], steps=6)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move((x + tx) / 2, (y + ty) / 2, steps=5)
+        page.mouse.move(tx, ty, steps=5)
+        page.mouse.up()
+    page.wait_for_timeout(100)
+
+
+PL_ORDER = ["mercurius", "venus", "aarde", "mars", "jupiter", "saturnus", "uranus", "neptunus"]
+
+
+def pl_place_all(page, cdp, touch=True):
+    """Every planet still in the tray dragged to its own place."""
+    for p in [p for p in pl_state(page)["order"]["tray"] if p not in pl_state(page)["order"]["placed"]]:
+        pl_drag(page, cdp, p, PL_ORDER.index(p), touch)
+
+
+def pl_answer(page, cdp, k, touch=True):
+    if touch:
+        pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.optAt({k})"))
+    else:
+        page.click(f"#pl-options .pl-opt[data-k='{k}']")
+        page.wait_for_timeout(80)
+
+
+def pl_next(page, touch=True):
+    if touch:
+        page.locator("#pl-next").tap()
+    else:
+        page.click("#pl-next")
+    page.wait_for_timeout(120)
+
+
+def pl_card_ok(page):
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def planeten_flow(browser, base, problems):
+    """Planeten at 390x844 by real touch under the real CSP: the tile in Leren; 6-7 and 8-10 in the fold
+    offering only OK on the web; Het zonnestelsel after its how-to card: a tap on Mars opens its card
+    (planet 4, a NASA fact), the planet ticked and saved; round t1-1 after the how-to card: a planet
+    chosen by a tap, a wrong place (the line says who it is for, counted once, the right place glows),
+    then dropped on its place by a real drag, the rest by drags and one by tap + tap; the end card (2
+    stars) saved with the last tier; the next round, back + keep playing, the Android back button; the
+    end of the free part (t1-6) offers only OK and lands on the menu; axe on the play screen; no voice,
+    nothing from outside."""
+    label = "planeten"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=PLANETEN_ON)
+    bz_tile(page, "planeten", "Planeten", "Leren", label, problems)
+    if where(page) != ["planeten-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#planeten-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")):
+        problems.append(f"{label}: the rounds are {cells}")
+    page.screenshot(path=str(SHOTS / "planeten-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#planeten-menu .level-cell[data-round='t3-1']", "planeten-menu", label, problems)
+    # Het zonnestelsel
+    page.locator("#planeten-explore").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["planeten", True] or page.inner_text("#ov-title") != "Planeten":
+        problems.append(f"{label}: Het zonnestelsel opens without its how-to card ({where(page)})")
+    pl_card_ok(page)
+    page.screenshot(path=str(SHOTS / "planeten-explore-390x844.png"))
+    for i in range(8):
+        b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+        if not bz_on_screen(b, 390, 844) or min(b["width"], b["height"]) < 44:
+            problems.append(f"{label}: explore place {i} is {b}")
+    pl_tap(page, cdp, page.evaluate("window.__bubbels.planeten.slotAt(3)"))
+    page.wait_for_timeout(150)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Mars" or "Planeet 4" not in page.inner_text("#ov-text") or "twee kleine manen" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: a tap on Mars opened {where(page)} {page.inner_text('#ov-title') if where(page)[1] else ''!r}")
+    page.screenshot(path=str(SHOTS / "planeten-explore-mars-390x844.png"))
+    pl_card_ok(page)
+    if page.evaluate("window.__bubbels.planeten.saved().seen") != ["mars"] or not page.locator("#pl-sky .pl-slot.seen[data-i='3']").count():
+        problems.append(f"{label}: Mars looked at is not saved or ticked: {page.evaluate('window.__bubbels.planeten.saved()')}")
+    page.locator("#planeten-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten-menu", False] or page.locator("#planeten-continue").count():
+        problems.append(f"{label}: back from Het zonnestelsel: {where(page)}, Verder spelen {page.locator('#planeten-continue').count()}")
+    # round t1-1: the four rocky planets
+    page.locator("#planeten-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Planeten":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "planeten-how-390x844.png"))
+    pl_card_ok(page)
+    st = pl_state(page)
+    if sorted(st["order"]["tray"]) != sorted(PL_ORDER[:4]) or sorted(st["order"]["placed"]) != sorted(PL_ORDER[4:]):
+        problems.append(f"{label}: t1-1 is {st['order']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-390x844.png"))
+    first = st["order"]["tray"][0]
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.trayAt('{first}')"))
+    if pl_state(page)["order"]["sel"] != first or page.get_attribute(f"#pl-tray .pl-opt[data-p='{first}']", "aria-pressed") != "true":
+        problems.append(f"{label}: a tap on {first} did not choose it: {pl_state(page)['order']}")
+    wrong = next(i for i in range(4) if PL_ORDER[i] != first)
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.slotAt({wrong})"))
+    st = pl_state(page)
+    right = PL_ORDER.index(first)
+    if st["mistakes"] != 1 or first in st["order"]["placed"] or "Die plek is voor" not in page.inner_text("#pl-status") or not page.locator(f"#pl-sky .pl-slot.glow[data-i='{right}']").count():
+        problems.append(f"{label}: a wrong place: mistakes {st['mistakes']}, says {page.inner_text('#pl-status')!r}, glow {page.locator('#pl-sky .pl-slot.glow').count()}")
+    if st["mood"] != "curious":
+        problems.append(f"{label}: after a wrong place the Sun is {st['mood']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-wrong-390x844.png"))
+    pl_drag(page, cdp, first, right)
+    st = pl_state(page)
+    if first not in st["order"]["placed"] or st["mood"] != "cheer" or "vanaf de zon" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: {first} dragged to its place: {st['order']}, says {page.inner_text('#pl-status')!r}")
+    rest = [p for p in st["order"]["tray"] if p not in st["order"]["placed"]]
+    # one by tap + tap, the others by drags
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.trayAt('{rest[0]}')"))
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.slotAt({PL_ORDER.index(rest[0])})"))
+    if rest[0] not in pl_state(page)["order"]["placed"]:
+        problems.append(f"{label}: tap + tap did not place {rest[0]}")
+    pl_place_all(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    if not page.locator("#ov-art .pl-ov-sun svg").count():
+        problems.append(f"{label}: no Sun on the end card")
+    page.screenshot(path=str(SHOTS / "planeten-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.planeten.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten", False] or pl_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende ronde opened {where(page)}")
+    p0 = pl_state(page)["order"]["tray"][0]
+    pl_drag(page, cdp, p0, PL_ORDER.index(p0))
+    page.locator("#planeten-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten-menu", False] or not page.locator("#planeten-continue").count():
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#planeten-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["planeten", False] or pl_state(page)["order"]["placed"].count(p0) != 1:
+            problems.append(f"{label}: Verder spelen opened {where(page)} with {pl_state(page)['order']}")
+    vm_axe(page, "planeten-order", problems)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["planeten-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    # the end of the free part
+    page.evaluate("window.__bubbels.planeten.start('t1-6')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    if len(pl_state(page)["order"]["tray"]) != 8:
+        problems.append(f"{label}: t1-6 does not ask all eight: {pl_state(page)['order']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-all-390x844.png"))
+    pl_place_all(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
+        problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer rondes offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["planeten-menu", False] or page.evaluate("window.__bubbels.planeten.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.planeten.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def planeten_full(browser, base, problems):
+    """The full version at 390x844 by real taps: t2-1 after its how-to card, a wrong planet first (its
+    fact and "Kijk nog eens", counted once, the right one glowing), then the right one ("Ja!" and a
+    fact), Volgende vraag, every question to the end card; t3-1: the jump question, the right height,
+    Blokje in the air beside the pole; the same with reduced motion (no animation, Blokje at its
+    height); axe on a question."""
+    label = "planeten full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, csp=True, release=PLANETEN_ON)
+    page.click("#tile-planeten")
+    page.wait_for_timeout(150)
+    if page.locator("#planeten-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    page.evaluate("window.__bubbels.planeten.start('t2-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    page.screenshot(path=str(SHOTS / "planeten-t2-390x844.png"))
+    k = next(i for i in range(len(st["q"]["options"])) if i != st["q"]["answer"])
+    pl_answer(page, cdp, k)
+    st = pl_state(page)
+    if st["mistakes"] != 1 or not st["quiz"]["help"] or "Kijk nog eens" not in page.inner_text("#pl-status") or not page.locator(f"#pl-options .pl-opt.glow[data-k='{st['q']['answer']}']").count():
+        problems.append(f"{label}: a wrong option: {st['quiz']}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t2-try-390x844.png"))
+    vm_axe(page, "planeten-quiz", problems)
+    pl_answer(page, cdp, st["q"]["answer"])
+    if not pl_state(page)["quiz"]["answered"] or not page.inner_text("#pl-status").startswith("Ja!") or not page.is_visible("#pl-next"):
+        problems.append(f"{label}: the right option: {pl_state(page)['quiz']}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t2-right-390x844.png"))
+    for i in range(1, 6):
+        pl_next(page)
+        st = pl_state(page)
+        if st["i"] != i or st["quiz"]["answered"]:
+            problems.append(f"{label}: Volgende vraag went to {st['i']}")
+            break
+        pl_answer(page, cdp, st["q"]["answer"])
+    pl_next(page)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or page.evaluate("window.__bubbels.planeten.saved().stars['t2-1']") != 2:
+        problems.append(f"{label}: the end of t2-1: {page.inner_text('#ov-title')!r} {page.evaluate('window.__bubbels.planeten.saved()')}")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(120)
+    page.evaluate("window.__bubbels.planeten.start('t3-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    if st["q"]["kind"] != "jump-height" or "50 cm" not in page.inner_text("#pl-q"):
+        problems.append(f"{label}: t3-1 starts with {st['q']['kind']}: {page.inner_text('#pl-q')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t3-390x844.png"))
+    pl_answer(page, cdp, st["q"]["answer"])
+    page.wait_for_timeout(1000)
+    if not page.locator("#pl-scene .pl-jumper.up").count() or "ongeveer" not in page.inner_text("#pl-status") or "50 cm" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: after the right height: jumper {page.locator('#pl-scene .pl-jumper.up').count()}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-jump-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: Blokje stands at its height, nothing animates
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on(PLANETEN_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.planeten.start('t3-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    page.click(f"#pl-options .pl-opt[data-k='{st['q']['answer']}']")
+    page.wait_for_timeout(100)
+    anim = page.evaluate("getComputedStyle(document.querySelector('#pl-scene .pl-jumper')).animationName")
+    if anim != "none":
+        problems.append(f"{label} reduced motion: Blokje still animates ({anim})")
+    ctx.close()
+
+
+def planeten_layouts(browser, base, problems):
+    """Every tier and Het zonnestelsel (the full version) on phones (320x568, 390x844 in English, 844x390)
+    and a tablet (768x1024, under the real CSP): every place and tray planet 44 px or more, on screen,
+    the tray clear of the places; the options 48 px or more and on screen with the line and Volgende
+    vraag; a planet dragged to its place by a real finger; the end card's buttons in sight; no sideways
+    scroll; the English names (Planets)."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (768, 1024, "nl")):
+        label = f"planeten {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, csp=(w, h) == (768, 1024), release=PLANETEN_ON)
+        if lang == "en" and page.inner_text("#tile-planeten .tile-name").strip() != "Planets":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-planeten .tile-name')!r}")
+        page.locator("#tile-planeten").scroll_into_view_if_needed()
+        page.locator("#tile-planeten").tap()
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(SHOTS / f"planeten-menu-{w}x{h}-{lang}.png"))
+        # the order with all eight in the tray
+        page.evaluate("window.__bubbels.planeten.start('t1-6')")
+        page.wait_for_timeout(150)
+        pl_card_ok(page)
+        sky = page.locator("#pl-sky").bounding_box()
+        for i in range(8):
+            b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 44:
+                problems.append(f"{label}: place {i} is {b}")
+        for p in PL_ORDER:
+            b = page.locator(f"#pl-tray .pl-opt[data-p='{p}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                problems.append(f"{label}: tray planet {p} is {b}")
+            elif bz_overlap(b, sky):
+                problems.append(f"{label}: tray planet {p} covers the places")
+        for sel in ("#planeten-back", "#pl-status", "#pl-dots"):
+            if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                problems.append(f"{label}: {sel} is not on screen")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{label}: the page scrolls sideways")
+        page.screenshot(path=str(SHOTS / f"planeten-t1-{w}x{h}-{lang}.png"))
+        pl_drag(page, cdp, "saturnus", 5)
+        if "saturnus" not in pl_state(page)["order"]["placed"]:
+            problems.append(f"{label}: Saturn dragged to its place was not placed")
+        pl_place_all(page, cdp)
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+        page.wait_for_timeout(300)
+        for k in range(page.locator("#ov-buttons button").count()):
+            if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                problems.append(f"{label}: end card button {k} is off screen")
+        page.screenshot(path=str(SHOTS / f"planeten-win-{w}x{h}-{lang}.png"))
+        page.click("#ov-buttons button >> nth=2")
+        page.wait_for_timeout(120)
+        for rid in ("t2-1", "t3-1"):
+            page.evaluate(f"window.__bubbels.planeten.start('{rid}')")
+            page.wait_for_timeout(150)
+            pl_card_ok(page)
+            st = pl_state(page)
+            for k in range(len(st["q"]["options"])):
+                b = page.locator(f"#pl-options .pl-opt[data-k='{k}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {rid}: option {k} is {b}")
+            pl_answer(page, cdp, st["q"]["answer"])
+            page.wait_for_timeout(300)
+            for sel in ("#pl-status", "#pl-q", "#pl-next", "#pl-sun"):
+                if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                    problems.append(f"{label} {rid}: {sel} is not on screen")
+            if rid == "t3-1":
+                sc = page.locator("#pl-scene").bounding_box()
+                if not bz_on_screen(sc, w, h) or sc["height"] < 80:
+                    problems.append(f"{label}: the jump scene is {sc}")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {rid}: the page scrolls sideways")
+            page.screenshot(path=str(SHOTS / f"planeten-{rid}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        page.locator("#planeten-explore").tap()
+        page.wait_for_timeout(150)
+        pl_card_ok(page)
+        for i in range(8):
+            b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 44:
+                problems.append(f"{label}: explore place {i} is {b}")
+        page.screenshot(path=str(SHOTS / f"planeten-explore-{w}x{h}-{lang}.png"))
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
 
@@ -18092,7 +18877,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -18246,6 +19031,12 @@ def a11y(browser, base, problems):
         page.wait_for_timeout(150)
         axe_check(page, "tekenen-draw", src, found)
         page.click("#teken-smooth")
+        # Meer kleuren: a colour from the sheet in the palette, then the sheet itself (Net gebruikt and the 44 named swatches)
+        page.evaluate("window.__bubbels.teken.pickHex('#8fb8ff')")
+        page.click("#teken-more")
+        page.wait_for_selector("#teken-colours:not([hidden])")
+        axe_check(page, "tekenen-colours", src, found)
+        page.keyboard.press("Escape")
         # Mijn tuintje in play (the garden with things in it, one picked, the catalog) and colouring an own flower
         home()
         page.evaluate("window.__bubbels.tuintje.open()")
@@ -18903,6 +19694,9 @@ def main():
             tekenen_locked_four(browser, base, problems)
             tekenen_bucket(browser, base, problems)
             tekenen_tools_hidden(browser, base, problems)
+            tekenen_kleurwiel(browser, base, problems)
+            tekenen_stempels2(browser, base, problems)
+            tekenen_new_hidden(browser, base, problems)
             tekenen_delete(browser, base, problems)
             kleuren_delete(browser, base, problems)
             klok_layouts(browser, base, problems)
@@ -18965,6 +19759,10 @@ def main():
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
             verf_layouts(browser, base, problems)
+            planeten_hidden(browser, base, problems)
+            planeten_flow(browser, base, problems)
+            planeten_full(browser, base, problems)
+            planeten_layouts(browser, base, problems)
             woordzoeker_flow(browser, base, problems)
             woordzoeker_layouts(browser, base, problems)
             zweeds_flow(browser, base, problems)
@@ -19012,6 +19810,7 @@ def main():
             web_unlock_android_code(browser, base, problems)
             sw_update(browser, base, problems)
             test_build(browser, base, problems)
+            verify_prod(browser, base, problems)
             home_grid(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
@@ -19055,6 +19854,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
+         "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -19070,9 +19870,11 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "store": (store_links, home_targets, home_calm),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
          "test-build": (test_build,),
+         "verify-prod": (verify_prod,),
          "home": (home_grid,),
-         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
+         "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden, tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
+         "tekenen_kleur": (tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
          "kfoto": (kfoto_hidden, kfoto_flow, kfoto_more),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),

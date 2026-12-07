@@ -1,5 +1,5 @@
 // The test build (Mark, 5 Dec 2026): the acceptance site and the PR previews come unlocked, and
-// production (GitHub Pages, bazibo.nl) and the store apps never do. docs/how-to/test-links.md.
+// production (bazibo.nl, bazibo-prod.pages.dev) and the store apps never do. docs/how-to/test-links.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -11,6 +11,7 @@ import { TEST_BUILD as ON } from '../tools/test-build.on.js';
 import { testBuildOn, withTestUnlock } from '../web/js/test-unlock.js';
 import { createUnlock } from '../web/js/unlock.js';
 import { checkDir, checkFlags, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
+import { assets, currentHashes, expectedHashes } from '../tools/sw-version.mjs';
 import { RELEASE } from '../web/js/release.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -38,6 +39,11 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
     assert.match(problems, /cache name/);
     // the other files are the app's own, unchanged
     assert.equal(readFileSync(join(site, 'js/main.js'), 'utf8'), read('web/js/main.js'));
+    // and the worker's per-file hashes are those of the staged files (else its install stops on
+    // the replaced test-build.js and robots.txt, as on acceptance on 7 Dec 2026)
+    const swSrc = readFileSync(join(site, 'sw.js'), 'utf8');
+    assert.deepEqual(currentHashes(swSrc), expectedHashes(assets(swSrc), site));
+    assert.notEqual(currentHashes(swSrc)['js/test-build.js'], currentHashes()['js/test-build.js']);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -62,10 +68,13 @@ test('only the accept and preview jobs stage the test build; promote ships web/ 
   assert.match(ci, /node tools\/check-no-test-build\.mjs web/);
   const promote = read('.github/workflows/promote.yml');
   assert.doesNotMatch(promote, /stage-accept|test-build\.on/);
-  assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: web\n/);
+  // production: the promoted commit's web/ as it is (tools/stage-prod.sh adds only Cloudflare's
+  // _headers and _redirects), checked again after staging
+  assert.match(promote, /tools\/stage-prod\.sh "\$RUNNER_TEMP\/site" promoted\/web\n/);
+  assert.match(promote, /if \[ -f promoted\/web\/js\/test-build\.js \]; then\n\s+node tools\/check-no-test-build\.mjs "\$RUNNER_TEMP\/site"\n/);
+  assert.doesNotMatch(read('tools/stage-prod.sh').replace(/^#.*\n/gm, ''), /stage-accept|test-build/);
   // the kill switch ships production's web/ with one flag off, checked before it goes
   assert.match(promote, /node tools\/check-no-test-build\.mjs prod\/web\n/);
-  assert.match(promote, /upload-pages-artifact@v3\n\s+with:\n\s+path: prod\/web\n/);
   const others = readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f) && f !== 'ci.yml');
   assert.ok(others.includes('promote.yml') && others.includes('ios.yml'));
   for (const wf of others) assert.doesNotMatch(read(`.github/workflows/${wf}`), /stage-accept|test-build\.on/, wf);

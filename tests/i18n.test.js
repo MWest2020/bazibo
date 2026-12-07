@@ -27,6 +27,7 @@ import { PICTURES } from '../web/games/kleuren/pictures.js';
 import { PALETTE } from '../web/games/kleuren/art.js';
 import '../web/games/tekenen/strings.js';
 import { STAMPS } from '../web/games/tekenen/drawing.js';
+import { HUES as TEKEN_HUES, SHADES as TEKEN_SHADES } from '../web/games/tekenen/colours.js';
 import '../web/games/klok/strings.js';
 import { SLEEPERS as KLOK_SLEEPERS } from '../web/games/klok/time.js';
 import '../web/games/letters/strings.js';
@@ -56,6 +57,7 @@ import '../web/games/verf/strings.js';
 import { TIER_IDS as VERF_TIERS, THING_IDS as VERF_THINGS } from '../web/games/verf/rules.js';
 import { HUES as VERF_HUES, TONES as VERF_TONES, POT_IDS as VERF_POTS } from '../web/games/verf/mix.js';
 import '../web/games/kralen/strings.js';
+import '../web/games/planeten/strings.js';
 import { TIER_IDS as KRALEN_TIERS, COLOUR_IDS as KRALEN_COLOURS, SHAPES as KRALEN_SHAPES, SIZES as KRALEN_SIZES } from '../web/games/kralen/rules.js';
 import '../web/games/piano/strings.js';
 import { SONG_IDS as PIANO_SONGS, KEY_IDS as PIANO_KEYS } from '../web/games/piano/songs.js';
@@ -174,6 +176,8 @@ test('every key used in index.html and in the code exists', () => {
   for (const p of PICTURES) used.add(`kleur.pic.${p.name}`); // built as t(`kleur.pic.${name}`)
   for (let c = 0; c < PALETTE.length; c++) used.add(`kleur.colour.${c}`);
   for (const s of STAMPS) used.add(`teken.stamp.${s}`); // built as t(`teken.stamp.${name}`)
+  for (const h of TEKEN_HUES) used.add(`teken.hue.${h}`); // Meer kleuren: built as t(`teken.hue.${hue}`) in colourName
+  for (let n = 0; n < TEKEN_SHADES; n++) used.add(`teken.shade.${n}`);
   for (const m of ['set', 'read', 'day', 'dig', 'alarm']) used.add(`klok.mode.${m}`).add(`klok.mode.${m}Sub`).add(`klok.how.${m}`);
   for (const k of ['t1', 't2', 't3']) used.add(`klok.alarmTier.${k}`);
   for (const w of KLOK_SLEEPERS) used.add(`klok.alarm.who.${w}`); // built as t(`klok.alarm.who.${who}`)

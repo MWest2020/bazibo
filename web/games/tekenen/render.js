@@ -2,14 +2,15 @@
 // the home tile all use drawItems. Strokes are smoothed with a small curve at every bend (a stroke
 // drawn with "Gladde lijnen" off, r: 1, goes straight from point to point); every item is drawn
 // once per copy of its mirror group (symmetry.js). Stamps are vectors in code, in a box of -50..50
-// around their middle, filled with the chosen colour and outlined in ink.
+// around their middle, filled with the chosen colour and outlined in ink. An item is drawn in
+// colOf(it): its colour from "Meer kleuren" (h) if it has one, else its palette colour.
 // A fill (the paint bucket) is a raster: prepareFills works out, once per fill, which pixels of
 // the FILL_PX page it covers (fill.js), from the page as it was drawn up to that fill, and keeps
 // that; drawItem then paints those pixels, scaled to the canvas. Every canvas that shows a drawing
 // calls prepareFills with the whole list first (drawItems and drawMore do it themselves).
 import { PALETTE } from '../kleuren/art.js';
 import { INK } from '../kleuren/pictures.js';
-import { GRID, SIZES, STAMP_SIZES, STAMPS, visible } from './drawing.js';
+import { GRID, SIZES, STAMP_SIZES, STAMPS, visible, colOf } from './drawing.js';
 import { transforms, copies } from './symmetry.js';
 import { FILL_PX, CORE, fillArea, rgbOf } from './fill.js';
 
@@ -33,6 +34,8 @@ const starPath = (() => {
   }
   return `M${pts.join('L')}Z`;
 })();
+// the circle and the square (Mark, 7 Dec 2026): as big as the star, plain shapes to build with
+const SQUARE = 'M-40-40H40V40H-40Z';
 const HEART = 'M0 42C-26 24-48 6-46-16C-44-38-14-44 0-22C14-44 44-38 46-16C48 6 26 24 0 42Z';
 // floppy ears that hang down beside the face (a puppy, never a cat: no pointed ears)
 const EAR_L = 'M-20-26C-38-34-52-20-50 2C-48 20-40 30-31 26C-24 22-24 8-22-6Z';
@@ -54,7 +57,7 @@ function stampPaths() {
     const t = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
     petals.addPath(circle(27 * Math.cos(t), 27 * Math.sin(t), 19));
   }
-  paths = { star: P(starPath), heart: P(HEART), earL: P(EAR_L), earR: P(EAR_R), circle, petals };
+  paths = { star: P(starPath), heart: P(HEART), square: P(SQUARE), earL: P(EAR_L), earR: P(EAR_R), circle, petals };
   return paths;
 }
 
@@ -80,6 +83,12 @@ function smile(ctx, y, w) {
   ctx.stroke();
 }
 
+/** Whether a colour is a yellow, as the palette's and the sheet's are (then a flower gets an orange heart). */
+export function yellowish(col) {
+  const [r, g, b] = rgbOf(col);
+  return r >= 200 && g >= 170 && b <= 140 && r - b >= 110;
+}
+
 /** One stamp in its -50..50 box, in colour `col`. */
 export function drawStamp(ctx, kind, col) {
   const p = stampPaths();
@@ -94,6 +103,8 @@ export function drawStamp(ctx, kind, col) {
   };
   if (kind === 'star') fillOut(p.star, col);
   else if (kind === 'heart') fillOut(p.heart, col);
+  else if (kind === 'circle') fillOut(p.circle(0, 0, 44), col);
+  else if (kind === 'square') fillOut(p.square, col);
   else if (kind === 'sun') {
     for (let i = 0; i < 8; i++) {
       const t = (i * Math.PI) / 4;
@@ -112,7 +123,7 @@ export function drawStamp(ctx, kind, col) {
     smile(ctx, 7, 9);
   } else if (kind === 'flower') {
     fillOut(p.petals, col);
-    fillOut(p.circle(0, 0, 15), col === PALETTE[2] ? PALETTE[1] : PALETTE[2]);
+    fillOut(p.circle(0, 0, 15), yellowish(col) ? PALETTE[1] : PALETTE[2]); // a heart that is not the petals' colour
   } else if (kind === 'puppy') {
     const ear = mix(col, INK, 0.35);
     fillOut(p.circle(0, 4, 31), col);
@@ -222,7 +233,7 @@ function paintArea(it, core = false) {
 
 /** A fill's colour as one opaque pixel (a Uint32Array value over RGBA bytes). */
 function pixelOf(it) {
-  const [r, g, b] = rgbOf(PALETTE[it.c] || PALETTE[0]);
+  const [r, g, b] = rgbOf(colOf(it));
   return LITTLE ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0;
 }
 
@@ -302,7 +313,7 @@ function advance(vis, last) {
     if (it.k === 'f') {
       if (!fills.has(it)) {
         if (!raster.data) raster.data = g.getImageData(0, 0, FILL_PX, FILL_PX).data;
-        fills.set(it, fillArea(raster.data, FILL_PX, FILL_PX, copies(it.x, it.y, it.a || 0, GRID), GRID, rgbOf(PALETTE[it.c] || PALETTE[0])));
+        fills.set(it, fillArea(raster.data, FILL_PX, FILL_PX, copies(it.x, it.y, it.a || 0, GRID), GRID, rgbOf(colOf(it))));
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
       drawFill(g, it, 1, true);
@@ -336,7 +347,7 @@ export function fillChangesNothing(before, it) {
 
 /** One item with all its mirror copies; the canvas is already scaled to grid units. */
 export function drawItem(ctx, it) {
-  const col = PALETTE[it.c] || PALETTE[0];
+  const col = colOf(it);
   if (it.k === 'f') {
     drawFill(ctx, it); // its mirror copies are in its pixels already
     return;
@@ -364,7 +375,7 @@ export function drawItem(ctx, it) {
  * again, smoothed, by drawItem. The canvas is already scaled to grid units.
  */
 export function drawStrokeTail(ctx, it, from) {
-  const col = PALETTE[it.c] || PALETTE[0];
+  const col = colOf(it);
   const w = SIZES[it.z];
   const pts = it.pts;
   if (from >= pts.length) return;

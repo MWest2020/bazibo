@@ -25,6 +25,8 @@ export const RELEASE = Object.freeze({
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
   // 'test': on the acceptance site and the PR previews for Mark to check, off for players until his "live"
   'tekenen-tools': 'test', // Tekenen's Verfemmer and Gladde lijnen (#210)
+  'tekenen-stempels2': 'test', // Tekenen's circle and square stamps (Mark's mail, 7 Dec 2026)
+  'tekenen-kleurwiel': 'test', // Tekenen's Meer kleuren: a sheet of big named swatches (Mark's mail, 7 Dec 2026)
   'tuintje-nacht': 'test', // Mijn tuintje, the night garden (playtest 5 Dec 2026)
   'tuintje-merel': 'test', // Mijn tuintje, a female blackbird half of the time
   'tuintje-zwemmen': 'test', // Mijn tuintje, the duck swims on the pond
@@ -32,6 +34,7 @@ export const RELEASE = Object.freeze({
   // Winkeltje, Mark's playtest of 5 Dec 2026
   'winkel-briefjes': 'test', // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
   'winkel-dollar': 'test', // the money setting in the menu: euros or US dollars
+  planeten: 'test', // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026)
   'kleuren-foto': true, // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026): Mark's "live"
 });
 
