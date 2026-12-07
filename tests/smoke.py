@@ -14997,6 +14997,396 @@ def verf_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Planeten (Planets) ----------
+# Hidden from players until Mark says "live" (RELEASE.planeten is 'test' in web/js/release.js: on in the
+# test builds only): the parts below turn the flag on for their page (?test only), so the game is still
+# played start to finish; planeten_hidden checks that without it there is no way in.
+PLANETEN_ON = {"planeten": True}
+
+
+def planeten_hidden(browser, base, problems):
+    """Planeten while its release flag is off, at 390x844 under the real CSP: no tile in Leren, no way in
+    by #planeten or ?game=planeten, the flag cannot be turned on without ?test, and its line on Plannen
+    and Roadmap stays hidden (Kralenketting's beside it shows)."""
+    label = "planeten hidden"
+    if not flag_off("planeten"):
+        print("planeten hidden: RELEASE.planeten is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html?test#planeten", "/index.html?game=planeten#planeten", "/index.html#planeten-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(PLANETEN_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='planeten']").count():
+            problems.append(f"{label} {url}: a Planeten tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "planeten" in learning or "kralen" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        if "Planeten" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Planeten")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Planeten", "Kralenketting"), ("en/roadmap/index.html", "Planets", "Bead Patterns")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if f"{name}:" in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name + ':' in text}, {other!r}: {other in text}")
+    ctx.close()
+
+
+def pl_state(page):
+    return page.evaluate("window.__bubbels.planeten.state()")
+
+
+def pl_tap(page, cdp, xy):
+    bz_finger(cdp, page, [tuple(xy)], steps=1)
+    page.wait_for_timeout(80)
+
+
+def pl_drag(page, cdp, planet, i, touch=True):
+    """A real drag of a tray planet to place i (0 = next to the Sun), by a finger or the mouse."""
+    x, y = page.evaluate(f"window.__bubbels.planeten.trayAt('{planet}')")
+    tx, ty = page.evaluate(f"window.__bubbels.planeten.slotAt({i})")
+    if touch:
+        bz_finger(cdp, page, [(x, y), ((x + tx) / 2, (y + ty) / 2), (tx, ty)], steps=6)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move((x + tx) / 2, (y + ty) / 2, steps=5)
+        page.mouse.move(tx, ty, steps=5)
+        page.mouse.up()
+    page.wait_for_timeout(100)
+
+
+PL_ORDER = ["mercurius", "venus", "aarde", "mars", "jupiter", "saturnus", "uranus", "neptunus"]
+
+
+def pl_place_all(page, cdp, touch=True):
+    """Every planet still in the tray dragged to its own place."""
+    for p in [p for p in pl_state(page)["order"]["tray"] if p not in pl_state(page)["order"]["placed"]]:
+        pl_drag(page, cdp, p, PL_ORDER.index(p), touch)
+
+
+def pl_answer(page, cdp, k, touch=True):
+    if touch:
+        pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.optAt({k})"))
+    else:
+        page.click(f"#pl-options .pl-opt[data-k='{k}']")
+        page.wait_for_timeout(80)
+
+
+def pl_next(page, touch=True):
+    if touch:
+        page.locator("#pl-next").tap()
+    else:
+        page.click("#pl-next")
+    page.wait_for_timeout(120)
+
+
+def pl_card_ok(page):
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def planeten_flow(browser, base, problems):
+    """Planeten at 390x844 by real touch under the real CSP: the tile in Leren; 6-7 and 8-10 in the fold
+    offering only OK on the web; Het zonnestelsel after its how-to card: a tap on Mars opens its card
+    (planet 4, a NASA fact), the planet ticked and saved; round t1-1 after the how-to card: a planet
+    chosen by a tap, a wrong place (the line says who it is for, counted once, the right place glows),
+    then dropped on its place by a real drag, the rest by drags and one by tap + tap; the end card (2
+    stars) saved with the last tier; the next round, back + keep playing, the Android back button; the
+    end of the free part (t1-6) offers only OK and lands on the menu; axe on the play screen; no voice,
+    nothing from outside."""
+    label = "planeten"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=PLANETEN_ON)
+    bz_tile(page, "planeten", "Planeten", "Leren", label, problems)
+    if where(page) != ["planeten-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#planeten-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")):
+        problems.append(f"{label}: the rounds are {cells}")
+    page.screenshot(path=str(SHOTS / "planeten-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#planeten-menu .level-cell[data-round='t3-1']", "planeten-menu", label, problems)
+    # Het zonnestelsel
+    page.locator("#planeten-explore").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["planeten", True] or page.inner_text("#ov-title") != "Planeten":
+        problems.append(f"{label}: Het zonnestelsel opens without its how-to card ({where(page)})")
+    pl_card_ok(page)
+    page.screenshot(path=str(SHOTS / "planeten-explore-390x844.png"))
+    for i in range(8):
+        b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+        if not bz_on_screen(b, 390, 844) or min(b["width"], b["height"]) < 44:
+            problems.append(f"{label}: explore place {i} is {b}")
+    pl_tap(page, cdp, page.evaluate("window.__bubbels.planeten.slotAt(3)"))
+    page.wait_for_timeout(150)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Mars" or "Planeet 4" not in page.inner_text("#ov-text") or "twee kleine manen" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: a tap on Mars opened {where(page)} {page.inner_text('#ov-title') if where(page)[1] else ''!r}")
+    page.screenshot(path=str(SHOTS / "planeten-explore-mars-390x844.png"))
+    pl_card_ok(page)
+    if page.evaluate("window.__bubbels.planeten.saved().seen") != ["mars"] or not page.locator("#pl-sky .pl-slot.seen[data-i='3']").count():
+        problems.append(f"{label}: Mars looked at is not saved or ticked: {page.evaluate('window.__bubbels.planeten.saved()')}")
+    page.locator("#planeten-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten-menu", False] or page.locator("#planeten-continue").count():
+        problems.append(f"{label}: back from Het zonnestelsel: {where(page)}, Verder spelen {page.locator('#planeten-continue').count()}")
+    # round t1-1: the four rocky planets
+    page.locator("#planeten-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Planeten":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "planeten-how-390x844.png"))
+    pl_card_ok(page)
+    st = pl_state(page)
+    if sorted(st["order"]["tray"]) != sorted(PL_ORDER[:4]) or sorted(st["order"]["placed"]) != sorted(PL_ORDER[4:]):
+        problems.append(f"{label}: t1-1 is {st['order']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-390x844.png"))
+    first = st["order"]["tray"][0]
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.trayAt('{first}')"))
+    if pl_state(page)["order"]["sel"] != first or page.get_attribute(f"#pl-tray .pl-opt[data-p='{first}']", "aria-pressed") != "true":
+        problems.append(f"{label}: a tap on {first} did not choose it: {pl_state(page)['order']}")
+    wrong = next(i for i in range(4) if PL_ORDER[i] != first)
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.slotAt({wrong})"))
+    st = pl_state(page)
+    right = PL_ORDER.index(first)
+    if st["mistakes"] != 1 or first in st["order"]["placed"] or "Die plek is voor" not in page.inner_text("#pl-status") or not page.locator(f"#pl-sky .pl-slot.glow[data-i='{right}']").count():
+        problems.append(f"{label}: a wrong place: mistakes {st['mistakes']}, says {page.inner_text('#pl-status')!r}, glow {page.locator('#pl-sky .pl-slot.glow').count()}")
+    if st["mood"] != "curious":
+        problems.append(f"{label}: after a wrong place the Sun is {st['mood']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-wrong-390x844.png"))
+    pl_drag(page, cdp, first, right)
+    st = pl_state(page)
+    if first not in st["order"]["placed"] or st["mood"] != "cheer" or "vanaf de zon" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: {first} dragged to its place: {st['order']}, says {page.inner_text('#pl-status')!r}")
+    rest = [p for p in st["order"]["tray"] if p not in st["order"]["placed"]]
+    # one by tap + tap, the others by drags
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.trayAt('{rest[0]}')"))
+    pl_tap(page, cdp, page.evaluate(f"window.__bubbels.planeten.slotAt({PL_ORDER.index(rest[0])})"))
+    if rest[0] not in pl_state(page)["order"]["placed"]:
+        problems.append(f"{label}: tap + tap did not place {rest[0]}")
+    pl_place_all(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    if not page.locator("#ov-art .pl-ov-sun svg").count():
+        problems.append(f"{label}: no Sun on the end card")
+    page.screenshot(path=str(SHOTS / "planeten-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.planeten.saved()")
+    if saved["stars"] != {"t1-1": 2} or saved["lastTier"] != "t1":
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten", False] or pl_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende ronde opened {where(page)}")
+    p0 = pl_state(page)["order"]["tray"][0]
+    pl_drag(page, cdp, p0, PL_ORDER.index(p0))
+    page.locator("#planeten-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["planeten-menu", False] or not page.locator("#planeten-continue").count():
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#planeten-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["planeten", False] or pl_state(page)["order"]["placed"].count(p0) != 1:
+            problems.append(f"{label}: Verder spelen opened {where(page)} with {pl_state(page)['order']}")
+    vm_axe(page, "planeten-order", problems)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["planeten-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    # the end of the free part
+    page.evaluate("window.__bubbels.planeten.start('t1-6')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    if len(pl_state(page)["order"]["tray"]) != 8:
+        problems.append(f"{label}: t1-6 does not ask all eight: {pl_state(page)['order']}")
+    page.screenshot(path=str(SHOTS / "planeten-t1-all-390x844.png"))
+    pl_place_all(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
+        problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer rondes offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["planeten-menu", False] or page.evaluate("window.__bubbels.planeten.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.planeten.saved()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def planeten_full(browser, base, problems):
+    """The full version at 390x844 by real taps: t2-1 after its how-to card, a wrong planet first (its
+    fact and "Kijk nog eens", counted once, the right one glowing), then the right one ("Ja!" and a
+    fact), Volgende vraag, every question to the end card; t3-1: the jump question, the right height,
+    Blokje in the air beside the pole; the same with reduced motion (no animation, Blokje at its
+    height); axe on a question."""
+    label = "planeten full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, csp=True, release=PLANETEN_ON)
+    page.click("#tile-planeten")
+    page.wait_for_timeout(150)
+    if page.locator("#planeten-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    page.evaluate("window.__bubbels.planeten.start('t2-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    page.screenshot(path=str(SHOTS / "planeten-t2-390x844.png"))
+    k = next(i for i in range(len(st["q"]["options"])) if i != st["q"]["answer"])
+    pl_answer(page, cdp, k)
+    st = pl_state(page)
+    if st["mistakes"] != 1 or not st["quiz"]["help"] or "Kijk nog eens" not in page.inner_text("#pl-status") or not page.locator(f"#pl-options .pl-opt.glow[data-k='{st['q']['answer']}']").count():
+        problems.append(f"{label}: a wrong option: {st['quiz']}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t2-try-390x844.png"))
+    vm_axe(page, "planeten-quiz", problems)
+    pl_answer(page, cdp, st["q"]["answer"])
+    if not pl_state(page)["quiz"]["answered"] or not page.inner_text("#pl-status").startswith("Ja!") or not page.is_visible("#pl-next"):
+        problems.append(f"{label}: the right option: {pl_state(page)['quiz']}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t2-right-390x844.png"))
+    for i in range(1, 6):
+        pl_next(page)
+        st = pl_state(page)
+        if st["i"] != i or st["quiz"]["answered"]:
+            problems.append(f"{label}: Volgende vraag went to {st['i']}")
+            break
+        pl_answer(page, cdp, st["q"]["answer"])
+    pl_next(page)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Knap gedaan!" or page.evaluate("window.__bubbels.planeten.saved().stars['t2-1']") != 2:
+        problems.append(f"{label}: the end of t2-1: {page.inner_text('#ov-title')!r} {page.evaluate('window.__bubbels.planeten.saved()')}")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(120)
+    page.evaluate("window.__bubbels.planeten.start('t3-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    if st["q"]["kind"] != "jump-height" or "50 cm" not in page.inner_text("#pl-q"):
+        problems.append(f"{label}: t3-1 starts with {st['q']['kind']}: {page.inner_text('#pl-q')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-t3-390x844.png"))
+    pl_answer(page, cdp, st["q"]["answer"])
+    page.wait_for_timeout(1000)
+    if not page.locator("#pl-scene .pl-jumper.up").count() or "ongeveer" not in page.inner_text("#pl-status") or "50 cm" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: after the right height: jumper {page.locator('#pl-scene .pl-jumper.up').count()}, says {page.inner_text('#pl-status')!r}")
+    page.screenshot(path=str(SHOTS / "planeten-jump-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: Blokje stands at its height, nothing animates
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on(PLANETEN_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.planeten.start('t3-1')")
+    page.wait_for_timeout(150)
+    pl_card_ok(page)
+    st = pl_state(page)
+    page.click(f"#pl-options .pl-opt[data-k='{st['q']['answer']}']")
+    page.wait_for_timeout(100)
+    anim = page.evaluate("getComputedStyle(document.querySelector('#pl-scene .pl-jumper')).animationName")
+    if anim != "none":
+        problems.append(f"{label} reduced motion: Blokje still animates ({anim})")
+    ctx.close()
+
+
+def planeten_layouts(browser, base, problems):
+    """Every tier and Het zonnestelsel (the full version) on phones (320x568, 390x844 in English, 844x390)
+    and a tablet (768x1024, under the real CSP): every place and tray planet 44 px or more, on screen,
+    the tray clear of the places; the options 48 px or more and on screen with the line and Volgende
+    vraag; a planet dragged to its place by a real finger; the end card's buttons in sight; no sideways
+    scroll; the English names (Planets)."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (768, 1024, "nl")):
+        label = f"planeten {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, csp=(w, h) == (768, 1024), release=PLANETEN_ON)
+        if lang == "en" and page.inner_text("#tile-planeten .tile-name").strip() != "Planets":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-planeten .tile-name')!r}")
+        page.locator("#tile-planeten").scroll_into_view_if_needed()
+        page.locator("#tile-planeten").tap()
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(SHOTS / f"planeten-menu-{w}x{h}-{lang}.png"))
+        # the order with all eight in the tray
+        page.evaluate("window.__bubbels.planeten.start('t1-6')")
+        page.wait_for_timeout(150)
+        pl_card_ok(page)
+        sky = page.locator("#pl-sky").bounding_box()
+        for i in range(8):
+            b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 44:
+                problems.append(f"{label}: place {i} is {b}")
+        for p in PL_ORDER:
+            b = page.locator(f"#pl-tray .pl-opt[data-p='{p}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                problems.append(f"{label}: tray planet {p} is {b}")
+            elif bz_overlap(b, sky):
+                problems.append(f"{label}: tray planet {p} covers the places")
+        for sel in ("#planeten-back", "#pl-status", "#pl-dots"):
+            if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                problems.append(f"{label}: {sel} is not on screen")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{label}: the page scrolls sideways")
+        page.screenshot(path=str(SHOTS / f"planeten-t1-{w}x{h}-{lang}.png"))
+        pl_drag(page, cdp, "saturnus", 5)
+        if "saturnus" not in pl_state(page)["order"]["placed"]:
+            problems.append(f"{label}: Saturn dragged to its place was not placed")
+        pl_place_all(page, cdp)
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+        page.wait_for_timeout(300)
+        for k in range(page.locator("#ov-buttons button").count()):
+            if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                problems.append(f"{label}: end card button {k} is off screen")
+        page.screenshot(path=str(SHOTS / f"planeten-win-{w}x{h}-{lang}.png"))
+        page.click("#ov-buttons button >> nth=2")
+        page.wait_for_timeout(120)
+        for rid in ("t2-1", "t3-1"):
+            page.evaluate(f"window.__bubbels.planeten.start('{rid}')")
+            page.wait_for_timeout(150)
+            pl_card_ok(page)
+            st = pl_state(page)
+            for k in range(len(st["q"]["options"])):
+                b = page.locator(f"#pl-options .pl-opt[data-k='{k}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {rid}: option {k} is {b}")
+            pl_answer(page, cdp, st["q"]["answer"])
+            page.wait_for_timeout(300)
+            for sel in ("#pl-status", "#pl-q", "#pl-next", "#pl-sun"):
+                if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                    problems.append(f"{label} {rid}: {sel} is not on screen")
+            if rid == "t3-1":
+                sc = page.locator("#pl-scene").bounding_box()
+                if not bz_on_screen(sc, w, h) or sc["height"] < 80:
+                    problems.append(f"{label}: the jump scene is {sc}")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {rid}: the page scrolls sideways")
+            page.screenshot(path=str(SHOTS / f"planeten-{rid}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        page.locator("#planeten-explore").tap()
+        page.wait_for_timeout(150)
+        pl_card_ok(page)
+        for i in range(8):
+            b = page.locator(f"#pl-sky .pl-slot[data-i='{i}']").bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 44:
+                problems.append(f"{label}: explore place {i} is {b}")
+        page.screenshot(path=str(SHOTS / f"planeten-explore-{w}x{h}-{lang}.png"))
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -18407,7 +18797,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **TEKEN_NEW_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -18731,6 +19121,10 @@ def main():
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
             verf_layouts(browser, base, problems)
+            planeten_hidden(browser, base, problems)
+            planeten_flow(browser, base, problems)
+            planeten_full(browser, base, problems)
+            planeten_layouts(browser, base, problems)
             woordzoeker_flow(browser, base, problems)
             woordzoeker_layouts(browser, base, problems)
             zweeds_flow(browser, base, problems)
@@ -18818,6 +19212,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
+         "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
