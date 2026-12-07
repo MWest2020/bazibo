@@ -40,16 +40,18 @@ test('the splash: the mark from logo.js in index.html before any script, its sty
   const head = html.slice(0, html.indexOf('</head>'));
   assert.match(head, /<meta name="color-scheme" content="light">/);
   assert.match(head, /<link rel="stylesheet" href="css\/splash\.css">/);
-  assert.doesNotMatch(head, /<link rel="stylesheet" href="css\/style\.css">/, 'style.css in the head would hold back the splash');
+  assert.doesNotMatch(head, /<link rel="stylesheet" href="css\/style\.css">/, 'style.css as a blocking sheet would hold back the splash');
   const body = html.slice(html.indexOf('<body>'));
   const styles = '<link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>';
+  // style.css before every game's sheet: a game's rules win over the shell's at equal specificity
+  assert.ok(head.includes(styles), 'style.css (print media until main.js) in the head');
+  assert.ok(head.indexOf(styles) < head.indexOf('href="games/'), 'style.css before the games\' sheets');
   // no stylesheet holds back the first paint but the splash's own: every other one is print media until main.js
   for (const m of html.matchAll(/<link [^>]*rel="stylesheet"[^>]*>/g)) {
     if (m[0].includes('css/splash.css')) continue;
     assert.match(m[0], /media="print" data-app-styles/, `${m[0]}: would hold back the splash`);
   }
-  assert.ok(body.indexOf('id="splash"') < body.indexOf(styles), 'the splash comes before style.css, which holds back no paint');
-  assert.ok(body.indexOf(styles) < body.indexOf('<main id="app">'));
+  assert.ok(body.indexOf('id="splash"') < body.indexOf('<main id="app">'), 'the splash first in the body');
   const css = readFileSync(new URL('../web/css/splash.css', import.meta.url), 'utf8');
   assert.match(css, /animation: splash-show 0\.2s ease-out 0\.3s forwards/, 'the spinner shows only after 300 ms');
   assert.match(css, /prefers-reduced-motion: reduce/);

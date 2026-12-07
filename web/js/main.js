@@ -78,13 +78,15 @@ const $ = (sel) => document.querySelector(sel);
 const APP_STYLES = [...document.querySelectorAll('link[data-app-styles]')];
 for (const link of APP_STYLES) link.media = 'all';
 
-/** Resolves when these stylesheets are in (at most 15 s: never a splash for ever). The home needs
- *  style.css only (boot); a game's own sheet is waited for before it opens (loadGame). */
+/** Resolves when the app's stylesheets are in, or failed (at most 15 s: never a splash for ever). The
+ *  home needs them all: the games' sheets also draw their tiles' pictures (.mini-board, ...). */
 function stylesIn(links = APP_STYLES) {
+  // a sheet whose fetch already ended (also one that failed, whose error event has passed) is not waited for
+  const ended = new Set(performance.getEntriesByType?.('resource').map((e) => e.name) || []);
   const waits = links.map((link) => {
-    let ready = false;
+    let ready = ended.has(link.href);
     try {
-      ready = !!link.sheet?.cssRules;
+      ready = ready || !!link.sheet?.cssRules;
     } catch {
       /* not readable yet */
     }
@@ -478,6 +480,7 @@ function layoutTiles() {
   const screen = $('#screen-home');
   if (!screen.clientWidth) return; // hidden: the observer calls again when it shows
   const px = (el, prop) => parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0;
+  if (!px(box, '--tile-min')) return; // style.css not in yet (boot calls again once it is: stylesIn)
   const inner = box.parentElement;
   // the real width, not clientWidth's rounded one: a phone 392.73 px wide must not get half a pixel too much
   const room = Math.floor(screen.getBoundingClientRect().width - (screen.offsetWidth - screen.clientWidth)) - px(screen, 'padding-left') - px(screen, 'padding-right') - px(inner, 'padding-left') - px(inner, 'padding-right');
@@ -732,7 +735,7 @@ function loadGame(id) {
         const game = games[id] || (games[id] = make(shellFor(id))); // made once, also when its init is tried again
         // a game whose data did not load says so itself when it is opened (Bubbels, Dogudoku, ...);
         // the canvas games draw text in "Bazibo Sans" (fontReady)
-        await Promise.all([game.init(), fontReady(), stylesIn()]); // and the games' sheets (index.html)
+        await Promise.all([game.init(), fontReady(), stylesIn()]); // the sheets (index.html): already in after boot
         loaded[id] = true;
         return game;
       })
@@ -1283,7 +1286,7 @@ async function boot() {
   drawPapegaaiTile();
   drawBatch2Tiles();
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
-  await stylesIn(APP_STYLES.filter((l) => l.id === 'app-styles')); // the tiles are measured and shown only with the page's styles in
+  await stylesIn(); // the tiles are measured and shown only with the page's styles in
   layoutTiles();
   document.documentElement.dataset.home = '1';
   hideSplash();

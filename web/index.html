@@ -65,11 +65,13 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/bazibo-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- the splash first (paper and the mark), then the app's styles: style.css (and the games' sheets
-       it imports) is asked for at once (preload) but linked as print media after the splash, so it
-       holds back no paint; main.js makes it the page's styles and waits for it before the tiles -->
+  <!-- the splash first (paper and the mark), then the app's styles: style.css and the games' sheets
+       below are asked for at once but linked as print media, so they hold back no paint; main.js
+       makes them the page's styles and waits for them before the tiles. Order matters: style.css
+       first, so a game's rules win over the shell's -->
   <link rel="stylesheet" href="css/splash.css">
   <link rel="preload" href="css/style.css" as="style">
+  <link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>
   <!-- modulepreload: written by tools/gen-preload.mjs (npm run tiles), the home screen's modules -->
   <link rel="modulepreload" href="js/main.js" fetchpriority="low">
   <link rel="modulepreload" href="js/brand.js" fetchpriority="low">
@@ -256,7 +258,6 @@
     <!-- /splash-mark -->
     <span class="splash-spin"></span>
   </div>
-  <link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>
   <main id="app">
     <!-- home: the brand and one tile per game, grouped -->
     <section id="screen-home" class="screen active" data-i18n-aria="home.label" aria-label="Start">

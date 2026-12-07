@@ -52,7 +52,8 @@ preloaded by `<link rel="modulepreload">` in `index.html` (`tools/gen-preload.mj
 tiles`); `tests/tile-art.test.js` fails when either is stale: run it after changing a tile's art or
 main.js's imports, then `npm run stamp`. `data-home` on
 `<html>` means a tap works (and main.js fades out the splash of `index.html`: the mark on paper from
-`css/splash.css`, linked before `style.css`, which sits in the body after it; a spinner only after 300 ms); a game's code (`web/js/game-loaders.js`) comes on its tile's tap
+`css/splash.css`, the only stylesheet that blocks the first paint: `style.css` and the games' sheets
+are `media="print"` until main.js makes them the page's and waits for them, `stylesIn`; a spinner only after 300 ms); a game's code (`web/js/game-loaders.js`) comes on its tile's tap
 (`startGame`: a calm "Even laden…" card only after 300 ms) or at idle (`prefetchGames`); then the
 service worker registers, then `data-ready` (every game in; the smoke test waits for it and loads
 everything at once with `?test`). A new game adds a line to `game-loaders.js`, its tile picture to
