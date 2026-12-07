@@ -75,9 +75,12 @@ without a screen; the screen in `tekenen.js`).
   misses, gives thousands of colours a child cannot tell apart, and has no name a screen reader can
   say; a sheet is one tap on a swatch of 48 px or more (44 px on short sideways phones), every
   colour different and named ("lichtblauw", "donkerrood"; `teken.shade.<n>` round `teken.hue.<id>`).
-  The sheet is a modal dialog: the focus goes to its first (or the chosen) swatch, Tab stays in it,
-  Escape, the close button (48 px), a tap beside the card and the Android back button close it,
-  and the focus comes back on the palette. It pops in, except with reduced motion. On wide screens
+  The sheet is a modal dialog: the focus goes to the colour in hand (under Net gebruikt first) or
+  the first swatch, the page behind it is `inert`, Tab stays in it (also after a tap on its title),
+  Escape, the close button (48 px), a tap that starts and ends beside the card and the Android back
+  button close it, and the focus comes back on the palette. On a low screen beside the page
+  (521-640 px tall) the palette takes five a row, so its 18 buttons stay four rows and Klaar stays
+  on screen. It pops in, except with reduced motion. On wide screens
   two colour rows stand side by side, on sideways phones three, so it needs little or no scrolling.
 - **A colour from the sheet in a drawing**: the item keeps its ordinary palette colour `c`, the
   nearest colour of the palette (never white, the eraser), and gets `h: '#rrggbb'`; in the text a

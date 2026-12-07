@@ -258,7 +258,7 @@ export function createTekenen(shell) {
     tool = tool === 'eraser' || tool === 'fill' ? 'pen' : tool;
     smooth = loadSmooth();
     recent = loadRecent();
-    if (custom && !wheelOn()) custom = null;
+    if (custom && (!wheelOn() || !recent.includes(custom))) custom = null; // off, or the remembered colours were replaced
     if (!stamps2On() && NEW_STAMPS.includes(STAMPS[stamp])) stamp = 0;
     if (!owned()) {
       mirror = 0;
@@ -624,6 +624,7 @@ export function createTekenen(shell) {
       });
       box.appendChild(b);
     });
+    $('#teken-stage').classList.toggle('teken-more-on', wheelOn()); // 18 buttons: a low side layout takes five a row
     if (!wheelOn()) return;
     // the last colour from the sheet, one tap away; then the button that opens the sheet
     if (recent[0]) {
@@ -736,7 +737,11 @@ export function createTekenen(shell) {
     box.appendChild(card);
     box.hidden = false;
     sheetOpen = true;
-    (box.querySelector('.teken-colours-grid .swatch[aria-pressed="true"]') || box.querySelector('.teken-colours-grid .swatch')).focus({ preventScroll: false });
+    // the behind of the sheet is out of reach (screen readers, Tab) while it is open
+    for (const el of document.querySelectorAll('#screen-tekenen > header, #teken-stage')) el.inert = true;
+    // the focus on the colour in hand (Net gebruikt first, at the top), else the first swatch
+    const first = box.querySelector('.teken-colours-recent .swatch[aria-pressed="true"]') || box.querySelector('.teken-colours-grid .swatch[aria-pressed="true"]') || box.querySelector('.swatch');
+    first.focus();
   }
 
   /** Closes the sheet; `refocus`: back on the button that opened it. */
@@ -748,13 +753,21 @@ export function createTekenen(shell) {
       box.hidden = true;
       box.textContent = '';
     }
+    for (const el of document.querySelectorAll('#screen-tekenen > header, #teken-stage')) el.inert = false;
     if (was && refocus) $('#teken-more')?.focus();
   }
 
-  $('#teken-colours').addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) closeSheet(); // a tap beside the card
+  let downBeside = false; // a press that started beside the card (one that slips off a swatch never closes it)
+  $('#teken-colours').addEventListener('pointerdown', (e) => {
+    downBeside = e.target === e.currentTarget;
   });
-  $('#teken-colours').addEventListener('keydown', (e) => {
+  $('#teken-colours').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && downBeside) closeSheet(); // a tap beside the card
+    downBeside = false;
+  });
+  // on the document, so a tap on the card's title or a gap (the focus on the page) still lets Escape and Tab work
+  document.addEventListener('keydown', (e) => {
+    if (!sheetOpen) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       closeSheet();
@@ -762,13 +775,14 @@ export function createTekenen(shell) {
     }
     if (e.key !== 'Tab') return;
     // the focus stays in the sheet while it is open
-    const all = [...e.currentTarget.querySelectorAll('button')];
+    const all = [...$('#teken-colours').querySelectorAll('button')];
     if (!all.length) return;
     const first = all[0];
     const last = all[all.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    const inside = all.includes(document.activeElement);
+    if (!inside || (e.shiftKey && document.activeElement === first)) {
       e.preventDefault();
-      last.focus();
+      (e.shiftKey ? last : first).focus();
     } else if (!e.shiftKey && document.activeElement === last) {
       e.preventDefault();
       first.focus();

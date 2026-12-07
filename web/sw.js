@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ba28ad349e';
+const VERSION = 'bubbels-27e023b2eb';
 const ASSETS = [
   './',
   'index.html',
@@ -573,12 +573,12 @@ const HASHES = {
   'games/tekenen/drawing.js': 'e2c274fbba1af115',
   'games/tekenen/fill.js': 'afe5cd65095a64c3',
   'games/tekenen/meta.js': 'bfca5693a626322c',
-  'games/tekenen/render.js': '0a4c72898efe431e',
+  'games/tekenen/render.js': 'c020e0a4f7a730a1',
   'games/tekenen/session.js': '90901d9d1092f348',
   'games/tekenen/strings.js': 'a41decda16159cf3',
   'games/tekenen/symmetry.js': '9bb4674305f0885f',
-  'games/tekenen/tekenen.css': '0f958ebd84899e5b',
-  'games/tekenen/tekenen.js': 'f78b39aed08c3140',
+  'games/tekenen/tekenen.css': 'e4829e3ea1bdda46',
+  'games/tekenen/tekenen.js': 'd77ee2400160e726',
   'games/tekenen/tile.js': '215f9de76a5aabb7',
   'games/klok/art.js': '83697f28b2b7e8fb',
   'games/klok/klok.css': '7fe44ef066a3613b',

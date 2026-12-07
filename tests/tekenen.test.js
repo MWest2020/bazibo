@@ -1024,3 +1024,9 @@ test('Aankleden print: an item in a light sheet colour counts and is paint, neve
   assert.notEqual(nearestPalette(grey), WHITE);
   assert.ok(contentBox(decode(encode([{ k: 'f', c: nearestPalette(grey), a: 0, x: 2000, y: 1000, h: grey }]))));
 });
+
+test('stamps: a flower in a yellow (palette or sheet) gets an orange heart, other colours a yellow one', async () => {
+  const { yellowish } = await import('../web/games/tekenen/render.js');
+  for (const hex of [PALETTE[2], '#f5c400', '#ffe866']) assert.equal(yellowish(hex), true, hex);
+  for (const hex of [PALETTE[1], PALETTE[11], PALETTE[3], '#a88400', '#ff8a8a', '#ffffff', PALETTE[7]]) assert.equal(yellowish(hex), false, hex);
+});

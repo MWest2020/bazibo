@@ -83,10 +83,10 @@ function smile(ctx, y, w) {
   ctx.stroke();
 }
 
-/** Whether a colour is near the palette's yellow (then a flower gets an orange heart). */
-function yellowish(col) {
-  const [a, b] = [rgbOf(col), rgbOf(PALETTE[2])];
-  return a.every((v, i) => Math.abs(v - b[i]) <= 48);
+/** Whether a colour is a yellow, as the palette's and the sheet's are (then a flower gets an orange heart). */
+export function yellowish(col) {
+  const [r, g, b] = rgbOf(col);
+  return r >= 200 && g >= 170 && b <= 140 && r - b >= 110;
 }
 
 /** One stamp in its -50..50 box, in colour `col`. */

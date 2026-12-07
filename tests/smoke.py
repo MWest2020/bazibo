@@ -2420,9 +2420,16 @@ def tekenen_kleurwiel(browser, base, problems):
     page.wait_for_selector("#teken-colours:not([hidden])")
     if not page.evaluate("document.querySelector('#teken-colours').contains(document.activeElement)"):
         problems.append(f"{label}: Enter on Meer kleuren left the focus outside the sheet")
+    if not page.evaluate("document.activeElement?.dataset.hex === '#fff3b0' && !!document.activeElement.closest('.teken-colours-recent')"):
+        problems.append(f"{label}: the sheet did not open on the colour in hand under Net gebruikt")
+    if not page.evaluate("document.querySelector('#teken-stage').inert && document.querySelector('#screen-tekenen > header').inert"):
+        problems.append(f"{label}: the page behind the sheet is not inert while it is open")
+    page.locator("#teken-colours h2").click()  # the focus leaves the buttons: Escape still closes
     page.keyboard.press("Escape")
     if not page.locator("#teken-colours").is_hidden() or not page.evaluate("document.activeElement?.id === 'teken-more'"):
         problems.append(f"{label}: Escape did not close the sheet back on its button")
+    if page.evaluate("document.querySelector('#teken-stage').inert"):
+        problems.append(f"{label}: the page stays inert after the sheet closed")
     # Gladde lijnen off with a sheet colour: the stroke keeps its R, then its K
     page.locator("#teken-smooth").tap()
     page.locator("#teken-stage .teken-size[data-z='1']").tap()
@@ -2453,7 +2460,7 @@ def tekenen_kleurwiel(browser, base, problems):
         problems.append(f"{label}: the drawing lost its colours after a reload: {px(0.5, 0.1)} {px(0.5, 0.5)}")
     ctx.close()
     # the sheet on small and sideways phones, in English, with reduced motion
-    for w, h, lang in ((320, 568, "nl"), (844, 390, "nl"), (568, 320, "nl"), (390, 844, "en"), (768, 1024, "nl")):
+    for w, h, lang in ((320, 568, "nl"), (844, 390, "nl"), (568, 320, "nl"), (800, 540, "nl"), (390, 844, "en"), (768, 1024, "nl")):
         lab = f"{label} {w}x{h} {lang}"
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
         ctx.add_init_script(release_on({**TEKEN_TOOLS_ON, **TEKEN_NEW_ON}))
