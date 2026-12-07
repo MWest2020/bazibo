@@ -99,7 +99,8 @@ acceptance before he says "live". It hangs on the test build (#209): main.js wor
 acceptance host, never in the app) and resolves the flags with `resolveFlags(RELEASE, TEST_ON)`
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
-Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Mijn tuintje's night
+Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Tekenen's circle and
+square stamps (`tekenen-stempels2`) and Meer kleuren (`tekenen-kleurwiel`), Mijn tuintje's night
 garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
 Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
 (`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to

@@ -7,9 +7,13 @@
 // A drawing is a list of strokes, stamps and fills (drawing.js), saved as a short text through
 // storage.js saveDrawing; it is drawn again at any size by render.js. What is kept when is
 // session.js (tested without a screen).
+// Two parts wait for Mark's "live" (release.js, value 'test'): the circle and square stamps
+// ('tekenen-stempels2') and "Meer kleuren", a sheet of big named swatches with the last colours
+// from it remembered ('tekenen-kleurwiel', colours.js says why a sheet and not a wheel).
 // The shell (web/js/main.js) owns the overlay card, the sound settings and the purchase.
 import { meta } from './meta.js';
-import { GRID, STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, MAX_FILLS, visible, decode, finishStroke, mayKeep, clampCoord } from './drawing.js';
+import { GRID, STAMPS, NEW_STAMPS, ERASER, FREE_DRAWINGS, MAX_DRAWINGS, MAX_FILLS, visible, decode, finishStroke, mayKeep, clampCoord } from './drawing.js';
+import { SHEET, HUES, isHex, nearestPalette, colourName, cleanRecent, addRecent } from './colours.js';
 import { AXES, axisAngles, transforms } from './symmetry.js';
 import { drawItems, drawMore, drawStrokeTail, thumbCanvas, stampIcon, fillChangesNothing, warmFills } from './render.js';
 import { createSession } from './session.js';
@@ -27,6 +31,10 @@ import { isOn } from '../../js/release.js';
  * and unsmoothed strokes already in a drawing are still drawn.
  */
 const toolsOn = () => isOn('tekenen-tools');
+/** The circle and square stamps (Mark, 7 Dec 2026): hidden from the row of stamps while off; drawn wherever they are. */
+const stamps2On = () => isOn('tekenen-stempels2');
+/** "Meer kleuren" (Mark, 7 Dec 2026): off, no button and no sheet; colours from it in a drawing are still drawn. */
+const wheelOn = () => isOn('tekenen-kleurwiel');
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -36,6 +44,7 @@ const TOOL_ICONS = {
   eraser:
     '<path d="M3.5 15.5 13 6a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L13 20H8z" fill="#ff8fc7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.2 10.8l7 7M8 20h12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   // a tipped pail with paint running out of it; the paint is the chosen colour (--c)
   fill:
     '<path d="M4.2 10.6 10.4 4.4l7.2 7.2-6.2 6.2a2 2 0 0 1-2.8 0l-4.4-4.4a2 2 0 0 1 0-2.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.6 11.4h12.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.2 12.2 10 17a1.6 1.6 0 0 0 2.2 0l4.6-4.8z" class="paint"/><path d="M8.2 6.6 6 4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.4 13.2c1.3 1.9 2 3.1 2 4.1a2 2 0 0 1-4 0c0-1 .7-2.2 2-4.1z" class="paint" stroke="currentColor" stroke-width="1.2"/>',
@@ -63,6 +72,9 @@ export function createTekenen(shell) {
   const owned = () => shell.unlock.owned;
   const session = createSession({ store, gameId: meta.id, owned });
   let colour = 7; // blue
+  let custom = null; // a colour from "Meer kleuren" ('#rrggbb') while it is the one in hand, else null
+  let recent = []; // the last colours picked from the sheet, newest first (games.tekenen.colours)
+  let sheetOpen = false;
   let size = 1;
   let tool = 'pen'; // 'pen' | 'eraser' | 'stamp' | 'fill'
   let smooth = true; // "Gladde lijnen": strokes are smoothed (drawing.js finishStroke)
@@ -94,6 +106,9 @@ export function createTekenen(shell) {
   /** "Gladde lijnen" as this device remembers it (on unless turned off). */
   const loadSmooth = () => store.loadGameOption(meta.id, 'smooth', true) !== false;
   smooth = loadSmooth();
+  /** The colours from the sheet this device remembers (untrusted: a save may come from anywhere). */
+  const loadRecent = () => cleanRecent(store.loadGameOption(meta.id, 'colours', []));
+  recent = loadRecent();
 
   shell.unlock.onChange(() => {
     if (!owned()) {
@@ -109,13 +124,17 @@ export function createTekenen(shell) {
   shell.onShow((name) => {
     if (name === 'tekenen-list') renderList();
     if (name === 'tekenen') requestAnimationFrame(fit);
-    else closeTray();
+    else {
+      closeTray();
+      closeSheet(false);
+    }
   });
   shell.onLangChange(() => {
     if (onScreen('tekenen-list')) renderList();
     renderPalette();
     renderTools();
     if (tray) openTray(tray);
+    if (sheetOpen) openSheet();
   });
   window.addEventListener('resize', () => onScreen('tekenen') && fit());
   document.addEventListener('visibilitychange', () => document.hidden && flush());
@@ -238,12 +257,17 @@ export function createTekenen(shell) {
     // a new page starts with the pen: never a bucket that floods the white page at the first tap
     tool = tool === 'eraser' || tool === 'fill' ? 'pen' : tool;
     smooth = loadSmooth();
+    recent = loadRecent();
+    if (custom && !wheelOn()) custom = null;
+    if (!stamps2On() && NEW_STAMPS.includes(STAMPS[stamp])) stamp = 0;
     if (!owned()) {
       mirror = 0;
       if (tool === 'stamp') tool = 'pen';
     }
     closeTray();
+    closeSheet(false);
     renderGuides();
+    renderPalette();
     renderTools();
     shell.show('tekenen');
     fit();
@@ -359,7 +383,13 @@ export function createTekenen(shell) {
     return true;
   }
 
-  const brushColour = () => (tool === 'eraser' ? ERASER : colour);
+  /** The colour in hand as an item's colour fields: { c } from the palette, or { c, h } from the sheet. */
+  const paint = () => (custom ? { c: nearestPalette(custom), h: custom } : { c: colour });
+  /** The colour in hand as '#rrggbb'. */
+  const paintHex = () => custom || PALETTE[colour];
+  /** The colour a stamp is shown in on its button (white would vanish: yellow then). */
+  const stampHex = () => custom || PALETTE[colour === WHITE ? 2 : colour];
+  const brushColour = () => (tool === 'eraser' ? { c: ERASER } : paint());
   /** "Gladde lijnen" for the next stroke (always on while the new tools are switched off). */
   const smoothing = () => smooth || !toolsOn();
 
@@ -373,7 +403,7 @@ export function createTekenen(shell) {
 
   /** The paint bucket: a fill at (x, y) in grid units, mirrored like a stroke; nothing if it would change nothing. */
   function fillAt(x, y) {
-    const it = { k: 'f', c: colour, a: mirror, x, y };
+    const it = { k: 'f', ...paint(), a: mirror, x, y };
     if (visible(items()).filter((v) => v.k === 'f').length >= MAX_FILLS) {
       shell.showOverlay({ title: t('teken.pageFullTitle'), text: t('teken.pageFullText'), buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
       return false;
@@ -403,7 +433,7 @@ export function createTekenen(shell) {
       return;
     }
     if (tool === 'stamp') {
-      if (addItem({ k: 'p', s: stamp, c: colour, z: size, a: mirror, x, y })) sfx.plink((stamp % 5) + 3);
+      if (addItem({ k: 'p', s: stamp, ...paint(), z: size, a: mirror, x, y })) sfx.plink((stamp % 5) + 3);
       return;
     }
     try {
@@ -412,7 +442,7 @@ export function createTekenen(shell) {
       /* not every browser captures a pointer that is already gone */
     }
     active = e.pointerId;
-    current = { k: 's', c: brushColour(), z: size, a: mirror, pts: [[x, y]] };
+    current = { k: 's', ...brushColour(), z: size, a: mirror, pts: [[x, y]] };
     drawn = 0;
     scheduleTail();
   });
@@ -563,7 +593,8 @@ export function createTekenen(shell) {
 
   /** The Android back button: an open row of choices first, then the page. */
   function back() {
-    if (tray) closeTray();
+    if (sheetOpen) closeSheet();
+    else if (tray) closeTray();
     else leave();
   }
 
@@ -587,12 +618,162 @@ export function createTekenen(shell) {
       b.addEventListener('click', () => {
         sfx.unlock();
         colour = i;
+        custom = null;
         if (tool === 'eraser') tool = 'pen'; // the bucket and a stamp keep their tool, in the new colour
         renderTools();
       });
       box.appendChild(b);
     });
+    if (!wheelOn()) return;
+    // the last colour from the sheet, one tap away; then the button that opens the sheet
+    if (recent[0]) {
+      const r = sheetSwatchButton(recent[0], () => pickCustom(recent[0], false));
+      r.classList.add('teken-recent');
+      box.appendChild(r);
+    }
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.id = 'teken-more';
+    more.className = 'swatch teken-more';
+    more.setAttribute('aria-label', t('teken.more'));
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS.plus}</svg>`;
+    more.addEventListener('click', () => {
+      tap();
+      openSheet();
+    });
+    box.appendChild(more);
   }
+
+  // ---------- "Meer kleuren": the sheet of big swatches ----------
+
+  /** A round swatch for a colour from the sheet, named for screen readers ("lichtblauw"). */
+  function sheetSwatchButton(hex, onPick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.setProperty('--c', hex);
+    b.dataset.hex = hex;
+    b.setAttribute('aria-label', colourName(t, hex));
+    b.setAttribute('aria-pressed', String(tool !== 'eraser' && custom === hex));
+    b.addEventListener('click', () => {
+      sfx.unlock();
+      onPick();
+    });
+    return b;
+  }
+
+  /** A colour from the sheet in hand: remembered first in the row of last colours, the sheet closes. */
+  function pickCustom(hex, fromSheet = true) {
+    if (!isHex(hex)) return;
+    custom = hex;
+    if (tool === 'eraser') tool = 'pen';
+    const moved = recent[0] !== hex; // the palette's own swatch for the last colour changes
+    recent = addRecent(recent, hex);
+    if (moved) {
+      store.saveGameOption(meta.id, 'colours', recent);
+      renderPalette();
+    }
+    renderTools();
+    if (fromSheet) {
+      closeSheet(false);
+      // back to the palette, on the colour just picked (named and pressed for a screen reader)
+      document.querySelector('#teken-palette .teken-recent')?.focus();
+    }
+  }
+
+  function openSheet() {
+    if (!wheelOn()) return;
+    closeTray();
+    const box = $('#teken-colours');
+    box.textContent = '';
+    const card = document.createElement('div');
+    card.className = 'teken-colours-card';
+    const head = document.createElement('div');
+    head.className = 'teken-colours-head';
+    const h = document.createElement('h2');
+    h.id = 'teken-colours-title';
+    h.textContent = t('teken.more');
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'btn icon teken-colours-close';
+    x.setAttribute('aria-label', t('teken.close'));
+    x.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS.close}</svg>`;
+    x.addEventListener('click', () => {
+      tap();
+      closeSheet();
+    });
+    head.append(h, x);
+    const body = document.createElement('div');
+    body.className = 'teken-colours-body';
+    if (recent.length) {
+      const row = document.createElement('div');
+      row.className = 'teken-colours-recent';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-labelledby', 'teken-colours-recent-title');
+      const label = document.createElement('p');
+      label.id = 'teken-colours-recent-title';
+      label.className = 'teken-colours-label';
+      label.textContent = t('teken.recent');
+      const list = document.createElement('div');
+      list.className = 'teken-colours-row';
+      for (const hex of recent) list.appendChild(sheetSwatchButton(hex, () => pickCustom(hex)));
+      row.append(label, list);
+      body.appendChild(row);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'teken-colours-grid';
+    for (const hue of HUES) {
+      const group = document.createElement('div');
+      group.className = 'teken-colours-hue';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', t(`teken.hue.${hue}`));
+      for (const s of SHEET.filter((w) => w.hue === hue)) group.appendChild(sheetSwatchButton(s.hex, () => pickCustom(s.hex)));
+      grid.appendChild(group);
+    }
+    body.appendChild(grid);
+    card.append(head, body);
+    box.appendChild(card);
+    box.hidden = false;
+    sheetOpen = true;
+    (box.querySelector('.teken-colours-grid .swatch[aria-pressed="true"]') || box.querySelector('.teken-colours-grid .swatch')).focus({ preventScroll: false });
+  }
+
+  /** Closes the sheet; `refocus`: back on the button that opened it. */
+  function closeSheet(refocus = true) {
+    const box = $('#teken-colours');
+    const was = sheetOpen;
+    sheetOpen = false;
+    if (box) {
+      box.hidden = true;
+      box.textContent = '';
+    }
+    if (was && refocus) $('#teken-more')?.focus();
+  }
+
+  $('#teken-colours').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeSheet(); // a tap beside the card
+  });
+  $('#teken-colours').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSheet();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    // the focus stays in the sheet while it is open
+    const all = [...e.currentTarget.querySelectorAll('button')];
+    if (!all.length) return;
+    const first = all[0];
+    const last = all[all.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 
   function badge(el, locked) {
     el.querySelector('.kleur-badge')?.remove();
@@ -601,18 +782,19 @@ export function createTekenen(shell) {
   }
 
   function renderTools() {
-    for (const b of document.querySelectorAll('#teken-palette .swatch')) b.setAttribute('aria-pressed', String(tool !== 'eraser' && Number(b.dataset.c) === colour));
+    for (const b of document.querySelectorAll('#teken-palette .swatch[data-c]')) b.setAttribute('aria-pressed', String(tool !== 'eraser' && !custom && Number(b.dataset.c) === colour));
+    for (const b of document.querySelectorAll('#teken-palette .swatch[data-hex]')) b.setAttribute('aria-pressed', String(tool !== 'eraser' && custom === b.dataset.hex));
     for (const b of document.querySelectorAll('#teken-stage .teken-size')) {
       b.setAttribute('aria-pressed', String(tool !== 'fill' && Number(b.dataset.z) === size));
-      b.style.setProperty('--c', tool === 'eraser' ? '#ffffff' : PALETTE[colour]);
+      b.style.setProperty('--c', tool === 'eraser' ? '#ffffff' : paintHex());
     }
     $('#teken-eraser').setAttribute('aria-pressed', String(tool === 'eraser'));
     const fl = $('#teken-fill');
     const sm = $('#teken-smooth');
     fl.hidden = sm.hidden = !toolsOn();
     fl.setAttribute('aria-pressed', String(tool === 'fill'));
-    fl.style.setProperty('--c', PALETTE[colour]);
-    fl.classList.toggle('white', colour === WHITE);
+    fl.style.setProperty('--c', paintHex());
+    fl.classList.toggle('white', !custom && colour === WHITE);
     sm.setAttribute('aria-pressed', String(smoothing()));
     $('#teken-undo').disabled = !session.canUndo();
     $('#teken-clear').disabled = !hasInk();
@@ -621,7 +803,7 @@ export function createTekenen(shell) {
     const st = $('#teken-stamp');
     st.setAttribute('aria-pressed', String(tool === 'stamp'));
     st.querySelector('canvas')?.remove();
-    st.prepend(stampIcon(STAMPS[stamp], PALETTE[colour === WHITE ? 2 : colour], 30));
+    st.prepend(stampIcon(STAMPS[stamp], stampHex(), 30));
     st.setAttribute('aria-label', locked ? t('teken.locked', { name: t('teken.stamps') }) : `${t('teken.stamps')}: ${t(`teken.stamp.${STAMPS[stamp]}`)}`);
     badge(st, locked);
     const mi = $('#teken-mirror');
@@ -653,7 +835,8 @@ export function createTekenen(shell) {
     if (kind === 'stamps') {
       box.setAttribute('aria-label', t('teken.stamps'));
       STAMPS.forEach((name, i) => {
-        const b = choice(t(`teken.stamp.${name}`), tool === 'stamp' && stamp === i, stampIcon(name, PALETTE[colour === WHITE ? 2 : colour], 40), () => {
+        if (!stamps2On() && NEW_STAMPS.includes(name)) return; // the circle and square wait for "live"
+        const b = choice(t(`teken.stamp.${name}`), tool === 'stamp' && stamp === i, stampIcon(name, stampHex(), 40), () => {
           stamp = i;
           tool = 'stamp';
           closeTray();
@@ -767,16 +950,19 @@ export function createTekenen(shell) {
       const g = ([fx, fy]) => [clampCoord(fx * GRID), clampCoord(fy * GRID)];
       return {
         open: (key = null) => openDrawing(key),
-        stroke: (pts) => addItem(finishStroke({ k: 's', c: brushColour(), z: size, a: mirror, pts: pts.map(g) }, smoothing())),
+        stroke: (pts) => addItem(finishStroke({ k: 's', ...brushColour(), z: size, a: mirror, pts: pts.map(g) }, smoothing())),
         fill: (fx, fy) => fillAt(...g([fx, fy])),
         tool: (name) => {
           tool = name;
           renderTools();
           warmSoon();
         },
-        stamp: (kind, fx, fy) => addItem({ k: 'p', s: STAMPS.indexOf(kind), c: colour, z: size, a: mirror, x: g([fx, fy])[0], y: g([fx, fy])[1] }),
+        stamp: (kind, fx, fy) => addItem({ k: 'p', s: STAMPS.indexOf(kind), ...paint(), z: size, a: mirror, x: g([fx, fy])[0], y: g([fx, fy])[1] }),
+        /** A colour from the sheet in hand, as a tap on its swatch would (bypasses the flag). */
+        pickHex: (hex) => pickCustom(hex, false),
         pick: (c) => {
           colour = c;
+          custom = null;
           if (tool === 'eraser') tool = 'pen';
           renderTools();
         },
@@ -805,6 +991,9 @@ export function createTekenen(shell) {
           mirror,
           copies: transforms(mirror).length,
           tray,
+          custom,
+          recent: recent.slice(),
+          sheet: sheetOpen,
           kept: session.kept(),
           lastSave,
           px,

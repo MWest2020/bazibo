@@ -98,7 +98,7 @@ test('drawing: damaged items are skipped and decode never throws', () => {
   }
   assert.deepEqual(decode(`zz.${good}.sHB`), sample()); // the good ones are kept
   assert.equal(decode('sHBdAAAA').length, 0, 'a mirror of 3 lines does not exist');
-  assert.equal(STAMPS.length, 5);
+  assert.equal(STAMPS.length, 7, 'five stamps, then the circle and the square (7 Dec 2026)');
 });
 
 test('drawing: simplify keeps the shape with fewer points', () => {
@@ -835,4 +835,192 @@ test('fill: at most MAX_FILLS fills are read from a text, so a drawing never tak
   assert.equal(got.filter((it) => it.k === 'f').length, MAX_FILLS);
   assert.deepEqual(got[0], line(1));
   assert.deepEqual(got[got.length - 1], line(2), 'the strokes after them are kept');
+});
+
+// ---------- the circle and square stamps, and "Meer kleuren" (Mark's mails of 7 Dec 2026) ----------
+
+const colours = await import('../web/games/tekenen/colours.js');
+const { SHEET, HUES, SHADES, RECENT_MAX, isHex, nearestPalette, sheetSwatch, colourName, cleanRecent, addRecent, wallOnWhite } = colours;
+const drawingMod = await import('../web/games/tekenen/drawing.js');
+const { NEW_STAMPS, colOf, hexToText, textToHex } = drawingMod;
+const { SAME_TOLERANCE } = await import('../web/games/tekenen/fill.js');
+
+test('stamps: the circle and the square come after the five old ones, whose numbers stay', () => {
+  assert.deepEqual(STAMPS.slice(0, 5), ['star', 'heart', 'sun', 'flower', 'puppy'], 'never reordered: a saved stamp keeps its picture');
+  assert.deepEqual(NEW_STAMPS, ['circle', 'square']);
+  assert.deepEqual(NEW_STAMPS.map((s) => STAMPS.indexOf(s)), [5, 6]);
+  const items = [{ k: 'p', s: 5, c: 2, z: 1, a: 0, x: 1000, y: 1000 }, { k: 'p', s: 6, c: 7, z: 2, a: 4, x: 3000, y: 900 }];
+  const text = encode(items);
+  assert.deepEqual(text.split('.').map((p) => p.slice(0, 2)), ['pF', 'pG']);
+  assert.deepEqual(decode(text), items);
+  assert.equal(decode('pHAAAH0H0').length, 0, 'a stamp number past the last is skipped');
+});
+
+test('Meer kleuren: a sheet of 11 rows from light to dark, every swatch a real, different colour', () => {
+  assert.equal(SHEET.length, HUES.length * SHADES);
+  assert.equal(SHADES, 4);
+  assert.ok(SHEET.every((s) => isHex(s.hex)));
+  assert.equal(new Set(SHEET.map((s) => s.hex)).size, SHEET.length, 'no colour twice');
+  const lum = (hex) => rgbOf(hex).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0);
+  for (const hue of HUES) {
+    const row = SHEET.filter((s) => s.hue === hue);
+    assert.deepEqual(row.map((s) => s.shade), [0, 1, 2, 3]);
+    for (let i = 1; i < row.length; i++) assert.ok(lum(row[i].hex) < lum(row[i - 1].hex), `${hue}: shade ${i} darker than ${i - 1}`);
+  }
+  // the bucket: a line in any colour of the sheet is a wall on white, and a colour of the sheet
+  // poured on any other colour (of the sheet or the palette) changes it, never a soft tick
+  const n = 64;
+  for (const { hex } of SHEET) {
+    assert.ok(wallOnWhite(hex), hex);
+    const { mask } = floodMask(pageWithSquare(n, { ink: rgbOf(hex) }), n, n, [[32, 32]]);
+    assert.equal(mask[2 * n + 2], 0, `a line in ${hex} lets the fill through`);
+    for (const other of [...SHEET.map((s) => s.hex), ...PALETTE]) {
+      if (other !== hex) assert.equal(changesNothing([rgbOf(other)], rgbOf(hex)), false, `${hex} on ${other}`);
+    }
+    assert.equal(changesNothing([rgbOf(hex)], rgbOf(hex)), true, `${hex} on itself`);
+  }
+  assert.ok(SAME_TOLERANCE > 0 && SAME_TOLERANCE < FILL_TOLERANCE);
+});
+
+test('Meer kleuren: every swatch has its own name for a screen reader, in Dutch and English', async () => {
+  const i18n = await import('../web/js/i18n.js');
+  await import('../web/games/tekenen/strings.js');
+  const before = i18n.getLang();
+  try {
+    for (const lang of ['nl', 'en']) {
+      i18n.setLang(lang);
+      const names = SHEET.map((s) => colourName(i18n.t, s.hex));
+      assert.equal(new Set(names).size, SHEET.length, `${lang}: ${names.join(', ')}`);
+      assert.ok(names.every((x) => x && !x.includes('{') && !x.includes('teken.')), lang);
+    }
+    i18n.setLang('nl');
+    assert.equal(colourName(i18n.t, '#8fb8ff'), 'lichtblauw');
+    assert.equal(colourName(i18n.t, '#8c1010'), 'donkerrood');
+    assert.equal(colourName(i18n.t, '#fff3b0'), 'heel lichtgeel');
+    assert.equal(colourName(i18n.t, '#8fb8fe'), 'lichtblauw', 'a colour not on the sheet takes the nearest name');
+    i18n.setLang('en');
+    assert.equal(colourName(i18n.t, '#8fb8ff'), 'light blue');
+    assert.equal(colourName(i18n.t, '#e2d2ff'), 'pale purple');
+  } finally {
+    i18n.setLang(before);
+  }
+  assert.equal(sheetSwatch('nope'), SHEET[0]);
+});
+
+test('Meer kleuren: the palette colour that goes with a colour is the nearest, never white (the eraser)', () => {
+  for (const { hex } of SHEET) assert.notEqual(nearestPalette(hex), WHITE, hex);
+  assert.equal(nearestPalette('#ffffff'), 11, 'even white itself: the lightest palette colour, light skin');
+  assert.equal(nearestPalette(PALETTE[7]), 7);
+  assert.equal(nearestPalette('#d81e1e'), 0, 'a red is red');
+});
+
+test('Meer kleuren: the remembered colours, newest first, checked as they come in', () => {
+  assert.equal(RECENT_MAX, 6);
+  assert.deepEqual(cleanRecent(['#AABBCC', '#aabbcc', 'red', 5, null, '#12345', '#1234567', '#00ff00']), ['#aabbcc', '#00ff00']);
+  assert.deepEqual(cleanRecent('#aabbcc'), []);
+  assert.deepEqual(cleanRecent({ 0: '#aabbcc' }), []);
+  let list = [];
+  for (const { hex } of SHEET.slice(0, 8)) list = addRecent(list, hex);
+  assert.deepEqual(list, SHEET.slice(2, 8).map((s) => s.hex).reverse(), 'the last six, newest first');
+  assert.deepEqual(addRecent(list, list[3])[0], list[3], 'a colour picked again moves to the front, once');
+  assert.equal(addRecent(list, list[3]).length, RECENT_MAX);
+});
+
+test('drawing: a colour from the sheet travels as a K item after its item, 6 characters', () => {
+  assert.equal(hexToText('#000000'), 'AAAA');
+  assert.equal(hexToText('#ffffff'), '____');
+  for (const { hex } of SHEET) assert.equal(textToHex(hexToText(hex)), hex);
+  assert.equal(textToHex('AA!A'), null);
+  const blue = '#8fb8ff';
+  const items = [
+    { k: 's', c: nearestPalette(blue), z: 1, a: 0, pts: [[10, 20], [400, 380]], h: blue },
+    { k: 's', c: 0, z: 1, a: 0, pts: [[10, 20], [400, 380]], r: 1, h: '#8c1010' },
+    { k: 'p', s: 5, c: 2, z: 1, a: 4, x: 900, y: 900, h: '#fff3b0' },
+    { k: 'f', c: 4, a: 0, x: 2000, y: 2000, h: '#0d5c2a' },
+    { k: 's', c: 7, z: 0, a: 0, pts: [[5, 5]] },
+  ];
+  const text = encode(items);
+  assert.deepEqual(text.split('.').map((p) => p[0]), ['s', 'K', 's', 'R', 'K', 'p', 'K', 'f', 'K', 's'], "the K right after its item, after the stroke's R");
+  assert.deepEqual(decode(text), items);
+  assert.equal(encode(items).length - encode(items.map(({ h, ...rest }) => rest)).length, 4 * 6); // eslint-disable-line no-unused-vars
+  assert.equal(colOf(items[0]), blue);
+  assert.equal(colOf(items[4]), PALETTE[7]);
+  assert.equal(colOf({ k: 's', c: 3, h: 'blue' }), PALETTE[3], 'a colour that is not #rrggbb is not used');
+  // the eraser stays the eraser: a K on it is neither written nor read
+  const eraser = { k: 's', c: WHITE, z: 1, a: 0, pts: [[1, 1], [2, 2]], h: '#ff0000' };
+  assert.equal(encode([eraser]).includes('.K'), false);
+  assert.equal(decode(`${encode([{ ...eraser, h: undefined }])}.KABCD`)[0].h, undefined);
+  // a K with nothing before it, after a damaged item, a second K, a damaged K: no harm
+  assert.deepEqual(decode('KABCD'), []);
+  assert.deepEqual(decode('sHBdAAAA.KABCD.' + encode([items[4]])), [items[4]]);
+  assert.equal(decode(encode([items[4]]) + '.KAAAA.K____')[0].h, '#ffffff', 'the last K wins');
+  assert.equal(decode(encode([items[4]]) + '.KAA!A')[0].h, undefined);
+  assert.equal(decode(encode([items[4]]) + '.KAAAAA')[0].h, undefined, 'a K of the wrong length');
+  // an R after a stamp or a fill still marks nothing, also with a K between
+  assert.equal(decode(encode([items[2]]) + '.R')[0].r, undefined);
+  assert.equal(decode('sHBAAAAAPoPo.KAAAA.R')[0].r, 1, 'an R after the K still marks its stroke');
+});
+
+test('back-compat: the apps in players\' hands read a drawing with sheet colours and the new stamps', async () => {
+  const v2 = await import('./fixtures/tekenen-decode-v2.js');
+  const v1 = (await import('./fixtures/tekenen-decode-v1.js')).decode;
+  const hex = '#bb9af2';
+  const c = nearestPalette(hex);
+  const items = [
+    { ...line(1), h: hex, c },
+    { ...line(3), r: 1, h: '#8c1010', c: nearestPalette('#8c1010') },
+    { k: 'p', s: 5, c: 2, z: 1, a: 0, x: 500, y: 500 },
+    { k: 'p', s: 1, c, z: 1, a: 0, x: 600, y: 600, h: hex },
+    { k: 'f', c, a: 0, x: 9, y: 9, h: hex },
+    { k: 'p', s: 6, c: 4, z: 1, a: 0, x: 700, y: 700, h: '#0d5c2a' },
+  ];
+  const text = encode(items);
+  const strip = ({ h, ...rest }) => rest; // eslint-disable-line no-unused-vars
+  // main's decoder (bucket and Gladde lijnen): every item in its palette colour, the raw stroke
+  // still raw, only the circle and the square skipped
+  assert.deepEqual(v2.decode(text), [strip(items[0]), strip(items[1]), strip(items[3]), strip(items[4])]);
+  // the app before the bucket: strokes and the heart in their palette colour
+  assert.deepEqual(v1(text), [strip(items[0]), { ...strip(items[1]), r: undefined }].map(({ r, ...x }) => x).concat([strip(items[3])])); // eslint-disable-line no-unused-vars
+  assert.equal(v2.isDrawingText(encode([items[0]])), true, 'a page of sheet colours is a drawing there');
+  assert.equal(v2.isDrawingText(encode([items[2], items[5]])), false, 'a page of only circles and squares is not (like a page of only fills)');
+  // old saves read and write exactly as before: no h, no K
+  const old = 'sHBAAAAAPoPo.pAICAH0H0.sOCGIAIAQAQAQGUUJYfQ.R.fCAH0H0';
+  assert.ok(decode(old).every((it) => it.h === undefined));
+  assert.equal(encode(decode(old)), old);
+  assert.deepEqual(decode(old), v2.decode(old));
+});
+
+test('storage size: sheet colours cost 6 characters an item; a full page still packs under the cap', () => {
+  const hexes = SHEET.map((s) => s.hex);
+  const strokes = Array.from({ length: 60 }, (_, i) => {
+    const h = hexes[i % hexes.length];
+    return { ...finishStroke({ k: 's', c: 7, z: 1, a: 0, pts: wobbly(300, i + 1) }, false), c: nearestPalette(h), h };
+  });
+  const fills = Array.from({ length: MAX_FILLS }, (_, i) => ({ k: 'f', c: nearestPalette(hexes[i % hexes.length]), a: 0, x: 10 * i, y: 10 * i, h: hexes[i % hexes.length] }));
+  const packed = pack([...strokes, ...fills]);
+  assert.ok(packed && packed.length <= store.DRAWING_MAX, 'pack makes the strokes coarser, the colours stay');
+  const back = decode(packed);
+  assert.equal(back.filter((it) => it.h).length, 60 + MAX_FILLS, 'every item keeps its colour');
+  assert.equal(encode(fills).length, MAX_FILLS * 14 - 1, 'a fill in a sheet colour: 7 + 1 + 6 characters');
+});
+
+test('transfer: sheet colours and the remembered colours come through Voortgang overzetten', () => {
+  const items = [{ ...line(2), h: '#8fb8ff', c: nearestPalette('#8fb8ff') }, { k: 'p', s: 6, c: 4, z: 1, a: 0, x: 700, y: 700, h: '#0d5c2a' }];
+  const text = encode(items);
+  assert.equal(isDrawingText(text), true);
+  const out = sanitizePayload({ games: { tekenen: { drawings: { d1: { s: text, t: 5 } }, colours: ['#8fb8ff', '#0d5c2a'] } } }).games.tekenen;
+  assert.equal(out.drawings.d1.s, text, 'the drawing comes through whole');
+  assert.deepEqual(decode(out.drawings.d1.s), items);
+  assert.deepEqual(out.colours, ['#8fb8ff', '#0d5c2a'], 'the remembered colours are a plain option');
+  // anything odd in that option is left to cleanRecent when the game reads it
+  const odd = sanitizePayload({ games: { tekenen: { colours: ['<b>', '#zzzzzz', '#8fb8ff'] } } }).games.tekenen.colours;
+  assert.deepEqual(cleanRecent(odd), ['#8fb8ff']);
+  assert.equal(sanitizePayload({ games: { tekenen: { colours: Array(40).fill('#8fb8ff') } } }).games.tekenen.colours, undefined, 'a long list does not come in');
+});
+
+test('Aankleden print: an item in a light sheet colour counts and is paint, never the eraser', async () => {
+  const { contentBox } = await import('../web/games/aankleden/print.js');
+  const grey = '#d6d6de';
+  assert.notEqual(nearestPalette(grey), WHITE);
+  assert.ok(contentBox(decode(encode([{ k: 'f', c: nearestPalette(grey), a: 0, x: 2000, y: 1000, h: grey }]))));
 });

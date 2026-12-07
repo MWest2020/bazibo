@@ -224,7 +224,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   and the PR previews (the test build, `TEST_ON`; main.js `resolveFlags`) and off for players
   (Mark, 6 Dec 2026: nothing live before he has seen it on acceptance;
   [web release](docs/how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
-  Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), `'afval-meer'` (more things for 3-5 in
+  Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
+  (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
   Afval sorteren) and Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`. On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
