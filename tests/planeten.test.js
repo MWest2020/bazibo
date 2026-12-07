@@ -144,7 +144,7 @@ test('3-5 drags only a few planets that look nothing alike, with the ghost on ev
   assert.equal(QUIZ_LEN.t1, 0, '3-5 has no questions');
   assert.equal(HELP.t1, 'ghost');
   // pairs a toddler could mix up (about the same size and colour): never together in a 3-5 round
-  const alike = [['venus', 'aarde'], ['uranus', 'neptunus'], ['venus', 'saturnus'], ['venus', 'jupiter']];
+  const alike = [['venus', 'aarde'], ['uranus', 'neptunus'], ['venus', 'saturnus'], ['venus', 'jupiter'], ['aarde', 'neptunus']];
   for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
     const set = T1_SETS[r];
     assert.ok(set.length >= 3 && set.length <= 4, `t1-${r}: three or four`);

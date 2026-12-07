@@ -1317,7 +1317,7 @@ spot (or taps it, then the spot; real buttons with names, the arrow keys turn it
 right on another empty spot it is a try, anywhere else nothing), the turn follows the finger (`turnBy`) and
 coasts a little on letting go (`releaseSpin`, capped at `MAX_SPIN`, gone within a second by `coast`), with
 reduced motion not at all; it never turns by itself. A try floats the planet gently back (at once with reduced
-motion), counted once per planet; after `ORBIT_TRIES` its own spot glows stronger and shows its ghost. The
+motion), counted once per planet; after `ORBIT_TRIES` (counted per planet) its own spot glows stronger and shows its ghost; while a child carries or holds a planet, only that planet's own spot may glow stronger. The
 rounds are pure in `rules.js`: t1 (3-5) three or four planets that look nothing alike (`T1_SETS`), every spot
 glowing with its planet's ghost; t2 (6-7) five or six in a row from the Sun, the spots rings of their size,
 then three questions of three options (big or small, warm or cold, moons); t3 (8-10) all eight, then four

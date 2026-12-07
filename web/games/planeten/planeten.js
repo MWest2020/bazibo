@@ -52,7 +52,7 @@ export function createPlaneten(shell) {
   const overlayUp = () => !$('#overlay').hidden;
 
   // game: { mode: 'orbit' | 'quiz' | 'explore', tier, roundId, qs, i, mistakes, done, said, mood,
-  //   orbit: { planets, tray, help, lay, rot, placed (Set), sel, tried: { [planet]: Set of spots },
+  //   orbit: { planets, tray, help, lay, rot, placed (Set), sel, tries: { [planet]: drops not on its spot },
   //     counted (Set), helped (Set), hint (the planet whose spot glows stronger), total, full },
   //   quiz: { tried (Set), tries, help, answered, counted } }
   let game = null;
@@ -201,7 +201,7 @@ export function createPlaneten(shell) {
       rot: START_ROT,
       placed: new Set(),
       sel: null,
-      tried: {},
+      tries: {},
       counted: new Set(),
       helped: new Set(),
       hint: null,
@@ -403,7 +403,8 @@ export function createPlaneten(shell) {
   function hinted() {
     const o = game.orbit;
     const now = drag?.moving ? drag.p : o.sel;
-    if (now && o.helped.has(now) && !o.placed.has(now)) return now;
+    // carrying or holding a planet: only its own spot may glow stronger, never another planet's
+    if (now) return o.helped.has(now) && !o.placed.has(now) ? now : null;
     return o.hint && !o.placed.has(o.hint) ? o.hint : null;
   }
 
@@ -430,7 +431,7 @@ export function createPlaneten(shell) {
       const n = placeOf(p) + 1;
       if (filled) b.setAttribute('aria-label', t('planeten.slotFull', { n, name: pname(p) }));
       else if (strong === p) b.setAttribute('aria-label', t('planeten.slotGlow', { n, hint: t(`planeten.hint.${p}`), the: the(p) }));
-      else if (o.help === 'ghost') b.setAttribute('aria-label', t('planeten.slotEmpty', { n, hint: t(`planeten.hint.${p}`) }));
+      else if (ghost) b.setAttribute('aria-label', t('planeten.slotEmpty', { n, hint: t(`planeten.hint.${p}`) }));
       else b.setAttribute('aria-label', t('planeten.slotRing', { n }));
     }
     placeSpots();
@@ -561,11 +562,14 @@ export function createPlaneten(shell) {
   function select(p) {
     if (!placing() || game.orbit.placed.has(p)) return;
     const o = game.orbit;
+    const focused = document.activeElement?.closest?.('#pl-tray .pl-opt');
     o.sel = o.sel === p ? null : p;
     if (o.sel && o.helped.has(o.sel)) o.hint = o.sel;
     game.said = null;
     game.mood = 'happy';
     render();
+    // the tray is drawn anew: a keyboard keeps its place on the same planet
+    if (focused) $(`#pl-tray .pl-opt[data-p="${p}"]`)?.focus();
   }
 
   /** Planet p put on spot k (by a drop or a tap on the spot). */
@@ -607,12 +611,12 @@ export function createPlaneten(shell) {
       }
       return;
     }
-    (o.tried[p] = o.tried[p] || new Set()).add(k);
+    o.tries[p] = (o.tries[p] || 0) + 1;
     if (!o.counted.has(p)) {
       game.mistakes += 1;
       o.counted.add(p);
     }
-    if (o.tried[p].size >= ORBIT_TRIES[game.tier]) {
+    if (o.tries[p] >= ORBIT_TRIES[game.tier]) {
       o.helped.add(p);
       o.hint = p;
     }
@@ -716,6 +720,7 @@ export function createPlaneten(shell) {
     const s = spin;
     spin = null;
     eatOrbit = true;
+    setTimeout(() => (eatOrbit = false), 0); // the click that follows comes in this task, or not at all
     if (!s.moving) {
       if (s.k !== null && placing()) {
         tap();
@@ -727,10 +732,12 @@ export function createPlaneten(shell) {
     const v = releaseSpin(s.samples, reduced());
     if (v) startCoast(v);
   });
-  orbitBox.addEventListener('pointercancel', () => endSpin());
+  orbitBox.addEventListener('pointercancel', (e) => {
+    if (spin?.id === e.pointerId) endSpin();
+  });
   // a click without a pointer (the keyboard, a screen reader) on a spot puts the chosen planet there
   orbitBox.addEventListener('click', (e) => {
-    if (eatOrbit) {
+    if (eatOrbit && e.detail !== 0) {
       eatOrbit = false;
       return;
     }
@@ -786,6 +793,7 @@ export function createPlaneten(shell) {
     if (!btn || btn.disabled || !placing() || drag || spin || (e.button ?? 0) > 0) return;
     e.preventDefault();
     sfx.unlock();
+    if (floating) endDrag(); // a planet still floating back is home at once
     tray.setPointerCapture?.(e.pointerId);
     drag = { id: e.pointerId, p: btn.dataset.p, x0: e.clientX, y0: e.clientY, moving: false, btn };
   });
@@ -804,10 +812,8 @@ export function createPlaneten(shell) {
       ghost.style.height = `${s}px`;
       ghost.hidden = false;
       drag.btn.classList.add('lifted');
-      if (game.orbit.helped.has(drag.p)) {
-        game.orbit.hint = drag.p;
-        renderOrbit();
-      }
+      if (game.orbit.helped.has(drag.p)) game.orbit.hint = drag.p;
+      renderOrbit();
     }
     if (drag.moving) ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight / 2}px)`;
   });
@@ -816,6 +822,7 @@ export function createPlaneten(shell) {
     const d = drag;
     drag = null;
     eat = true;
+    setTimeout(() => (eat = false), 0); // the click that follows comes in this task, or not at all
     if (!d.moving) {
       endDrag();
       tap();
@@ -832,10 +839,13 @@ export function createPlaneten(shell) {
       return;
     }
     floatBack(d);
-    if (k === null) sfx.click();
-    else place(d.p, k);
+    if (k === null) {
+      sfx.click();
+      renderOrbit();
+    } else place(d.p, k);
   });
-  tray.addEventListener('pointercancel', () => {
+  tray.addEventListener('pointercancel', (e) => {
+    if (drag?.id !== e.pointerId) return;
     const d = drag;
     drag = null;
     if (d?.moving) floatBack(d);
@@ -843,7 +853,7 @@ export function createPlaneten(shell) {
   });
   tray.addEventListener('click', (e) => {
     const btn = e.target.closest('.pl-opt');
-    if (eat) {
+    if (eat && e.detail !== 0) {
       eat = false;
       return;
     }
@@ -868,7 +878,7 @@ export function createPlaneten(shell) {
     ghost.classList.add('back');
     ghost.style.transform = `translate(${r.left + r.width / 2 - ghost.offsetWidth / 2}px, ${r.top + r.height / 2 - ghost.offsetHeight / 2}px)`;
     clearTimeout(backTimer);
-    backTimer = setTimeout(endDrag, 600); // the end of the float (transitionend may not come)
+    backTimer = setTimeout(() => !drag && endDrag(), 600); // the end of the float (transitionend may not come)
   }
   $('#pl-drag').addEventListener('transitionend', () => {
     if (!drag) endDrag();

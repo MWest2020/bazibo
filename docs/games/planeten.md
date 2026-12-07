@@ -40,8 +40,8 @@ The ages:
   temperature, its moons, a year there, rock or gas, and the jump. The planets looked at get a tick and a
   dot. The drawing is not to scale, and the screen says so.
 - **3-5: sleep de planeten naar hun plek** (free). Three or four planets that look nothing alike
-  (`T1_SETS`: the Earth, Mars, Saturn and Jupiter, once Mercury or Neptune instead; never Venus or Uranus,
-  which look too much like the Earth, Saturn or Neptune), big in the tray and on big spots. Every empty
+  (`T1_SETS`: the Earth, Mars, Saturn and Jupiter, in some rounds Mercury, or Neptune without the Earth;
+  never Venus or Uranus, which look too much like the Earth, Saturn or Neptune), big in the tray and on big spots. Every empty
   spot glows softly and shows the faint ghost of its planet (its colour and size, a dashed edge), so no
   reading and no knowing is needed: only looking. After one try the right spot glows stronger. When all are
   on their orbit, the end card.

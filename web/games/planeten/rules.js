@@ -8,7 +8,7 @@
 // maar zou ze ook slepen. het hele zonnestelsel is denk ik wel 8-10?"
 //
 // t1 (3-5): three or four planets that look nothing alike (T1_SETS: the Earth, Mars, Jupiter, Saturn,
-//   and once Mercury or Neptune), every spot showing the ghost of its planet (`help: 'ghost'`): no
+//   and in some rounds Mercury, or Neptune without the Earth), every spot showing the ghost of its planet (`help: 'ghost'`): no
 //   reading and no knowing needed, only looking.
 // t2 (6-7): a part of the solar system, five planets in a row from the Sun (rounds 1-3) or six (4-6),
 //   the spots only a dashed ring the size of their planet (`help: 'ring'`: knowing the order helps);
@@ -41,7 +41,7 @@ export const T1_SETS = Object.freeze({
   3: Object.freeze(['mars', 'jupiter', 'neptunus']),
   4: Object.freeze(['aarde', 'mars', 'jupiter', 'saturnus']),
   5: Object.freeze(['mercurius', 'aarde', 'jupiter', 'saturnus']),
-  6: Object.freeze(['aarde', 'mars', 'saturnus', 'neptunus']),
+  6: Object.freeze(['mercurius', 'aarde', 'mars', 'saturnus']),
 });
 export const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
 
