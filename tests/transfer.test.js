@@ -409,7 +409,7 @@ test('every game in the app travels: none is past the cap on games', async () =>
   assert.deepEqual(Object.keys(out.games).sort(), GAMES.map((g) => g.id).sort());
 });
 
-test('Mijn spelletjes travels: replace takes the list, merge adds the new ones after this device\'s; odd ids are dropped', () => {
+test('the parked settings.favorites list still travels: replace takes the list, merge adds the new ones after this device\'s; odd ids are dropped', () => {
   const sender = { ...typical(), settings: { muted: true, lang: 'en', favorites: ['treintje', 'piano'] } };
   const incoming = sanitizePayload(payloadOf(sender));
   assert.deepEqual(incoming.settings.favorites, ['treintje', 'piano']);
@@ -429,7 +429,7 @@ test('Mijn spelletjes travels: replace takes the list, merge adds the new ones a
   assert.equal('favorites' in sanitizePayload({ v: 1, games: {}, settings: { favorites: 'piano' } }).settings, false);
 });
 
-test('Mijn spelletjes: an empty or all-rubbish list in a code never clears the receiver\'s on replace', () => {
+test('the parked list: an empty or all-rubbish list in a code never clears the receiver\'s on replace', () => {
   const mine = { version: 1, games: {}, settings: { muted: false, lang: 'nl', favorites: ['bubbels'] }, purchase: { owned: false } };
   for (const favorites of [[], ['__proto__', 5]]) {
     const incoming = sanitizePayload({ v: 1, games: {}, settings: { favorites } });
