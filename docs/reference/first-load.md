@@ -54,13 +54,17 @@ uncompressed from the local Python server, so compare a site with itself, not wi
 | 7 Dec 2026 | first tile | JS requests before it | JS KB before it | everything in (`data-ready`) |
 | --- | --- | --- | --- | --- |
 | acceptance site, before (main `b567d8d`) | 13.2 s | 303 | 1277 | 13.8 s |
-| PR preview, after | AFTER_PREVIEW |
+| PR preview, after (#250, `ea5a6da2`) | 5.4 s | 132 | 349 | 38.4 s |
 | local `web/`, before | 43.3 s | 312 | 3538 | 44.0 s |
-| local `web/`, after | AFTER_LOCAL |
+| local `web/`, after | 21.1 s | 132 | 1045 | 61.1 s |
 
 Before, the home screen waited for all 44 games' code (311 modules, 3.5 MB uncompressed), because
-main.js imported every game. After, it waits for the shell, the names and the pictures only; the
-games come after the first tile, and a tap on one that is not in yet waits for that one only.
+main.js imported every game. After, it waits for the shell, the names and the pictures only: on
+Cloudflare the first tile comes 59% sooner (13.2 s to 5.4 s on Slow 4G) with 73% fewer kilobytes
+of JavaScript. "Everything in" is later on purpose: the games now load at idle, two at a time,
+after the first tile (and a tapped game first), and the service worker only after them. The local
+server gains less (HTTP/1.1: six connections, no compression), and its total grows by the tile
+pictures module (about 225 KB uncompressed).
 
 Not done here: a game's `strings.js` stays in the first load (the tile's name needs a few of its
 keys; splitting the names out would touch every game's strings), and so does `transfer-ui.js` with
