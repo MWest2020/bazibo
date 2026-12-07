@@ -1,0 +1,38 @@
+# Blind review by agy (Gemini, Antigravity CLI), 7 Dec 2026
+# 33 pages at the highest level (Meest), shuffled and named p01..p33; the reviewer saw only the drawings.
+# Questions: what is the main subject (with confidence)? can you see facial features (eyes, brows, nose, mouth, glasses, beard, hair strands)?
+# image | variant (voor = shipped, na = experiment with skin-colour face zones, zonder = experiment without them, small-shape rule everywhere) | blind name | answer
+
+car | na | p09 | cannot tell | cannot tell | facial features: no
+car | voor | p02 | cannot tell | cannot tell | facial features: no
+car | zonder | p33 | a car | high | facial features: no
+cat | na | p31 | a cat or dog | medium | facial features: no
+cat | voor | p10 | cannot tell | cannot tell | facial features: no
+cat | zonder | p27 | a cat or dog | medium | facial features: no
+fruit | na | p19 | cannot tell | cannot tell | facial features: no
+fruit | voor | p28 | cannot tell | cannot tell | facial features: no
+fruit | zonder | p32 | cannot tell | cannot tell | facial features: no
+house | na | p14 | a building facade with windows | low | facial features: no
+house | voor | p29 | cannot tell | cannot tell | facial features: no
+house | zonder | p15 | cannot tell | cannot tell | facial features: no
+person-elderly | na | p23 | cannot tell | cannot tell | facial features: no
+person-elderly | voor | p03 | cannot tell | cannot tell | facial features: no
+person-elderly | zonder | p17 | one person | high | facial features: yes (glasses/eye-level loops across middle of face, curved mouth/chin line on lower face, and wavy hair/headwear texture lines at top and right of head)
+person-fullbody | na | p05 | one person | high | facial features: yes (eye-like hook, central nose/ear loops, and wavy hair-texture lines inside head region at top center)
+person-fullbody | voor | p07 | cannot tell | cannot tell | facial features: no
+person-fullbody | zonder | p26 | one person | high | facial features: yes (almond-shaped eye with pupil-like dot in center of face above collar, plus wavy hair/ear curls around top and sides of head)
+person-man-glasses | na | p22 | one person | high | facial features: yes (U-shaped eye mark on left of face, vertical nose line in center, jaw/beard outline with wavy mouth line on lower face, hairline/brow band and hair/ear texture at top and right of head)
+person-man-glasses | voor | p01 | cannot tell | cannot tell | facial features: no
+person-man-glasses | zonder | p08 | one person | high | facial features: yes (U-shaped eye mark on left of face, vertical nose line in center, jaw/beard outline with wavy mouth line on lower face, hairline/brow band and hair/ear texture at top and right of head)
+person-selfie | na | p11 | cannot tell | cannot tell | facial features: no
+person-selfie | voor | p25 | cannot tell | cannot tell | facial features: no
+person-selfie | zonder | p30 | one person | high | facial features: yes (left eye and eyebrow, right brow/eye socket arch, nose with nostrils, mouth/lips, chin/jawline marks, and curly hair outline/locks around head and neck)
+person-two-adults | na | p06 | cannot tell | cannot tell | facial features: no
+person-two-adults | voor | p12 | cannot tell | cannot tell | facial features: no
+person-two-adults | zonder | p16 | two or more people | medium | facial features: yes (eye/nose-like loops and horizontal jawline inside center-left head; eye/ear loop and nose/chin profile on center-right head; brow/nose/mouth squiggles inside upper-left tilted head shape)
+person-woman-closeup | na | p24 | cannot tell | cannot tell | facial features: no
+person-woman-closeup | voor | p04 | one person | high | facial features: no
+person-woman-closeup | zonder | p13 | one person | high | facial features: yes (hair strands/hair texture cascading down left side of head and over left shoulder/chest, plus a short curved hairline stroke at top of forehead)
+teddy | na | p18 | one person (head in profile at bottom) | low | facial features: yes (nose profile, curved closed-eye mark, lip/chin contour, and wavy hair lines on head at bottom center)
+teddy | voor | p20 | cannot tell | cannot tell | facial features: no
+teddy | zonder | p21 | one person (head in profile at bottom) | low | facial features: yes (nose profile, curved closed-eye mark, cheek/jaw line, and wavy hair outline on head at bottom center)
