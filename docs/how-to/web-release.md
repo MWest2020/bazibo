@@ -79,7 +79,7 @@ git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
 Promote takes everything on `main` up to that commit. When Mark says "live" for some merged games
 but not for one in between, that one is hidden with its release flag instead of reverted:
 `RELEASE` in `web/js/release.js` (`verf: false` hid Verf mengen, #195, until Mark's "live" of 5 Dec
-2026; now `'tekenen-tools': false` hides Tekenen's bucket and Gladde lijnen, #210). With the flag off the
+2026). With the flag off the
 game has no tile, cannot be opened (no route) and its line on
 Plannen / Roadmap (`<li data-release="verf" hidden>`) stays hidden; its code stays and its smoke
 parts still play it (they turn the flag on with `?test`). A new part of a live game gets a flag
@@ -88,6 +88,33 @@ tekeningen, #206) and `'aankleden-friend'` (the dressed-up friend in other games
 on after Mark's "live" of 5 Dec 2026. On his "live", set the flag to `true` (one
 line), `npm run stamp`, merge, and promote. (The Plannen / Roadmap line then shows by script; take its
 `hidden` off later for readers without scripts.)
+
+### On acceptance, not in production: `'test'`
+
+Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages". A flag set to
+`'test'` instead of `false` is **on** on https://bazibo-accept.pages.dev and every PR preview, and
+**off** everywhere players are (bazibo.nl, GitHub Pages, the apps), so Mark can check a part on
+acceptance before he says "live". It hangs on the test build (#209): main.js works out `TEST_ON`
+(the test build's file, put in by `tools/stage-accept.sh` for the acceptance copy only, on the
+acceptance host, never in the app) and resolves the flags with `resolveFlags(RELEASE, TEST_ON)`
+before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
+
+Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Mijn tuintje's night
+garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
+Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
+(`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to
+`'test'` would have its tile on acceptance, but its line on Plannen / Roadmap stays hidden there too:
+those pages read `RELEASE` without the test build.)
+
+Guards: `tests/release.test.js` (`released()` is false for every `'test'` flag without `TEST_ON`,
+in every form; the shipped `test-build.js` is null), `tools/check-no-test-build.mjs` (`checkFlags`:
+it imports a build's own `release.js`, `test-build.js` and `test-unlock.js` and fails when any
+`'test'` flag could be on, on any host). ci.yml runs it on `web/` exactly as git has it, which is
+the tree promote publishes (step "the promote artifact has no TEST_ON"). The kill job checks
+production's `web/` the same way. The smoke part `test-build` checks Tekenen's tools in a real browser:
+off in `web/`, on in the staged acceptance copy. The kill switch writes `false` over `'test'` like
+over `true`. A `kill/<flag>` tag does not stop a promote of a commit where that flag is `'test'`,
+because `'test'` is off in production.
 
 ## Kill a flag
 

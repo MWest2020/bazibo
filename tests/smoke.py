@@ -12746,7 +12746,9 @@ def test_build(browser, base, problems):
     toggle and Bubbels' locked levels in their fold. The acceptance copy (tools/stage-accept.sh, served
     on its own 127.0.0.1 server like bazibo-accept.pages.dev) shows the badge under the home screen and
     in Settings, every level open with no fold and no code; the Settings toggle locks it again, so the
-    offer can be tested, and unlocks it again. Screenshots `shots/test-build-*`."""
+    offer can be tested, and unlocks it again. A release flag set to 'test' (release.js; Tekenen's
+    Verfemmer and Gladde lijnen) is off in web/ as it ships and on in the acceptance copy, with no
+    release flag set by the test (?test only for the hook that opens the game). Screenshots `shots/test-build-*`."""
     import shutil
     import subprocess
     import tempfile
@@ -12759,6 +12761,22 @@ def test_build(browser, base, problems):
         page.click("#screen-levels [data-go=home]")
         page.wait_for_selector("#screen-home.active")
         return n
+
+    def test_flag_shown(url):
+        # Tekenen's tools ('tekenen-tools': 'test'): ?test only for the hook that opens the game, no flag set
+        c = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        pg = c.new_page()
+        pg.goto(url + "/index.html?test")
+        pg.wait_for_selector("html[data-ready='1']")
+        pg.evaluate("window.__bubbels.teken.open()")
+        pg.wait_for_selector("#screen-tekenen.active")
+        pg.wait_for_timeout(150)
+        shown = [pg.is_visible("#teken-fill"), pg.is_visible("#teken-smooth")]
+        c.close()
+        return shown
+
+    if test_flag_shown(base) != [False, False]:
+        problems.append("test build: web/ as it ships shows Tekenen's Verfemmer or Gladde lijnen ('test' flag)")
 
     # production: none of it
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
@@ -12778,6 +12796,8 @@ def test_build(browser, base, problems):
     httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
+        if test_flag_shown(f"http://127.0.0.1:{port}") != [True, True]:
+            problems.append("test build: the acceptance copy does not show Tekenen's Verfemmer and Gladde lijnen ('test' flag)")
         for lang, locale, badge, locked_badge in (
             ("nl", "nl-NL", "Testversie: alles ontgrendeld", "Testversie: op slot, om de aankoop te testen"),
             ("en", "en-GB", "Test build: everything unlocked", "Test build: locked, to test the purchase"),
@@ -17062,9 +17082,10 @@ AK_PRINT_ON = {"aankleden-print": True}
 
 
 def flag_off(name):
-    """Whether web/js/release.js sets this release flag to false."""
+    """Whether web/js/release.js has this release flag off for players: false, or 'test' (on in the
+    test builds only; web/ as this test serves it is no test build, so there it is off too)."""
     src = (Path(__file__).resolve().parent.parent / "web" / "js" / "release.js").read_text()
-    return re.search(r"^\s*'?" + re.escape(name) + r"'?:\s*false\b", src, re.M) is not None
+    return re.search(r"^\s*['\"]?" + re.escape(name) + r"['\"]?:\s*(false\b|'test'|\"test\")", src, re.M) is not None
 
 
 def aankleden_print_hidden(browser, base, problems):

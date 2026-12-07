@@ -7,7 +7,7 @@
 //   node tools/kill-flag.mjs --root <checkout> <flag>      switch it off (default root: this repo)
 //   node tools/kill-flag.mjs --guard <checkout> <flag>...  print the flags that checkout would turn on
 //
-// Kill: writes `<flag>: false` into <root>/web/js/release.js (the line changed in place, or one
+// Kill: writes `<flag>: false` into <root>/web/js/release.js (over true or 'test'; the line changed in place, or one
 // added) and, for a game, `hidden` on its line on Plannen / Roadmap (data-release). Kill only: it
 // never writes true, refuses a name that is no flag, game or flag checked in the code of that
 // checkout (a typo must not deploy a no-op), and checks afterwards with the module itself that the
@@ -22,7 +22,9 @@ import { pathToFileURL } from 'node:url';
 export const FLAG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const PAGES = ['web/nl/plannen/index.html', 'web/en/roadmap/index.html'];
 const OPEN = 'export const RELEASE = Object.freeze({';
-const LINE_RE = /^\s*(['"]?)([a-z0-9-]+)\1\s*:\s*(true|false)\s*,?\s*(\/\/.*)?$/;
+// a flag line: `name: true|false|'test',` with an optional comment ('test': on in test builds only)
+const LINE_RE = /^\s*(['"]?)([a-z0-9-]+)\1\s*:\s*(true|false|'test'|"test")\s*,?\s*(\/\/.*)?$/;
+const value = (raw) => (raw === 'true' ? true : raw === 'false' ? false : 'test');
 
 /** The RELEASE block of release.js: where its body starts and ends; null without one. */
 function block(text) {
@@ -34,14 +36,14 @@ function block(text) {
   return { from, to, body: text.slice(from, to) };
 }
 
-/** The flags written in release.js's RELEASE block, as { name: true | false }; null without a block. */
+/** The flags written in release.js's RELEASE block, as { name: true | false | 'test' }; null without a block. */
 export function readFlags(text) {
   const b = block(text);
   if (!b) return null;
   const out = {};
   for (const line of b.body.split('\n')) {
     const f = LINE_RE.exec(line);
-    if (f) out[f[2]] = f[3] === 'true';
+    if (f) out[f[2]] = value(f[3]);
   }
   return out;
 }
@@ -78,7 +80,8 @@ export function killInRelease(text, flag, known = () => false, note = 'switched 
     const last = lines.reduce((n, l, i) => (LINE_RE.test(l) ? i : n), -1);
     const line = `  ${key}: false, // ${note}`;
     if (last >= 0) {
-      if (!/(true|false)\s*,/.test(lines[last])) lines[last] = lines[last].replace(/(true|false)/, '$1,');
+      // the comma goes right after the value (never into a key or a comment that holds such a word)
+      if (!/:\s*(true|false|'test'|"test")\s*,/.test(lines[last])) lines[last] = lines[last].replace(/(:\s*(?:true|false|'test'|"test"))/, '$1,');
       lines.splice(last + 1, 0, line);
       body = lines.join('\n');
     } else body = `\n${line}\n`; // an empty block
@@ -113,11 +116,12 @@ export function turnsOn(root, flag) {
 }
 
 /** 'on' (its RELEASE says true, or a game that is there without a flag), 'maybe' (a part flag that
- *  commit does not hold), or 'off'. Only 'on' takes a kill's tag away after a promote with reenable. */
+ *  commit does not hold), or 'off' (false, or 'test': on in the test builds only, never in
+ *  production). Only 'on' takes a kill's tag away after a promote with reenable. */
 export function onState(root, flag) {
   const file = join(root, 'web/js/release.js');
   const flags = existsSync(file) ? readFlags(readFileSync(file, 'utf8')) || {} : {};
-  if (flags[flag] === false) return 'off';
+  if (flags[flag] === false || flags[flag] === 'test') return 'off';
   if (flags[flag] === true) return 'on';
   if (!flag.includes('-')) return existsSync(join(root, 'web/games', flag, 'meta.js')) ? 'on' : 'off';
   return 'maybe';

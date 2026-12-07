@@ -37,8 +37,9 @@ without a screen; the screen in `tekenen.js`).
 - Both are free (they are basic tools, like the brushes and the eraser) and keyboard operable
   buttons with names ("Verfemmer" / "Paint bucket", "Gladde lijnen" / "Smooth lines"). On an
   upright phone the eleven tools stand in two rows of six, never under 44 px.
-- Both wait for Mark's "live": `'tekenen-tools': false` in `web/js/release.js` (since the promote
-  that took Verf mengen live, 5 Dec 2026) hides both buttons (no new fills, every stroke smoothed);
+- Both wait for Mark's "live": `'tekenen-tools': 'test'` in `web/js/release.js` shows them on the
+  acceptance site and the PR previews only (7 Dec 2026; `false` since the promote that took Verf
+  mengen live, 5 Dec 2026). Where players are it hides both buttons (no new fills, every stroke smoothed);
   fills and raw strokes already in a drawing are still drawn. The smoke part `tekenen_tools_hidden`
   checks exactly that while the flag is off; `tekenen_bucket`, `tekenen_fits` and the axe part turn
   it on for their page. On his "live": `true` (or the line removed), then `npm run stamp`.
