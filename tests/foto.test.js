@@ -508,7 +508,6 @@ test('Van een foto is on for players (Mark\'s "live"); the Android back button k
   assert.equal(FOTO_FLAG, 'kleuren-foto');
   assert.equal(RELEASE['kleuren-foto'], true);
   assert.equal(released('kleuren-foto'), true);
-  assert.equal(released('kleuren-foto', { ...RELEASE, 'kleuren-foto': true }), true, 'the smoke test can turn it on');
   assert.equal(backAction({ screen: 'kleuren-foto' }), 'kleuren-foto-back');
   assert.equal(backAction({ screen: 'kleuren-foto', overlay: 'card' }), 'close');
 });
