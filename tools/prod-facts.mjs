@@ -43,16 +43,18 @@ export function previousProd(lines, current) {
 /**
  * After a check, what verify-production.yml does: { action: 'none' | 'report' | 'rollback', why }.
  * - toolExit 0: bazibo.nl is fine; a failing mirror (mirrorExit) is only reported;
- * - toolExit other than 1 (a crash, a broken runner): report only, never a rollback on a broken tool;
- * - a failed check (exit 1) rolls back only when all of these hold: not started by hand without
+ * - toolExit other than 3 (1 is a Python crash, 2 wrong arguments, empty no result): report only,
+ *   never a rollback on a broken tool;
+ * - a failed check (exit 3, tools/verify-production.py FAILED) rolls back only when all of these hold: not started by hand without
  *   rollback, not a kill (a rollback would turn the flag on again), no open auto-rollback issue (at
  *   most one until a person looked), production still the commit that was checked (no newer promote
  *   meanwhile), and an earlier production commit exists.
  */
 export function decide({ toolExit, mirrorExit = 0, event, byHandRollback, kind, openIssue, prev, prod, prodNow }) {
   if (toolExit === 0 && mirrorExit === 0) return { action: 'none', why: 'production verified' };
+  if (toolExit === 0 && Number.isNaN(mirrorExit)) return { action: 'report', why: 'the mirror check gave no exit code' };
   if (toolExit === 0) return { action: 'report', why: `bazibo.nl is fine, the Cloudflare Pages mirror failed (exit ${mirrorExit}): reported, never a rollback of bazibo.nl` };
-  if (toolExit !== 1) return { action: 'report', why: `the check itself broke (exit ${toolExit}): no rollback on a broken tool` };
+  if (toolExit !== 3) return { action: 'report', why: `the check itself broke (exit ${toolExit}): no rollback on a broken tool` };
   if (event === 'workflow_dispatch' && byHandRollback !== true) return { action: 'report', why: 'started by hand without rollback: check only' };
   if (kind === 'kill') return { action: 'report', why: 'this was a kill (production with one flag off); rolling it back would turn the flag on again' };
   if (openIssue) return { action: 'report', why: `an automatic rollback is already waiting for a look (#${openIssue})` };
@@ -66,8 +68,9 @@ async function main(argv) {
   if (args[0] === '--decide') {
     const e = process.env;
     const d = decide({
-      toolExit: Number(e.TOOL_EXIT),
-      mirrorExit: Number(e.MIRROR_EXIT || 0),
+      // strict: an empty output is no result (Number('') would be 0, a pass)
+      toolExit: /^\d+$/.test(e.TOOL_EXIT || '') ? Number(e.TOOL_EXIT) : NaN,
+      mirrorExit: /^\d+$/.test(e.MIRROR_EXIT || '') ? Number(e.MIRROR_EXIT) : NaN,
       event: e.EVENT,
       byHandRollback: e.BY_HAND_ROLLBACK === 'true',
       kind: e.KIND,

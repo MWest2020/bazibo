@@ -108,7 +108,7 @@ function rehearse(env) {
 }
 
 test('rehearsal: a failed check opens the issue first, then starts promote.yml with the previous production', () => {
-  const r = rehearse({ TOOL_EXIT: '1' });
+  const r = rehearse({ TOOL_EXIT: '3' });
   assert.equal(r.code, 1, 'the run turns red');
   const create = r.calls.findIndex((c) => c.startsWith('gh issue create'));
   const run = r.calls.findIndex((c) => c.startsWith('gh workflow run'));
@@ -121,11 +121,13 @@ test('rehearsal: a failed check opens the issue first, then starts promote.yml w
 
 test('rehearsal: no rollback when one is already waiting, after a kill, by hand, on a broken tool, or when production moved on', () => {
   for (const [env, why] of [
-    [{ TOOL_EXIT: '1', FAKE_OPEN: '240' }, 'already waiting'],
-    [{ TOOL_EXIT: '1', KIND: 'kill' }, 'kill'],
-    [{ TOOL_EXIT: '1', EVENT: 'workflow_dispatch', BY_HAND_ROLLBACK: 'false' }, 'by hand'],
+    [{ TOOL_EXIT: '3', FAKE_OPEN: '240' }, 'already waiting'],
+    [{ TOOL_EXIT: '3', KIND: 'kill' }, 'kill'],
+    [{ TOOL_EXIT: '3', EVENT: 'workflow_dispatch', BY_HAND_ROLLBACK: 'false' }, 'by hand'],
     [{ TOOL_EXIT: '2' }, 'broke'],
-    [{ TOOL_EXIT: '1', FAKE_PROD_NOW: C }, 'moved on'],
+    [{ TOOL_EXIT: '1' }, 'a Python crash exits 1'],
+    [{ TOOL_EXIT: '' }, 'no result at all'],
+    [{ TOOL_EXIT: '3', FAKE_PROD_NOW: C }, 'moved on'],
     [{ TOOL_EXIT: '0', MIRROR_EXIT: '1' }, 'mirror'],
   ]) {
     const r = rehearse(env);
@@ -136,17 +138,19 @@ test('rehearsal: no rollback when one is already waiting, after a kill, by hand,
   }
   const fine = rehearse({ TOOL_EXIT: '0' });
   assert.deepEqual([fine.code, fine.calls.filter((c) => !c.startsWith('gh issue list'))], [0, []], 'a passing check does nothing');
-  const again = rehearse({ TOOL_EXIT: '1', KIND: 'kill', FAKE_EXISTING: '241' });
+  const again = rehearse({ TOOL_EXIT: '3', KIND: 'kill', FAKE_EXISTING: '241' });
   assert.ok(again.calls.some((c) => c.startsWith('gh issue comment 241')), 'a second report goes on the open issue');
 });
 
 test('decide(): every branch', async () => {
   const { decide } = await import('../tools/prod-facts.mjs');
-  const base = { toolExit: 1, mirrorExit: 0, event: 'workflow_run', byHandRollback: false, kind: 'promote', openIssue: '', prev: B, prod: A, prodNow: A };
+  const base = { toolExit: 3, mirrorExit: 0, event: 'workflow_run', byHandRollback: false, kind: 'promote', openIssue: '', prev: B, prod: A, prodNow: A };
   assert.equal(decide(base).action, 'rollback');
   assert.equal(decide({ ...base, event: 'workflow_dispatch', byHandRollback: true }).action, 'rollback');
   assert.equal(decide({ ...base, prev: '' }).action, 'report');
   assert.equal(decide({ ...base, toolExit: 0 }).action, 'none');
   assert.equal(decide({ ...base, toolExit: 0, mirrorExit: 1 }).action, 'report');
   assert.equal(decide({ ...base, toolExit: 137 }).action, 'report');
+  assert.equal(decide({ ...base, toolExit: 1 }).action, 'report', 'exit 1 is a Python crash, never a rollback');
+  assert.equal(decide({ ...base, toolExit: NaN }).action, 'report');
 });

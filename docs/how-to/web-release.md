@@ -91,7 +91,8 @@ under it. It starts by itself when a promote run is green (a kill and a rollback
    failed check) is reported, never rolled back.
 3. When that fails it first opens an issue labelled `waiting-on-mark` and `auto-rollback` (it
    reaches Mark's daily digest), then **promotes the previous production back** (the newest `prod/*`
-   tag that is not the current commit, through promote.yml with `sha=`), unless production moved on
+   tag that is not the current commit, through promote.yml with `sha=`) when the check failed (exit 3;
+   a crash exits 1 and is only reported), unless production moved on
    to a newer promote meanwhile. The decision is `decide()` in `tools/prod-facts.mjs`;
    `tests/verify-production.test.js` runs that step in bash with a stand-in `gh`. While that issue is
    open there is no second automatic rollback (the rollback's own check only reports). After a kill

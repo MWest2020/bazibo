@@ -12904,7 +12904,7 @@ def verify_prod(browser, base, problems):
                                   ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker")):
             rc, out = run(*args)
             errs = [line for line in out.splitlines() if line.startswith("::error::")]
-            if rc != 1 or not any(want in e for e in errs):
+            if rc != 3 or not any(want in e for e in errs):
                 problems.append(f"verify prod: {label} was not caught as such (exit {rc}, wanted {want!r}): {errs[:3] or out[-400:]}")
             else:
                 print(f"[verify prod] {label}: caught ({[line for line in out.splitlines() if line.startswith('::error::')][:1]})")

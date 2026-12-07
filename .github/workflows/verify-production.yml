@@ -60,7 +60,8 @@ jobs:
           # the Cloudflare Pages mirror only when the promote that ran deploys it (#224); a failure
           # there is reported, never a reason to roll bazibo.nl back
           mirror=""
-          if git show "$PROMOTE_SHA:.github/workflows/promote.yml" 2>/dev/null | grep -q 'bazibo-prod\.pages\.dev\|project-name=bazibo-prod\|bazibo-prod '; then mirror="https://bazibo-prod.pages.dev/"; fi
+          promote_file=$(git show "$PROMOTE_SHA:.github/workflows/promote.yml" 2>/dev/null || true)
+          if printf '%s\n' "$promote_file" | grep 'bazibo-prod\.pages\.dev\|project-name=bazibo-prod\|bazibo-prod ' > /dev/null; then mirror="https://bazibo-prod.pages.dev/"; fi
           kind=promote
           case "$TITLE" in kill\ *) kind=kill;; esac
           {
@@ -97,8 +98,10 @@ jobs:
           echo "mirror_exit=$mrc" >> "$GITHUB_OUTPUT"
           cat /tmp/verify.log /tmp/mirror.log | sed -n 's/^::error::/- /p' > /tmp/problems.md
           if [ ! -s /tmp/problems.md ]; then
-            # no ::error:: line: the tool itself broke; its last lines say why
-            tail -n 20 /tmp/verify.log | sed 's/^/    /' > /tmp/problems.md
+            # no ::error:: line: the tool itself broke; the last lines of the run that failed say why
+            failed_log=/tmp/verify.log
+            if [ "$rc" = 0 ]; then failed_log=/tmp/mirror.log; fi
+            tail -n 20 "$failed_log" | sed 's/^/    /' > /tmp/problems.md
           fi
           if [ "$rc" = 0 ] && [ "$mrc" = 0 ]; then echo "**Production verified.**" >> "$GITHUB_STEP_SUMMARY"; else { echo "**Production check: bazibo.nl exit $rc, mirror exit $mrc**"; cat /tmp/problems.md; } >> "$GITHUB_STEP_SUMMARY"; fi
       - name: roll back and tell Mark

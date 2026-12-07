@@ -15,8 +15,9 @@ and must be active (its install, the whole precache, finished) with a cache unde
 host bans an address that sends many requests (docs/how-to/web-release.md), so the check there
 loads the page and its modules only.
 
-Exit 0 when every address passes, 1 with `::error::` lines when a check failed; anything else (2 on
-wrong arguments, a crash) is the tool itself breaking, which never rolls production back.
+Exit 0 when every address passes, 3 with `::error::` lines when a check failed; anything else (1 for
+a crash, as Python exits on any exception; 2 on wrong arguments) is the tool itself breaking, which
+never rolls production back.
 Needs Playwright (pip install playwright; python -m playwright install --only-shell chromium)."""
 import argparse
 import sys
@@ -27,6 +28,13 @@ from playwright.sync_api import sync_playwright
 CSP_WATCH = "document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))"
 OPEN_JS = "document.querySelector('.screen.active:not(#screen-home)') || document.querySelector('#overlay:not([hidden])')"
 PREFER = ["treintje", "memory", "bubbels", "kleuren", "vier"]
+
+
+FAILED = 3  # a check failed (never 1: that is how Python exits on a crash)
+
+
+def first_line(e):
+    return (str(e).splitlines() or [type(e).__name__])[0][:120]
 
 
 def sw_version(request, url, tries, delay):
@@ -40,7 +48,7 @@ def sw_version(request, url, tries, delay):
             text = r.text() if r.ok else ""
             seen = next((line.split("'")[1] for line in text.splitlines() if line.startswith("const VERSION = '")), f"HTTP {r.status}" if not r.ok else "no VERSION line")
         except Exception as e:  # noqa: BLE001 - any failure is reported, never raised
-            seen = f"error {str(e).splitlines()[0][:120]}"
+            seen = f"error {first_line(e)}"
         yield attempt + 1, seen
 
 
@@ -48,16 +56,21 @@ def load(page, url, errors):
     """The home screen of a fresh load; True when ready. Errors of a start that is retried are dropped."""
     for attempt in (1, 2):
         errors.clear()
+        committed = False
         try:
             page.goto(url, wait_until="commit", timeout=45000)
+            committed = True
             page.wait_for_selector("html[data-ready='1']", timeout=45000)
             return True
         except Exception:  # noqa: BLE001
-            # a start where main.js never ran (module imports cancelled, rare: tests/smoke.py) gets one more
-            try:
-                ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
-            except Exception:  # noqa: BLE001
-                ran = False
+            # a start where main.js never ran (module imports cancelled, rare: tests/smoke.py) gets one
+            # more; asked of the new document only (an old one may still be there if goto failed)
+            ran = False
+            if committed:
+                try:
+                    ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
+                except Exception:  # noqa: BLE001
+                    ran = False
             if ran or attempt == 2:
                 return False
     return False
@@ -108,7 +121,7 @@ def check(browser, url, version, tiles, allow_sw, games_n, problems):
             try:
                 state = page.evaluate(SW_JS, version)
             except Exception as e:  # noqa: BLE001
-                state = f"error {str(e).splitlines()[0][:120]}"
+                state = f"error {first_line(e)}"
             if state != "ok":
                 problems.append(f"{label}: service worker: {state}")
             else:
@@ -164,7 +177,7 @@ def main(argv):
     for msg in problems:
         print(f"::error::{msg}")
     print("production verified" if not problems else f"{len(problems)} problem(s)")
-    return 1 if problems else 0
+    return FAILED if problems else 0
 
 
 if __name__ == "__main__":
