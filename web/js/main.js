@@ -3,7 +3,7 @@
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
-import { RELEASE, released, useFlags, isOn } from './release.js';
+import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
 import { homeLayout } from './home-grid.js';
 import { shownFavorites, toggleFavorite } from './favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings } from './i18n.js';
@@ -172,9 +172,14 @@ const unlockKey = () => (TESTING && typeof window.__baziboUnlockTestKey === 'str
 // The payment link, or (only with ?test, from the smoke test's init script) a stand-in.
 const payUrl = () => (TESTING && typeof window.__baziboPayUrl === 'string' ? window.__baziboPayUrl : PAY_URL);
 const unlockRevoked = () => (TESTING && Array.isArray(window.__baziboUnlockTestRevoked) ? [...REVOKED, ...window.__baziboUnlockTestRevoked] : REVOKED);
-// The games players see (release.js): a game whose flag is off gets no tile and cannot be opened.
+// TEST_BUILD is null in every build that ships (test-build.js); tools/stage-accept.sh puts the test
+// build in for the acceptance copy only, and testBuildOn also wants the acceptance host and the web.
+// Worked out first: it also turns on the release flags set to 'test' (release.js).
+const TEST_ON = testBuildOn(TEST_BUILD, { host: location.hostname, native: isNativeApp() });
+// The games players see (release.js): a game whose flag is off gets no tile and cannot be opened; a
+// flag set to 'test' is on in the test build only (TEST_ON), off everywhere players are.
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
-const RELEASE_FLAGS = TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE;
+const RELEASE_FLAGS = resolveFlags(TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE, TEST_ON);
 useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
@@ -296,9 +301,7 @@ function renderSettings() {
 
 // ---------- the test build (bazibo-accept.pages.dev and the PR previews only) ----------
 
-// TEST_BUILD is null in every build that ships (test-build.js); tools/stage-accept.sh puts the test
-// build in for the acceptance copy only, and testBuildOn also wants the acceptance host and the web.
-const TEST_ON = testBuildOn(TEST_BUILD, { host: location.hostname, native: isNativeApp() });
+// TEST_ON is worked out above, before the release flags.
 if (TEST_ON) addStrings(TEST_BUILD.strings); // its words come with it: a build that ships has none
 
 // A badge under the home screen and in Settings, so nobody takes this for bazibo.nl, and in Settings

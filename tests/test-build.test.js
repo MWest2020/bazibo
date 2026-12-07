@@ -3,14 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, readdirSync, cpSync, symlinkSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync, cpSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_BUILD } from '../web/js/test-build.js';
 import { TEST_BUILD as ON } from '../tools/test-build.on.js';
 import { testBuildOn, withTestUnlock } from '../web/js/test-unlock.js';
 import { createUnlock } from '../web/js/unlock.js';
-import { checkDir, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
+import { checkDir, checkFlags, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -193,4 +193,29 @@ test('the guard reads a symlinked file and refuses a symlinked folder', () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+// Release flags set to 'test' (release.js): on in the test builds only. A build that ships must have
+// every one of them off on every host, and CI checks the promote artifact (git's web/) for it.
+test("the guard: every 'test' release flag is off in web/, and the acceptance copy is caught", async () => {
+  assert.deepEqual(await checkFlags(join(ROOT, 'web')), []);
+  const out = mkdtempSync(join(tmpdir(), 'bazibo-flags-'));
+  try {
+    const site = join(out, 'site');
+    execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), site]);
+    const problems = (await checkFlags(site)).join('\n');
+    assert.match(problems, /TEST_ON can be true \(hosts: bazibo-accept\.pages\.dev/);
+    assert.match(problems, /the 'test' flag tekenen-tools is on in a build that ships/);
+    assert.match(problems, /the 'test' flag winkel-dollar is on in a build that ships/);
+    // web/ with main.js no longer resolving the flags with TEST_ON is caught too
+    const copy = join(out, 'web');
+    cpSync(join(ROOT, 'web'), copy, { recursive: true });
+    const main = join(copy, 'js/main.js');
+    writeFileSync(main, readFileSync(main, 'utf8').replace(/, TEST_ON\);/, ', true);'));
+    assert.match((await checkFlags(copy)).join('\n'), /not resolved with TEST_ON/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /git archive HEAD web \| tar -x -C \/tmp\/promote\n\s+node tools\/check-no-test-build\.mjs \/tmp\/promote\/web\n/);
 });

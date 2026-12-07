@@ -7,9 +7,16 @@
 // (tests/kill-flag.test.js checks it).
 // The kill switch (promote.yml, input `kill`; docs/how-to/web-release.md#kill-a-flag) switches one
 // flag here off in production within minutes, without the smoke test: tools/kill-flag.mjs writes
-// `false` and nothing else, so keep this block one flag per line, `name: true|false,`.
+// `false` and nothing else, so keep this block one flag per line, `name: true|false|'test',`.
 // The smoke test forces a flag on with ?test and `window.__baziboRelease` (main.js), so a hidden
 // game is still played start to finish in CI and does not rot.
+// A flag set to 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept
+// pages") is on in the test builds only: the acceptance site and the PR previews, where
+// tools/stage-accept.sh puts the test build in (#209) and main.js's TEST_ON is true. Everywhere
+// players are (bazibo.nl, GitHub Pages, the apps: TEST_BUILD is null there, and
+// tools/check-no-test-build.mjs fails a build that ships with it) it is off, exactly like false:
+// released() and isOn() say false for it unless main.js resolved it with resolveFlags(…, TEST_ON).
+// On Mark's "live" it becomes true; the kill switch writes false over it like over true.
 // A flag is a game id, or `<game>-<part>` for a new part of a live game, which the code of that part
 // checks with isOn().
 export const RELEASE = Object.freeze({
@@ -17,19 +24,37 @@ export const RELEASE = Object.freeze({
   'aankleden-print': true, // Aankleden, Uit mijn tekeningen (#206): Mark's "live" 5 Dec 2026
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
   'home-favorieten': false, // Mijn spelletjes (a part of the home screen) (#194): off again on Mark's word, 6 Dec 2026 ("Haal favoriete weg van de site, asap. Het is buggy. We testen het later.")
-  'tekenen-tools': false, // Tekenen's Verfemmer and Gladde lijnen (#210): wait for Mark's "live"
-  'tuintje-nacht': false, // Mijn tuintje, the night garden (playtest 5 Dec 2026): waits for Mark's "live"
-  'tuintje-merel': false, // Mijn tuintje, a female blackbird half of the time: waits for Mark's "live"
-  'tuintje-zwemmen': false, // Mijn tuintje, the duck swims on the pond: waits for Mark's "live"
-  'afval-meer': false, // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026): waits for Mark's "live"
-  // Winkeltje, Mark's playtest of 5 Dec 2026: off for players until Mark says "live" (the acceptance
-  // site and previews get them once the test-build flag value lands, #209)
-  'winkel-briefjes': false, // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
-  'winkel-dollar': false, // the money setting in the menu: euros or US dollars
+  // 'test': on the acceptance site and the PR previews for Mark to check, off for players until his "live"
+  'tekenen-tools': 'test', // Tekenen's Verfemmer and Gladde lijnen (#210)
+  'tuintje-nacht': 'test', // Mijn tuintje, the night garden (playtest 5 Dec 2026)
+  'tuintje-merel': 'test', // Mijn tuintje, a female blackbird half of the time
+  'tuintje-zwemmen': 'test', // Mijn tuintje, the duck swims on the pond
+  'afval-meer': 'test', // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026)
+  // Winkeltje, Mark's playtest of 5 Dec 2026
+  'winkel-briefjes': 'test', // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
+  'winkel-dollar': 'test', // the money setting in the menu: euros or US dollars
 });
 
-/** Whether game `id` is shown to players: every game is, unless its flag is false. */
-export const released = (id, flags = RELEASE) => flags[id] !== false;
+/** The value that shows a flag in the test builds only (see above). */
+export const TEST = 'test';
+
+/** Whether game `id` (or a part) is shown: every game is, unless its flag is false, or 'test' (off
+ *  until resolveFlags turned it on for a test build). Any other value is off too (fail closed). */
+export const released = (id, flags = RELEASE) => {
+  const v = Object.prototype.hasOwnProperty.call(flags, id) ? flags[id] : undefined;
+  return v === undefined || v === true;
+};
+
+/** The flags of this page: each 'test' flag on when `testOn` (main.js's TEST_ON: a test build on the
+ *  acceptance host) is exactly true, else off; the rest as they are. */
+export function resolveFlags(flags = RELEASE, testOn = false) {
+  const out = {};
+  for (const [k, v] of Object.entries(flags)) out[k] = v === TEST ? testOn === true : v;
+  return Object.freeze(out);
+}
+
+/** The names of the flags set to 'test'. */
+export const testFlags = (flags = RELEASE) => Object.keys(flags).filter((k) => flags[k] === TEST);
 
 let current = RELEASE;
 /** main.js: the flags of this page (RELEASE, or with ?test the smoke test's own on top). */
