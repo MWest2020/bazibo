@@ -4,7 +4,8 @@
 // a bookmark or a mail's `#unlock=` link keeps working. A web code bought on the old copy is kept
 // in this browser's save (localStorage `bubbels.save`, `webUnlock.code`, which bazibo.nl cannot
 // read: another origin), so it goes along as the mail's link does (`#unlock=<code>`): the parent
-// does not pay again. Progress (stars, drawings) stays behind; Voortgang overzetten cannot run here.
+// does not pay again. Only to the home screen, where the app takes the code out of the address;
+// a parents' page would keep it in the address bar (and break its own #anchor). Progress (stars, drawings) stays behind; Voortgang overzetten cannot run here.
 // Pure `target` for tests/no-gh-pages.test.js; the last lines run it in a browser.
 var BAZIBO = 'https://bazibo.nl';
 var BASE = '/bazibo';
@@ -25,7 +26,8 @@ function target(loc, saveText) {
   path = path === BASE || path.indexOf(BASE + '/') === 0 ? path.slice(BASE.length) || '/' : '/';
   var search = String(loc.search || '');
   var hash = String(loc.hash || '');
-  var code = /[?&#]unlock=/.test(search + hash) ? null : savedCode(saveText);
+  var home = path === '/' || path === '/index.html';
+  var code = !home || /[?&#]unlock=/.test(search + hash) ? null : savedCode(saveText);
   if (code) hash = hash && hash !== '#' ? hash + '&unlock=' + code : '#unlock=' + code;
   return BAZIBO + path + search + hash;
 }

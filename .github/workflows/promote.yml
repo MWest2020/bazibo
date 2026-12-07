@@ -316,8 +316,11 @@ jobs:
             sleep 10
           done
           [ "$got" = "$want" ] || { echo "::error::bazibo-prod.pages.dev serves ${got:-nothing}, not $want"; exit 1; }
-          curl -fsS -o /dev/null https://bazibo-prod.pages.dev/
-          curl -fsS -o /dev/null https://bazibo-prod.pages.dev/nl/privacy/index.html
+          # 200, never a redirect: the service worker cannot use a cached one (tools/cf-redirects.sh)
+          for path in / /nl/privacy/index.html /nl/privacy/; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "https://bazibo-prod.pages.dev$path")
+            [ "$code" = 200 ] || { echo "::error::bazibo-prod.pages.dev$path answers $code, not 200"; exit 1; }
+          done
           curl -fsSI https://bazibo-prod.pages.dev/ | grep -qi '^x-robots-tag: *noindex' || { echo "::error::bazibo-prod.pages.dev has no X-Robots-Tag: noindex"; exit 1; }
           echo "https://bazibo-prod.pages.dev serves \`$SHA\` ($want, noindex)." >> "$GITHUB_STEP_SUMMARY"
   cleanup:

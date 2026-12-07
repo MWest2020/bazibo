@@ -24,19 +24,36 @@ function uses(text) {
   const out = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
-    const m = line.match(/^(\s*)(?:-\s+)?uses:\s*([^\s#]+)/);
+    const m = line.match(/^(\s*)(-\s+)?uses:\s*([^\s#]+)/);
     if (!m) return;
+    // the step's keys stand at this indent (`- uses:` or `uses:` under `- name:`/`- if:`)
+    const keys = m[1].length + (m[2] ? m[2].length : 0);
     let path = null;
     for (let j = i + 1; j < lines.length; j++) {
       const ind = lines[j].match(/^(\s*)/)[1].length;
-      if (lines[j].trim() && ind <= m[1].length) break; // the next step or key
+      if (lines[j].trim() && (ind < keys || (ind === keys && /^\s*-/.test(lines[j])))) break; // the next step
       const p = lines[j].match(/^\s*path:\s*(\S+)/);
       if (p) path = p[1];
     }
-    out.push({ action: m[2].split('@')[0], path });
+    out.push({ action: m[3].split('@')[0], path });
   });
   return out;
 }
+
+test('the step reader finds an upload\'s path however the step is written', () => {
+  const steps = [
+    '      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: web\n',
+    '      - name: up\n        if: always()\n        uses: actions/upload-pages-artifact@v3\n        with:\n          path: web\n',
+    '      - id: x\n        uses: actions/upload-pages-artifact@v3\n        with: { path: web }\n',
+  ];
+  assert.deepEqual(uses(steps[0]), [{ action: 'actions/upload-pages-artifact', path: 'web' }]);
+  assert.deepEqual(uses(steps[1]), [{ action: 'actions/upload-pages-artifact', path: 'web' }]);
+  // a flow mapping is not read: it counts as "no path", which the check below refuses too
+  assert.deepEqual(uses(steps[2] + '      - uses: actions/checkout@v4\n        with:\n          path: other\n'), [
+    { action: 'actions/upload-pages-artifact', path: null },
+    { action: 'actions/checkout', path: 'other' },
+  ]);
+});
 
 test('no workflow uploads anything but the redirect to GitHub Pages', () => {
   for (const f of WORKFLOWS) {
@@ -118,6 +135,11 @@ test('a web code bought on the old copy goes along, as the mail link does', () =
   assert.equal(target(loc(), save(CODE)), `https://bazibo.nl/#unlock=${CODE}`);
   assert.equal(target(loc('?lang=en'), save(CODE)), `https://bazibo.nl/?lang=en#unlock=${CODE}`);
   assert.equal(target(loc('', '#x=1'), save(CODE)), `https://bazibo.nl/#x=1&unlock=${CODE}`);
+  assert.equal(target({ pathname: '/bazibo/index.html', search: '', hash: '' }, save(CODE)), `https://bazibo.nl/index.html#unlock=${CODE}`);
+  // only to the home screen, which takes it out of the address; never to a parents' page
+  for (const [pathname, hash] of [['/bazibo/nl/privacy/', ''], ['/bazibo/nl/vragen/', '#klachten'], ['/bazibo/en/terms/index.html', '']]) {
+    assert.equal(target({ pathname, search: '', hash }, save(CODE)), `https://bazibo.nl${pathname.slice(7)}${hash}`);
+  }
   // a code in the link wins; nothing kept, a broken save or anything not shaped like a code: nothing
   const other = `BZB1.${'C'.repeat(22)}.${'d'.repeat(86)}`;
   assert.equal(target(loc('', `#unlock=${other}`), save(CODE)), `https://bazibo.nl/#unlock=${other}`);
@@ -132,6 +154,16 @@ test('the old service worker is replaced by one that clears Bazibo and steps asi
   assert.match(sw, /skipWaiting\(\)/);
   assert.match(sw, /k\.startsWith\('bubbels'\)/); // only Bazibo's caches; the origin is shared
   assert.match(sw, /registration\.unregister\(\)/);
+  // the reloads are started inside waitUntil, so the worker is not stopped before them
+  const activate = sw.slice(sw.indexOf("addEventListener('activate'"));
+  assert.match(activate, /event\.waitUntil\([\s\S]*clients\.matchAll[\s\S]*c\.navigate\(reloadUrl\(c\.url\)\)[\s\S]*\);\n  \}\);/);
+  const ctx = { URL };
+  vm.runInNewContext(`${sw}\nthis.reloadUrl = reloadUrl;`, ctx);
+  const B = 'https://mwest2020.github.io/bazibo/';
+  assert.equal(ctx.reloadUrl(B), B);
+  assert.equal(ctx.reloadUrl(`${B}nl/vragen/#klachten`), `${B}nl/vragen/`); // a fragment alone would not reload
+  assert.equal(ctx.reloadUrl(`${B}?lang=en#unlock=${CODE}`), `${B}?lang=en&unlock=${CODE}`);
+  assert.equal(ctx.reloadUrl(`${B}#x=1&unlock=${CODE}`), `${B}?unlock=${CODE}`);
   // the game's worker is at the same place and its caches have that name
   assert.match(read('web/sw.js'), /^const VERSION = 'bubbels-/m);
   assert.match(read('web/js/main.js'), /register\(\s*['"](\.\/)?sw\.js['"]/);
