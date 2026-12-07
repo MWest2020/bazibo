@@ -30,10 +30,10 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit, then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post before 03-ouders), then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
-  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 1, 3, 2, 3, 1]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
+  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 1, 1, 3, 2, 3, 1]);
   assert.equal(Q.auto_approve_releases, false);
   // approval lives on the host, never in git: every post stays draft in the file
   assert.ok(Q.posts.every((p) => p.status === 'draft'), 'status in git is draft');
@@ -66,7 +66,7 @@ test('validateQueue catches limits and content rules', () => {
   const q = clone(Q);
   q.posts[0].caption = 'x'.repeat(2201);
   q.posts[1].caption = Array.from({ length: 31 }, (_, i) => `#t${i}`).join(' ');
-  q.posts[2].lint_allow = [];
+  q.posts.find((p) => p.id === '03-ouders').lint_allow = [];
   q.posts[3].images[0].alt = 'a'.repeat(1001);
   q.posts[4].id = q.posts[5].id;
   q.pacing.time = '7pm';
@@ -152,17 +152,19 @@ test('a post on hold: no mail, no post, and the posts after it wait; the hold is
   q.posts[1].hold = 'ook';
   delete q.posts[0].hold;
   assert.deepEqual(plan(q, s2, slot).map((p) => p.id), ['00-dertig-spellen']);
-  // the @markwesterweel Nines post itself
-  const mw = nextToAsk(MW, fresh());
-  assert.equal(mw.post, null);
-  assert.match(mw.reason, /^nines-intro is on hold: /);
+  // the @markwesterweel Nines post waited for the €1 wall in Play production; lifted on 7 Dec 2026
+  assert.equal(MW.posts.find((p) => p.id === 'nines-intro').hold, undefined);
 });
 
 test('the CLI with a post on hold: status says so without a date, ask sends nothing, post-due posts nothing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'insta-hold-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
-  writeFileSync(queue, JSON.stringify(unposted(MW), null, 2) + '\n');
+  // the Nines post as it was until 7 Dec 2026: alone in the queue, on hold for the €1 wall
+  const held = unposted(MW);
+  held.posts = held.posts.filter((p) => p.id === 'nines-intro');
+  Object.assign(held.posts[0], { hold: "wacht op Nines' €1-wall in Play-productie", not_before: null });
+  writeFileSync(queue, JSON.stringify(held, null, 2) + '\n');
   const write = process.stdout.write;
   const run = async (...args) => {
     const lines = [];
@@ -202,12 +204,14 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  transition(q, s, '03-ouders', 'awaiting-approval');
-  transition(q, s, '03-ouders', 'rejected', { note: 'niet' });
+  for (const id of ['dec-7-appstore', '03-ouders']) {
+    transition(q, s, id, 'awaiting-approval');
+    transition(q, s, id, 'rejected', { note: 'niet' });
+  }
   approve(q, s, '04-denkspellen');
   assert.equal(duePost(q, s, at('2026-12-03T19:00:00Z')).post, null); // 20:00 the same day as 01
   assert.equal(duePost(q, s, at('2026-12-05T18:30:00Z')).post.id, '04-denkspellen'); // a Saturday
-  q.posts[3].not_before = '2026-12-20';
+  q.posts.find((p) => p.id === '04-denkspellen').not_before = '2026-12-20';
   assert.match(duePost(q, s, at('2026-12-10T18:30:00Z')).reason, /waits until 2026-12-20/);
 });
 
@@ -220,9 +224,10 @@ test('a media id in git counts as posted, whatever the host state says', () => {
   assert.throws(() => transition(q, fresh(), '00-dertig-spellen', 'draft'), /posted; it cannot become draft/);
 });
 
-test('plan: earliest dates follow the pacing (one a day, weekends too)', () => {
+test('plan: earliest dates follow the pacing (one a day, weekends too) and not_before', () => {
   const dates = plan(F, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']);
+  // dec-7-appstore waits for its not_before (7 Dec); the posts after it follow one a day
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -655,27 +660,32 @@ test('accounts: each has its own queue, images, state and image host; an unknown
 test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval and pacing as for bazibo_app', () => {
   assert.equal(MW.account, 'markwesterweel');
   assert.deepEqual(validateQueue(MW, { imgDir: MW_IMG }), []);
-  assert.deepEqual(MW.posts.map((p) => p.id), ['nines-intro']);
+  // 7 Dec: the Bazibo App Store post (Mark 6 Dec: "mag op mijn eigen instagram ook"), 8 Dec Nines, 9 Dec Attago
+  assert.deepEqual(MW.posts.map((p) => p.id), ['dec-7-bazibo-appstore', 'nines-intro', 'dec-9-attago']);
+  assert.deepEqual(MW.posts.map((p) => p.not_before), ['2026-12-07', '2026-12-08', '2026-12-09']);
   assert.equal(MW.auto_approve_releases, false); // until Mark says otherwise
   assert.deepEqual(MW.pacing, Q.pacing);
-  const p = MW.posts[0];
+  for (const post of MW.posts) assert.ok(hashtagCount(post.caption) >= 5 && hashtagCount(post.caption) <= 10, post.id);
+  // links in a caption are not clickable: the GoFundMe link lives in the bio
+  assert.doesNotMatch(MW.posts.find((x) => x.id === 'dec-9-attago').caption, /https?:|gofund\.me/);
+  const p = MW.posts.find((x) => x.id === 'nines-intro');
   assert.equal(p.images.length, 5);
-  assert.ok(hashtagCount(p.caption) >= 5 && hashtagCount(p.caption) <= 10);
   assert.match(p.caption, /worldofnines\.com/);
-  assert.doesNotMatch(p.caption, /€|\b1 euro\b/); // the unlock is not on sale anywhere yet
+  // the €1 wall is in Play production since 7 Dec 2026 (0.1.0, versionCode 10): the caption may name it
+  assert.match(p.caption, /Juniordorp is gratis, de rest voor €1\./);
+  assert.deepEqual(p.lint_allow, ['price or buying']);
   // Mark, 4 Dec 2026: "voor mensen die van terminals houden, of het moeten voor hun werk. Nooit mensen zoals ik"
   for (const text of [p.caption, ...p.images.map((im) => im.alt)]) assert.doesNotMatch(text, /zoals ik|like me/i);
   assert.match(p.caption, /voor mensen die van terminals houden, of ze voor hun werk/);
-  // and it waits for Nines' €1 wall in Play production: a draft on hold, which ask and post-due respect
   assert.equal(p.status, 'draft');
-  assert.match(p.hold, /€1-wall in Play-productie/);
-  assert.doesNotMatch(p.note, /wacht/i); // the note goes into Mark's mail; the hold is not for him
-  for (const im of p.images) assert.deepEqual(Object.values(jpegInfo(readFileSync(join(MW_IMG, im.file)))).slice(0, 2), [1350, 1080], im.file);
+  assert.equal(p.hold, undefined);
+  assert.doesNotMatch(p.note, /wacht/i); // the note goes into Mark's mail
+  for (const im of MW.posts.flatMap((x) => x.images)) assert.deepEqual(Object.values(jpegInfo(readFileSync(join(MW_IMG, im.file)))).slice(0, 2), [1350, 1080], im.file);
 });
 
 test('the approval mail of another account names it in the subject and puts the preface first', () => {
   const mail = approvalMail(MW, MW.posts[0], { date: '2026-12-05', imgDir: MW_IMG });
-  assert.equal(mail.subject, 'Instagram-post ter akkoord (@markwesterweel): Nines');
+  assert.equal(mail.subject, 'Instagram-post ter akkoord (@markwesterweel): Bazibo wacht nog op Apple');
   assert.match(mail.text, /^Hoi Mark,\n\nNa deze eerste post plaats ik posts bij een release automatisch, zonder akkoordmail, tenzij je bezwaar maakt\.\n\nDit is de volgende post voor Instagram \(@markwesterweel\)/);
   assert.ok(mail.attachments.every((a) => a.path.startsWith(MW_IMG)));
   // without an explicit imgDir, the queue's account decides where the images are
@@ -689,7 +699,8 @@ test('the CLI for @markwesterweel: its own id with the shared system-user token,
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
   const mw = unposted(MW);
-  for (const p of mw.posts) delete p.hold; // the CLI path as it runs once the hold is lifted
+  mw.posts = mw.posts.filter((p) => p.id === 'nines-intro'); // the Nines carousel on its own, any day
+  for (const p of mw.posts) { delete p.hold; p.not_before = null; }
   const fixture = JSON.stringify(mw, null, 2) + '\n';
   writeFileSync(queue, fixture);
   const fbEnv = join(dir, 'bazibo-fb.env');
@@ -719,7 +730,7 @@ test('the CLI for @markwesterweel: its own id with the shared system-user token,
         : edge === 'media' && init.method === 'GET' ? { data: media[id] }
           : edge === 'media' ? { id: `c-${calls.length}` } : path.startsWith('c-') ? { status_code: 'FINISHED' }
             : edge === 'content_publishing_limit' ? { data: [{ quota_usage: 0, config: { quota_total: 100 } }] }
-              : edge === 'media_publish' ? (media[id].push({ id: '2001', caption: MW.posts[0].caption, timestamp: '2026-12-05T18:30:05+0000' }), { id: '2001' })
+              : edge === 'media_publish' ? (media[id].push({ id: '2001', caption: mw.posts[0].caption, timestamp: '2026-12-05T18:30:05+0000' }), { id: '2001' })
                 : path === '2001' ? { permalink: 'https://www.instagram.com/p/y/' } : { error: { message: `unexpected ${path}` } };
       return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
     };
