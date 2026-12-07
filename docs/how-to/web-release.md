@@ -222,6 +222,32 @@ branch**. Until 1 Dec 2026 that was `main`, so every merge went live. The new se
   From then on a push to any other branch makes Plesk pull, but it deploys only `production`. A
   rollback force-moves `production` backwards; check once, the first time, that Plesk follows it.
 
+### The service worker and the server
+
+Mark, 6 Dec 2026: bazibo.nl answered his own address with 403. Static files there come back
+`cf-cache-status: DYNAMIC` (Cloudflare passes every request to the Plesk origin), and the service
+worker then fetched all of its ~390 files at once, past every cache, on every install and update:
+a burst that the host's firewall or rate limit (fail2ban, ModSecurity) can take for an attack, for
+real visitors too. Since 7 Dec 2026 `web/sw.js` fills its cache gently (`precache`):
+
+- at most 6 requests at a time (`BATCH`);
+- `npm run stamp` writes a hash of every file into `web/sw.js` (`HASHES`, beside `VERSION`); a file
+  with the same bytes in the old version's cache is copied, not fetched, so an update fetches only
+  what changed, and an install that stopped half way goes on where it was;
+- the browser's HTTP cache may answer first, but only bytes that match `HASHES` count: a stale copy
+  is fetched again past that cache (`cache: 'reload'`), so one cache never mixes two versions. Only
+  a page (`.html`, `./`) the server sends changed twice (a CDN that rewrites a page) is kept as it
+  comes; a script, style or picture with other bytes (an old deploy, a Wi-Fi login page) is a failure;
+- a failure (403, 429, 5xx, no network, a broken-off body, other bytes) pauses every request (1.5 s,
+  then 3 and 6 s for that file; a request waits until no pause holds); after four failures of one
+  file, or twelve in all, the install stops without starting more requests. The old version keeps
+  running and the browser tries again on a later visit.
+
+`tests/sw.test.js` measures it with a fake network: at most 6 requests at once, one per file on a
+first install, only the changed files on an update, no request inside a pause (a virtual clock),
+and no more than 18 requests to a server that refuses. Caching the static files at Cloudflare's edge, which would keep these requests off Plesk
+entirely, is a separate decision for Mark (a `waiting-on-mark` issue).
+
 Never check bazibo.nl in a loop (its firewall bans our address); one request to see it changed is
 enough, and GitHub Pages shows the same commit.
 
