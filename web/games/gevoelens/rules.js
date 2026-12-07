@@ -69,6 +69,10 @@ export const HELPERS = Object.freeze({
   boos: Object.freeze(['ademen', 'tellen', 'afkoelen', 'kussen', 'praten']),
   bang: Object.freeze(['handjes', 'lamp', 'vragen', 'ademen', 'knuffel']),
 });
+/** Helpers that only make sense in some stories (the light helps in the dark, not with a spider). */
+export const HELPER_ONLY = Object.freeze({ lamp: Object.freeze(['donker']) });
+/** The helpers offered for a story: its feeling's, without those meant for other stories. */
+export const helpersFor = (story, feeling) => HELPERS[feeling].filter((h) => !HELPER_ONLY[h] || HELPER_ONLY[h].includes(story));
 export const HELPER_IDS = Object.freeze([...new Set(Object.values(HELPERS).flat())]);
 /** Each helper's picture in art.js PICS. */
 export const HELPER_PIC = Object.freeze({
@@ -95,9 +99,9 @@ export const HELP_FEELINGS = Object.freeze(Object.keys(HELPERS));
  */
 export const MIXED = Object.freeze([
   { id: 'verhuizen', friend: 'punt', pic: 'verhuizen', ok: ['blij', 'verdrietig'], away: ['bang', 'boos'] },
-  { id: 'school', friend: 'blokje', pic: 'schooltas', ok: ['blij', 'bang'], away: ['verrast', 'trots'] },
+  { id: 'school', friend: 'blokje', pic: 'schooltas', ok: ['blij', 'bang'], away: ['verrast', 'verdrietig'] },
   { id: 'duikplank', friend: 'bol', pic: 'duikplank', ok: ['bang', 'trots'], away: ['blij', 'verrast'] },
-  { id: 'verliezen', friend: 'punt', pic: 'spel', ok: ['boos', 'verdrietig'], away: [] },
+  { id: 'verliezen', friend: 'punt', pic: 'spel', ok: ['boos', 'verdrietig'], away: ['verrast'] },
   { id: 'oma', friend: 'blokje', pic: 'taart', ok: ['blij', 'verdrietig'], away: ['boos', 'verrast'] },
   { id: 'vallen', friend: 'bol', pic: 'pleister', ok: ['verdrietig', 'trots'], away: ['bang', 'blij'] },
   { id: 'anders', friend: 'punt', pic: 'cadeau', ok: ['verrast', 'verdrietig'], away: ['blij', 'boos'] },
@@ -115,7 +119,7 @@ export const METERS = Object.freeze([
   { id: 'verdrietig', friend: 'bol', feeling: 'verdrietig', steps: ['regen', 'ijsje', 'weg'] },
   { id: 'bang', friend: 'punt', feeling: 'bang', steps: ['spinnetje', 'donker', 'onweer'] },
   { id: 'blij', friend: 'bol', feeling: 'blij', steps: ['zon', 'schommel', 'jarig'] },
-  { id: 'trots', friend: 'punt', feeling: 'trots', steps: ['tekenen', 'hogetoren', 'fiets'] },
+  { id: 'trots', friend: 'punt', feeling: 'trots', steps: ['opruimen', 'hogetoren', 'fiets'] },
 ]);
 /** Each thermometer step's picture in art.js PICS. */
 export const STEP_PIC = Object.freeze({
@@ -131,7 +135,7 @@ export const STEP_PIC = Object.freeze({
   zon: 'zon',
   schommel: 'schommel',
   jarig: 'taart',
-  tekenen: 'tekenen',
+  opruimen: 'samen',
   hogetoren: 'vlag',
   fiets: 'fiets',
 });
@@ -141,8 +145,9 @@ export const LEVELS = Object.freeze(['beetje', 'best', 'heel']);
 
 export const ROUND_LEN = 5;
 export const ROUNDS_PER_TIER = 6;
-/** Taps on a face that does not fit before the one most children pick glows. */
-export const MAX_TRIES = 1;
+/** Taps on a face that does not fit before the one most children pick glows (or sooner, once only
+ *  what fits is left to tap). The first tap only asks to look again. */
+export const MAX_TRIES = 2;
 export const TIERS = Object.freeze({
   t1: Object.freeze({ age: '3-5', faces: 3, plan: Object.freeze(['face', 'face', 'face', 'face', 'face']) }),
   t2: Object.freeze({ age: '6-7', faces: 4, plan: Object.freeze(['face', 'word', 'help', 'word', 'help']) }),
@@ -244,7 +249,7 @@ export function makeRound({ tier, seed }) {
       const s = stories((x) => HELP_FEELINGS.includes(x.feeling) && !usedStories.has(x.id) && x.feeling !== usedFeelings[usedFeelings.length - 1]);
       usedStories.add(s.id);
       usedFeelings.push(s.feeling);
-      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, feeling: s.feeling, options: shuffle(HELPERS[s.feeling], rand).slice(0, 3) });
+      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, feeling: s.feeling, options: shuffle(helpersFor(s.id, s.feeling), rand).slice(0, 3) });
     } else if (kind === 'mixed') {
       const m = mixed((x) => !qs.some((q) => q.story === x.id));
       const pool = shuffle(FEELINGS.filter((f) => !m.ok.includes(f) && !m.away.includes(f)), rand);
@@ -288,9 +293,11 @@ export function choose(q, st, opt) {
   if (want.includes(opt)) {
     const picked = [...st.picked, opt];
     const done = q.kind === 'mixed' ? picked.length >= 2 : q.kind === 'meter' ? picked.length >= q.order.length : true;
-    return { st: { ...st, picked, tried: [], tries: 0, help: false, done }, fits: true, done };
+    // the thermometer's next step may be a story tried too early; a face that did not fit stays resting
+    return { st: { ...st, picked, tried: q.kind === 'meter' ? [] : st.tried, tries: 0, help: false, done }, fits: true, done };
   }
   const tried = st.tried.includes(opt) ? st.tried : [...st.tried, opt];
   const tries = st.tries + 1;
-  return { st: { ...st, tried, tries, help: tries >= MAX_TRIES }, fits: false, done: false };
+  const left = q.options.filter((o) => !want.includes(o) && !tried.includes(o) && !st.picked.includes(o)).length;
+  return { st: { ...st, tried, tries, help: tries >= MAX_TRIES || left === 0 }, fits: false, done: false };
 }

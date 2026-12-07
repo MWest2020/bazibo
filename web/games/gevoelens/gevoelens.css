@@ -60,7 +60,8 @@
 .gv-pic-svg { width: 100%; height: 100%; display: block; }
 .gv-friend { height: clamp(112px, 24vh, 210px); flex: none; display: flex; align-items: flex-end; gap: 4px; }
 .gv-friend .gv-friend-svg { height: 100%; width: auto; display: block; }
-.gv-friend.pair .gv-head-svg { height: 72%; width: auto; display: block; }
+.gv-friend.pair { height: clamp(64px, 12vh, 112px); }
+.gv-friend.pair .gv-head-svg { height: 100%; width: auto; display: block; }
 .gv-meter { height: clamp(150px, 28vh, 240px); flex: none; }
 .gv-meter-svg { height: 100%; width: auto; display: block; }
 .gv-story {
@@ -93,7 +94,7 @@
   background: var(--bz-surface);
   color: var(--bz-ink);
   font: inherit;
-  font-size: var(--bz-text-s);
+  font-size: var(--bz-text-m);
   font-weight: var(--bz-weight-head);
   line-height: 1.15;
   box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s);
@@ -122,10 +123,15 @@
 /* picked and fitting: the group's tint with its accent border */
 .gv-opt.on { background: var(--bz-group-tint); color: var(--bz-group-ink); box-shadow: 0 0 0 3px var(--bz-group-acc); cursor: default; }
 .gv-opt.glow { box-shadow: 0 0 0 4px var(--bz-group-acc), var(--bz-shadow-s); }
-.gv-level { display: block; padding: 1px 8px; border-radius: 999px; font-size: var(--bz-text-s); background: #fff; color: var(--bz-ink); }
+.gv-level { display: block; padding: 1px 8px; border-radius: 999px; font-size: var(--bz-text-m); background: #fff; color: var(--bz-ink); }
 .gv-level.l0 { box-shadow: inset 0 0 0 2px #ffd166; }
 .gv-level.l1 { box-shadow: inset 0 0 0 2px #ffb26b; }
 .gv-level.l2 { box-shadow: inset 0 0 0 2px #e85d56; }
+
+/* four faces two by two on phones, so a long word (verdrietig, surprised) never breaks */
+@media (max-width: 440px) {
+  #screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 #gv-next { flex: none; min-width: 180px; }
 
@@ -143,31 +149,35 @@
 
 /* short upright phones (320x568): smaller pictures, so the options and Verder stay in sight */
 @media (orientation: portrait) and (max-height: 620px) {
-  .gv-pic { width: 88px; }
-  .gv-friend { height: 96px; }
-  #screen-gevoelens[data-kind='word'] .gv-friend { height: 120px; }
-  .gv-meter { height: 128px; }
-  .gv-opt .gv-head-svg { width: min(100%, 64px); }
-  .gv-opt .gv-opt-pic { width: min(100%, 52px); }
-  .gv-status { min-height: 2em; font-size: var(--bz-text-s); }
-  .gv-story { font-size: var(--bz-text-s); }
+  .gv-pic { width: 72px; }
+  .gv-friend { height: 84px; }
+  #screen-gevoelens[data-kind='word'] .gv-friend { height: 116px; }
+  .gv-meter { height: 120px; }
+  .gv-scene { padding: 6px 10px; }
+  .gv-opt { padding: 4px; gap: 2px; }
+  .gv-opt .gv-head-svg { width: min(100%, 48px); }
+  .gv-opt .gv-opt-pic { width: min(100%, 44px); }
+  .gv-status { min-height: 2em; }
 }
 
 /* short sideways phones: the story card beside the options */
 @media (orientation: landscape) and (max-height: 520px) {
+  #screen-gevoelens { flex-direction: row; }
   #gv-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; padding: 4px 12px 6px; gap: 6px 12px; }
   .gv-top { grid-column: 1 / span 2; flex-direction: row; justify-content: space-between; width: 100%; }
   .gv-status { min-height: 0; }
   .gv-scene { grid-column: 1; grid-row: 2 / span 2; width: 100%; padding: 6px; }
   .gv-opts { grid-column: 2; grid-row: 2; width: 100%; gap: 8px; }
   #gv-next { grid-column: 2; grid-row: 3; justify-self: center; }
-  .gv-pic { width: 84px; }
-  .gv-friend, #screen-gevoelens[data-kind='word'] .gv-friend { height: 100px; }
-  .gv-meter { height: 130px; }
-  .gv-story { font-size: var(--bz-text-s); }
+  .gv-pic { width: 64px; }
+  .gv-friend, #screen-gevoelens[data-kind='word'] .gv-friend { height: 84px; }
+  .gv-meter { height: 110px; }
   .gv-opt { min-height: 48px; padding: 4px; }
-  .gv-opt .gv-head-svg { width: min(100%, 56px); }
-  .gv-opt .gv-opt-pic { width: min(100%, 44px); }
+  /* four faces two by two in the narrow right half */
+  #screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gv-opt { gap: 1px; }
+  .gv-opt .gv-head-svg { width: min(100%, 40px); }
+  .gv-opt .gv-opt-pic { width: min(100%, 36px); }
   .ov-art .gv-ov-end { flex-direction: row; gap: 8px; }
   .ov-art .gv-ov-party { width: 120px; height: 54px; }
 }

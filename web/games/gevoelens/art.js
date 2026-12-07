@@ -62,12 +62,12 @@ function arms(feeling, look, sy) {
   };
   const both = (pts) => arm(-1, pts) + arm(1, pts);
   if (feeling === 'blij') return [both([[14, -22]]), false];
-  if (feeling === 'verrast') return [both([[20, -12]]), false];
+  if (feeling === 'verrast') return [both([[13, -16]]), false];
   if (feeling === 'verdrietig') return [both([[5, 26]]), false];
   if (feeling === 'boos') return [both([[12, 22]]), false];
   if (feeling === 'trots') return [both([[14, 12], [3, 26]]), true];
-  if (feeling === 'bang') return [both([[12, 14], [-8, 4]]), true];
-  return [both([[16, 20]]), false]; // rustig
+  if (feeling === 'bang') return [both([[12, 14], [-6, 18]]), true];
+  return [both([[13, 20]]), false]; // rustig
 }
 
 /** A friend (blokje, bol, punt) showing a feeling (viewBox 0 0 100 140, feet at the bottom). */

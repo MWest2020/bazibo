@@ -1280,12 +1280,12 @@ verdrietig, boos, bang, verrast or trots, each with its own face and pose (`art.
 a picture, the feeling most children name), `HELPERS` (only for verdrietig, boos and bang; every helper offered
 helps, so any pick is good), `MIXED` (two feelings at once; `away` lists feelings that fit for some children and
 are never offered), `METERS` (three stories of one feeling from a little to a lot); `CLOSE` pairs never stand
-side by side as options; `choose` never counts anything, after `MAX_TRIES` (1) what fits glows; `starsFor` is
+side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; `starsFor` is
 always 3 (progress only). The child goes on with Verder, never by a clock. The story and helper pictures are
 drawn by agy in `pics.js`; a new story needs an entry, a picture, `gevoelens.story.<id>` and `gevoelens.why.<id>`
 in both languages and must pass `tests/gevoelens.test.js`. Questions are about a friend, never about the child.
-**Nothing about how the child feels, or what the child picked, is stored or sent**: saved are only `stars`,
-`howSeen`, `lastTier`; the test reads every `store.` call in `gevoelens.js` and fails on browser storage,
+**Nothing about how the child feels, or what the child picked, is stored or sent**: saved are only `stars` and
+`howSeen`; the test reads every `store.` call in `gevoelens.js` and fails on browser storage,
 network or analytics in the folder. Never "zijn"/"haar"/he/she for a friend (tested). Free: t1. Release flag
 `gevoelens` (`'test'`). Smoke part `gevoelens`.
 Afval sorteren (Sort the Rubbish, id `afval`; Mark: "Afval sorteren"): the bins and things are data

@@ -1,7 +1,6 @@
 // Completability (AGENTS.md, Hard rules): every Gevoelens round can be finished. Every question of
 // every menu round and of 300 seeded rounds per tier is played to its end through the game's own
-// rule (choose): first a tap on every option that does not fit (never counted, the glow on the one
-// that fits), then the options that fit, in the order the question wants (a face, two feelings at
+// rule (choose): first a tap on every option that does not fit (never counted; then what fits glows), then the options that fit, in the order the question wants (a face, two feelings at
 // once, the thermometer from a little to a lot); a help question ends with whichever helper is picked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,13 +15,14 @@ function playQuestion(q, where, pickLast = false) {
     assert.ok(want.length >= 1, `${where}: something fits`);
     for (const w of want) assert.ok(q.options.includes(w) && !st.picked.includes(w), `${where}: ${w} is on screen and open`);
     // a child who first taps everything else: each one only asks to look again
-    for (const o of q.options.filter((x) => !want.includes(x) && !st.picked.includes(x) && !st.tried.includes(x))) {
+    const rest = q.options.filter((x) => !want.includes(x) && !st.picked.includes(x) && !st.tried.includes(x));
+    for (const o of rest) {
       const r = choose(q, st, o);
       assert.ok(!r.fits && !r.done, `${where}: ${o} does not end the question`);
       st = r.st;
-      assert.ok(st.help, `${where}: after a try the one that fits glows`);
-      assert.deepEqual(expected(q, st), want, `${where}: the glow is on what fits`);
+      assert.deepEqual(expected(q, st), want, `${where}: what fits stays the same`);
     }
+    if (rest.length) assert.ok(st.help, `${where}: once only what fits is left, it glows`);
     const r = choose(q, st, pickLast ? want[want.length - 1] : want[0]);
     assert.ok(r.fits, `${where}: ${want[0]} fits`);
     st = r.st;

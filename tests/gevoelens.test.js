@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   FEELINGS, FRIENDS, CLOSE, close, STORIES, STORY_IDS, HELPERS, HELPER_IDS, HELPER_PIC, HELP_FEELINGS, MIXED, MIXED_OPTIONS,
   METERS, STEP_PIC, STEP_IDS, LEVELS, TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, fixedRound,
-  hashSeed, startQuestion, choose, expected,
+  hashSeed, startQuestion, choose, expected, helpersFor, HELPER_ONLY,
 } from '../web/games/gevoelens/rules.js';
 import { FACES, friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, tileSvg, partySvg, feelingFace } from '../web/games/gevoelens/art.js';
 import { PICS } from '../web/games/gevoelens/pics.js';
@@ -69,7 +69,7 @@ test('every story, helper, mixed story and thermometer step: a picture and words
     for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.m.${st}`], `m.${st} in ${l}`);
   }
   for (const f of [...FEELINGS, 'rustig']) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.feeling.${f}`]);
-  for (const f of FEELINGS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.cue.${f}`]);
+  for (const f of FEELINGS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.cue.${f}`] && s[l][`gevoelens.look.${f}`]);
   for (const id of FRIENDS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.friend.${id}`]);
   for (const k of LEVELS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.level.${k}`]);
   // every picture in pics.js is used
@@ -107,7 +107,8 @@ function checkQuestion(tier, q, where) {
   } else if (q.kind === 'help') {
     assert.ok(HELP_FEELINGS.includes(q.feeling), where);
     assert.equal(q.options.length, 3, where);
-    for (const h of q.options) assert.ok(HELPERS[q.feeling].includes(h), `${where}: ${h} helps with ${q.feeling}`);
+    for (const h of q.options) assert.ok(helpersFor(q.story, q.feeling).includes(h), `${where}: ${h} helps with ${q.feeling} in ${q.story}`);
+    if (q.story !== 'donker') assert.ok(!q.options.includes('lamp'), `${where}: the light only in the dark`);
   } else if (q.kind === 'mixed') {
     const m = MIXED.find((x) => x.id === q.story);
     assert.equal(q.options.length, MIXED_OPTIONS, where);
@@ -152,21 +153,28 @@ test('the menu rounds are fixed by their id; every finished round three stars', 
   assert.equal(ROUNDS_PER_TIER, 6);
 });
 
-test('a tap that does not fit asks to look again: never counted, the glow after one try; a fitting tap goes on', () => {
-  const q = fixedRound('t1-1')[0];
+test('a tap that does not fit asks to look again: never counted, the glow after two tries or when only what fits is left', () => {
+  assert.equal(MAX_TRIES, 2);
+  const q = makeRound({ tier: 't2', seed: 3 }).find((x) => x.kind === 'face'); // four faces
   let st = startQuestion();
-  const other = q.options.find((f) => f !== q.right);
-  let r = choose(q, st, other);
+  const others = q.options.filter((f) => f !== q.right);
+  let r = choose(q, st, others[0]);
   assert.equal(r.fits, false);
-  assert.deepEqual(r.st.tried, [other]);
-  assert.equal(r.st.help, MAX_TRIES <= 1);
+  assert.deepEqual(r.st.tried, [others[0]]);
+  assert.equal(r.st.help, false, 'the first tap only asks to look again');
+  assert.equal(choose(q, r.st, others[0]).st.help, true, 'a second tap (on the same face) makes what fits glow');
   assert.deepEqual(expected(q, r.st), [q.right]);
-  assert.equal(choose(q, r.st, other).st.tries, 2, 'a second tap on the same face');
+  // three faces: after one try only the face that fits and one other are left, after two only it
+  const q3 = fixedRound('t1-1')[0];
+  const o3 = q3.options.filter((f) => f !== q3.right);
+  const a = choose(q3, startQuestion(), o3[0]).st;
+  assert.equal(a.help, false);
+  assert.equal(choose(q3, a, o3[1]).st.help, true);
   assert.equal(choose(q, r.st, 'nonsense').st, r.st, 'an option that is not there changes nothing');
   r = choose(q, r.st, q.right);
   assert.ok(r.fits && r.done && r.st.done);
   assert.deepEqual(r.st.picked, [q.right]);
-  assert.equal(choose(q, r.st, other).st, r.st, 'nothing changes once done');
+  assert.equal(choose(q, r.st, others[1]).st, r.st, 'nothing changes once done');
   // help: every option helps
   const h = makeRound({ tier: 't2', seed: 5 }).find((x) => x.kind === 'help');
   for (const opt of h.options) assert.ok(choose(h, startQuestion(), opt).done, `help ${opt}`);
@@ -179,16 +187,24 @@ test('a tap that does not fit asks to look again: never counted, the glow after 
   assert.equal(r.fits, false, 'a face already picked');
   const away = m.options.find((f) => !m.ok.includes(f));
   r = choose(m, r.st, away);
-  assert.ok(!r.fits && r.st.help);
+  assert.ok(!r.fits && !r.st.help);
+  const away2 = m.options.find((f) => !m.ok.includes(f) && f !== away);
+  r = choose(m, r.st, away2);
+  assert.ok(!r.fits && r.st.help, 'only what fits is left');
   assert.deepEqual(expected(m, r.st), [m.ok[0]]);
   r = choose(m, r.st, m.ok[0]);
   assert.ok(r.done);
+  assert.deepEqual(r.st.tried, [away, away2], 'a face that did not fit keeps resting');
   // meter: from a little to a lot
   const t = makeRound({ tier: 't3', seed: 9 })[1];
   st = startQuestion();
-  r = choose(t, st, t.order[1]);
+  r = choose(t, st, t.order[2]);
+  assert.ok(!r.fits && !r.st.help);
+  r = choose(t, r.st, t.order[1]);
   assert.ok(!r.fits && r.st.help);
-  for (const s2 of t.order) r = choose(t, r.st, s2);
+  r = choose(t, r.st, t.order[0]);
+  assert.deepEqual(r.st.tried, [], 'the stories tried too early can go on the thermometer next');
+  for (const s2 of t.order.slice(1)) r = choose(t, r.st, s2);
   assert.ok(r.done);
   assert.deepEqual(r.st.picked, t.order);
 });
@@ -220,27 +236,26 @@ test('the drawings: every friend with every face, the pictures, the thermometer,
   for (const s of [howSvg(), tileSvg(), partySvg()]) clean(s, 'art');
 });
 
-test('the free part is 3-5; a transfer keeps stars, the how-to cards and the last tier', () => {
+test('the free part is 3-5; a transfer keeps stars and the how-to cards', () => {
   assert.equal(meta.id, 'gevoelens');
   assert.equal(meta.group, 'learning');
   assert.equal(meta.isLocked({ tier: 't1' }, false), false);
   assert.equal(meta.isLocked({ tier: 't2' }, false), true);
   assert.equal(meta.isLocked({ tier: 't3' }, false), true);
   assert.equal(meta.isLocked({ tier: 't3' }, true), false);
-  const out = sanitizePayload({ games: { gevoelens: { stars: { 't1-1': 3, 't2-4': 3 }, howSeen: { t1: true }, lastTier: 't2' } } });
+  const out = sanitizePayload({ games: { gevoelens: { stars: { 't1-1': 3, 't2-4': 3 }, howSeen: { t1: true } } } });
   assert.deepEqual(out.games.gevoelens.stars, { 't1-1': 3, 't2-4': 3 });
   assert.deepEqual(out.games.gevoelens.howSeen, { t1: true });
-  assert.equal(out.games.gevoelens.lastTier, 't2');
 });
 
 test('privacy: nothing about how the child feels is saved or sent', () => {
-  // the only saves are the stars of a round, the how-to cards seen and the last tier
+  // the only saves are the stars of a round and the how-to cards seen
   const src = readFileSync(new URL('gevoelens.js', DIR), 'utf8');
   const calls = [...src.matchAll(/store\.(\w+)\(([^)]*)\)/g)].map((m) => [m[1], m[2]]);
   const allowed = new Set(['loadProgress', 'loadGameOption', 'saveGameOption', 'recordStars']);
   for (const [fn, args] of calls) {
     assert.ok(allowed.has(fn), `store.${fn} is not allowed in Gevoelens`);
-    if (fn === 'saveGameOption') assert.match(args, /^meta\.id, '(howSeen|lastTier)'/, `saveGameOption(${args})`);
+    if (fn === 'saveGameOption') assert.match(args, /^meta\.id, 'howSeen'/, `saveGameOption(${args})`);
     if (fn === 'recordStars') assert.match(args, /^meta\.id, game\.roundId, n$/, `recordStars(${args})`);
   }
   assert.ok(calls.some(([fn]) => fn === 'recordStars'), 'the stars are kept');

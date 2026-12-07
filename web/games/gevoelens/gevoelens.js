@@ -9,8 +9,8 @@
 //
 // Privacy (the proposal Mark said yes to, 7 Dec 2026): nothing about how the child feels, or which
 // face or helper the child picked, is ever stored or sent. The answers live in `game` (memory) only
-// and are gone when the round ends. Saved (games.gevoelens): stars per round, the how-to cards seen,
-// the last tier. Nothing else (tests/gevoelens.test.js reads this file to check it).
+// and are gone when the round ends. Saved (games.gevoelens): stars per round and the how-to cards
+// seen. Nothing else (tests/gevoelens.test.js reads this file to check it).
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected } from './rules.js';
 import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg } from './art.js';
@@ -27,10 +27,6 @@ export function createGevoelens(shell) {
   const owned = () => shell.unlock.owned;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
-  const lastTier = () => {
-    const v = store.loadGameOption(meta.id, 'lastTier', 't1');
-    return TIER_IDS.includes(v) ? v : 't1';
-  };
   const locked = (tier) => meta.isLocked({ tier }, owned());
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
@@ -64,7 +60,10 @@ export function createGevoelens(shell) {
         tap();
         shell.show('gevoelens');
         if (game.st.done) nextQuestion();
-        else render();
+        else {
+          render();
+          $('#gv-opts .gv-opt:not(:disabled)')?.focus();
+        }
       });
       box.appendChild(cont);
     }
@@ -86,7 +85,8 @@ export function createGevoelens(shell) {
         if (next) nextMarked = true;
         const b = levelCell({ num: r, stars: k, locked: isLocked, next });
         b.dataset.round = id;
-        b.setAttribute('aria-label', isLocked ? t('gevoelens.roundLocked', { n: r }) : k ? t('gevoelens.roundStars', { n: r }) : t('gevoelens.roundOpen', { n: r }));
+        const age = TIERS[tier].age;
+        b.setAttribute('aria-label', isLocked ? t('gevoelens.roundLocked', { n: r, age }) : k ? t('gevoelens.roundStars', { n: r, age }) : t('gevoelens.roundOpen', { n: r, age }));
         b.addEventListener('click', () => {
           tap();
           if (locked(tier)) offer();
@@ -115,7 +115,6 @@ export function createGevoelens(shell) {
     const [tier, r] = String(id).split('-');
     if (!TIER_IDS.includes(tier) || !(Number(r) >= 1 && Number(r) <= ROUNDS_PER_TIER)) return;
     if (locked(tier)) return offer();
-    if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
     game = { tier, roundId: id, qs: fixedRound(id), i: 0, st: startQuestion(), said: null, done: false };
     shell.show('gevoelens');
     render();
@@ -136,7 +135,7 @@ export function createGevoelens(shell) {
           ],
         ],
       });
-    }
+    } else $('#gv-opts .gv-opt:not(:disabled)')?.focus();
   }
 
   function leave() {
@@ -218,11 +217,22 @@ export function createGevoelens(shell) {
     else if (qq.kind === 'help') friendHtml = friendSvg(qq.friend, st.done ? 'rustig' : qq.feeling);
     else if (qq.kind === 'mixed') friendHtml = st.picked.length ? st.picked.map((f) => headSvg(qq.friend, f)).join('') : '';
     else if (qq.kind === 'meter') friendHtml = friendSvg(qq.friend, qq.feeling);
-    if (friend.dataset.key !== `${game.i}:${friendHtml.length}:${st.picked.join()}:${st.done}`) {
+    const key = `${game.roundId}:${game.i}:${qq.friend}:${qq.right || qq.feeling || ''}:${st.picked.join()}:${st.done}`;
+    if (friend.dataset.key !== key) {
       friend.innerHTML = friendHtml;
-      friend.dataset.key = `${game.i}:${friendHtml.length}:${st.picked.join()}:${st.done}`;
+      friend.dataset.key = key;
     }
     friend.hidden = !friendHtml;
+    // the word question asks about the face itself: a screen reader hears what it shows, not its name
+    if (qq.kind === 'word') {
+      friend.removeAttribute('aria-hidden');
+      friend.setAttribute('role', 'img');
+      friend.setAttribute('aria-label', t('gevoelens.lookAria', { name: name(qq.friend), look: t(`gevoelens.look.${qq.right}`) }));
+    } else {
+      friend.setAttribute('aria-hidden', 'true');
+      friend.removeAttribute('role');
+      friend.removeAttribute('aria-label');
+    }
     friend.classList.toggle('pair', qq.kind === 'mixed');
     const p = qq.pic && qq.kind !== 'word' ? qq.pic : null;
     pic.innerHTML = p ? picSvg(p) : '';
@@ -265,7 +275,10 @@ export function createGevoelens(shell) {
         b.classList.add('gv-step');
         const at = st.picked.indexOf(opt);
         b.innerHTML = `${picSvg(STEP_PIC[opt], 'gv-opt-pic')}<span class="gv-word">${t(`gevoelens.m.${opt}`)}</span>${at >= 0 ? `<span class="gv-level l${at}">${level(at)}</span>` : ''}`;
-        if (at >= 0) b.dataset.level = String(at);
+        if (at >= 0) {
+          b.dataset.level = String(at);
+          b.setAttribute('aria-label', t('gevoelens.stepPlaced', { step: t(`gevoelens.m.${opt}`), level: level(at) }));
+        }
       }
       if (qq.kind === 'mixed') b.setAttribute('aria-pressed', String(picked));
       b.classList.toggle('on', picked);
@@ -306,7 +319,7 @@ export function createGevoelens(shell) {
       const g = game.st.help;
       if (qq.kind === 'face') game.said = g ? ['gevoelens.glow', {}] : ['gevoelens.try', { friend: qq.friend }];
       else if (qq.kind === 'word') game.said = g ? ['gevoelens.glowWord', {}] : ['gevoelens.tryWord', { friend: qq.friend }];
-      else if (qq.kind === 'mixed') game.said = g ? ['gevoelens.mixedGlow', {}] : [`gevoelens.mixedHint.${qq.story}`, {}];
+      else if (qq.kind === 'mixed') game.said = g ? [expected(qq, game.st).length === 1 ? 'gevoelens.mixedGlowOne' : 'gevoelens.mixedGlow', {}] : [`gevoelens.mixedHint.${qq.story}`, {}];
       else if (qq.kind === 'meter') game.said = g ? ['gevoelens.meterGlow', {}] : ['gevoelens.meterTry', {}];
     }
     render();
@@ -397,7 +410,7 @@ export function createGevoelens(shell) {
           const r = $(`#gv-opts .gv-opt[data-opt="${opt}"]`).getBoundingClientRect();
           return [r.left + r.width / 2, r.top + r.height / 2];
         },
-        saved: () => ({ stars: stars(), howSeen: seenHow(), lastTier: lastTier() }),
+        saved: () => ({ stars: stars(), howSeen: seenHow() }),
       };
     },
   };

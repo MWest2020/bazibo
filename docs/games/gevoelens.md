@@ -13,8 +13,9 @@ brief, checked by hand); the screens in `gevoelens.js`.
   why ("Een ijsje dat valt, dat is jammer").
 - 6-7: the same with four faces; the word that fits a face (the line after names what shows it: "Zie
   je de traan en de mond naar beneden?"); and **what helps** when a friend is sad, angry or scared:
-  three helpers (a hug, telling what is wrong, breathing slowly, counting to five, a quiet spot,
-  squeezing a pillow, holding someone's hand, switching on the light, asking what is happening...).
+  three helpers (a hug, telling someone what happened, breathing slowly, counting to five, a quiet spot,
+  squeezing a pillow, holding someone's hand, switching on the light (only in the dark), asking what
+  is happening...).
   Every helper offered helps, so whatever the child picks is good: the friend calms down and a line
   says why it helps.
 - 8-10: **two feelings at once** (moving house: blij and verdrietig; the high diving board: bang and
@@ -23,8 +24,9 @@ brief, checked by hand); the screens in `gevoelens.js`.
   after it: "Een klein gevoel of een groot gevoel: ze mogen er allemaal zijn. Bij een groot gevoel helpt
   het om eerst rustig te worden."
 - **Calm and never wrong.** A face that does not fit the story only rests (greyed, the word in the quiet
-  ink) with "Kijk nog eens naar het plaatje"; after one try the face most children pick glows ("zo
-  voelen de meeste kinderen zich dan"). Nothing is counted: every finished round gets its three stars,
+  ink) with "Kijk nog eens naar het plaatje"; after two tries, or once only the face that fits is left,
+  it glows ("zo voelen de meeste kinderen zich dan"). A mixed story gives its own hint first ("Wat is
+  fijn aan verhuizen, en wat is jammer?"). Nothing is counted: every finished round gets its three stars,
   progress only. The thermometer says "Iedereen voelt het een beetje anders". The child sets the pace
   with Verder; there is no clock. No voice; the shell's sounds.
 - Feelings that lie close together (blij and trots, blij and verrast, bang and verrast, boos and
@@ -33,11 +35,12 @@ brief, checked by hand); the screens in `gevoelens.js`.
 - The stories ask how a friend feels, never how the child feels.
 - **Privacy.** Nothing about how the child feels, or which face or helper the child picked, is ever
   stored or sent: the answers live in the round in hand (memory) only. Saved under `games.gevoelens`:
-  stars per round, the how-to cards seen and the last tier (`tests/gevoelens.test.js` checks every save
+  stars per round and the how-to cards seen, nothing else (`tests/gevoelens.test.js` checks every save
   call in the game and that its folder has no storage, network or analytics of its own).
 - For everyone: never "jongens" or "meisjes", never "zijn" or "haar" for a friend, in English the name
   and never he or she (tested).
-- Screen readers: every option is a button named by its word (the face is `aria-hidden`), the mixed
+- Screen readers: in the word question the friend is a picture that says what it shows ("Bol: een traan en
+  de mond naar beneden"), never the feeling's name; every option is a button named by its word (the face is `aria-hidden`), the mixed
   faces have `aria-pressed`, the line under the HUD is `aria-live`, the thermometer says how far it is
   filled; reduced motion: no glow pulse and no pop-in.
 - Rounds of 5 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and

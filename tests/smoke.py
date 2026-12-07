@@ -14339,11 +14339,11 @@ def gv_saved_section(page):
 
 
 def gv_check_private(page, label, problems):
-    """Nothing about what the child picked in the save: only stars, the how-to cards and the last tier."""
+    """Nothing about what the child picked in the save: only stars and the how-to cards."""
     sec = gv_saved_section(page)
     if sec is None:
         return
-    if not isinstance(sec, dict) or not set(sec) <= {"stars", "howSeen", "lastTier"}:
+    if not isinstance(sec, dict) or not set(sec) <= {"stars", "howSeen"}:
         problems.append(f"{label}: Gevoelens saved {sec}")
     blob = json.dumps(sec)
     if any(f in blob for f in GV_FEELINGS) or "helper" in blob or "picked" in blob:
@@ -14383,14 +14383,20 @@ def gevoelens_flow(browser, base, problems):
     if sorted(words) != sorted(q["options"]):
         problems.append(f"{label}: the faces say {words}, not {q['options']}")
     page.screenshot(path=str(SHOTS / "gevoelens-q1-390x844.png"))
-    other = next(f for f in q["options"] if f != q["right"])
+    other, other2 = [f for f in q["options"] if f != q["right"]]
     gv_tap(page, cdp, other)
     st = gv_state(page)
     status = page.inner_text("#gv-status")
-    if st["st"]["tried"] != [other] or st["st"]["done"] or not st["st"]["help"] or "meeste kinderen" not in status:
+    if st["st"]["tried"] != [other] or st["st"]["done"] or st["st"]["help"] or "nog eens" not in status or page.locator("#gv-opts .gv-opt.glow").count():
         problems.append(f"{label}: a face that does not fit: {st['st']}, says {status!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-try-390x844.png"))
+    gv_tap(page, cdp, other2)
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if st["st"]["tried"] != [other, other2] or not st["st"]["help"] or "meeste kinderen" not in status:
+        problems.append(f"{label}: a second face that does not fit: {st['st']}, says {status!r}")
     if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['right']}']").count() or not page.locator(f"#gv-opts .gv-opt.tried[data-opt='{other}']").count():
-        problems.append(f"{label}: after a try no glow on {q['right']} or no rest on {other}")
+        problems.append(f"{label}: after two tries no glow on {q['right']} or no rest on {other}")
     if re.search(r"\b(fout|wrong|verkeerd)\b", status, re.I):
         problems.append(f"{label}: the line says {status!r}")
     page.screenshot(path=str(SHOTS / "gevoelens-glow-390x844.png"))
@@ -14414,7 +14420,7 @@ def gevoelens_flow(browser, base, problems):
         problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
     page.screenshot(path=str(SHOTS / "gevoelens-win-390x844.png"))
     saved = page.evaluate("window.__bubbels.gevoelens.saved()")
-    if saved["stars"] != {"t1-1": 3} or saved["lastTier"] != "t1":
+    if saved["stars"] != {"t1-1": 3}:
         problems.append(f"{label}: saved {saved}")
     gv_check_private(page, label, problems)
     page.click("#ov-buttons button")
@@ -14512,10 +14518,13 @@ def gevoelens_full(browser, base, problems):
                 gv_tap(page, cdp, q["ok"][0])
                 if page.get_attribute(f"#gv-opts .gv-opt[data-opt='{q['ok'][0]}']", "aria-pressed") != "true" or gv_state(page)["st"]["done"]:
                     problems.append(f"{label} {name}: the first feeling is not pressed or ended the story")
-                away = next(f for f in q["options"] if f not in q["ok"])
+                away, away2 = [f for f in q["options"] if f not in q["ok"]]
                 gv_tap(page, cdp, away)
-                if gv_state(page)["st"]["tried"] != [away] or not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['ok'][1]}']").count():
-                    problems.append(f"{label} {name}: {away} did not rest or {q['ok'][1]} does not glow")
+                if gv_state(page)["st"]["tried"] != [away] or page.locator("#gv-opts .gv-opt.glow").count():
+                    problems.append(f"{label} {name}: {away} did not rest, or something glows after one try")
+                gv_tap(page, cdp, away2)
+                if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['ok'][1]}']").count() or "dit gezichtje" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: with only {q['ok'][1]} left it does not glow ({page.inner_text('#gv-status')!r})")
                 gv_tap(page, cdp, q["ok"][1])
                 if not gv_state(page)["st"]["done"] or "tegelijk" not in page.inner_text("#gv-status") or page.locator("#gv-friend .gv-head-svg").count() != 2:
                     problems.append(f"{label} {name}: two feelings: {gv_state(page)['st']} {page.inner_text('#gv-status')!r}")
@@ -14526,8 +14535,11 @@ def gevoelens_full(browser, base, problems):
                     page.screenshot(path=str(SHOTS / "gevoelens-meter-390x844.png"))
                     vm_axe(page, "gevoelens-meter", problems)
                 gv_tap(page, cdp, q["order"][2])
-                if gv_state(page)["st"]["tried"] != [q["order"][2]] or not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['order'][0]}']").count():
-                    problems.append(f"{label} {name}: out of order: {gv_state(page)['st']}")
+                if gv_state(page)["st"]["tried"] != [q["order"][2]] or "anders" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: out of order: {gv_state(page)['st']} {page.inner_text('#gv-status')!r}")
+                gv_tap(page, cdp, q["order"][1])
+                if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['order'][0]}']").count():
+                    problems.append(f"{label} {name}: with only the smallest left it does not glow")
                 for k, step in enumerate(q["order"]):
                     gv_tap(page, cdp, step)
                     if page.locator("#gv-opts .gv-level").count() != k + 1:
@@ -14550,7 +14562,7 @@ def gevoelens_full(browser, base, problems):
     if seen != {"face", "word", "help", "mixed", "meter"}:
         problems.append(f"{label}: played {seen}")
     saved = page.evaluate("window.__bubbels.gevoelens.saved()")
-    if saved["stars"] != {"t2-1": 3, "t3-1": 3} or saved["lastTier"] != "t3":
+    if saved["stars"] != {"t2-1": 3, "t3-1": 3}:
         problems.append(f"{label}: saved {saved}")
     gv_check_private(page, label, problems)
     bz_done(label, page, errors, foreign, problems)
@@ -14565,7 +14577,8 @@ def gevoelens_full(browser, base, problems):
     page.wait_for_timeout(150)
     page.click("#ov-buttons button")
     q = gv_state(page)["q"]
-    page.click(f"#gv-opts .gv-opt[data-opt='{next(f for f in q['options'] if f != q['right'])}']")
+    for f in [f for f in q["options"] if f != q["right"]]:
+        page.click(f"#gv-opts .gv-opt[data-opt='{f}']")
     page.wait_for_timeout(100)
     anim = page.evaluate(f"getComputedStyle(document.querySelector(\"#gv-opts .gv-opt[data-opt='{q['right']}']\")).animationName")
     if anim != "none" or not page.locator("#gv-opts .gv-opt.glow").count():
