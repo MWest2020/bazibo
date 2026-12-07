@@ -259,7 +259,7 @@ export function createKermis(shell) {
     if (eigen && m === 'race') {
       own = makeRounds({ tier, seed, n, more, avoid });
       qs = own[0];
-    } else if (eigen) qs = takeTurns(makeRounds({ tier, seed, n, len: ROUND_LEN / n, more, avoid }));
+    } else if (eigen) qs = takeTurns(makeRounds({ tier, seed, n, len: ROUND_LEN / n, more, avoid, turns: true }));
     else qs = makeRound({ tier, seed, more, avoid });
     if (more) {
       const shown = (own || [qs]).flat().map((x) => x.thing).filter(Boolean);
@@ -440,7 +440,8 @@ export function createKermis(shell) {
       pad.classList.toggle('off', !myTurn);
       const won = game.race && game.race.winner === k;
       pad.classList.toggle('won', !!won);
-      pad.classList.toggle('paused', !!game.race && now < game.race.paused[k]);
+      // when everyone is out the answer lights up in each corner: no pause ring over it
+      pad.classList.toggle('paused', !!game.race && !game.nobody && now < game.race.paused[k]);
       if (p.cpu) {
         // the turtle has no buttons: it shows what it tapped
         const chosen = game.race.tried[k].length || won ? (won ? it.answer : game.race.tried[k][game.race.tried[k].length - 1]) : null;
@@ -495,6 +496,16 @@ export function createKermis(shell) {
       const k = game.own && box.id === 'kk-flip' ? 1 : 0;
       const it = qp(k);
       const whose = game.own ? `${whoName(game.players[k])}: ` : '';
+      if (box.id === 'kk-flip') {
+        // Maan's own question is read out too; a copy of the one question stays hidden
+        if (game.own) {
+          box.removeAttribute('aria-hidden');
+          box.setAttribute('role', 'img');
+        } else {
+          box.setAttribute('aria-hidden', 'true');
+          box.removeAttribute('role');
+        }
+      }
       box.textContent = '';
       box.className = `kk-show ${it.kind}${box.id === 'kk-flip' ? ' flip' : ''}`;
       if (it.kind === 'pic') {

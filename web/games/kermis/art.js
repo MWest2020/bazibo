@@ -169,7 +169,7 @@ const THING_ART = {
     <circle cx="58" cy="36" r="1.1" fill="${OUT}"/>
     <circle cx="42" cy="30" r="5" ${B} ${line()}/><circle cx="42" cy="29.5" r="2.7" fill="#ffffff"/><circle cx="42.6" cy="30" r="1.3" fill="${OUT}"/>`,
   egel: (B) => `
-    <g fill="#2b2422"><ellipse cx="20" cy="54" rx="4" ry="2.6"/><ellipse cx="40" cy="54" rx="4" ry="2.6"/></g>
+    <g fill="#2b2422"><ellipse cx="20" cy="52.5" rx="4" ry="2.6"/><ellipse cx="40" cy="52.5" rx="4" ry="2.6"/></g>
     <path d="${spikes(30, 50, 18, 25, 11)}" ${B} ${line()}/>
     <g fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round"><path d="M18 40l-3-5M26 36l-1-6M34 36l1-6M22 46l-4-3M30 44v-5"/></g>
     <path d="M42 34c7 0 15 7 18 14-3 3-11 4-18 3-3-5-3-12 0-17z" fill="#eadbb8" ${line()}/>

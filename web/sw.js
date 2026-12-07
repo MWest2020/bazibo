@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c0fb70ff7c';
+const VERSION = 'bubbels-f2588f6f22';
 const ASSETS = [
   './',
   'index.html',
@@ -702,12 +702,12 @@ const HASHES = {
   'games/zweeds/strings.js': '5441b4236a5b684c',
   'games/zweeds/zweeds.css': 'ad8c360ec1f259db',
   'games/zweeds/zweeds.js': 'f5c3dfd19a92f4dd',
-  'games/kermis/art.js': 'bf68f4ec62b68ce0',
+  'games/kermis/art.js': 'ffb838e7cdfd8a94',
   'games/kermis/colours.js': 'a1b265ca701130dc',
   'games/kermis/kermis.css': '7c0d68391bca49f4',
-  'games/kermis/kermis.js': 'e46e56907624cd82',
+  'games/kermis/kermis.js': '28c4d4e2d5aab77d',
   'games/kermis/meta.js': '067b49fef2f5a0ff',
-  'games/kermis/rules.js': '122084cf6be4dbc5',
+  'games/kermis/rules.js': '84d9381761fcb7f0',
   'games/kermis/strings.js': 'b1288bdae9589148',
   'games/keuken/art.js': '6f27a67fe9246e33',
   'games/keuken/dishes.js': 'ae54bd46c0bd44db',

@@ -195,6 +195,7 @@ test('kermis-meer on: 3-5 has nine more things, 6-7 also oranje and roze; over 2
 });
 
 test('kermis-meer: the things shown lately come last, so rounds after each other share as little as they can', () => {
+  const freshTo = Array(10).fill(0);
   for (let seed = 1; seed <= SEEDS; seed++) {
     const a = makeRound({ tier: 't1', seed, more: true }).map((q) => q.thing);
     const b = makeRound({ tier: 't1', seed: seed + 1000, more: true, avoid: a }).map((q) => q.thing);
@@ -203,11 +204,23 @@ test('kermis-meer: the things shown lately come last, so rounds after each other
     // 25 things: 9 not shown yet, then the oldest of the first round
     assert.equal(c.filter((id) => b.includes(id)).length, 0, `${seed}: the third round repeats the second`);
     assert.equal(new Set(c).size, ROUND_LEN);
-    // two children racing take 16 at once; the next race takes the 9 others first
+    // two children racing take 16 at once; the next race takes the 9 others first, shared out
+    // between both (not all to one child)
     const two = makeRounds({ tier: 't1', seed, more: true }).flat().map((q) => q.thing);
-    const next = makeRounds({ tier: 't1', seed: seed + 3000, more: true, avoid: two }).flat().map((q) => q.thing);
+    const nextRounds = makeRounds({ tier: 't1', seed: seed + 3000, more: true, avoid: two }).map((r) => r.map((q) => q.thing));
+    const next = nextRounds.flat();
     const fresh = THING_IDS_MORE.filter((id) => !two.includes(id));
     for (const id of fresh) assert.ok(next.includes(id), `${seed}: ${id} not shown yet, left out of the next race`);
+    freshTo[nextRounds[0].filter((id) => fresh.includes(id)).length]++;
+  }
+  // over 200 races the fresh things fall to both children alike (9 of them: about 4.5 each)
+  const mean = freshTo.reduce((sum, c, k) => sum + c * k, 0) / SEEDS;
+  assert.ok(mean > 3.5 && mean < 5.5, `Zon gets ${mean.toFixed(2)} of the 9 fresh things on average`);
+  for (const dup of [[...THING_IDS_MORE.slice(0, 5), 'banaan', 'banaan']]) {
+    const r = makeRound({ tier: 't1', seed: 3, more: true, avoid: dup }).map((q) => q.thing);
+    assert.equal(new Set(r).size, ROUND_LEN, 'a thing twice in avoid never deals it twice');
+  }
+  {
   }
 });
 
@@ -242,9 +255,14 @@ test("kermis-eigen: two children, each a round of their own, just as fair; never
 test('kermis-eigen, taking turns: half a round each from their own stream, Zon, Maan, Zon...; each 2 Ja and 2 Nee, one word in its own ink', () => {
   for (const tier of TIER_IDS) {
     for (let seed = 1; seed <= SEEDS; seed++) {
-      const rounds = makeRounds({ tier, seed, len: ROUND_LEN / 2 });
+      const rounds = makeRounds({ tier, seed, len: ROUND_LEN / 2, turns: true });
       const qs = takeTurns(rounds);
       assert.equal(qs.length, ROUND_LEN);
+      // played in turns, never the same word (in tier 3 nor the same ink) twice in a row
+      for (let i = 1; i < qs.length; i++) {
+        if (tier !== 't1') assert.notEqual(qs[i].word, qs[i - 1].word, `${tier} ${seed} turn ${i + 1}: the same word twice in a row`);
+        if (tier === 't3') assert.notEqual(qs[i].ink, qs[i - 1].ink, `${seed} turn ${i + 1}: the same ink twice in a row`);
+      }
       qs.forEach((q, i) => assert.equal(q, rounds[i % 2][Math.floor(i / 2)]));
       for (const r of rounds) {
         if (tier !== 't3') assert.equal(ANSWERS(r), ROUND_LEN / 4, `${tier} ${seed}`);

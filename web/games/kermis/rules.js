@@ -124,8 +124,9 @@ function pickThings(list, len, rand, avoid = []) {
 
 /** The whole list in the order to take things from: the fresh ones shuffled, then the lately shown ones, oldest first. */
 function dealOrder(list, rand, avoid = []) {
-  const fresh = list.filter((id) => !avoid.includes(id));
-  return [...shuffle(fresh, rand), ...avoid.filter((id) => list.includes(id))];
+  const seen = avoid.filter((id, k) => list.includes(id) && avoid.lastIndexOf(id) === k); // each once, at its latest
+  const fresh = list.filter((id) => !seen.includes(id));
+  return [...shuffle(fresh, rand), ...seen];
 }
 
 /**
@@ -137,10 +138,19 @@ function dealOrder(list, rand, avoid = []) {
  *   things  the things of this round, already dealt (makeRounds), in any order
  *   others  the rounds of the other children, so a question never shows the same word as theirs at
  *           the same moment (tiers 2 and 3)
+ *   turns   the rounds are played in turns (takeTurns): a question also differs from the other
+ *           child's next one, the question that comes right after it (in tier 3 also by ink)
+ * The rounds of the others are a wish, not a must: after many draws a question that only clashes
+ * with them is taken (it never happens with two children, but it can never loop).
  */
-export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [], things = null, others = [] }) {
+export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [], things = null, others = [], turns = false }) {
   const rand = rng(seed);
-  const clash = (word, i) => others.some((o) => o[i] && o[i].word === word);
+  let draws = 0;
+  const clash = (word, ink, i) => {
+    if (++draws > 200) return false;
+    const near = others.flatMap((o) => (turns ? [o[i], o[i + 1]] : [o[i]])).filter(Boolean);
+    return near.some((x) => x.word === word || (turns && ink !== null && x.ink === ink));
+  };
   if (tier === 't1') {
     const list = things ? shuffle(things, rand) : pickThings(more ? THING_IDS_MORE : THING_IDS, len, rand, avoid);
     return balanced(rand, len).map((m, i) => picQuestion(list[i], m, rand));
@@ -150,8 +160,12 @@ export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [
     const out = [];
     for (const m of balanced(rand, len)) {
       let q;
+      draws = 0;
+      // in turns the second child's own questions are never next to each other (the first child's
+      // are in between, and those it must differ from); the first child keeps its own rule
+      const prev = turns && others.length ? null : out[out.length - 1];
       do q = wordQuestion(pick(words, rand), m, rand, words);
-      while (sameAs(q, out[out.length - 1]) || q.word === out[out.length - 1]?.word || clash(q.word, out.length));
+      while (sameAs(q, prev) || q.word === prev?.word || clash(q.word, null, out.length));
       out.push(q);
     }
     return out;
@@ -162,12 +176,13 @@ export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [
     const congruent = new Set(shuffle([...Array(len).keys()], rand).slice(0, n));
     const out = [];
     for (let i = 0; i < len; i++) {
-      const prev = out[i - 1];
+      const prev = turns && others.length ? null : out[i - 1];
       let word, ink;
+      draws = 0;
       do {
         word = pick(STROOP_COLOURS, rand);
         ink = congruent.has(i) ? word : pick(STROOP_COLOURS.filter((c) => c !== word), rand);
-      } while ((prev && (word === prev.word || ink === prev.ink)) || clash(word, i));
+      } while ((prev && (word === prev.word || ink === prev.ink)) || clash(word, ink, i));
       out.push(stroopQuestion(word, ink, rand));
     }
     return out;
@@ -183,17 +198,20 @@ export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [
  * 1 they never share a thing (the things are dealt from one shuffled list), in tiers 2 and 3 never
  * the same word at the same moment.
  */
-export function makeRounds({ tier, seed, n = 2, len = ROUND_LEN, more = false, avoid = [] }) {
+export function makeRounds({ tier, seed, n = 2, len = ROUND_LEN, more = false, avoid = [], turns = false }) {
   let dealt = null;
   if (tier === 't1') {
     const list = more ? THING_IDS_MORE : THING_IDS;
     if (list.length < n * len) throw new Error(`${n} rounds of ${len} need ${n * len} things, there are ${list.length}`);
-    dealt = dealOrder(list, rng(seed), avoid);
+    // the things for everyone, then shuffled before they are shared out, so no child gets all the
+    // fresh ones and the other the ones just seen
+    const r = rng(seed);
+    dealt = shuffle(dealOrder(list, r, avoid).slice(0, n * len), r);
   }
   const out = [];
   for (let k = 0; k < n; k++) {
     const own = (seed ^ hashSeed(`kermis:player:${k}`)) >>> 0 || 1;
-    out.push(makeRound({ tier, seed: own, more, len, things: dealt && dealt.slice(k * len, (k + 1) * len), others: out }));
+    out.push(makeRound({ tier, seed: own, more, len, things: dealt && dealt.slice(k * len, (k + 1) * len), others: out, turns }));
   }
   return out;
 }
