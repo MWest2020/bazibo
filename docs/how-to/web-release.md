@@ -70,6 +70,33 @@ The same happens when a tag `web-v*` is pushed, then with the tagged commit (it 
 git tag web-v2026.12.01 <commit> && git push origin web-v2026.12.01
 ```
 
+## After a promote: the automatic check
+
+Mark, 7 Dec 2026: "Ik wil altijd de zekerheid hebben dat als we iets deployen, het goed komt. Als
+ik de human in de loop moet zijn met incognito-browsers, goed, maar liefst geautomatiseerd." Mark
+stays the gate (his "live" before a promote); `.github/workflows/verify-production.yml` is the net
+under it. It starts by itself when a promote run is green (a kill and a rollback are promote runs too):
+
+1. `tools/prod-facts.mjs` reads what production should be from the commit on the branch
+   `production`: the service worker's cache name and the games a player sees (flags off and `'test'`
+   left out).
+2. After a minute (Plesk pulls a little later), `tools/verify-production.py` checks bazibo.nl, and
+   the Cloudflare Pages mirror `bazibo-prod.pages.dev` once promote.yml deploys it: `sw.js` has
+   that cache name (at most three requests, a minute apart: never a loop on bazibo.nl), and in a
+   fresh browser profile, like an incognito window, the home screen gets ready with exactly that
+   many tiles, three games open from their tile, no page error, no CSP violation. On the mirror the
+   service worker is let in and must fill its cache under that name; on bazibo.nl it is blocked
+   (its host bans an address that sends many requests).
+3. When that fails it **promotes the previous production back** (the newest `prod/*` tag that is
+   not the current commit, through promote.yml with `sha=`) and opens an issue labelled
+   `waiting-on-mark` and `auto-rollback`, which reaches Mark's daily digest. While that issue is
+   open there is no second automatic rollback (the rollback's own check only reports). After a kill
+   it only reports: rolling a kill back would turn the flag on again.
+
+By hand (Actions › verify-production › Run workflow) it checks production now; it rolls back only
+with **rollback** ticked. The browser part is rehearsed by the smoke part `verify-prod` on
+127.0.0.1 with a deliberately broken copy, never on production. promote.yml itself is unchanged.
+
 ## A game that waits for its "live"
 
 Promote takes everything on `main` up to that commit. When Mark says "live" for some merged games

@@ -55,7 +55,11 @@ with a card open only after it is closed; screenshots `shots/unlock-*`; and `tes
 as `test-build`: `web/` as it ships has no test badge and Bubbels locked, the copy staged by
 `tools/stage-accept.sh` on its own 127.0.0.1 server shows the badge under the home screen and in
 Settings in Dutch and English, every level open, and the Settings toggle locks it (the offer shows)
-and opens it again, `shots/test-build-*`; [test links](test-links.md)).
+and opens it again, `shots/test-build-*`; [test links](test-links.md)). `verify-prod` rehearses
+the automatic check after a promote ([web release](web-release.md#after-a-promote-the-automatic-check))
+on 127.0.0.1, never on production: `web/` passes `tools/verify-production.py` with this commit's
+facts and its service worker let in; a copy whose `main.js` throws, a wrong cache name and a wrong
+tile count each fail.
 
 CI runs the whole smoke test on every push and PR (the `smoke` job in `.github/workflows/ci.yml`,
 Playwright 1.65.2 and its headless Chromium installed on the runner; the screenshots are kept as
