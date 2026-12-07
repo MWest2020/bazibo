@@ -24,16 +24,32 @@
   "auto_approve_releases": false,
   "posts": [
     {
-      "id": "nines-intro",
-      "$comment": "Na de €1-wall in Play-productie (nog niet actief): haal hold weg, vervang in de caption \"Juniordorp is gratis, zonder account en zonder reclame.\" door \"Juniordorp is gratis, de rest voor €1. Zonder account en zonder reclame.\" en zet lint_allow op [\"price or buying\"] (de content-regel weigert anders het €-teken). Dan reopen (als het nodig is) en ask. Nooit \"mensen zoals ik\" (Mark 4 dec 2026: \"dat is een scheiding die je maakt\").",
-      "hold": "wacht op Nines' €1-wall in Play-productie (Mark 4 dec 2026: \"post moet wachten ... we moeten de 1 euro wall rond hebben\")",
-      "title": "Nines",
+      "id": "dec-7-bazibo-appstore",
+      "title": "Bazibo wacht nog op Apple",
       "kind": "kit",
-      "not_before": null,
+      "not_before": "2026-12-07",
       "status": "draft",
       "preface": "Na deze eerste post plaats ik posts bij een release automatisch, zonder akkoordmail, tenzij je bezwaar maakt.",
-      "note": "De eerste post op je eigen account, in jouw stem: Nines voorstellen. Screenshots van worldofnines.com (de Nederlandse site en het spel in je browser). Bronnen of inspiraties worden niet genoemd.",
-      "caption": "Naast Bazibo, de spelletjes-app die ik voor mijn kind begon, bouw ik ook Nines: een pixel-RPG voor mensen die van terminals houden, of ze voor hun werk moeten gebruiken. Daarin los je echte problemen op.\n\nEen schijf die volloopt. Een pod in CrashLoopBackOff. Een pager om 03:07. Je typt echte commando's (df, grep, ssh, kubectl, tofu), alleen de machines zijn gesimuleerd. Je kunt de database weggooien; het spel merkt het.\n\nMijn favoriete stukjes: Vonk, de AI-bewaker van de prompttoren, die na elke gekraakte verdieping zegt: \"Je hebt gelijk, het spijt me.\" Een chaosdienst waarin de pager bepaalt wat er stukgaat. En whodunits die je oplost met grep.\n\nIk bouw het samen met mijn eigen AI-agents: zij schrijven veel van de code, ik bepaal wat het wordt. Een hint van de AI kost in het spel trouwens een token en een deel van je beloning. Leek me eerlijk.\n\nSpeel het in je browser op worldofnines.com. Juniordorp is gratis, zonder account en zonder reclame. Op Android staat Nines in Google Play.\n\nEN: Nines is a terminal-powered RPG. Fix simulated servers with real commands, in your browser at worldofnines.com.\n\n#nines #linux #devops #sre #kubernetes #pixelart #indiegame #gamedev #terminal",
+      "note": "Mark 6 dec: de bazibo_app-post van vandaag \"mag op mijn eigen instagram ook\". Hetzelfde beeld, het bijschrift in jouw stem. Dit is de post van 7 dec op je account; Nines volgt op 8 dec.",
+      "caption": "Bazibo, de spelletjes-app die ik voor mijn kind begon, wacht nog op Apple. In Nederland en België staat hij nog niet in de App Store: Apple kijkt eerst mijn gegevens als aanbieder na, zoals dat in de EU moet.\n\nSpelen kan al: in de browser op bazibo.nl, ook op een iPhone of iPad. Op Android staat Bazibo in Google Play.\n\nOndertussen werk ik aan een update met nieuwe spelletjes. Eerst goed testen, dan komt hij online.\n\nTips of feedback? Stuur me gerust een DM.\n\n#bazibo #leerspelletjes #kinderapps #zonderreclame #indiedev #gamedev",
+      "images": [
+        {
+          "file": "dec-7-bazibo-appstore/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Nog even wachten op Apple. Daaronder: In de App Store in Nederland en België staat Bazibo er nog niet. Apple kijkt eerst onze gegevens als aanbieder na. Drie regels met icoontjes: Speel nu al in de browser, op bazibo.nl, ook op iPhone en iPad. Op Android, Bazibo staat in Google Play. Er komt een update aan, met nieuwe spelletjes, zodra alles goed getest is. Rechts een telefoon met het beginscherm van de Bazibo-app: het logo, de regel Spelen en leren, zonder reclame, en speltegels zoals Klok kijken, Letters en Egeltje. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
+      "id": "nines-intro",
+      "$comment": "Hold eraf op 7 dec 2026: Nines 0.1.0 (10) met de €1-unlock staat in Play-productie (openbare Play-pagina gecontroleerd: versie 0.1.0, in-app-aankopen). Caption heeft nu \"Juniordorp is gratis, de rest voor €1.\" en lint_allow [\"price or buying\"]. not_before 8 dec omdat dec-7-bazibo-appstore de post van 7 dec op dit account is (max 1 per dag). Nooit \"mensen zoals ik\" (Mark 4 dec 2026: \"dat is een scheiding die je maakt\").",
+      "title": "Nines",
+      "kind": "kit",
+      "not_before": "2026-12-08",
+      "status": "draft",
+      "note": "De eerste Nines-post op je eigen account, in jouw stem: Nines voorstellen. Screenshots van worldofnines.com (de Nederlandse site en het spel in je browser). Bronnen of inspiraties worden niet genoemd. Hold eraf: de €1-wall staat in Play-productie; de caption noemt nu de €1. Gaat op zijn vroegst 8 dec, omdat er op 7 dec al een post op je account staat.",
+      "caption": "Naast Bazibo, de spelletjes-app die ik voor mijn kind begon, bouw ik ook Nines: een pixel-RPG voor mensen die van terminals houden, of ze voor hun werk moeten gebruiken. Daarin los je echte problemen op.\n\nEen schijf die volloopt. Een pod in CrashLoopBackOff. Een pager om 03:07. Je typt echte commando's (df, grep, ssh, kubectl, tofu), alleen de machines zijn gesimuleerd. Je kunt de database weggooien; het spel merkt het.\n\nMijn favoriete stukjes: Vonk, de AI-bewaker van de prompttoren, die na elke gekraakte verdieping zegt: \"Je hebt gelijk, het spijt me.\" Een chaosdienst waarin de pager bepaalt wat er stukgaat. En whodunits die je oplost met grep.\n\nIk bouw het samen met mijn eigen AI-agents: zij schrijven veel van de code, ik bepaal wat het wordt. Een hint van de AI kost in het spel trouwens een token en een deel van je beloning. Leek me eerlijk.\n\nSpeel het in je browser op worldofnines.com. Juniordorp is gratis, de rest voor €1. Zonder account en zonder reclame. Op Android staat Nines in Google Play.\n\nEN: Nines is a terminal-powered RPG. Fix simulated servers with real commands, in your browser at worldofnines.com.\n\n#nines #linux #devops #sre #kubernetes #pixelart #indiegame #gamedev #terminal",
       "images": [
         {
           "file": "nines-intro/1.jpg",
@@ -55,6 +71,29 @@
           "file": "nines-intro/5.jpg",
           "alt": "Een kader met het label Vonk, de prompttoren, en het citaat: \"Je hebt gelijk, het spijt me.\" Daaronder: Vonk, de AI-bewaker van de toren, zegt het na elke verdieping die je kraakt. Met toestemming op schrift, want het is een test. Drie punten: Een chaosdienst: twaalf minuten de NOC-desk, en de pager beslist wat er stukgaat. Whodunits die je oplost met grep. Zes loopbanen, van Junior tot Senior, in het Nederlands of Engels. Een gele balk met worldofnines.com. Onderaan: Speel in je browser. Juniordorp is gratis. Geen account, geen reclame. De Android-app staat op Google Play."
         }
+      ],
+      "ig_media_id": null,
+      "posted_at": null,
+      "lint_allow": [
+        "price or buying"
+      ]
+    },
+    {
+      "id": "dec-9-attago",
+      "title": "Attago: een app-idee, openlijk",
+      "kind": "kit",
+      "not_before": "2026-12-09",
+      "status": "draft",
+      "note": "Building in the open: je GoFundMe voor Attago (https://gofund.me/205e4e7e4). Het beeld is de deelafbeelding van GoFundMe; het bedrag erop (€ 450 tot doel) is van 7 dec en loopt niet mee. De URL staat niet in het bijschrift (links zijn daar niet klikbaar), het bijschrift zegt dat hij in je bio staat. Let op: de link in je bio is op 7 dec https://gofund.me/5b12034a6, en die gaat naar je GoFundMe Bazibo naar de App Store, niet naar Attago. Zet vóór 9 dec 19:00 de Attago-link in je bio (of beide). Gaat op zijn vroegst 9 dec (8 dec is Nines).",
+      "caption": "Ik deel mijn app-ideeën voortaan openlijk, al voordat ze af zijn. Het uitgangspunt is steeds hetzelfde: geen cookies, geen reclame, en nooit meer dan €1.\n\nDit is Attago, een idee voor een fitness-app. Op de schermen zie je hoe het eruit kan zien: een dagplan met oefeningen met je eigen lichaamsgewicht, afgestemd op of je veel zit, staat of rijdt. Om te zien of er animo voor is, heb ik er een GoFundMe voor opgezet.\n\nVind je het wat? Laat het weten, in een reactie of een DM. De link naar de GoFundMe staat in mijn bio.\n\nEN: Attago is my idea for a fitness app without cookies or ads, for €1 at most. I'm building it in the open; the GoFundMe link is in my bio.\n\n#attago #buildinpublic #fitness #privacy #zonderreclame #indiedev #appidee",
+      "images": [
+        {
+          "file": "dec-9-attago/1.jpg",
+          "alt": "Deelafbeelding van GoFundMe op donkergroen, met bovenaan het groene GoFundMe-logo. Een foto van drie telefoons op een donkere houten tafel met schermen van de app: een dagplan met oefeningen en een oranje knop Start workout, een scherm Still fit your life? met schuifjes voor intensiteit, duur en niveau en de keuze Office, Standing of Driving, en een menu met All 30 exercises en €1 Lifetime Unlock. Daaronder de titel: Attago: een no cookie tracking, no ad fitness app. Georganiseerd door Mark West. Onderaan een gele sticker Doneer nu, een groene sticker € 450 tot doel en een ring met een hartje."
+        }
+      ],
+      "lint_allow": [
+        "price or buying"
       ],
       "ig_media_id": null,
       "posted_at": null

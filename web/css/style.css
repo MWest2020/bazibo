@@ -334,50 +334,6 @@ html, body {
 .tile.soon { background: rgba(255, 255, 255, 0.72); color: var(--ink-soft); }
 .tile.soon .tile-art { opacity: 0.6; }
 
-/* ---------- home: Mijn spelletjes (js/favorites.js, main.js renderFavorites) ----------
-   "Mijn spelletjes kiezen" turns the tiles into star toggles until Klaar: the bar then stays at the
-   top while scrolling, every tile shows its star (an outline, or gold when starred) and a tap
-   stars it instead of opening the game. Outside that mode a starred game has a small gold star
-   in its own section; the section Mijn spelletjes (brand tint) stands at the top of the tiles. */
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.fav-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; max-width: 100%; margin: -14px 0 -6px; }
-.fav-bar[hidden] { display: none; } /* Mijn spelletjes off (release.js home-favorieten) */
-.fav-edit { min-height: var(--bz-target); max-width: 100%; padding: 6px 22px; font-size: 1.05rem; font-weight: 800; gap: 8px; }
-/* while choosing, a tile reached by the keyboard never hides under the bar at the top */
-#screen-home.fav-choosing { scroll-padding-top: 150px; }
-.fav-edit svg { width: 24px; height: 24px; }
-.fav-bar.editing {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
-  padding: 8px 14px;
-  border-radius: var(--bz-radius-xl);
-  background: var(--bz-surface);
-  box-shadow: 0 0 0 3px var(--bz-star-edge), var(--bz-shadow);
-}
-.fav-hint { margin: 0; font-weight: 800; color: var(--bz-ink); text-wrap: balance; }
-.fav-hint[hidden] { display: none; }
-.fav-mark svg { fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.5; stroke-linejoin: round; }
-.fav-empty { margin: 2px 6px 4px; font-weight: 700; color: var(--bz-ink-soft); }
-/* the words that make a tile's name "Zet Treintje bij Mijn spelletjes": only while choosing, for screen readers */
-.fav-words { display: none; }
-.tile-groups.fav-editing .fav-words { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fav-star { display: none; position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; pointer-events: none; }
-.fav-star svg { width: 100%; height: 100%; display: block; fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.5; stroke-linejoin: round; }
-.tile.fav:not(.fav-copy) .fav-star { display: block; }
-.tile-groups.fav-editing .fav-star {
-  display: block;
-  top: 4px;
-  right: 4px;
-  width: 34px;
-  height: 34px;
-  padding: 4px;
-  border-radius: 50%;
-  background: var(--bz-surface);
-  box-shadow: 0 1px 4px rgba(40, 36, 92, 0.28);
-}
-.tile-groups.fav-editing .tile:not(.fav) .fav-star svg { fill: none; stroke: var(--bz-star-empty); stroke-width: 2; }
-.tile-groups.fav-editing .tile.fav { box-shadow: 0 0 0 3px var(--bz-star-edge), var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s); }
 .badge {
   position: absolute;
   top: -10px;
