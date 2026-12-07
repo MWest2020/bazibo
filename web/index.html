@@ -93,6 +93,7 @@
   <link rel="stylesheet" href="games/mollen/mollen.css">
   <link rel="stylesheet" href="games/sps/sps.css">
   <link rel="stylesheet" href="games/kralen/kralen.css">
+  <link rel="stylesheet" href="games/gevoelens/gevoelens.css">
   <link rel="stylesheet" href="games/verf/verf.css">
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
   <link rel="stylesheet" href="games/zweeds/zweeds.css">
@@ -1601,6 +1602,46 @@
         <div id="kr-tray" class="kr-tray" role="group"></div>
       </div>
       <div id="kr-drag" class="kr-drag" aria-hidden="true" hidden></div>
+    </section>
+
+    <!-- Gevoelens: choose a round per age (which face fits a story, words and what helps, two feelings and the thermometer) -->
+    <section id="screen-gevoelens-menu" class="screen" data-i18n-aria="games.gevoelens" aria-label="Gevoelens">
+      <header class="bar">
+        <button id="gevoelens-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="gevoelens.menu">Gevoelens</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="gevoelens-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Gevoelens: a little story, a friend's feeling and the options (no timer, never wrong; nothing the child picks is kept) -->
+    <section id="screen-gevoelens" class="screen" data-i18n-aria="games.gevoelens" aria-label="Gevoelens">
+      <header class="bar dogu-hud gv-hud">
+        <button id="gevoelens-back" class="btn icon" type="button" data-i18n-aria="gevoelens.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="gv-sub" class="hud-level"></div>
+          <div id="gv-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="gv-stage">
+        <div class="gv-top">
+          <p id="gv-status" class="gv-status" aria-live="polite"></p>
+          <p id="gv-dots" class="gv-dots" role="img"></p>
+        </div>
+        <div id="gv-scene" class="gv-scene">
+          <div id="gv-pic" class="gv-pic" aria-hidden="true"></div>
+          <div id="gv-friend" class="gv-friend" aria-hidden="true"></div>
+          <div id="gv-meter" class="gv-meter" role="img" hidden></div>
+          <p id="gv-story" class="gv-story"></p>
+        </div>
+        <div id="gv-opts" class="gv-opts" role="group"></div>
+        <button id="gv-next" class="btn big primary" type="button" data-i18n="gevoelens.nextStory" hidden>Verder</button>
+      </div>
     </section>
 
     <!-- Verf mengen: choose a round per age (two colours make a third, drops and tones, the colour wheel), Patronen, the studio -->

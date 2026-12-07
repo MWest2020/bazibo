@@ -33,6 +33,7 @@ no age band of its own.
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 6-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
 | [Kralenketting / Bead Patterns](docs/games/kralen.md) | Learning | 3-10 | Continue the pattern on a string of beads: colours, shapes, sizes, then numbers. |
+| [Gevoelens / Feelings](docs/games/gevoelens.md) | Learning | 3-10 | Blokje, Bol and Punt show a feeling: which face fits a little story, what helps, two feelings at once and a feelings thermometer. |
 | [Dogudoku / Dogudoku](docs/games/dogudoku.md) | Puzzles | 3-10 | A Queens / Star Battle logic puzzle with puppies; 60 puzzles. |
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |

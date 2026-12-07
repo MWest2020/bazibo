@@ -1,0 +1,173 @@
+/* Gevoelens (Feelings): home tile, the tier pictures, the story card with its picture, a friend and
+   the thermometer, the options (faces with their word, words, helpers, thermometer stories) and the
+   Verder button. Shared look lives in css/style.css; the HUD is Dogudoku's. Calm: a soft glow, no
+   shaking, no red; with reduced motion nothing moves. */
+
+/* ---------- home tile and menu ---------- */
+#tile-gevoelens .tile-art { display: flex; align-items: center; justify-content: center; }
+.gv-tile-svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.gv-tier-art { display: flex; justify-content: center; margin: 0 0 var(--bz-space-2); }
+.gv-mini-svg { width: min(100%, 260px); height: auto; display: block; }
+.gv-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+
+/* ---------- a round ---------- */
+#gv-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+.gv-top { flex: none; width: min(100%, 640px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gv-status {
+  margin: 0;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+.gv-status.said { color: var(--bz-group-ink); }
+.gv-dots { display: flex; gap: 6px; margin: 0; }
+.gv-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--bz-group-acc); }
+.gv-dots i.on { background: var(--bz-group-acc); }
+.gv-dots i.now:not(.on) { box-shadow: 0 0 0 3px var(--bz-group-tint); }
+
+/* the story card: the picture, the friend (once known), the thermometer and the story in words */
+.gv-scene {
+  flex: none;
+  width: min(100%, 640px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+}
+.gv-pic { width: clamp(96px, 30vw, 150px); aspect-ratio: 1; flex: none; }
+.gv-pic-svg { width: 100%; height: 100%; display: block; }
+.gv-friend { height: clamp(112px, 22vh, 170px); flex: none; display: flex; align-items: flex-end; gap: 4px; }
+.gv-friend .gv-friend-svg { height: 100%; width: auto; display: block; }
+.gv-friend.pair .gv-head-svg { height: 72%; width: auto; display: block; }
+.gv-meter { height: clamp(150px, 26vh, 220px); flex: none; }
+.gv-meter-svg { height: 100%; width: auto; display: block; }
+.gv-story {
+  flex: 1 1 100%;
+  margin: 0;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  line-height: 1.3;
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+#screen-gevoelens[data-kind='word'] .gv-friend { height: clamp(150px, 30vh, 230px); }
+
+/* the options */
+.gv-opts {
+  flex: none;
+  width: min(100%, 640px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.gv-opts[data-kind='word'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'],
+.gv-opts[data-kind='mixed'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gv-opt {
+  min-height: 56px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  font: inherit;
+  font-size: var(--bz-text-s);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.15;
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.gv-opt svg { pointer-events: none; }
+.gv-opt .gv-head-svg { width: min(100%, 92px); height: auto; aspect-ratio: 1; display: block; }
+.gv-opt .gv-opt-pic { width: min(100%, 72px); height: auto; aspect-ratio: 1; display: block; }
+.gv-opt .gv-word { display: block; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.gv-wordbtn { min-height: 64px; font-size: var(--bz-text-l); }
+.gv-opt:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+/* looked at, does not fit: the picture rests, the word in the quiet ink (never faded text) */
+.gv-opt.tried { background: var(--bz-base); box-shadow: none; color: var(--bz-ink-quiet); cursor: default; }
+.gv-opt.tried svg { opacity: 0.4; }
+.gv-opt.rest { cursor: default; }
+.gv-opt.rest:not(.on) { color: var(--bz-ink-quiet); background: var(--bz-base); box-shadow: none; }
+.gv-opt.rest:not(.on) svg { opacity: 0.4; }
+/* picked and fitting: the group's tint with its accent border */
+.gv-opt.on { background: var(--bz-group-tint); color: var(--bz-group-ink); box-shadow: 0 0 0 3px var(--bz-group-acc); cursor: default; }
+.gv-opt.glow { box-shadow: 0 0 0 4px var(--bz-group-acc), var(--bz-shadow-s); }
+.gv-level { display: block; padding: 1px 8px; border-radius: 999px; font-size: var(--bz-text-s); background: #fff; color: var(--bz-ink); }
+.gv-level.l0 { box-shadow: inset 0 0 0 2px #ffd166; }
+.gv-level.l1 { box-shadow: inset 0 0 0 2px #ffb26b; }
+.gv-level.l2 { box-shadow: inset 0 0 0 2px #e85d56; }
+
+#gv-next { flex: none; min-width: 180px; }
+
+.ov-art .gv-ov-end { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ov-art .gv-ov-stars { display: flex; gap: 6px; }
+.ov-art .gv-ov-party { width: 190px; height: 86px; }
+.gv-party-svg { width: 100%; height: 100%; display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gv-opt.glow { animation: gv-glow 1.6s ease-in-out infinite; }
+  .gv-friend:not([hidden]) { animation: gv-in 0.35s ease-out; }
+  @keyframes gv-glow { 50% { box-shadow: 0 0 0 8px var(--bz-group-tint), var(--bz-shadow-s); } }
+  @keyframes gv-in { from { transform: scale(0.85); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+}
+
+/* short upright phones (320x568): smaller pictures, so the options and Verder stay in sight */
+@media (orientation: portrait) and (max-height: 620px) {
+  .gv-pic { width: 88px; }
+  .gv-friend { height: 96px; }
+  #screen-gevoelens[data-kind='word'] .gv-friend { height: 120px; }
+  .gv-meter { height: 128px; }
+  .gv-opt .gv-head-svg { width: min(100%, 64px); }
+  .gv-opt .gv-opt-pic { width: min(100%, 52px); }
+  .gv-status { min-height: 2em; font-size: var(--bz-text-s); }
+  .gv-story { font-size: var(--bz-text-s); }
+}
+
+/* short sideways phones: the story card beside the options */
+@media (orientation: landscape) and (max-height: 520px) {
+  #gv-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; padding: 4px 12px 6px; gap: 6px 12px; }
+  .gv-top { grid-column: 1 / span 2; flex-direction: row; justify-content: space-between; width: 100%; }
+  .gv-status { min-height: 0; }
+  .gv-scene { grid-column: 1; grid-row: 2 / span 2; width: 100%; padding: 6px; }
+  .gv-opts { grid-column: 2; grid-row: 2; width: 100%; gap: 8px; }
+  #gv-next { grid-column: 2; grid-row: 3; justify-self: center; }
+  .gv-pic { width: 84px; }
+  .gv-friend, #screen-gevoelens[data-kind='word'] .gv-friend { height: 100px; }
+  .gv-meter { height: 130px; }
+  .gv-story { font-size: var(--bz-text-s); }
+  .gv-opt { min-height: 48px; padding: 4px; }
+  .gv-opt .gv-head-svg { width: min(100%, 56px); }
+  .gv-opt .gv-opt-pic { width: min(100%, 44px); }
+  .ov-art .gv-ov-end { flex-direction: row; gap: 8px; }
+  .ov-art .gv-ov-party { width: 120px; height: 54px; }
+}
