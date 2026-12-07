@@ -5,7 +5,7 @@ purchase opens everything in every game:
 
 - **in the Android and iOS apps**: the non-consumable in-app product `unlock_all`, through
   Google Play (€ 1,00) or the App Store (€ 0,99, Apple's nearest price point; docs/how-to/ios.md);
-- **on the website** (bazibo.nl and the GitHub Pages copy): a signed code bought through Buy Me a
+- **on the website** (bazibo.nl and its Cloudflare mirror bazibo-prod.pages.dev): a signed code bought through Buy Me a
   Coffee (€1), Mark's decision of 27 Nov 2026 ("ik heb een gebruiker die vraagt of ik in de browser
   kan unlocken. dat via een code doen en buy me a coffee? … ook 1 euro"; "ja, bouw maar"). Never an
   external payment link, a price for the code or a way to buy it inside the app: Google Play's
@@ -154,7 +154,7 @@ for a while, or a new mail to every buyer; never just swap `UNLOCK_PUBLIC_KEY`.
 **Revoking a code.** Add its id (the 10 random bytes of the payload as 20 lowercase hex characters,
 as the issuer reports it) to `REVOKED` in `web/js/revoked.js`, with the date and why in a comment;
 run `npm run stamp`, open a PR and merge. The merge goes to the acceptance site; a revocation reaches
-bazibo.nl and GitHub Pages with the next promote, so ask Mark for one at once
+bazibo.nl with the next promote, so ask Mark for one at once
 ([web release](../how-to/web-release.md)). From the next visit that code is refused when entered ("Deze code is ingetrokken. Klopt dat
 niet? Mail mark@westerweel.work.") and closes at the next start. The issuer's server refuses it too
 (403 `revoked`) for devices that have not activated yet. Offline, the list ships with the site;

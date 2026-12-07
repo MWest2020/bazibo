@@ -1,14 +1,17 @@
 # Promote to production, only on Mark's word (docs/how-to/web-release.md): the commit that is on the
 # acceptance site (the branch `accept`, moved by ci.yml after each deploy to bazibo-accept.pages.dev)
-# goes to GitHub Pages (mwest2020.github.io/bazibo), and the branch `production` moves to it, which
-# is what bazibo.nl's Plesk deploys. Started by "Run workflow" (Actions > promote), or by pushing a
+# goes to production: the branch `production` moves to it, which is what bazibo.nl's Plesk deploys,
+# and then the Cloudflare Pages project bazibo-prod gets it (bazibo-prod.pages.dev, a noindex
+# mirror until bazibo.nl itself moves there). Never GitHub Pages (Mark, 6 Dec 2026: its terms do not
+# allow free hosting for a site that sells something; mwest2020.github.io/bazibo only redirects,
+# pages-redirect.yml; tests/no-gh-pages.test.js). Started by "Run workflow" (Actions > promote), or by pushing a
 # tag web-v* (then the tagged commit). A commit that is not on main is refused, unless it was on
 # production before (a tag prod/*): that is a rollback.
 #
 # The kill switch (input `kill`; Mark, 6 Dec 2026: "voortaan een rollback kunnen uitvoeren is
 # essentieel"): what production runs now, with ONE release flag switched off (tools/kill-flag.mjs,
-# kill only), its own unit tests and a browser start (tools/kill-check.py), then straight to GitHub
-# Pages and `production`, in minutes instead of the smoke test's hour. With `dry_run` nothing is
+# kill only), its own unit tests and a browser start (tools/kill-check.py), then straight to
+# `production` and Cloudflare, in minutes instead of the smoke test's hour. With `dry_run` nothing is
 # deployed (a rehearsal). Every deploy gets a tag prod/<time>; the summary lists the last ones.
 name: promote
 run-name: "${{ inputs.kill && format('kill {0}{1}', inputs.kill, inputs.dry_run && ' (dry run)' || '') || format('promote {0} to production', github.event_name == 'push' && github.ref_name || inputs.sha || 'accept') }}"
@@ -37,7 +40,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: production
   cancel-in-progress: false
 jobs:
   pick:
@@ -119,7 +122,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
   kill:
-    # what production runs, with one flag off: its unit tests and a browser start, then pages and production
+    # what production runs, with one flag off: its unit tests and a browser start, then production and Cloudflare
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.kill }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -211,10 +214,6 @@ jobs:
             git -C prod push -q origin --delete "refs/heads/kill-run/$GITHUB_RUN_ID-dry"
             echo "The push of the kill commit works (pushed and deleted \`kill-run/$GITHUB_RUN_ID-dry\`)." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - if: steps.commit.outputs.sha
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: prod/web
       - if: steps.prep.outputs.changed == 'true' && inputs.dry_run
         uses: actions/upload-artifact@v4
         with:
@@ -223,7 +222,7 @@ jobs:
           retention-days: 3
   production:
     # bazibo.nl: Plesk deploys the branch `production` (GitHub push webhook), so moving it is the deploy.
-    # First, in one atomic push with its tags, so bazibo.nl never waits on GitHub Pages.
+    # First, in one atomic push with its tags, so bazibo.nl never waits on Cloudflare.
     needs: [pick, kill]
     if: ${{ !cancelled() && ((needs.pick.result == 'success' && needs.pick.outputs.sha) || (needs.kill.result == 'success' && needs.kill.outputs.sha)) }}
     runs-on: ubuntu-latest
@@ -253,7 +252,7 @@ jobs:
           fi
           git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
           {
-            echo "The branch production is on \`$SHA\` (tag \`$tag\`); GitHub Pages follows in the next job."
+            echo "The branch production is on \`$SHA\` (tag \`$tag\`); Cloudflare Pages (bazibo-prod) follows in the next job."
             echo
             echo "#### The last production commits (roll back: promote with sha=<one of these>)"
             echo
@@ -262,40 +261,65 @@ jobs:
             killed=$(git ls-remote --tags origin 'refs/tags/kill/*' | sed 's|.*refs/tags/kill/||' | tr '\n' ' ')
             [ -z "$killed" ] || { echo; echo "Switched off by a kill (stays off until a promote with reenable): $killed"; }
           } >> "$GITHUB_STEP_SUMMARY"
-  pages:
-    # mwest2020.github.io/bazibo, after production
+  cloudflare:
+    # the Cloudflare Pages project bazibo-prod (https://bazibo-prod.pages.dev), after production. The
+    # promoted commit's web/ (a rollback's too, from before this job) staged by this workflow's own
+    # tools/stage-prod.sh, then checked on the project's own address.
     needs: [pick, kill, production]
     if: ${{ !cancelled() && needs.production.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
-      pages: write
-      id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+      name: production
+      url: https://bazibo-prod.pages.dev
+    env:
+      SHA: ${{ needs.pick.outputs.sha || needs.kill.outputs.sha }}
     steps:
-      - if: needs.pick.result == 'success'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.pick.outputs.sha }}
-      - uses: actions/configure-pages@v5
-      # a kill uploaded its own web/ already (the kill job)
-      - if: needs.pick.result == 'success'
-        uses: actions/upload-pages-artifact@v3
+          ref: ${{ needs.pick.outputs.sha || needs.kill.outputs.sha }}
+          path: promoted
+      - uses: actions/setup-node@v4
         with:
-          path: web
-      # deploy-pages sometimes asks for the artifact before GitHub lists it ("Fetching artifact
-      # metadata failed" / "No artifacts named github-pages", 2026-11-21 and 24): one retry after
-      # a pause instead of a red run and a site left on the previous version.
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - if: steps.deploy.outcome == 'failure'
-        run: sleep 45
-      - id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+          node-version: 22
+      - name: stage
+        run: |
+          [ "$(git -C promoted rev-parse HEAD)" = "$SHA" ] || { echo "::error::checked out $(git -C promoted rev-parse HEAD), not $SHA"; exit 1; }
+          tools/stage-prod.sh "$RUNNER_TEMP/site" promoted/web
+          # a commit from before the test build (5 Dec 2026, such as 08fd60e) cannot carry it
+          if [ -f promoted/web/js/test-build.js ]; then
+            node tools/check-no-test-build.mjs "$RUNNER_TEMP/site"
+          else
+            echo "::notice::$SHA is from before the test build (no js/test-build.js): nothing to check there"
+          fi
+      - name: deploy to bazibo-prod
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::No CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets: bazibo-prod was not deployed"; exit 1; }
+          for try in 1 2; do
+            npx --yes wrangler@4.162.0 pages deploy "$RUNNER_TEMP/site" --project-name bazibo-prod \
+              --branch production --commit-hash "$SHA" --commit-message "$(git -C promoted log -1 --format=%s)" --commit-dirty=true && break
+            [ "$try" = 2 ] && exit 1
+            sleep 30
+          done
+      - name: check https://bazibo-prod.pages.dev
+        run: |
+          want=$(grep -o "^const VERSION = '[^']*'" "$RUNNER_TEMP/site/sw.js")
+          for try in $(seq 1 12); do
+            got=$(curl -fsS "https://bazibo-prod.pages.dev/sw.js?promote=$GITHUB_RUN_ID-$try" | grep -o "^const VERSION = '[^']*'" || true)
+            [ "$got" = "$want" ] && break
+            sleep 10
+          done
+          [ "$got" = "$want" ] || { echo "::error::bazibo-prod.pages.dev serves ${got:-nothing}, not $want"; exit 1; }
+          curl -fsS -o /dev/null https://bazibo-prod.pages.dev/
+          curl -fsS -o /dev/null https://bazibo-prod.pages.dev/nl/privacy/index.html
+          curl -fsSI https://bazibo-prod.pages.dev/ | grep -qi '^x-robots-tag: *noindex' || { echo "::error::bazibo-prod.pages.dev has no X-Robots-Tag: noindex"; exit 1; }
+          echo "https://bazibo-prod.pages.dev serves \`$SHA\` ($want, noindex)." >> "$GITHUB_STEP_SUMMARY"
   cleanup:
     # the kill commit's temporary branches go once production has it (the tags keep it); after a
     # failed production job the branch stays, so "Re-run failed jobs" still finds the commit

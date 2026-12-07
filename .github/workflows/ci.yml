@@ -1,7 +1,7 @@
 # Tests (npm test, the completability check, the Playwright smoke test, the fastlane checks) on every
 # push and PR. Every PR also gets a preview of web/ on Cloudflare Pages (<branch>.bazibo-accept.pages.dev,
 # linked in a PR comment); every merge to main goes to the acceptance site, https://bazibo-accept.pages.dev,
-# after the tests. Production (GitHub Pages and bazibo.nl) changes only through promote.yml, on Mark's
+# after the tests. Production (bazibo.nl and bazibo-prod.pages.dev) changes only through promote.yml, on Mark's
 # word (docs/how-to/web-release.md). Without the Cloudflare secrets the preview and accept jobs skip.
 # The accept and preview copies are test builds (tools/stage-accept.sh): everything unlocked, with a
 # badge, never indexed; production and the store apps never are (docs/how-to/test-links.md).

@@ -4,7 +4,7 @@
 //
 //   node tools/check-no-test-build.mjs [dir ...]     default: web/
 //
-// A dir is a build of the app as it ships: web/ (what promote.yml uploads to GitHub Pages and what
+// A dir is a build of the app as it ships: web/ (what promote.yml stages for Cloudflare Pages and what
 // the branch `production` gives bazibo.nl), android/app/src/main/assets/public after `cap sync
 // android` (the fastlane build lane), ios/App/App/public after `cap sync ios` (ios.yml). It fails when
 //   - js/test-build.js is anything but `export const TEST_BUILD = null;` and `//` comment lines;

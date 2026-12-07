@@ -48,7 +48,7 @@ Android Studio brings the JDK and the SDK.
      and compare the SHA-256 from `keytool -printcert -jarfile <aab>` with the one in step 2.3.
    - iOS: see step 3.
 6. The website does not follow a store release: a merge to `main` goes to the acceptance site
-   https://bazibo-accept.pages.dev, and bazibo.nl and GitHub Pages change only when Mark approves
+   https://bazibo-accept.pages.dev, and bazibo.nl changes only when Mark approves
    and the workflow **promote** runs ([web release](how-to/web-release.md)). (The old `gh-pages`
    branch is no longer used.)
 
@@ -269,7 +269,11 @@ The web build (`web/`) is served in two places:
   `web/` is reachable. Plesk is to deploy the branch `production`, which only the workflow
   **promote** moves (issue #147: until Plesk is switched from `main`, the webhook is off). Let's Encrypt (Plesk "SSL It!") covers bazibo.nl, www and mail, and
   renews itself 30 days before expiry. HTTP and www redirect (301) to https://bazibo.nl/.
-- **https://mwest2020.github.io/bazibo/** (GitHub Pages, deployed by `.github/workflows/promote.yml`).
+- **https://bazibo-prod.pages.dev/** (Cloudflare Pages, project `bazibo-prod`, deployed by
+  `.github/workflows/promote.yml` with the same commit as `production`): a noindex mirror, ready
+  for bazibo.nl to move there (issue in [web release](how-to/web-release.md#cloudflare-pages-bazibo-prod)).
+- **https://mwest2020.github.io/bazibo/** only redirects to bazibo.nl since 7 Dec 2026 (GitHub's
+  terms do not allow Pages as hosting for a site that sells something; `pages-redirect.yml`).
 - **https://bazibo-accept.pages.dev/** (Cloudflare Pages, the acceptance site: every merge to
   `main`, and a preview per PR). How a change goes from acceptance to production:
   [web release](how-to/web-release.md).

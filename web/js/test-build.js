@@ -1,5 +1,5 @@
-// Is this a test build? Never in what players get: GitHub Pages, bazibo.nl (promote.yml uploads web/
-// as it is) and the Android and iOS apps (Capacitor's webDir is web/) all ship exactly this file.
+// Is this a test build? Never in what players get: bazibo.nl and its mirror bazibo-prod.pages.dev
+// (promote.yml stages web/ as it is) and the Android and iOS apps (Capacitor's webDir is web/) all ship exactly this file.
 //
 // Only tools/stage-accept.sh, which only the `accept` and `preview` jobs of ci.yml run, puts
 // tools/test-build.on.js in its place in the copy it deploys to bazibo-accept.pages.dev and the PR
