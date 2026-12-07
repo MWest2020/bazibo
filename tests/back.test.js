@@ -146,6 +146,9 @@ test('back: the drum kit goes from a rhythm to the rhythm list and from free pla
   assert.equal(backAction({ screen: 'afval' }), 'afval-menu');
   assert.equal(backAction({ screen: 'afval', overlay: 'card' }), 'afval-menu');
   assert.equal(backAction({ screen: 'afval-menu' }), 'home');
+  assert.equal(backAction({ screen: 'planeten' }), 'planeten-menu'); // a round is kept: Verder spelen
+  assert.equal(backAction({ screen: 'planeten', overlay: 'card' }), 'planeten-menu');
+  assert.equal(backAction({ screen: 'planeten-menu' }), 'home');
   assert.equal(backAction({ screen: 'schenken' }), 'schenken-menu');
   assert.equal(backAction({ screen: 'schenken', overlay: 'card' }), 'schenken-menu');
   assert.equal(backAction({ screen: 'schenken-menu', overlay: 'card' }), 'close');

@@ -56,6 +56,7 @@ import '../web/games/verf/strings.js';
 import { TIER_IDS as VERF_TIERS, THING_IDS as VERF_THINGS } from '../web/games/verf/rules.js';
 import { HUES as VERF_HUES, TONES as VERF_TONES, POT_IDS as VERF_POTS } from '../web/games/verf/mix.js';
 import '../web/games/kralen/strings.js';
+import '../web/games/planeten/strings.js';
 import { TIER_IDS as KRALEN_TIERS, COLOUR_IDS as KRALEN_COLOURS, SHAPES as KRALEN_SHAPES, SIZES as KRALEN_SIZES } from '../web/games/kralen/rules.js';
 import '../web/games/piano/strings.js';
 import { SONG_IDS as PIANO_SONGS, KEY_IDS as PIANO_KEYS } from '../web/games/piano/songs.js';

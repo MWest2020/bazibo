@@ -92,6 +92,9 @@ import { tileSvg as verfTileSvg } from '../games/verf/art.js';
 import '../games/kralen/strings.js';
 import { createKralen } from '../games/kralen/kralen.js';
 import { tileSvg as kralenTileSvg } from '../games/kralen/art.js';
+import '../games/planeten/strings.js';
+import { createPlaneten } from '../games/planeten/planeten.js';
+import { tileSvg as planetenTileSvg } from '../games/planeten/art.js';
 import '../games/woordzoeker/strings.js';
 import { createWoordzoeker } from '../games/woordzoeker/woordzoeker.js';
 import { tileSvg as woordzoekerTileSvg } from '../games/woordzoeker/art.js';
@@ -693,6 +696,7 @@ function drawVerfTile() {
 
 function drawKralenTile() {
   tileArt('kralen').innerHTML = kralenTileSvg();
+  tileArt('planeten').innerHTML = planetenTileSvg();
   tileArt('woordzoeker').innerHTML = woordzoekerTileSvg();
   tileArt('zweeds').innerHTML = zweedsTileSvg();
 }
@@ -1456,6 +1460,17 @@ async function boot() {
     onLangChange,
     tap,
   });
+  games.planeten = createPlaneten({
+    t,
+    show,
+    showOverlay,
+    hideOverlay,
+    offerUnlock,
+    unlock,
+    onShow: (fn) => showHooks.push(fn),
+    onLangChange,
+    tap,
+  });
   games.kralen = createKralen({
     t,
     show,
@@ -1657,7 +1672,7 @@ async function boot() {
   drawBatch2Tiles();
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.gevoelens.init(), games.beweeg.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.planeten.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.gevoelens.init(), games.beweeg.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1685,6 +1700,7 @@ async function boot() {
       keuken: games.keuken.testHook(),
       kermis: games.kermis.testHook(),
       kralen: games.kralen.testHook(),
+      planeten: games.planeten.testHook(),
       verf: games.verf.testHook(),
       woordzoeker: games.woordzoeker.testHook(),
       zweeds: games.zweeds.testHook(),
@@ -1785,6 +1801,7 @@ function onBack() {
   else if (action === 'keuken-menu') games.keuken.leave();
   else if (action === 'kermis-menu') games.kermis.leave();
   else if (action === 'kralen-menu') games.kralen.leave();
+  else if (action === 'planeten-menu') games.planeten.leave();
   else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'woordzoeker-menu') games.woordzoeker.leave();
   else if (action === 'zweeds-menu') games.zweeds.leave();

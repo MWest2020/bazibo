@@ -31,6 +31,7 @@ import { meta as doolhof } from '../games/doolhof/meta.js';
 import { meta as kaart } from '../games/kaart/meta.js';
 import { meta as kralen } from '../games/kralen/meta.js';
 import { meta as gevoelens } from '../games/gevoelens/meta.js';
+import { meta as planeten } from '../games/planeten/meta.js';
 import { meta as verf } from '../games/verf/meta.js';
 import { meta as woordzoeker } from '../games/woordzoeker/meta.js';
 import { meta as zweeds } from '../games/zweeds/meta.js';
@@ -104,4 +105,5 @@ export const GAMES = [
   { ...kaart, status: 'ready' },
   { ...kralen, status: 'ready' },
   { ...gevoelens, status: 'ready' },
+  { ...planeten, status: 'ready' },
 ];

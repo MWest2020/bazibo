@@ -48,6 +48,7 @@ row in the README's games table.
 - [Kaartpuzzel / Map Puzzle](games/kaart.md) (`kaart`)
 - [Kralenketting / Bead Patterns](games/kralen.md) (`kralen`)
 - [Gevoelens / Feelings](games/gevoelens.md) (`gevoelens`)
+- [Planeten / Planets](games/planeten.md) (`planeten`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
