@@ -12797,6 +12797,21 @@ def test_build(browser, base, problems):
     httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
+        # the worker installs on the staged copy too: its HASHES are the staged files' (stage-accept.sh)
+        c = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        pg = c.new_page()
+        pg.goto(f"http://127.0.0.1:{port}/index.html")
+        pg.wait_for_selector("html[data-ready='1']")
+        sw_state = pg.evaluate("""async () => {
+          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 60000))]);
+          if (!reg) return 'no worker within 60 s';
+          for (let i = 0; i < 60 && reg.active.state !== 'activated'; i++) await new Promise((r) => setTimeout(r, 500));
+          const names = await caches.keys();
+          return reg.active.state === 'activated' && names.some((n) => n.endsWith('-test')) ? 'ok' : `${reg.active.state} ${names}`;
+        }""")
+        c.close()
+        if sw_state != "ok":
+            problems.append(f"test build: the service worker did not install on the acceptance copy ({sw_state})")
         if test_flag_shown(f"http://127.0.0.1:{port}") != [True, True]:
             problems.append("test build: the acceptance copy does not show Tekenen's Verfemmer and Gladde lijnen ('test' flag)")
         for lang, locale, badge, locked_badge in (
@@ -12853,6 +12868,64 @@ def test_build(browser, base, problems):
             ctx.close()
     finally:
         httpd.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+
+def verify_prod(browser, base, problems):
+    """The rehearsal of the automatic check after a promote (tools/verify-production.py, workflow
+    verify-production.yml), never on production: web/ served on its own 127.0.0.1 server passes with
+    the facts of this commit (tools/prod-facts.mjs) and its service worker let in; a copy whose
+    main.js throws (a deliberately broken no-op deploy), a wrong cache name, a wrong tile count and a
+    broken service worker each fail, with their own reason. `browser` and `base` are not used: the tool starts its own browser."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    facts = json.loads(subprocess.run(["node", str(ROOT / "tools" / "prod-facts.mjs"), str(ROOT)], check=True, capture_output=True, text=True).stdout)
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-verify-"))
+    broken = tmp / "broken"
+    shutil.copytree(WEB, broken)
+    main = broken / "js" / "main.js"
+    main.write_text("throw new Error('a broken deploy (rehearsal)');\n" + main.read_text())
+    badsw = tmp / "badsw"
+    shutil.copytree(WEB, badsw)
+    (badsw / "sw.js").write_text((badsw / "sw.js").read_text() + "\n}{ // a broken worker (rehearsal)\n")
+    servers = []
+
+    def serve(directory):
+        port = free_port()
+        httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(directory)))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        servers.append(httpd)
+        return f"http://127.0.0.1:{port}/"
+
+    def run(url, version, tiles, sw=False):
+        cmd = [sys.executable, str(ROOT / "tools" / "verify-production.py"), "--version", version, "--tiles", str(tiles), "--tries", "1", "--delay", "0"]
+        if sw:
+            cmd += ["--sw", url]
+        r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=600)
+        return r.returncode, r.stdout + r.stderr
+
+    try:
+        good, bad, worker = serve(WEB), serve(broken), serve(badsw)
+        for sw in (True, False):  # with the worker (the mirror) and without (bazibo.nl)
+            rc, out = run(good, facts["version"], facts["tiles"], sw=sw)
+            if rc != 0:
+                problems.append(f"verify prod: web/ as it is did not pass (service worker {'in' if sw else 'blocked'}): {out[-600:]}")
+        for label, args, want in (("a broken main.js", (bad, facts["version"], facts["tiles"]), "a broken deploy (rehearsal)"),
+                                  ("a wrong cache name", (good, "bubbels-0000000000", facts["tiles"]), "sw.js says"),
+                                  ("a wrong tile count", (good, facts["version"], facts["tiles"] + 1), f"expected {facts['tiles'] + 1}"),
+                                  ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker")):
+            rc, out = run(*args)
+            errs = [line for line in out.splitlines() if line.startswith("::error::")]
+            if rc != 3 or not any(want in e for e in errs):
+                problems.append(f"verify prod: {label} was not caught as such (exit {rc}, wanted {want!r}): {errs[:3] or out[-400:]}")
+            else:
+                print(f"[verify prod] {label}: caught ({[line for line in out.splitlines() if line.startswith('::error::')][:1]})")
+    finally:
+        for httpd in servers:
+            httpd.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -19273,6 +19346,7 @@ def main():
             web_unlock_android_code(browser, base, problems)
             sw_update(browser, base, problems)
             test_build(browser, base, problems)
+            verify_prod(browser, base, problems)
             home_grid(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
@@ -19333,6 +19407,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "store": (store_links, home_targets, home_calm),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
          "test-build": (test_build,),
+         "verify-prod": (verify_prod,),
          "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
