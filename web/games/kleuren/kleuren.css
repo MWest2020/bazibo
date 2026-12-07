@@ -174,6 +174,7 @@
   background: #2b2b3a;
 }
 .kf-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kf-cam-side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .kf-say { margin: 0; min-height: 1.4em; max-width: 36ch; text-align: center; color: var(--bz-ink); font-size: var(--bz-text-m); }
 .kf-snap { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; min-width: 200px; }
 .kf-snap svg { width: 28px; height: 28px; flex: none; }
@@ -190,25 +191,29 @@
 .kf-stage.side .kleur-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kf-detail { flex: none; width: 100%; }
 .kf-out .menu { display: flex; flex-direction: column; gap: 12px; max-width: 480px; margin: 0 auto; }
+.kf-out .btn.big { min-height: 56px; font-size: clamp(1.1rem, 5vw, 1.45rem); }
 .kf-out-head { margin: 8px 0 0; font-size: var(--bz-text-l); color: var(--bz-ink); }
 .kf-puzzle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kf-puzzle[hidden], .kf-out [data-web-print][hidden] { display: none; }
 .kf-puzzle-name { grid-column: 1 / -1; font-weight: var(--bz-weight-head); color: var(--bz-ink); }
-.kf-puzzle .btn { min-width: 0; padding-left: 6px; padding-right: 6px; }
+.kf-puzzle .btn { min-width: 0; min-height: 56px; padding: 8px 6px; font-size: clamp(1rem, 4.2vw, 1.35rem); border-radius: var(--bz-radius-l); }
+#screen-kleuren-foto .kf-camera.paused .kf-view { visibility: hidden; } /* nothing of the camera while it is off */
 .kf-note { margin: 0; color: var(--bz-ink-soft); }
 /* short upright phones (320x568): a smaller detail choice and gaps, so the page keeps some room */
 @media (orientation: portrait) and (max-height: 640px) {
   .kf-stage { gap: 8px; padding: 2px 10px 8px; }
   .kf-stage .kleur-side { gap: 6px; }
-  .kf-detail .seg-card { min-height: 44px; padding: 2px; }
+  .kf-detail .seg-card { min-height: var(--bz-target); padding: 2px; }
   .kf-detail .seg-card .dots { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-kleuren-foto { flex-direction: row; }
   .kf-stage { padding: 6px 8px; }
   .kf-stage.side .kleur-side { width: 214px; justify-content: center; }
-  .kf-view { max-height: none; height: 100%; }
-  .kf-camera { flex-direction: row; flex-wrap: wrap; }
+  .kf-camera { flex-direction: row; flex-wrap: nowrap; gap: 14px; padding: 8px 12px; }
+  .kf-view { flex: 1 1 0; width: auto; min-width: 0; height: 100%; max-height: none; }
+  .kf-cam-side { flex: 0 0 auto; width: 220px; }
+  .kf-snap { min-width: 0; width: 100%; }
 }
 
 /* the print: only the sheet, on A4 (portrait; a wide drawing on a landscape page where the browser

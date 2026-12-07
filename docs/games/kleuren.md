@@ -58,10 +58,13 @@ build, everything unlocked).
 4. **k-means** (3, 4 or 5 colours, a fixed seed, so a photo always gives the same page).
 5. **A 5x5 majority filter, twice:** lines thinner than about 3 cells go (eyebrows, lips, hair
    strands, glasses).
-6. **Merging parts:** every part under the level's minimum (6 %, 4 % or 2.5 % of the picture), every
-   part lying (almost) inside one other part that is small next to it (under 10/7/5 % of the
-   picture or 35/30/25 % of the part around it: eyes and a mouth in a face, a highlight in hair, also
-   a window in a wall), then the smallest until at most 7, 10 or 14 parts are left.
+6. **Dissolving and merging parts:** every part away from the picture's edge under 10, 7 or 5 % of
+   the picture (eyes, a mouth, glasses, a highlight in hair, also a window in a wall) is dissolved
+   into the parts around it, each cell to the nearest, whatever surrounds it (one face, or a lit and
+   a shaded half of a face, or skin and hair), so it leaves no bump; two parts of one colour that it
+   kept apart become one. Then every part under the level's minimum (6 %, 4 % or 2.5 % of the
+   picture), every bigger part lying (almost) inside one other part that is small next to it (under
+   35/30/25 % of it), and the smallest until at most 7, 10 or 14 parts are left.
 7. **The photo is wiped:** the pixels and every grid are overwritten with zeros and dropped. Only
    then is the drawing made, and all three detail levels are made at once, so the slider never needs
    the photo again.
@@ -104,10 +107,10 @@ generated (`tests/fixtures/foto/PROVENANCE.md`), test-only and never shipped.
 | 1. Network | 0 requests outside the site in the whole flow (743 requests, one host: the local copy of the acceptance site), under the real CSP | `tests/smoke.py kfoto`: `shots/kfoto.har`, `shots/kfoto-network.json`; `tools/foto-evidence.py`: 0 |
 | 2. Storage | after a photo, colouring, printing and downloading: localStorage, sessionStorage and IndexedDB empty, no new keys; Cache Storage holds only the service worker's own app files | `shots/kfoto-storage.json` |
 | 3. Memory | the canvas is cleared and set to 0 x 0, the camera stopped before the pixels are read, the pixels overwritten with zeros (also when making the drawing fails), every grid zeroed; every camera track `ended` and `srcObject` null after the photo, in the background and after leaving; no `ImageBitmap` or object URL is made of the photo | `tests/foto.test.js` (captureFrame with a stand-in canvas), the smoke part, code review |
-| 4. Recognisability | 11 generated images, 6 with people (7 people): at the highest level no eyes, nose, mouth or hair texture in any; drawn faces: eyes, brows, nose, mouth and cheeks are one part, at every level, at head-and-shoulders and selfie size | `tests/foto.test.js`; before/after in `docs/design/shots/foto/` and `tools/foto-evidence.py` |
+| 4. Recognisability | 11 generated images, 6 with people (7 people): at the highest level no eyes, nose, mouth or hair texture in any; faces drawn in code (head-and-shoulders and selfie size, also lit from one side, with dark glasses joined to the hair and a big laugh): no eye, brow, nose, glasses or mouth part, at every level | `tests/foto.test.js`; before/after in `docs/design/shots/foto/` and `tools/foto-evidence.py` |
 | 5. Flood fill | on the printed lines (10 units thick), a 4-connected bucket from the middle of every part stays in that part: 2 portraits and 12 scenes, every level | `tests/foto.test.js`; a tap colours a part by real touch in the smoke part |
 | 6. Print | A4 portrait and landscape (a named page where the browser knows it), the puzzle of 6, 12 and 24 with the cut line text, one page each; Chromium (print media and its own PDF, A4) and WebKit (print media at A4 size) | `shots/kfoto-print-*.pdf`, `shots/foto-print-{chromium,webkit}-*.png`, `docs/design/shots/foto/print-*.jpg` |
-| 7. Performance | from the frame to all three drawings: 74 ms on the dev host, 156 ms and 221 ms with Chromium's CPU throttled 4x and 6x (the whole camera path in the smoke part); the pipeline alone per image 46-109 ms, 164-210 ms at 4x, 214-295 ms at 6x | `shots/kfoto-timing.json`, `shots/foto-evidence.json` |
+| 7. Performance | from the frame to all three drawings: 78 ms on the dev host, 155 ms and 223 ms with Chromium's CPU throttled 4x and 6x (the whole camera path in the smoke part); the pipeline alone (three levels) per image 40-89 ms, 158-263 ms at 4x, 231-276 ms at 6x | `shots/kfoto-timing.json`, `shots/foto-evidence.json` |
 
 The `shots/` files are written by the smoke test and the tool on every run (not committed); copies
 of the run of 7 December 2026 (the network, storage and timing summaries, the before/after and print
@@ -127,7 +130,9 @@ fits a landscape drawing on a portrait page.
 - **A tiny grid instead of an 800 px blur:** the same strong blur, deterministic in every browser,
   and fast (well under a second on a slow phone).
 - **All three levels at once, then the photo goes:** the slider never needs the photo again.
-- **"Inside another part" merges:** this is what removes eyes and a mouth without face detection.
+- **Dissolving parts away from the edge:** this is what removes eyes, glasses and a mouth without
+  face detection (the independent review found the first rule, "inside one other part", missed a
+  mouth between a lit and a shaded half of a face; now any small part away from the edge goes).
   The price: small windows in a wall and a teddy's eyes go too, and a person photographed from far
   away (a small part of the picture) disappears into the background. The camera line says "Ga
   dichtbij" for that.
@@ -152,5 +157,6 @@ fits a landscape drawing on a portrait page.
    model? Default: no; no model in the app.
 4. Print and download in the apps (a native print and share plugin)? Default: no new native plugin;
    in the apps colouring and copying only.
-5. When it goes live, the privacy pages' date line ("Laatst bijgewerkt") gets the new paragraph.
-   Default: with the "live" PR.
+5. When it goes live, the privacy pages' date line ("Laatst bijgewerkt") gets the new paragraph,
+   and the iOS camera text (`NSCameraUsageDescription`, now only about the QR codes) names the photo
+   too. Default: both with the "live" PR.

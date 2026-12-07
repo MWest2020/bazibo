@@ -1,8 +1,8 @@
 {
  "ms_frame_to_three_drawings": {
-  "x1": 74,
-  "x4": 156,
-  "x6": 221
+  "x1": 78,
+  "x4": 155,
+  "x6": 223
  },
  "note": "headless Chromium on the dev host; x4/x6 = CDP CPU throttling, a stand-in for a mid-range Android phone, not a measurement on one"
 }

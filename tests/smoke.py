@@ -18764,11 +18764,25 @@ def kfoto_flow(browser, base, problems):
         live = page.evaluate("window.__tracks.filter((t) => t.readyState === 'live').length")
         if kfoto_state(page)["camera"] or live or kfoto_state(page)["mode"] != "paused":
             problems.append(f"{label}: in the background the camera is still on ({live} live tracks, {kfoto_state(page)})")
+        if page.evaluate("getComputedStyle(document.querySelector('.kf-view')).visibility") != "hidden":
+            problems.append(f"{label}: while the camera is off its view is still shown")
         page.evaluate("() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }")
         page.locator("#kf-paused").tap()
         if not bz_wait(page, "window.__bubbels.kleur.foto.state().camera", 8000) or where(page)[1]:
             problems.append(f"{label}: Camera aan: {kfoto_state(page)}, a card {where(page)[1]}")
         page.wait_for_timeout(500)
+
+        # the camera screen on a small and a sideways phone: the button and the line on screen
+        for w, h in ((320, 568), (844, 390)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(250)
+            for sel in ("#kf-snap", "#kf-say", ".kf-view"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or (sel == "#kf-snap" and b["height"] < 48):
+                    problems.append(f"{label}: the camera screen at {w}x{h}: {sel} {b}")
+            page.screenshot(path=str(SHOTS / f"kfoto-camera-{w}x{h}.png"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(250)
 
         # Foto maken
         page.locator("#kf-snap").tap()
@@ -18864,6 +18878,14 @@ def kfoto_flow(browser, base, problems):
             if not b or b["height"] < 48:
                 problems.append(f"{label}: {sel} {b}")
         page.screenshot(path=str(SHOTS / "kfoto-out-390x844.png"), full_page=True)
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.wait_for_timeout(200)
+        over = page.evaluate("[...document.querySelectorAll('#kf-puzzle .btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)")
+        if over:
+            problems.append(f"{label}: at 320 wide the puzzle buttons' words do not fit: {over}")
+        page.screenshot(path=str(SHOTS / "kfoto-out-320x568.png"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(200)
         if src:
             kfoto_axe_check(page, "kfoto-out", src, found)
         page.locator("#kf-print-page").tap()

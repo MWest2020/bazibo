@@ -38,7 +38,7 @@ const inEllipse = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / r
  * A portrait: a wall, a shirt, hair with strands, a face with two dark eyes, eyebrows, a nose shadow
  * and a red mouth. `zoom` makes the face bigger (1: a head-and-shoulders picture, 1.6: a selfie).
  */
-function portrait(w = 600, h = 800, zoom = 1) {
+function portrait(w = 600, h = 800, zoom = 1, { side = false, glasses = false, smile = false } = {}) {
   const cx = w / 2;
   const cy = h * 0.42;
   const f = { rx: 150 * zoom, ry: 200 * zoom };
@@ -54,14 +54,20 @@ function portrait(w = 600, h = 800, zoom = 1) {
     let c = [205, 212, 222]; // wall
     if (y > cy + f.ry * 1.15) c = [40, 110, 100]; // shirt
     if (inEllipse(x, y, cx, cy - 20 * zoom, f.rx * 1.3, f.ry * 1.25) && y < cy + f.ry * 0.9) c = (x + 2 * y) % 11 < 3 ? [110, 45, 20] : [172, 82, 40]; // hair with strands
-    if (inEllipse(x, y, cx, cy, f.rx, f.ry)) c = [240, 200, 172]; // face
+    if (inEllipse(x, y, cx, cy, f.rx, f.ry)) c = side && x < cx ? [175, 135, 112] : [240, 200, 172]; // face (side light: a shaded half)
     for (const [ex, ey] of feat.eyes) {
       if (inEllipse(x, y, ex, ey, 24 * zoom, 11 * zoom)) c = [250, 250, 250];
       if (inEllipse(x, y, ex, ey, 10 * zoom, 10 * zoom)) c = [50, 35, 25];
     }
     for (const [bx, by] of feat.brows) if (inEllipse(x, y, bx, by, 30 * zoom, 5 * zoom)) c = [90, 40, 20];
+    if (glasses) {
+      // dark lenses, a bridge, and arms out to the hair at the temples
+      for (const [ex, ey] of feat.eyes) if (inEllipse(x, y, ex, ey, 34 * zoom, 22 * zoom)) c = [30, 30, 36];
+      if (Math.abs(y - (cy - 34 * zoom)) < 5 * zoom && Math.abs(x - cx) < f.rx * 1.1) c = [30, 30, 36];
+    }
     if (inEllipse(x, y, feat.nose[0], feat.nose[1], 12 * zoom, 22 * zoom)) c = [205, 160, 132];
-    if (inEllipse(x, y, feat.mouth[0], feat.mouth[1], 50 * zoom, 15 * zoom)) c = [200, 60, 72];
+    const [mw, mh] = smile ? [72, 30] : [50, 15]; // a big laugh: over 3 % of a selfie
+    if (inEllipse(x, y, feat.mouth[0], feat.mouth[1], mw * zoom, mh * zoom)) c = [200, 60, 72];
     if (inEllipse(x, y, feat.mouth[0], feat.mouth[1] - 3 * zoom, 38 * zoom, 6 * zoom)) c = [250, 248, 240]; // teeth
     return c;
   });
@@ -150,6 +156,36 @@ for (const zoom of [1, 1.6]) {
       assert.ok(page.regions.length <= DETAIL[level].maxRegions);
     }
   });
+}
+
+for (const [name, opts] of [['side light (a lit and a shaded half) and a big laugh', { side: true, smile: true }], ['dark glasses joined to the hair', { glasses: true }], ['side light, glasses and a big laugh', { side: true, glasses: true, smile: true }]]) {
+  for (const zoom of [1, 1.6]) {
+    test(`a portrait with ${name}, face ${zoom === 1 ? 'head and shoulders' : 'as a selfie'}: no eye, glasses or mouth part at any level`, () => {
+      const { px, w, h, feat } = portrait(600, 800, zoom, opts);
+      for (let level = 0; level <= MAX_DETAIL; level++) {
+        const page = photoToPage(px, w, h, level);
+        const s = page.width / w;
+        const g = regionGrid(page);
+        const at = ([x, y]) => regionAt(g, x * s, y * s);
+        // the face's parts: what lies at points of skin away from every feature
+        const feats = [...feat.eyes, ...feat.brows, feat.nose, feat.mouth];
+        const face = new Set();
+        const cx = w / 2;
+        const cy = h * 0.42;
+        for (let dy = -0.85; dy <= 0.85; dy += 0.1) {
+          for (let dx = -0.85; dx <= 0.85; dx += 0.1) {
+            if (dx * dx + dy * dy > 0.7) continue;
+            const p = [cx + dx * 150 * zoom, cy + dy * 200 * zoom];
+            if (feats.some(([fx, fy]) => Math.hypot(p[0] - fx, p[1] - fy) < 75 * zoom)) continue;
+            face.add(at(p));
+          }
+        }
+        for (const [what, p] of [['left eye', feat.eyes[0]], ['right eye', feat.eyes[1]], ['nose', feat.nose], ['mouth', feat.mouth]]) {
+          assert.ok(face.has(at(p)), `level ${level}: the ${what} is a part of its own (${at(p)}; face parts ${[...face]})`);
+        }
+      }
+    });
+  }
 }
 
 test('hair strands leave no lines: the hair is one part', () => {
@@ -379,7 +415,7 @@ test('captureFrame: the camera goes off at once, the canvas is emptied, and the 
   });
   assert.equal(pages.length, MAX_DETAIL + 1);
   assert.deepEqual(seen.map((s) => s.slice(0, 3)), [[800, 600, 0], [800, 600, 1], [800, 600, 2]], 'drawn at most 800 px on the long side');
-  assert.ok(seen.every((s) => s[3] === (5 * 37) & 255), 'every level was made from the frame');
+  assert.ok(seen.every((s) => s[3] === ((5 * 37) & 255)), 'every level was made from the frame');
   const order = cam.log.join(' ');
   assert.ok(order.indexOf('stop') < order.indexOf('read'), `the camera is off before the pixels are read: ${order}`);
   assert.ok(order.indexOf('clear') > order.indexOf('read'));

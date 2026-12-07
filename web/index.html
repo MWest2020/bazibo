@@ -815,9 +815,11 @@
       </header>
       <div id="kf-camera" class="kf-camera">
         <div class="kf-view"><video id="kf-video" playsinline muted aria-hidden="true"></video></div>
-        <p id="kf-say" class="kf-say" aria-live="polite"></p>
-        <button id="kf-snap" class="btn big primary kf-snap" type="button" disabled><span data-i18n="kfoto.snap">Foto maken</span></button>
-        <button id="kf-paused" class="btn big primary kf-snap" type="button" hidden><span data-i18n="kfoto.cameraOn">Camera aan</span></button>
+        <div class="kf-cam-side">
+          <p id="kf-say" class="kf-say" aria-live="polite"></p>
+          <button id="kf-snap" class="btn big primary kf-snap" type="button" disabled><span data-i18n="kfoto.snap">Foto maken</span></button>
+          <button id="kf-paused" class="btn big primary kf-snap" type="button" hidden><span data-i18n="kfoto.cameraOn">Camera aan</span></button>
+        </div>
       </div>
       <div id="kf-stage" class="kf-stage" hidden>
         <div id="kf-page" class="kleur-page kf-page" role="group" data-i18n-aria="kleur.page" aria-label="Kleurplaat: kies een kleur en tik op een vlak"></div>

@@ -7,9 +7,10 @@
 //      a face of a fifth of the picture becomes ~12 cells wide, so an eye is one or two cells;
 //   2. one more soft blur, then k-means in Lab colour to 3-5 colours;
 //   3. a 5x5 majority filter (twice): lines thinner than 3 cells (eyebrows, lips, hair strands) go;
-//   4. merge parts: every part under a minimum size, every part that lies (almost) inside one other
-//      part and is small next to it (eyes and a mouth inside a face, a highlight in hair), and the
-//      smallest ones until at most `maxRegions` are left;
+//   4. dissolve every part away from the picture's edge under `hole` into the parts around it, cell by
+//      cell to the nearest (eyes, a mouth, glasses: whatever surrounds them, no bump left); then merge
+//      every part under a minimum size, every bigger part that lies (almost) inside one other part
+//      and is small next to it, and the smallest until at most `maxRegions` are left;
 //   5. trace the borders between parts once (shared, so neighbours always meet and every part is
 //      closed: a tap or a bucket can never leak), simplify them (Douglas-Peucker) and round them
 //      off (Chaikin), and scale to a page of 1000 units on its long side with thick lines.
@@ -35,7 +36,7 @@ export const DETAIL = Object.freeze([
   Object.freeze({ grid: 80, k: 5, minArea: 0.025, maxRegions: 14, hole: 0.05, holeRel: 0.25 }),
 ]);
 export const MAX_DETAIL = DETAIL.length - 1;
-/** A part counts as "inside" one neighbour when that neighbour has this share of its border. */
+/** A bigger part counts as "inside" one neighbour when that neighbour has this share of its border. */
 const INSIDE = 0.75;
 
 // ---------- pixels to a small Lab grid ----------
@@ -188,6 +189,7 @@ function kmeans(lab, n, k) {
     if (!moved && it) break;
   }
   cent.fill(0);
+  acc.fill(0);
   d2.fill(0);
   return label;
 }
@@ -208,6 +210,7 @@ function majority(label, gw, gh, k, r) {
       label[y * gw + x] = best;
     }
   }
+  src.fill(0);
 }
 
 /** 4-connected parts of equal colour: part id per cell, and the number of parts. */
@@ -235,6 +238,50 @@ function components(label, gw, gh) {
     n++;
   }
   return { comp, n };
+}
+
+/**
+ * Dissolve every part away from the picture's edge that is smaller than `maxShare` of the picture
+ * (eyes, a mouth, glasses, a highlight): its cells take the colour of the parts around them, each
+ * cell the nearest (a flood from all sides at once), so a feature between a lit and a shaded half of
+ * a face leaves no bump, and two parts of one colour that it kept apart become one. `label`: the
+ * colour per cell (changed in place); `comp`: the parts. Returns how many parts were dissolved.
+ */
+export function dissolveInterior(label, comp, n, gw, gh, maxShare) {
+  const total = gw * gh;
+  const area = new Int32Array(n);
+  const edge = new Uint8Array(n);
+  for (let i = 0; i < total; i++) {
+    area[comp[i]]++;
+    const x = i % gw;
+    const y = (i - x) / gw;
+    if (x === 0 || y === 0 || x === gw - 1 || y === gh - 1) edge[comp[i]] = 1;
+  }
+  let gone = 0;
+  for (let c = 0; c < n; c++) if (!edge[c] && area[c] < maxShare * total) gone++;
+  if (!gone) return 0;
+  const open = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+  for (let i = 0; i < total; i++) {
+    if (!edge[comp[i]] && area[comp[i]] < maxShare * total) open[i] = 1;
+    else queue[tail++] = i;
+  }
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % gw;
+    const y = (i - x) / gw;
+    for (const j of [x > 0 ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, y > 0 ? i - gw : -1, y < gh - 1 ? i + gw : -1]) {
+      if (j >= 0 && open[j]) {
+        open[j] = 0;
+        label[j] = label[i];
+        queue[tail++] = j;
+      }
+    }
+  }
+  queue.fill(0);
+  return gone;
 }
 
 /**
@@ -302,8 +349,11 @@ export function mergeParts(comp, n, gw, gh, opt) {
       const small = area[a] < opt.minArea * total;
       let inside = false;
       if (!small && edge[a] === 0) {
+        // a part away from the picture's edge (an eye, a mouth, glasses) goes when it is under `hole`,
+        // whatever lies around it (one face, or a lit and a shaded half, or skin and hair); a bigger
+        // one only when it lies (almost) inside one part and is small next to it
         const { best, share } = main(a);
-        inside = best >= 0 && share >= INSIDE && (area[a] < opt.hole * total || area[a] < opt.holeRel * area[best]);
+        inside = best >= 0 && (area[a] < opt.hole * total || (share >= INSIDE && area[a] < opt.holeRel * area[best]));
       }
       if ((small || inside) && (pick < 0 || area[a] < area[pick])) pick = a;
     }
@@ -545,6 +595,9 @@ export function photoToPage(rgba, w, h, level = MAX_DETAIL) {
   lab.fill(0); // the small blurred grid is a picture too: gone before the drawing is made
   majority(label, gw, gh, opt.k, 2);
   majority(label, gw, gh, opt.k, 2);
+  const first = components(label, gw, gh);
+  dissolveInterior(label, first.comp, first.n, gw, gh, opt.hole);
+  first.comp.fill(0);
   const { comp, n } = components(label, gw, gh);
   label.fill(0);
   const { region, count } = mergeParts(comp, n, gw, gh, opt);

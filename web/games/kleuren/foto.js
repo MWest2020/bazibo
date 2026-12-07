@@ -61,21 +61,23 @@ export function captureFrame(video, { doc = globalThis.document, stop = () => {}
     ctx.drawImage(video, 0, 0, w, h);
     stop(); // the camera is off before anything is made of the frame
     img = ctx.getImageData(0, 0, w, h);
-    ctx.clearRect(0, 0, w, h);
-  } finally {
-    canvas.width = 0; // a canvas of 0 x 0 lets go of its pixels
-    canvas.height = 0;
-    ctx = null;
-    canvas = null;
-    stop();
-  }
-  try {
+    try {
+      ctx.clearRect(0, 0, w, h);
+    } finally {
+      canvas.width = 0; // a canvas of 0 x 0 lets go of its pixels
+      canvas.height = 0;
+    }
     const pages = [];
     for (let level = 0; level <= MAX_DETAIL; level++) pages.push(slim(make(img.data, w, h, level)));
     return pages;
   } finally {
-    img.data.fill(0);
+    img?.data?.fill(0); // whatever happened above: the pixels are overwritten
+    canvas.width = 0;
+    canvas.height = 0;
     img = null;
+    ctx = null;
+    canvas = null;
+    stop();
   }
 }
 
@@ -152,6 +154,7 @@ export function createFoto(shell, { owned, offer }) {
     if (v) {
       v.pause?.();
       v.srcObject = null;
+      v.load?.(); // no last frame left painted in the video
     }
     $('#kf-snap') && ($('#kf-snap').disabled = true);
   }
@@ -159,6 +162,11 @@ export function createFoto(shell, { owned, offer }) {
   async function startCamera() {
     stopCamera();
     const gen = ++camGen;
+    if (document.hidden) {
+      mode = pages ? 'colour' : 'paused';
+      render();
+      return;
+    }
     mode = 'camera';
     render();
     say('kfoto.opening');
@@ -175,6 +183,10 @@ export function createFoto(shell, { owned, offer }) {
     }
     if (gen !== camGen || !onScreen() || document.hidden) {
       for (const track of got.getTracks()) track.stop(); // too late: the child left or the app went away
+      if (gen === camGen && onScreen()) {
+        mode = pages ? 'colour' : 'paused'; // in the background meanwhile: Camera aan brings it back
+        render();
+      }
       return;
     }
     stream = got;
@@ -214,8 +226,9 @@ export function createFoto(shell, { owned, offer }) {
     lastMs = Math.round(performance.now() - t0);
     stopCamera();
     if (!made) {
+      mode = 'paused'; // Camera aan tries again
+      render();
       say('kfoto.failed');
-      startCamera();
       return;
     }
     snaps++;
@@ -264,6 +277,7 @@ export function createFoto(shell, { owned, offer }) {
     if (pageBox) pageBox.textContent = '';
     const sheet = $('#kf-print');
     if (sheet) sheet.textContent = '';
+    document.documentElement.classList.remove('kf-printing');
   }
 
   function leave() {
@@ -310,11 +324,12 @@ export function createFoto(shell, { owned, offer }) {
   function render() {
     if (!$('#screen-kleuren-foto')) return;
     $('#kf-camera').hidden = !(mode === 'camera' || mode === 'paused');
+    $('#kf-camera').classList.toggle('paused', mode === 'paused');
     $('#kf-paused').hidden = mode !== 'paused';
     $('#kf-snap').hidden = mode !== 'camera';
     $('#kf-stage').hidden = !(mode === 'colour' && pages);
     $('#kf-out').hidden = !(mode === 'out' && pages);
-    if (mode === 'paused') say('kfoto.paused');
+    if (mode === 'paused') say('kfoto.paused'); // (snap() says why after this when it failed)
     if (mode === 'colour' && pages) {
       renderPage();
       renderDetail();
@@ -424,16 +439,11 @@ export function createFoto(shell, { owned, offer }) {
       pieces ? `<p class="kf-cut-note"><svg viewBox="0 0 24 24" aria-hidden="true">${SCISSORS}</svg><span></span></p>` : ''
     }</div>`;
     if (pieces) sheet.querySelector('.kf-cut-note span').textContent = t('kfoto.cutNote');
-    document.documentElement.classList.add('kf-printing');
-    const done = () => {
-      document.documentElement.classList.remove('kf-printing');
-      window.removeEventListener('afterprint', done);
-    };
-    window.addEventListener('afterprint', done);
+    document.documentElement.classList.add('kf-printing'); // the one afterprint listener (wire) takes it off
     try {
       window.print();
     } catch {
-      done();
+      document.documentElement.classList.remove('kf-printing');
     }
   }
 
