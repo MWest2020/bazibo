@@ -143,6 +143,9 @@ import { tileSvg as djTileSvg } from '../games/dj/art.js';
 import '../games/afval/strings.js';
 import { createAfval } from '../games/afval/afval.js';
 import { tileSvg as afvalTileSvg } from '../games/afval/art.js';
+import '../games/gevoelens/strings.js';
+import { createGevoelens } from '../games/gevoelens/gevoelens.js';
+import { tileSvg as gevoelensTileSvg } from '../games/gevoelens/art.js';
 import '../games/schenken/strings.js';
 import { createSchenken } from '../games/schenken/schenken.js';
 import { tileSvg as schenkenTileSvg } from '../games/schenken/art.js';
@@ -738,6 +741,7 @@ function drawBatch2Tiles() {
   tileArt('disco').innerHTML = discoTileSvg();
   tileArt('dj').innerHTML = djTileSvg();
   tileArt('afval').innerHTML = afvalTileSvg();
+  tileArt('gevoelens').innerHTML = gevoelensTileSvg();
   tileArt('schenken').innerHTML = schenkenTileSvg();
   tileArt('beweeg').innerHTML = beweegTileSvg();
 }
@@ -1608,7 +1612,7 @@ async function boot() {
       tap,
     });
   }
-  for (const [id, make] of [['afval', createAfval], ['schenken', createSchenken]]) {
+  for (const [id, make] of [['afval', createAfval], ['schenken', createSchenken], ['gevoelens', createGevoelens]]) {
     games[id] = make({
       t,
       show,
@@ -1669,7 +1673,7 @@ async function boot() {
   drawBatch2Tiles();
   // a Dogudoku, Picturedoku or Slangetje load error is explained when the game is opened
   // (Vier op een rij has nothing to load)
-  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.planeten.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.beweeg.init(), fontReady()]);
+  const [ok] = await Promise.all([games.bubbels.init(), games.dogudoku.init(), games.picturedoku.init(), games.memory.init(), games.legpuzzel.init(), games.vier.init(), games.dammen.init(), games.baghchal.init(), games.schaak.init(), games.ganzen.init(), games.pachisi.init(), games.kwartet.init(), games.slang.init(), games.kleuren.init(), games.tekenen.init(), games.klok.init(), games.letters.init(), games.doolhof.init(), games.verstop.init(), games.treintje.init(), games.kangoeroe.init(), games.keuken.init(), games.kermis.init(), games.kralen.init(), games.planeten.init(), games.verf.init(), games.woordzoeker.init(), games.zweeds.init(), games.aankleden.init(), games.tuintje.init(), games.sps.init(), games.mollen.init(), games.blokken.init(), games.winkel.init(), games.kaart.init(), games.piano.init(), games.drums.init(), games.papegaai.init(), games.disco.init(), games.dj.init(), games.afval.init(), games.schenken.init(), games.gevoelens.init(), games.beweeg.init(), fontReady()]);
   if (!ok) return;
   // test and debug hook (only with ?test in the address)
   if (new URLSearchParams(location.search).has('test')) {
@@ -1715,6 +1719,7 @@ async function boot() {
       disco: games.disco.testHook(),
       dj: games.dj.testHook(),
       afval: games.afval.testHook(),
+      gevoelens: games.gevoelens.testHook(),
       schenken: games.schenken.testHook(),
       beweeg: games.beweeg.testHook(),
       transfer: games.transfer.testHook(),
@@ -1810,6 +1815,7 @@ function onBack() {
   else if (action === 'mollen-menu') games.mollen.leave();
   else if (action === 'blokken-menu') games.blokken.leave();
   else if (action === 'afval-menu') games.afval.leave();
+  else if (action === 'gevoelens-menu') games.gevoelens.leave();
   else if (action === 'schenken-menu') games.schenken.leave();
   else if (action === 'beweeg-menu') games.beweeg.leave();
   else if (action === 'doolhof-menu') games.doolhof.leave();

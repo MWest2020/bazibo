@@ -14628,6 +14628,407 @@ def kralen_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Gevoelens (Feelings) ----------
+# Hidden from players until Mark says "live" (RELEASE.gevoelens is 'test' in web/js/release.js: on on
+# the acceptance site and the PR previews, off here): the parts below turn the flag on for their page
+# (?test only), so the game is still played start to finish; gevoelens_hidden checks that without it
+# there is no way in.
+GEVOELENS_ON = {"gevoelens": True}
+GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots")
+
+
+def gevoelens_hidden(browser, base, problems):
+    """Gevoelens while its release flag is off, at 390x844 under the real CSP: no tile and Leren one
+    tile shorter, no way in by #gevoelens or ?game=gevoelens, the flag cannot be turned on without ?test,
+    and its line on Plannen and Roadmap stays hidden (Kralenketting's beside it shows)."""
+    label = "gevoelens hidden"
+    if not flag_off("gevoelens"):
+        print("gevoelens hidden: RELEASE.gevoelens is on in web/js/release.js; nothing to check")
+        return
+    shown = None
+    for url in ("/index.html?test", "/index.html?test#gevoelens", "/index.html?game=gevoelens#gevoelens", "/index.html#gevoelens-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(GEVOELENS_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='gevoelens']").count():
+            problems.append(f"{label} {url}: a Gevoelens tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "gevoelens" in learning or (shown is not None and learning != shown):
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        shown = learning
+        if "Gevoelens" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Gevoelens")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    # with the flag on, Leren has exactly one tile more
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=GEVOELENS_ON)
+    on = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+    if [g for g in on if g != "gevoelens"] != shown or "gevoelens" not in on:
+        problems.append(f"{label}: with the flag on Leren shows {on}, without {shown}")
+    ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Gevoelens", "Kralenketting"), ("en/roadmap/index.html", "Feelings", "Bead Patterns")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if f"{name}:" in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name + ':' in text}, {other!r}: {other in text}")
+    ctx.close()
+
+
+def gv_state(page):
+    return page.evaluate("window.__bubbels.gevoelens.state()")
+
+
+def gv_tap(page, cdp, opt, mouse=False):
+    """A real finger (or the mouse) on an option."""
+    if mouse:
+        page.click(f"#gv-opts .gv-opt[data-opt='{opt}']")
+    else:
+        x, y = page.evaluate(f"window.__bubbels.gevoelens.optAt('{opt}')")
+        bz_finger(cdp, page, [(x, y)], steps=1)
+    page.wait_for_timeout(60)
+
+
+def gv_next(page, cdp, mouse=False):
+    if mouse:
+        page.click("#gv-next")
+    else:
+        page.locator("#gv-next").tap()
+    page.wait_for_timeout(80)
+
+
+def gv_finish_question(page, cdp, mouse=False):
+    """Pick what fits until the question is done (a face, two feelings, the thermometer in order, a helper)."""
+    for _ in range(4):
+        st = gv_state(page)
+        if st["st"]["done"]:
+            return True
+        gv_tap(page, cdp, st["expected"][0], mouse)
+    return gv_state(page)["st"]["done"]
+
+
+def gv_saved_section(page):
+    return page.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('bubbels.save')) || {}).games?.gevoelens || null; } catch (e) { return 'unreadable'; } })()")
+
+
+def gv_check_private(page, label, problems):
+    """Nothing about what the child picked in the save: only stars and the how-to cards."""
+    sec = gv_saved_section(page)
+    if sec is None:
+        return
+    if not isinstance(sec, dict) or not set(sec) <= {"stars", "howSeen"}:
+        problems.append(f"{label}: Gevoelens saved {sec}")
+    blob = json.dumps(sec)
+    if any(f in blob for f in GV_FEELINGS) or "helper" in blob or "picked" in blob:
+        problems.append(f"{label}: a feeling or a pick in the save: {blob}")
+
+
+def gevoelens_flow(browser, base, problems):
+    """Gevoelens at 390x844 by real touch under the real CSP: the tile in Leren, 6-7 and 8-10 in the
+    fold offering only OK on the web; round t1-1 after the how-to card: a face that does not fit rests
+    (greyed, nothing counted, a calm line) and the one most children pick glows, then that face: the
+    friend shows the feeling, the why line, Verder; the rest by taps to the end card (3 stars) saved with
+    the last tier and nothing else; the next round, back + keep playing, the Android back button; the
+    end of the free part (t1-6) offers only OK and lands on the menu; axe on the play screen; no voice,
+    nothing from outside."""
+    label = "gevoelens"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=GEVOELENS_ON)
+    bz_tile(page, "gevoelens", "Gevoelens", "Leren", label, problems)
+    if where(page) != ["gevoelens-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#gevoelens-menu .level-cell[data-round]", "els => els.map(e => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if [c for c in cells if c[0].startswith("t1")] != [[f"t1-{n}", False, False] for n in range(1, 7)] or any(not c[1] or not c[2] for c in cells if not c[0].startswith("t1")) or len(cells) != 18:
+        problems.append(f"{label}: the rounds are {cells}")
+    page.screenshot(path=str(SHOTS / "gevoelens-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#gevoelens-menu .level-cell[data-round='t3-1']", "gevoelens-menu", label, problems)
+    page.locator("#gevoelens-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title") != "Gevoelens":
+        problems.append(f"{label}: the first round opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "gevoelens-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gv_state(page)
+    q = st["q"]
+    if q["kind"] != "face" or len(q["options"]) != 3 or not page.inner_text("#gv-story").strip() or not page.is_hidden("#gv-friend"):
+        problems.append(f"{label}: the first story: {q}, story {page.inner_text('#gv-story')!r}, friend shown {page.is_visible('#gv-friend')}")
+    words = page.eval_on_selector_all("#gv-opts .gv-opt", "els => els.map((e) => e.textContent.trim())")
+    if sorted(words) != sorted(q["options"]):
+        problems.append(f"{label}: the faces say {words}, not {q['options']}")
+    page.screenshot(path=str(SHOTS / "gevoelens-q1-390x844.png"))
+    other, other2 = [f for f in q["options"] if f != q["right"]]
+    gv_tap(page, cdp, other)
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if st["st"]["tried"] != [other] or st["st"]["done"] or st["st"]["help"] or "nog eens" not in status or page.locator("#gv-opts .gv-opt.glow").count():
+        problems.append(f"{label}: a face that does not fit: {st['st']}, says {status!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-try-390x844.png"))
+    gv_tap(page, cdp, other2)
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if st["st"]["tried"] != [other, other2] or not st["st"]["help"] or "meeste kinderen" not in status:
+        problems.append(f"{label}: a second face that does not fit: {st['st']}, says {status!r}")
+    if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['right']}']").count() or not page.locator(f"#gv-opts .gv-opt.tried[data-opt='{other}']").count():
+        problems.append(f"{label}: after two tries no glow on {q['right']} or no rest on {other}")
+    if re.search(r"\b(fout|wrong|verkeerd)\b", status, re.I):
+        problems.append(f"{label}: the line says {status!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-glow-390x844.png"))
+    gv_tap(page, cdp, q["right"])
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if not st["st"]["done"] or not status.startswith("Ja, ") or not page.is_visible("#gv-friend") or not page.is_visible("#gv-next"):
+        problems.append(f"{label}: the face that fits: done {st['st']['done']}, says {status!r}, friend {page.is_visible('#gv-friend')}, Verder {page.is_visible('#gv-next')}")
+    if page.evaluate("document.activeElement && document.activeElement.id") != "gv-next":
+        problems.append(f"{label}: the focus is not on Verder once the story is done")
+    page.screenshot(path=str(SHOTS / "gevoelens-right-390x844.png"))
+    vm_axe(page, "gevoelens-play", problems)
+    gv_next(page, cdp)
+    for i in range(1, 5):
+        if gv_state(page)["i"] != i:
+            problems.append(f"{label}: Verder went to story {gv_state(page)['i']}, not {i}")
+        gv_finish_question(page, cdp)
+        gv_next(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Super!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"] or page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "gevoelens-win-390x844.png"))
+    saved = page.evaluate("window.__bubbels.gevoelens.saved()")
+    if saved["stars"] != {"t1-1": 3}:
+        problems.append(f"{label}: saved {saved}")
+    gv_check_private(page, label, problems)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens", False] or gv_state(page)["roundId"] != "t1-2":
+        problems.append(f"{label}: Volgende ronde opened {where(page)}")
+    gv_finish_question(page, cdp)
+    gv_next(page, cdp)
+    page.locator("#gevoelens-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens-menu", False] or not page.locator("#gevoelens-continue").count():
+        problems.append(f"{label}: back from a round went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#gevoelens-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["gevoelens", False] or gv_state(page)["i"] != 1 or gv_state(page)["st"]["done"]:
+            problems.append(f"{label}: Verder spelen opened {where(page)} at story {gv_state(page)['i']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["gevoelens-menu", False]:
+        problems.append(f"{label}: the Android back button in a round went to {where(page)}")
+    # the end of the free part
+    page.evaluate("window.__bubbels.gevoelens.start('t1-6')")
+    page.wait_for_timeout(150)
+    for i in range(5):
+        gv_finish_question(page, cdp)
+        gv_next(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
+        problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer rondes offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["gevoelens-menu", False] or page.evaluate("window.__bubbels.gevoelens.saved().stars['t1-6']") != 3:
+        problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.gevoelens.saved()')}")
+    gv_check_private(page, label, problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def gevoelens_full(browser, base, problems):
+    """The full version at 390x844 by real touch: t2-1 (four faces, the word for a face with the cue
+    line, what helps: every helper ends the story and the friend calms down) and t3-1 (two feelings at
+    once: a face that does not fit rests, both that fit pressed; the thermometer: a story out of order
+    rests and the smallest glows, then from a little to a lot with its three marks) to their end cards;
+    axe on a help, a mixed and a thermometer screen; with reduced motion the glow does not pulse; the
+    save holds nothing the child picked."""
+    label = "gevoelens full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=GEVOELENS_ON)
+    page.click("#tile-gevoelens")
+    page.wait_for_timeout(150)
+    if page.locator("#gevoelens-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    seen = set()
+    for rid in ("t2-1", "t3-1"):
+        page.evaluate(f"window.__bubbels.gevoelens.start('{rid}')")
+        page.wait_for_timeout(150)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for i in range(5):
+            st = gv_state(page)
+            q = st["q"]
+            kind = q["kind"]
+            name = f"{rid}-q{i}-{kind}"
+            if kind == "word":
+                if not page.is_visible("#gv-friend") or page.locator("#gv-opts .gv-wordbtn").count() != 4 or page.locator("#gv-opts svg").count():
+                    problems.append(f"{label} {name}: the word question shows friend {page.is_visible('#gv-friend')}, {page.locator('#gv-opts .gv-wordbtn').count()} words")
+                gv_tap(page, cdp, q["right"])
+                if "Zie je" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: no cue after the word: {page.inner_text('#gv-status')!r}")
+            elif kind == "help":
+                if len(q["options"]) != 3 or not page.inner_text("#gv-status").endswith("helpen?"):
+                    problems.append(f"{label} {name}: {q['options']} {page.inner_text('#gv-status')!r}")
+                if "help" not in seen:
+                    vm_axe(page, "gevoelens-help", problems)
+                    page.screenshot(path=str(SHOTS / "gevoelens-help-390x844.png"))
+                before = page.inner_html("#gv-friend")
+                gv_tap(page, cdp, q["options"][-1])
+                if not gv_state(page)["st"]["done"] or page.inner_html("#gv-friend") == before or "rustiger" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: a helper did not calm the friend ({page.inner_text('#gv-status')!r})")
+                if "help" not in seen:
+                    page.screenshot(path=str(SHOTS / "gevoelens-help-calm-390x844.png"))
+            elif kind == "face":
+                if len(q["options"]) != 4:
+                    problems.append(f"{label} {name}: {len(q['options'])} faces")
+                gv_tap(page, cdp, q["right"])
+            elif kind == "mixed":
+                if "mixed" not in seen:
+                    page.screenshot(path=str(SHOTS / "gevoelens-mixed-390x844.png"))
+                    vm_axe(page, "gevoelens-mixed", problems)
+                gv_tap(page, cdp, q["ok"][0])
+                if page.get_attribute(f"#gv-opts .gv-opt[data-opt='{q['ok'][0]}']", "aria-pressed") != "true" or gv_state(page)["st"]["done"]:
+                    problems.append(f"{label} {name}: the first feeling is not pressed or ended the story")
+                away, away2 = [f for f in q["options"] if f not in q["ok"]]
+                gv_tap(page, cdp, away)
+                if gv_state(page)["st"]["tried"] != [away] or page.locator("#gv-opts .gv-opt.glow").count():
+                    problems.append(f"{label} {name}: {away} did not rest, or something glows after one try")
+                gv_tap(page, cdp, away2)
+                if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['ok'][1]}']").count() or "dit gezichtje" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: with only {q['ok'][1]} left it does not glow ({page.inner_text('#gv-status')!r})")
+                gv_tap(page, cdp, q["ok"][1])
+                if not gv_state(page)["st"]["done"] or "tegelijk" not in page.inner_text("#gv-status") or page.locator("#gv-friend .gv-head-svg").count() != 2:
+                    problems.append(f"{label} {name}: two feelings: {gv_state(page)['st']} {page.inner_text('#gv-status')!r}")
+                if "mixed" not in seen:
+                    page.screenshot(path=str(SHOTS / "gevoelens-mixed-done-390x844.png"))
+            elif kind == "meter":
+                if "meter" not in seen:
+                    page.screenshot(path=str(SHOTS / "gevoelens-meter-390x844.png"))
+                    vm_axe(page, "gevoelens-meter", problems)
+                gv_tap(page, cdp, q["order"][2])
+                if gv_state(page)["st"]["tried"] != [q["order"][2]] or "anders" not in page.inner_text("#gv-status"):
+                    problems.append(f"{label} {name}: out of order: {gv_state(page)['st']} {page.inner_text('#gv-status')!r}")
+                gv_tap(page, cdp, q["order"][1])
+                if not page.locator(f"#gv-opts .gv-opt.glow[data-opt='{q['order'][0]}']").count():
+                    problems.append(f"{label} {name}: with only the smallest left it does not glow")
+                for k, step in enumerate(q["order"]):
+                    gv_tap(page, cdp, step)
+                    if page.locator("#gv-opts .gv-level").count() != k + 1:
+                        problems.append(f"{label} {name}: after {k + 1} steps {page.locator('#gv-opts .gv-level').count()} marks")
+                aria = page.get_attribute("#gv-meter", "aria-label") or ""
+                if not gv_state(page)["st"]["done"] or "heel erg" not in aria:
+                    problems.append(f"{label} {name}: the thermometer: {gv_state(page)['st']}, {aria!r}")
+                if "meter" not in seen:
+                    page.screenshot(path=str(SHOTS / "gevoelens-meter-done-390x844.png"))
+            seen.add(kind)
+            if not page.is_visible("#gv-next"):
+                problems.append(f"{label} {name}: no Verder once done")
+            gv_next(page, cdp)
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+        if page.inner_text("#ov-title") != "Super!" or card_buttons(page)[0] != "Volgende ronde":
+            problems.append(f"{label} {rid}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+        page.screenshot(path=str(SHOTS / f"gevoelens-win-{rid}-390x844.png"))
+        page.click("#ov-buttons button >> nth=2")
+        page.wait_for_timeout(120)
+    if seen != {"face", "word", "help", "mixed", "meter"}:
+        problems.append(f"{label}: played {seen}")
+    saved = page.evaluate("window.__bubbels.gevoelens.saved()")
+    if saved["stars"] != {"t2-1": 3, "t3-1": 3}:
+        problems.append(f"{label}: saved {saved}")
+    gv_check_private(page, label, problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: the glow stays, it does not pulse
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, reduced_motion="reduce", bypass_csp=True)
+    ctx.add_init_script(release_on(GEVOELENS_ON))
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.gevoelens.start('t1-1')")
+    page.wait_for_timeout(150)
+    page.click("#ov-buttons button")
+    q = gv_state(page)["q"]
+    for f in [f for f in q["options"] if f != q["right"]]:
+        page.click(f"#gv-opts .gv-opt[data-opt='{f}']")
+    page.wait_for_timeout(100)
+    anim = page.evaluate(f"getComputedStyle(document.querySelector(\"#gv-opts .gv-opt[data-opt='{q['right']}']\")).animationName")
+    if anim != "none" or not page.locator("#gv-opts .gv-opt.glow").count():
+        problems.append(f"{label}: with reduced motion the glow animates ({anim})")
+    ctx.close()
+
+
+def gevoelens_layouts(browser, base, problems):
+    """Every tier's first round (the full version), every story, on phones (320x568, 390x844 in English,
+    568x320, 844x390), a tablet (768x1024, the real CSP) and desktop (1280x800, the mouse): the line,
+    the back button, the story card and every option on screen, every option 48 px or more and clear of
+    the story card, Verder on screen once done, no sideways scroll; the English names."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1280, 800, "en")):
+        mobile = w < 1100
+        label = f"gevoelens {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024), release=GEVOELENS_ON)
+        if lang == "en" and page.inner_text("#tile-gevoelens .tile-name").strip() != "Feelings":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-gevoelens .tile-name')!r}")
+        page.click("#tile-gevoelens")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(SHOTS / f"gevoelens-menu-{w}x{h}-{lang}.png"))
+        for rid in ("t1-1", "t2-1", "t3-1"):
+            page.evaluate(f"window.__bubbels.gevoelens.start('{rid}')")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            for i in range(5):
+                st = gv_state(page)
+                kind = st["q"]["kind"]
+                name = f"{rid} q{i} {kind}"
+                scene = page.locator("#gv-scene").bounding_box()
+                if not bz_on_screen(scene, w, h):
+                    problems.append(f"{label} {name}: the story card is off screen ({scene})")
+                for sel in ("#gevoelens-back", "#gv-status", "#gv-dots"):
+                    if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+                        problems.append(f"{label} {name}: {sel} is not on screen")
+                for opt in st["q"]["options"]:
+                    b = page.locator(f"#gv-opts .gv-opt[data-opt='{opt}']").bounding_box()
+                    if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                        problems.append(f"{label} {name}: option {opt} is {b}")
+                    elif bz_overlap(b, scene):
+                        problems.append(f"{label} {name}: option {opt} covers the story card")
+                if page.evaluate("document.documentElement.scrollWidth") > w:
+                    problems.append(f"{label} {name}: the page scrolls sideways")
+                if i in (0, 1) or kind in ("mixed", "meter"):
+                    page.screenshot(path=str(SHOTS / f"gevoelens-{rid}-q{i}-{w}x{h}-{lang}.png"))
+                gv_finish_question(page, cdp, mouse=not mobile)
+                b = page.locator("#gv-next").bounding_box()
+                if not bz_on_screen(b, w, h) or b["height"] < 48:
+                    problems.append(f"{label} {name}: Verder is {b}")
+                gv_next(page, cdp, mouse=not mobile)
+            page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+            page.wait_for_timeout(300)
+            for k in range(page.locator("#ov-buttons button").count()):
+                if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                    problems.append(f"{label} {rid}: end card button {k} is off screen")
+            if rid == "t1-1":
+                page.screenshot(path=str(SHOTS / f"gevoelens-win-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
 # turn the flag on for their page (?test only), so the game is still played start to finish;
@@ -18877,7 +19278,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON, **GEVOELENS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -18987,6 +19388,19 @@ def a11y(browser, base, problems):
         page.click("#zw-help")  # on the other word: its first letter given (violet)
         page.wait_for_timeout(200)
         axe_check(page, "zweeds-play", src, found)
+        # Gevoelens in play: a story with its faces, one that does not fit resting and the glow, then the friend and Verder
+        home()
+        page.evaluate("window.__bubbels.gevoelens.start('t1-1')")
+        page.wait_for_selector("#overlay:not([hidden])")
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(200)
+        gq = page.evaluate("window.__bubbels.gevoelens.state()")["q"]
+        page.click(f"#gv-opts .gv-opt[data-opt='{next(f for f in gq['options'] if f != gq['right'])}']")
+        page.wait_for_timeout(150)
+        axe_check(page, "gevoelens-try", src, found)
+        page.click(f"#gv-opts .gv-opt[data-opt='{gq['right']}']")
+        page.wait_for_timeout(150)
+        axe_check(page, "gevoelens-play", src, found)
         # Aankleden in play (the friend, the tabs, pieces worn and locked, the live line) and colouring an own piece
         home()
         page.evaluate("window.__bubbels.aankleden.open('bol')")
@@ -19755,6 +20169,10 @@ def main():
             sps_layouts(browser, base, problems)
             kralen_flow(browser, base, problems)
             kralen_layouts(browser, base, problems)
+            gevoelens_hidden(browser, base, problems)
+            gevoelens_flow(browser, base, problems)
+            gevoelens_full(browser, base, problems)
+            gevoelens_layouts(browser, base, problems)
             verf_hidden(browser, base, problems)
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
@@ -19854,6 +20272,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
+         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
