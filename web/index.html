@@ -801,6 +801,58 @@
       </div>
     </section>
 
+    <!-- Kleurplaten › Van een foto (release flag kleuren-foto; games/kleuren/foto.js): the camera, then
+         the drawing to colour, then printing and saving. The photo itself is never in the page. -->
+    <section id="screen-kleuren-foto" class="screen" data-i18n-aria="kfoto.title" aria-label="Kleurplaat van een foto">
+      <header class="bar dogu-hud kleur-hud">
+        <button id="kf-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div class="dogu-title" data-i18n="kfoto.title">Kleurplaat van een foto</div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="kf-camera" class="kf-camera">
+        <div class="kf-view"><video id="kf-video" playsinline muted aria-hidden="true"></video></div>
+        <p id="kf-say" class="kf-say" aria-live="polite"></p>
+        <button id="kf-snap" class="btn big primary kf-snap" type="button" disabled><span data-i18n="kfoto.snap">Foto maken</span></button>
+        <button id="kf-paused" class="btn big primary kf-snap" type="button" hidden><span data-i18n="kfoto.cameraOn">Camera aan</span></button>
+      </div>
+      <div id="kf-stage" class="kf-stage" hidden>
+        <div id="kf-page" class="kleur-page kf-page" role="group" data-i18n-aria="kleur.page" aria-label="Kleurplaat: kies een kleur en tik op een vlak"></div>
+        <div class="kleur-side">
+          <div id="kf-detail" class="seg-cards kf-detail" role="group" data-i18n-aria="kfoto.detail" aria-label="Hoeveel vlakken"></div>
+          <div id="kf-palette" class="kleur-palette" role="group" data-i18n-aria="kleur.palette" aria-label="Kleuren"></div>
+          <div class="kleur-tools" role="group" data-i18n-aria="kleur.tools" aria-label="Gereedschap">
+            <button id="kf-undo" class="btn icon tool" type="button" data-i18n-aria="kleur.undo" aria-label="Ongedaan maken"></button>
+            <button id="kf-restart" class="btn icon tool" type="button" data-i18n-aria="kleur.restart" aria-label="Opnieuw beginnen"></button>
+            <button id="kf-new" class="btn icon tool" type="button" data-i18n-aria="kfoto.again" aria-label="Nieuwe foto"></button>
+            <button id="kf-out-open" class="btn icon tool done" type="button" data-i18n-aria="kfoto.out" aria-label="Printen of bewaren"></button>
+          </div>
+        </div>
+      </div>
+      <div id="kf-out" class="levels-scroll kf-out" hidden>
+        <div class="menu">
+          <h3 class="kf-out-head" data-web-print data-i18n="kfoto.print">Printen</h3>
+          <button id="kf-print-page" class="btn big primary" type="button" data-web-print data-i18n="kfoto.printPage">Kleurplaat printen</button>
+          <div id="kf-puzzle" class="kf-puzzle" role="group" data-web-print data-i18n-aria="kfoto.puzzle" aria-label="Puzzel printen">
+            <span class="kf-puzzle-name" data-i18n="kfoto.puzzle">Puzzel printen</span>
+            <button class="btn big secondary" type="button" data-pieces="6" data-i18n="kfoto.pieces6">6 stukjes</button>
+            <button class="btn big secondary" type="button" data-pieces="12" data-i18n="kfoto.pieces12">12 stukjes</button>
+            <button class="btn big secondary" type="button" data-pieces="24" data-i18n="kfoto.pieces24">24 stukjes</button>
+          </div>
+          <p class="kf-note" data-web-print data-i18n="kfoto.cutNote">Knippen samen met een volwassene.</p>
+          <h3 class="kf-out-head" data-i18n="kfoto.keep">Bewaren</h3>
+          <button id="kf-copy" class="btn big secondary" type="button" data-i18n="kfoto.copy">Kopiëren</button>
+          <button id="kf-png" class="btn big secondary" type="button" data-web-print data-i18n="kfoto.png">Downloaden als plaatje (PNG)</button>
+          <button id="kf-svg" class="btn big secondary" type="button" data-web-print data-i18n="kfoto.svg">Downloaden als tekening (SVG)</button>
+          <p id="kf-out-say" class="kf-say" aria-live="polite"></p>
+          <button id="kf-out-back" class="btn big primary" type="button" data-i18n="kfoto.backColour">Terug naar inkleuren</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Tekenen: my drawings (and a new one) -->
     <section id="screen-tekenen-list" class="screen" data-i18n-aria="games.tekenen" aria-label="Tekenen">
       <header class="bar">
@@ -1997,6 +2049,9 @@
       </div>
     </div>
   </main>
+  <!-- Van een foto: the sheet that is printed (games/kleuren/foto.js fills it just before window.print();
+       only while <html> has the class kf-printing does the print show it, and only it) -->
+  <div id="kf-print" class="kf-print"></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

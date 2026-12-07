@@ -18505,6 +18505,543 @@ def a11y(browser, base, problems):
     print(f"a11y: {len(found)} screens checked with axe-core {AXE_VERSION}, {total} violation(s) of any impact")
 
 
+# ---------- Kleurplaten › Van een foto (games/kleuren/foto.js; release flag kleuren-foto) ----------
+# Off for players until Mark says "live": the parts below turn the flag on for their page (?test only).
+# The camera is Chromium's fake camera playing a generated test portrait (tests/fixtures/foto/, never a
+# real photo of a child). kfoto_flow runs on the acceptance copy (tools/stage-accept.sh: everything
+# unlocked, as Mark sees it) under the real CSP and records a HAR; it writes the evidence of the README:
+# shots/kfoto-network.json (+ kfoto.har), kfoto-storage.json, kfoto-timing.json, the print previews
+# (kfoto-print-*.png and .pdf) and the screens.
+KFOTO_ON = {"kleuren-foto": True}
+KFOTO_FIXTURE = ROOT / "tests" / "fixtures" / "foto" / "person-woman-closeup.jpg"
+KFOTO_COUNT = """
+(() => {
+  window.__gum = 0; window.__tracks = []; window.__printed = 0;
+  window.print = () => { window.__printed++; };  // headless Chromium has no print dialog: the test looks at the print media itself
+  const md = navigator.mediaDevices;
+  if (md && md.getUserMedia) {
+    const gum = md.getUserMedia.bind(md);
+    md.getUserMedia = async (c) => { window.__gum++; const s = await gum(c); window.__tracks.push(...s.getTracks()); return s; };
+  }
+  document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`));
+})();
+"""
+KFOTO_DENY = "window.__gum = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => { window.__gum++; return Promise.reject(new DOMException('Permission denied', 'NotAllowedError')); };"
+KFOTO_STORAGE_JS = """async () => {
+  const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+  const ss = {}; for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); ss[k] = sessionStorage.getItem(k); }
+  const idb = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+  const cache = {};
+  if (self.caches) for (const name of await caches.keys()) { const c = await caches.open(name); cache[name] = (await c.keys()).map((r) => r.url); }
+  return { ls, ss, idb, cache };
+}"""
+# a point inside part `id` of the drawing that a tap there really hits (its path is on top)
+KFOTO_POINT_JS = """(id) => {
+  const p = document.querySelector(`#kf-page path[data-r="${id}"]`);
+  const svg = p.ownerSVGElement; const b = p.getBBox(); const m = p.getScreenCTM();
+  for (let i = 0; i < 4000; i++) {
+    const x = b.x + b.width * ((i * 0.618034) % 1), y = b.y + b.height * ((i * 0.381966 + 0.5) % 1);
+    const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+    if (!p.isPointInFill(pt) || p.isPointInStroke(pt)) continue;
+    const s = pt.matrixTransform(m);
+    if (document.elementFromPoint(s.x, s.y) === p) return { x: s.x, y: s.y };
+  }
+  return null;
+}"""
+
+
+def kfoto_state(page):
+    return page.evaluate("window.__bubbels.kleur.foto.state()")
+
+
+KFOTO_Y4M_JS = """async (src) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const w = img.naturalWidth & ~1, h = img.naturalHeight & ~1;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const head = `YUV4MPEG2 W${w} H${h} F30:1 Ip A1:1 C420jpeg\nFRAME\n`;
+  const out = new Uint8Array(head.length + w * h * 3 / 2);
+  for (let i = 0; i < head.length; i++) out[i] = head.charCodeAt(i);
+  let o = head.length;
+  for (let i = 0; i < w * h; i++) out[o++] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+  const uv = (k) => {
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+      let s = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const i = ((y + dy) * w + x + dx) * 4;
+        const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+        s += k ? 128 + 0.5 * r - 0.418688 * g - 0.081312 * b : 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      }
+      out[o++] = Math.max(0, Math.min(255, Math.round(s / 4)));
+    }
+  };
+  uv(0);
+  uv(1);
+  let bin = '';
+  for (let i = 0; i < out.length; i += 0x8000) bin += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+  return btoa(bin);
+}"""
+
+
+def kfoto_cam_browser(browser, fixture=KFOTO_FIXTURE):
+    """A Chromium whose camera plays `fixture`: the JPEG turned into one Y4M frame (Chromium's fake
+    camera reads Y4M; the browser itself decodes the JPEG, so the test needs nothing more)."""
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-cam-"))
+    cam = tmp / "cam.y4m"
+    page = browser.new_page()
+    data = page.evaluate(KFOTO_Y4M_JS, "data:image/jpeg;base64," + base64.b64encode(Path(fixture).read_bytes()).decode())
+    page.close()
+    cam.write_bytes(base64.b64decode(data))
+    return browser.browser_type.launch(executable_path=CHROME, args=MIC_ARGS + [f"--use-file-for-fake-video-capture={cam}"])
+
+
+KFOTO_AXE_JS = """async ([sel, tags]) => {
+  const r = await axe.run(document.querySelector(sel), { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
+  return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help,
+    nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5), count: v.nodes.length }));
+}"""
+
+
+def kfoto_axe_check(page, name, src, found, sel="#screen-kleuren-foto"):
+    """axe on our part of the page only (the list under the parent's card has its own entries in the a11y part)."""
+    if not page.evaluate("typeof window.axe === 'object'"):
+        page.evaluate(src)
+    found[name] = page.evaluate(KFOTO_AXE_JS, [sel, AXE_TAGS])
+
+
+def kfoto_axe(found, problems, label):
+    for name, violations in found.items():
+        for v in violations:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"{label}: axe on {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['count']} element(s): {v['nodes'][:3]}")
+
+
+def kfoto_tap_part(page, rid):
+    pt = page.evaluate(KFOTO_POINT_JS, rid)
+    if pt:
+        page.touchscreen.tap(pt["x"], pt["y"])
+        page.wait_for_timeout(120)
+    return pt
+
+
+def kfoto_print_media(page, name):
+    """The print as Chromium lays it out: a screenshot in print media and a PDF on A4."""
+    page.emulate_media(media="print")
+    page.wait_for_timeout(150)
+    shown = page.evaluate("[getComputedStyle(document.querySelector('#app')).display, getComputedStyle(document.querySelector('#kf-print')).display, document.querySelectorAll('#kf-print svg.kf-sheet-svg').length]")
+    page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
+    page.pdf(path=str(SHOTS / f"{name}.pdf"), prefer_css_page_size=True, print_background=True)
+    page.emulate_media(media="screen")
+    return shown
+
+
+def kfoto_hidden(browser, base, problems):
+    """While its flag is off: Kleurplaten at 390x844 under the real CSP has no section Van een foto,
+    and the flag cannot be turned on without ?test."""
+    label = "kfoto hidden"
+    if not flag_off("kleuren-foto"):
+        print("kfoto hidden: the flag is on in web/js/release.js; nothing to check")
+        return
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True)
+    page.locator("#tile-kleuren").scroll_into_view_if_needed()
+    page.locator("#tile-kleuren").tap()
+    page.wait_for_timeout(200)
+    if page.locator(".kf-card").count() or "Van een foto" in page.inner_text("#kleur-list"):
+        problems.append(f"{label}: the section Van een foto is shown")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # without ?test the init script must do nothing
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    ctx.add_init_script(release_on(KFOTO_ON))
+    ctx.add_init_script(OWNED_APP)
+    page = ctx.new_page()
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("document.querySelector('#tile-kleuren').click()")
+    page.wait_for_timeout(200)
+    if page.locator(".kf-card").count():
+        problems.append(f"{label}: the flag was turned on without ?test")
+    ctx.close()
+
+
+def kfoto_flow(browser, base, problems):
+    """Van een foto as a tester on the acceptance copy, at 390x844 under the real CSP, by real taps:
+    the card in Kleurplaten; the word for the parent (the privacy text) and Annuleren ask no camera;
+    Voor ouders, the parental gate, then the camera; the background turns it off and Camera aan on
+    again (no second gate in one visit); Foto maken: the camera off at once (every track ended, no
+    srcObject), three drawings; a part coloured by a real tap, undo, the three detail levels (each
+    with its own colours); at 320x568 and 844x390 everything on screen; with the CPU throttled 4x and
+    6x a new photo each, timed; Printen of bewaren: the A4 print and the puzzles of 6, 12 and 24 in
+    print media (PDF and screenshots), the SVG and PNG downloads hold only the drawing, copying says
+    what happened; back twice to the list and nothing is left (no drawing, no print sheet); the save,
+    sessionStorage, IndexedDB and Cache Storage hold nothing new; the HAR has no request outside the
+    site; axe on every screen."""
+    import shutil
+    import subprocess
+    import tempfile
+    label = "kfoto"
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-kfoto-"))
+    site = tmp / "site"
+    subprocess.run(["sh", str(ROOT / "tools" / "stage-accept.sh"), str(site)], check=True, stdout=subprocess.DEVNULL)
+    port = free_port()
+    origin = f"http://127.0.0.1:{port}"
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    cb = kfoto_cam_browser(browser)
+    har = SHOTS / "kfoto.har"
+    src = None
+    try:
+        src = axe_source()
+    except Exception as e:
+        problems.append(f"{label}: could not get axe-core: {e}")
+    found = {}
+    try:
+        ctx = cb.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                             record_har_path=str(har), record_har_content="omit", accept_downloads=True)
+        ctx.add_init_script(release_on(KFOTO_ON))
+        ctx.add_init_script(KFOTO_COUNT)
+        page = ctx.new_page()
+        cdp = ctx.new_cdp_session(page)
+        errors, foreign = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.on("request", lambda r: not r.url.startswith(origin) and not r.url.startswith("data:") and not r.url.startswith("blob:") and foreign.append(r.url))
+        page.goto(origin + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(300)
+        before = page.evaluate(KFOTO_STORAGE_JS)
+
+        # the card in Kleurplaten (open: a test build has everything unlocked)
+        page.locator("#tile-kleuren").scroll_into_view_if_needed()
+        page.locator("#tile-kleuren").tap()
+        page.wait_for_timeout(200)
+        card = page.locator("#kleur-list .kf-card")
+        if card.count() != 1 or card.get_attribute("aria-label") != "Maak een kleurplaat van een foto" or "locked" in (card.get_attribute("class") or ""):
+            problems.append(f"{label}: the card {card.count()} {card.get_attribute('aria-label') if card.count() else ''}")
+        card.scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / "kfoto-list-390x844.png"))
+        card.tap()
+        page.wait_for_timeout(200)
+        text = page.inner_text("#ov-text")
+        if card_buttons(page) != ["Voor ouders", "Annuleren"] or not text.startswith("De foto blijft op dit apparaat, wordt meteen weer gewist en wordt nergens naartoe gestuurd."):
+            problems.append(f"{label}: the parent's card {card_buttons(page)} {text!r}")
+        if len(re.findall(r"[.!?](\s|$)", text)) > 5:
+            problems.append(f"{label}: the privacy text has more than 5 sentences: {text!r}")
+        page.screenshot(path=str(SHOTS / "kfoto-parent-390x844.png"))
+        if src:
+            kfoto_axe_check(page, "kfoto-parent", src, found, "#overlay")
+        page.click("#ov-buttons button >> nth=1")  # Annuleren
+        page.wait_for_timeout(150)
+        if where(page) != ["kleuren-list", False] or page.evaluate("window.__gum"):
+            problems.append(f"{label}: Annuleren left {where(page)} and {page.evaluate('window.__gum')} camera requests")
+        card.tap()
+        page.wait_for_timeout(150)
+        page.click("#ov-buttons button >> nth=0")  # Voor ouders
+        page.wait_for_selector(".gate-input")
+        if page.evaluate("window.__gum"):
+            problems.append(f"{label}: the camera was asked before the gate was passed")
+        solve_gate(page, "nl")
+        if not bz_wait(page, "window.__bubbels.kleur.foto.state().camera", 8000):
+            problems.append(f"{label}: no camera after the gate: {kfoto_state(page)}")
+        page.wait_for_timeout(400)
+        if where(page) != ["kleuren-foto", False] or page.evaluate("window.__gum") != 1:
+            problems.append(f"{label}: after the gate {where(page)}, {page.evaluate('window.__gum')} camera requests")
+        if page.inner_text("#kf-say").strip() != "Ga dichtbij en richt op een knuffel, een huis, een auto, of iemand die het goed vindt.":
+            problems.append(f"{label}: the camera line {page.inner_text('#kf-say')!r}")
+        page.screenshot(path=str(SHOTS / "kfoto-camera-390x844.png"))
+        if src:
+            kfoto_axe_check(page, "kfoto-camera", src, found)
+
+        # the background turns the camera off; Camera aan turns it on again without a second gate
+        page.evaluate("() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }")
+        page.wait_for_timeout(150)
+        live = page.evaluate("window.__tracks.filter((t) => t.readyState === 'live').length")
+        if kfoto_state(page)["camera"] or live or kfoto_state(page)["mode"] != "paused":
+            problems.append(f"{label}: in the background the camera is still on ({live} live tracks, {kfoto_state(page)})")
+        page.evaluate("() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }")
+        page.locator("#kf-paused").tap()
+        if not bz_wait(page, "window.__bubbels.kleur.foto.state().camera", 8000) or where(page)[1]:
+            problems.append(f"{label}: Camera aan: {kfoto_state(page)}, a card {where(page)[1]}")
+        page.wait_for_timeout(500)
+
+        # Foto maken
+        page.locator("#kf-snap").tap()
+        if not bz_wait(page, "window.__bubbels.kleur.foto.state().mode === 'colour'", 8000):
+            problems.append(f"{label}: Foto maken: {kfoto_state(page)}")
+        st = kfoto_state(page)
+        live = page.evaluate("window.__tracks.filter((t) => t.readyState === 'live').length")
+        src_obj = page.evaluate("document.querySelector('#kf-video').srcObject")
+        if st["camera"] or live or src_obj is not None:
+            problems.append(f"{label}: after the photo the camera is still on ({live} live tracks, srcObject {src_obj})")
+        if st["pages"] != 3 or st["level"] != 1 or len(st["regions"]) < 2:
+            problems.append(f"{label}: the drawings {st}")
+        if page.locator("#screen-kleuren-foto canvas, #screen-kleuren-foto img, #kf-page image").count():
+            problems.append(f"{label}: a picture element on the screen after the photo")
+        timing = {"x1": st["ms"]}
+        page.screenshot(path=str(SHOTS / "kfoto-colour-390x844.png"))
+        if src:
+            kfoto_axe_check(page, "kfoto-colour", src, found)
+
+        # colour a part by a real tap, undo it
+        page.locator("#kf-palette .swatch[data-c='0']").tap()
+        rid = st["regions"][0]
+        if not kfoto_tap_part(page, rid) or kfoto_state(page)["fills"] != {rid: 0}:
+            problems.append(f"{label}: tapping part {rid} gave {kfoto_state(page)['fills']}")
+        page.locator("#kf-undo").tap()
+        page.wait_for_timeout(100)
+        if kfoto_state(page)["fills"]:
+            problems.append(f"{label}: undo left {kfoto_state(page)['fills']}")
+        page.locator("#kf-palette .swatch[data-c='6']").tap()
+        kfoto_tap_part(page, rid)
+        # the detail levels, each with its own colours
+        counts = []
+        for lv in (0, 2, 1):
+            page.locator(f"#kf-detail .seg-card[data-level='{lv}']").tap()
+            page.wait_for_timeout(150)
+            s = kfoto_state(page)
+            counts.append(len(s["regions"]))
+            if s["level"] != lv or page.locator(f"#kf-detail .seg-card[data-level='{lv}']").get_attribute("aria-pressed") != "true":
+                problems.append(f"{label}: level {lv}: {s['level']}")
+            if lv == 2:
+                page.screenshot(path=str(SHOTS / "kfoto-colour-max-390x844.png"))
+        if kfoto_state(page)["fills"] != {rid: 6}:
+            problems.append(f"{label}: back on level 1 the colours are {kfoto_state(page)['fills']}")
+        if not counts[0] <= counts[2] <= counts[1]:
+            problems.append(f"{label}: parts per level (0, 1, 2) {counts[0]}, {counts[2]}, {counts[1]}")
+
+        # the screen fits small and sideways phones
+        for w, h in ((320, 568), (844, 390)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(250)
+            boxes = {sel: page.locator(sel).bounding_box() for sel in ("#kf-page", "#kf-undo", "#kf-out-open", "#kf-new", "#kf-detail .seg-card[data-level='2']", "#kf-palette .swatch[data-c='15']")}
+            for sel, b in boxes.items():
+                if not bz_on_screen(b, w, h):
+                    problems.append(f"{label}: at {w}x{h} {sel} is off screen {b}")
+                elif sel != "#kf-page" and (b["height"] < 30 or b["width"] < 30):
+                    problems.append(f"{label}: at {w}x{h} {sel} is small {b}")
+            pb = boxes["#kf-page"]
+            if pb and min(pb["width"], pb["height"]) < (120 if w == 320 else 150):
+                problems.append(f"{label}: at {w}x{h} the page is {pb}")
+            page.screenshot(path=str(SHOTS / f"kfoto-colour-{w}x{h}.png"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(200)
+
+        # timing on a slowed CPU: a new photo each (the gate is not asked again in this visit)
+        for rate in (4, 6):
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": rate})
+            page.locator("#kf-new").tap()
+            if not bz_wait(page, "window.__bubbels.kleur.foto.state().camera", 10000):
+                problems.append(f"{label}: Nieuwe foto at x{rate}: no camera {kfoto_state(page)}")
+                break
+            page.wait_for_timeout(600)
+            n = kfoto_state(page)["snaps"]
+            page.locator("#kf-snap").tap()
+            bz_wait(page, f"window.__bubbels.kleur.foto.state().snaps > {n}", 20000)
+            timing[f"x{rate}"] = kfoto_state(page)["ms"]
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        if not bz_wait(page, "window.__bubbels.kleur.foto.state().mode === 'colour'", 8000):
+            problems.append(f"{label}: after the timed photos: {kfoto_state(page)}")
+            raise RuntimeError(f"{label}: stopped, see the problems")
+        (SHOTS / "kfoto-timing.json").write_text(json.dumps({"ms_frame_to_three_drawings": timing, "note": "headless Chromium on the dev host; x4/x6 = CDP CPU throttling, a stand-in for a mid-range Android phone, not a measurement on one"}, indent=1))
+        if max(timing.values()) > 3000:
+            problems.append(f"{label}: a photo took {timing} ms")
+
+        # Printen of bewaren
+        page.locator("#kf-palette .swatch[data-c='2']").tap()
+        kfoto_tap_part(page, kfoto_state(page)["regions"][-1])
+        page.locator("#kf-out-open").tap()
+        page.wait_for_timeout(150)
+        if not page.is_visible("#kf-out") or page.is_visible("#kf-stage"):
+            problems.append(f"{label}: Printen of bewaren did not open")
+        for sel in ("#kf-print-page", "#kf-puzzle [data-pieces='6']", "#kf-puzzle [data-pieces='24']", "#kf-copy", "#kf-png", "#kf-svg", "#kf-out-back"):
+            b = page.locator(sel).bounding_box()
+            if not b or b["height"] < 48:
+                problems.append(f"{label}: {sel} {b}")
+        page.screenshot(path=str(SHOTS / "kfoto-out-390x844.png"), full_page=True)
+        if src:
+            kfoto_axe_check(page, "kfoto-out", src, found)
+        page.locator("#kf-print-page").tap()
+        page.wait_for_timeout(150)
+        if page.evaluate("window.__printed") != 1 or not kfoto_state(page)["printing"]:
+            problems.append(f"{label}: Kleurplaat printen: print {page.evaluate('window.__printed')}, {kfoto_state(page)}")
+        shown = kfoto_print_media(page, "kfoto-print-a4")
+        if shown != ["none", "block", 1] or page.locator("#kf-print .kf-cut").count() or page.locator("#kf-print .kf-cut-note").count():
+            problems.append(f"{label}: the A4 print shows {shown}, cut lines {page.locator('#kf-print .kf-cut').count()}")
+        for pieces in (6, 12, 24):
+            page.locator(f"#kf-puzzle [data-pieces='{pieces}']").tap()
+            page.wait_for_timeout(150)
+            shown = kfoto_print_media(page, f"kfoto-print-puzzel-{pieces}")
+            note = page.inner_text("#kf-print .kf-cut-note") if page.locator("#kf-print .kf-cut-note").count() else ""
+            if shown != ["none", "block", 1] or page.locator("#kf-print .kf-cut").count() != 1 or note.strip() != "Knippen samen met een volwassene.":
+                problems.append(f"{label}: the puzzle of {pieces}: {shown}, {note!r}")
+        page.evaluate("document.documentElement.classList.remove('kf-printing')")  # what afterprint does
+        # the downloads hold only the drawing
+        with page.expect_download() as d:
+            page.locator("#kf-svg").tap()
+        svg_path = tmp / "kleurplaat.svg"
+        d.value.save_as(str(svg_path))
+        svg = svg_path.read_text()
+        if d.value.suggested_filename != "kleurplaat.svg" or not svg.startswith("<svg") or re.search(r"<image|data:|href=", svg) or svg.count("<path") != len(kfoto_state(page)["regions"]):
+            problems.append(f"{label}: the SVG download {d.value.suggested_filename} {svg[:120]!r}")
+        with page.expect_download() as d:
+            page.locator("#kf-png").tap()
+        png_path = tmp / "kleurplaat.png"
+        d.value.save_as(str(png_path))
+        png = png_path.read_bytes()
+        if d.value.suggested_filename != "kleurplaat.png" or png[:8] != b"\x89PNG\r\n\x1a\n" or len(png) < 2000:
+            problems.append(f"{label}: the PNG download {d.value.suggested_filename} {len(png)} bytes")
+        shutil.copyfile(png_path, SHOTS / "kfoto-download.png")
+        if page.inner_text("#kf-out-say").strip() != "Gedownload.":
+            problems.append(f"{label}: after a download {page.inner_text('#kf-out-say')!r}")
+        ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=origin)
+        page.evaluate("document.querySelector('#kf-out-say').textContent = ''")
+        page.locator("#kf-copy").tap()
+        bz_wait(page, "document.querySelector('#kf-out-say').textContent !== ''", 4000)
+        copied = page.inner_text("#kf-out-say").strip()
+        if copied not in ("Gekopieerd. Plak het waar je wilt.", "Kopiëren lukt hier niet. Download het plaatje."):
+            problems.append(f"{label}: copying said {copied!r}")
+
+        # back twice: the list, and nothing is left
+        page.locator("#kf-out-back").tap()
+        page.wait_for_timeout(120)
+        if not page.is_visible("#kf-stage"):
+            problems.append(f"{label}: Terug naar inkleuren went to {where(page)}")
+        page.evaluate("window.__bubbels.back()")  # the Android back button
+        page.wait_for_timeout(200)
+        st = kfoto_state(page)
+        if where(page) != ["kleuren-list", False] or st["pages"] or st["camera"] or st["gate"]:
+            problems.append(f"{label}: after leaving {where(page)} {st}")
+        if page.evaluate("document.querySelector('#kf-page').innerHTML.length + document.querySelector('#kf-print').innerHTML.length"):
+            problems.append(f"{label}: a drawing is left in the page after leaving")
+        if page.evaluate("window.__tracks.filter((t) => t.readyState === 'live').length"):
+            problems.append(f"{label}: a camera track is still live after leaving")
+
+        # storage: nothing new, nothing of a picture
+        page.wait_for_timeout(500)
+        after = page.evaluate(KFOTO_STORAGE_JS)
+        new_ls = sorted(set(after["ls"]) - set(before["ls"]))
+        changed = sorted(k for k in after["ls"] if k in before["ls"] and after["ls"][k] != before["ls"][k])
+        pic = [k for k, v in {**after["ls"], **after["ss"]}.items() if re.search(r"data:image|base64|kf-|kfoto|regions|viewBox", v or "")]
+        cache_urls = [u for urls in after["cache"].values() for u in urls]
+        odd_cache = [u for u in cache_urls if not u.startswith(origin) or re.search(r"\.(jpe?g|mjpeg)$|blob:|data:", u)]
+        assets = set(re.findall(r"^  '([^']+)',$", (WEB / "sw.js").read_text(), re.M))
+        new_cache = sorted(set(cache_urls) - {u for urls in before["cache"].values() for u in urls})
+        not_assets = [u for u in new_cache if u[len(origin) + 1:] not in assets and u != origin + "/"]
+        (SHOTS / "kfoto-storage.json").write_text(json.dumps({
+            "before": {"localStorage": {k: len(v) for k, v in before["ls"].items()}, "sessionStorage": before["ss"], "indexedDB": before["idb"], "caches": {k: len(v) for k, v in before["cache"].items()}},
+            "after": {"localStorage": {k: len(v) for k, v in after["ls"].items()}, "sessionStorage": after["ss"], "indexedDB": after["idb"], "caches": {k: len(v) for k, v in after["cache"].items()}},
+            "new_localStorage_keys": new_ls, "changed_localStorage_keys": changed, "picture_like_values": pic,
+            "cache_entries_not_app_files": odd_cache, "new_cache_entries": len(new_cache), "new_cache_entries_not_in_the_service_worker_list": not_assets,
+        }, indent=1))
+        if new_ls or pic or after["ss"] or after["idb"] or odd_cache or not_assets:
+            problems.append(f"{label}: storage after the photo: new keys {new_ls}, picture-like {pic}, sessionStorage {list(after['ss'])}, IndexedDB {after['idb']}, cache {odd_cache[:3]} {not_assets[:3]}")
+        if changed:
+            print(f"{label}: localStorage keys changed during the visit (the save; checked for pictures above): {changed}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()  # writes the HAR
+        entries = json.loads(har.read_text())["log"]["entries"]
+        outside = [e["request"]["url"] for e in entries if not e["request"]["url"].startswith(origin)]
+        (SHOTS / "kfoto-network.json").write_text(json.dumps({"requests": len(entries), "outside_the_site": outside,
+                                                             "hosts": sorted({re.sub(r"^(\w+://[^/]+).*", r"\1", e["request"]["url"]) for e in entries})}, indent=1))
+        if outside:
+            problems.append(f"{label}: the HAR has requests outside the site: {outside[:3]}")
+        kfoto_axe(found, problems, label)
+    finally:
+        cb.close()
+        httpd.shutdown()
+
+
+def kfoto_more(browser, base, problems):
+    """On the website without the full version the card waits in the fold and offers only OK, no gate,
+    no camera. In the app stand-in (owned): a refused camera gives the calm card and OK goes back to the
+    list; with the fake camera, Printen of bewaren shows only Kopiëren (the app's WebView cannot print or
+    download); the English words."""
+    label = "kfoto more"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=KFOTO_ON)
+    ctx.add_init_script(KFOTO_COUNT)
+    page.locator("#tile-kleuren").scroll_into_view_if_needed()
+    page.locator("#tile-kleuren").tap()
+    page.wait_for_timeout(200)
+    unfold(page)
+    card = page.locator("#kleur-list .kf-card")
+    if card.count() != 1 or "locked" not in (card.get_attribute("class") or "") or not card.evaluate("(e) => !!e.closest('details.full-fold')"):
+        problems.append(f"{label}: on the web without the full version the card is {card.get_attribute('class') if card.count() else 'missing'}")
+    card.tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.locator(".gate-input").count() or page.evaluate("window.__gum || 0"):
+        problems.append(f"{label}: the locked card opened {where(page)}, gate {page.locator('.gate-input').count()}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # the app, a refused camera
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=KFOTO_ON)
+    ctx.add_init_script(KFOTO_DENY)
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.kleur.foto.state()")
+    page.locator("#tile-kleuren").scroll_into_view_if_needed()
+    page.locator("#tile-kleuren").tap()
+    page.wait_for_timeout(200)
+    page.locator("#kleur-list .kf-card").tap()
+    page.wait_for_timeout(150)
+    page.click("#ov-buttons button >> nth=0")
+    solve_gate(page, "nl")
+    page.wait_for_timeout(500)
+    if page.inner_text("#ov-title") != "Geen camera" or "instellingen" not in page.inner_text("#ov-text") or card_buttons(page) != ["Oké"]:
+        problems.append(f"{label}: a refused camera showed {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "kfoto-denied-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    if where(page) != ["kleuren-list", False]:
+        problems.append(f"{label}: OK after a refused camera went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # the app with a camera, in English
+    cb = kfoto_cam_browser(browser, ROOT / "tests" / "fixtures" / "foto" / "teddy.jpg")
+    try:
+        ctx = cb.new_context(locale="en-GB", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(KFOTO_ON))
+        ctx.add_init_script(KFOTO_COUNT)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.locator("#tile-kleuren").scroll_into_view_if_needed()
+        page.locator("#tile-kleuren").tap()
+        page.wait_for_timeout(200)
+        page.locator("#kleur-list .kf-card").tap()
+        page.wait_for_timeout(150)
+        if card_buttons(page) != ["For parents", "Cancel"] or not page.inner_text("#ov-text").startswith("The photo stays on this device"):
+            problems.append(f"{label}: the English card {card_buttons(page)} {page.inner_text('#ov-text')!r}")
+        page.click("#ov-buttons button >> nth=0")
+        solve_gate(page, "en")
+        bz_wait(page, "window.__bubbels.kleur.foto.state().camera", 8000)
+        page.wait_for_timeout(500)
+        page.locator("#kf-snap").tap()
+        bz_wait(page, "window.__bubbels.kleur.foto.state().mode === 'colour'", 8000)
+        page.locator("#kf-out-open").tap()
+        page.wait_for_timeout(150)
+        hidden = page.evaluate("['#kf-print-page', '#kf-puzzle', '#kf-png', '#kf-svg'].map((s) => document.querySelector(s).offsetParent === null)")
+        if hidden != [True, True, True, True] or not page.is_visible("#kf-copy") or page.inner_text("#kf-copy").strip() != "Copy":
+            problems.append(f"{label}: in the app Print or save shows {hidden}, copy {page.is_visible('#kf-copy')}")
+        page.screenshot(path=str(SHOTS / "kfoto-app-out-en-390x844.png"))
+        if errors:
+            problems.append(f"{label}: page errors in the app {errors[:3]}")
+        ctx.close()
+    finally:
+        cb.close()
+
+
+
 def main():
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
@@ -18652,6 +19189,9 @@ def main():
             papegaai_no_mic(browser, base, problems)
             papegaai_permission(browser, base, problems)
             papegaai_layouts(browser, base, problems)
+            kfoto_hidden(browser, base, problems)
+            kfoto_flow(browser, base, problems)
+            kfoto_more(browser, base, problems)
             store_links(browser, base, problems)
             home_targets(browser, base, problems)
             home_calm(browser, base, problems)
@@ -18726,6 +19266,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
+         "kfoto": (kfoto_hidden, kfoto_flow, kfoto_more),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),

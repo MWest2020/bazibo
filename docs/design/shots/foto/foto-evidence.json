@@ -1,0 +1,1179 @@
+{
+ "car.jpg": {
+  "size": [
+   768,
+   573
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 51,
+    "regions": 5,
+    "smallest": 0.10011574074074074,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 30,
+    "regions": 5,
+    "smallest": 0.08951822916666667,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 28,
+    "regions": 6,
+    "smallest": 0.027708333333333335,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 55,
+    "regions": 5,
+    "smallest": 0.10011574074074074,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 81,
+    "regions": 5,
+    "smallest": 0.08951822916666667,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 66,
+    "regions": 6,
+    "smallest": 0.027708333333333335,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 71,
+    "regions": 5,
+    "smallest": 0.10011574074074074,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 67,
+    "regions": 5,
+    "smallest": 0.08951822916666667,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 84,
+    "regions": 6,
+    "smallest": 0.027708333333333335,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ]
+ },
+ "cat.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 26,
+    "regions": 6,
+    "smallest": 0.07175925925925926,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 20,
+    "regions": 8,
+    "smallest": 0.044921875,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 36,
+    "regions": 11,
+    "smallest": 0.028958333333333332,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 49,
+    "regions": 6,
+    "smallest": 0.07175925925925926,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 67,
+    "regions": 8,
+    "smallest": 0.044921875,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 63,
+    "regions": 11,
+    "smallest": 0.028958333333333332,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 81,
+    "regions": 6,
+    "smallest": 0.07175925925925926,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 70,
+    "regions": 8,
+    "smallest": 0.044921875,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 85,
+    "regions": 11,
+    "smallest": 0.028958333333333332,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "fruit.jpg": {
+  "size": [
+   768,
+   573
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 19,
+    "regions": 6,
+    "smallest": 0.06076388888888889,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 24,
+    "regions": 7,
+    "smallest": 0.07454427083333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 18,
+    "regions": 12,
+    "smallest": 0.025416666666666667,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 44,
+    "regions": 6,
+    "smallest": 0.06076388888888889,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 74,
+    "regions": 7,
+    "smallest": 0.07454427083333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 54,
+    "regions": 12,
+    "smallest": 0.025416666666666667,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 75,
+    "regions": 6,
+    "smallest": 0.06076388888888889,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 88,
+    "regions": 7,
+    "smallest": 0.07454427083333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 108,
+    "regions": 12,
+    "smallest": 0.025416666666666667,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ]
+ },
+ "house.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 14,
+    "regions": 3,
+    "smallest": 0.1417824074074074,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 15,
+    "regions": 5,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 19,
+    "regions": 6,
+    "smallest": 0.04625,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 43,
+    "regions": 3,
+    "smallest": 0.1417824074074074,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 77,
+    "regions": 5,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 90,
+    "regions": 6,
+    "smallest": 0.04625,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 71,
+    "regions": 3,
+    "smallest": 0.1417824074074074,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 75,
+    "regions": 5,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 111,
+    "regions": 6,
+    "smallest": 0.04625,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "person-elderly.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 16,
+    "regions": 3,
+    "smallest": 0.14930555555555555,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 13,
+    "regions": 9,
+    "smallest": 0.048177083333333336,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 17,
+    "regions": 10,
+    "smallest": 0.05583333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 39,
+    "regions": 3,
+    "smallest": 0.14930555555555555,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 50,
+    "regions": 9,
+    "smallest": 0.048177083333333336,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 81,
+    "regions": 10,
+    "smallest": 0.05583333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 68,
+    "regions": 3,
+    "smallest": 0.14930555555555555,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 80,
+    "regions": 9,
+    "smallest": 0.048177083333333336,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 93,
+    "regions": 10,
+    "smallest": 0.05583333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "person-fullbody.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 14,
+    "regions": 3,
+    "smallest": 0.061921296296296294,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 13,
+    "regions": 5,
+    "smallest": 0.08235677083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 19,
+    "regions": 7,
+    "smallest": 0.06354166666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 62,
+    "regions": 3,
+    "smallest": 0.061921296296296294,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 57,
+    "regions": 5,
+    "smallest": 0.08235677083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 60,
+    "regions": 7,
+    "smallest": 0.06354166666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 76,
+    "regions": 3,
+    "smallest": 0.061921296296296294,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 111,
+    "regions": 5,
+    "smallest": 0.08235677083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 108,
+    "regions": 7,
+    "smallest": 0.06354166666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "person-man-glasses.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 14,
+    "regions": 4,
+    "smallest": 0.1111111111111111,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 14,
+    "regions": 7,
+    "smallest": 0.059244791666666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 17,
+    "regions": 11,
+    "smallest": 0.025833333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 34,
+    "regions": 4,
+    "smallest": 0.1111111111111111,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 52,
+    "regions": 7,
+    "smallest": 0.059244791666666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 86,
+    "regions": 11,
+    "smallest": 0.025833333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 65,
+    "regions": 4,
+    "smallest": 0.1111111111111111,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 64,
+    "regions": 7,
+    "smallest": 0.059244791666666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 105,
+    "regions": 11,
+    "smallest": 0.025833333333333333,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "person-selfie.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 26,
+    "regions": 5,
+    "smallest": 0.07349537037037036,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 15,
+    "regions": 7,
+    "smallest": 0.07063802083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 17,
+    "regions": 9,
+    "smallest": 0.034791666666666665,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 62,
+    "regions": 5,
+    "smallest": 0.07349537037037036,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 61,
+    "regions": 7,
+    "smallest": 0.07063802083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 58,
+    "regions": 9,
+    "smallest": 0.034791666666666665,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 73,
+    "regions": 5,
+    "smallest": 0.07349537037037036,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 75,
+    "regions": 7,
+    "smallest": 0.07063802083333333,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 93,
+    "regions": 9,
+    "smallest": 0.034791666666666665,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "person-two-adults.jpg": {
+  "size": [
+   768,
+   573
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 19,
+    "regions": 5,
+    "smallest": 0.07118055555555555,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 16,
+    "regions": 6,
+    "smallest": 0.07259114583333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 25,
+    "regions": 13,
+    "smallest": 0.026041666666666668,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 66,
+    "regions": 5,
+    "smallest": 0.07118055555555555,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 55,
+    "regions": 6,
+    "smallest": 0.07259114583333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 83,
+    "regions": 13,
+    "smallest": 0.026041666666666668,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 72,
+    "regions": 5,
+    "smallest": 0.07118055555555555,
+    "grid": {
+     "gw": 48,
+     "gh": 36
+    }
+   },
+   {
+    "level": 1,
+    "ms": 70,
+    "regions": 6,
+    "smallest": 0.07259114583333333,
+    "grid": {
+     "gw": 64,
+     "gh": 48
+    }
+   },
+   {
+    "level": 2,
+    "ms": 122,
+    "regions": 13,
+    "smallest": 0.026041666666666668,
+    "grid": {
+     "gw": 80,
+     "gh": 60
+    }
+   }
+  ]
+ },
+ "person-woman-closeup.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 17,
+    "regions": 3,
+    "smallest": 0.06712962962962964,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 15,
+    "regions": 7,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 20,
+    "regions": 9,
+    "smallest": 0.035416666666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 44,
+    "regions": 3,
+    "smallest": 0.06712962962962964,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 78,
+    "regions": 7,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 72,
+    "regions": 9,
+    "smallest": 0.035416666666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 51,
+    "regions": 3,
+    "smallest": 0.06712962962962964,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 77,
+    "regions": 7,
+    "smallest": 0.05078125,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 86,
+    "regions": 9,
+    "smallest": 0.035416666666666666,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "teddy.jpg": {
+  "size": [
+   573,
+   768
+  ],
+  "x1": [
+   {
+    "level": 0,
+    "ms": 23,
+    "regions": 3,
+    "smallest": 0.0763888888888889,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 23,
+    "regions": 6,
+    "smallest": 0.044596354166666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 19,
+    "regions": 9,
+    "smallest": 0.038125,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x4": [
+   {
+    "level": 0,
+    "ms": 34,
+    "regions": 3,
+    "smallest": 0.0763888888888889,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 51,
+    "regions": 6,
+    "smallest": 0.044596354166666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 79,
+    "regions": 9,
+    "smallest": 0.038125,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ],
+  "x6": [
+   {
+    "level": 0,
+    "ms": 61,
+    "regions": 3,
+    "smallest": 0.0763888888888889,
+    "grid": {
+     "gw": 36,
+     "gh": 48
+    }
+   },
+   {
+    "level": 1,
+    "ms": 78,
+    "regions": 6,
+    "smallest": 0.044596354166666664,
+    "grid": {
+     "gw": 48,
+     "gh": 64
+    }
+   },
+   {
+    "level": 2,
+    "ms": 85,
+    "regions": 9,
+    "smallest": 0.038125,
+    "grid": {
+     "gw": 60,
+     "gh": 80
+    }
+   }
+  ]
+ },
+ "_prints": {
+  "chromium": {
+   "person-woman-closeup-0": {
+    "printing": true,
+    "shot": "foto-print-chromium-person-woman-closeup-0.png",
+    "pdf_pages": 1,
+    "pdf_mediabox": [
+     "0 0 594.95996 841.91998"
+    ]
+   },
+   "person-woman-closeup-12": {
+    "printing": true,
+    "shot": "foto-print-chromium-person-woman-closeup-12.png",
+    "pdf_pages": 1,
+    "pdf_mediabox": [
+     "0 0 594.95996 841.91998"
+    ]
+   },
+   "car-0": {
+    "printing": true,
+    "shot": "foto-print-chromium-car-0.png",
+    "pdf_pages": 1,
+    "pdf_mediabox": [
+     "0 0 841.91998 594.95996"
+    ]
+   },
+   "car-12": {
+    "printing": true,
+    "shot": "foto-print-chromium-car-12.png",
+    "pdf_pages": 1,
+    "pdf_mediabox": [
+     "0 0 841.91998 594.95996"
+    ]
+   }
+  },
+  "webkit": {
+   "person-woman-closeup-0": {
+    "printing": true,
+    "shot": "foto-print-webkit-person-woman-closeup-0.png"
+   },
+   "person-woman-closeup-12": {
+    "printing": true,
+    "shot": "foto-print-webkit-person-woman-closeup-12.png"
+   },
+   "car-0": {
+    "printing": true,
+    "shot": "foto-print-webkit-car-0.png"
+   },
+   "car-12": {
+    "printing": true,
+    "shot": "foto-print-webkit-car-12.png"
+   }
+  }
+ },
+ "_foreign_requests": []
+}

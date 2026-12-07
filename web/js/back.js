@@ -77,6 +77,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'kwartet') return 'kwartet-menu';
   if (screen === 'slang') return 'slang-menu';
   if (screen === 'kleuren') return 'kleuren-list';
+  if (screen === 'kleuren-foto') return 'kleuren-foto-back'; // the print panel back to colouring, else the list
   if (screen === 'tekenen') return 'tekenen-list';
   if (screen === 'klok') return 'klok-menu';
   if (screen === 'klok-menu') return 'klok-menu-back';

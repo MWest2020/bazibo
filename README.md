@@ -66,6 +66,17 @@ no age band of its own.
 | [Blokkenregen / Block Rain](docs/games/blokken.md) | Action | 3-10 | Chunky shapes fall slowly into a well; a full row floats away, and nothing is ever lost. |
 | [Beweegdisco / Move Disco](docs/games/beweeg.md) | Action | 3-10 | Blokje shows a move to the music and the child joins in; warm-up, cool-down, a calm mode. |
 
+## Foto → kleurplaat
+
+Kleurplaten › Van een foto (behind the release flag `kleuren-foto`, off for players until Mark's
+"live"): after the parental gate the child takes a photo, and the app turns it into a very simple
+colouring page to colour on screen, print on A4 (also as a puzzle of 6, 12 or 24 pieces) or copy
+and download. Everything happens on the device: a camera stream, one frame averaged down to a tiny
+grid, k-means to 3-5 colours, a majority filter, small parts and parts inside another part merged
+(so eyes, nose and mouth go), then the photo is wiped and the shared borders become thick, smooth,
+closed lines. No library and no model: our own code, MIT. Nothing is stored or sent. Details, the
+acceptance results, the privacy text and the open questions: [Van een foto](docs/games/kleuren.md#van-een-foto).
+
 ## Run and test
 
 ```sh
