@@ -1258,6 +1258,7 @@ async function boot() {
   drawBatch2Tiles();
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
   document.documentElement.dataset.home = '1';
+  hideSplash();
   const holdForCode = unlock.kind === 'code' && deepCode !== null;
   if (holdForCode) redeeming += 1; // the queued update reload must not drop the mail's code
   for (const fn of readyQueue.splice(0)) fn();
@@ -1430,7 +1431,20 @@ function listenForBack() {
   App.addListener('backButton', onBack); // a listener replaces Capacitor's default (close the app)
 }
 
-boot();
+// The splash of index.html (css/splash.css: the paper page, the mark, a spinner after 300 ms) until
+// the home tiles are drawn; then a short fade and it is gone. Also when the start fails, so a card
+// that explains it is never hidden behind the splash.
+function hideSplash() {
+  const el = document.getElementById('splash');
+  if (!el || el.classList.contains('out')) return;
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 250);
+}
+
+boot().catch((err) => {
+  hideSplash();
+  throw err;
+});
 
 // The apps ship their files inside the package, so only the web version needs the offline cache.
 //

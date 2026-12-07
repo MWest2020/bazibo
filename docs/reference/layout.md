@@ -7,6 +7,7 @@
 | `web/js/brand.js` | brand name and tagline (the one place to change them) |
 | `web/js/games.js` | the games in the app and their tiles (ready or coming soon) |
 | `web/js/game-loaders.js` | each game's code, loaded on demand or at idle ([first load](first-load.md)) |
+| `web/css/splash.css` | the first paint: the paper page, the mark and a late spinner, before style.css ([first load](first-load.md)) |
 | `web/js/tile-art.js` | the home tiles' pictures, written by `tools/gen-tile-art.mjs` (`npm run tiles`) from each game's art |
 | `web/js/home-grid.js` | the home screen's tile grid (pure): balanced rows per section, every section as wide as the widest |
 | `web/js/i18n.js` | Dutch and English strings, language choice |

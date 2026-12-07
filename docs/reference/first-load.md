@@ -6,6 +6,17 @@ learning sectie altijd laden en een spinnertje on pageload?").
 
 ## What loads when
 
+0. **The splash** (Mark, 7 Dec 2026, 23:20: "eerste page load in incognito blijft even zwart, dan
+   alles nicely ... idee anders eerst het logo te laden zien, kleine spinner en dan de page?"): the
+   paper page with the Bazibo mark, before any script, font or the app's styles. `web/index.html`
+   says `<meta name="color-scheme" content="light">` (no dark default canvas while the styles are
+   on their way) and links only the tiny `css/splash.css` in its head; `css/style.css` is asked for
+   at once (`rel="preload"`) but linked in the body after the splash, so a browser can paint the
+   splash alone. The mark is the home header's (`markSvg()` of `js/logo.js`, written into
+   index.html by `tools/gen-preload.mjs`, `npm run tiles`; the test fails when it drifts). A small
+   spinner shows only after 300 ms (CSS `animation-delay`, no script; it does not turn with reduced
+   motion). main.js fades the splash out (0.2 s) when the tiles are drawn (`hideSplash`, at
+   `data-home`), and also when the start fails, so an error card is never behind it.
 1. **The home screen** (`web/js/main.js` and what it imports): the shell, every game's `meta.js`
    (its section and free part) and `strings.js` (the tile's name, in both languages), and the
    tiles' pictures in one module, `web/js/tile-art.js`. That module is made by

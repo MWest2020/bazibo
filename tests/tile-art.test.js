@@ -32,3 +32,21 @@ test('web/index.html preloads exactly the home screen\'s modules, and no game\'s
   const loaders = readFileSync(new URL('../web/js/game-loaders.js', import.meta.url), 'utf8');
   for (const g of GAMES) assert.match(loaders, new RegExp(`\\b${g.id}: \\(\\) => import\\('\\.\\./games/${g.id}/`), `${g.id}: no loader in game-loaders.js`);
 });
+
+test('the splash: the mark from logo.js in index.html before any script, its styles first, style.css after it', async () => {
+  const { splashBlock } = await import('../tools/gen-preload.mjs');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(splashBlock()), 'the splash mark in web/index.html is stale: run `npm run tiles`');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /<meta name="color-scheme" content="light">/);
+  assert.match(head, /<link rel="stylesheet" href="css\/splash\.css">/);
+  assert.doesNotMatch(head, /<link rel="stylesheet" href="css\/style\.css">/, 'style.css in the head would hold back the splash');
+  const body = html.slice(html.indexOf('<body>'));
+  assert.ok(body.indexOf('id="splash"') < body.indexOf('<link rel="stylesheet" href="css/style.css">'), 'the splash comes before style.css');
+  assert.ok(body.indexOf('<link rel="stylesheet" href="css/style.css">') < body.indexOf('<main id="app">'));
+  const css = readFileSync(new URL('../web/css/splash.css', import.meta.url), 'utf8');
+  assert.match(css, /animation: splash-show 0\.2s ease-out 0\.3s forwards/, 'the spinner shows only after 300 ms');
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /dataset\.home = '1';\s*hideSplash\(\);/);
+});

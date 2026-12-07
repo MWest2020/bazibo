@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { markSvg } from '../web/js/logo.js';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const INDEX = resolve(WEB, 'index.html');
@@ -36,11 +37,21 @@ export function preloadBlock() {
   return [START, ...homeModules().map((m) => `  <link rel="modulepreload" href="${m}">`), `  ${END}`].join('\n');
 }
 
+// The splash's mark (css/splash.css; Mark, 7 Dec 2026: "eerst het logo te laden zien"): the same
+// drawing as the home header's (js/logo.js markSvg), written into index.html so it shows before any script.
+export const MARK_START = '<!-- splash-mark: written by tools/gen-preload.mjs (npm run tiles) from js/logo.js markSvg() -->';
+export const MARK_END = '<!-- /splash-mark -->';
+export const splashBlock = () => `${MARK_START}\n    ${markSvg()}\n    ${MARK_END}`;
+
+function between(html, start, end, block, what) {
+  const a = html.indexOf(start);
+  const b = html.indexOf(end);
+  if (a < 0 || b < a) throw new Error(`web/index.html: no ${what} block`);
+  return html.slice(0, a) + block + html.slice(b + end.length);
+}
+
 export function withPreload(html) {
-  const a = html.indexOf(START);
-  const b = html.indexOf(END);
-  if (a < 0 || b < a) throw new Error('web/index.html: no modulepreload block');
-  return html.slice(0, a) + preloadBlock() + html.slice(b + END.length);
+  return between(between(html, START, END, preloadBlock(), 'modulepreload'), MARK_START, MARK_END, splashBlock(), 'splash-mark');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
