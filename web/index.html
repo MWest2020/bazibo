@@ -1849,6 +1849,44 @@
       </div>
     </section>
 
+    <!-- Gevoelens: how do you feel today? A mirror moment, never kept -->
+    <section id="screen-gevoelens-vandaag" class="screen" data-i18n-aria="gevoelens.todayTitleBar" aria-label="Hoe voel jij je?">
+      <header class="bar">
+        <button id="gevoelens-vandaag-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="gevoelens.todayTitleBar">Hoe voel jij je?</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="gv-today">
+        <p class="gv-status" data-i18n="gevoelens.todayLead">Hoe voel jij je vandaag? Je mag ook niets kiezen.</p>
+        <div id="gv-today-faces" class="gv-opts gv-today-faces" role="group" data-i18n-aria="gevoelens.todayFaces" aria-label="Kies hoe jij je voelt"></div>
+        <button id="gv-today-skip" class="btn big secondary" type="button" data-i18n="gevoelens.todaySkip">Liever niet</button>
+      </div>
+    </section>
+
+    <!-- Gevoelens: draw a feeling into an empty smiley (gone on leaving, unless kept in Tekenen's album by choice) -->
+    <section id="screen-gevoelens-teken" class="screen" data-i18n-aria="gevoelens.drawTitleBar" aria-label="Teken een gevoel">
+      <header class="bar">
+        <button id="gevoelens-teken-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="gevoelens.drawTitleBar">Teken een gevoel</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="gv-draw">
+        <p id="gv-draw-status" class="gv-status" aria-live="polite"></p>
+        <div id="gv-draw-feelings" class="gv-chips" role="group" data-i18n-aria="gevoelens.drawFeelings" aria-label="Kies een gevoel"></div>
+        <div id="gv-draw-wrap" class="gv-draw-wrap"><canvas id="gv-draw-canvas" class="gv-draw-canvas" role="img" data-i18n-aria="gevoelens.drawCanvas" aria-label="Een leeg gezicht om op te tekenen"></canvas></div>
+        <div class="gv-draw-tools">
+          <div id="gv-draw-crayons" class="gv-crayons" role="group" data-i18n-aria="gevoelens.drawCrayons" aria-label="Kies een kleur"></div>
+          <button id="gv-draw-undo" class="btn secondary" type="button" data-i18n="gevoelens.drawUndo">Eentje terug</button>
+          <button id="gv-draw-clear" class="btn secondary" type="button" data-i18n="gevoelens.drawClear">Opnieuw</button>
+          <button id="gv-draw-done" class="btn primary" type="button" data-i18n="gevoelens.drawDoneBtn">Klaar</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Verf mengen: choose a round per age (two colours make a third, drops and tones, the colour wheel), Patronen, the studio -->
     <section id="screen-verf-menu" class="screen" data-i18n-aria="games.verf" aria-label="Verf mengen">
       <header class="bar">

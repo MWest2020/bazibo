@@ -170,6 +170,8 @@ test('back: the drum kit goes from a rhythm to the rhythm list and from free pla
   assert.equal(backAction({ screen: 'gevoelens' }), 'gevoelens-menu'); // the round is kept
   assert.equal(backAction({ screen: 'gevoelens', overlay: 'card' }), 'gevoelens-menu');
   assert.equal(backAction({ screen: 'gevoelens-menu' }), 'home');
+  assert.equal(backAction({ screen: 'gevoelens-vandaag' }), 'gevoelens-menu');
+  assert.equal(backAction({ screen: 'gevoelens-teken' }), 'gevoelens-menu'); // the drawing is dropped
   assert.equal(backAction({ screen: 'beweeg', overlay: 'card' }), 'beweeg-menu');
   assert.equal(backAction({ screen: 'beweeg-menu' }), 'home');
   assert.equal(backAction({ screen: 'drums' }), 'drums-back'); // a rhythm -> the list, free play -> home (drums.js)

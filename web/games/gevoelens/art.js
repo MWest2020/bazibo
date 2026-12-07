@@ -149,3 +149,8 @@ export function partySvg() {
   const g = (id, f, x) => `<g transform="translate(${x} 0) scale(0.6)">${friendSvg(id, f).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
   return `<svg class="gv-party-svg" viewBox="0 0 190 86" aria-hidden="true">${g('bol', 'blij', 0)}${g('blokje', 'trots', 64)}${g('punt', 'blij', 128)}</svg>`;
 }
+
+/** The menu's picture for "Teken een gevoel": an empty smiley with a crayon. */
+export function smileySvg() {
+  return `<svg class="gv-smiley-svg" viewBox="0 0 100 80" aria-hidden="true"><circle cx="40" cy="40" r="32" fill="#ffd23f" stroke="${INK}" stroke-width="3.5"/><path d="M58 70l26-44 8 5-26 44-10 4z" fill="#e5484d" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M84 26l4-7 8 5-4 7z" fill="#f6d0b1" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+}

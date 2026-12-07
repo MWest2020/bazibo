@@ -301,7 +301,7 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['garden', 'gardenEmpty', 'cleared1', 'painted']) used.add(`tuintje.${k}`); // built as t(cond ? a : b)
   for (const id of GV_TIERS) used.add(`gevoelens.tier.${id}`).add(`gevoelens.how.${id}`);
   for (const f of [...GV_FEELINGS, 'rustig']) used.add(`gevoelens.feeling.${f}`);
-  for (const f of GV_FEELINGS) used.add(`gevoelens.cue.${f}`).add(`gevoelens.look.${f}`);
+  for (const f of GV_FEELINGS) used.add(`gevoelens.cue.${f}`).add(`gevoelens.look.${f}`).add(`gevoelens.todayTitle.${f}`).add(`gevoelens.today.${f}`);
   for (const id of GV_FRIENDS) used.add(`gevoelens.friend.${id}`);
   for (const id of GV_STORIES) used.add(`gevoelens.story.${id}`).add(`gevoelens.why.${id}`);
   for (const id of GV_HELPERS) used.add(`gevoelens.helper.${id}`).add(`gevoelens.helps.${id}`);

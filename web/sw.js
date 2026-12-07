@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-e6ccf000b9';
+const VERSION = 'bubbels-0fb42fe3c7';
 const ASSETS = [
   './',
   'index.html',
@@ -237,6 +237,7 @@ const ASSETS = [
   'games/kralen/rules.js',
   'games/kralen/strings.js',
   'games/gevoelens/art.js',
+  'games/gevoelens/extras.js',
   'games/gevoelens/gevoelens.css',
   'games/gevoelens/gevoelens.js',
   'games/gevoelens/meta.js',
@@ -422,8 +423,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '914183051263656d',
-  'index.html': '914183051263656d',
+  './': 'b151f95a34062e94',
+  'index.html': 'b151f95a34062e94',
   'css/style.css': 'ea9750366aa2c7e6',
   'css/splash.css': 'd2a02b003b20a46c',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
@@ -444,7 +445,7 @@ const HASHES = {
   'js/billing-native.js': 'a8425b8ee1a4b255',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
   'js/parental-gate.js': 'd2f2d1f70f36cd63',
-  'js/back.js': '89798e9f6115b383',
+  'js/back.js': '2bb494301a9faed0',
   'js/random.js': '4af2a80f4cb83279',
   'js/fold.js': '4f4062de43290db8',
   'js/menu.js': '28fac5459d1643ed',
@@ -655,13 +656,14 @@ const HASHES = {
   'games/kralen/meta.js': 'd370058e0d07c10c',
   'games/kralen/rules.js': '33700e448f61a8af',
   'games/kralen/strings.js': '85d24a8f848fd85e',
-  'games/gevoelens/art.js': '9a38e84b510bf41a',
-  'games/gevoelens/gevoelens.css': '5257fa0754d58895',
-  'games/gevoelens/gevoelens.js': '62f54b903bbac7e5',
+  'games/gevoelens/art.js': 'ed375ce7a02d1869',
+  'games/gevoelens/extras.js': '2e6331935821dee9',
+  'games/gevoelens/gevoelens.css': 'ff1fdd4003ef29f6',
+  'games/gevoelens/gevoelens.js': 'd17f5bf7ded832d8',
   'games/gevoelens/meta.js': '5d70f06957a70164',
   'games/gevoelens/pics.js': '86b6a7b66ff6e7ef',
   'games/gevoelens/rules.js': '607bdc4398c69c55',
-  'games/gevoelens/strings.js': '94ae63663af06ffa',
+  'games/gevoelens/strings.js': '6907579c584ca177',
   'games/planeten/art.js': '6a04680b02182492',
   'games/planeten/facts.js': 'fe89904830bf4a31',
   'games/planeten/meta.js': 'b4699577a3fc8d48',

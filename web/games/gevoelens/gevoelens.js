@@ -13,11 +13,12 @@
 // seen. Nothing else (tests/gevoelens.test.js reads this file to check it).
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected } from './rules.js';
-import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg } from './art.js';
+import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg, smileySvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
-import { menuLine, levelCell } from '../../js/menu.js';
+import { menuLine, levelCell, optionCard } from '../../js/menu.js';
+import { createExtras } from './extras.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -33,6 +34,7 @@ export function createGevoelens(shell) {
 
   // { tier, roundId, qs, i, st (startQuestion), said: [key, vars] | null, done } — memory only
   let game = null;
+  const extras = createExtras(shell);
 
   shell.unlock.onChange(() => {
     if (onScreen('gevoelens-menu')) renderMenu();
@@ -67,6 +69,17 @@ export function createGevoelens(shell) {
       });
       box.appendChild(cont);
     }
+    // the two free corners: how do you feel today (never kept) and drawing a feeling
+    const corners = document.createElement('div');
+    corners.className = 'gv-corners';
+    const today = optionCard({ art: headSvg('bol', 'blij'), title: t('gevoelens.todayCard'), sub: t('gevoelens.todayCardSub'), cls: 'wide lead gv-today-card' });
+    today.id = 'gevoelens-today';
+    today.addEventListener('click', () => (tap(), extras.openToday()));
+    const draw = optionCard({ art: smileySvg(), title: t('gevoelens.drawCard'), sub: t('gevoelens.drawCardSub'), cls: 'wide gv-draw-card' });
+    draw.id = 'gevoelens-draw';
+    draw.addEventListener('click', () => (tap(), extras.openDraw()));
+    corners.append(today, draw);
+    box.appendChild(corners);
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
@@ -411,6 +424,7 @@ export function createGevoelens(shell) {
           return [r.left + r.width / 2, r.top + r.height / 2];
         },
         saved: () => ({ stars: stars(), howSeen: seenHow() }),
+        ...extras.testHook(),
       };
     },
   };
