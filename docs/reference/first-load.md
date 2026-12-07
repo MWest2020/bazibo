@@ -70,7 +70,7 @@ local Python server, so compare a site with itself, not with the other).
 | --- | --- | --- | --- | --- | --- |
 | acceptance site, before (main `b567d8d`, median of 3) | - | 13.2 s | 303 | 1277 | 13.8 s |
 | bazibo.nl on Cloudflare Pages, before (8b48b08, median of 2) | 3.1 s | 13.3 s | 295 | 1322 | 13.8 s |
-| PR preview, after (#250, `bc73765`, median of 3) | **2.0 s** (the splash) | **6.1 s** | **132** | **368** | 38.7 s |
+| PR preview, after (#250, `5578cb5`, median of 3) | **2.0 s** (the splash) | **6.1 s** | **132** | **368** | 38.7 s |
 | local `web/`, before | - | 43.3 s | 312 | 3538 | 44.0 s |
 | local `web/`, after | 1.9 s (the splash) | 16.4 s | 132 | 1048 | 61.4 s |
 
