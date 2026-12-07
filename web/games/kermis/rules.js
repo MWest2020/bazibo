@@ -14,7 +14,7 @@
 // pause (PAUSE_MS), never minus points. Guessing never wins by elimination: after `triesFor` wrong
 // taps (one on Ja/Nee, two of four colours) that child is out of the question; when everyone is out
 // the answer is shown and nobody gets the point. Alone, a child races the little turtle (turtlePlan).
-import { INKS, WORD_COLOURS, STROOP_COLOURS, THINGS, THING_IDS } from './colours.js';
+import { INKS, WORD_COLOURS, WORD_COLOURS_MORE, STROOP_COLOURS, THINGS, THING_IDS, THING_IDS_MORE } from './colours.js';
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -83,9 +83,9 @@ const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 const YES_NO = Object.freeze(['yes', 'no']);
 
 /** Half Ja and half Nee, shuffled, never more than three of one in a row. */
-function balanced(rand) {
+function balanced(rand, len = ROUND_LEN) {
   for (;;) {
-    const a = shuffle([...Array(ROUND_LEN / 2).fill(true), ...Array(ROUND_LEN / 2).fill(false)], rand);
+    const a = shuffle([...Array(len / 2).fill(true), ...Array(len / 2).fill(false)], rand);
     if (!a.some((v, i) => i >= 3 && a[i - 1] === v && a[i - 2] === v && a[i - 3] === v)) return a;
   }
 }
@@ -97,9 +97,9 @@ export function picQuestion(thing, match, rand) {
   return { kind: 'pic', thing, ink, own, answer: match ? 'yes' : 'no', options: [...YES_NO] };
 }
 
-/** A tier 2 question: a colour word in its own ink (Ja) or in another of the four (Nee). */
-export function wordQuestion(word, match, rand) {
-  const ink = match ? word : pick(WORD_COLOURS.filter((c) => c !== word), rand);
+/** A tier 2 question: a colour word in its own ink (Ja) or in another of the four (Nee; of the six with kermis-meer). */
+export function wordQuestion(word, match, rand, words = WORD_COLOURS) {
+  const ink = match ? word : pick(words.filter((c) => c !== word), rand);
   return { kind: 'word', word, ink, answer: match ? 'yes' : 'no', options: [...YES_NO] };
 }
 
@@ -112,38 +112,97 @@ export function stroopQuestion(word, ink, rand) {
 
 const sameAs = (a, b) => a && b && a.kind === b.kind && a.word === b.word && a.ink === b.ink && a.thing === b.thing;
 
-/** The questions of a round: ROUND_LEN of them, the same for the same seed. */
-export function makeRound({ tier, seed }) {
+/**
+ * The things of a round: `len` of them, none twice. Without `avoid` exactly as before (a shuffle of
+ * the list); with it (the things shown lately in this game, oldest first) the ones not shown lately
+ * come first and the oldest of the rest after them, then shuffled, so a game repeats as little as it can.
+ */
+function pickThings(list, len, rand, avoid = []) {
+  if (!avoid.length) return shuffle(list, rand).slice(0, len);
+  return shuffle(dealOrder(list, rand, avoid).slice(0, len), rand);
+}
+
+/** The whole list in the order to take things from: the fresh ones shuffled, then the lately shown ones, oldest first. */
+function dealOrder(list, rand, avoid = []) {
+  const fresh = list.filter((id) => !avoid.includes(id));
+  return [...shuffle(fresh, rand), ...avoid.filter((id) => list.includes(id))];
+}
+
+/**
+ * The questions of a round: ROUND_LEN of them, the same for the same seed. Options (all off by
+ * default, which gives exactly the rounds of before):
+ *   more    the more things and words (release flag kermis-meer)
+ *   len     another length (an even number; two children taking turns get half a round each)
+ *   avoid   things shown lately in this game, oldest first: those come last
+ *   things  the things of this round, already dealt (makeRounds), in any order
+ *   others  the rounds of the other children, so a question never shows the same word as theirs at
+ *           the same moment (tiers 2 and 3)
+ */
+export function makeRound({ tier, seed, more = false, len = ROUND_LEN, avoid = [], things = null, others = [] }) {
   const rand = rng(seed);
+  const clash = (word, i) => others.some((o) => o[i] && o[i].word === word);
   if (tier === 't1') {
-    const things = shuffle(THING_IDS, rand).slice(0, ROUND_LEN);
-    return balanced(rand).map((m, i) => picQuestion(things[i], m, rand));
+    const list = things ? shuffle(things, rand) : pickThings(more ? THING_IDS_MORE : THING_IDS, len, rand, avoid);
+    return balanced(rand, len).map((m, i) => picQuestion(list[i], m, rand));
   }
   if (tier === 't2') {
+    const words = more ? WORD_COLOURS_MORE : WORD_COLOURS;
     const out = [];
-    for (const m of balanced(rand)) {
+    for (const m of balanced(rand, len)) {
       let q;
-      do q = wordQuestion(pick(WORD_COLOURS, rand), m, rand);
-      while (sameAs(q, out[out.length - 1]) || q.word === out[out.length - 1]?.word);
+      do q = wordQuestion(pick(words, rand), m, rand, words);
+      while (sameAs(q, out[out.length - 1]) || q.word === out[out.length - 1]?.word || clash(q.word, out.length));
       out.push(q);
     }
     return out;
   }
   if (tier === 't3') {
-    const congruent = new Set(shuffle([...Array(ROUND_LEN).keys()], rand).slice(0, CONGRUENT));
+    // the word its own ink in CONGRUENT of ROUND_LEN questions; in a shorter round as big a part
+    const n = len === ROUND_LEN ? CONGRUENT : Math.max(1, Math.round((CONGRUENT * len) / ROUND_LEN));
+    const congruent = new Set(shuffle([...Array(len).keys()], rand).slice(0, n));
     const out = [];
-    for (let i = 0; i < ROUND_LEN; i++) {
+    for (let i = 0; i < len; i++) {
       const prev = out[i - 1];
       let word, ink;
       do {
         word = pick(STROOP_COLOURS, rand);
         ink = congruent.has(i) ? word : pick(STROOP_COLOURS.filter((c) => c !== word), rand);
-      } while (prev && (word === prev.word || ink === prev.ink));
+      } while ((prev && (word === prev.word || ink === prev.ink)) || clash(word, i));
       out.push(stroopQuestion(word, ink, rand));
     }
     return out;
   }
   throw new Error(`unknown tier ${tier}`);
+}
+
+/**
+ * Two children, each a task of their own (Mark's mail, 7 Dec 2026: with two players Kleurenkermis
+ * showed both the same thing, "dat haalt de twee-speler modus onderuit"; release flag kermis-eigen):
+ * `n` rounds of `len`, each from its own seeded stream, just as fair: the same tier, the same count,
+ * in tiers 1 and 2 each half Ja and half Nee, in tier 3 each as many words in their own ink. In tier
+ * 1 they never share a thing (the things are dealt from one shuffled list), in tiers 2 and 3 never
+ * the same word at the same moment.
+ */
+export function makeRounds({ tier, seed, n = 2, len = ROUND_LEN, more = false, avoid = [] }) {
+  let dealt = null;
+  if (tier === 't1') {
+    const list = more ? THING_IDS_MORE : THING_IDS;
+    if (list.length < n * len) throw new Error(`${n} rounds of ${len} need ${n * len} things, there are ${list.length}`);
+    dealt = dealOrder(list, rng(seed), avoid);
+  }
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const own = (seed ^ hashSeed(`kermis:player:${k}`)) >>> 0 || 1;
+    out.push(makeRound({ tier, seed: own, more, len, things: dealt && dealt.slice(k * len, (k + 1) * len), others: out }));
+  }
+  return out;
+}
+
+/** Two children taking turns (Rustig together), each from their own round: Zon, Maan, Zon, Maan... */
+export function takeTurns(rounds) {
+  const out = [];
+  for (let i = 0; i < rounds[0].length; i++) for (const r of rounds) if (r[i]) out.push(r[i]);
+  return out;
 }
 
 // ---------- Rustig: a tap ----------
@@ -248,15 +307,17 @@ export function turtlePlan(q, tier, seed) {
  *                `race` true
  *   say 'try'    after a tap on `a`: `res` is what tapAnswer said
  *   say 'won'    in a race, player `who` was first ('turtle', 'you' for a child alone, or a player id)
- *   say 'nobody' in a race, everyone was out of the question
+ *   say 'nobody' in a race, everyone was out of the question (`own`: each child had their own, so
+ *                no thing or colour is named; what lights up in each corner shows it)
  */
-export function hostLine(q, { say, i = 0, who = null, race = false, res = null, a = null, help = false } = {}) {
+export function hostLine(q, { say, i = 0, who = null, race = false, res = null, a = null, help = false, own = false } = {}) {
   const col = (c) => `kermis.col.${c}`;
   if (say === 'hello') {
     const hi = race ? (i <= 0 ? 'kermis.raceHi' : null) : who ? `kermis.turn.${who}` : i <= 0 ? 'kermis.hi' : null;
     return { key: `kermis.say.${q.kind}`, vars: { hi } };
   }
   if (say === 'won') return who === 'turtle' ? { key: 'kermis.wonTurtle', vars: {} } : who === 'you' ? { key: 'kermis.wonYou', vars: {} } : { key: 'kermis.won', vars: { who: `kermis.p.${who}` } };
+  if (say === 'nobody' && own) return { key: 'kermis.nobodyOwn', vars: {} };
   if (say === 'nobody') return q.kind === 'pic' ? { key: 'kermis.nobodyPic', vars: { an: `kermis.an.${q.thing}`, col: col(q.own) } } : { key: 'kermis.nobodyInk', vars: { col: col(q.ink) } };
   if (say !== 'try' || !res || res.ok === null) throw new Error(`unknown line ${say}`);
   let line;
@@ -285,11 +346,12 @@ export const LINE_KEYS = Object.freeze([
   'kermis.wonYou',
   'kermis.nobodyPic',
   'kermis.nobodyInk',
+  'kermis.nobodyOwn',
   ...['pic', 'word', 'stroop'].map((k) => `kermis.say.${k}`),
   ...['picYes', 'picNo', 'picLookYes', 'picLookNo', 'wordYes', 'wordNo', 'wordLookYes', 'wordLookNo', 'stroopYes', 'stroopWord', 'stroopLook'].map((k) => `kermis.${k}`),
   ...PLAYER_IDS.flatMap((p) => [`kermis.turn.${p}`, `kermis.p.${p}`]),
   ...Object.keys(INKS).map((c) => `kermis.col.${c}`),
-  ...THING_IDS.flatMap((id) => [`kermis.an.${id}`, `kermis.thing.${id}`]),
+  ...THING_IDS_MORE.flatMap((id) => [`kermis.an.${id}`, `kermis.thing.${id}`]),
 ]);
 
 /**

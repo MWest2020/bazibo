@@ -11654,12 +11654,14 @@ def ke_play_right(page, real=True):
             page.evaluate(f"window.__bubbels.keuken.tap('{oid}')")
 
 
-def ke_context(browser, base, w=390, h=844, lang="nl", owned=False, csp=False):
+def ke_context(browser, base, w=390, h=844, lang="nl", owned=False, csp=False, flags=None):
     mobile = w < 1000
     args = dict(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
     if not csp:
         args["bypass_csp"] = True
     ctx = browser.new_context(**args)
+    if flags:
+        ctx.add_init_script(release_on(flags))
     if owned:
         ctx.add_init_script(OWNED_APP)
     if csp:
@@ -12588,6 +12590,174 @@ def kermis_race(browser, base, problems):
         problems.append(f"kermis race: page errors {errors[:3]}")
     if foreign:
         problems.append(f"kermis race: requests outside the app {foreign[:3]}")
+    ctx.close()
+
+
+KK_FLAGS = {"kermis-eigen": True, "kermis-meer": True}
+
+
+def kk_open(page, mode, players, round_id):
+    """From the home tile: the mode and the number of players by real taps, then a round, past its cards."""
+    page.locator("#tile-kermis").tap()
+    page.wait_for_timeout(200)
+    page.locator(f"#kermis-menu .kk-mode-{mode}").tap()
+    page.wait_for_timeout(150)
+    page.locator(f"#kermis-menu .seg-card[data-players='{players}']").tap()
+    page.wait_for_timeout(150)
+    page.locator(f"#kermis-menu .level-cell[data-round='{round_id}']").tap()
+    page.wait_for_timeout(200)
+    kk_cards(page)
+
+
+def kk_sign(page):
+    """What the two copies on the sign say (their names for a screen reader): Zon's below, Maan's upside down."""
+    return [page.get_attribute("#kk-show", "aria-label") or "", page.get_attribute("#kk-flip", "aria-label") or ""]
+
+
+def kermis_eigen(browser, base, problems):
+    """Two players each with their own question (Mark's mail, 7 Dec 2026: with 2 players Kleurenkermis
+    showed both the same thing, "dat haalt de twee-speler modus onderuit"), behind the release flags
+    kermis-eigen and kermis-meer, at 390x844 by real taps and real multi-touch. Flags off: a race of two
+    shows one question in both copies, as before. Flags on: a race of two, tier 1: each corner its own
+    thing, never the same, the copy facing each child naming theirs; Maan tapping what is right for Zon's
+    question only counts when it is right for her own; a wrong own tap pauses that corner only; both wrong
+    on their own question: nobody gets the star ("Kijk wat er oplicht") and each corner lights its own
+    answer; the race to its end card; 16 different things over the race. Tier 3 racing: never the same
+    word at once. Rustig together, tier 2: turns go Zon, Maan, each from their own half, played to the end.
+    kermis-meer: round 1 played twice in a row brings other things, the new things drawn. Screenshots
+    shots/kermis-eigen-*."""
+    # flags off: one question for both, exactly as before
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True)
+    kk_open(page, "race", 2, "t1-1")
+    st = kk_state(page)
+    signs = kk_sign(page)
+    if st.get("pq") or signs[0] != signs[1]:
+        problems.append(f"kermis-eigen off: the race shows {signs} ({st.get('pq')})")
+    ctx.close()
+
+    # flags on: the race of two, tier 1
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags=KK_FLAGS)
+    cdp = ctx.new_cdp_session(page)
+    kk_open(page, "race", 2, "t1-2")
+    st = kk_state(page)
+    if not st.get("own") or st["mode"] != "race" or not st["started"]:
+        problems.append(f"kermis-eigen race: no round per child ({st.get('mode')}, own={bool(st.get('own'))})")
+        ctx.close()
+        return
+    things = [q["thing"] for r in st["own"] for q in r]
+    if len(set(things)) != 16:
+        problems.append(f"kermis-eigen race: the two rounds share things {things}")
+    page.screenshot(path=str(SHOTS / "kermis-eigen-race-390x844.png"))
+    want = [0, 0]
+    pad_cls = lambda k: page.get_attribute(f"#kk-pads .kk-pad[data-p='{k}']", "class") or ""
+    copied = False
+    for i in range(8):
+        st = kk_state(page)
+        a, b = st["pq"]
+        label = f"kermis-eigen race q{i + 1}"
+        if a["thing"] == b["thing"]:
+            problems.append(f"{label}: both have {a['thing']}")
+        signs = kk_sign(page)
+        if not (signs[0].startswith("Zon: ") and signs[1].startswith("Maan: ") and signs[0][5:] != signs[1][5:]):
+            problems.append(f"{label}: the sign says {signs} for {a['thing']}, {b['thing']}")
+        winner = None
+        if not copied and a["answer"] != b["answer"]:
+            # Maan taps what is right for Zon's question: wrong for hers, so she pauses and is out
+            copied = True
+            kk_fingers(cdp, [kk_xy(page, 1, a["answer"])])
+            page.wait_for_timeout(120)
+            st = kk_state(page)
+            if st["race"]["winner"] is not None or not st["race"]["out"][1] or "paused" not in pad_cls(1) or "paused" in pad_cls(0):
+                problems.append(f"{label}: Zon's answer on Maan's question: {st['race']} {pad_cls(1)!r}")
+            page.screenshot(path=str(SHOTS / "kermis-eigen-race-pause-390x844.png"))
+            kk_fingers(cdp, [kk_xy(page, 0, a["answer"])])
+            winner = 0
+        elif i == 5:
+            # both wrong on their own question: nobody, each corner lights its own answer
+            kk_fingers(cdp, [kk_xy(page, 0, kk_wrong(a)), kk_xy(page, 1, kk_wrong(b))])
+            page.wait_for_timeout(150)
+            st = kk_state(page)
+            lit = [page.locator(f"#kk-pads .kk-pad[data-p='{k}'] .kk-ans.right[data-a='{x['answer']}']").count() for k, x in enumerate((a, b))]
+            if not st["nobody"] or st["race"]["scores"] != want or not kk_say(page).startswith("Niemand dit keer. Kijk wat er oplicht") or lit != [1, 1]:
+                problems.append(f"{label}: everyone out: nobody={st['nobody']} {st['race']['scores']} {kk_say(page)!r}, lit {lit}")
+            page.screenshot(path=str(SHOTS / "kermis-eigen-race-nobody-390x844.png"))
+        else:
+            winner = i % 2
+            loser = 1 - winner
+            own = (a, b)
+            kk_fingers(cdp, [kk_xy(page, loser, kk_wrong(own[loser])), kk_xy(page, winner, own[winner]["answer"])])
+        page.wait_for_timeout(120)
+        if winner is not None:
+            want[winner] += 1
+            st = kk_state(page)
+            if st["race"]["winner"] != winner or st["race"]["scores"] != want:
+                problems.append(f"{label}: winner {st['race']['winner']} scores {st['race']['scores']}, want {winner} {want}")
+            if kk_say(page) != f"{'Zon' if winner == 0 else 'Maan'} was het eerst!":
+                problems.append(f"{label}: the chameleon says {kk_say(page)!r}")
+        kk_next(page, i)
+    if not copied:
+        problems.append("kermis-eigen race: no question where the two answers differ")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if len(page.eval_on_selector_all("#ov-art .kk-place", "els => els")) != 2:
+        problems.append("kermis-eigen race: the end card does not place both")
+    page.screenshot(path=str(SHOTS / "kermis-eigen-race-end-390x844.png"))
+    page.click("#ov-buttons button >> text=Rondes")
+    page.wait_for_timeout(150)
+
+    # tier 3 racing: never the same word at once
+    page.locator("#kermis-menu .level-cell[data-round='t3-1']").tap()
+    page.wait_for_timeout(200)
+    kk_cards(page)
+    st = kk_state(page)
+    same = [i for i in range(8) if st["own"][0][i]["word"] == st["own"][1][i]["word"]]
+    if same:
+        problems.append(f"kermis-eigen t3: the same word at once in questions {same}")
+    page.screenshot(path=str(SHOTS / "kermis-eigen-race-t3-390x844.png"))
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+
+    # Rustig together, tier 2: Zon, Maan, ... from their own halves, played to the end by real taps
+    page.locator("#kermis-menu .kk-mode-calm").tap()
+    page.wait_for_timeout(150)
+    page.locator("#kermis-menu .level-cell[data-round='t2-1']").tap()
+    page.wait_for_timeout(200)
+    kk_cards(page)
+    st = kk_state(page)
+    words = [q["word"] for q in st["qs"]]
+    if st.get("own") or len(st["qs"]) != 8 or sum(q["answer"] == "yes" for q in st["qs"][0::2]) != 2 or sum(q["answer"] == "yes" for q in st["qs"][1::2]) != 2:
+        problems.append(f"kermis-eigen calm: the turns {[(q['word'], q['ink']) for q in st['qs']]}")
+    for i in range(8):
+        st = kk_state(page)
+        if st["turn"] != i % 2:
+            problems.append(f"kermis-eigen calm q{i + 1}: turn {st['turn']}")
+        kk_tap(page, i % 2, st["q"]["answer"])
+        kk_next(page, i)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    page.screenshot(path=str(SHOTS / "kermis-eigen-calm-end-390x844.png"))
+    if len(set(words)) < 4:
+        problems.append(f"kermis-eigen calm: only the words {sorted(set(words))}")
+    page.click("#ov-buttons button >> text=Rondes")
+    page.wait_for_timeout(150)
+
+    # kermis-meer: round 1 twice in a row (alone) brings other things, every new thing drawn
+    page.locator("#kermis-menu .seg-card[data-players='1']").tap()
+    page.wait_for_timeout(150)
+    rounds = []
+    for _ in range(2):
+        page.locator("#kermis-menu .level-cell[data-round='t1-1']").tap()
+        page.wait_for_timeout(200)
+        kk_cards(page)
+        rounds.append([q["thing"] for q in kk_state(page)["qs"]])
+        if page.locator("#kk-show svg path, #kk-show svg circle, #kk-show svg ellipse").count() == 0:
+            problems.append(f"kermis-meer: {rounds[-1][0]} has no picture")
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(150)
+    if set(rounds[0]) & set(rounds[1]):
+        problems.append(f"kermis-meer: round 1 twice shares {sorted(set(rounds[0]) & set(rounds[1]))}")
+    if errors:
+        problems.append(f"kermis-eigen: page errors {errors[:3]}")
+    if foreign:
+        problems.append(f"kermis-eigen: requests outside the app {foreign[:3]}")
     ctx.close()
 
 
@@ -20205,6 +20375,7 @@ def main():
             kermis_players(browser, base, problems)
             kermis_layouts(browser, base, problems)
             kermis_csp(browser, base, problems)
+            kermis_eigen(browser, base, problems)
             winkel_flow(browser, base, problems)
             winkel_full(browser, base, problems)
             winkel_layouts(browser, base, problems)
@@ -20263,7 +20434,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
-         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp),
+         "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),

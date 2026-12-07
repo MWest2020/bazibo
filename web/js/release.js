@@ -37,6 +37,8 @@ export const RELEASE = Object.freeze({
   gevoelens: 'test', // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept")
   planeten: 'test', // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026)
   'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
+  'kermis-eigen': 'test', // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026)
+  'kermis-meer': 'test', // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026)
 });
 
 /** The value that shows a flag in the test builds only (see above). */

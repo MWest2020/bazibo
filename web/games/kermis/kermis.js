@@ -22,7 +22,7 @@
 // and number of players (`lastPlayers`). An unfinished game is kept while the app stays open
 // ("keep playing").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, PAUSE_MS, NEXT_MS, makeRound, starsFor, hashSeed, startState, tapAnswer, raceStart, raceNext, raceTap, isOut, allOut, places, turtlePlan, hostLine, lineText } from './rules.js';
+import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, PAUSE_MS, NEXT_MS, makeRound, makeRounds, takeTurns, starsFor, hashSeed, startState, tapAnswer, raceStart, raceNext, raceTap, isOut, allOut, places, turtlePlan, hostLine, lineText } from './rules.js';
 import { INKS } from './colours.js';
 import { thingSvg, hostSvg, turtleSvg, playerSvg, swatchSvg, YES_SVG, NO_SVG, flagSvg, playersSvg, stallSvg } from './art.js';
 import * as store from '../../js/storage.js';
@@ -30,6 +30,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, menuLine, levelCell, optionCard, optionBox, segCard } from '../../js/menu.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -60,12 +61,17 @@ export function createKermis(shell) {
   let game = null;
   let plays = 0; // counts games and questions started, so a late timer never acts on a newer one
   let timers = [];
+  // the things shown lately in this game (oldest first), so the next rounds take others first
+  // (release flag kermis-meer); kept while the app stays open
+  let recent = [];
 
   $('#kk-host').innerHTML = hostSvg();
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const locked = (tier, m = 'calm') => meta.isLocked({ tier, mode: m }, owned());
   const q = () => game.qs[game.i];
+  /** Player k's question: their own in a race of two with kermis-eigen, else the one question. */
+  const qp = (k) => (game.own && game.own[k] ? game.own[k][game.i] : q());
   const kids = () => game.players.filter((p) => !p.cpu).length;
 
   shell.unlock.onChange(() => {
@@ -220,7 +226,9 @@ export function createKermis(shell) {
       offer();
       return;
     }
-    begin({ tier, roundId: id, seed: hashSeed(`kermis:${id}`) });
+    // with kermis-meer every play of a round brings other things (Mark, 7 Dec 2026: "meer verschillende
+    // items natuurlijk goed"); without it the round is the same every time, as before
+    begin({ tier, roundId: id, seed: isOn('kermis-meer') ? newSeed() : hashSeed(`kermis:${id}`) });
   }
 
   function playRandom(tier, seed = null) {
@@ -240,16 +248,34 @@ export function createKermis(shell) {
     const n = savedPlayers();
     const players = PLAYER_IDS.slice(0, n).map((id, k) => ({ id, slot: n === 1 ? 'solo' : SLOTS[k], cpu: false }));
     if (m === 'race' && n === 1) players.push({ id: TURTLE, slot: 'cpu', cpu: true });
-    const qs = makeRound({ tier, seed });
-    game = { tier, roundId, seed, qs, i: 0, mode: m, players, st: startState(), mistakes: 0, results: [], tries: 0, help: false, line: null, mood: '', waiting: false, done: false, race: m === 'race' ? raceStart(players.length) : null, shownAt: 0, started: m !== 'race' };
+    const more = isOn('kermis-meer');
+    const avoid = more ? [...recent] : [];
+    // two children with kermis-eigen (Mark's mail, 7 Dec 2026): each a round of their own, from their
+    // own seeded stream. Racing, both at once, each their own question in their own corner; taking
+    // turns (Rustig), half a round each, Zon, Maan, Zon...
+    const eigen = isOn('kermis-eigen') && n === 2;
+    let qs;
+    let own = null;
+    if (eigen && m === 'race') {
+      own = makeRounds({ tier, seed, n, more, avoid });
+      qs = own[0];
+    } else if (eigen) qs = takeTurns(makeRounds({ tier, seed, n, len: ROUND_LEN / n, more, avoid }));
+    else qs = makeRound({ tier, seed, more, avoid });
+    if (more) {
+      const shown = (own || [qs]).flat().map((x) => x.thing).filter(Boolean);
+      recent = [...recent.filter((id) => !shown.includes(id)), ...shown].slice(-40);
+    }
+    game = { tier, roundId, seed, qs, own, i: 0, mode: m, players, st: startState(), mistakes: 0, results: [], tries: 0, help: false, line: null, mood: '', waiting: false, done: false, race: m === 'race' ? raceStart(players.length) : null, shownAt: 0, started: m !== 'race' };
     shell.show('kermis');
     buildPads();
     render();
     const cards = [];
     if (!seenHow()[tier]) cards.push(['kermis.howTitle', `kermis.how.${tier}`, tier]);
-    if (m === 'race') cards.push(['kermis.raceTitle', n === 1 ? 'kermis.how.raceTurtle' : 'kermis.how.race', 'race']);
+    if (m === 'race') cards.push(['kermis.raceTitle', raceHow(), 'race']);
     howCards(cards);
   }
+
+  const raceHow = () => (kids() === 1 ? 'kermis.how.raceTurtle' : game.own ? 'kermis.how.raceOwn' : 'kermis.how.race');
 
   /** The how-to card of the tier (once) and, before every race, the race card with "Start!". */
   function howCards(cards) {
@@ -287,7 +313,7 @@ export function createKermis(shell) {
     shell.show('kermis');
     if (game.mode === 'race' && !game.started) {
       render();
-      howCards([['kermis.raceTitle', kids() === 1 ? 'kermis.how.raceTurtle' : 'kermis.how.race', 'race']]);
+      howCards([['kermis.raceTitle', raceHow(), 'race']]);
       return;
     }
     if (game.waiting) nextQuestion();
@@ -389,12 +415,12 @@ export function createKermis(shell) {
 
   /** The answer buttons of every corner for this question, and which corner may tap. */
   function renderPads() {
-    const it = q();
     const now = performance.now();
     const turn = game.mode === 'calm' ? game.i % game.players.length : -1;
     for (const pad of document.querySelectorAll('#kk-pads .kk-pad')) {
       const k = Number(pad.dataset.p);
       const p = game.players[k];
+      const it = qp(k);
       const ans = pad.querySelector('.kk-answers');
       ans.textContent = '';
       ans.className = `kk-answers ${it.kind === 'stroop' ? 'colours' : 'yesno'}`;
@@ -464,8 +490,11 @@ export function createKermis(shell) {
 
   /** The question on the stall's sign; together, a second copy upside down for the far side. */
   function renderSign() {
-    const it = q();
     for (const box of [$('#kk-show'), $('#kk-flip')]) {
+      // each corner its own question (kermis-eigen): the copy that faces Maan (upside down) is hers
+      const k = game.own && box.id === 'kk-flip' ? 1 : 0;
+      const it = qp(k);
+      const whose = game.own ? `${whoName(game.players[k])}: ` : '';
       box.textContent = '';
       box.className = `kk-show ${it.kind}${box.id === 'kk-flip' ? ' flip' : ''}`;
       if (it.kind === 'pic') {
@@ -476,14 +505,14 @@ export function createKermis(shell) {
         const solved = game.waiting && game.mode === 'calm';
         pic.style.setProperty('--kk-ink', INKS[solved ? it.own : it.ink]);
         box.appendChild(pic);
-        box.setAttribute('aria-label', t('kermis.picLabel', { thing: t(`kermis.thing.${it.thing}`), col: t(`kermis.col.${it.ink}`) }));
+        box.setAttribute('aria-label', whose + t('kermis.picLabel', { thing: t(`kermis.thing.${it.thing}`), col: t(`kermis.col.${it.ink}`) }));
       } else {
         const w = document.createElement('p');
         w.className = 'kk-word';
         w.textContent = t(`kermis.col.${it.word}`);
         w.style.color = INKS[it.ink];
         box.appendChild(w);
-        box.setAttribute('aria-label', t('kermis.wordLabel', { word: t(`kermis.col.${it.word}`), col: t(`kermis.col.${it.ink}`) }));
+        box.setAttribute('aria-label', whose + t('kermis.wordLabel', { word: t(`kermis.col.${it.word}`), col: t(`kermis.col.${it.ink}`) }));
       }
     }
   }
@@ -564,7 +593,7 @@ export function createKermis(shell) {
 
   function racePick(p, a, now) {
     if (!game.started || game.waiting) return;
-    const it = q();
+    const it = qp(p);
     const { st, res } = raceTap(game.race, p, a, it, now);
     game.race = st;
     if (res === 'right') {
@@ -581,7 +610,7 @@ export function createKermis(shell) {
       game.results[game.i] = 'none';
       game.waiting = true;
       game.nobody = true;
-      say(hostLine(it, { say: 'nobody' }));
+      say(hostLine(it, { say: 'nobody', own: !!game.own }));
       renderPads();
       renderDots();
       after(NEXT_MS + 800, nextQuestion);
@@ -743,6 +772,9 @@ export function createKermis(shell) {
             players: game.players.map((p) => ({ ...p })),
             i: game.i,
             q: game.qs[game.i],
+            pq: game.own && game.own.map((r) => r[game.i]),
+            own: game.own && game.own.map((r) => r.map((x) => ({ ...x }))),
+            qs: game.qs.map((x) => ({ ...x })),
             turn: game.mode === 'calm' ? game.i % game.players.length : null,
             tried: [...game.st.tried],
             help: game.help,
@@ -753,7 +785,7 @@ export function createKermis(shell) {
             waiting: game.waiting,
             started: game.started,
             nobody: !!game.nobody,
-            race: game.race && { scores: [...game.race.scores], winner: game.race.winner, out: game.race.tried.map((_, k) => isOut(game.race, k, game.qs[Math.min(game.i, ROUND_LEN - 1)])), paused: game.race.paused.map((x) => Math.max(0, x - performance.now())), tried: game.race.tried.map((x) => [...x]) },
+            race: game.race && { scores: [...game.race.scores], winner: game.race.winner, out: game.race.tried.map((_, k) => isOut(game.race, k, (game.own ? game.own[k] : game.qs)[Math.min(game.i, ROUND_LEN - 1)])), paused: game.race.paused.map((x) => Math.max(0, x - performance.now())), tried: game.race.tried.map((x) => [...x]) },
             line: game.line && { key: game.line.key, text: $('#kk-say').textContent },
             mood: game.mood,
           },
