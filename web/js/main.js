@@ -70,6 +70,31 @@ import '../games/schenken/strings.js';
 import '../games/beweeg/strings.js';
 
 const $ = (sel) => document.querySelector(sel);
+
+// The app's stylesheets (css/style.css and every game's, `data-app-styles` in index.html) are linked
+// as print media, so the splash (css/splash.css) paints before them; here they become the page's
+// styles, and boot waits for them (stylesIn) before the tiles are measured and shown. The splash
+// covers the page until then.
+const APP_STYLES = [...document.querySelectorAll('link[data-app-styles]')];
+for (const link of APP_STYLES) link.media = 'all';
+
+/** Resolves when every one of the app's stylesheets is in (at most 15 s: never a splash for ever). */
+function stylesIn() {
+  const waits = APP_STYLES.map((link) => {
+    let ready = false;
+    try {
+      ready = !!link.sheet?.cssRules;
+    } catch {
+      /* not readable yet */
+    }
+    if (ready) return null;
+    return new Promise((done) => {
+      link.addEventListener('load', done, { once: true });
+      link.addEventListener('error', done, { once: true });
+    });
+  });
+  return Promise.race([Promise.all(waits), new Promise((done) => setTimeout(done, 15000))]);
+}
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 
@@ -1257,6 +1282,8 @@ async function boot() {
   drawPapegaaiTile();
   drawBatch2Tiles();
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
+  await stylesIn(); // the tiles are measured and shown only with the page's styles in
+  layoutTiles();
   document.documentElement.dataset.home = '1';
   hideSplash();
   const holdForCode = unlock.kind === 'code' && deepCode !== null;

@@ -65,8 +65,9 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/bazibo-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- the splash first (paper and the mark), then the app's styles: style.css is asked for at once
-       (preload) but linked after the splash in the body, so the splash can paint before it -->
+  <!-- the splash first (paper and the mark), then the app's styles: style.css (and the games' sheets
+       it imports) is asked for at once (preload) but linked as print media after the splash, so it
+       holds back no paint; main.js makes it the page's styles and waits for it before the tiles -->
   <link rel="stylesheet" href="css/splash.css">
   <link rel="preload" href="css/style.css" as="style">
   <!-- modulepreload: written by tools/gen-preload.mjs (npm run tiles), the home screen's modules -->
@@ -202,50 +203,51 @@
   <link rel="modulepreload" href="games/schenken/strings.js">
   <link rel="modulepreload" href="games/beweeg/strings.js">
   <!-- /modulepreload -->
-  <link rel="stylesheet" href="games/bubbels/bubbels.css">
-  <link rel="stylesheet" href="games/dogudoku/dogudoku.css">
-  <link rel="stylesheet" href="games/picturedoku/picturedoku.css">
-  <link rel="stylesheet" href="games/memory/memory.css">
-  <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css">
-  <link rel="stylesheet" href="games/vier/vier.css">
-  <link rel="stylesheet" href="games/dammen/dammen.css">
-  <link rel="stylesheet" href="games/baghchal/baghchal.css">
-  <link rel="stylesheet" href="games/schaak/schaak.css">
-  <link rel="stylesheet" href="games/ganzen/ganzen.css">
-  <link rel="stylesheet" href="games/pachisi/pachisi.css">
-  <link rel="stylesheet" href="games/kwartet/kwartet.css">
-  <link rel="stylesheet" href="games/slang/slang.css">
-  <link rel="stylesheet" href="games/kleuren/kleuren.css">
-  <link rel="stylesheet" href="games/tekenen/tekenen.css">
-  <link rel="stylesheet" href="games/klok/klok.css">
-  <link rel="stylesheet" href="games/letters/letters.css">
-  <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css">
-  <link rel="stylesheet" href="games/keuken/keuken.css">
-  <link rel="stylesheet" href="games/kermis/kermis.css">
-  <link rel="stylesheet" href="games/winkel/winkel.css">
-  <link rel="stylesheet" href="games/verstop/verstop.css">
-  <link rel="stylesheet" href="games/kaart/kaart.css">
-  <link rel="stylesheet" href="games/doolhof/doolhof.css">
-  <link rel="stylesheet" href="games/treintje/treintje.css">
-  <link rel="stylesheet" href="games/blokken/blokken.css">
-  <link rel="stylesheet" href="games/mollen/mollen.css">
-  <link rel="stylesheet" href="games/sps/sps.css">
-  <link rel="stylesheet" href="games/kralen/kralen.css">
-  <link rel="stylesheet" href="games/gevoelens/gevoelens.css">
-  <link rel="stylesheet" href="games/verf/verf.css">
-  <link rel="stylesheet" href="games/planeten/planeten.css">
-  <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
-  <link rel="stylesheet" href="games/zweeds/zweeds.css">
-  <link rel="stylesheet" href="games/aankleden/aankleden.css">
-  <link rel="stylesheet" href="games/tuintje/tuintje.css">
-  <link rel="stylesheet" href="games/piano/piano.css">
-  <link rel="stylesheet" href="games/drums/drums.css">
-  <link rel="stylesheet" href="games/papegaai/papegaai.css">
-  <link rel="stylesheet" href="games/disco/disco.css">
-  <link rel="stylesheet" href="games/dj/dj.css">
-  <link rel="stylesheet" href="games/afval/afval.css">
-  <link rel="stylesheet" href="games/schenken/schenken.css">
-  <link rel="stylesheet" href="games/beweeg/beweeg.css">
+  <!-- the games' own styles: like style.css, print media until main.js makes them the page's (stylesIn) -->
+  <link rel="stylesheet" href="games/bubbels/bubbels.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dogudoku/dogudoku.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/picturedoku/picturedoku.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/memory/memory.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/baghchal/baghchal.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/schaak/schaak.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/ganzen/ganzen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/pachisi/pachisi.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kwartet/kwartet.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/slang/slang.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kleuren/kleuren.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tekenen/tekenen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/klok/klok.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/letters/letters.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/keuken/keuken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kermis/kermis.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/winkel/winkel.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verstop/verstop.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kaart/kaart.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/doolhof/doolhof.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/treintje/treintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kralen/kralen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/gevoelens/gevoelens.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verf/verf.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/planeten/planeten.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/zweeds/zweeds.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tuintje/tuintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/disco/disco.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dj/dj.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/afval/afval.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/schenken/schenken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/beweeg/beweeg.css" media="print" data-app-styles>
 </head>
 <body>
   <div id="splash" aria-hidden="true">
@@ -254,7 +256,7 @@
     <!-- /splash-mark -->
     <span class="splash-spin"></span>
   </div>
-  <link rel="stylesheet" href="css/style.css">
+  <link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>
   <main id="app">
     <!-- home: the brand and one tile per game, grouped -->
     <section id="screen-home" class="screen active" data-i18n-aria="home.label" aria-label="Start">

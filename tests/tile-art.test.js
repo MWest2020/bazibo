@@ -42,11 +42,18 @@ test('the splash: the mark from logo.js in index.html before any script, its sty
   assert.match(head, /<link rel="stylesheet" href="css\/splash\.css">/);
   assert.doesNotMatch(head, /<link rel="stylesheet" href="css\/style\.css">/, 'style.css in the head would hold back the splash');
   const body = html.slice(html.indexOf('<body>'));
-  assert.ok(body.indexOf('id="splash"') < body.indexOf('<link rel="stylesheet" href="css/style.css">'), 'the splash comes before style.css');
-  assert.ok(body.indexOf('<link rel="stylesheet" href="css/style.css">') < body.indexOf('<main id="app">'));
+  const styles = '<link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>';
+  // no stylesheet holds back the first paint but the splash's own: every other one is print media until main.js
+  for (const m of html.matchAll(/<link [^>]*rel="stylesheet"[^>]*>/g)) {
+    if (m[0].includes('css/splash.css')) continue;
+    assert.match(m[0], /media="print" data-app-styles/, `${m[0]}: would hold back the splash`);
+  }
+  assert.ok(body.indexOf('id="splash"') < body.indexOf(styles), 'the splash comes before style.css, which holds back no paint');
+  assert.ok(body.indexOf(styles) < body.indexOf('<main id="app">'));
   const css = readFileSync(new URL('../web/css/splash.css', import.meta.url), 'utf8');
   assert.match(css, /animation: splash-show 0\.2s ease-out 0\.3s forwards/, 'the spinner shows only after 300 ms');
   assert.match(css, /prefers-reduced-motion: reduce/);
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /dataset\.home = '1';\s*hideSplash\(\);/);
+  assert.match(main, /for \(const link of APP_STYLES\) link\.media = 'all';/);
+  assert.match(main, /await stylesIn\(\);[^\n]*\n\s*layoutTiles\(\);\s*document\.documentElement\.dataset\.home = '1';\s*hideSplash\(\);/);
 });
