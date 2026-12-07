@@ -1,6 +1,6 @@
 /* Planeten (Planets): home tile, the tier pictures, the row of planets from the Sun (Het zonnestelsel),
    the turning solar system with the tray of planets (every round), the question with its options and the
-   jump scene (6-7, 8-10), the Sun beside the line, the dots of the round. Shared look lives in
+   jump scene (8-10), the moons (6-7), the night sky behind it all, the Sun beside the line, the dots of the round. Shared look lives in
    css/style.css; the HUD is Dogudoku's. Upright: the solar system with the tray under it; sideways: the
    tray beside it. The solar system's size is set by planeten.js (a square as big as its room); its spots
    are % of it and placed by planeten.js as it turns. */
@@ -203,9 +203,63 @@
 .pl-options .pl-opt-num { width: min(30%, 150px); height: 80px; }
 .pl-opt-num-text { font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); white-space: nowrap; }
 .pl-next { flex: none; }
-/* Blokje's jump (only without reduced motion): from the ground up to the height reached */
-.pl-jumper.up { animation: pl-jump 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 1; }
-@keyframes pl-jump { 0% { transform: translateY(var(--pl-drop, 0px)); } 100% { transform: translateY(0); } }
+
+/* ---------- the night sky behind everything (Mark, 8 Dec 2026: "Achtergrond hemel met sterren"): a calm
+   dark sky with two layers of stars, still (a twinkle kept the page drawing all the time, which made touch
+   input on slow devices lag). Text on it is light. ---------- */
+#pl-stage { position: relative; isolation: isolate; background: #161a40; border-radius: var(--bz-radius-l) var(--bz-radius-l) 0 0; }
+#pl-stage::before, #pl-stage::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; }
+#pl-stage::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='white'%3E%3Ccircle cx='133' cy='20' r='0.7' opacity='0.81'/%3E%3Ccircle cx='33' cy='66' r='0.7' opacity='0.51'/%3E%3Ccircle cx='3' cy='10' r='1.1' opacity='0.59'/%3E%3Ccircle cx='172' cy='111' r='0.9' opacity='0.69'/%3E%3Ccircle cx='222' cy='139' r='0.7' opacity='0.70'/%3E%3Ccircle cx='107' cy='19' r='1.4' opacity='0.52'/%3E%3Ccircle cx='216' cy='204' r='0.7' opacity='1.00'/%3E%3Ccircle cx='48' cy='113' r='1.1' opacity='0.90'/%3E%3Ccircle cx='24' cy='74' r='1.1' opacity='0.82'/%3E%3Ccircle cx='85' cy='58' r='0.7' opacity='0.84'/%3E%3Ccircle cx='177' cy='61' r='1.1' opacity='0.49'/%3E%3Ccircle cx='136' cy='25' r='0.7' opacity='0.64'/%3E%3Ccircle cx='201' cy='125' r='0.9' opacity='0.89'/%3E%3Ccircle cx='218' cy='228' r='1.1' opacity='0.88'/%3E%3Ccircle cx='119' cy='216' r='0.9' opacity='0.92'/%3E%3Ccircle cx='63' cy='163' r='0.7' opacity='0.68'/%3E%3Ccircle cx='130' cy='22' r='0.9' opacity='0.95'/%3E%3Ccircle cx='140' cy='94' r='0.9' opacity='0.70'/%3E%3Ccircle cx='42' cy='51' r='1.4' opacity='0.79'/%3E%3Ccircle cx='198' cy='43' r='1.1' opacity='0.67'/%3E%3Ccircle cx='53' cy='217' r='1.4' opacity='0.87'/%3E%3Ccircle cx='40' cy='13' r='0.9' opacity='0.91'/%3E%3Ccircle cx='192' cy='165' r='1.4' opacity='0.89'/%3E%3Ccircle cx='55' cy='228' r='1.1' opacity='0.58'/%3E%3Ccircle cx='4' cy='215' r='1.4' opacity='0.94'/%3E%3Ccircle cx='24' cy='32' r='1.1' opacity='0.81'/%3E%3C/g%3E%3C/svg%3E"); background-size: 240px 240px; }
+#pl-stage::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white'%3E%3Ccircle cx='10' cy='195' r='1.4' opacity='0.66'/%3E%3Ccircle cx='282' cy='278' r='1.4' opacity='0.73'/%3E%3Ccircle cx='54' cy='125' r='1.1' opacity='0.94'/%3E%3Ccircle cx='110' cy='163' r='1.4' opacity='0.97'/%3E%3Ccircle cx='233' cy='64' r='1.4' opacity='0.57'/%3E%3Ccircle cx='168' cy='103' r='1.1' opacity='0.46'/%3E%3Ccircle cx='5' cy='16' r='0.7' opacity='0.46'/%3E%3Ccircle cx='149' cy='277' r='0.7' opacity='0.79'/%3E%3Ccircle cx='224' cy='133' r='0.7' opacity='0.56'/%3E%3Ccircle cx='196' cy='90' r='0.7' opacity='0.67'/%3E%3Ccircle cx='213' cy='39' r='1.4' opacity='0.59'/%3E%3Ccircle cx='163' cy='278' r='0.9' opacity='0.83'/%3E%3Ccircle cx='48' cy='53' r='0.7' opacity='0.64'/%3E%3Ccircle cx='114' cy='65' r='0.9' opacity='0.54'/%3E%3C/g%3E%3C/svg%3E"); background-size: 300px 300px; background-position: 70px 40px; }
+#pl-stage .pl-status { color: #fff; }
+#pl-stage .pl-status.said { color: #ffe9a8; }
+#pl-stage .pl-scale { color: #c9cdf5; }
+#pl-stage .pl-dots i { border-color: #ffd166; }
+#pl-stage .pl-dots i.on { background: #ffd166; }
+#pl-stage .pl-dots i.now:not(.on) { box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.35); }
+.pl-orbit-svg { background: #262b66; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+/* 3-5 done: the Sun glows (and, without reduced motion, the planets go round it: planeten.js) */
+.pl-orrery.solved .pl-orbit-sun { filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.95)); }
+
+/* ---------- 6-7: the moons, a row per planet with a spot per moon (counted: one, two, four) ---------- */
+.pl-moons { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: min(100%, 560px); max-height: 100%; }
+.pl-host { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--bz-radius-l); background: rgba(255, 255, 255, 0.07); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.pl-host-pic { flex: none; width: 58px; height: 58px; }
+.pl-host-pic svg { width: 100%; height: 100%; display: block; }
+.pl-host-text { flex: 0 0 86px; display: flex; flex-direction: column; gap: 2px; min-width: 0; color: #fff; }
+.pl-host-name { font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); line-height: 1.1; }
+.pl-host-count { font-size: 0.78rem; line-height: 1.15; color: #d6d9ff; }
+.pl-host-spots { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-spot.pl-moon-spot { position: relative; left: auto; top: auto; transform: none; flex: none; width: 58px; height: 58px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3); }
+.pl-spot.pl-moon-spot.filled { background: transparent; box-shadow: none; }
+@media (max-width: 360px) {
+  .pl-host-pic { width: 46px; height: 46px; }
+  .pl-host-text { flex-basis: 74px; }
+  .pl-spot.pl-moon-spot { width: 52px; height: 52px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* the picture with the name under it in one narrow column, the spots beside them */
+  .pl-moons { gap: 4px; }
+  .pl-host { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 6px; row-gap: 0; padding: 3px 6px; }
+  .pl-host-pic { width: 38px; height: 38px; justify-self: center; }
+  .pl-host-text { grid-column: 1; grid-row: 2; flex-basis: auto; align-items: center; text-align: center; }
+  .pl-host-name { font-size: var(--bz-text-s); }
+  .pl-host-count { font-size: 0.68rem; }
+  .pl-host-spots { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .pl-spot.pl-moon-spot { width: 50px; height: 50px; }
+}
+
+/* Blokje's jump (8-10, without reduced motion): three real jumps from the ground up to the height and back */
+.pl-jumper.up { animation: pl-jump 1.4s ease-in-out 3 forwards; }
+@keyframes pl-jump {
+  0%, 12% { transform: translateY(var(--pl-drop, 0px)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  50%, 58% { transform: translateY(0); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  92%, 100% { transform: translateY(var(--pl-drop, 0px)); }
+}
+.pl-scene.jump svg { border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-jumper.up { animation: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pl-sun.hop, .pl-sun.tilt .pl-sun-svg, .pl-sun.party .pl-sun-rays, .pl-sun .pl-sun-sparkles,

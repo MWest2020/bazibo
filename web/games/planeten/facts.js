@@ -22,8 +22,27 @@
 // claim for every child). The four giant planets have no solid ground: the fact sheet gives their
 // gravity at the level where the air pressure is that of the Earth's surface (1 bar), at the cloud
 // tops; the game says plainly that you cannot stand there and "if you could stand on the clouds".
-// Pluto is a dwarf planet since 2006 (IAU) and is not in the game; neither is the Moon, which is no
-// planet.
+// Pluto is a dwarf planet since 2006 (IAU) and is not in the game. The Moon is no planet: it is in the game
+// as a moon (below).
+//
+// The moons (6-7 drags them to their planets; 8-10 jumps on some; Mark, 8 Dec 2026: "Age 6-7 drag the
+// moons? leuker" and "vooral als je hoger kan springen dan op aarde. lager hoeft niet"). Sources (checked
+// 8 Dec 2026), the values typed as the fact sheets give them:
+// - NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html : volumetric mean
+//   radius 1737.4 km, surface gravity 1.62 m/s².
+// - NASA Mars Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html : Phobos 13.0 x
+//   11.4 x 9.1 km and Deimos 7.8 x 6.0 x 5.1 km (axis radii; the mean of the three, doubled, is the width).
+// - NASA Jovian Satellite Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html :
+//   radius (km) and mass (10^20 kg) of Io 1821.5 / 893.2, Europa 1560.8 / 480.0, Ganymede 2631.2 / 1481.9,
+//   Callisto 2410.3 / 1075.9.
+// - NASA Saturnian Satellite Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html :
+//   Titan radius 2575 km, mass 1345.5 x 10^20 kg; Enceladus 257 x 251 x 248 km.
+// - NASA Neptunian Satellite Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptuniansatfact.html :
+//   Triton mean radius 1353.4 km.
+// - What each moon is known for (Io's volcanoes, the ocean likely under Europa's ice, Ganymede bigger than
+//   Mercury, Callisto's craters, Titan's thick air, Enceladus's ice fountains, Triton's cold): NASA Science's
+//   moon pages, https://science.nasa.gov/solar-system/moons/.
+// Gravity where the sheet gives a mass: g = G·M / r² (G = 6.674 x 10^-11), e.g. Io 1.80 m/s².
 
 export const EARTH_JUMP_CM = 50;
 export const EARTH_G = 9.8;
@@ -50,11 +69,11 @@ export const PLANETS = Object.freeze({
 });
 
 /** Whether you could stand on it (the giants, gas or ice, have no solid ground). */
-export const hasGround = (id) => PLANETS[id].kind === 'rock';
+export const hasGround = (id) => (PLANETS[id] ? PLANETS[id].kind === 'rock' : !!MOONS[id]);
 
-/** How high a 50 cm Earth jump goes there, rounded to 5 cm. */
+/** How high a 50 cm Earth jump goes there (a planet or a moon), rounded to 5 cm. */
 export function jumpCm(id) {
-  const g = PLANETS[id].gravity;
+  const g = body(id).gravity;
   return Math.round((EARTH_JUMP_CM * EARTH_G) / g / 5) * 5;
 }
 
@@ -78,6 +97,7 @@ export function yearLength(id) {
 
 /** The value the game compares for a property. */
 export function value(id, prop) {
+  if (prop === 'jump') return jumpCm(id);
   const p = PLANETS[id];
   if (prop === 'size') return p.diameter;
   if (prop === 'temp') return p.temp;
@@ -97,7 +117,44 @@ export function value(id, prop) {
 export function clearlyApart(prop, a, b) {
   const [lo, hi] = a < b ? [a, b] : [b, a];
   if (prop === 'temp') return hi - lo >= 30;
-  if (prop === 'jump') return hi - lo >= 20;
+  if (prop === 'jump') return hi - lo >= 20 && hi / lo >= 1.3;
   if (prop === 'moons') return hi > lo && (lo === 0 || hi / lo >= 1.5);
   return hi / lo >= 1.3;
 }
+
+// ---------- the moons ----------
+
+const G = 6.674e-11;
+const gOf = (mass20, radiusKm) => (G * mass20 * 1e20) / (radiusKm * 1000) ** 2;
+const meanWidth = (a, b, c) => Math.round(((a + b + c) / 3) * 2);
+
+/** The moons in the game: whose moon, width (km), gravity (m/s², only where we let you jump). */
+export const MOONS = Object.freeze({
+  maan: Object.freeze({ planet: 'aarde', diameter: Math.round(2 * 1737.4), gravity: 1.62 }),
+  phobos: Object.freeze({ planet: 'mars', diameter: meanWidth(13.0, 11.4, 9.1) }),
+  deimos: Object.freeze({ planet: 'mars', diameter: meanWidth(7.8, 6.0, 5.1) }),
+  io: Object.freeze({ planet: 'jupiter', diameter: Math.round(2 * 1821.5), gravity: gOf(893.2, 1821.5) }),
+  europa: Object.freeze({ planet: 'jupiter', diameter: Math.round(2 * 1560.8), gravity: gOf(480.0, 1560.8) }),
+  ganymedes: Object.freeze({ planet: 'jupiter', diameter: Math.round(2 * 2631.2), gravity: gOf(1481.9, 2631.2) }),
+  callisto: Object.freeze({ planet: 'jupiter', diameter: Math.round(2 * 2410.3), gravity: gOf(1075.9, 2410.3) }),
+  titan: Object.freeze({ planet: 'saturnus', diameter: 2 * 2575, gravity: gOf(1345.5, 2575) }),
+  enceladus: Object.freeze({ planet: 'saturnus', diameter: meanWidth(257, 251, 248) }),
+  triton: Object.freeze({ planet: 'neptunus', diameter: Math.round(2 * 1353.4) }),
+});
+export const MOON_IDS = Object.freeze(Object.keys(MOONS));
+
+/** The moons of planet p in the game (the giants: a few of the biggest of many). */
+export const moonsOf = (p) => MOON_IDS.filter((m) => MOONS[m].planet === p);
+
+/** The lower bound said for a giant's moons ("more than 90"): never an exact count that goes stale. */
+export const MOONS_AT_LEAST = Object.freeze({ jupiter: 90, saturnus: 250, uranus: 25, neptunus: 15 });
+
+/**
+ * 8-10's jump: only where you jump higher than on the Earth, and clearly (Mark: "lager hoeft niet. beetje
+ * anticlimax"): Mercury and Mars, the Moon and four big moons. Venus, Saturn and Uranus (55 cm) are only a
+ * hair higher; the gas and ice giants have no ground.
+ */
+export const JUMP_BODIES = Object.freeze(['mercurius', 'mars', 'maan', 'io', 'europa', 'ganymedes', 'titan']);
+
+/** A planet or a moon. */
+export const body = (id) => PLANETS[id] || MOONS[id];
