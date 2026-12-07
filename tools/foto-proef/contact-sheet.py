@@ -14,6 +14,7 @@ Run: uv run --with pillow --with cairosvg python tools/foto-proef/contact-sheet.
 import io
 import json
 import subprocess
+import tempfile
 from pathlib import Path
 
 import cairosvg
@@ -81,24 +82,23 @@ def sheet(path, names, cols, H=180, G=6, HEAD=26):
 
 
 def main():
-    raw = OUT / "raw"
-    raw.mkdir(parents=True, exist_ok=True)
     names = sorted(p.stem for p in FIX.glob("*.jpg"))
-    for n in names:  # the same scale as foto.js: at most 800 px on the long side
-        im = Image.open(FIX / f"{n}.jpg").convert("RGBA")
-        s = min(1, 800 / max(im.size))
-        if s < 1:
-            im = im.resize((round(im.width * s), round(im.height * s)), Image.BILINEAR)
-        (raw / f"{n}.rgba").write_bytes(im.tobytes())
-        (raw / f"{n}.size").write_text(f"{im.width} {im.height}")
-    (raw / "names.json").write_text(json.dumps(names))
     timing = {}
-    for v, (mod, opts) in VARIANTS.items():
-        res = subprocess.run(["node", "--input-type=module", "-e", NODE, str(ROOT / mod), json.dumps(opts), str(raw), str(OUT / v)],
-                             check=True, capture_output=True, text=True)
-        timing[v] = json.loads(res.stdout)
-    for p in raw.iterdir():  # the decoded pixels are not kept
-        p.unlink()
+    with tempfile.TemporaryDirectory() as tmp:  # the decoded pixels never stay on disk, also on an error
+        raw = Path(tmp)
+        for n in names:  # the same scale as foto.js: at most 800 px on the long side
+            im = Image.open(FIX / f"{n}.jpg").convert("RGBA")
+            s = min(1, 800 / max(im.size))
+            if s < 1:
+                im = im.resize((round(im.width * s), round(im.height * s)), Image.BILINEAR)
+            (raw / f"{n}.rgba").write_bytes(im.tobytes())
+            (raw / f"{n}.size").write_text(f"{im.width} {im.height}")
+        (raw / "names.json").write_text(json.dumps(names))
+        for v, (mod, opts) in VARIANTS.items():
+            res = subprocess.run(["node", "--input-type=module", "-e", NODE, str(ROOT / mod), json.dumps(opts), str(raw), str(OUT / v)],
+                                 check=True, capture_output=True, text=True)
+            timing[v] = json.loads(res.stdout)
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "timing.json").write_text(json.dumps(timing, indent=1))
     sheet(ROOT / "shots" / "foto-proef-voorwerpen.jpg", OBJECTS, ["voor", "na"])
     sheet(ROOT / "shots" / "foto-proef-mensen.jpg", PEOPLE, ["voor", "na"])

@@ -624,12 +624,13 @@ function capRegions(comp, n, face, gw, gh, max, minCells) {
     return a;
   };
   const area = new Float64Array(n);
+  const faceCells = new Float64Array(n);
   const isFace = new Uint8Array(n);
   const borders = Array.from({ length: n }, () => new Map());
   for (let i = 0; i < total; i++) {
     const a = comp[i];
     area[a]++;
-    if (face[i]) isFace[a] = 1;
+    if (face[i]) faceCells[a]++;
     const x = i % gw;
     const y = (i - x) / gw;
     for (const j of [x < gw - 1 ? i + 1 : -1, y < gh - 1 ? i + gw : -1]) {
@@ -639,7 +640,8 @@ function capRegions(comp, n, face, gw, gh, max, minCells) {
       borders[b].set(a, (borders[b].get(a) || 0) + 1);
     }
   }
-  // a face zone is the part that holds most of it; small bits of a zone are ordinary parts
+  // a face zone is a part that is mostly face (a neighbour that took a few of its outline cells is not)
+  for (let a = 0; a < n; a++) if (faceCells[a] * 2 > area[a]) isFace[a] = 1;
   const alive = new Set();
   for (let a = 0; a < n; a++) if (area[a]) alive.add(a);
   const merge = (a, into) => {
