@@ -35,7 +35,7 @@ npm run social -- --update treintje-hekjes --games treintje \
 | `--out <dir>` | the output root instead of `tools/social/out/`; a run only replaces its own `<slug>.png` / `<slug>-a/b/c.png` there |
 
 Right after a promote the acceptance site shows exactly what went live. If something was merged
-after the promote, shoot the production copy instead: `--base https://mwest2020.github.io/bazibo/`.
+after the promote, shoot the production copy instead: `--base https://bazibo-prod.pages.dev/` (the same build as bazibo.nl).
 Never point it at bazibo.nl more than once: its shared host blocks our IP after repeated requests.
 Each run loads a site's home page once plus once per game; it never loops.
 

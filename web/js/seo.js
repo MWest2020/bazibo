@@ -1,5 +1,5 @@
 // What search engines and link previews read, and nothing else: the page never loads any of it.
-// bazibo.nl is the canonical site; the same files are mirrored on GitHub Pages and ship inside the
+// bazibo.nl is the canonical site; the same files are mirrored on Cloudflare Pages (bazibo-prod.pages.dev) and ship inside the
 // apps, so the canonical link always names bazibo.nl and the mirror never competes with it.
 //
 // The home screen is one page in two languages. A crawler has no saved choice and renders pages

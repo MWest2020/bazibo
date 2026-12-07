@@ -50,8 +50,9 @@ file or a meta tag, would mean a pull request; the DNS record also covers http, 
   `docs/marketing/aso-proposal.md`; that is the cheapest feedback on the titles.
 - **Pagina's**: every page in the sitemap should be "Geïndexeerd". The redirect pages
   (`/privacy/`, `/plannen/`, ...) show as "Uitgesloten door noindex", which is right.
-- The GitHub Pages mirror (`mwest2020.github.io/bazibo/`) is not a property; its pages name
-  bazibo.nl as canonical, so Google should fold them into bazibo.nl.
+- The old GitHub Pages address (`mwest2020.github.io/bazibo/`) is not a property: since 7 Dec 2026
+  it only sends visitors on to bazibo.nl (noindex, canonical bazibo.nl). The Cloudflare mirror
+  `bazibo-prod.pages.dev` answers with `X-Robots-Tag: noindex`, so neither competes with bazibo.nl.
 
 ## Check the rich data (optional)
 
