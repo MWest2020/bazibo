@@ -131,7 +131,8 @@ acceptance before he says "live". It hangs on the test build (#209): main.js wor
 acceptance host, never in the app) and resolves the flags with `resolveFlags(RELEASE, TEST_ON)`
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
-Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Mijn tuintje's night
+Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Tekenen's circle and
+square stamps (`tekenen-stempels2`) and Meer kleuren (`tekenen-kleurwiel`), Mijn tuintje's night
 garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
 Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
 (`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to
@@ -300,7 +301,11 @@ Plesk, so bazibo.nl can move there without GitHub Pages and without Plesk:
   works too): `web/` unchanged, never the test build (`check-no-test-build`), plus `_redirects` (every
   `.html` page at its own address, as on acceptance, `tools/cf-redirects.sh`) and `_headers` with
   `X-Robots-Tag: noindex` for the `*.pages.dev` addresses only. A custom domain added later
-  (bazibo.nl) gets no noindex; `robots.txt` is production's own.
+  (bazibo.nl) gets no noindex; `robots.txt` is production's own. `_headers` also carries, on every
+  address, the security headers Plesk sends for bazibo.nl (read 7 Dec 2026): HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, the Referrer-Policy, the Permissions-Policy (camera and microphone for
+  the page itself) and a `Content-Security-Policy` header that is `index.html`'s meta CSP plus
+  `frame-ancestors 'none'`, so moving bazibo.nl here changes none of them.
 - If the job fails after `production` moved, bazibo.nl (Plesk) already has the new commit: use
   **Re-run failed jobs** on the run.
 - **Not yet:** bazibo.nl itself still points at Plesk. Moving it is a DNS change done at night, with
