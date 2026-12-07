@@ -2,37 +2,70 @@
 
 A touchable solar system (proposed to Mark on 5 Dec 2026, his "Maak maar" of 7 Dec 2026), in
 `web/games/planeten/` (id `planeten`, in Leren, ages 3-10; the facts in `facts.js`, the rounds in
-`rules.js`, both pure and tested; the planets and the Sun drawn by agy from our brief in
-`planet-art.js`, the rest in `art.js`; the screens in `planeten.js`). Behind the release flag
-`planeten` (`'test'`: on the acceptance site and the PR previews, off for players until Mark says
-live).
+`rules.js` and the turning solar system's geometry in `orbit.js`, all pure and tested; the planets and
+the Sun drawn by agy from our brief in `planet-art.js`, the rest in `art.js`; the screens in
+`planeten.js`). Behind the release flag `planeten` (`'test'`: on the acceptance site and the PR
+previews, off for players until Mark says live).
 
-- **Het zonnestelsel** (free, every age): the Sun at the top (sideways: on the left) and the eight
-  planets in order; a tap on a planet opens a card with its place from the Sun, its size, its
-  temperature, its moons, a year there, rock or gas, and the jump. The planets looked at get a tick and
-  a dot. The drawing is not to scale, and the screen says so.
-- **3-5: zet de planeten op volgorde** (free). The eight places from the Sun each show the faint
-  ghost of their planet (size and colour, a dashed edge), so a child who does not know the order yet
-  finds the place by looking; the line names each planet. Drag a planet from the tray to its place,
-  or tap it and then the place. Round 1 the four rocky planets, round 2 the four giants, then 4, 5, 6
-  and all eight. A place that is for another planet: the planet rolls back, the line says who the
-  place is for ("een grote planeet met een ring"), counted once per planet; after one try the right
-  place glows.
-- **6-7: groot of klein, warm of koud, hoeveel manen** (full version). Which of three planets is the
-  biggest or smallest, the warmest or coldest, which has no moon or the most moons, and how many
-  moons the Earth, Mars, Mercury or Venus have (0, 1 or 2).
-- **8-10: springen en een quiz** (full version). "Op de aarde spring je 50 cm hoog. Hoe hoog spring
-  je op Mars?" After the right answer Blokje (Disco's friend) jumps beside a pole with a mark every
-  50 cm and the Earth's jump as a dashed line; where you jump the highest; the planet farthest from
-  or nearest to the Sun, the fastest round the Sun, the most moons, the hottest (Venus, not Mercury:
-  its thick clouds keep the heat in).
+**Dragging into a turning solar system** (Mark's mail of 7 Dec 2026, after the first version: "Planeten
+is zo veel te moeilijk voor 3-5. kunnen we een zonnestelsel maken dat een beetje te draaien is en dat de
+kleuter de planeten sleept? Oudere ages kan het wel, een compleet of deel van een zonnestelsel, maar zou
+ze ook slepen. het hele zonnestelsel is denk ik wel 8-10?"). Every round now starts with the solar system
+seen from above: the Sun in the middle, a thin round orbit per planet of the round, and on each orbit the
+spot where its planet goes. The child drags each planet from the tray to its spot, or taps the planet and
+then the spot; keyboards and screen readers get the same as real buttons with names ("Plek 4, leeg: een
+kleine rode planeet"), and the arrow keys turn it.
+
+- **Turning it**: a finger dragged on the solar system turns it, following the finger exactly (the angle
+  round the Sun; nothing happens inside the Sun, where it would jump). On letting go it coasts a little and
+  slows down within a second, never faster than about 50° a second and never more than about 11°
+  (`MAX_SPIN`, `SPIN_FADE_MS` in `orbit.js`); with reduced motion it does not coast at all, so it only ever
+  moves under the finger, and nothing loops. It never turns by itself otherwise. Turning is never needed to
+  finish a round (every spot can be reached at every angle); it is there to play with.
+- **The spots** (`LAYOUTS` in `orbit.js`): for 3 to 8 planets a spot size (fewer planets, bigger spots) and
+  an angle per spot, found once by a search so that no two spots ever come closer than 1.12 times their
+  width at any angle (the whole system turns as one) and every spot stays inside the square, clear of the
+  Sun. The solar system is a square as big as its room allows, so a spot is 48 px or more on every phone
+  (smoke-tested at five sizes, also after a turn).
+- **A drop** (`dropSpot`): near its own spot (up to 1.6 spot radii from its centre) a planet snaps in;
+  right on another empty spot it is a try there: the planet floats gently back to the tray (at once with
+  reduced motion), the line says who that spot is for, it counts once per planet, and after a try (two
+  for 8-10) the planet's own spot glows stronger and shows its ghost. A drop anywhere else floats back and
+  counts nothing. Never "wrong", no timers; stars count mistakes only.
+
+The ages:
+
+- **Het zonnestelsel** (free, every age, unchanged): the Sun at the top (sideways: on the left) and the
+  eight planets in order; a tap on a planet opens a card with its place from the Sun, its size, its
+  temperature, its moons, a year there, rock or gas, and the jump. The planets looked at get a tick and a
+  dot. The drawing is not to scale, and the screen says so.
+- **3-5: sleep de planeten naar hun plek** (free). Three or four planets that look nothing alike
+  (`T1_SETS`: the Earth, Mars, Saturn and Jupiter, in some rounds Mercury, or Neptune without the Earth;
+  never Venus or Uranus, which look too much like the Earth, Saturn or Neptune), big in the tray and on big spots. Every empty
+  spot glows softly and shows the faint ghost of its planet (its colour and size, a dashed edge), so no
+  reading and no knowing is needed: only looking. After one try the right spot glows stronger. When all are
+  on their orbit, the end card.
+- **6-7: een deel van het zonnestelsel** (full version). Five planets in a row from the Sun (rounds 1-3;
+  round 1 Mercury to Jupiter) or six (rounds 4-6), the spots only a dashed ring the size of their planet:
+  less help, knowing the order helps; after one try the right spot glows and shows its ghost. Then "Naar de
+  vragen" and three of the questions of before: which of three planets is the biggest or smallest, the
+  warmest or coldest, which has no moon or the most moons, and how many moons the Earth, Mars, Mercury or
+  Venus have (0, 1 or 2). These questions were made for 6-7 and fit them, so they stay with 6-7, after the
+  dragging.
+- **8-10: het hele zonnestelsel** (full version). All eight planets on their orbits (rings only, the glow
+  after two tries), then four questions: every round starts with the jump ("Op de aarde spring je 50 cm
+  hoog. Hoe hoog spring je op Mars?"; after the right answer Blokje, Disco's friend, jumps beside a pole
+  with a mark every 50 cm and the Earth's jump as a dashed line), then where you jump the highest, the
+  planet farthest from or nearest to the Sun, the fastest round the Sun, the most moons, the hottest
+  (Venus, not Mercury: its thick clouds keep the heat in).
 - Every right answer says a real fact about the planet; a choice that does not fit says the fact of
   what was chosen ("Mars is kleiner dan de aarde: ongeveer 6.800 km breed. Kijk nog eens."), greyed,
   counted once; after one try the right one glows. Questions wait for "Volgende vraag", so there is
-  time to read. Stars count mistakes only. Rounds of 6 questions, 6 rounds per age.
+  time to read. Stars count mistakes only (the dragging and the questions together). 6 rounds per age.
 - The Sun beside the line (a face like Disco's dancers) hops on a right answer, looks curious (round
   mouth, one brow up; never sad or cross) at one that does not fit, and has a party at the end. With
-  reduced motion nothing moves: Blokje stands at the height it reached, the Sun's face still changes.
+  reduced motion nothing moves by itself: no coasting, no floating back, no glow pulsing; Blokje stands at
+  the height it reached, the Sun's face still changes.
 - No timers, no voice, no network; the shell's sounds.
 
 ## The facts and where they come from
@@ -73,5 +106,11 @@ All numbers are in `facts.js`, with the sources in its header, and checked again
 
 Free: Het zonnestelsel and 3-5 (`meta.freeTiers`); the full version adds 6-7 and 8-10. Saved under
 `games.planeten`: stars per round, `howSeen`, `lastTier` and `seen` (the planets looked at); a
-transfer round trip is tested. `tests/planeten.solvable.test.js`: every menu round and 300 seeded
-rounds per round number played to the end. Smoke part `planeten` (`tests/smoke.py`).
+transfer round trip is tested. `tests/planeten.test.js` also checks the geometry at every degree (no two
+spots overlap, every spot inside the square and on its orbit, a drop anywhere on the right spot always
+snaps in, right on another spot is a try there, the coasting capped and gone within a second, none with
+reduced motion). `tests/planeten.solvable.test.js`: every menu round and 300 seeded rounds per round
+number played to the end through `dropSpot`, turned to a random angle before every drop, wrong spots
+first. Smoke part `planeten` (`tests/smoke.py`: real drags and turns by a finger from the tile to the win
+card at 390x844 under the real CSP, the free part ending with only OK, 6-7 and 8-10 with their
+questions, the calm turning with and without reduced motion, five sizes; screenshots `shots/planeten-*`).
