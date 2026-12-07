@@ -12797,6 +12797,21 @@ def test_build(browser, base, problems):
     httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
+        # the worker installs on the staged copy too: its HASHES are the staged files' (stage-accept.sh)
+        c = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        pg = c.new_page()
+        pg.goto(f"http://127.0.0.1:{port}/index.html")
+        pg.wait_for_selector("html[data-ready='1']")
+        sw_state = pg.evaluate("""async () => {
+          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 60000))]);
+          if (!reg) return 'no worker within 60 s';
+          for (let i = 0; i < 60 && reg.active.state !== 'activated'; i++) await new Promise((r) => setTimeout(r, 500));
+          const names = await caches.keys();
+          return reg.active.state === 'activated' && names.some((n) => n.endsWith('-test')) ? 'ok' : `${reg.active.state} ${names}`;
+        }""")
+        c.close()
+        if sw_state != "ok":
+            problems.append(f"test build: the service worker did not install on the acceptance copy ({sw_state})")
         if test_flag_shown(f"http://127.0.0.1:{port}") != [True, True]:
             problems.append("test build: the acceptance copy does not show Tekenen's Verfemmer and Gladde lijnen ('test' flag)")
         for lang, locale, badge, locked_badge in (
