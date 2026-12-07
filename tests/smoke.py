@@ -15065,14 +15065,16 @@ def gevoelens_extras(browser, base, problems):
     vm_axe(page, "gevoelens-vandaag", problems)
     page.locator("#gv-today-faces .gv-opt[data-opt='verdrietig']").tap()
     page.wait_for_timeout(200)
-    if not where(page)[1] or "vertelt" not in page.inner_text("#ov-title") or not page.locator("#ov-art .gv-friend-svg").count():
+    if not where(page)[1] or "Dat mag" not in page.inner_text("#ov-title") or not page.locator("#ov-art .gv-friend-svg").count():
         problems.append(f"{label}: after verdrietig the card says {page.inner_text('#ov-title')!r}")
     page.screenshot(path=str(SHOTS / "gevoelens-vandaag-kaart-390x844.png"))
     vm_axe(page, "gevoelens-vandaag-kaart", problems)
     page.click("#ov-buttons button >> nth=0")
     page.wait_for_timeout(150)
     if where(page) != ["gevoelens-menu", False]:
-        problems.append(f"{label}: Naar de verhaaltjes went to {where(page)}")
+        problems.append(f"{label}: Terug naar Gevoelens went to {where(page)}")
+    if page.evaluate("document.querySelector('#ov-art').children.length + document.querySelector('#ov-title').textContent.length") != 0:
+        problems.append(f"{label}: the today card still holds the pick after leaving")
     after = gv_save_text(page)
     if after != before or "verdrietig" in after:
         problems.append(f"{label}: the save changed after a pick of today's feeling: {before[:120]!r} -> {after[:120]!r}")
@@ -15100,12 +15102,20 @@ def gevoelens_extras(browser, base, problems):
     gv_draw_finger(page, cdp, [(0.62, 0.38), (0.63, 0.42)])
     gv_draw_finger(page, cdp, [(0.33, 0.6), (0.5, 0.7), (0.67, 0.6)])
     st = page.evaluate("window.__bubbels.gevoelens.draw()")
-    if not st or st["items"] != st["floor"] + 3:
+    if not st or st["items"] != 2 + 3:
         problems.append(f"{label}: three strokes made {st}")
     page.locator("#gv-draw-undo").tap()
     page.wait_for_timeout(60)
-    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != st["floor"] + 2:
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2 + 2:
         problems.append(f"{label}: Eentje terug did not take the last stroke away")
+    page.locator("#gv-draw-clear").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2:
+        problems.append(f"{label}: Opnieuw did not empty the smiley")
+    page.locator("#gv-draw-undo").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2 + 2:
+        problems.append(f"{label}: Eentje terug after Opnieuw did not bring the drawing back")
     gv_draw_finger(page, cdp, [(0.33, 0.6), (0.5, 0.72), (0.67, 0.6)])
     yellow = page.evaluate("(() => { const c = document.querySelector('#gv-draw-canvas'); const d = c.getContext('2d').getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.25), 1, 1).data; return [d[0], d[1], d[2]]; })()")
     if not (yellow[0] > 200 and yellow[1] > 170 and yellow[2] < 120):
@@ -15123,7 +15133,7 @@ def gevoelens_extras(browser, base, problems):
     page.click("#ov-buttons button >> nth=1")
     page.wait_for_timeout(200)
     st = page.evaluate("window.__bubbels.gevoelens.draw()")
-    if where(page) != ["gevoelens-teken", False] or st["items"] != st["floor"] or st["feeling"] is not None:
+    if where(page) != ["gevoelens-teken", False] or st["items"] != 2 or st["feeling"] is not None:
         problems.append(f"{label}: Nog een tekening: {where(page)} {st}")
     drawings_before = page.evaluate("Object.keys((JSON.parse(localStorage.getItem('bubbels.save') || '{}').games?.tekenen?.drawings) || {}).length")
     page.locator("#gv-draw-feelings .gv-chip[data-feeling='boos']").tap()
@@ -15139,10 +15149,24 @@ def gevoelens_extras(browser, base, problems):
     save = gv_save_text(page)
     if any(f in save for f in GV_FEELINGS):
         problems.append(f"{label}: a feeling's name in the save after keeping a drawing")
-    page.click("#ov-buttons button >> nth=1")
+    # keeping again updates the same drawing, never a copy
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(120)
+    gv_draw_finger(page, cdp, [(0.4, 0.7), (0.6, 0.72)])
+    page.locator("#gv-draw-done").tap()
+    page.wait_for_timeout(200)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(200)
+    again = page.evaluate("Object.keys((JSON.parse(localStorage.getItem('bubbels.save') || '{}').games?.tekenen?.drawings) || {}).length")
+    if again != drawings_after:
+        problems.append(f"{label}: keeping again made {again} drawings, not {drawings_after}")
+    page.click("#ov-buttons button >> nth=2")
     page.wait_for_timeout(150)
     if where(page) != ["gevoelens-menu", False] or page.evaluate("window.__bubbels.gevoelens.draw()") is not None:
         problems.append(f"{label}: Terug naar Gevoelens: {where(page)}, the page {page.evaluate('window.__bubbels.gevoelens.draw()')}")
+    left = page.evaluate("[document.querySelector('#ov-art').textContent.length + document.querySelector('#ov-art').children.length, document.querySelector('#ov-title').textContent, document.querySelector('#gv-draw-feelings').children.length, document.querySelector('#gv-draw-canvas').width]")
+    if left != [0, "", 0, 0]:
+        problems.append(f"{label}: after leaving, the card or the drawing page still holds {left}")
     page.locator("#gevoelens-draw").tap()
     page.wait_for_timeout(150)
     gv_draw_finger(page, cdp, [(0.4, 0.4), (0.5, 0.5)])

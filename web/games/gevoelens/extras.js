@@ -18,7 +18,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { FEELINGS } from './rules.js';
 import { friendSvg, headSvg } from './art.js';
-import { finishStroke, pack, mayKeep, newId, GRID } from '../tekenen/drawing.js';
+import { finishStroke, pack, mayKeep, newId, clampCoord, GRID, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
 import { drawItems, drawStrokeTail, thumbCanvas } from '../tekenen/render.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -49,6 +49,17 @@ export function createExtras(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const name = () => t('gevoelens.friend.bol');
 
+  const ours = () => !!$('#ov-art')?.querySelector('.gv-today-friend, .gv-draw-end') || $('#overlay')?.dataset.gv === '1';
+  function closeCard() {
+    shell.hideOverlay();
+    for (const sel of ['#ov-art', '#ov-title', '#ov-text']) if ($(sel)) $(sel).textContent = '';
+    delete $('#overlay').dataset.gv;
+  }
+  function showCard(opts) {
+    shell.showOverlay(opts);
+    $('#overlay').dataset.gv = '1';
+  }
+
   // ---------- Hoe voel jij je vandaag? ----------
 
   function openToday() {
@@ -72,14 +83,14 @@ export function createExtras(shell) {
     tap();
     // the pick: one local constant, used for this card only and then dropped
     const f = b.dataset.opt;
-    sfx.chime();
-    shell.showOverlay({
+    sfx.plink(0.8); // one soft sound for every feeling, never a fanfare
+    showCard({
       art: `<div class="gv-today-friend">${friendSvg('bol', f)}</div>`,
       title: t(`gevoelens.todayTitle.${f}`),
       text: t(`gevoelens.today.${f}`, { name: name() }),
       buttons: [
-        [t('gevoelens.todayStories'), 'big primary', () => shell.show('gevoelens-menu')],
-        [t('gevoelens.todayAgain'), 'big secondary', () => (shell.hideOverlay(), $('#gv-today-faces .gv-opt')?.focus())],
+        [t('gevoelens.todayStories'), 'big primary', () => (closeCard(), shell.show('gevoelens-menu'))],
+        [t('gevoelens.todayAgain'), 'big secondary', () => (closeCard(), $('#gv-today-faces .gv-opt')?.focus())],
       ],
     });
   });
@@ -94,15 +105,42 @@ export function createExtras(shell) {
 
   // ---------- Teken een gevoel ----------
 
-  // { feeling, items (smiley first), floor, colour } while the drawing page is open; null after
+  // { feeling, items (the smiley first), history (earlier items, for Eentje terug), colour, savedId }
+  // while the drawing page is open; null after
   let page = null;
   let stroke = null;
   const canvas = $('#gv-draw-canvas');
   const ctx = () => canvas.getContext('2d');
   const px = () => canvas.width;
 
+  function buildControls() {
+    const chips = $('#gv-draw-feelings');
+    chips.textContent = '';
+    for (const f of FEELINGS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gv-chip';
+      b.dataset.feeling = f;
+      b.innerHTML = `${headSvg('bol', f)}<span>${t(`gevoelens.feeling.${f}`)}</span>`;
+      chips.appendChild(b);
+    }
+    const crayons = $('#gv-draw-crayons');
+    crayons.textContent = '';
+    for (const c of CRAYONS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gv-crayon';
+      b.dataset.colour = String(c);
+      b.setAttribute('aria-label', t(`kleur.colour.${c}`));
+      b.innerHTML = `<span class="gv-crayon-dot c${c}" aria-hidden="true"></span>`;
+      crayons.appendChild(b);
+    }
+  }
+
   function openDraw() {
-    page = { feeling: null, items: smileyItems(), floor: 2, colour: CRAYONS[0] };
+    stroke = null;
+    page = { feeling: null, items: smileyItems(), history: [], colour: CRAYONS[0], savedId: null, full: false };
+    buildControls();
     shell.show('gevoelens-teken');
     renderDraw(); // the chips and crayons first: the page takes the room that is left
     sizeCanvas();
@@ -119,44 +157,33 @@ export function createExtras(shell) {
     canvas.style.height = `${css}px`;
     canvas.width = Math.round(css * dpr);
     canvas.height = Math.round(css * dpr);
-    if (page) drawItems(ctx(), page.items, px());
+    if (page) {
+      drawItems(ctx(), page.items, px());
+      if (stroke) {
+        stroke.drawn = 0; // the line under the finger again, at the new size
+        paintTail();
+      }
+    }
   }
   globalThis.addEventListener?.('resize', () => {
     if (page && onScreen('gevoelens-teken')) sizeCanvas();
   });
 
-  const hasInk = () => !!page && page.items.length > page.floor;
+  const hasInk = () => !!page && page.items.length > 2;
 
   function renderDraw() {
     if (!page) return;
-    const chips = $('#gv-draw-feelings');
-    chips.textContent = '';
-    for (const f of FEELINGS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'gv-chip';
-      b.dataset.feeling = f;
-      b.setAttribute('aria-pressed', String(page.feeling === f));
-      b.innerHTML = `${headSvg('bol', f)}<span>${t(`gevoelens.feeling.${f}`)}</span>`;
-      chips.appendChild(b);
-    }
-    const crayons = $('#gv-draw-crayons');
-    crayons.textContent = '';
-    for (const c of CRAYONS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'gv-crayon';
-      b.dataset.colour = String(c);
-      b.setAttribute('aria-pressed', String(page.colour === c));
-      b.setAttribute('aria-label', t(`kleur.colour.${c}`));
-      b.innerHTML = `<span class="gv-crayon-dot c${c}" aria-hidden="true"></span>`;
-      crayons.appendChild(b);
-    }
-    $('#gv-draw-status').textContent = page.feeling ? t('gevoelens.drawLead', { feeling: t(`gevoelens.feeling.${page.feeling}`) }) : t('gevoelens.drawPick');
-    $('#gv-draw-undo').disabled = !hasInk();
+    for (const b of document.querySelectorAll('#gv-draw-feelings .gv-chip')) b.setAttribute('aria-pressed', String(page.feeling === b.dataset.feeling));
+    for (const b of document.querySelectorAll('#gv-draw-crayons .gv-crayon')) b.setAttribute('aria-pressed', String(page.colour === Number(b.dataset.colour)));
+    const lead = page.feeling ? t('gevoelens.drawLead', { feeling: t(`gevoelens.feeling.${page.feeling}`) }) : t('gevoelens.drawPick');
+    $('#gv-draw-status').textContent = page.full ? t('gevoelens.drawPageFull') : lead;
+    const focused = document.activeElement;
+    $('#gv-draw-undo').disabled = !page.history.length;
     $('#gv-draw-clear').disabled = !hasInk();
-    $('#gv-draw-done').disabled = !hasInk() || !page.feeling;
+    // Klaar needs a feeling only: with the keyboard alone there is no ink, and Bol still shows the feeling
+    $('#gv-draw-done').disabled = !page.feeling;
     canvas.setAttribute('aria-label', hasInk() ? t('gevoelens.drawCanvasInk') : t('gevoelens.drawCanvas'));
+    if (focused?.disabled) ($('#gv-draw-feelings .gv-chip[aria-pressed="true"]') || $('#gv-draw-feelings .gv-chip'))?.focus();
   }
 
   $('#gv-draw-feelings').addEventListener('click', (e) => {
@@ -165,7 +192,6 @@ export function createExtras(shell) {
     tap();
     page.feeling = b.dataset.feeling;
     renderDraw();
-    $(`#gv-draw-feelings .gv-chip[data-feeling="${page.feeling}"]`)?.focus();
   });
   $('#gv-draw-crayons').addEventListener('click', (e) => {
     const b = e.target.closest('.gv-crayon');
@@ -173,43 +199,54 @@ export function createExtras(shell) {
     tap();
     page.colour = Number(b.dataset.colour);
     renderDraw();
-    $(`#gv-draw-crayons .gv-crayon[data-colour="${page.colour}"]`)?.focus();
   });
 
   function gridPoint(e) {
     const r = canvas.getBoundingClientRect();
-    const x = Math.min(GRID - 1, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * GRID)));
-    const y = Math.min(GRID - 1, Math.max(0, Math.round(((e.clientY - r.top) / r.height) * GRID)));
-    return [x, y];
+    if (!r.width || !r.height) return null;
+    return [clampCoord(((e.clientX - r.left) / r.width) * GRID), clampCoord(((e.clientY - r.top) / r.height) * GRID)];
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (!page || stroke || (e.button ?? 0) > 0) return;
+    const p = gridPoint(e);
+    if (!p) return;
     e.preventDefault();
     sfx.unlock();
-    canvas.setPointerCapture?.(e.pointerId);
-    stroke = { id: e.pointerId, it: { k: 's', c: page.colour, z: PEN, a: 0, pts: [gridPoint(e)] }, drawn: 0 };
+    try {
+      canvas.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* a pointer that ended already: draw without capture */
+    }
+    stroke = { id: e.pointerId, it: { k: 's', c: page.colour, z: PEN, a: 0, pts: [p] }, drawn: 0 };
     paintTail();
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!stroke || stroke.id !== e.pointerId) return;
     e.preventDefault();
     const p = gridPoint(e);
+    if (!p) return;
     const last = stroke.it.pts[stroke.it.pts.length - 1];
     if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < DRAG_MIN) return;
     stroke.it.pts.push(p);
     paintTail();
   });
   const endStroke = (e) => {
-    if (!stroke || (e && stroke.id !== e.pointerId)) return;
+    if (!page || !stroke || (e && e.pointerId !== undefined && stroke.id !== e.pointerId)) return;
     const it = finishStroke(stroke.it, true);
     stroke = null;
+    const before = page.items.slice();
     page.items.push(it);
-    if (pack(page.items) === null) page.items.pop(); // the page is full: that stroke does not stay
+    if (pack(page.items) === null) {
+      page.items.pop(); // the page is full: that stroke does not stay, and the line says so
+      page.full = true;
+    } else page.history.push(before);
     drawItems(ctx(), page.items, px());
     renderDraw();
   };
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('lostpointercapture', endStroke);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   for (const type of ['touchstart', 'touchmove']) canvas.addEventListener(type, (e) => e.cancelable && e.preventDefault(), { passive: false });
 
   function paintTail() {
@@ -222,40 +259,42 @@ export function createExtras(shell) {
   }
 
   $('#gv-draw-undo').addEventListener('click', () => {
-    if (!hasInk()) return;
+    if (!page || !page.history.length) return;
     tap();
-    page.items.pop();
+    stroke = null;
+    page.items = page.history.pop();
+    page.full = false;
     drawItems(ctx(), page.items, px());
     renderDraw();
   });
+  // Opnieuw can be undone: the page before it goes on the history too
   $('#gv-draw-clear').addEventListener('click', () => {
     if (!hasInk()) return;
     tap();
+    stroke = null;
+    page.history.push(page.items);
     page.items = smileyItems();
+    page.full = false;
     drawItems(ctx(), page.items, px());
     renderDraw();
   });
 
   function done() {
-    if (!hasInk() || !page.feeling) return;
+    if (!page || !page.feeling) return;
     tap();
-    sfx.chime();
+    stroke = null;
+    sfx.plink(1);
     const f = page.feeling;
     const art = document.createElement('div');
     art.className = 'gv-draw-end';
     art.appendChild(thumbCanvas(page.items, 104, 'gv-draw-thumb'));
     art.insertAdjacentHTML('beforeend', `<div class="gv-draw-friend">${friendSvg('bol', f)}</div>`);
-    shell.showOverlay({
-      art: '',
-      title: t('gevoelens.drawDone', { feeling: t(`gevoelens.feeling.${f}`) }),
-      text: t('gevoelens.drawDoneText', { name: name(), feeling: t(`gevoelens.feeling.${f}`) }),
-      buttons: [
-        [t('gevoelens.drawKeep'), 'big primary', keep],
-        [t('gevoelens.drawAgain'), 'big secondary', () => (shell.hideOverlay(), openDraw())],
-        [t('gevoelens.drawLeave'), 'big secondary', leaveDraw],
-      ],
-    });
-    // the overlay takes HTML; a canvas keeps its pixels only as a node, so it is put in after
+    const buttons = [];
+    if (hasInk()) buttons.push([page.savedId ? t('gevoelens.drawKeepAgain') : t('gevoelens.drawKeep'), 'big primary', keep]);
+    buttons.push([t('gevoelens.drawAgain'), hasInk() ? 'big secondary' : 'big primary', () => (closeCard(), openDraw())]);
+    buttons.push([t('gevoelens.drawLeave'), 'big secondary', leaveDraw]);
+    showCard({ art: '', title: t('gevoelens.drawDone', { feeling: t(`gevoelens.feeling.${f}`) }), text: t('gevoelens.drawDoneText', { name: name(), feeling: t(`gevoelens.feeling.${f}`) }), buttons });
+    // the card takes HTML; a canvas keeps its pixels only as a node, so it is put in after
     const slot = $('#ov-art');
     if (slot) {
       slot.textContent = '';
@@ -268,27 +307,41 @@ export function createExtras(shell) {
   function keep() {
     if (!page) return;
     const owned = shell.unlock.owned;
-    if (!mayKeep({ owned, count: store.countDrawings(TEKENEN), saved: false })) {
-      shell.offerUnlock(t('gevoelens.drawFull'));
+    if (!page.savedId && !mayKeep({ owned, count: store.countDrawings(TEKENEN), saved: false })) {
+      if (owned) {
+        showCard({ art: '', title: t('gevoelens.drawFullTitle'), text: t('gevoelens.drawFullOwned', { max: MAX_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', closeCard]] });
+      } else shell.offerUnlock(t('gevoelens.drawFull', { free: FREE_DRAWINGS }));
       return;
     }
     const text = pack(page.items);
-    const id = newId();
+    const id = page.savedId || newId();
     const ok = text !== null && store.saveDrawing(TEKENEN, id, text);
-    shell.showOverlay({
+    if (ok) page.savedId = id; // keeping again updates the same drawing, never a copy
+    showCard({
       art: '',
       title: ok ? t('gevoelens.drawKept') : t('gevoelens.drawNotKept'),
-      text: ok ? t('gevoelens.drawKeptText') : '',
+      text: ok ? t('gevoelens.drawKeptText') : t('gevoelens.drawNotKeptText'),
       buttons: [
-        [t('gevoelens.drawAgain'), 'big primary', () => (shell.hideOverlay(), openDraw())],
+        [t('gevoelens.drawBack'), 'big primary', () => (closeCard(), renderDraw())],
+        [t('gevoelens.drawAgain'), 'big secondary', () => (closeCard(), openDraw())],
         [t('gevoelens.drawLeave'), 'big secondary', leaveDraw],
       ],
     });
   }
 
-  function leaveDraw() {
+  function wipePage() {
     page = null;
     stroke = null;
+    // nothing of the drawing or the feeling it was meant to be stays in the page
+    $('#gv-draw-feelings').textContent = '';
+    $('#gv-draw-crayons').textContent = '';
+    $('#gv-draw-status').textContent = '';
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  function leaveDraw() {
+    closeCard();
+    wipePage();
     shell.show('gevoelens-menu');
   }
   $('#gevoelens-teken-back').addEventListener('click', () => {
@@ -297,14 +350,19 @@ export function createExtras(shell) {
   });
 
   shell.onShow((s) => {
-    if (s !== 'gevoelens-teken') {
-      page = null; // leaving the drawing page drops the drawing
-      stroke = null;
+    if (s !== 'gevoelens-teken' && (page || canvas.width)) wipePage();
+    if (s !== 'gevoelens-vandaag' && s !== 'gevoelens-teken' && ours()) {
+      for (const sel of ['#ov-art', '#ov-title', '#ov-text']) if ($(sel)) $(sel).textContent = '';
+      delete $('#overlay').dataset.gv;
     }
   });
 
   shell.onLangChange(() => {
-    if (page && onScreen('gevoelens-teken')) renderDraw();
+    if (page && onScreen('gevoelens-teken')) {
+      buildControls();
+      renderDraw();
+      sizeCanvas();
+    }
     if (onScreen('gevoelens-vandaag')) openToday();
   });
 
@@ -312,10 +370,11 @@ export function createExtras(shell) {
     openToday,
     openDraw,
     testHook: () => ({
-      draw: () => page && { feeling: page.feeling, items: page.items.length, floor: page.floor, colour: page.colour },
+      draw: () => page && { feeling: page.feeling, items: page.items.length, history: page.history.length, colour: page.colour, savedId: page.savedId },
       stroke: (pts) => {
         // a stroke in grid units, as a finger would leave it
         if (!page) return;
+        page.history.push(page.items.slice());
         page.items.push(finishStroke({ k: 's', c: page.colour, z: PEN, a: 0, pts: pts.map(([x, y]) => [Math.round(x * GRID), Math.round(y * GRID)]) }, true));
         drawItems(ctx(), page.items, px());
         renderDraw();
@@ -323,4 +382,3 @@ export function createExtras(shell) {
     }),
   };
 }
-
