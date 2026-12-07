@@ -1,20 +1,25 @@
 // Planeten (Planets): a touchable solar system. The menu offers Het zonnestelsel (tap a planet for a
-// card of facts, free) and rounds per age (rules.js): 3-5 put the planets in order from the Sun (drag
-// a planet to its place, or tap it and then the place; each place shows the faint ghost of its planet),
-// 6-7 big or small, warm or cold, how many moons, 8-10 the jump ("on Earth you jump 50 cm: how high on
-// Mars?") and a quiz. Every right answer says a real fact (facts.js, NASA Planetary Fact Sheet). Never
-// wrong: what does not fit is greyed with a kind line (the fact of what was chosen), counted once,
-// and after MAX_TRIES the right one glows. The Sun, beside the line, cheers, looks curious (never sad)
-// and has a party at the end. Questions wait for "Volgende vraag" (time to read the fact): no timers,
-// no voice; the sounds are the shell's.
+// card of facts, free) and rounds per age (rules.js). Every round starts with a solar system that turns
+// a little under a finger (orbit.js; Mark, 7 Dec 2026: "een zonnestelsel ... dat een beetje te draaien is
+// en dat de kleuter de planeten sleept"): the Sun in the middle, an orbit per planet, and the child drags
+// each planet from the tray to its spot (or taps it and then the spot). 3-5: three or four planets that
+// look nothing alike, every spot glowing with the ghost of its planet (free). 6-7: five or six planets
+// from the Sun, the spots only rings of their size, then three questions (big or small, warm or cold,
+// moons). 8-10: all eight, then four questions (the jump and the quiz). A drop near the right spot snaps
+// in; on another spot the planet floats back gently, counted once, and its own spot glows stronger
+// (never "wrong"). Every right answer says a real fact (facts.js, NASA Planetary Fact Sheet). The Sun,
+// beside the line, cheers, looks curious (never sad) and has a party at the end. No timers, no voice;
+// the sounds are the shell's. The turning follows the finger; on letting go it coasts a little (never
+// fast) and, with reduced motion, not at all.
 //
 // Saved (games.planeten): stars per round (only ever raised), the how-to cards seen (`howSeen`), the
 // last tier (`lastTier`) and the planets looked at in Het zonnestelsel (`seen`, a list of ids).
 // Nothing else; the round in hand is kept while the app stays open.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, MAX_TRIES, starsFor, fixedRound, placeFits, placeOf, judge } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, MAX_TRIES, ORBIT_TRIES, starsFor, fixedRound, placeFits, spotOf, placeOf, judge } from './rules.js';
+import { orbitLayout, spotXY, dropSpot, angleAt, turnBy, releaseSpin, coast, START_ROT } from './orbit.js';
 import { PLANET_IDS, PLANETS, jumpCm, widthRel, diameterRounded, yearLength, hasGround } from './facts.js';
-import { planetSvg, ghostSvg, sunSvg, jumpSvg, tierArt, howSvg } from './art.js';
+import { planetSvg, ghostSvg, ringSvg, orbitSvg, orbitSunSvg, sunSvg, jumpSvg, tierArt, howSvg, DRAW_SIZE } from './art.js';
 import { SUN_ART } from './planet-art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -24,8 +29,10 @@ import { getLang } from '../../js/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
-const NEXT_MS = 1100; // after a planet is placed, before the line asks for the next (t1 only)
+const NEXT_MS = 1100; // after the last planet of a 3-5 round is placed, before the end card
 const DRAG_PX = 8;
+const KEY_TURN = Math.PI / 12; // the arrow keys turn the solar system 15° a press
+const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function createPlaneten(shell) {
   const { t, tap } = shell;
@@ -44,20 +51,28 @@ export function createPlaneten(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
 
-  // game: { mode: 'order' | 'quiz' | 'explore', tier, roundId, qs, i, mistakes, done, said, mood,
-  //   order: { tray, placed (Set), sel, tried: { [planet]: Set of places }, counted (Set), help (Set) },
+  // game: { mode: 'orbit' | 'quiz' | 'explore', tier, roundId, qs, i, mistakes, done, said, mood,
+  //   orbit: { planets, tray, help, lay, rot, placed (Set), sel, tries: { [planet]: drops not on its spot },
+  //     counted (Set), helped (Set), hint (the planet whose spot glows stronger), total, full },
   //   quiz: { tried (Set), tries, help, answered, counted } }
   let game = null;
   let plays = 0;
   let timer = null;
-  let drag = null;
+  let drag = null; // a planet carried from the tray
+  let spin = null; // a finger turning the solar system
+  let coastToken = 0;
+  let built = null; // the round the solar system on screen was built for
+  let floating = null; // the planet floating back to the tray
 
   shell.unlock.onChange(() => {
     if (onScreen('planeten-menu')) renderMenu();
   });
   shell.onShow((name) => {
     if (name === 'planeten-menu') renderMenu();
-    if (name !== 'planeten') endDrag();
+    if (name !== 'planeten') {
+      endDrag();
+      endSpin();
+    }
   });
   shell.onLangChange(() => {
     if (onScreen('planeten-menu')) renderMenu();
@@ -173,12 +188,26 @@ export function createPlaneten(shell) {
     plays++;
     clearTimeout(timer);
     endDrag();
+    endSpin();
     sunStill();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    const qs = fixedRound(id);
-    game = { mode: tier === 't1' ? 'order' : 'quiz', tier, roundId: id, qs, i: 0, mistakes: 0, done: false, said: null, mood: 'happy' };
-    if (game.mode === 'order') game.order = { tray: qs[0].tray.slice(), placed: new Set(qs[0].placed), sel: null, tried: {}, counted: new Set(), help: new Set(), total: qs[0].tray.length };
-    else newQuestion();
+    const { orbit, qs } = fixedRound(id);
+    game = { mode: 'orbit', tier, roundId: id, qs, i: 0, mistakes: 0, done: false, said: null, mood: 'happy', quiz: null };
+    game.orbit = {
+      planets: orbit.planets,
+      tray: orbit.tray.slice(),
+      help: orbit.help,
+      lay: orbitLayout(orbit.planets.length),
+      rot: START_ROT,
+      placed: new Set(),
+      sel: null,
+      tries: {},
+      counted: new Set(),
+      helped: new Set(),
+      hint: null,
+      total: orbit.tray.length,
+      full: false,
+    };
     shell.show('planeten');
     render();
     howCard(tier);
@@ -188,6 +217,7 @@ export function createPlaneten(shell) {
     plays++;
     clearTimeout(timer);
     endDrag();
+    endSpin();
     sunStill();
     game = { mode: 'explore', tier: null, roundId: null, qs: [], i: 0, mistakes: 0, done: false, said: null, mood: 'happy' };
     shell.show('planeten');
@@ -223,6 +253,7 @@ export function createPlaneten(shell) {
   function leave() {
     clearTimeout(timer);
     endDrag();
+    endSpin();
     sunStill();
     shell.hideOverlay();
     if (game?.mode === 'explore') game = null;
@@ -240,29 +271,36 @@ export function createPlaneten(shell) {
   function render() {
     if (!game) return;
     const scr = $('#screen-planeten');
-    scr.dataset.mode = game.mode;
-    $('#pl-sub').textContent = game.mode === 'explore' ? '' : t('planeten.age', { age: TIERS[game.tier].age });
-    $('#pl-title').textContent = game.mode === 'explore' ? t('planeten.explore') : t('planeten.title', { n: game.roundId.split('-')[1] });
-    $('#pl-work').hidden = game.mode === 'quiz';
-    $('#pl-ask').hidden = game.mode !== 'quiz';
-    $('#pl-next').hidden = !(game.mode === 'quiz' && game.quiz.answered);
-    $('#pl-scale').hidden = game.mode === 'quiz';
-    if (game.mode === 'quiz') {
-      renderQuiz();
-    } else {
-      renderSky();
-      renderTray();
-    }
+    const mode = game.mode;
+    scr.dataset.mode = mode;
+    $('#pl-sub').textContent = mode === 'explore' ? '' : t('planeten.age', { age: TIERS[game.tier].age });
+    $('#pl-title').textContent = mode === 'explore' ? t('planeten.explore') : t('planeten.title', { n: game.roundId.split('-')[1] });
+    $('#pl-work').hidden = mode === 'quiz';
+    $('#pl-sky').hidden = mode !== 'explore';
+    $('#pl-orbit').hidden = mode !== 'orbit';
+    $('#pl-ask').hidden = mode !== 'quiz';
+    $('#pl-next').hidden = !(mode === 'quiz' && game.quiz.answered);
+    $('#pl-go').hidden = !(mode === 'orbit' && game.orbit.full && game.qs.length);
+    $('#pl-go').textContent = t('planeten.toQuestions');
+    $('#pl-scale').hidden = mode === 'quiz';
+    if (mode === 'quiz') renderQuiz();
+    else if (mode === 'orbit') renderOrbit();
+    else renderSky();
+    renderTray();
     renderDots();
     renderSun();
-    if (game.mode === 'quiz') $('#pl-q').textContent = question();
+    if (mode === 'quiz') $('#pl-q').textContent = question();
     $('#pl-status').textContent = game.said || lead();
     $('#pl-status').classList.toggle('said', !!game.said);
+    if (mode === 'orbit') fitOrbit();
   }
 
   function lead() {
     if (game.mode === 'explore') return t('planeten.leadExplore');
-    if (game.mode === 'order') return game.order.sel ? t('planeten.pick', vars(game.order.sel)) : t('planeten.leadOrder');
+    if (game.mode === 'orbit') {
+      if (game.orbit.sel) return t('planeten.pick', vars(game.orbit.sel));
+      return game.orbit.help === 'ghost' ? t('planeten.leadGhost') : t('planeten.leadRing');
+    }
     return t('planeten.tapAnswer');
   }
 
@@ -274,6 +312,7 @@ export function createPlaneten(shell) {
     return t(`planeten.q.${qq.kind}`);
   }
 
+  // Het zonnestelsel: the eight planets in a row from the Sun, a tap opens a card of facts
   function renderSky() {
     const sky = $('#pl-sky');
     sky.setAttribute('aria-label', t('planeten.sky'));
@@ -282,62 +321,148 @@ export function createPlaneten(shell) {
       const sun = document.createElement('div');
       sun.className = 'pl-sky-sun';
       sun.setAttribute('aria-hidden', 'true');
+      sun.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${SUN_ART}</svg>`;
       sky.appendChild(sun);
       PLANET_IDS.forEach((p, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'pl-slot';
+        b.className = 'pl-slot filled';
         b.dataset.i = String(i);
-        b.innerHTML = '<span class="pl-slot-pic"></span><span class="pl-slot-name"></span>';
+        b.innerHTML = `<span class="pl-slot-pic">${planetSvg(p)}</span><span class="pl-slot-name"></span>`;
         sky.appendChild(b);
       });
       sky.dataset.built = '1';
     }
-    $('#pl-sky .pl-sky-sun').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${SUN_ART}</svg>`;
     const seen = new Set(seenPlanets());
     for (const b of sky.querySelectorAll('.pl-slot')) {
       const i = Number(b.dataset.i);
       const p = PLANET_IDS[i];
-      const filled = game.mode === 'explore' || game.order.placed.has(p);
-      const glow = game.mode === 'order' && !filled && game.order.sel === p && game.order.help.has(p);
-      const tried = game.mode === 'order' && game.order.sel && game.order.tried[game.order.sel]?.has(i);
-      b.querySelector('.pl-slot-pic').innerHTML = filled ? planetSvg(p) : ghostSvg(p);
-      b.querySelector('.pl-slot-name').textContent = filled ? pname(p) : '';
-      b.classList.toggle('filled', filled);
-      b.classList.toggle('glow', !!glow);
-      b.classList.toggle('tried', !!tried);
-      b.classList.toggle('seen', game.mode === 'explore' && seen.has(p));
-      b.disabled = game.mode === 'order' && (filled || game.done);
-      const n = i + 1;
-      if (game.mode === 'explore') b.setAttribute('aria-label', `${pname(p)}, ${t('planeten.number', { n })}`);
-      else if (filled) b.setAttribute('aria-label', t('planeten.slotFull', { n, name: pname(p) }));
-      else if (glow) b.setAttribute('aria-label', t('planeten.slotGlow', { n, hint: t(`planeten.hint.${p}`), the: the(game.order.sel) }));
-      else b.setAttribute('aria-label', t('planeten.slotEmpty', { n, hint: t(`planeten.hint.${p}`) }));
+      b.querySelector('.pl-slot-name').textContent = pname(p);
+      b.classList.toggle('seen', seen.has(p));
+      b.setAttribute('aria-label', `${pname(p)}, ${t('planeten.number', { n: i + 1 })}`);
     }
   }
+
+  // ---------- the turning solar system ----------
+
+  const orrery = () => $('#pl-orbit .pl-orrery');
+
+  /** Build the solar system of the round in hand (once per round): the orbits, the Sun, a spot per planet. */
+  function buildOrbit() {
+    const o = game.orbit;
+    const key = `${plays}:${game.roundId}`;
+    if (built === key && orrery()) return;
+    built = key;
+    const box = $('#pl-orbit');
+    box.textContent = '';
+    const sys = document.createElement('div');
+    sys.className = 'pl-orrery';
+    sys.innerHTML = orbitSvg(o.planets.length) + `<div class="pl-orbit-sun" aria-hidden="true">${orbitSunSvg()}</div>`;
+    const size = `${(o.lay.spot * 100).toFixed(2)}%`; // a spot is 2 × spot of half the square wide
+    o.planets.forEach((p, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pl-spot';
+      b.dataset.k = String(k);
+      b.dataset.p = p;
+      b.style.width = size;
+      b.style.height = size;
+      sys.appendChild(b);
+    });
+    box.appendChild(sys);
+    fitOrbit();
+  }
+
+  /** The solar system is a square as big as its room allows (set in px; the spots are % of it). */
+  function fitOrbit() {
+    const box = $('#pl-orbit');
+    const sys = orrery();
+    if (!sys || box.hidden) return;
+    const s = Math.floor(Math.min(box.clientWidth, box.clientHeight));
+    if (s > 0) {
+      sys.style.width = `${s}px`;
+      sys.style.height = `${s}px`;
+    }
+  }
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitOrbit()).observe($('#pl-orbit'));
+
+  /** Put every spot where the turn puts it, and turn the stars with it. */
+  function placeSpots() {
+    const o = game?.orbit;
+    const sys = orrery();
+    if (!o || !sys) return;
+    for (const b of sys.querySelectorAll('.pl-spot')) {
+      const [x, y] = spotXY(o.lay, Number(b.dataset.k), o.rot);
+      b.style.left = `${(50 + x * 50).toFixed(3)}%`;
+      b.style.top = `${(50 + y * 50).toFixed(3)}%`;
+    }
+    sys.querySelector('.pl-stars')?.setAttribute('transform', `rotate(${((o.rot * 180) / Math.PI).toFixed(2)})`);
+  }
+
+  /** The planet whose own spot glows stronger now: the one carried or chosen, if it has had its tries. */
+  function hinted() {
+    const o = game.orbit;
+    const now = drag?.moving ? drag.p : o.sel;
+    // carrying or holding a planet: only its own spot may glow stronger, never another planet's
+    if (now) return o.helped.has(now) && !o.placed.has(now) ? now : null;
+    return o.hint && !o.placed.has(o.hint) ? o.hint : null;
+  }
+
+  function renderOrbit() {
+    buildOrbit();
+    const o = game.orbit;
+    const box = $('#pl-orbit');
+    box.setAttribute('aria-label', t('planeten.orbit'));
+    const strong = hinted();
+    for (const b of box.querySelectorAll('.pl-spot')) {
+      const k = Number(b.dataset.k);
+      const p = o.planets[k];
+      const filled = o.placed.has(p);
+      const ghost = o.help === 'ghost' || o.helped.has(p);
+      const want = filled ? `filled:${p}` : ghost ? `ghost:${p}` : `ring:${p}`;
+      if (b.dataset.drawn !== want) {
+        b.innerHTML = filled ? planetSvg(p, { scale: spotScale(p) }) : ghost ? ghostSvg(p) : ringSvg(p);
+        b.dataset.drawn = want;
+      }
+      b.classList.toggle('filled', filled);
+      b.classList.toggle('open', !filled && o.help === 'ghost');
+      b.classList.toggle('strong', !filled && strong === p);
+      b.disabled = filled || game.done || o.full;
+      const n = placeOf(p) + 1;
+      if (filled) b.setAttribute('aria-label', t('planeten.slotFull', { n, name: pname(p) }));
+      else if (strong === p) b.setAttribute('aria-label', t('planeten.slotGlow', { n, hint: t(`planeten.hint.${p}`), the: the(p) }));
+      else if (ghost) b.setAttribute('aria-label', t('planeten.slotEmpty', { n, hint: t(`planeten.hint.${p}`) }));
+      else b.setAttribute('aria-label', t('planeten.slotRing', { n }));
+    }
+    placeSpots();
+  }
+  /** How big a planet is drawn on its spot and in the tray: its own size, never too small to see. */
+  const spotScale = (p) => Math.max(0.72, DRAW_SIZE[p] * 1.05);
 
   function renderTray() {
     const tray = $('#pl-tray');
     tray.textContent = '';
-    if (game.mode === 'explore') {
+    if (game.mode !== 'orbit' || game.orbit.full) {
       tray.hidden = true;
       return;
     }
+    const o = game.orbit;
     tray.hidden = false;
+    tray.dataset.n = String(o.tray.length);
     tray.setAttribute('aria-label', t('planeten.tray'));
-    for (const p of game.order.tray) {
-      if (game.order.placed.has(p)) continue;
+    for (const p of o.tray) {
+      if (o.placed.has(p)) continue;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'pl-opt pl-opt-planet';
       b.dataset.p = p;
-      b.innerHTML = `${planetSvg(p, { scale: Math.max(0.75, DRAW(p)) })}<span class="pl-opt-name">${pname(p)}</span>`;
-      b.setAttribute('aria-pressed', String(game.order.sel === p));
-      b.classList.toggle('sel', game.order.sel === p);
+      b.innerHTML = `${planetSvg(p, { scale: spotScale(p) })}<span class="pl-opt-name">${pname(p)}</span>`;
+      b.setAttribute('aria-pressed', String(o.sel === p));
+      b.classList.toggle('sel', o.sel === p);
+      if (drag?.p === p || floating === p) b.classList.add('lifted');
       tray.appendChild(b);
     }
   }
-  const DRAW = (p) => (p === 'saturnus' ? 1 : 0.85);
 
   function renderQuiz() {
     const qq = q();
@@ -389,14 +514,14 @@ export function createPlaneten(shell) {
   function renderDots() {
     const dots = $('#pl-dots');
     if (game.mode === 'explore') {
-      const seen = seenPlanets().length;
-      dots.innerHTML = PLANET_IDS.map((p) => `<i class="${seenPlanets().includes(p) ? 'on' : ''}"></i>`).join('');
-      dots.setAttribute('aria-label', seen >= 8 ? t('planeten.seenAll') : t('planeten.seen', { n: seen }));
+      const seen = seenPlanets();
+      dots.innerHTML = PLANET_IDS.map((p) => `<i class="${seen.includes(p) ? 'on' : ''}"></i>`).join('');
+      dots.setAttribute('aria-label', seen.length >= 8 ? t('planeten.seenAll') : t('planeten.seen', { n: seen.length }));
       return;
     }
-    if (game.mode === 'order') {
-      const o = game.order;
-      const done = o.tray.filter((p) => o.placed.has(p)).length;
+    if (game.mode === 'orbit') {
+      const o = game.orbit;
+      const done = o.placed.size;
       dots.innerHTML = o.tray.map((_, k) => `<i class="${k < done ? 'on' : ''}${k === done ? ' now' : ''}"></i>`).join('');
       dots.setAttribute('aria-label', t('planeten.progressOrder', { n: done, total: o.total }));
       return;
@@ -429,65 +554,96 @@ export function createPlaneten(shell) {
     });
   }
 
-  // ---------- t1: placing ----------
+  // ---------- placing a planet ----------
 
   const playing = () => game && !game.done && onScreen('planeten') && !overlayUp();
+  const placing = () => playing() && game.mode === 'orbit' && !game.orbit.full;
 
   function select(p) {
-    if (!playing() || game.mode !== 'order' || game.order.placed.has(p)) return;
-    game.order.sel = game.order.sel === p ? null : p;
+    if (!placing() || game.orbit.placed.has(p)) return;
+    const o = game.orbit;
+    const focused = document.activeElement?.closest?.('#pl-tray .pl-opt');
+    o.sel = o.sel === p ? null : p;
+    if (o.sel && o.helped.has(o.sel)) o.hint = o.sel;
     game.said = null;
     game.mood = 'happy';
     render();
+    // the tray is drawn anew: a keyboard keeps its place on the same planet
+    if (focused) $(`#pl-tray .pl-opt[data-p="${p}"]`)?.focus();
   }
 
-  function place(p, i) {
-    if (!playing() || game.mode !== 'order') return;
-    const o = game.order;
+  /** Planet p put on spot k (by a drop or a tap on the spot). */
+  function place(p, k) {
+    if (!placing()) return;
+    const o = game.orbit;
     if (!p) {
       game.said = t('planeten.pickFirst');
       render();
       return;
     }
-    if (o.placed.has(p) || o.placed.has(PLANET_IDS[i])) return;
-    if (placeFits(p, i)) {
+    if (o.placed.has(p) || o.placed.has(o.planets[k])) return;
+    if (placeFits(o, p, k)) {
       o.placed.add(p);
       o.sel = null;
-      game.said = t('planeten.placed', vars(p, { n: i + 1 }));
+      if (o.hint === p) o.hint = null;
+      game.said = t('planeten.placed', vars(p, { n: placeOf(p) + 1 }));
       game.mood = 'cheer';
       sfx.chime();
+      const wasOnSpot = document.activeElement?.closest?.('.pl-spot');
+      if (o.tray.every((x) => o.placed.has(x))) {
+        o.full = true;
+        if (game.qs.length) game.said = `${game.said} ${t('planeten.orbitDone')}`;
+      }
       render();
       sunMoves('hop');
-      const slot = $(`#pl-sky .pl-slot[data-i="${i}"]`);
-      slot?.classList.add('pop');
-      if (o.tray.every((x) => o.placed.has(x))) {
+      orrery()?.querySelector(`.pl-spot[data-k="${k}"]`)?.classList.add('pop');
+      if (o.full && !game.qs.length) {
         const token = plays;
         clearTimeout(timer);
         timer = setTimeout(() => {
           if (token === plays && game && !game.done) finish();
         }, NEXT_MS);
-      } else {
+      } else if (o.full) {
+        $('#pl-go').focus();
+      } else if (wasOnSpot) {
         // the next planet in the tray gets the focus, so a keyboard keeps going
-        const next = $('#pl-tray .pl-opt');
-        if (next && document.activeElement === slot) next.focus();
+        $('#pl-tray .pl-opt')?.focus();
       }
       return;
     }
-    (o.tried[p] = o.tried[p] || new Set()).add(i);
+    o.tries[p] = (o.tries[p] || 0) + 1;
     if (!o.counted.has(p)) {
       game.mistakes += 1;
       o.counted.add(p);
     }
-    if (o.tried[p].size >= MAX_TRIES.t1) o.help.add(p);
+    if (o.tries[p] >= ORBIT_TRIES[game.tier]) {
+      o.helped.add(p);
+      o.hint = p;
+    }
     o.sel = p;
-    const hint = t(`planeten.hint.${PLANET_IDS[i]}`);
-    game.said = o.help.has(p) ? t('planeten.notHereHelp', vars(p, { hint })) : t('planeten.notHere', { hint });
+    const hint = t(`planeten.hint.${o.planets[k]}`);
+    game.said = o.helped.has(p) ? t('planeten.notHereHelp', vars(p, { hint })) : t('planeten.notHere', { hint });
     game.mood = 'curious';
     sfx.boop();
     render();
     sunMoves('tilt');
     $(`#pl-tray .pl-opt[data-p="${p}"]`)?.classList.add('bounce');
   }
+
+  /** After the solar system (6-7, 8-10): on to the questions. */
+  function toQuestions() {
+    if (!playing() || game.mode !== 'orbit' || !game.orbit.full || !game.qs.length) return;
+    endSpin();
+    game.mode = 'quiz';
+    game.i = 0;
+    newQuestion();
+    render();
+    $('#pl-options .pl-opt')?.focus();
+  }
+  $('#pl-go').addEventListener('click', () => {
+    tap();
+    toQuestions();
+  });
 
   function showFacts(p) {
     if (!game || game.mode !== 'explore' || overlayUp()) return;
@@ -506,110 +662,241 @@ export function createPlaneten(shell) {
     render();
   }
 
-  // the sky: a tap on a place puts the chosen planet there (or, in Het zonnestelsel, opens its card)
+  // Het zonnestelsel: a tap on a planet opens its card
   $('#pl-sky').addEventListener('click', (e) => {
     const b = e.target.closest('.pl-slot');
-    if (!b || b.disabled || !game) return;
+    if (!b || !game || game.mode !== 'explore') return;
     tap();
-    const i = Number(b.dataset.i);
-    if (game.mode === 'explore') showFacts(PLANET_IDS[i]);
-    else place(game.order.sel, i);
+    showFacts(PLANET_IDS[Number(b.dataset.i)]);
   });
 
-  // the tray (t1): a tap chooses a planet; a drag carries it, dropped on a place it is put there.
+  // ---------- the solar system under a finger: turning it, and taps on its spots ----------
+
+  /** A point on the screen in the solar system's units (the centre 0,0, the edge 1), or null. */
+  function toOrbit(cx, cy) {
+    const sys = orrery();
+    if (!sys) return null;
+    const r = sys.getBoundingClientRect();
+    if (!r.width) return null;
+    const h = r.width / 2;
+    return [(cx - (r.left + h)) / h, (cy - (r.top + r.height / 2)) / h];
+  }
+
+  const orbitBox = $('#pl-orbit');
+  let eatOrbit = false;
+  orbitBox.addEventListener('pointerdown', (e) => {
+    if (!game || game.mode !== 'orbit' || !playing() || spin || drag || (e.button ?? 0) > 0) return;
+    e.preventDefault();
+    sfx.unlock();
+    stopCoast();
+    orbitBox.setPointerCapture?.(e.pointerId);
+    const spot = e.target.closest('.pl-spot');
+    const at = toOrbit(e.clientX, e.clientY);
+    spin = {
+      id: e.pointerId,
+      x0: e.clientX,
+      y0: e.clientY,
+      moving: false,
+      k: spot && !spot.disabled ? Number(spot.dataset.k) : null,
+      a: at ? angleAt(at[0], at[1]) : null,
+      samples: [{ t: e.timeStamp, rot: game.orbit.rot }],
+    };
+  });
+  orbitBox.addEventListener('pointermove', (e) => {
+    if (!spin || spin.id !== e.pointerId || !game?.orbit) return;
+    e.preventDefault();
+    if (!spin.moving && Math.hypot(e.clientX - spin.x0, e.clientY - spin.y0) > DRAG_PX) spin.moving = true;
+    if (!spin.moving) return;
+    const at = toOrbit(e.clientX, e.clientY);
+    const a = at ? angleAt(at[0], at[1]) : null;
+    if (a !== null && spin.a !== null) game.orbit.rot += turnBy(spin.a, a);
+    spin.a = a;
+    spin.samples.push({ t: e.timeStamp, rot: game.orbit.rot });
+    if (spin.samples.length > 12) spin.samples.shift();
+    placeSpots();
+  });
+  orbitBox.addEventListener('pointerup', (e) => {
+    if (!spin || spin.id !== e.pointerId) return;
+    const s = spin;
+    spin = null;
+    eatOrbit = true;
+    setTimeout(() => (eatOrbit = false), 0); // the click that follows comes in this task, or not at all
+    if (!s.moving) {
+      if (s.k !== null && placing()) {
+        tap();
+        place(game.orbit.sel, s.k);
+      }
+      return;
+    }
+    s.samples.push({ t: e.timeStamp, rot: game.orbit.rot });
+    const v = releaseSpin(s.samples, reduced());
+    if (v) startCoast(v);
+  });
+  orbitBox.addEventListener('pointercancel', (e) => {
+    if (spin?.id === e.pointerId) endSpin();
+  });
+  // a click without a pointer (the keyboard, a screen reader) on a spot puts the chosen planet there
+  orbitBox.addEventListener('click', (e) => {
+    if (eatOrbit && e.detail !== 0) {
+      eatOrbit = false;
+      return;
+    }
+    const b = e.target.closest('.pl-spot');
+    if (!b || b.disabled || !placing()) return;
+    tap();
+    place(game.orbit.sel, Number(b.dataset.k));
+  });
+  // the arrow keys turn it too (it needs no turning to be finished)
+  orbitBox.addEventListener('keydown', (e) => {
+    if (!game?.orbit || game.mode !== 'orbit' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    stopCoast();
+    game.orbit.rot += e.key === 'ArrowLeft' ? -KEY_TURN : KEY_TURN;
+    placeSpots();
+  });
+  for (const type of ['touchstart', 'touchmove']) orbitBox.addEventListener(type, (e) => e.cancelable && e.preventDefault(), { passive: false });
+
+  function endSpin() {
+    spin = null;
+    stopCoast();
+  }
+
+  // on letting go the system coasts a little and slows down (never with reduced motion: releaseSpin is 0)
+  let coastV = 0;
+  function startCoast(v) {
+    const token = ++coastToken;
+    coastV = v;
+    let last = null;
+    const step = (now) => {
+      if (token !== coastToken || !game?.orbit || game.mode !== 'orbit') return;
+      const dt = last === null ? 16 : Math.min(64, now - last);
+      last = now;
+      game.orbit.rot += coastV * dt;
+      coastV = coast(coastV, dt);
+      placeSpots();
+      if (coastV) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function stopCoast() {
+    coastToken++;
+    coastV = 0;
+  }
+
+  // ---------- the tray: a tap chooses a planet; a drag carries it to a spot ----------
   // Taps are handled on pointerup (the click after a drag does not always come), the click that
   // follows is eaten; a click without a pointer (the keyboard) chooses.
   let eat = false;
   const tray = $('#pl-tray');
   tray.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('.pl-opt');
-    if (!btn || btn.disabled || !playing() || game.mode !== 'order' || drag || (e.button ?? 0) > 0) return;
+    if (!btn || btn.disabled || !placing() || drag || spin || (e.button ?? 0) > 0) return;
     e.preventDefault();
     sfx.unlock();
+    if (floating) endDrag(); // a planet still floating back is home at once
     tray.setPointerCapture?.(e.pointerId);
     drag = { id: e.pointerId, p: btn.dataset.p, x0: e.clientX, y0: e.clientY, moving: false, btn };
   });
   tray.addEventListener('pointermove', (e) => {
     if (!drag || drag.id !== e.pointerId) return;
     e.preventDefault();
+    const ghost = $('#pl-drag');
     if (!drag.moving && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > DRAG_PX) {
       drag.moving = true;
-      const ghost = $('#pl-drag');
-      ghost.innerHTML = planetSvg(drag.p, { scale: DRAW(drag.p) });
-      const r = drag.btn.getBoundingClientRect();
-      const s = Math.min(r.width, r.height);
+      ghost.classList.remove('back');
+      ghost.innerHTML = planetSvg(drag.p, { scale: spotScale(drag.p) });
+      // carried at the size of its spot, so the child sees how it fits
+      const sys = orrery();
+      const s = sys ? sys.getBoundingClientRect().width * game.orbit.lay.spot : drag.btn.getBoundingClientRect().width;
       ghost.style.width = `${s}px`;
       ghost.style.height = `${s}px`;
       ghost.hidden = false;
       drag.btn.classList.add('lifted');
+      if (game.orbit.helped.has(drag.p)) game.orbit.hint = drag.p;
+      renderOrbit();
     }
-    if (drag.moving) {
-      const ghost = $('#pl-drag');
-      ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight / 2}px)`;
-    }
+    if (drag.moving) ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight / 2}px)`;
   });
   tray.addEventListener('pointerup', (e) => {
     if (!drag || drag.id !== e.pointerId) return;
     const d = drag;
-    endDrag();
+    drag = null;
     eat = true;
+    setTimeout(() => (eat = false), 0); // the click that follows comes in this task, or not at all
     if (!d.moving) {
+      endDrag();
       tap();
       select(d.p);
       return;
     }
-    const i = slotAtPoint(e.clientX, e.clientY);
-    if (i === null) {
-      sfx.click();
+    const o = game?.orbit;
+    const at = toOrbit(e.clientX, e.clientY);
+    const own = o ? spotOf(o, d.p) : -1;
+    const k = o && at && own >= 0 ? dropSpot(o.lay, o.rot, at[0], at[1], own, o.planets.map((p) => !o.placed.has(p))) : null;
+    if (k === own && k !== null) {
+      endDrag();
+      place(d.p, k);
       return;
     }
-    if (game.order.placed.has(PLANET_IDS[i])) {
+    floatBack(d);
+    if (k === null) {
       sfx.click();
-      return;
-    }
-    place(d.p, i);
+      renderOrbit();
+    } else place(d.p, k);
   });
-  tray.addEventListener('pointercancel', endDrag);
+  tray.addEventListener('pointercancel', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const d = drag;
+    drag = null;
+    if (d?.moving) floatBack(d);
+    else endDrag();
+  });
   tray.addEventListener('click', (e) => {
     const btn = e.target.closest('.pl-opt');
-    if (eat) {
+    if (eat && e.detail !== 0) {
       eat = false;
       return;
     }
-    if (btn && !btn.disabled && game?.mode === 'order') {
+    if (btn && !btn.disabled && game?.mode === 'orbit') {
       tap();
       select(btn.dataset.p);
     }
   });
   for (const type of ['touchstart', 'touchmove']) tray.addEventListener(type, (e) => e.cancelable && e.target.closest?.('.pl-opt') && e.preventDefault(), { passive: false });
 
+  /** The carried planet floats gently back to the tray (at once with reduced motion). */
+  let backTimer = null;
+  function floatBack(d) {
+    const ghost = $('#pl-drag');
+    const btn = $(`#pl-tray .pl-opt[data-p="${d.p}"]`) || d.btn;
+    if (reduced() || ghost.hidden || !btn?.isConnected) {
+      endDrag();
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    floating = d.p;
+    ghost.classList.add('back');
+    ghost.style.transform = `translate(${r.left + r.width / 2 - ghost.offsetWidth / 2}px, ${r.top + r.height / 2 - ghost.offsetHeight / 2}px)`;
+    clearTimeout(backTimer);
+    backTimer = setTimeout(() => !drag && endDrag(), 600); // the end of the float (transitionend may not come)
+  }
+  $('#pl-drag').addEventListener('transitionend', () => {
+    if (!drag) endDrag();
+  });
+
   function endDrag() {
-    if (drag?.btn) drag.btn.classList.remove('lifted');
+    clearTimeout(backTimer);
     drag = null;
+    floating = null;
+    for (const b of document.querySelectorAll('#pl-tray .pl-opt.lifted')) b.classList.remove('lifted');
     const ghost = $('#pl-drag');
     ghost.hidden = true;
+    ghost.classList.remove('back');
     ghost.textContent = '';
   }
 
-  /** The place under a point (CSS px), with a little room around each, or null. */
-  function slotAtPoint(x, y) {
-    let best = null;
-    let bestD = Infinity;
-    for (const b of document.querySelectorAll('#pl-sky .pl-slot')) {
-      const r = b.getBoundingClientRect();
-      const pad = 10;
-      if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) continue;
-      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
-      if (d < bestD) {
-        bestD = d;
-        best = Number(b.dataset.i);
-      }
-    }
-    return best;
-  }
-
   $('#pl-tray').addEventListener('animationend', (e) => e.target.closest?.('.pl-opt')?.classList.remove('bounce'));
-  $('#pl-sky').addEventListener('animationend', (e) => e.target.closest?.('.pl-slot')?.classList.remove('pop'));
+  $('#pl-orbit').addEventListener('animationend', (e) => e.target.closest?.('.pl-spot')?.classList.remove('pop'));
 
   // ---------- t2 and t3: answering ----------
 
@@ -684,12 +971,14 @@ export function createPlaneten(shell) {
     if (!game || game.done) return;
     game.done = true;
     game.mood = 'party';
+    endSpin();
+    endDrag();
     renderSun();
     const n = starsFor(game.mistakes);
     store.recordStars(meta.id, game.roundId, n);
     const g = game;
     const buttons = [];
-    let text = g.mode === 'order' ? t('planeten.winOrder') : t('planeten.winQuiz', { total: g.qs.length });
+    let text = g.qs.length ? t('planeten.winBoth', { total: g.qs.length }) : t('planeten.winOrder');
     const next = nextRoundId(g.roundId);
     if (next && !locked(next.split('-')[0])) buttons.push([t('planeten.nextRound'), 'big primary', () => (shell.hideOverlay(), startRound(next))]);
     else if (next) {
@@ -706,6 +995,12 @@ export function createPlaneten(shell) {
       buttons,
     });
   }
+
+  /** The centre of an element on screen. */
+  const mid = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
 
   return {
     async init() {
@@ -725,7 +1020,18 @@ export function createPlaneten(shell) {
             i: game.i,
             n: game.qs.length,
             q: game.mode === 'quiz' ? JSON.parse(JSON.stringify(q())) : null,
-            order: game.order && { tray: game.order.tray.slice(), placed: [...game.order.placed], sel: game.order.sel, help: [...game.order.help] },
+            orbit: game.orbit && {
+              planets: game.orbit.planets.slice(),
+              tray: game.orbit.tray.slice(),
+              help: game.orbit.help,
+              placed: [...game.orbit.placed],
+              sel: game.orbit.sel,
+              helped: [...game.orbit.helped],
+              hint: hinted(),
+              rot: game.orbit.rot,
+              full: game.orbit.full,
+              spinning: !!coastV,
+            },
             quiz: game.quiz && { tried: [...game.quiz.tried], tries: game.quiz.tries, help: game.quiz.help, answered: game.quiz.answered },
             mistakes: game.mistakes,
             done: game.done,
@@ -733,18 +1039,17 @@ export function createPlaneten(shell) {
           },
         start: (id) => startRound(id),
         explore: () => explore(),
-        slotAt: (i) => {
-          const r = $(`#pl-sky .pl-slot[data-i="${i}"]`).getBoundingClientRect();
-          return [r.left + r.width / 2, r.top + r.height / 2];
+        /** Het zonnestelsel: the centre of planet i's place. */
+        slotAt: (i) => mid($(`#pl-sky .pl-slot[data-i="${i}"]`)),
+        /** The turning solar system: the centre of planet p's spot as it is turned now. */
+        spotAt: (p) => mid($(`#pl-orbit .pl-spot[data-p="${p}"]`)),
+        /** The centre of the solar system and its half width (CSS px). */
+        orbitAt: () => {
+          const r = orrery().getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2];
         },
-        trayAt: (p) => {
-          const r = $(`#pl-tray .pl-opt[data-p="${p}"]`).getBoundingClientRect();
-          return [r.left + r.width / 2, r.top + r.height / 2];
-        },
-        optAt: (k) => {
-          const r = $(`#pl-options .pl-opt[data-k="${k}"]`).getBoundingClientRect();
-          return [r.left + r.width / 2, r.top + r.height / 2];
-        },
+        trayAt: (p) => mid($(`#pl-tray .pl-opt[data-p="${p}"]`)),
+        optAt: (k) => mid($(`#pl-options .pl-opt[data-k="${k}"]`)),
         saved: () => ({ stars: stars(), howSeen: seenHow(), lastTier: lastTier(), seen: seenPlanets() }),
       };
     },

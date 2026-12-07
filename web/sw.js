@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c9f891a6d1';
+const VERSION = 'bubbels-24b50e9b4f';
 const ASSETS = [
   './',
   'index.html',
@@ -245,6 +245,7 @@ const ASSETS = [
   'games/planeten/art.js',
   'games/planeten/facts.js',
   'games/planeten/meta.js',
+  'games/planeten/orbit.js',
   'games/planeten/planet-art.js',
   'games/planeten/planeten.css',
   'games/planeten/planeten.js',
@@ -420,8 +421,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '14ae78eff46fb5e0',
-  'index.html': '14ae78eff46fb5e0',
+  './': 'ae407ac3435e2892',
+  'index.html': 'ae407ac3435e2892',
   'css/style.css': 'ea9750366aa2c7e6',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -659,14 +660,15 @@ const HASHES = {
   'games/gevoelens/pics.js': '86b6a7b66ff6e7ef',
   'games/gevoelens/rules.js': '607bdc4398c69c55',
   'games/gevoelens/strings.js': '94ae63663af06ffa',
-  'games/planeten/art.js': '245d2768c2fd0fd7',
+  'games/planeten/art.js': '6a04680b02182492',
   'games/planeten/facts.js': 'fe89904830bf4a31',
   'games/planeten/meta.js': 'b4699577a3fc8d48',
+  'games/planeten/orbit.js': '50f479609443159a',
   'games/planeten/planet-art.js': 'ae809849c3d758cb',
-  'games/planeten/planeten.css': '874f30d54635eefb',
-  'games/planeten/planeten.js': 'b99e3e12b78f5076',
-  'games/planeten/rules.js': '2b88a67f5f61e00e',
-  'games/planeten/strings.js': '8914b467b28c5b89',
+  'games/planeten/planeten.css': 'ae152d5fcc5d2f53',
+  'games/planeten/planeten.js': 'c956a6e84dfa3c75',
+  'games/planeten/rules.js': 'c991f5313d1508af',
+  'games/planeten/strings.js': '0f23472f84b63c97',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
@@ -827,8 +829,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'b87197ee3408d2d0',
-  'en/roadmap/index.html': '5d656ac898d8500e',
+  'nl/plannen/index.html': '8b158ae27d1db610',
+  'en/roadmap/index.html': 'e4b7c17a50f23cbc',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };
