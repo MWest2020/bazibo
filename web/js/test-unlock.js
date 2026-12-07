@@ -9,7 +9,7 @@ const TEST_HOSTS = /^(?:[a-z0-9-]+\.)?bazibo-accept\.pages\.dev$|^127\.0\.0\.1$/
 /**
  * Is this page a test build that opens everything? Only when the build itself says so (the file
  * tools/stage-accept.sh puts in), never in the app, and, as a second lock, only on the acceptance
- * host: even a test build that reached bazibo.nl or GitHub Pages by mistake would stay locked there.
+ * host: even a test build that reached bazibo.nl or bazibo-prod.pages.dev by mistake would stay locked there.
  */
 export function testBuildOn(flag, { host = '', native = false } = {}) {
   return !!flag && flag.unlocked === true && !native && TEST_HOSTS.test(String(host).toLowerCase());

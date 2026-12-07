@@ -7,8 +7,8 @@ still brings parents, just no ranking.
 
 ## 1. Our own places (do first, no sign-up)
 
-- **GitHub repo settings:** the website field says `https://mwest2020.github.io/bazibo/`; set it
-  to `https://bazibo.nl/` (`gh repo edit MWest2020/bazibo --homepage https://bazibo.nl/`). Add
+- **GitHub repo settings:** the website field said `https://mwest2020.github.io/bazibo/` (since 7 Dec 2026 only a
+  redirect to bazibo.nl); set it to `https://bazibo.nl/` (`gh repo edit MWest2020/bazibo --homepage https://bazibo.nl/`). Add
   topics: `kids-games`, `educational-games`, `no-ads`, `privacy`, `offline-first`, `pwa`,
   `capacitor`, `dutch`. GitHub marks links in READMEs and the website field nofollow; this is
   for people, and to stop pointing at the mirror.

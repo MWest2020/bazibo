@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0e432a05af';
+const VERSION = 'bubbels-7aab8d93cc';
 const ASSETS = [
   './',
   'index.html',
@@ -398,15 +398,541 @@ const ASSETS = [
   'roadmap/index.html',
 ];
 
-// Every file is fetched past the browser's HTTP cache (`cache: 'reload'`): otherwise a new worker
-// could fill its new cache with a stale copy that the HTTP cache still held from the old version.
+// The first 16 hex characters of the SHA-256 of every file in ASSETS ('./' is index.html), written by
+// `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
+// of fetching it, and checks what it fetches against them.
+const HASHES = {
+  './': 'c93f7545d28d66ce',
+  'index.html': 'c93f7545d28d66ce',
+  'css/style.css': 'b66ff272354fb2a7',
+  'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
+  'fonts/OFL.txt': '580df76c95a1ec5a',
+  'js/main.js': '738f83b5f27b419d',
+  'js/brand.js': '542825fccea593c3',
+  'js/logo.js': 'ba2f3b74f015a38b',
+  'js/i18n.js': '0ddd02c07c8e4f8c',
+  'js/games.js': '0598fede6605d78a',
+  'js/release.js': '076439ffcfab3126',
+  'js/home-grid.js': 'f9e2839f61d63f9b',
+  'js/bubble-art.js': '2204e26e82cef543',
+  'js/audio.js': '5a2a10f29c4764c5',
+  'js/beat.js': '5105288907067787',
+  'js/music.js': '2fe1fb8b721827e0',
+  'js/storage.js': '9e6001ec64e20686',
+  'js/unlock.js': 'dc6e75c337f9e205',
+  'js/billing-native.js': 'a8425b8ee1a4b255',
+  'js/free-only.js': 'f28c0cf6f5e5e2bf',
+  'js/parental-gate.js': 'd2f2d1f70f36cd63',
+  'js/back.js': '2d0d237bfc10a68e',
+  'js/random.js': '4af2a80f4cb83279',
+  'js/fold.js': '4f4062de43290db8',
+  'js/menu.js': '28fac5459d1643ed',
+  'js/transfer.js': '5d4ab2ecc82ab5a4',
+  'js/transfer-ui.js': '0252619e9fd21cb7',
+  'js/seo.js': 'e37dbed2955da61c',
+  'js/unlock-code.js': 'fc8ab21d7b3ed491',
+  'js/revoked.js': '4c2488a00dc64785',
+  'js/app-csp.js': 'f5e414ad63c3dbce',
+  'js/test-build.js': '47aec9bcd034c957',
+  'js/test-unlock.js': 'c06bdbec53dc9879',
+  'vendor/README.md': 'db4d5bb2d66d5d7a',
+  'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
+  'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',
+  'vendor/jsqr/jsqr.min.js': '63a59e0df1032e12',
+  'vendor/jsqr/LICENSE': 'c6596eb7be8581c1',
+  'vendor/fflate/fflate.min.js': 'dd2d0432de966297',
+  'vendor/fflate/LICENSE': '805f6cb28bb8b6d3',
+  'js/gen-worker.js': 'd2c4cb97927e7e7a',
+  'games/bubbels/bubbels.css': '5d1df261b7e12d26',
+  'games/bubbels/bubbels.js': '1ba4c507a2ad3cdc',
+  'games/bubbels/game.js': 'e3ea5dd657327e65',
+  'games/bubbels/grid.js': 'be01e6f7409ac7be',
+  'games/bubbels/levels.js': 'e3bd780e40b9d927',
+  'games/bubbels/levels.json': '78cdd87288295489',
+  'games/bubbels/meta.js': 'd7669d5b5b18e523',
+  'games/bubbels/generate.js': '337a8844cf2f54c1',
+  'games/bubbels/strings.js': '5f7a3bcf6d7263b7',
+  'games/dogudoku/art.js': '2295510ed0ad82d8',
+  'games/dogudoku/dogudoku.css': '0011232364b58625',
+  'games/dogudoku/dogudoku.js': '87ccd6c39f8299bf',
+  'games/dogudoku/meta.js': '7f2fa0ff5672f280',
+  'games/dogudoku/generate.js': '19272a7348304bbf',
+  'games/dogudoku/puzzles.json': 'e7767cf86faeee06',
+  'games/dogudoku/rules.js': '27a935764678ebcc',
+  'games/dogudoku/strings.js': '690f603e7e66165c',
+  'games/picturedoku/art.js': '9dda52636d95cb46',
+  'games/picturedoku/input.js': 'd1217699199c74c0',
+  'games/picturedoku/meta.js': '05d7ed1f71555bb9',
+  'games/picturedoku/generate.js': '6ed0a1bdd9285134',
+  'games/picturedoku/picturedoku.css': 'e7653b6044d8d1b5',
+  'games/picturedoku/picturedoku.js': '837e5552c63583f2',
+  'games/picturedoku/puzzles.json': '381a4c5307c9347a',
+  'games/picturedoku/rules.js': '1aef1d1f9fd83b5f',
+  'games/picturedoku/strings.js': '7690701ff8db8d1f',
+  'games/memory/ai.js': 'd2c716801e1812b6',
+  'games/memory/art.js': '222708ab34156ff8',
+  'games/memory/memory.css': '784ed84959a4d72a',
+  'games/memory/memory.js': '9b63fa3fdc3831bf',
+  'games/memory/meta.js': '6430e94e9f4485b9',
+  'games/memory/rules.js': '278c32e737cdec08',
+  'games/memory/strings.js': '6045f279b1c6462f',
+  'games/legpuzzel/art.js': 'ca70e37fc29fe363',
+  'games/legpuzzel/legpuzzel.css': '9cac8e1f67e1e0ee',
+  'games/legpuzzel/legpuzzel.js': '1e69c61ef0d0cb39',
+  'games/legpuzzel/meta.js': 'dc15632f1d4f7cb7',
+  'games/legpuzzel/pictures.js': '457aa06445fb04f9',
+  'games/legpuzzel/rules.js': '80e87591508d5d84',
+  'games/legpuzzel/strings.js': 'e3d42616e0a9bc47',
+  'games/vier/ai.js': '84a8122543aac680',
+  'games/vier/art.js': 'e20a5b6d9446b43e',
+  'games/vier/coop.js': 'af2c625d06dc4d93',
+  'games/vier/coop-codec.js': '91d596c417d964c6',
+  'games/vier/coop-proto.js': '355dc6dfa3b79730',
+  'games/vier/meta.js': '69611603d3212902',
+  'games/vier/rules.js': '1cd63fb5036a5a23',
+  'games/vier/strings.js': '7726fa20240739f7',
+  'games/vier/vier.css': '86bfa273ea9b2604',
+  'games/vier/vier.js': 'a82950a7a91330a5',
+  'games/dammen/ai.js': '693b634177555e00',
+  'games/dammen/ai-worker.js': '50aff84091ae9174',
+  'games/dammen/art.js': '2443c12e9d552dc2',
+  'games/dammen/dammen.css': '56fad2ffa74701e0',
+  'games/dammen/dammen.js': '91f7ad2d6cf663a9',
+  'games/dammen/meta.js': '5c774bc493f27f13',
+  'games/dammen/rules.js': '1775a762a947040c',
+  'games/dammen/strings.js': '5263d7c721205b27',
+  'games/dammen/think.js': 'f510cc5573e794fa',
+  'games/baghchal/ai.js': '4bf2104dcf3f1a05',
+  'games/baghchal/ai-worker.js': '216b57c519d4e48b',
+  'games/baghchal/art.js': '1df2c895de727879',
+  'games/baghchal/baghchal.css': '12d1a3adbd1da6fc',
+  'games/baghchal/baghchal.js': '0f73cf88c9ed1ae9',
+  'games/baghchal/meta.js': 'ce660e8e87c25668',
+  'games/baghchal/rules.js': '677fc9613edd653b',
+  'games/baghchal/strings.js': '59d0563cf44b37d3',
+  'games/schaak/ai.js': 'ee1f0d38fe883235',
+  'games/schaak/ai-worker.js': 'cb3d4583532935ee',
+  'games/schaak/art.js': '6bb1966b409d03f5',
+  'games/schaak/meta.js': '71eb0e6a46ba14db',
+  'games/schaak/rules.js': '058e39a35b483e46',
+  'games/schaak/schaak.css': '8ba141f17f9486a9',
+  'games/schaak/schaak.js': 'c613b88c2bfee676',
+  'games/schaak/strings.js': 'cf0445c57285c9ce',
+  'games/ganzen/art.js': '3a1a08ab6036c01c',
+  'games/ganzen/board.js': '9e1a4b2ed9db6d5b',
+  'games/ganzen/ganzen.css': '4c39d57f07d70d9c',
+  'games/ganzen/ganzen.js': '2570d1280dfaa401',
+  'games/ganzen/meta.js': 'f61d190f8efe078b',
+  'games/ganzen/rules.js': '09cca52b623ac1e7',
+  'games/ganzen/scene.js': 'ca3f4ac553cd8208',
+  'games/ganzen/strings.js': 'e4a16ce5d4bf7f8e',
+  'games/pachisi/ai.js': 'eb3445846115372a',
+  'games/pachisi/art.js': 'e267f69c229e36d0',
+  'games/pachisi/ludo-ai.js': '88f3ddff9eddd369',
+  'games/pachisi/ludo-art.js': 'a2d765ac76fd25cf',
+  'games/pachisi/ludo-rules.js': '48c552df412bd0a3',
+  'games/pachisi/meta.js': 'a729dfd2230ac0ad',
+  'games/pachisi/modes.js': '60d97507c0b525a5',
+  'games/pachisi/pachisi.css': 'dc33c16ffeb5f4fe',
+  'games/pachisi/pachisi.js': 'ae51d817fa9bd212',
+  'games/pachisi/rules.js': '576cb249b1336657',
+  'games/pachisi/strings.js': 'c7e57abc72a7ecc8',
+  'games/kwartet/ai.js': 'e350828c71ff2de9',
+  'games/kwartet/art.js': 'b22e8cb6e26b065e',
+  'games/kwartet/kwartet.css': '2e2c3a1cf1c8ae0b',
+  'games/kwartet/kwartet.js': '54eca448cf327ec9',
+  'games/kwartet/meta.js': 'dcd37565559c7546',
+  'games/kwartet/rules.js': '83ed750571cb5f84',
+  'games/kwartet/strings.js': '40c8e7cc90241bb6',
+  'games/slang/art.js': '40b4d2dd1de4f401',
+  'games/slang/levels.json': 'dfb60690233cf07e',
+  'games/slang/meta.js': '6c9f5bf875e29426',
+  'games/slang/generate.js': 'c29ce8848c77407b',
+  'games/slang/rules.js': 'b16f70bc36a53d94',
+  'games/slang/slang.css': '02adfbdec165ad1e',
+  'games/slang/slang.js': 'b4574c012c2dcdf7',
+  'games/slang/strings.js': 'd000342f39d8a692',
+  'games/kleuren/art.js': 'f2d9119d6c5522e7',
+  'games/kleuren/kleuren.css': '47f0a2452bc5a355',
+  'games/kleuren/colour-in.js': '62756a1853b5df64',
+  'games/kleuren/foto.js': '81b30db5c458a916',
+  'games/kleuren/foto-lijnen.js': '7f996c41abc70984',
+  'games/kleuren/foto-puzzel.js': '49571ea28333a655',
+  'games/kleuren/kleuren.js': 'a258c2cd6a280e05',
+  'games/kleuren/mandala.js': 'd3f85ccd41cc6a4f',
+  'games/kleuren/meta.js': '82322af2a76996a1',
+  'games/kleuren/pages.js': '50c8e2795c2fec1a',
+  'games/kleuren/pictures.js': 'ca1cd2171911a151',
+  'games/kleuren/raster.js': 'f1eea9a36e3d7840',
+  'games/kleuren/strings.js': '850992e3fbbd0620',
+  'games/kleuren/tile.js': '76dc607fef8586eb',
+  'games/tekenen/drawing.js': '77087d8c7dc54d0c',
+  'games/tekenen/fill.js': 'c1fa1cb7378066c0',
+  'games/tekenen/meta.js': 'bfca5693a626322c',
+  'games/tekenen/render.js': 'c7589287b0e5f866',
+  'games/tekenen/session.js': '90901d9d1092f348',
+  'games/tekenen/strings.js': '6093c1efa27ace78',
+  'games/tekenen/symmetry.js': '9bb4674305f0885f',
+  'games/tekenen/tekenen.css': 'fd66bee0ef866543',
+  'games/tekenen/tekenen.js': '91dc274bc89cf2f4',
+  'games/tekenen/tile.js': '215f9de76a5aabb7',
+  'games/klok/art.js': '83697f28b2b7e8fb',
+  'games/klok/klok.css': '7fe44ef066a3613b',
+  'games/klok/klok.js': 'ebfd788b0f380b13',
+  'games/klok/meta.js': '0a911af66398ee89',
+  'games/klok/strings.js': 'f53a7e3a8e7a4620',
+  'games/klok/time.js': '95f2e1f71989188f',
+  'games/letters/art.js': '716d260d95be5ea5',
+  'games/letters/bank.js': '372fc50190114b18',
+  'games/letters/letters.css': '5b880b5f69f7bd24',
+  'games/letters/letters.js': '925ba0a7f202bf38',
+  'games/letters/meta.js': 'a6b8e00892af3959',
+  'games/letters/older.js': '121bb23e61edb6bc',
+  'games/letters/pairs.js': 'a5295e37a58be30e',
+  'games/letters/pictures.js': '3a3713ead1abab16',
+  'games/letters/round.js': '0b69fa88f91474a5',
+  'games/letters/strings.js': '0b46d245587175be',
+  'games/letters/words.js': 'a93452cd1dd9e73f',
+  'games/verstop/art.js': '6d451c7f9c8621ed',
+  'games/verstop/meta.js': '9baf3268ca5735ef',
+  'games/verstop/rules.js': 'd58e8d3c77f6179c',
+  'games/verstop/strings.js': '254f6db0725c1f50',
+  'games/verstop/verstop.css': '44422e52c21df97a',
+  'games/verstop/verstop.js': '7e39bed17819218f',
+  'games/treintje/art.js': '29309c9b1921d6d0',
+  'games/treintje/check.js': 'cdbdf57f8db42cf0',
+  'games/treintje/generate.js': 'e4a41fedb2386b4e',
+  'games/treintje/meta.js': '96ea485f7a5a3c22',
+  'games/treintje/rules.js': '73af879b37abaea4',
+  'games/treintje/strings.js': 'cd94be56a39610c1',
+  'games/treintje/treintje.css': 'ca2070d8bb915c61',
+  'games/treintje/treintje.js': '1747107ec82f9440',
+  'games/blokken/art.js': '6978405e8358ef20',
+  'games/blokken/blokken.css': '6ef12f6699d4a856',
+  'games/blokken/blokken.js': 'f64dcd44c053312a',
+  'games/blokken/meta.js': '6d4eb110ce0f3fb8',
+  'games/blokken/rules.js': 'a51a2e8afebbd780',
+  'games/blokken/strings.js': '750555bc5436c0a4',
+  'games/mollen/art.js': '9daf37c323ff34c6',
+  'games/mollen/meta.js': '4be0c7dfb76e65d8',
+  'games/mollen/mollen.css': '533885a3bbaf3699',
+  'games/mollen/mollen.js': '987372fb8d446005',
+  'games/mollen/rules.js': '9429fa5b516cdc4c',
+  'games/mollen/strings.js': '0462cf2abc03534c',
+  'games/sps/art.js': '5784e357b7f9882c',
+  'games/sps/meta.js': 'b0a1e6a6cf11849f',
+  'games/sps/rules.js': '0261d5f094557d29',
+  'games/sps/sps.css': 'ec9f5e8da60e1a09',
+  'games/sps/sps.js': '37f9cbbed5d3d223',
+  'games/sps/strings.js': '17f7f4fa5ac9b147',
+  'games/kralen/art.js': '7aaa0f33940ff723',
+  'games/kralen/kralen.css': 'aaf850544530a777',
+  'games/kralen/kralen.js': 'aa0aa5e7638f91d8',
+  'games/kralen/meta.js': 'd370058e0d07c10c',
+  'games/kralen/rules.js': '33700e448f61a8af',
+  'games/kralen/strings.js': '85d24a8f848fd85e',
+  'games/verf/art.js': '24a31f75331bc171',
+  'games/verf/meta.js': '11fb9b5edf4065b0',
+  'games/verf/mix.js': '1d3ed336fb4fe7e3',
+  'games/verf/rules.js': '91d777853103ee44',
+  'games/verf/strings.js': '6cdf983a704728b1',
+  'games/verf/verf.css': 'b30ef7edb57e7a05',
+  'games/verf/verf.js': '362b5c1b48cfa6ae',
+  'games/woordzoeker/art.js': 'a9c248995da24226',
+  'games/woordzoeker/meta.js': '663b24ac0ad01dcf',
+  'games/woordzoeker/rules.js': 'f5ce248222c654d4',
+  'games/woordzoeker/strings.js': '8b4110b5423d6424',
+  'games/woordzoeker/woordzoeker.css': '5a66717875dbbdf6',
+  'games/woordzoeker/woordzoeker.js': '070bd60d63ed3fc8',
+  'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
+  'games/aankleden/aankleden.js': '8c52f2aefa128ab3',
+  'games/aankleden/art.js': 'f602effbce3580fe',
+  'games/aankleden/catalog.js': 'de477478b98650c8',
+  'games/aankleden/fit.js': '03bb3f4ace78f332',
+  'games/aankleden/items-art.js': '338996bf532bdbf0',
+  'games/aankleden/meta.js': 'a5d2fce180ff282f',
+  'games/aankleden/print.js': 'c41a2419b680919b',
+  'games/aankleden/strings.js': '2794127dfa714413',
+  'games/aankleden/wardrobe.js': '599c26df000ccc5c',
+  'games/tuintje/art.js': 'af0143a6c3386927',
+  'games/tuintje/garden-art.js': '89fb2964917c5782',
+  'games/tuintje/garden.js': '92d2fdce7411f3a3',
+  'games/tuintje/meta.js': '0d4ceefe88be379a',
+  'games/tuintje/strings.js': 'd915f16e3b571308',
+  'games/tuintje/tuintje.css': '22e699f2527f4bc1',
+  'games/tuintje/tuintje.js': 'ab61be03a7f2fa62',
+  'games/zweeds/art.js': 'f38ecc7907014021',
+  'games/zweeds/clues.js': 'be0892194d9ab747',
+  'games/zweeds/meta.js': '5d12475de05f8506',
+  'games/zweeds/rules.js': 'ae245830777e6f16',
+  'games/zweeds/strings.js': '5441b4236a5b684c',
+  'games/zweeds/zweeds.css': 'ad8c360ec1f259db',
+  'games/zweeds/zweeds.js': 'f5c3dfd19a92f4dd',
+  'games/kermis/art.js': 'e01501fab6194a08',
+  'games/kermis/colours.js': '0af27b3b5cbfff17',
+  'games/kermis/kermis.css': '7c0d68391bca49f4',
+  'games/kermis/kermis.js': '7100cfd0ac438747',
+  'games/kermis/meta.js': '067b49fef2f5a0ff',
+  'games/kermis/rules.js': '8f04c84930ca1464',
+  'games/kermis/strings.js': 'de8f6a213dc68844',
+  'games/keuken/art.js': '6f27a67fe9246e33',
+  'games/keuken/dishes.js': 'ae54bd46c0bd44db',
+  'games/keuken/keuken.css': '7587e6334dc17ee5',
+  'games/keuken/keuken.js': 'b62d08087595155c',
+  'games/keuken/meta.js': 'c9da0cd7dc932da0',
+  'games/keuken/rules.js': '2f7dc2290431a1be',
+  'games/keuken/strings.js': '814880828bba9d97',
+  'games/kangoeroe/art.js': 'efebcd9fa1fe5183',
+  'games/kangoeroe/hops.js': 'af9569a8fa1ae62b',
+  'games/kangoeroe/kangoeroe.css': '218e882df22936ac',
+  'games/kangoeroe/kangoeroe.js': '9afb225024b5d799',
+  'games/kangoeroe/meta.js': '798aa34dbe1f1478',
+  'games/kangoeroe/strings.js': 'a084b90e585aa9ef',
+  'games/winkel/art.js': '6eca90f5233d71bf',
+  'games/winkel/meta.js': '737bab8f2dda38ae',
+  'games/winkel/rules.js': 'f96f72cd19c4d35a',
+  'games/winkel/strings.js': '5ff998a5765fc317',
+  'games/winkel/winkel.css': '35fee98a2da5d815',
+  'games/winkel/winkel.js': 'f1bcc93bca1b9e52',
+  'games/kaart/art.js': '6d3ff79d5229b08a',
+  'games/kaart/kaart.css': 'cec2751549695db0',
+  'games/kaart/kaart.js': '31329942ebfe3224',
+  'games/kaart/map.js': 'bb868fc3a41d98b4',
+  'games/kaart/meta.js': '74aee6d9c47a480d',
+  'games/kaart/packs.js': 'f05c17c88da86fc2',
+  'games/kaart/packs/continents.js': '7c8430f3ef7217e0',
+  'games/kaart/packs/europe.js': '5d5881764e7a55ec',
+  'games/kaart/packs/nl.js': '3184fb7b305db38d',
+  'games/kaart/packs/uk.js': '53be714b730f7772',
+  'games/kaart/packs/us.js': '43cb4d353c954abe',
+  'games/kaart/rounds.js': '7dbc25497780d6e0',
+  'games/kaart/strings.js': '5103e715702622f4',
+  'games/doolhof/art.js': 'ec94192ff2aead87',
+  'games/doolhof/doolhof.css': '50520444fe05c146',
+  'games/doolhof/doolhof.js': 'b2e5f73528b4fe83',
+  'games/doolhof/maze.js': '4b828d3c71a97584',
+  'games/doolhof/meta.js': 'c29329ab18f65047',
+  'games/doolhof/rules.js': 'c08caddc4d2d4d9c',
+  'games/doolhof/strings.js': '83aa4aebb4ad97f8',
+  'games/piano/art.js': '84c36b3f46b4266d',
+  'games/piano/meta.js': '718fac9ac4028cab',
+  'games/piano/piano.css': '8a7743d1575ab240',
+  'games/piano/piano.js': 'bc3cc3ad5fa3c1c4',
+  'games/piano/songs.js': 'f494b77741964a8e',
+  'games/piano/strings.js': '034d2460382b3361',
+  'games/drums/art.js': '9890704dc5b61965',
+  'games/drums/drums.css': 'b2a92bcdbcecf962',
+  'games/drums/drums.js': 'de32a4484b5c912c',
+  'games/drums/kit.js': '61c2507b5bcba48b',
+  'games/drums/meta.js': '3184414d46ef2004',
+  'games/drums/sound.js': '54d784412cfb7f05',
+  'games/drums/strings.js': 'f10876f5b05d842a',
+  'games/papegaai/art.js': 'df7c34ace9c45c0f',
+  'games/papegaai/capture-worklet.js': 'cc542a58d36b1204',
+  'games/papegaai/effects.js': '10dec0ac33a5e1a1',
+  'games/papegaai/meta.js': '98bdb8f13ce9cfad',
+  'games/papegaai/papegaai.css': '8c1e24f7afc7aff1',
+  'games/papegaai/papegaai.js': '9c96c9df7f601854',
+  'games/papegaai/sound.js': '37be8a34ddc2ba99',
+  'games/papegaai/strings.js': 'ceb3386225d700dc',
+  'games/disco/art.js': 'd4d447b9a3e588b8',
+  'games/disco/disco.css': '037185e7725b9a01',
+  'games/disco/disco.js': 'd92f8b46e30b6c21',
+  'games/disco/meta.js': '30871ccf602f1ee4',
+  'games/disco/songs.js': 'aa8d7b8513a4c721',
+  'games/disco/strings.js': '665eb2d8a7d296fe',
+  'games/dj/art.js': 'd466b1bc08c8f060',
+  'games/dj/dj.css': 'd4475feb0a2d16fd',
+  'games/dj/dj.js': '581c79e9aa21e2d4',
+  'games/dj/meta.js': '87e567105957d049',
+  'games/dj/mix.js': '48b5a402241eaa68',
+  'games/dj/scratch.js': 'ec77e02468cf238e',
+  'games/dj/strings.js': '568590a6269cf8f3',
+  'games/afval/afval.css': '472b5dd2b27f20c3',
+  'games/afval/afval.js': '41a61b954708a492',
+  'games/afval/art.js': 'dd66942096ec6867',
+  'games/afval/items.js': '4ad87430c1bbe22b',
+  'games/afval/meta.js': '90ee9e122d5ea1d7',
+  'games/afval/rules.js': '23392c2d846a718a',
+  'games/afval/strings.js': 'ae4d07a760f3f52d',
+  'games/schenken/art.js': 'cf6b9978e623069a',
+  'games/schenken/levels.js': '539732fe1c74b0e1',
+  'games/schenken/meta.js': '0e498adab1f6a4b2',
+  'games/schenken/rules.js': '20c53e472464082b',
+  'games/schenken/schenken.css': '10668a51a7b6c051',
+  'games/schenken/schenken.js': 'c15a6b69b10aa4ee',
+  'games/schenken/strings.js': '57da773d7c83024e',
+  'games/schenken/table.js': '89f32cd83f5f7bb5',
+  'games/beweeg/art.js': '6a02abd18520c029',
+  'games/beweeg/beweeg.css': 'bc7e6f3e57ddfa58',
+  'games/beweeg/beweeg.js': 'fdd7884930d07a55',
+  'games/beweeg/meta.js': 'a6d1aa1be4f86317',
+  'games/beweeg/plan.js': '8828aa879227c8d3',
+  'games/beweeg/strings.js': '9893461e38e3841f',
+  'manifest.webmanifest': '9f589c4b443b3cfa',
+  'icons/favicon-32.png': '60683993f9782918',
+  'icons/apple-touch-icon.png': 'b5d1b40fee6ff9e5',
+  'icons/icon-192.png': '45e6db48795318ba',
+  'icons/icon-512.png': '34685adde7b951ac',
+  'icons/icon-maskable-512.png': '86f6b8951a7d093d',
+  'img/share.png': 'f8260b445a194c70',
+  'robots.txt': '67acc06faa792d23',
+  'sitemap.xml': 'bbf0bd4d4a203da4',
+  'css/legal.css': 'd8902ac8526d475d',
+  'js/legal-redirect.js': 'f8985a6e6cc5e830',
+  'js/store-links.js': 'af5ab9192480bb19',
+  'nl/privacy/index.html': 'c7b2418cdcff1cb4',
+  'en/privacy/index.html': '696f93a459ecab73',
+  'nl/voorwaarden/index.html': '422d2e6a4a2ed814',
+  'en/terms/index.html': 'd74a718d5facb21c',
+  'nl/vragen/index.html': 'a5f79b402db171da',
+  'en/help/index.html': 'c7210f0eddace013',
+  'privacy/index.html': '3435d2adb3cc6c74',
+  'privacy/en.html': '8937632de04cf6e0',
+  'terms/index.html': '53aa76170c75d6f1',
+  'voorwaarden/index.html': 'b63355b7f8b24ade',
+  'nl/plannen/index.html': '4f33947320d12f72',
+  'en/roadmap/index.html': 'fe93bacfff9028e8',
+  'plannen/index.html': '954508d19e939020',
+  'roadmap/index.html': '2106b4b41183e174',
+};
+
+// Filling the cache without a burst on the server (Mark, 6 Dec 2026: bazibo.nl's host answered his
+// address with 403 after an update fetched all ~390 files at once, past every cache):
+// - at most BATCH requests at a time;
+// - a file whose bytes this version already has (HASHES: an older version's cache, or this version's
+//   own from an install that stopped half way) is copied, not fetched: an update fetches only what
+//   changed;
+// - a fetch may first come from the browser's HTTP cache, and only bytes that match HASHES count: a
+//   stale copy (the old version) is fetched again past that cache (`cache: 'reload'`), so the new
+//   cache never holds old files. Only a page (HTML) that the server sends changed twice (a CDN that
+//   rewrites a page) is kept as it comes; any other file must match, or it counts as a failure;
+// - a failure (403, 429, 5xx, no network, a body that broke off, other bytes) pauses every request,
+//   longer after each failure of that file (PAUSE_MS, doubled); after TRIES failures of one file, or
+//   STRIKES failures in all, the install stops: no new requests, the old version keeps running, and
+//   the browser tries again on a later visit.
+const BATCH = 6;
+const TRIES = 4;
+const STRIKES = 12;
+const PAUSE_MS = 1500;
+
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+/** The first 16 hex characters of the SHA-256 of a response's body; `keep` leaves the response unread. */
+async function sumOf(res, keep = true) {
+  const buf = await (keep ? res.clone() : res).arrayBuffer();
+  return hex(await crypto.subtle.digest('SHA-256', buf)).slice(0, 16);
+}
+/** A response not kept: its body is let go. */
+function drop(res) {
+  try {
+    res?.body?.cancel?.().catch(() => {});
+  } catch {
+    /* already read */
+  }
+}
+// by its name, never by what the server says it is (a portal page that answers for a script is no page)
+const isPage = (url) => url === './' || url.endsWith('.html');
+
+async function precache() {
+  const cache = await caches.open(VERSION);
+  const olds = await Promise.all((await caches.keys()).filter((k) => k !== VERSION).map((k) => caches.open(k)));
+  const queue = ASSETS.slice();
+  let pauseUntil = 0;
+  let strikes = 0;
+  let failed = null;
+  const pause = (ms) => (pauseUntil = Math.max(pauseUntil, Date.now() + ms));
+  // waits until no pause holds (a pause can grow while waiting), in short steps so a stop is seen soon
+  async function waitOut() {
+    for (;;) {
+      if (failed) throw failed;
+      const wait = pauseUntil - Date.now();
+      if (wait <= 0) return;
+      await new Promise((done) => setTimeout(done, Math.min(wait, 500)));
+    }
+  }
+  async function matches(res, want, keep) {
+    try {
+      return !!res && res.ok && (await sumOf(res, keep)) === want;
+    } catch {
+      return false; // a broken entry: fetched instead
+    }
+  }
+
+  async function one(url) {
+    const want = HASHES[url];
+    try {
+      if (await matches(await cache.match(url), want, false)) return;
+    } catch {
+      /* fetched below */
+    }
+    for (const old of olds) {
+      let res;
+      try {
+        res = await old.match(url);
+      } catch {
+        continue;
+      }
+      if (await matches(res, want, true)) return cache.put(url, res);
+      drop(res);
+    }
+    let mode = 'default';
+    let fails = 0;
+    let changed = 0;
+    for (;;) {
+      await waitOut();
+      let res = null;
+      try {
+        res = await fetch(new Request(url, { cache: mode }));
+      } catch {
+        /* no network: a failure */
+      }
+      if (failed) {
+        drop(res);
+        throw failed;
+      }
+      let sum = null;
+      if (res?.ok) {
+        try {
+          sum = await sumOf(res);
+        } catch {
+          /* the body broke off: a failure */
+        }
+      }
+      if (sum === want) return cache.put(url, res);
+      if (sum !== null) {
+        if (mode === 'default') {
+          drop(res);
+          mode = 'reload'; // a stale copy from the HTTP cache: past it, at once
+          continue;
+        }
+        if (isPage(url) && ++changed >= 2) return cache.put(url, res); // a page the server rewrites: as it comes
+      }
+      const why = sum !== null ? 'other bytes' : res ? res.status : 'no network';
+      drop(res);
+      fails += 1;
+      strikes += 1;
+      if (fails >= TRIES || strikes >= STRIKES) throw new Error(`precache: ${url} failed ${fails} times (${why}), ${strikes} failures in all`);
+      mode = 'reload';
+      pause(PAUSE_MS * 2 ** (fails - 1));
+    }
+  }
+
+  async function worker() {
+    while (queue.length && !failed) {
+      const url = queue.shift();
+      try {
+        await one(url);
+      } catch (e) {
+        failed = failed || e;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: BATCH }, worker));
+  if (failed) throw failed;
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((c) => c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 // A page that answers within this long reloads itself at a calm moment (main.js); a visible one that

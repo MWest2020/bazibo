@@ -180,7 +180,7 @@ ever gets a way to find other phones by itself (no QR code), this argument no lo
 
 ## What Mark tests on two Android phones
 
-Before step 1 the code must be on https://bazibo.nl, which GitHub Pages builds from `main`: merge
+Before step 1 the code must be on https://bazibo.nl, which only the workflow promote updates (on Mark's word): merge
 the draft PR (the mode is hidden behind the address, nothing changes for children), or say so and
 the session merges it. Then:
 
