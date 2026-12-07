@@ -17,8 +17,8 @@ export function columnsFor(n, most) {
 }
 
 /** When the last row of `n` tiles in `cols` columns would hold one tile alone (7 in 3 columns:
- *  3, 3, 1), or two or more fewer than the others (16 in 6 columns: 6, 6, 4, a full Mijn
- *  spelletjes; 10 in 4: 4, 4, 2), the last rows take one tile less and stand centred (3, 2, 2;
+ *  3, 3, 1), or two or more fewer than the others (16 in 6 columns: 6, 6, 4;
+ *  10 in 4: 4, 4, 2), the last rows take one tile less and stand centred (3, 2, 2;
  *  6, 5, 5; 4, 3, 3).
  *  Returns the index of the first tile of each such shorter row; empty when the rows are already
  *  even or one tile short (3, 3, 2 stays as it is, left-aligned). */

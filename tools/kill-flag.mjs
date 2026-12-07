@@ -105,7 +105,7 @@ export function onlyKilled(before, after, flag) {
 /**
  * Whether a checkout (a commit about to be promoted) may turn `flag` on: not off in its RELEASE, and
  * the thing may be there. A game without its folder is not there. A part flag its RELEASE does not
- * hold may still be on there (a part that went live before it had a flag, like Mijn spelletjes on
+ * hold may still be on there (a part that went live before it had a flag, like a home-screen part on
  * 4 Dec 2026), so that counts as on: promote then asks for `reenable`.
  */
 export function turnsOn(root, flag) {

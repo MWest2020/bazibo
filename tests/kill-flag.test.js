@@ -44,7 +44,7 @@ test('a kill never turns a flag on, and refuses what is not a flag', () => {
   const allOff = SOURCE.replace(/:\s*true\s*,/g, ': false,');
   for (const flag of Object.keys(RELEASE)) assert.equal(killInRelease(allOff, flag, known).text, allOff);
   // a typo of a part flag must not deploy a no-op: only a flag in RELEASE, a game, or one the code checks
-  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-favorites', 'aankleden-prints', 'aankleden-room', 'tekenen-list', '--guard', '--root']) {
+  for (const bad of ['', 'Verf', 'verf; alert(1)', "verf': true, 'x", '../x', 'nope', 'nieuw-spel', 'home-sterren', 'aankleden-prints', 'aankleden-room', 'tekenen-list', '--guard', '--root']) {
     assert.throws(() => killInRelease(SOURCE, bad, known), (e) => e.code === 3, JSON.stringify(bad));
   }
   assert.throws(() => killInRelease('// no flags here\n', 'verf', known), (e) => e.code === 2);
@@ -108,10 +108,10 @@ test('the guard: which killed flags a commit to promote would turn on again', ()
     mkdirSync(join(root, 'web/js'), { recursive: true });
     mkdirSync(join(root, 'web/games/verf'), { recursive: true });
     writeFileSync(join(root, 'web/games/verf/meta.js'), 'export const meta = {};');
-    writeFileSync(join(root, 'web/js/main.js'), "if (isOn('home-favorieten')) go();");
+    writeFileSync(join(root, 'web/js/main.js'), "if (isOn('home-sterren')) go();");
     writeFileSync(join(root, 'web/js/release.js'), "export const RELEASE = Object.freeze({\n  'tekenen-tools': false,\n  'aankleden-print': true,\n});\n");
     assert.equal(turnsOn(root, 'verf'), true, 'a game that is there and not off');
-    assert.equal(turnsOn(root, 'home-favorieten'), true, 'a part its code checks and no flag holds back');
+    assert.equal(turnsOn(root, 'home-sterren'), true, 'a part its code checks and no flag holds back');
     assert.equal(turnsOn(root, 'tekenen-tools'), false, 'off there');
     assert.equal(turnsOn(root, 'aankleden-print'), true, 'on there');
     assert.equal(turnsOn(root, 'ruimte'), false, 'a game that is not there');

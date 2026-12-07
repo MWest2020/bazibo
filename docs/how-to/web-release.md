@@ -80,7 +80,7 @@ Promote takes everything on `main` up to that commit. When Mark says "live" for 
 but not for one in between, that one is hidden with its release flag instead of reverted:
 `RELEASE` in `web/js/release.js` (`verf: false` hid Verf mengen, #195, until Mark's "live" of 5 Dec
 2026; now `'tekenen-tools': false` hides Tekenen's bucket and Gladde lijnen, #210). With the flag off the
-game has no tile, cannot be opened (no route, no starred id in Mijn spelletjes) and its line on
+game has no tile, cannot be opened (no route) and its line on
 Plannen / Roadmap (`<li data-release="verf" hidden>`) stays hidden; its code stays and its smoke
 parts still play it (they turn the flag on with `?test`). A new part of a live game gets a flag
 `<game>-<part>` that its code checks with `isOn()`, such as `'aankleden-print'` (Aankleden's Uit mijn
@@ -92,7 +92,7 @@ line), `npm run stamp`, merge, and promote. (The Plannen / Roadmap line then sho
 ## Kill a flag
 
 Something live is broken and has a release flag (`RELEASE` in `web/js/release.js`: a game id, or a
-part such as `home-favorieten` or `aankleden-friend`)? Switch it off in production in about five
+part such as `tekenen-tools` or `aankleden-friend`)? Switch it off in production in about five
 minutes, without waiting for the smoke test (Mark, 6 Dec 2026: "voortaan een rollback kunnen
 uitvoeren is essentieel"):
 
@@ -122,7 +122,7 @@ What it does (the `kill` job in `.github/workflows/promote.yml`):
    once production has it.
 
 A name that is no flag in `RELEASE`, no game, and no flag the code checks with `isOn('<flag>')` is
-refused, so a typo (`home-favorites`) never deploys a change that does nothing.
+refused, so a typo (`tekenen-tool`) never deploys a change that does nothing.
 
 Switching off a whole game needs a production with this kill switch (from 6 Dec 2026: before it,
 most tiles could not be missing, and the unit tests or the browser start stop the kill). It refuses when production is a commit from before the release flags (before 4 Dec 2026, such as
