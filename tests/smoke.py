@@ -15029,6 +15029,201 @@ def gevoelens_layouts(browser, base, problems):
         ctx.close()
 
 
+def gv_save_text(page):
+    return page.evaluate("localStorage.getItem('bubbels.save') || ''")
+
+
+def gv_draw_finger(page, cdp, pts):
+    """A real finger on the drawing canvas along points given in 0..1 of the canvas."""
+    b = page.locator("#gv-draw-canvas").bounding_box()
+    bz_finger(cdp, page, [(b["x"] + x * b["width"], b["y"] + y * b["height"]) for x, y in pts], steps=4)
+    page.wait_for_timeout(60)
+
+
+def gevoelens_extras(browser, base, problems):
+    """Gevoelens' two free corners at 390x844 by real touch under the real CSP (Mark, 7 Dec 2026):
+    "Hoe voel jij je vandaag?" from the menu: six faces and Liever niet; a pick shows Bol with that
+    feeling and a kind line, and the whole save is the same before and after (never kept); Liever niet
+    goes back. "Teken een gevoel": Klaar waits for a feeling and ink; a feeling chip, real finger
+    strokes on the empty smiley, Eentje terug, Klaar shows the drawing beside Bol; Nog een tekening is
+    an empty smiley again; Bewaar bij mijn tekeningen puts one drawing in Tekenen's album; back drops
+    the page; axe on both screens and the cards; the layouts at 320x568, 568x320, 844x390 and 768x1024."""
+    label = "gevoelens extras"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=GEVOELENS_ON)
+    page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+    page.locator("#tile-gevoelens").tap()
+    page.wait_for_timeout(150)
+    for sel in ("#gevoelens-today", "#gevoelens-draw"):
+        if not page.locator(sel).count() or page.locator(f"{sel}.locked").count() or page.locator(f"details.full-fold {sel}").count():
+            problems.append(f"{label}: {sel} is not a free card in the menu")
+    before = gv_save_text(page)
+    page.locator("#gevoelens-today").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens-vandaag", False] or page.locator("#gv-today-faces .gv-opt").count() != 6:
+        problems.append(f"{label}: the today screen: {where(page)}, {page.locator('#gv-today-faces .gv-opt').count()} faces")
+    page.screenshot(path=str(SHOTS / "gevoelens-vandaag-390x844.png"))
+    vm_axe(page, "gevoelens-vandaag", problems)
+    page.locator("#gv-today-faces .gv-opt[data-opt='verdrietig']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or "Dat mag" not in page.inner_text("#ov-title") or not page.locator("#ov-art .gv-friend-svg").count():
+        problems.append(f"{label}: after verdrietig the card says {page.inner_text('#ov-title')!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-vandaag-kaart-390x844.png"))
+    vm_axe(page, "gevoelens-vandaag-kaart", problems)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens-menu", False]:
+        problems.append(f"{label}: Terug naar Gevoelens went to {where(page)}")
+    if page.evaluate("document.querySelector('#ov-art').children.length + document.querySelector('#ov-title').textContent.length") != 0:
+        problems.append(f"{label}: the today card still holds the pick after leaving")
+    after = gv_save_text(page)
+    if after != before or "verdrietig" in after:
+        problems.append(f"{label}: the save changed after a pick of today's feeling: {before[:120]!r} -> {after[:120]!r}")
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+        problems.append(f"{label}: something in sessionStorage")
+    page.locator("#gevoelens-today").tap()
+    page.wait_for_timeout(120)
+    page.locator("#gv-today-skip").tap()
+    page.wait_for_timeout(120)
+    if where(page) != ["gevoelens-menu", False]:
+        problems.append(f"{label}: Liever niet went to {where(page)}")
+    # Teken een gevoel
+    page.locator("#gevoelens-draw").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["gevoelens-teken", False] or not page.is_disabled("#gv-draw-done"):
+        problems.append(f"{label}: the drawing page: {where(page)}, Klaar enabled {page.is_enabled('#gv-draw-done')}")
+    box = page.locator("#gv-draw-canvas").bounding_box()
+    if not box or box["width"] < 200:
+        problems.append(f"{label}: the canvas is {box}")
+    page.locator("#gv-draw-feelings .gv-chip[data-feeling='blij']").tap()
+    page.wait_for_timeout(80)
+    if page.get_attribute("#gv-draw-feelings .gv-chip[data-feeling='blij']", "aria-pressed") != "true" or "blij" not in page.inner_text("#gv-draw-status"):
+        problems.append(f"{label}: the blij chip: {page.inner_text('#gv-draw-status')!r}")
+    gv_draw_finger(page, cdp, [(0.36, 0.38), (0.37, 0.42)])
+    gv_draw_finger(page, cdp, [(0.62, 0.38), (0.63, 0.42)])
+    gv_draw_finger(page, cdp, [(0.33, 0.6), (0.5, 0.7), (0.67, 0.6)])
+    st = page.evaluate("window.__bubbels.gevoelens.draw()")
+    if not st or st["items"] != 2 + 3:
+        problems.append(f"{label}: three strokes made {st}")
+    page.locator("#gv-draw-undo").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2 + 2:
+        problems.append(f"{label}: Eentje terug did not take the last stroke away")
+    page.locator("#gv-draw-clear").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2:
+        problems.append(f"{label}: Opnieuw did not empty the smiley")
+    page.locator("#gv-draw-undo").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__bubbels.gevoelens.draw()")["items"] != 2 + 2:
+        problems.append(f"{label}: Eentje terug after Opnieuw did not bring the drawing back")
+    gv_draw_finger(page, cdp, [(0.33, 0.6), (0.5, 0.72), (0.67, 0.6)])
+    yellow = page.evaluate("(() => { const c = document.querySelector('#gv-draw-canvas'); const d = c.getContext('2d').getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.25), 1, 1).data; return [d[0], d[1], d[2]]; })()")
+    if not (yellow[0] > 200 and yellow[1] > 170 and yellow[2] < 120):
+        problems.append(f"{label}: the smiley is not yellow inside ({yellow})")
+    page.screenshot(path=str(SHOTS / "gevoelens-teken-390x844.png"))
+    vm_axe(page, "gevoelens-teken", problems)
+    page.locator("#gv-draw-done").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or not page.locator("#ov-art canvas.gv-draw-thumb").count() or not page.locator("#ov-art .gv-friend-svg").count():
+        problems.append(f"{label}: Klaar shows {page.inner_text('#ov-title')!r} without the drawing or Bol")
+    page.screenshot(path=str(SHOTS / "gevoelens-teken-klaar-390x844.png"))
+    vm_axe(page, "gevoelens-teken-klaar", problems)
+    if card_buttons(page) != ["Bewaar bij mijn tekeningen", "Nog een tekening", "Terug naar Gevoelens"]:
+        problems.append(f"{label}: the card offers {card_buttons(page)}")
+    page.click("#ov-buttons button >> nth=1")
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.gevoelens.draw()")
+    if where(page) != ["gevoelens-teken", False] or st["items"] != 2 or st["feeling"] is not None:
+        problems.append(f"{label}: Nog een tekening: {where(page)} {st}")
+    drawings_before = page.evaluate("Object.keys((JSON.parse(localStorage.getItem('bubbels.save') || '{}').games?.tekenen?.drawings) || {}).length")
+    page.locator("#gv-draw-feelings .gv-chip[data-feeling='boos']").tap()
+    gv_draw_finger(page, cdp, [(0.3, 0.32), (0.45, 0.38)])
+    gv_draw_finger(page, cdp, [(0.7, 0.32), (0.55, 0.38)])
+    page.locator("#gv-draw-done").tap()
+    page.wait_for_timeout(200)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(200)
+    drawings_after = page.evaluate("Object.keys((JSON.parse(localStorage.getItem('bubbels.save') || '{}').games?.tekenen?.drawings) || {}).length")
+    if page.inner_text("#ov-title") != "Bewaard!" or drawings_after != drawings_before + 1:
+        problems.append(f"{label}: keeping: {page.inner_text('#ov-title')!r}, drawings {drawings_before} -> {drawings_after}")
+    save = gv_save_text(page)
+    if any(f in save for f in GV_FEELINGS):
+        problems.append(f"{label}: a feeling's name in the save after keeping a drawing")
+    # keeping again updates the same drawing, never a copy
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(120)
+    gv_draw_finger(page, cdp, [(0.4, 0.7), (0.6, 0.72)])
+    page.locator("#gv-draw-done").tap()
+    page.wait_for_timeout(200)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(200)
+    again = page.evaluate("Object.keys((JSON.parse(localStorage.getItem('bubbels.save') || '{}').games?.tekenen?.drawings) || {}).length")
+    if again != drawings_after:
+        problems.append(f"{label}: keeping again made {again} drawings, not {drawings_after}")
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens-menu", False] or page.evaluate("window.__bubbels.gevoelens.draw()") is not None:
+        problems.append(f"{label}: Terug naar Gevoelens: {where(page)}, the page {page.evaluate('window.__bubbels.gevoelens.draw()')}")
+    left = page.evaluate("[document.querySelector('#ov-art').textContent.length + document.querySelector('#ov-art').children.length, document.querySelector('#ov-title').textContent, document.querySelector('#gv-draw-feelings').children.length, document.querySelector('#gv-draw-canvas').width]")
+    if left != [0, "", 0, 0]:
+        problems.append(f"{label}: after leaving, the card or the drawing page still holds {left}")
+    page.locator("#gevoelens-draw").tap()
+    page.wait_for_timeout(150)
+    gv_draw_finger(page, cdp, [(0.4, 0.4), (0.5, 0.5)])
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(120)
+    if where(page) != ["gevoelens-menu", False] or page.evaluate("window.__bubbels.gevoelens.draw()") is not None:
+        problems.append(f"{label}: the Android back button on the drawing page: {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the layouts
+    for w, h, lang in ((320, 568, "nl"), (568, 320, "nl"), (844, 390, "en"), (768, 1024, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=GEVOELENS_ON, csp=(w, h) == (768, 1024))
+        page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+        page.locator("#tile-gevoelens").tap()
+        page.wait_for_timeout(150)
+        page.locator("#gevoelens-today").tap()
+        page.wait_for_timeout(150)
+        for k in range(6):
+            b = page.locator("#gv-today-faces .gv-opt").nth(k).bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                problems.append(f"{lab}: today face {k} is {b}")
+        if not bz_on_screen(page.locator("#gv-today-skip").bounding_box(), w, h):
+            problems.append(f"{lab}: Liever niet is off screen")
+        page.screenshot(path=str(SHOTS / f"gevoelens-vandaag-{w}x{h}-{lang}.png"))
+        page.locator("#gv-today-faces .gv-opt[data-opt='blij']").tap()
+        page.wait_for_timeout(150)
+        for k in range(page.locator("#ov-buttons button").count()):
+            if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                problems.append(f"{lab}: today card button {k} is off screen")
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(120)
+        page.locator("#gevoelens-draw").tap()
+        page.wait_for_timeout(250)
+        cb = page.locator("#gv-draw-canvas").bounding_box()
+        if not bz_on_screen(cb, w, h) or cb["width"] < 150:
+            problems.append(f"{lab}: the canvas is {cb}")
+        for sel in ["#gv-draw-undo", "#gv-draw-clear", "#gv-draw-done", "#gevoelens-teken-back", "#gv-draw-status"] + [f"#gv-draw-feelings .gv-chip >> nth={k}" for k in range(6)] + [f"#gv-draw-crayons .gv-crayon >> nth={k}" for k in range(4)]:
+            b = page.locator(sel).bounding_box()
+            if not bz_on_screen(b, w, h) or (sel != "#gv-draw-status" and b["height"] < 44):
+                problems.append(f"{lab}: {sel} is {b}")
+            elif sel != "#gv-draw-status" and bz_overlap(b, cb):
+                problems.append(f"{lab}: {sel} covers the canvas")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{lab}: the page scrolls sideways")
+        page.locator("#gv-draw-feelings .gv-chip[data-feeling='trots']").tap()
+        gv_draw_finger(page, cdp, [(0.35, 0.6), (0.5, 0.7), (0.65, 0.6)])
+        page.screenshot(path=str(SHOTS / f"gevoelens-teken-{w}x{h}-{lang}.png"))
+        page.locator("#gv-draw-done").tap()
+        page.wait_for_timeout(200)
+        for k in range(page.locator("#ov-buttons button").count()):
+            if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
+                problems.append(f"{lab}: drawing card button {k} is off screen")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
 # turn the flag on for their page (?test only), so the game is still played start to finish;
@@ -19620,6 +19815,19 @@ def a11y(browser, base, problems):
         page.click(f"#gv-opts .gv-opt[data-opt='{gq['right']}']")
         page.wait_for_timeout(150)
         axe_check(page, "gevoelens-play", src, found)
+        # its two free corners: how do you feel today, and drawing a feeling on the empty smiley
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(150)
+        page.click("#gevoelens-today")
+        page.wait_for_timeout(150)
+        axe_check(page, "gevoelens-vandaag", src, found)
+        page.click("#gv-today-skip")
+        page.click("#gevoelens-draw")
+        page.wait_for_timeout(200)
+        page.click("#gv-draw-feelings .gv-chip[data-feeling='blij']")
+        page.evaluate("window.__bubbels.gevoelens.stroke([[0.35, 0.6], [0.5, 0.7], [0.65, 0.6]])")
+        page.wait_for_timeout(150)
+        axe_check(page, "gevoelens-teken", src, found)
         # Aankleden in play (the friend, the tabs, pieces worn and locked, the live line) and colouring an own piece
         home()
         page.evaluate("window.__bubbels.aankleden.open('bol')")
@@ -20392,6 +20600,7 @@ def main():
             gevoelens_flow(browser, base, problems)
             gevoelens_full(browser, base, problems)
             gevoelens_layouts(browser, base, problems)
+            gevoelens_extras(browser, base, problems)
             verf_hidden(browser, base, problems)
             verf_flow(browser, base, problems)
             verf_full(browser, base, problems)
@@ -20492,7 +20701,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
-         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts),
+         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
          "zweeds": (zweeds_flow, zweeds_layouts),
