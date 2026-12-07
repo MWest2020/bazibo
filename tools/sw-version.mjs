@@ -31,13 +31,13 @@ export function expectedVersion(list = assets()) {
 }
 
 /** The first 16 hex characters of the SHA-256 of one ASSETS entry's bytes ('./' is index.html). */
-export function fileHash(a) {
-  return createHash('sha256').update(readFileSync(join(WEB, a === './' ? 'index.html' : a))).digest('hex').slice(0, 16);
+export function fileHash(a, dir = WEB) {
+  return createHash('sha256').update(readFileSync(join(dir, a === './' ? 'index.html' : a))).digest('hex').slice(0, 16);
 }
 
 /** { asset: hash } for every entry of ASSETS, in its order. */
-export function expectedHashes(list = assets()) {
-  return Object.fromEntries(list.map((a) => [a, fileHash(a)]));
+export function expectedHashes(list = assets(), dir = WEB) {
+  return Object.fromEntries(list.map((a) => [a, fileHash(a, dir)]));
 }
 
 /** The HASHES object as written in web/sw.js; null without one. */
