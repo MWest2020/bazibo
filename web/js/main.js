@@ -127,6 +127,7 @@ if (WEB_CODE) {
 const showHooks = [];
 
 function show(name) {
+  clearOpening(); // a new screen: a game still loading for the old one does not open
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
   hideOverlay();
   if (name === 'settings') renderSettings();
@@ -695,18 +696,18 @@ function shellFor(gameId) {
 }
 
 const loading = {}; // id -> the promise of that game, made and loaded (init) once
-const loaded = {}; // id -> true once the game is made and its init went well (it can open)
+const loaded = {}; // id -> true once the game is made and its init has run (it can open)
 
-/** Load a game's code, make it and run its init, once (a failed load is tried again next time). */
+/** Load a game's code, make it (once) and run its init; a failed load is tried again next time. */
 function loadGame(id) {
   if (!loading[id]) {
     loading[id] = LOADERS[id]()
       .then(async (make) => {
-        const game = make(shellFor(id));
-        games[id] = game;
-        // the canvas games draw text in "Bazibo Sans" (fontReady); Bubbels' init says false after its own card
-        const [ok] = await Promise.all([game.init(), fontReady()]);
-        loaded[id] = ok !== false;
+        const game = games[id] || (games[id] = make(shellFor(id))); // made once, also when its init is tried again
+        // a game whose data did not load says so itself when it is opened (Bubbels, Dogudoku, ...);
+        // the canvas games draw text in "Bazibo Sans" (fontReady)
+        await Promise.all([game.init(), fontReady()]);
+        loaded[id] = true;
         return game;
       })
       .catch((err) => {
@@ -719,55 +720,63 @@ function loadGame(id) {
 
 // A tap on a game whose code is not in yet: a calm card only when loading takes longer than
 // LOADING_DELAY_MS (no flash for a quick load), with a way back; the game opens when it is in, unless
-// the child went elsewhere meanwhile. No update reload in between (reloadIfUpdated).
+// the child went elsewhere or another card opened meanwhile (the gate, a code). A newer tap, a new
+// screen, Terug or the Android back button cancel it. No update reload in between (reloadIfUpdated).
 const LOADING_DELAY_MS = 300;
 const LOADING_ART = '<span class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>';
-let opening = null; // { id, screen }: the game a tap waits for
+let opening = null; // { id, screen, timer, card }: the game a tap waits for
+
+function clearOpening() {
+  if (opening) clearTimeout(opening.timer);
+  opening = null;
+}
+
+/** Is the card on screen the loading card of this tap (and not one that came over it)? */
+const loadingCardOf = (want) => want.card && !$('#overlay').hidden && !!$('#ov-art .loading-dots');
 
 function startGame(id) {
+  clearOpening(); // a newer tap wins
   if (loaded[id]) {
     games[id].open();
     return true;
   }
-  const want = { id, screen: currentScreen() };
-  opening = want;
-  let card = false;
-  const slow = setTimeout(() => {
-    if (opening !== want) return;
-    card = true;
+  const want = { id, screen: currentScreen(), timer: 0, card: false };
+  want.timer = setTimeout(() => {
+    if (opening !== want || !$('#overlay').hidden) return; // another card is open: none over it
+    want.card = true;
     showOverlay({ art: LOADING_ART, title: t('home.loading'), buttons: [[t('common.back'), 'big secondary', cancelOpening]] });
   }, LOADING_DELAY_MS);
+  opening = want;
   loadGame(id).then(
     () => {
-      clearTimeout(slow);
-      if (opening !== want) return; // Back, or another tile, meanwhile
-      opening = null;
-      if (!loaded[id]) {
-        // its init said why on a card of its own (Bubbels' levels); a later tap says it again
-        if ($('#overlay').hidden) showLoadFailed();
-        return;
-      }
-      if (card) $('#overlay').hidden = true; // not hideOverlay(): no update reload between the tap and its game
-      if (currentScreen() === want.screen) games[id].open();
+      if (opening !== want) return; // Terug, another tile or another screen meanwhile
+      const ours = loadingCardOf(want);
+      clearOpening();
+      if ((!ours && !$('#overlay').hidden) || currentScreen() !== want.screen) return;
+      if (ours) $('#overlay').hidden = true; // not hideOverlay(): no update reload between the tap and its game
+      games[id].open();
     },
     (err) => {
-      clearTimeout(slow);
-      if (opening !== want) return;
-      opening = null;
       console.error(err);
-      showLoadFailed();
+      if (opening !== want) return;
+      const ours = loadingCardOf(want);
+      clearOpening();
+      if ((ours || $('#overlay').hidden) && currentScreen() === want.screen) showLoadFailed();
     },
   );
   return true;
 }
 
+/** Terug on the loading card: stay where the tap was, on the tile that was tapped. */
 function cancelOpening() {
-  opening = null;
+  const id = opening?.id;
+  clearOpening();
   hideOverlay();
+  if (id) document.querySelector(`#tile-groups [data-game="${id}"]`)?.focus({ preventScroll: true });
 }
 
-/** A game's code did not come (offline on the first visit, a connection that broke) or its init failed:
- *  try again (a new start, since the browser keeps a failed module import for the page), or back. */
+/** A game's code did not come (offline on the first visit, a connection that broke): try again (a new
+ *  start, since the browser keeps a failed module import for the page), or back. */
 function showLoadFailed() {
   showOverlay({
     title: t('error.title'),
@@ -783,7 +792,7 @@ const whenIdle = (fn) => (window.requestIdleCallback ? window.requestIdleCallbac
 
 /**
  * Every game's code once the home screen is up, in the order of the tiles (the games switched off
- * last), two at a time so a tap's own game is never stuck behind a crowd. The smoke test (?test)
+ * last), two at a time, and a tapped game first (no new one starts while it loads). The smoke test (?test)
  * loads them all at once and waits for `data-ready`. A game that fails to load is tried again when
  * its tile is tapped.
  */
@@ -792,6 +801,7 @@ function prefetchGames() {
   const queue = [...new Set([...onHome, ...Object.keys(LOADERS)])].filter((id) => LOADERS[id]);
   const lane = async () => {
     while (queue.length) {
+      if (opening && loading[opening.id]) await loading[opening.id].catch(() => {}); // a tapped game goes first
       const id = queue.shift();
       try {
         await loadGame(id);
@@ -1261,7 +1271,7 @@ async function boot() {
     unlock.start().then((r) => {
       noteStore(r, { boot: true });
       // only when it closed something, and never over a game the child has started meanwhile
-      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden;
+      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
       if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
     });
   }
@@ -1349,6 +1359,10 @@ function overlayState() {
 
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
+  if (opening && overlayState() === 'none') {
+    clearOpening(); // the back button in the 300 ms before the loading card: the tap is undone, nothing closes
+    return;
+  }
   const action = backAction({ screen: currentScreen(), overlay: overlayState() });
   if (action === 'close') cancelOpening(); // also a card waiting for a game's code: that game does not open
   else if (action === 'levels') show('levels');
@@ -1454,7 +1468,10 @@ let workerAsked = false;
 function registerWorker() {
   if (workerAsked || isNativeApp() || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   workerAsked = true;
-  const go = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+  const go = () =>
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      workerAsked = false; // offline now: the next start asks again
+    });
   if (document.readyState === 'complete') go();
   else window.addEventListener('load', go, { once: true });
 }

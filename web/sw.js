@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0e53c5dbdf';
+const VERSION = 'bubbels-c9f891a6d1';
 const ASSETS = [
   './',
   'index.html',
@@ -420,12 +420,12 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '071d5bdfc60757b3',
-  'index.html': '071d5bdfc60757b3',
+  './': '14ae78eff46fb5e0',
+  'index.html': '14ae78eff46fb5e0',
   'css/style.css': 'ea9750366aa2c7e6',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
-  'js/main.js': 'e265175239bb35d5',
+  'js/main.js': 'b85547ddf1c5a6b7',
   'js/brand.js': '542825fccea593c3',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '0aca49807cf90650',
@@ -464,7 +464,7 @@ const HASHES = {
   'vendor/fflate/LICENSE': '805f6cb28bb8b6d3',
   'js/gen-worker.js': 'd2c4cb97927e7e7a',
   'games/bubbels/bubbels.css': '5d1df261b7e12d26',
-  'games/bubbels/bubbels.js': '1ba4c507a2ad3cdc',
+  'games/bubbels/bubbels.js': 'f17297c06fc0e2c4',
   'games/bubbels/game.js': 'e3ea5dd657327e65',
   'games/bubbels/grid.js': 'be01e6f7409ac7be',
   'games/bubbels/levels.js': 'e3bd780e40b9d927',

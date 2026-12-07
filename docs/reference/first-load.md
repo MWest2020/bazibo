@@ -12,15 +12,21 @@ learning sectie altijd laden en een spinnertje on pageload?").
    `tools/gen-tile-art.mjs` (`npm run tiles`) from each game's own art code, the same functions
    main.js called before; `tests/tile-art.test.js` fails when it is stale. Bubbels' and Tekenen's
    tiles are canvases, drawn in the page as before. When the save is read and the tiles are drawn,
-   `<html data-home="1">`: from then on a tap works.
+   `<html data-home="1">`: from then on a tap works. `web/index.html` lists every one of these
+   modules as `<link rel="modulepreload">` (written by `tools/gen-preload.mjs`, also `npm run tiles`;
+   the test fails when it is stale), so the browser asks for all of them at once instead of finding
+   them import by import, a round trip per level.
 2. **A game's code** (`web/games/<id>/<id>.js` and everything it imports, listed in
    `web/js/game-loaders.js`) comes when its tile is tapped (`startGame`), or at idle once the home
-   screen is up (`prefetchGames`: in the order of the tiles, two at a time, so a tapped game is never
-   stuck behind a crowd). Each game is made and its `init` run once (`loadGame`).
+   screen is up (`prefetchGames`: in the order of the tiles, two at a time, and no new one starts
+   while a tapped game loads). Each game is made and its `init` run once (`loadGame`).
    - A tapped game that is already in opens at once. One that is still coming shows nothing for
      300 ms (no flash for a quick load), then a calm card "Even laden…" / "Loading…" with three
      slowly pulsing dots (still dots with reduced motion) and Terug; the game opens when it is in,
-     unless the child went back or elsewhere meanwhile. No update reload happens in between.
+     unless the child went back or elsewhere, tapped another tile, or another card opened (the
+     gate, a code) meanwhile; the Android back button in the first 300 ms undoes the tap. No update
+     reload happens in between. A game whose data did not load (Bubbels' levels, Dogudoku's
+     puzzles) says so itself when it opens, never at idle over another screen.
    - A game whose code cannot come (a first visit that went offline) says so: "Dit spel kon niet
      laden. Is er internet? Probeer het nog eens." with Opnieuw (a new start: the browser keeps a
      failed module import for the page) and Terug.

@@ -20,3 +20,15 @@ test('every game has its tile picture (Bubbels and Tekenen are canvases drawn in
   }
   for (const id of Object.keys(pics)) assert.ok(GAMES.some((g) => g.id === id), `${id}: a picture for a game that is not in GAMES`);
 });
+
+test('web/index.html preloads exactly the home screen\'s modules, and no game\'s code (npm run tiles)', async () => {
+  const { withPreload, homeModules } = await import('../tools/gen-preload.mjs');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.equal(html, withPreload(html), 'the modulepreload list in web/index.html is stale: run `npm run tiles` and `npm run stamp`');
+  const mods = homeModules();
+  assert.equal(mods[0], 'js/main.js');
+  // the games' controllers come on demand (web/js/game-loaders.js), never in the first load
+  for (const m of mods) assert.doesNotMatch(m, /^games\/(\w+)\/\1\.js$/, `${m}: a game's code in the first load`);
+  const loaders = readFileSync(new URL('../web/js/game-loaders.js', import.meta.url), 'utf8');
+  for (const g of GAMES) assert.match(loaders, new RegExp(`\\b${g.id}: \\(\\) => import\\('\\.\\./games/${g.id}/`), `${g.id}: no loader in game-loaders.js`);
+});

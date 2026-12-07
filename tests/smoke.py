@@ -13634,12 +13634,18 @@ HOME_GRID_JS = """() => {
 
 
 FASTLOAD_INIT = """
-const fastloadMarks = setInterval(() => {
-  const d = document.documentElement ? document.documentElement.dataset : {};
-  if (d.home && !window.__homeAt) window.__homeAt = performance.now();
-  if (d.ready && !window.__readyAt) window.__readyAt = performance.now();
-  if (window.__readyAt) clearInterval(fastloadMarks);
-}, 10);
+// when the home screen worked, when every game was in, and when the overlay card last showed
+new MutationObserver((list) => {
+  for (const m of list) {
+    const el = m.target;
+    if (el === document.documentElement) {
+      if (el.dataset.home && !window.__homeAt) window.__homeAt = performance.now();
+      if (el.dataset.ready && !window.__readyAt) window.__readyAt = performance.now();
+    } else if (el.id === 'overlay' && !el.hidden) {
+      window.__cardAt = performance.now();
+    }
+  }
+}).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-home', 'data-ready', 'hidden'] });
 """
 
 # the game controllers (web/js/game-loaders.js): web/games/<id>/<id>.js, loaded on demand
@@ -13653,24 +13659,35 @@ def fastload(browser, base, problems):
     langzamer ... wachten we daar op? anders eerst de learning sectie altijd laden en een spinnertje
     on pageload?"). Without ?test, as players start: the home works (`data-home`) with every tile and
     its picture before any game's code (web/games/<id>/<id>.js) is asked for; a tap on a game whose
-    code is slow shows no card under 300 ms, then the calm "Even laden…" card with its dots, and the
-    game opens once it is in; Terug on that card stays home, and the game does not open later; then
-    every game at idle (`data-ready`), the service worker only after that, and offline the next start
-    works with a game opened by a tap; a game whose code cannot come says so with Opnieuw (a new
-    start), after which it opens. Screenshot `shots/fastload-card.png`."""
+    code is held back shows no card for 300 ms, then the calm "Even laden…" card with its dots, and
+    the game opens once its code comes; Terug on that card stays home, and the game does not open
+    when its code comes later; then every game at idle (`data-ready`), the service worker only after
+    that, and offline the next start works with a game opened by a tap; a game whose code cannot come
+    says so with Opnieuw (a new start), after which it opens. Screenshot `shots/fastload-card.png`."""
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(FASTLOAD_INIT)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    # every request 300 ms away, so a game's code (a few module round trips) takes well over 300 ms,
-    # and the idle loading (Leren first, two at a time) is far from the board games when we tap
-    cdp = ctx.new_cdp_session(page)
-    cdp.send("Network.enable")
-    cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 300, "downloadThroughput": -1, "uploadThroughput": -1})
+    # Vier's and Dammen's code held back until the test lets it go (also when the idle loading asks first)
+    held = {}
+    for gid in ("vier", "dammen"):
+        page.route(f"**/games/{gid}/{gid}.js", lambda route, gid=gid: held.__setitem__(gid, route))
+
+    def release(gid):
+        for _ in range(100):
+            if gid in held:
+                break
+            page.wait_for_timeout(50)
+        if gid in held:
+            held.pop(gid).continue_()
+        page.unroute(f"**/games/{gid}/{gid}.js")
+
     print("[fastload] start", flush=True)
     page.goto(base + "/index.html")
     page.wait_for_selector("html[data-home='1']", timeout=30000)
+    if not page.evaluate("typeof window.__homeAt === 'number'"):
+        problems.append("fastload: the moment the home screen worked was not seen")
     early = page.evaluate(FASTLOAD_EARLY)
     if early:
         problems.append(f"fastload: game code asked for before the home screen worked: {early}")
@@ -13685,44 +13702,45 @@ def fastload(browser, base, problems):
     if page.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!r)"):
         problems.append("fastload: the service worker registered before the games were in")
 
+    # Vier, held back: no card for 300 ms (measured in the page from before the tap), then the calm card
     print("[fastload] vier", flush=True)
-    # Vier (slow): no card in the first 300 ms, then the calm card, then the game
+    page.evaluate("() => { window.__cardAt = 0; window.__tapAt = performance.now(); }")
     page.locator("#tile-vier").click()
-    page.wait_for_timeout(150)
-    if page.is_visible("#overlay"):
-        problems.append("fastload: a card within 150 ms of the tap (a flash)")
     try:
-        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=1200)
+        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=3000)
+        delay = page.evaluate("window.__cardAt - window.__tapAt")
+        if delay < 290:
+            problems.append(f"fastload: the loading card came {delay:.0f} ms after the tap (a flash; 300 ms or more)")
         title = page.text_content("#ov-title")
         if title != "Even laden…":
             problems.append(f"fastload: the loading card says {title!r}")
         page.screenshot(path=str(SHOTS / "fastload-card.png"))
     except PlaywrightTimeout:
-        problems.append("fastload: no loading card while Vier's code was coming")
+        problems.append("fastload: no loading card while Vier's code was held back")
+    release("vier")
     try:
         page.wait_for_selector("#screen-vier-menu.active", timeout=10000)
-        if page.is_visible("#overlay"):
-            problems.append("fastload: the loading card stayed over Vier")
+        page.wait_for_selector("#overlay", state="hidden", timeout=2000)
     except PlaywrightTimeout:
-        problems.append("fastload: Vier did not open after its code came")
+        problems.append("fastload: Vier did not open, or the loading card stayed, after its code came")
     page.locator("#screen-vier-menu.active [data-go='home']").first.click()
     page.wait_for_selector("#screen-home.active", timeout=5000)
 
+    # Dammen, held back: Terug on the card stays home, and Dammen does not open when its code comes
     print("[fastload] dammen", flush=True)
-    # Dammen (slow): Terug on the card stays home, and Dammen does not open when it is in
     page.locator("#tile-dammen").click()
     try:
-        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=1200)
+        page.wait_for_selector("#overlay .loading-dots", state="visible", timeout=3000)
         page.locator("#ov-buttons button", has_text="Terug").click()
     except PlaywrightTimeout:
         problems.append("fastload: no loading card for Dammen")
-    page.wait_for_timeout(4000)
-    if not page.is_visible("#screen-home") or page.is_visible("#overlay"):
+    release("dammen")
+    page.wait_for_timeout(1500)
+    if not page.is_visible("#screen-home") or page.is_visible("#overlay") or page.is_visible("#screen-dammen-menu"):
         problems.append("fastload: after Terug on the loading card the home screen is not shown alone")
 
-    print("[fastload] idle", flush=True)
     # every game at idle, then the worker; offline the next start works, and a tap opens a game
-    cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+    print("[fastload] idle", flush=True)
     page.wait_for_selector("html[data-ready='1']", timeout=60000)
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     for _ in range(100):
@@ -13744,8 +13762,8 @@ def fastload(browser, base, problems):
         problems.append(f"fastload: page errors: {errors}")
     ctx.close()
 
-    print("[fastload] fail", flush=True)
     # a game whose code cannot come (a fresh visitor whose connection broke): the card, then a new start
+    print("[fastload] fail", flush=True)
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, service_workers="block")
     page = ctx.new_page()
     page.route("**/games/schaak/schaak.js", lambda r: r.abort())
@@ -13755,7 +13773,8 @@ def fastload(browser, base, problems):
     try:
         page.wait_for_selector("#ov-text:has-text('kon niet laden')", timeout=10000)
         page.unroute("**/games/schaak/schaak.js")
-        page.get_by_role("button", name="Opnieuw").click()
+        with page.expect_navigation():
+            page.locator("#ov-buttons button", has_text="Opnieuw").click()
         page.wait_for_selector("html[data-home='1']", timeout=30000)
         page.locator("#tile-schaak").click()
         page.wait_for_selector("#screen-schaak-menu.active", timeout=15000)
