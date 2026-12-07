@@ -34,7 +34,9 @@ export function homeModules() {
 
 /** The block for index.html (main.js itself is loaded by its own script tag, and preloaded first). */
 export function preloadBlock() {
-  return [START, ...homeModules().map((m) => `  <link rel="modulepreload" href="${m}">`), `  ${END}`].join('\n');
+  // low priority: asked for at once, but after the splash's own few files (app-csp.js, splash.css), so
+  // the first paint does not share the line with 131 modules (measured on Slow 4G: splash.css came 2 s later)
+  return [START, ...homeModules().map((m) => `  <link rel="modulepreload" href="${m}" fetchpriority="low">`), `  ${END}`].join('\n');
 }
 
 // The splash's mark (css/splash.css; Mark, 7 Dec 2026: "eerst het logo te laden zien"): the same
