@@ -47,6 +47,7 @@ row in the README's games table.
 - [Kleurenkermis / Colour Fair](games/kermis.md) (`kermis`)
 - [Kaartpuzzel / Map Puzzle](games/kaart.md) (`kaart`)
 - [Kralenketting / Bead Patterns](games/kralen.md) (`kralen`)
+- [Planeten / Planets](games/planeten.md) (`planeten`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
