@@ -1,15 +1,18 @@
 // Planeten (Planets): the facts against the NASA Planetary Fact Sheet (the values typed in facts.js, read
 // back here as a second copy: a typo in one is caught), the rounding for children, the generator over
-// 200 seeds per tier (every question has exactly one right answer, clearly apart from the others), the
+// 200 seeds per tier (every solar system has a spot per planet; every question has exactly one right
+// answer, clearly apart from the others), the turning solar system's geometry (no two spots overlap,
+// every spot on screen at any angle, a drop on the right spot always fits, the turning calm), the
 // strings in both languages, the drawings (no ids, url(#), styles or text), the free part and a
 // transfer round trip.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLANET_IDS, PLANETS, hasGround, jumpCm, gravityRel, widthRel, diameterRounded, yearLength, value, clearlyApart, EARTH_JUMP_CM } from '../web/games/planeten/facts.js';
-import { TIER_IDS, KINDS, ROUNDS_PER_TIER, QUIZ_LEN, makeRound, fixedRound, makeOrder, placeFits, placeOf, judge, starsFor, JUMP_CHOICES } from '../web/games/planeten/rules.js';
+import { TIER_IDS, KINDS, ROUNDS_PER_TIER, QUIZ_LEN, HELP, T1_SETS, ORBIT_TRIES, makeRound, fixedRound, makeOrbit, placeFits, spotOf, placeOf, judge, starsFor, rng, JUMP_CHOICES } from '../web/games/planeten/rules.js';
+import { LAYOUTS, orbitLayout, spotXY, dropSpot, angleAt, turnBy, releaseSpin, coast, SUN_R, SUN_GAP, SPACING, MAX_SPIN, MAX_COAST, START_ROT } from '../web/games/planeten/orbit.js';
 import { meta } from '../web/games/planeten/meta.js';
-import { planetSvg, ghostSvg, sunSvg, jumpSvg, tierArt, howSvg, tileSvg, SUN_MOODS, DRAW_SIZE } from '../web/games/planeten/art.js';
+import { planetSvg, ghostSvg, ringSvg, orbitSvg, orbitSunSvg, sunSvg, jumpSvg, tierArt, howSvg, tileSvg, SUN_MOODS, DRAW_SIZE } from '../web/games/planeten/art.js';
 import { PLANET_ART, SUN_ART } from '../web/games/planeten/planet-art.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/planeten/strings.js';
@@ -98,45 +101,144 @@ function checkQuestion(tier, q, where) {
   }
 }
 
-test('200 rounds per tier: every question has one right answer, clearly apart; t1 always has something to place', () => {
+function checkOrbit(tier, o, where) {
+  assert.equal(o.kind, 'orbit');
+  assert.equal(o.help, HELP[tier], where);
+  // the planets in order from the Sun, each once, a row without gaps for 6-7, all eight for 8-10
+  const idx = o.planets.map(placeOf);
+  assert.ok(idx.every((v, i) => v >= 0 && (i === 0 || v > idx[i - 1])), `${where}: in order from the Sun`);
+  if (tier === 't2') assert.ok(idx.every((v, i) => i === 0 || v === idx[i - 1] + 1), `${where}: a row from the Sun`);
+  if (tier === 't3') assert.deepEqual(o.planets, PLANET_IDS, where);
+  assert.ok(o.planets.length >= 3 && o.planets.length <= 8 && LAYOUTS[o.planets.length], `${where}: ${o.planets.length} planets`);
+  assert.deepEqual(o.tray.slice().sort(), o.planets.slice().sort(), `${where}: the tray holds every planet once`);
+  assert.notDeepEqual(o.tray, o.planets, `${where}: the tray is never already in order`);
+  // every planet has exactly one spot it fits
+  for (const p of o.tray) {
+    const fits = o.planets.map((_, k) => k).filter((k) => placeFits(o, p, k));
+    assert.deepEqual(fits, [spotOf(o, p)], `${where}: ${p} fits one spot`);
+  }
+}
+
+test('200 rounds per tier: every solar system has a spot per planet; every question has one right answer, clearly apart', () => {
   for (const tier of TIER_IDS) {
     const kinds = new Set();
     for (let seed = 1; seed <= 200; seed++) {
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
-        const qs = makeRound({ tier, round: r, seed: seed * 7919 + r });
-        if (tier === 't1') {
-          assert.equal(qs.length, 1);
-          const o = qs[0];
-          assert.ok(o.tray.length >= 4, 'at least four to place');
-          assert.deepEqual([...o.tray, ...o.placed].sort(), PLANET_IDS.slice().sort(), 'every planet once');
-          assert.ok(o.tray.some((p, i) => i > 0 && placeOf(p) < placeOf(o.tray[i - 1])), 'the tray is never already in order');
-          continue;
-        }
-        assert.equal(qs.length, QUIZ_LEN);
+        const { orbit, qs } = makeRound({ tier, round: r, seed: seed * 7919 + r });
+        checkOrbit(tier, orbit, `${tier}-${r} seed ${seed}`);
+        assert.equal(qs.length, QUIZ_LEN[tier]);
         const keys = new Set();
         qs.forEach((q, i) => {
           kinds.add(q.kind);
           checkQuestion(tier, q, `${tier}-${r} seed ${seed} q${i} ${q.kind}`);
           keys.add(JSON.stringify([q.kind, q.subject, q.options.slice().sort()]));
         });
-        assert.equal(keys.size, QUIZ_LEN, `${tier}-${r} seed ${seed}: no question twice`);
+        assert.equal(keys.size, qs.length, `${tier}-${r} seed ${seed}: no question twice`);
       }
     }
     if (tier !== 't1') assert.deepEqual([...kinds].sort(), [...new Set(KINDS[tier])].sort(), `${tier}: every kind is asked`);
   }
 });
 
-test('the menu rounds are fixed, t1 rounds 1 and 2 are the rocky and the giant planets', () => {
-  assert.deepEqual(fixedRound('t2-3'), fixedRound('t2-3'));
-  assert.deepEqual(fixedRound('t1-1')[0].tray.slice().sort(), ['aarde', 'mars', 'mercurius', 'venus']);
-  assert.deepEqual(fixedRound('t1-2')[0].tray.slice().sort(), ['jupiter', 'neptunus', 'saturnus', 'uranus']);
-  assert.equal(fixedRound('t1-6')[0].tray.length, 8);
-  for (const p of PLANET_IDS) {
-    assert.ok(placeFits(p, placeOf(p)));
-    for (let i = 0; i < 8; i++) if (i !== placeOf(p)) assert.equal(placeFits(p, i), false);
+test('3-5 drags only a few planets that look nothing alike, with the ghost on every spot; 6-7 five or six; 8-10 all eight and a jump question in every round', () => {
+  assert.equal(QUIZ_LEN.t1, 0, '3-5 has no questions');
+  assert.equal(HELP.t1, 'ghost');
+  // pairs a toddler could mix up (about the same size and colour): never together in a 3-5 round
+  const alike = [['venus', 'aarde'], ['uranus', 'neptunus'], ['venus', 'saturnus'], ['venus', 'jupiter'], ['aarde', 'neptunus']];
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    const set = T1_SETS[r];
+    assert.ok(set.length >= 3 && set.length <= 4, `t1-${r}: three or four`);
+    for (const [a, b] of alike) assert.ok(!(set.includes(a) && set.includes(b)), `t1-${r}: ${a} and ${b} look too alike`);
+    assert.ok(!set.includes('venus') && !set.includes('uranus'), `t1-${r}: only the most distinct planets`);
+    assert.deepEqual(fixedRound(`t1-${r}`).orbit.planets.slice().sort(), set.slice().sort());
+    const n2 = fixedRound(`t2-${r}`).orbit.planets.length;
+    assert.ok(n2 === 5 || n2 === 6, `t2-${r}: ${n2}`);
+    assert.equal(fixedRound(`t3-${r}`).orbit.planets.length, 8);
+    assert.equal(fixedRound(`t3-${r}`).qs[0].kind, 'jump-height', `t3-${r} starts with the jump`);
   }
-  assert.equal(makeOrder(3, 1).kind, 'order');
+  assert.deepEqual(fixedRound('t2-1').orbit.planets, PLANET_IDS.slice(0, 5), 't2-1: Mercury to Jupiter');
+  assert.deepEqual(fixedRound('t2-3'), fixedRound('t2-3'));
+  assert.deepEqual(ORBIT_TRIES, { t1: 1, t2: 1, t3: 2 });
   assert.deepEqual([0, 1, 2, 3, 9].map(starsFor), [3, 2, 2, 1, 1]);
+  assert.equal(makeOrbit('t1', 1, rng(1)).planets.length, 3);
+});
+
+test('the solar system: no two spots overlap, the Sun stays clear, every spot inside the square at any angle', () => {
+  for (let n = 3; n <= 8; n++) {
+    const lay = orbitLayout(n);
+    assert.equal(lay.orbits.length, n);
+    assert.ok(lay.orbits.every((r, k) => k === 0 || r > lay.orbits[k - 1]), `${n}: orbits from the Sun out`);
+    assert.ok(lay.orbits[0] - lay.spot >= SUN_R + SUN_GAP - 1e-9, `${n}: the first spot clear of the Sun`);
+    if (n > 3) assert.ok(lay.spot <= orbitLayout(n - 1).spot, `${n}: more planets, never bigger spots`);
+    for (let deg = 0; deg < 360; deg += 1) {
+      const rot = (deg * Math.PI) / 180;
+      const pts = lay.orbits.map((_, k) => spotXY(lay, k, rot));
+      for (const [k, [x, y]] of pts.entries()) {
+        assert.ok(Math.abs(x) + lay.spot <= 1 && Math.abs(y) + lay.spot <= 1, `${n} spot ${k} at ${deg}°: on screen`);
+        assert.ok(Math.abs(Math.hypot(x, y) - lay.orbits[k]) < 1e-9, `${n} spot ${k}: on its orbit`);
+      }
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+        assert.ok(d >= 2 * lay.spot * SPACING, `${n}: spots ${i} and ${j} at ${deg}° are ${d.toFixed(3)} apart`);
+      }
+    }
+  }
+  // on a phone a spot is 48 px or more: the solar system of 8 needs a square of 48 / 0.39 = 124 px half
+  assert.ok(48 / (2 * LAYOUTS[8].spot) <= 130, 'eight planets fit a 260 px square with 48 px spots');
+  assert.ok(LAYOUTS[3].spot >= 0.25 && LAYOUTS[4].spot >= 0.25, '3-5: big spots');
+});
+
+test('a drop on the right spot always fits, at any angle; right on another spot is a try there; far away floats back', () => {
+  for (let n = 3; n <= 8; n++) {
+    const lay = orbitLayout(n);
+    const all = Array(n).fill(true);
+    for (let deg = 0; deg < 360; deg += 3) {
+      const rot = (deg * Math.PI) / 180 + START_ROT;
+      for (let own = 0; own < n; own++) {
+        const [x, y] = spotXY(lay, own, rot);
+        assert.equal(dropSpot(lay, rot, x, y, own, all), own, `${n} at ${deg}°: the centre of ${own}`);
+        // anywhere on the spot (a small finger is never exact), and a little beside it
+        for (let a = 0; a < 8; a++) {
+          const t = (a * Math.PI) / 4;
+          assert.equal(dropSpot(lay, rot, x + 0.95 * lay.spot * Math.cos(t), y + 0.95 * lay.spot * Math.sin(t), own, all), own, `${n} at ${deg}°: on ${own}`);
+        }
+        for (let other = 0; other < n; other++) {
+          if (other === own) continue;
+          const [ox, oy] = spotXY(lay, other, rot);
+          assert.equal(dropSpot(lay, rot, ox, oy, own, all), other, `${n} at ${deg}°: right on ${other}`);
+          // a filled spot takes nothing: dropped there it goes to its own spot or floats back
+          const open = all.slice();
+          open[other] = false;
+          assert.notEqual(dropSpot(lay, rot, ox, oy, own, open), other);
+        }
+      }
+      assert.equal(dropSpot(lay, rot, 5, 5, 0, all), null, 'outside the solar system');
+    }
+  }
+});
+
+test('the turning is calm: it follows the finger the short way, coasts a little and never fast, and not at all with reduced motion', () => {
+  assert.ok(Math.abs(turnBy(3.1, -3.1) - (2 * Math.PI - 6.2)) < 1e-9, 'across -PI/PI the short way');
+  assert.equal(turnBy(0.2, 0.5).toFixed(6), (0.3).toFixed(6));
+  assert.equal(angleAt(0.01, 0.01), null, 'inside the Sun it does not jump');
+  assert.ok(Math.abs(angleAt(0, 0.5) - Math.PI / 2) < 1e-9);
+  const fling = [{ t: 0, rot: 0 }, { t: 16, rot: 1 }, { t: 32, rot: 2 }, { t: 48, rot: 3 }];
+  assert.equal(releaseSpin(fling, false), MAX_SPIN, 'a wild flick still coasts gently');
+  assert.equal(releaseSpin(fling.map((s) => ({ ...s, rot: -s.rot })), false), -MAX_SPIN);
+  assert.equal(releaseSpin(fling, true), 0, 'reduced motion: no coasting at all');
+  assert.equal(releaseSpin([{ t: 0, rot: 0 }, { t: 400, rot: 0.0001 }], false), 0, 'a slow drag stops where it is');
+  assert.ok(MAX_SPIN * 1000 <= 1, 'at most 1 radian a second');
+  // the coasting dies out within a second and turns at most MAX_COAST
+  let v = MAX_SPIN;
+  let turned = 0;
+  let ms = 0;
+  while (v && ms < 5000) {
+    turned += v * 16;
+    v = coast(v, 16);
+    ms += 16;
+  }
+  assert.ok(ms <= 1000, `stops within a second (${ms} ms)`);
+  assert.ok(turned <= MAX_COAST + 0.01 && MAX_COAST < 0.25, `coasts ${turned.toFixed(3)} rad at most`);
 });
 
 test('strings: both languages, every planet, every question, the names not mixed up', () => {
@@ -145,7 +247,10 @@ test('strings: both languages, every planet, every question, the names not mixed
   for (const p of PLANET_IDS) keys.push(`planeten.p.${p}`, `planeten.the.${p}`, `planeten.hint.${p}`, `planeten.moons.${p}`);
   for (const k of new Set([...KINDS.t2, ...KINDS.t3])) keys.push(`planeten.q.${k}`);
   for (const tier of TIER_IDS) keys.push(`planeten.tier.${tier}`, `planeten.how.${tier}`, `planeten.short.${tier}`);
-  keys.push('planeten.how.explore', 'planeten.q.jump-heightGas');
+  keys.push('planeten.how.explore', 'planeten.q.jump-heightGas', 'planeten.orbit', 'planeten.leadGhost', 'planeten.leadRing', 'planeten.slotRing', 'planeten.slotEmpty', 'planeten.slotGlow', 'planeten.slotFull', 'planeten.orbitDone', 'planeten.toQuestions', 'planeten.winBoth', 'planeten.winOrder');
+  // every key the game asks for exists in both languages (planeten.js read for t('planeten....'))
+  const src = readFileSync(new URL('../web/games/planeten/planeten.js', import.meta.url), 'utf8');
+  for (const m of src.matchAll(/t\('(planeten\.[\w.-]+)'/g)) keys.push(m[1]);
   for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(s[lang][k], `${lang} ${k}`);
   assert.equal(s.nl['games.planeten'], 'Planeten');
   assert.equal(s.en['games.planeten'], 'Planets');
@@ -166,7 +271,9 @@ test('strings: both languages, every planet, every question, the names not mixed
 
 test('drawings: every planet and the Sun drawn, no ids, url(#), styles, text or scripts', () => {
   const all = [
-    ...PLANET_IDS.flatMap((p) => [planetSvg(p), ghostSvg(p), PLANET_ART[p], jumpSvg(p, { cm: jumpCm(p), jumped: true, gas: !hasGround(p) })]),
+    ...PLANET_IDS.flatMap((p) => [planetSvg(p), ghostSvg(p), ringSvg(p), PLANET_ART[p], jumpSvg(p, { cm: jumpCm(p), jumped: true, gas: !hasGround(p) })]),
+    ...[3, 4, 5, 6, 7, 8].map(orbitSvg),
+    orbitSunSvg(),
     ...SUN_MOODS.map(sunSvg),
     SUN_ART,
     ...TIER_IDS.map(tierArt),
