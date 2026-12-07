@@ -75,22 +75,34 @@ export function orbitSunSvg() {
   return `<svg class="pl-orbit-sun-svg" viewBox="-1 -1 2 2" aria-hidden="true"><g transform="scale(${k.toFixed(5)}) translate(-50 -50)">${SUN_ART}</g></svg>`;
 }
 
-/** A small solar system for a menu picture: the Sun, `planets` on their orbits, the last `empty` of them
- *  only a dashed ring (viewBox 0 0 220 90, the system in a circle of radius 44 on the left half). */
+/** A small solar system for a menu picture (viewBox 0 0 220 90): the Sun and `planets` on their orbits on
+ *  the left, the last `empty` of them only a dashed ring there and waiting big beside it, a dashed arrow
+ *  from the first of those to its spot. */
 function miniOrbit(planets, empty = 0) {
   const n = planets.length;
   const lay = orbitLayout(n);
   const R = 44;
+  const X = 62;
+  const Y = 45;
   let s = '';
-  for (const r of lay.orbits) s += `<circle cx="110" cy="45" r="${(r * R).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.2" opacity="0.35"/>`;
-  s += `<g transform="translate(110 45) scale(${((SUN_R * R) / 34).toFixed(4)}) translate(-50 -50)">${SUN_ART}</g>`;
+  for (const r of lay.orbits) s += `<circle cx="${X}" cy="${Y}" r="${(r * R).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.2" opacity="0.35"/>`;
+  s += `<g transform="translate(${X} ${Y}) scale(${((SUN_R * R) / 34).toFixed(4)}) translate(-50 -50)">${SUN_ART}</g>`;
+  const waiting = [];
   planets.forEach((id, k) => {
     const [x, y] = spotXY(lay, k, START_ROT);
-    const d = lay.spot * R * 2;
-    const cx = 110 + x * R;
-    const cy = 45 + y * R;
-    if (k >= n - empty) s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${((d / 2) * 0.8 * DRAW_SIZE[id]).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.7"/>`;
-    else s += `<g transform="translate(${(cx - d / 2).toFixed(1)} ${(cy - d / 2).toFixed(1)}) scale(${(d / 100).toFixed(4)})">${inner(id, Math.max(0.7, DRAW_SIZE[id]))}</g>`;
+    const d = lay.spot * R * 2.2;
+    const cx = X + x * R;
+    const cy = Y + y * R;
+    if (k >= n - empty) {
+      s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${((d / 2) * 0.8 * DRAW_SIZE[id]).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.7"/>`;
+      waiting.push([id, cx, cy]);
+    } else s += `<g transform="translate(${(cx - d / 2).toFixed(1)} ${(cy - d / 2).toFixed(1)}) scale(${(d / 100).toFixed(4)})">${inner(id, Math.max(0.7, DRAW_SIZE[id]))}</g>`;
+  });
+  waiting.forEach(([id, cx, cy], i) => {
+    const d = 44;
+    const tx = 140 + i * 46;
+    s += `<g transform="translate(${tx - d / 2} ${Y - d / 2}) scale(${d / 100})">${inner(id, Math.max(0.8, DRAW_SIZE[id]))}</g>`;
+    if (i === 0) s += `<path d="M${tx - 22} ${Y + 14}Q${((tx + cx) / 2).toFixed(1)} ${Y + 40} ${(cx + 6).toFixed(1)} ${(cy + 8).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" opacity="0.6"/>`;
   });
   return s;
 }

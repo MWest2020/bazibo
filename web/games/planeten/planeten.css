@@ -139,6 +139,7 @@
    or eight in rows of four */
 .pl-tray { flex: none; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; }
 .pl-tray .pl-opt { width: min(92px, calc((100% - 24px) / 4)); }
+.pl-tray[data-n='5'], .pl-tray[data-n='6'] { align-self: center; width: min(100%, 264px); }
 .pl-tray[data-n='5'] .pl-opt, .pl-tray[data-n='6'] .pl-opt { width: min(80px, calc((100% - 16px) / 3)); }
 .pl-tray[data-n='7'] .pl-opt, .pl-tray[data-n='8'] .pl-opt { width: min(76px, calc((100% - 24px) / 4)); }
 .pl-opt {
@@ -222,7 +223,7 @@
   .pl-slot-pic { height: auto; width: 100%; max-height: calc(100% - 1.4em); flex: 1 1 auto; }
   .pl-slot-name { max-width: 100%; font-size: 0.85rem; }
   .pl-orbit { align-self: stretch; }
-  .pl-tray { width: min(42%, 300px); }
+  .pl-tray, .pl-tray[data-n='5'], .pl-tray[data-n='6'] { align-self: center; width: min(42%, 300px); }
   .pl-tray .pl-opt { width: min(100px, calc((100% - 8px) / 2)); }
   .pl-tray[data-n='5'] .pl-opt, .pl-tray[data-n='6'] .pl-opt, .pl-tray[data-n='7'] .pl-opt, .pl-tray[data-n='8'] .pl-opt { width: min(84px, calc((100% - 16px) / 3)); }
   .pl-ask { width: min(100%, 900px); }
@@ -233,6 +234,9 @@
   .pl-top { flex-direction: row; justify-content: space-between; width: min(100%, 980px); }
   .pl-status { min-height: 0; font-size: var(--bz-text-s); }
   .pl-sun { width: 42px; height: 42px; }
+  /* Het zonnestelsel in two rows of four beside the Sun (one row of eight is too narrow here) */
+  .pl-sky { grid-template-columns: 24px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .pl-sky-sun { grid-row: 1 / span 2; }
   .pl-opt-name { font-size: 0.75rem; }
   .pl-tray .pl-opt-name { font-size: 0.66rem; }
   .pl-scale { display: none; }
