@@ -11,6 +11,7 @@ import { TEST_BUILD as ON } from '../tools/test-build.on.js';
 import { testBuildOn, withTestUnlock } from '../web/js/test-unlock.js';
 import { createUnlock } from '../web/js/unlock.js';
 import { checkDir, checkFlags, needles, flagFileOk } from '../tools/check-no-test-build.mjs';
+import { assets, currentHashes, expectedHashes } from '../tools/sw-version.mjs';
 import { RELEASE } from '../web/js/release.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -38,6 +39,11 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
     assert.match(problems, /cache name/);
     // the other files are the app's own, unchanged
     assert.equal(readFileSync(join(site, 'js/main.js'), 'utf8'), read('web/js/main.js'));
+    // and the worker's per-file hashes are those of the staged files (else its install stops on
+    // the replaced test-build.js and robots.txt, as on acceptance on 7 Dec 2026)
+    const swSrc = readFileSync(join(site, 'sw.js'), 'utf8');
+    assert.deepEqual(currentHashes(swSrc), expectedHashes(assets(swSrc), site));
+    assert.notEqual(currentHashes(swSrc)['js/test-build.js'], currentHashes()['js/test-build.js']);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

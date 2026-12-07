@@ -27,7 +27,7 @@ The store apps are released separately ([release.md](../release.md)).
 
 The acceptance site and the previews are **test builds**: everything is unlocked for testers, with
 a badge, and a Settings toggle locks it again ([test links](test-links.md)). `tools/stage-accept.sh`
-replaces `js/test-build.js` with `tools/test-build.on.js` and marks the service worker's cache name
+replaces `js/test-build.js` with `tools/test-build.on.js`, writes the worker's per-file hashes for it (`tools/stamp-sw.mjs --hashes`) and marks the service worker's cache name
 `-test`; production and the apps never get it (`tools/check-no-test-build.mjs`). Otherwise they
 serve the same files with the same CSP. The script also adds three files for Cloudflare: a `robots.txt` that forbids crawling, an
 `X-Robots-Tag: noindex` header, and `_redirects` rules that serve each `.html` page at its own
