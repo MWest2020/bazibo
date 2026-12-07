@@ -1,7 +1,9 @@
-/* Planeten (Planets): home tile, the tier pictures, the row of places from the Sun with the tray of
-   planets (3-5 and Het zonnestelsel), the question with its options and the jump scene (6-7, 8-10), the
-   Sun beside the line, the dots of the round. Shared look lives in css/style.css; the HUD is Dogudoku's.
-   Upright: the places run down from the Sun with the tray beside them; sideways: across, the tray below. */
+/* Planeten (Planets): home tile, the tier pictures, the row of planets from the Sun (Het zonnestelsel),
+   the turning solar system with the tray of planets (every round), the question with its options and the
+   jump scene (6-7, 8-10), the Sun beside the line, the dots of the round. Shared look lives in
+   css/style.css; the HUD is Dogudoku's. Upright: the solar system with the tray under it; sideways: the
+   tray beside it. The solar system's size is set by planeten.js (a square as big as its room); its spots
+   are % of it and placed by planeten.js as it turns. */
 
 #screen-planeten [hidden] { display: none !important; }
 
@@ -65,10 +67,10 @@
 .ov-art .pl-ov-planet { width: 120px; height: 120px; margin: 0 auto; }
 .ov-art .pl-ov-planet svg { width: 100%; height: 100%; display: block; }
 
-/* ---------- the places from the Sun and the tray (upright: a column with the tray beside it) ---------- */
-.pl-work { flex: 1 1 auto; min-height: 0; width: min(100%, 680px); display: flex; flex-direction: row; gap: 10px; }
+/* ---------- the work area: Het zonnestelsel's row, or the turning solar system with the tray ---------- */
+.pl-work { flex: 1 1 auto; min-height: 0; width: min(100%, 680px); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .pl-sky {
-  flex: 1 1 50%;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -80,7 +82,6 @@
   box-shadow: var(--bz-shadow-s);
   overflow: hidden;
 }
-#screen-planeten[data-mode='explore'] .pl-sky { flex-basis: 100%; }
 .pl-sky-sun { justify-self: center; width: 120px; height: 120px; margin-top: -94px; pointer-events: none; }
 .pl-sky-sun svg { width: 100%; height: 100%; display: block; }
 .pl-slot {
@@ -99,18 +100,48 @@
   text-align: left;
   cursor: pointer;
 }
-.pl-slot:disabled { cursor: default; }
 .pl-slot:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: -2px; }
 .pl-slot-pic { flex: none; height: 100%; aspect-ratio: 1; min-height: 0; }
 .pl-slot-pic svg { width: 100%; height: 100%; display: block; }
 .pl-slot-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-slot.glow { box-shadow: inset 0 0 0 3px var(--bz-group-tint); animation: pl-glow 1.4s ease-in-out infinite; }
 .pl-slot.seen .pl-slot-name::after { content: ' \2713'; }
-.pl-slot.pop .pl-slot-pic { animation: pl-pop 0.45s ease-out; }
-@keyframes pl-glow { 50% { background: rgba(255, 255, 255, 0.18); } }
 @keyframes pl-pop { from { transform: scale(0.4); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
 
-.pl-tray { flex: 0 1 50%; min-width: 0; align-self: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: center; }
+/* the turning solar system: a dark round sky, thin orbits, the Sun in the middle, a spot per planet */
+.pl-orbit { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.pl-orrery { position: relative; flex: none; width: 260px; height: 260px; cursor: grab; }
+.pl-orbit-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 50%; background: #262a5c; clip-path: circle(50%); box-shadow: var(--bz-shadow-s); pointer-events: none; }
+.pl-orbit-sun { position: absolute; inset: 0; pointer-events: none; }
+.pl-orbit-sun svg { width: 100%; height: 100%; display: block; }
+.pl-spot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.pl-spot svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.pl-spot:disabled { cursor: default; pointer-events: none; }
+.pl-spot:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
+/* 3-5: every empty spot glows softly with the ghost of its planet; the one to look at glows stronger */
+.pl-spot.open { background: rgba(255, 255, 255, 0.08); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28), 0 0 16px 4px rgba(255, 209, 102, 0.35); }
+.pl-spot.strong { background: rgba(255, 255, 255, 0.18); box-shadow: 0 0 0 4px #ffd166, 0 0 24px 10px rgba(255, 209, 102, 0.75); animation: pl-spotglow 1.6s ease-in-out infinite; }
+.pl-spot.pop svg { animation: pl-pop 0.45s ease-out; }
+@keyframes pl-spotglow { 50% { box-shadow: 0 0 0 6px #ffd166, 0 0 34px 16px rgba(255, 209, 102, 0.85); } }
+.pl-go { flex: none; align-self: center; }
+
+/* the tray under the solar system: few planets big in one row (3-5), five or six in rows of three, seven
+   or eight in rows of four */
+.pl-tray { flex: none; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; }
+.pl-tray .pl-opt { width: min(92px, calc((100% - 24px) / 4)); }
+.pl-tray[data-n='5'], .pl-tray[data-n='6'] { align-self: center; width: min(100%, 264px); }
+.pl-tray[data-n='5'] .pl-opt, .pl-tray[data-n='6'] .pl-opt { width: min(80px, calc((100% - 16px) / 3)); }
+.pl-tray[data-n='7'] .pl-opt, .pl-tray[data-n='8'] .pl-opt { width: min(76px, calc((100% - 24px) / 4)); }
 .pl-opt {
   min-width: 48px;
   min-height: 48px;
@@ -132,6 +163,7 @@
   -webkit-touch-callout: none;
 }
 .pl-tray .pl-opt { aspect-ratio: 1; touch-action: none; cursor: grab; }
+.pl-tray .pl-opt-name { font-size: 0.72rem; white-space: nowrap; }
 .pl-opt svg { width: 100%; flex: 1 1 auto; min-height: 0; display: block; pointer-events: none; }
 .pl-opt-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.1; pointer-events: none; }
 .pl-opt:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
@@ -144,6 +176,7 @@
 @keyframes pl-optglow { 50% { box-shadow: 0 0 0 8px var(--bz-group-tint), var(--bz-shadow-s); } }
 @keyframes pl-roll { 30% { transform: translateX(-8px) rotate(-6deg); } 60% { transform: translateX(6px) rotate(4deg); } }
 .pl-drag { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(40, 36, 92, 0.3)); }
+.pl-drag.back { transition: transform 0.45s ease-out; } /* floating back to the tray (never with reduced motion: planeten.js skips it) */
 .pl-drag svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- a question ---------- */
@@ -176,19 +209,23 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pl-sun.hop, .pl-sun.tilt .pl-sun-svg, .pl-sun.party .pl-sun-rays, .pl-sun .pl-sun-sparkles,
-  .pl-slot.glow, .pl-slot.pop .pl-slot-pic, .pl-opt.glow, .pl-opt.bounce, .pl-jumper.up { animation: none; }
+  .pl-spot.strong, .pl-spot.pop svg, .pl-opt.glow, .pl-opt.bounce, .pl-jumper.up { animation: none; }
+  .pl-drag.back { transition: none; }
 }
 
-/* ---------- sideways: the places across, the Sun on the left, the tray below ---------- */
+/* ---------- sideways: Het zonnestelsel across with the Sun on the left; the tray beside the solar system ---------- */
 @media (orientation: landscape) {
-  .pl-work { flex-direction: column; width: min(100%, 980px); }
+  .pl-work { width: min(100%, 980px); }
+  #screen-planeten[data-mode='orbit'] .pl-work { flex-direction: row; align-items: center; }
   .pl-sky { flex: 1 1 auto; grid-template-rows: none; grid-template-columns: 30px repeat(8, minmax(48px, 1fr)); padding: 6px 6px 6px 0; }
   .pl-sky-sun { align-self: center; justify-self: start; margin: 0 0 0 -92px; }
   .pl-slot { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; text-align: center; }
   .pl-slot-pic { height: auto; width: 100%; max-height: calc(100% - 1.4em); flex: 1 1 auto; }
   .pl-slot-name { max-width: 100%; font-size: 0.85rem; }
-  .pl-tray { flex: none; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; }
-  .pl-tray .pl-opt { width: 84px; height: 84px; }
+  .pl-orbit { align-self: stretch; }
+  .pl-tray, .pl-tray[data-n='5'], .pl-tray[data-n='6'] { align-self: center; width: min(42%, 300px); }
+  .pl-tray .pl-opt { width: min(100px, calc((100% - 8px) / 2)); }
+  .pl-tray[data-n='5'] .pl-opt, .pl-tray[data-n='6'] .pl-opt, .pl-tray[data-n='7'] .pl-opt, .pl-tray[data-n='8'] .pl-opt { width: min(84px, calc((100% - 16px) / 3)); }
   .pl-ask { width: min(100%, 900px); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -197,8 +234,11 @@
   .pl-top { flex-direction: row; justify-content: space-between; width: min(100%, 980px); }
   .pl-status { min-height: 0; font-size: var(--bz-text-s); }
   .pl-sun { width: 42px; height: 42px; }
-  .pl-tray .pl-opt { width: 68px; height: 68px; }
+  /* Het zonnestelsel in two rows of four beside the Sun (one row of eight is too narrow here) */
+  .pl-sky { grid-template-columns: 24px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .pl-sky-sun { grid-row: 1 / span 2; }
   .pl-opt-name { font-size: 0.75rem; }
+  .pl-tray .pl-opt-name { font-size: 0.66rem; }
   .pl-scale { display: none; }
   .pl-ask {
     display: grid;
@@ -228,7 +268,7 @@
   .pl-status { font-size: var(--bz-text-s); min-height: 2.6em; }
   .pl-scale { display: none; }
   .pl-q { font-size: var(--bz-text-m); padding: 8px 10px; }
-  .pl-tray .pl-opt-name { font-size: 0.72rem; }
+  .pl-tray .pl-opt-name { font-size: 0.68rem; }
   .ov-art .pl-ov-sun { width: 60px; height: 60px; }
   .ov-art .pl-ov-planet { width: 84px; height: 84px; }
 }

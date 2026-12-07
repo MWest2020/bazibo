@@ -237,7 +237,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
   (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
   Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), and Kleurplaten's
-  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`). On since Mark's "live"
+  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](docs/games/kleuren.md#second-attempt-7-december-2026)). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
   `'test'` too: the game `gevoelens` (Gevoelens, Mark 7 Dec 2026: "mag altijd via accept").
@@ -1311,12 +1311,25 @@ dan 90 / 250 / 25 / 15 bekende manen", a lower bound (new ones keep being found)
 the jump is 50 cm × 9.8 / g to 5 cm, and for the giants the game says there is no solid ground ("als je op de
 wolken kon staan"); eight planets (no Pluto, no Moon); never a question that hangs on a few percent
 (`clearlyApart`: not Venus against the Earth in size, not Uranus against Neptune). A new fact needs its
-source. The rounds are pure in `rules.js` (t1 the order with every place showing its planet's ghost, t2 and
-t3 three options with exactly one clearly right, tested over 200 seeds per tier and played in
-`tests/planeten.solvable.test.js`). The planets and the Sun are agy's drawings from our brief
-(`planet-art.js`, checked by hand); the Sun has Disco's kind of face and is never sad; Blokje jumps in the
-8-10 scene (still under reduced motion). A question waits for "Volgende vraag" (time to read the fact),
-no timers. Free: Het zonnestelsel and t1. Saved: stars, `howSeen`, `lastTier`, `seen`. Smoke part `planeten`.
+source. Every round starts with a solar system that turns a little (Mark, 7 Dec 2026: "Planeten is zo veel te
+moeilijk voor 3-5. kunnen we een zonnestelsel maken dat een beetje te draaien is en dat de kleuter de planeten
+sleept?"): the Sun in the middle, a round orbit per planet, the child drags each planet from the tray to its
+spot (or taps it, then the spot; real buttons with names, the arrow keys turn it). The geometry is pure in
+`orbit.js`: `LAYOUTS` per number of planets (spot size, angles found by a search: no two spots closer than
+`SPACING` at any angle, all inside the square, clear of the Sun), `dropSpot` (near its own spot it snaps in,
+right on another empty spot it is a try, anywhere else nothing), the turn follows the finger (`turnBy`) and
+coasts a little on letting go (`releaseSpin`, capped at `MAX_SPIN`, gone within a second by `coast`), with
+reduced motion not at all; it never turns by itself. A try floats the planet gently back (at once with reduced
+motion), counted once per planet; after `ORBIT_TRIES` (counted per planet) its own spot glows stronger and shows its ghost; while a child carries or holds a planet, only that planet's own spot may glow stronger. The
+rounds are pure in `rules.js`: t1 (3-5) three or four planets that look nothing alike (`T1_SETS`), every spot
+glowing with its planet's ghost; t2 (6-7) five or six in a row from the Sun, the spots rings of their size,
+then three questions of three options (big or small, warm or cold, moons); t3 (8-10) all eight, then four
+questions starting with the jump; every question exactly one clearly right, tested over 200 seeds per tier,
+every round played to the end at random angles in `tests/planeten.solvable.test.js`. The planets and the Sun
+are agy's drawings from our brief (`planet-art.js`, checked by hand); the Sun has Disco's kind of face and is
+never sad; Blokje jumps in the 8-10 scene (still under reduced motion). A question waits for "Volgende
+vraag" (time to read the fact), no timers. Free: Het zonnestelsel and t1. Saved: stars, `howSeen`,
+`lastTier`, `seen`. Smoke part `planeten`.
 Afval sorteren (Sort the Rubbish, id `afval`; Mark: "Afval sorteren"): the bins and things are data
 in `items.js` after Milieu Centraal's national guidance (sources in its header and in
 `docs/games/afval.md`): gft, papier, pmd (with drink cartons), glas (jars and bottles; a drinking

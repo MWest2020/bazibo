@@ -1797,7 +1797,7 @@
       <div class="levels-scroll"><div id="planeten-menu" class="menu"></div></div>
     </section>
 
-    <!-- Planeten: put the planets in their place, or answer a question about them (no timer, never wrong) -->
+    <!-- Planeten: drag the planets onto the turning solar system, or answer a question about them (no timer, never wrong) -->
     <section id="screen-planeten" class="screen" data-i18n-aria="games.planeten" aria-label="Planeten">
       <header class="bar dogu-hud pl-hud">
         <button id="planeten-back" class="btn icon" type="button" data-i18n-aria="planeten.menuBtn" aria-label="Menu">
@@ -1819,7 +1819,9 @@
         </div>
         <div id="pl-work" class="pl-work">
           <div id="pl-sky" class="pl-sky" role="group"></div>
+          <div id="pl-orbit" class="pl-orbit" role="group" hidden></div>
           <div id="pl-tray" class="pl-tray" role="group"></div>
+          <button id="pl-go" class="btn big primary pl-go" type="button" hidden></button>
         </div>
         <div id="pl-ask" class="pl-ask" hidden>
           <p id="pl-q" class="pl-q" aria-live="polite"></p>
