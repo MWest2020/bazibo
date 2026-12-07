@@ -63,7 +63,7 @@ part), `docs/reference/` (`layout.md`, `full-version.md`, `save-data.md`, `apps.
 the README games table (and a line in `docs/README.md`); a change to a game updates its page, not
 the README. `tests/docs.test.js` checks that every game in `GAMES` has both, that `docs/README.md`
 lists every page, and that every relative link (and #heading) in README, AGENTS, CREDITS, `store/` and `docs/` resolves. `docs/` is never
-served or bundled: GitHub Pages, Plesk and Capacitor (`webDir`) all take `web/` only.
+served or bundled: Cloudflare Pages, Plesk and Capacitor (`webDir`) all take `web/` only.
 
 **The brand** (round 3, `design/brand/`, CC0; Mark 24 Nov 2026): the cut-paper b on five coloured
 scraps and the drawn name "bazibo". `web/js/logo.js` draws them inline from the same paths as
@@ -208,7 +208,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   again and puts the result in the job summary. A reviewer does not approve level content without
   that line. Changing a generator or rules module counts as changing level content.
 - **Nothing goes live on a merge.** A merge to `main` goes to the acceptance site
-  https://bazibo-accept.pages.dev; bazibo.nl and GitHub Pages change only through the workflow
+  https://bazibo-accept.pages.dev; bazibo.nl (and its mirror bazibo-prod.pages.dev) change only through the workflow
   `promote`, after Mark says "live" ([web release](docs/how-to/web-release.md)). Never push to the
   branches `accept` or `production`, and never turn the Plesk webhook back on by hand except as
   that page says. A game already on `main` that Mark has not said "live" for is hidden with its
@@ -321,7 +321,8 @@ it: `tools/check-no-test-build.mjs` runs in `npm test`, in ci.yml, in the fastla
 ios.yml after `cap sync`. Never stage it anywhere else, never make it settable by an address or a
 setting ([test links](docs/how-to/test-links.md)). After a merge the branch is deleted (repo setting)
 and `preview-cleanup.yml` deletes its Cloudflare preview deployments.
-Production (bazibo.nl and GitHub Pages) only through `.github/workflows/promote.yml` on Mark's word
+Production (bazibo.nl through the branch `production` and Plesk, and the Cloudflare Pages project
+`bazibo-prod`) only through `.github/workflows/promote.yml` on Mark's word
 ([web release](docs/how-to/web-release.md)). Store releases go through the lanes in
 `fastlane/Fastfile` (table in `docs/release.md`, section 6); store texts and images stay in
 `store/`, `tools/store-to-fastlane.mjs` converts them and `npm test` checks the store limits.

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-81c8afa24f';
+const VERSION = 'bubbels-2499ca72a1';
 const ASSETS = [
   './',
   'index.html',
@@ -433,12 +433,12 @@ const HASHES = {
   'js/menu.js': '28fac5459d1643ed',
   'js/transfer.js': '5d4ab2ecc82ab5a4',
   'js/transfer-ui.js': '0252619e9fd21cb7',
-  'js/seo.js': '951b3987ad1afca2',
+  'js/seo.js': 'e37dbed2955da61c',
   'js/unlock-code.js': 'fc8ab21d7b3ed491',
   'js/revoked.js': '4c2488a00dc64785',
   'js/app-csp.js': 'f5e414ad63c3dbce',
-  'js/test-build.js': '4beb99bde6badaa3',
-  'js/test-unlock.js': 'edea53da5368ff46',
+  'js/test-build.js': '47aec9bcd034c957',
+  'js/test-unlock.js': 'c06bdbec53dc9879',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
   'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',
@@ -634,7 +634,7 @@ const HASHES = {
   'games/kralen/strings.js': '85d24a8f848fd85e',
   'games/gevoelens/art.js': 'e97072eed4ecf71b',
   'games/gevoelens/gevoelens.css': 'fdd404a21aca6862',
-  'games/gevoelens/gevoelens.js': '83dde2583bc963ac',
+  'games/gevoelens/gevoelens.js': '74b520fe32e06758',
   'games/gevoelens/meta.js': '5d70f06957a70164',
   'games/gevoelens/pics.js': '0f98a188deef206b',
   'games/gevoelens/rules.js': 'a525013e394d86be',
@@ -789,8 +789,8 @@ const HASHES = {
   'css/legal.css': 'd8902ac8526d475d',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'af5ab9192480bb19',
-  'nl/privacy/index.html': 'c8637fe0c3478344',
-  'en/privacy/index.html': '45943b5a8973e74d',
+  'nl/privacy/index.html': '95c2e41c05c523eb',
+  'en/privacy/index.html': '52c07b50e6d6c324',
   'nl/voorwaarden/index.html': '422d2e6a4a2ed814',
   'en/terms/index.html': 'd74a718d5facb21c',
   'nl/vragen/index.html': 'a5f79b402db171da',
