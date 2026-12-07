@@ -13671,8 +13671,12 @@ def fastload(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     # Vier's and Dammen's code held back until the test lets it go (also when the idle loading asks first)
     held = {}
+
+    def holder(gid):
+        return lambda route: held.__setitem__(gid, route)  # one argument: Playwright passes the request too to two
+
     for gid in ("vier", "dammen"):
-        page.route(f"**/games/{gid}/{gid}.js", lambda route, gid=gid: held.__setitem__(gid, route))
+        page.route(f"**/games/{gid}/{gid}.js", holder(gid))
 
     def release(gid):
         for _ in range(100):
