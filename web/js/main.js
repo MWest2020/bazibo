@@ -78,9 +78,10 @@ const $ = (sel) => document.querySelector(sel);
 const APP_STYLES = [...document.querySelectorAll('link[data-app-styles]')];
 for (const link of APP_STYLES) link.media = 'all';
 
-/** Resolves when every one of the app's stylesheets is in (at most 15 s: never a splash for ever). */
-function stylesIn() {
-  const waits = APP_STYLES.map((link) => {
+/** Resolves when these stylesheets are in (at most 15 s: never a splash for ever). The home needs
+ *  style.css only (boot); a game's own sheet is waited for before it opens (loadGame). */
+function stylesIn(links = APP_STYLES) {
+  const waits = links.map((link) => {
     let ready = false;
     try {
       ready = !!link.sheet?.cssRules;
@@ -731,7 +732,7 @@ function loadGame(id) {
         const game = games[id] || (games[id] = make(shellFor(id))); // made once, also when its init is tried again
         // a game whose data did not load says so itself when it is opened (Bubbels, Dogudoku, ...);
         // the canvas games draw text in "Bazibo Sans" (fontReady)
-        await Promise.all([game.init(), fontReady()]);
+        await Promise.all([game.init(), fontReady(), stylesIn()]); // and the games' sheets (index.html)
         loaded[id] = true;
         return game;
       })
@@ -1282,7 +1283,7 @@ async function boot() {
   drawPapegaaiTile();
   drawBatch2Tiles();
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
-  await stylesIn(); // the tiles are measured and shown only with the page's styles in
+  await stylesIn(APP_STYLES.filter((l) => l.id === 'app-styles')); // the tiles are measured and shown only with the page's styles in
   layoutTiles();
   document.documentElement.dataset.home = '1';
   hideSplash();

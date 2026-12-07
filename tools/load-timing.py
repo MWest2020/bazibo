@@ -36,6 +36,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 
+STEP = [250]  # the filmstrip's step (--strip-step)
 SLOW_4G = {"offline": False, "latency": 562.5, "downloadThroughput": 180000, "uploadThroughput": 84375}
 
 # Marks taken inside the page, from the start of the navigation (performance.now()).
@@ -73,14 +74,14 @@ def serve():
     return f"http://127.0.0.1:{port}/"
 
 
-def filmstrip(frames, nav_wall, until_ms, path, title, fcp_ms=0):
-    """The screen every 250 ms from the start of the navigation until `until_ms` (+500), in rows."""
+def filmstrip(frames, nav_wall, until_ms, path, title, fcp_ms=0, step=250):
+    """The screen every `step` ms from the start of the navigation until `until_ms` (+500), in rows."""
     import base64
     import io
 
     from PIL import Image, ImageDraw
 
-    step, w, h = 250, 130, 282
+    w, h = 130, 282
     slots = list(range(0, int(until_ms) + 750, step))
     cols = min(10, len(slots))
     rows = (len(slots) + cols - 1) // cols
@@ -152,7 +153,7 @@ def one_run(browser, url, throttle, strip=None):
     paint = page.evaluate("() => Object.fromEntries(performance.getEntriesByType('paint').map((p) => [p.name, p.startTime]))")
     if strip:
         cdp.send("Page.stopScreencast")
-        filmstrip(frames, state.get("nav_wall") or frames[0][0], marks["first_tile_ms"], strip, f"{url}  (Slow 4G, CPU 4x; every 250 ms; black: nothing painted yet)", paint.get("first-contentful-paint", 0))
+        filmstrip(frames, state.get("nav_wall") or frames[0][0], marks["first_tile_ms"], strip, f"{url}  (Slow 4G, CPU 4x; every {STEP[0]} ms; black: nothing painted yet)", paint.get("first-contentful-paint", 0), STEP[0])
     nav = state.get("nav") or min(r.get("start", 1e18) for r in reqs.values())
     first_at = nav + marks["first_tile_ms"] / 1000
     ready_at = nav + marks["ready_ms"] / 1000
@@ -187,13 +188,15 @@ def main():
     ap.add_argument("--no-throttle", action="store_true")
     ap.add_argument("--json", help="write the runs and the medians here")
     ap.add_argument("--filmstrip", help="write a filmstrip of the first run here (needs pillow)")
+    ap.add_argument("--strip-step", type=int, default=250, help="ms between the filmstrip's frames")
     a = ap.parse_args()
+    STEP[0] = a.strip_step
     url = a.url or serve()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         runs = [one_run(browser, url, not a.no_throttle, a.filmstrip if i == 0 else None) for i in range(a.runs)]
         browser.close()
-    med = {k: statistics.median(r[k] for r in runs) for k in runs[0]}
+    med = {k: statistics.median(r[k] for r in runs) for k in runs[0] if isinstance(runs[0][k], (int, float))}
     for r in runs:
         print(json.dumps(r))
     print("median", json.dumps(med))

@@ -55,5 +55,5 @@ test('the splash: the mark from logo.js in index.html before any script, its sty
   assert.match(css, /prefers-reduced-motion: reduce/);
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /for \(const link of APP_STYLES\) link\.media = 'all';/);
-  assert.match(main, /await stylesIn\(\);[^\n]*\n\s*layoutTiles\(\);\s*document\.documentElement\.dataset\.home = '1';\s*hideSplash\(\);/);
+  assert.match(main, /await stylesIn\([^\n]*\n\s*layoutTiles\(\);\s*document\.documentElement\.dataset\.home = '1';\s*hideSplash\(\);/);
 });
