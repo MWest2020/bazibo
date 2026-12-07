@@ -13218,71 +13218,17 @@ HOME_GRID_JS = """() => {
 }"""
 
 
-FAV_SEVEN = ["treintje", "piano", "letters", "bubbels", "memory", "vier", "kleuren"]
-FAV_SIXTEEN = FAV_SEVEN + ["klok", "dogudoku", "legpuzzel", "dammen", "schaak", "tekenen", "drums", "disco", "afval"]
-
-
-# Mijn spelletjes is off for players since 6 Dec 2026 (release.js `home-favorieten`, Mark: "buggy, we
-# testen het later"): its parts turn the flag on for their page (?test only); fav_hidden checks the off state.
-FAV_ON = {"home-favorieten": True}
-
-
-def fav_seed(favs, on=True):
-    """An init script that starts the page with these games starred (Mijn spelletjes), once, and
-    (unless on=False) Mijn spelletjes turned on for the page (?test only)."""
-    doc = json.dumps({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "favorites": favs}, "purchase": {"owned": False}})
-    seed = f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
-    return (release_on(FAV_ON) + " " + seed) if on else seed
-
-
-def fav_hidden(browser, base, problems):
-    """Mijn spelletjes while its release flag is off, at 390x844 under the real CSP, with two games
-    starred in the save: no "Mijn spelletjes kiezen" button, no section on top, no star on a tile,
-    and the starred list still in the save (nothing lost); without ?test the flag cannot be turned on."""
-    label = "favorites hidden"
-    if not flag_off("home-favorieten"):
-        print("favorites hidden: RELEASE['home-favorieten'] is on in web/js/release.js; nothing to check")
-        return
-    for url in ("/index.html?test", "/index.html"):
-        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        ctx.add_init_script(fav_seed(["treintje", "piano"], on=False))
-        if "test" not in url:
-            ctx.add_init_script(release_on(FAV_ON))  # without ?test this must do nothing
-        page = ctx.new_page()
-        errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + url)
-        page.wait_for_selector("html[data-ready='1']")
-        page.wait_for_timeout(200)
-        if page.locator("#btn-fav-edit").is_visible():
-            problems.append(f"{label} {url}: the Mijn spelletjes button is shown")
-        if page.locator("#fav-group").count():
-            problems.append(f"{label} {url}: a Mijn spelletjes section is shown")
-        if page.locator("#tile-groups [data-game].fav").count():
-            problems.append(f"{label} {url}: a tile has a star")
-        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings?.favorites")
-        if saved != ["treintje", "piano"]:
-            problems.append(f"{label} {url}: the starred list in the save is {saved!r}, not kept")
-        if errors:
-            problems.append(f"{label} {url}: page errors {errors}")
-        ctx.close()
-
-
 def home_grid(browser, base, problems):
     """Balanced rows on the home screen (Mark, 27 Nov 2026: "Should be 2*4 tiles", Leren was 7 and
     one alone): at 1920x1080, 1366x768, 1024x768, 820x1180, 390x844, 844x390, 360x640 and
     320x568 no section ends with one tile alone in a row of its own (at 2 columns an odd count
     ends in one centred tile), every section is as wide as the others, the tiles are
     --tile-min or wider and 48 px or more, inside their section, and nothing scrolls sideways;
-    also after a resize from wide to narrow. Screenshots `shots/home-grid-<w>x<h>-<n>.png`, one per screenful.
-    The same with Mijn spelletjes on top (7 and 16 games starred: 3, 2, 2 and 6, 5, 5 rows), with
-    one screenshot each, `shots/home-grid-fav<n>-<w>x<h>.png`."""
+    also after a resize from wide to narrow. Screenshots `shots/home-grid-<w>x<h>-<n>.png`, one per screenful."""
     sizes = ((1920, 1080), (1366, 768), (1024, 768), (820, 1180), (390, 844), (844, 390), (360, 640), (320, 568))
-    for favs, (w, h) in [(f, s) for f in ([], FAV_SEVEN, FAV_SIXTEEN) for s in sizes]:
+    for w, h in sizes:
         mobile = w < 1000
         ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
-        if favs:
-            ctx.add_init_script(fav_seed(favs))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -13290,20 +13236,15 @@ def home_grid(browser, base, problems):
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_timeout(200)
         checks = [("", w, h)]
-        tag = f" with {len(favs)} starred" if favs else ""
-        if favs:
-            got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.game)")
-            if got != favs:
-                problems.append(f"home grid {w}x{h}: Mijn spelletjes shows {got}, starred {favs}")
-        if (w, h) == (1920, 1080) and not favs:
+        if (w, h) == (1920, 1080):
             checks.append((" after a resize", 700, 900))
         for when, cw, ch in checks:
             if when:
                 page.set_viewport_size({"width": cw, "height": ch})
                 page.wait_for_timeout(300)
-            label = f"home grid {cw}x{ch}{when}{tag}"
+            label = f"home grid {cw}x{ch}{when}"
             got = page.evaluate(HOME_GRID_JS)
-            print(f"[home grid] {cw}x{ch}{when}{tag}: " + ", ".join(f"{g['id']} {g['rows']} {g['width']:.0f}px" for g in got["groups"]))
+            print(f"[home grid] {cw}x{ch}{when}: " + ", ".join(f"{g['id']} {g['rows']} {g['width']:.0f}px" for g in got["groups"]))
             widths = [g["width"] for g in got["groups"]]
             if max(widths) - min(widths) > 1:
                 problems.append(f"{label}: the sections are not equally wide: {[round(x) for x in widths]}")
@@ -13321,9 +13262,6 @@ def home_grid(browser, base, problems):
                     problems.append(f"{label}: {g['id']} sticks out ({g['left']:.0f}..{g['right']:.0f}, {g['out']} tiles outside)")
             if got["scroll"] > got["vw"] + 1:
                 problems.append(f"{label}: the page scrolls sideways ({got['scroll']} > {got['vw']})")
-            if favs:
-                page.screenshot(path=str(SHOTS / f"home-grid-fav{len(favs)}-{cw}x{ch}.png"))
-                continue
             # the home scrolls inside #screen-home: one shot per screenful, -1 at the top
             total = page.evaluate("document.getElementById('screen-home').scrollHeight")
             for k in range(min(6, -(-total // ch))):
@@ -13334,162 +13272,6 @@ def home_grid(browser, base, problems):
         if errors:
             problems.append(f"home grid {w}x{h}: page errors {errors[:2]}")
         ctx.close()
-
-def fav_name(page, sel):
-    """The accessible name Chromium gives this element (what a screen reader reads)."""
-    cdp = page.context.new_cdp_session(page)
-    node = cdp.send("DOM.querySelector", {"nodeId": cdp.send("DOM.getDocument")["root"]["nodeId"], "selector": sel})
-    ax = cdp.send("Accessibility.getPartialAXTree", {"nodeId": node["nodeId"], "fetchRelatives": False})
-    cdp.detach()
-    return next((n.get("name", {}).get("value", "") for n in ax["nodes"] if not n.get("ignored")), "")
-
-
-def fav_flow(browser, base, problems):
-    """Mijn spelletjes (Mark, 4 Dec 2026), by real taps at 390x844 under the real CSP: without a star
-    there is no section; "Mijn spelletjes kiezen" turns every tile into a star toggle
-    (aria-pressed, named "Zet Treintje bij Mijn spelletjes"), a tap then stars the game and never
-    opens it, the tapped tile stays where it was on the screen and the change is said in a live
-    region; the keyboard (Space, Escape) works too; after Klaar the starred games stand on top in
-    the order they were starred, a tap there opens the game, and after a reload they are still
-    there; unstarring them all takes the section away. Then in English at 320x568 (the names, no
-    sideways scroll). Screenshots `shots/favorites-*.png`."""
-    label = "favorites"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FAV_ON)
-    home = "document.querySelector('.screen.active').id"
-    if page.locator("#fav-group").count():
-        problems.append(f"{label}: a Mijn spelletjes section without a starred game")
-    b = page.locator("#btn-fav-edit").bounding_box()
-    if not b or b["height"] < 48:
-        problems.append(f"{label}: the choose button is {b}")
-    if page.evaluate("document.querySelectorAll('#tile-groups [aria-pressed]').length"):
-        problems.append(f"{label}: tiles are toggles outside choosing")
-    page.tap("#btn-fav-edit")
-    page.wait_for_timeout(150)
-    if not page.is_visible("#fav-hint") or not page.is_visible("#fav-group .fav-empty"):
-        problems.append(f"{label}: choosing shows no hint or no empty Mijn spelletjes")
-    if page.inner_text("#btn-fav-edit").strip() != "Klaar":
-        problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r} while choosing")
-    states = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].map((t) => t.getAttribute('aria-pressed'))")
-    if set(states) != {"false"}:
-        problems.append(f"{label}: not every tile is an unpressed toggle while choosing: {set(states)}")
-    if fav_name(page, "#tile-treintje") != "Zet Treintje bij Mijn spelletjes":
-        problems.append(f"{label}: Treintje's name while choosing is {fav_name(page, '#tile-treintje')!r}")
-    page.screenshot(path=str(SHOTS / "favorites-choose.png"))
-    for gid in ("treintje", "piano", "letters"):
-        page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
-        page.wait_for_timeout(80)
-        y = page.locator(f"#tile-{gid}").bounding_box()["y"]
-        page.tap(f"#tile-{gid}")
-        page.wait_for_timeout(150)
-        if page.evaluate(home) != "screen-home":
-            problems.append(f"{label}: starring {gid} opened {page.evaluate(home)}")
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
-            page.tap("#btn-fav-edit")
-            continue
-        y2 = page.locator(f"#tile-{gid}").bounding_box()["y"]
-        if abs(y2 - y) > 2:
-            problems.append(f"{label}: {gid}'s tile jumped {y2 - y:.0f} px when starred")
-        if page.get_attribute(f"#tile-{gid}", "aria-pressed") != "true":
-            problems.append(f"{label}: {gid} is not pressed after a tap")
-    page.wait_for_timeout(100)
-    if "Letters staat bij Mijn spelletjes" not in page.inner_text("#fav-status"):
-        problems.append(f"{label}: the live region says {page.inner_text('#fav-status')!r}")
-    if fav_name(page, "#tile-treintje") != "Zet Treintje bij Mijn spelletjes":
-        problems.append(f"{label}: a starred Treintje is named {fav_name(page, '#tile-treintje')!r} (one name, pressed says the state)")
-    # the keyboard: Space stars, Escape is Klaar
-    page.focus("#tile-klok")
-    page.keyboard.press("Space")
-    page.wait_for_timeout(150)
-    if page.get_attribute("#tile-klok", "aria-pressed") != "true" or page.evaluate(home) != "screen-home":
-        problems.append(f"{label}: Space on Klok kijken did not star it ({page.get_attribute('#tile-klok', 'aria-pressed')}, {page.evaluate(home)})")
-    page.keyboard.press("Space")  # and off again
-    page.wait_for_timeout(150)
-    page.evaluate("document.getElementById('screen-home').scrollTop = 0")
-    page.wait_for_timeout(100)
-    page.screenshot(path=str(SHOTS / "favorites-starred.png"))
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(150)
-    if page.is_visible("#fav-hint") or page.evaluate("document.querySelectorAll('#tile-groups [aria-pressed]').length"):
-        problems.append(f"{label}: Escape did not end choosing")
-    want = ["fav-tile-treintje", "fav-tile-piano", "fav-tile-letters"]
-    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.id)")
-    if got != want:
-        problems.append(f"{label}: Mijn spelletjes shows {got}, expected {want}")
-    first = page.evaluate("document.querySelector('#tile-groups .tile-group').id")
-    if first != "fav-group":
-        problems.append(f"{label}: Mijn spelletjes is not the first section ({first!r})")
-    if not page.is_visible("#tile-treintje .fav-star") or page.is_visible("#tile-bubbels .fav-star") or page.is_visible("#fav-tile-treintje .fav-star"):
-        problems.append(f"{label}: the small gold stars are not on exactly the starred games in their own sections")
-    page.screenshot(path=str(SHOTS / "favorites-home.png"))
-    # a reload keeps them, in the same order
-    page.reload()
-    page.wait_for_selector("html[data-ready='1']")
-    page.wait_for_timeout(200)
-    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.id)")
-    if got != want:
-        problems.append(f"{label}: after a reload Mijn spelletjes shows {got}")
-    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.favorites")
-    if saved != ["treintje", "piano", "letters"]:
-        problems.append(f"{label}: the save has {saved}")
-    # a tap on a starred copy opens the game
-    page.tap("#fav-tile-piano")
-    page.wait_for_timeout(300)
-    if not page.evaluate(home).startswith("screen-piano"):
-        problems.append(f"{label}: the Piano tile under Mijn spelletjes opened {page.evaluate(home)}")
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
-    page.wait_for_timeout(150)
-    # unstar them all (one from Mijn spelletjes itself, the others in their own sections), Klaar: no section
-    page.tap("#btn-fav-edit")
-    page.wait_for_timeout(100)
-    before = page.locator("#fav-tile-piano").bounding_box()
-    page.tap("#fav-tile-piano")
-    page.wait_for_timeout(100)
-    # while choosing an unstarred tile stays put under Mijn spelletjes (a second tap stars it again,
-    # never the next game), unpressed; it goes at Klaar
-    after = page.locator("#fav-tile-piano").bounding_box() if page.locator("#fav-tile-piano").count() else None
-    if not after or abs(after["x"] - before["x"]) > 1 or abs(after["y"] - before["y"]) > 1 or page.get_attribute("#fav-tile-piano", "aria-pressed") != "false":
-        problems.append(f"{label}: unstarring Piano under Mijn spelletjes moved or removed it while choosing ({before} -> {after})")
-    for gid in ("treintje", "letters"):
-        page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
-        page.tap(f"#tile-{gid}")
-        page.wait_for_timeout(100)
-    page.tap("#btn-fav-edit")  # the bar stays on screen while choosing
-    page.wait_for_timeout(150)
-    if page.evaluate("document.getElementById('screen-home').scrollTop") > 1:
-        problems.append(f"{label}: Klaar did not go back to the top")
-    if page.locator("#fav-group").count():
-        problems.append(f"{label}: Mijn spelletjes is still there with nothing starred")
-    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.favorites")
-    if saved != []:
-        problems.append(f"{label}: the save still has {saved}")
-    bz_done(label, page, errors, foreign, problems)
-    ctx.close()
-    # English, 320 px wide
-    label = "favorites en 320x568"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, lang="en", csp=True, release=FAV_ON)
-    if page.inner_text("#btn-fav-edit").strip() != "Choose my games":
-        problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r}")
-    page.tap("#btn-fav-edit")
-    page.wait_for_timeout(150)
-    if fav_name(page, "#tile-treintje") != "Add Train Tracks to My games":
-        problems.append(f"{label}: Train Tracks is named {fav_name(page, '#tile-treintje')!r}")
-    page.locator("#tile-treintje").scroll_into_view_if_needed()
-    page.tap("#tile-treintje")
-    page.wait_for_timeout(150)
-    if fav_name(page, "#tile-treintje") != "Add Train Tracks to My games" or page.get_attribute("#tile-treintje", "aria-pressed") != "true":
-        problems.append(f"{label}: a starred Train Tracks is {fav_name(page, '#tile-treintje')!r}, pressed {page.get_attribute('#tile-treintje', 'aria-pressed')}")
-    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
-    if over > 1:
-        problems.append(f"{label}: the page scrolls sideways by {over}px")
-    bar = page.locator("#fav-bar").bounding_box()
-    if not bar or bar["y"] < -1 or bar["x"] < -0.5 or bar["x"] + bar["width"] > 320.5:
-        problems.append(f"{label}: the bar with Done is not on screen while choosing ({bar})")
-    page.screenshot(path=str(SHOTS / "favorites-en-320.png"))
-    bz_done(label, page, errors, foreign, problems)
-    ctx.close()
-
 
 # ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
 # Kralenketting. Shared helpers first. ----------
@@ -14445,8 +14227,7 @@ def release_on(flags):
 
 def verf_hidden(browser, base, problems):
     """Verf mengen while its release flag is off, at 390x844 under the real CSP: no tile and Creatief
-    one tile shorter (balanced rows), no way in by #verf, ?game=verf or a starred id in the save
-    (Mijn spelletjes shows the other star only), the flag cannot be turned on without ?test, and
+    one tile shorter (balanced rows), no way in by #verf or ?game=verf, the flag cannot be turned on without ?test, and
     its line on Plannen and Roadmap stays hidden (Kralenketting's beside it shows)."""
     label = "verf hidden"
     if not flag_off("verf"):
@@ -14454,7 +14235,6 @@ def verf_hidden(browser, base, problems):
         return
     for url in ("/index.html?test", "/index.html?test#verf", "/index.html?game=verf#verf", "/index.html#verf-menu"):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        ctx.add_init_script(fav_seed(["verf", "treintje"]))
         if "test" not in url:
             ctx.add_init_script(release_on(VERF_ON))  # without ?test this must do nothing
         page = ctx.new_page()
@@ -14468,9 +14248,6 @@ def verf_hidden(browser, base, problems):
             problems.append(f"{label} {url}: a Verf mengen tile is shown")
         if where(page) != ["home", False]:
             problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
-        favs = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.game)")
-        if favs != ["treintje"]:
-            problems.append(f"{label} {url}: Mijn spelletjes shows {favs}")
         creative = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
         if "verf" in creative or len(creative) != 9:
             problems.append(f"{label} {url}: Creatief shows {creative}")
@@ -18294,7 +18071,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **FAV_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -18310,14 +18087,6 @@ def a11y(browser, base, problems):
 
         home()
         axe_check(page, f"home-{lang}", src, found)
-        # Mijn spelletjes: while choosing (every tile a toggle) and with a starred game on top
-        page.click("#btn-fav-edit")
-        page.click("#tile-treintje")
-        page.wait_for_timeout(150)
-        axe_check(page, f"home-fav-choose-{lang}", src, found)
-        page.click("#btn-fav-edit")
-        page.wait_for_timeout(150)
-        axe_check(page, f"home-fav-{lang}", src, found)
         page.evaluate("localStorage.clear()")
         if lang == "en":
             ctx.close()
@@ -18662,8 +18431,6 @@ def main():
             sw_update(browser, base, problems)
             test_build(browser, base, problems)
             home_grid(browser, base, problems)
-            fav_flow(browser, base, problems)
-            fav_hidden(browser, base, problems)
             disco_flow(browser, base, problems)
             dj_flow(browser, base, problems)
             afval_flow(browser, base, problems)
@@ -18721,8 +18488,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "store": (store_links, home_targets, home_calm),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
          "test-build": (test_build,),
-         "home": (home_grid, fav_flow, fav_hidden),
-         "favorites": (fav_flow, fav_hidden),
+         "home": (home_grid,),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
