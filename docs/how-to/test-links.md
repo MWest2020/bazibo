@@ -55,6 +55,9 @@ easy testing. It is kept small:
   bazibo.nl by mistake would still be locked there.
 - The smoke part `test-build` checks both sides in a real browser: `web/` has no badge and locked
   levels; the staged copy has the badge, open levels, and the toggle locks and unlocks.
+- Release flags set to `'test'` (parts waiting for Mark's "live") are on in the test build only and
+  off in production ([web release](web-release.md#on-acceptance-not-in-production-test)). The same
+  guard fails a build that ships where one of them could be on.
 
 ## After a merge
 

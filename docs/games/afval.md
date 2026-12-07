@@ -25,7 +25,7 @@ nothing spoken.
   full bloom with sparkles at the end of a round and on the end card. With reduced motion it stands
   still and its face still changes.
 - **More for 3-5** (Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'"):
-  behind the release flag `afval-meer` (`web/js/release.js`), 3-5 asks 22 things instead of 8: new
+  behind the release flag `afval-meer` (`'test'` in `web/js/release.js`: on on acceptance only), 3-5 asks 22 things instead of 8: new
   are an orange peel, a melon rind, an old carrot, cut grass, an empty cereal box, a paper bag, an old
   magazine, an apple sauce jar, a pickle jar and an olive oil bottle (drawn in `art.js`, `more` in
   `items.js`), and the plain things of 6-7 come earlier (old flowers, potato peels, a toilet roll tube,
