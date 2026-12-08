@@ -8,6 +8,29 @@ thermometers are data in `rules.js`, with the rounds made from them (pure and te
 faces and poses in `art.js`; the little story and helper pictures in `pics.js` (drawn by agy from our
 brief, checked by hand); the screens in `gevoelens.js`.
 
+- **More on the positive side** (Mark, 8 Dec 2026: "Gevoelens overal mogen iets meer op het positieve, ratio
+  2:1, anders kan een kind verdrietig worden als die telkens herinnerd wordt aan sad stuff"). Every round has
+  at least two nice feeling moments (blij, trots, verrast, rustig; the surprises in this game are all nice
+  ones) for every difficult one (verdrietig, boos, bang). It never has two difficult moments in a row, and it
+  starts and ends with something nice. A round now has 6 stories (`ROUND_LEN`), each with a set mood
+  (`TIERS[tier].moods`):
+  - 3-5: four nice and two difficult;
+  - 6-7: a face, then what helps (always a difficult feeling, which ends with the friend calm), a word, a
+    face, a word for a difficult face, a face (four and two);
+  - 8-10: a nice thermometer, a mixed story, a face, a mixed story, a thermometer, a face. A round either
+    takes a difficult thermometer, and then both mixed stories hold two nice feelings (nine and three), or
+    it takes only nice thermometers with mixed stories of one nice and one difficult feeling (ten and two).
+
+  A thermometer counts as three moments (three little stories) and a mixed story as its two feelings
+  (`moments`, `balance`). The tests check this for every menu round and 200 seeds per tier.
+
+  The pool leans the same way: 18 nice stories against 9 difficult ones. The eight new nice stories are
+  soap bubbles, a kite, a family game, a sandcastle built alone, tying shoelaces alone for the first time,
+  snow overnight, a butterfly on a hand and a letter in the letterbox. There are also two mixed stories of
+  two nice feelings (a surprise party: verrast and blij; the swimming certificate: blij and trots) and a
+  thermometer of surprise (a rainbow, a present out of nowhere, a surprise party). The new pictures were
+  drawn by agy in the house style and checked by hand. The mixed story of two difficult feelings (losing a
+  game at the very end) is gone; its picture now goes with the family game.
 - 3-5 (free): a tiny picture story ("Het ijsje van Bol valt op de grond") and three faces of that
   friend, each with its word: which face fits? Then the friend shows the feeling and one calm line says
   why ("Een ijsje dat valt, dat is jammer").
@@ -52,10 +75,15 @@ brief, checked by hand); the screens in `gevoelens.js`.
 - **Teken een gevoel** (Mark: "we kunnen ook een smiley doen en dat het kind de emotie tekent"), free: an
   empty yellow smiley with its outline on Tekenen's drawing model (`tekenen/drawing.js`, `render.js`),
   four crayons, Eentje terug, Opnieuw; the child picks a feeling and draws the face; Klaar shows the
-  drawing beside Bol with that feeling. Gone when the child leaves, unless the child taps "Bewaar bij mijn
+  drawing beside Bol with that feeling. **The drawing is never judged** (Mark, 8 Dec 2026: "De self-draw
+  herkent niets ... een super happy gezicht en sad kiezen zegt hij: ja, dat is een sad gezichtje... dan de
+  controle niet doen"). There is no recognition and nothing reads the drawing. The card says "Dankjewel!" and "Je koos verdrietig. Iedereen tekent het anders!", with Bol beside the drawing
+  showing the feeling the child chose (the test checks that `extras.js` reads no pixels and that the
+  title never names a feeling). Where the child picks a face (here and in Hoe voel jij je vandaag?) the nice
+  feelings come first (`PICK_ORDER`), but all six stay, so a child who feels sad can say so. Gone when the child leaves, unless the child taps "Bewaar bij mijn
   tekeningen": then it is an ordinary drawing in Tekenen's album (Tekenen's own limits; the feeling is not
   saved with it).
-- Rounds of 5 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
+- Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
 - Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
   previews, off for players until Mark says "live".

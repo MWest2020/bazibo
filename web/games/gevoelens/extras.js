@@ -8,7 +8,11 @@
 //   anywhere else (tests/gevoelens.test.js reads this file; the smoke test compares the whole save
 //   before and after).
 // - Teken een gevoel: an empty smiley (a yellow face with its outline) and a few crayons; the child
-//   picks a feeling and draws the face. With Klaar, Bol shows that feeling beside the drawing. The
+//   picks a feeling and draws the face. With Klaar, Bol shows that feeling beside the drawing and thanks
+//   the child. The drawing is never judged or looked at (Mark, 8 Dec 2026: "De self-draw herkent niets ...
+//   dan de controle niet doen"): no "that is a sad face", no pattern recognition, no reading of its pixels
+//   or strokes; the card names the feeling the child chose, and says everyone draws a feeling their own
+//   way (tests/gevoelens.test.js checks this file and the strings). The
 //   drawing is gone when the child leaves, unless the child chooses "Bewaar bij mijn tekeningen":
 //   then it is an ordinary drawing in Tekenen's album (storage.js saveDrawing, Tekenen's own limits),
 //   without the feeling it was meant to be.
@@ -16,7 +20,7 @@
 // Drawing reuses Tekenen's drawing model and renderer (tekenen/drawing.js, tekenen/render.js).
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
-import { FEELINGS } from './rules.js';
+import { PICK_ORDER } from './rules.js';
 import { friendSvg, headSvg } from './art.js';
 import { finishStroke, pack, mayKeep, newId, clampCoord, GRID, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
 import { drawItems, drawStrokeTail, thumbCanvas } from '../tekenen/render.js';
@@ -65,7 +69,7 @@ export function createExtras(shell) {
   function openToday() {
     const box = $('#gv-today-faces');
     box.textContent = '';
-    for (const f of FEELINGS) {
+    for (const f of PICK_ORDER) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gv-opt gv-face';
@@ -116,7 +120,7 @@ export function createExtras(shell) {
   function buildControls() {
     const chips = $('#gv-draw-feelings');
     chips.textContent = '';
-    for (const f of FEELINGS) {
+    for (const f of PICK_ORDER) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gv-chip';
@@ -293,7 +297,7 @@ export function createExtras(shell) {
     if (hasInk()) buttons.push([page.savedId ? t('gevoelens.drawKeepAgain') : t('gevoelens.drawKeep'), 'big primary', keep]);
     buttons.push([t('gevoelens.drawAgain'), hasInk() ? 'big secondary' : 'big primary', () => (closeCard(), openDraw())]);
     buttons.push([t('gevoelens.drawLeave'), 'big secondary', leaveDraw]);
-    showCard({ art: '', title: t('gevoelens.drawDone', { feeling: t(`gevoelens.feeling.${f}`) }), text: t('gevoelens.drawDoneText', { name: name(), feeling: t(`gevoelens.feeling.${f}`) }), buttons });
+    showCard({ art: '', title: t('gevoelens.drawDone'), text: t('gevoelens.drawDoneText', { name: name(), feeling: t(`gevoelens.feeling.${f}`) }), buttons });
     // the card takes HTML; a canvas keeps its pixels only as a node, so it is put in after
     const slot = $('#ov-art');
     if (slot) {
