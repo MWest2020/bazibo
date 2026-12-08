@@ -7,12 +7,14 @@ import { TEST_BUILD } from '../web/js/test-build.js';
 import { TEST_BUILD as TEST_BUILD_ON } from '../tools/test-build.on.js';
 import { testBuildOn } from '../web/js/test-unlock.js';
 import { GAMES } from '../web/js/games.js';
+import { LANGS } from '../web/js/i18n.js';
 
 const WEB = new URL('../web/', import.meta.url);
 
-test('every flag names a game in GAMES (or <game>-<part>, or home-<part> for the home screen), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, taal-<lang> for a language), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-'), `RELEASE.${id} is not a game, a part of one or a part of the home screen`);
+  const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || lang(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen or a language`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
@@ -56,7 +58,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
-const WAITING = ['tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar', 'kaart-nl', 'kermis-eigen', 'kermis-meer', 'woordzoeker-groter'];
+const WAITING = ['tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar', 'kaart-nl', 'kermis-eigen', 'kermis-meer', 'woordzoeker-groter', 'taal-de'];
 const PLAYER_HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'localhost', 'bazibo-prod.pages.dev', ''];
 const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev', '127.0.0.1'];
 

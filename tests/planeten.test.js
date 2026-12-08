@@ -348,7 +348,7 @@ test('strings: both languages, every planet, every question, the names not mixed
   const src = readFileSync(new URL('../web/games/planeten/planeten.js', import.meta.url), 'utf8');
   // every 'planeten.…' literal in the game, also those picked by a condition (t(a ? 'planeten.x' : 'planeten.y'))
   for (const m of src.matchAll(/'(planeten\.[\w-]+(?:\.[\w-]+)*)'/g)) keys.push(m[1]);
-  for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(s[lang][k], `${lang} ${k}`);
+  for (const lang of ['nl', 'en', 'de']) for (const k of keys) assert.ok(s[lang][k], `${lang} ${k}`);
   assert.equal(s.nl['games.planeten'], 'Planeten');
   assert.equal(s.en['games.planeten'], 'Planets');
   // the giants' moons as a lower bound ("more than"), never an exact count that goes stale
@@ -357,13 +357,13 @@ test('strings: both languages, every planet, every question, the names not mixed
   assert.match(s.en['planeten.moons.uranus'], /more than 25/);
   assert.match(s.en['planeten.moons.neptunus'], /more than 15/);
   // a temperature always says Celsius, a year says Earth days or years, a jump says the 50 cm on Earth
-  for (const lang of ['nl', 'en']) {
+  for (const lang of ['nl', 'en', 'de']) {
     for (const k of ['planeten.fact.tempWarm', 'planeten.fact.tempCold']) assert.match(s[lang][k], /°C/, `${lang} ${k}`);
-    for (const k of ['planeten.fact.yearDays', 'planeten.fact.yearYears']) assert.match(s[lang][k], /aardse|Earth/, `${lang} ${k}`);
+    for (const k of ['planeten.fact.yearDays', 'planeten.fact.yearYears']) assert.match(s[lang][k], /aardse|Earth|Erd/, `${lang} ${k}`);
     for (const k of ['planeten.fact.jump', 'planeten.fact.jumpGas']) assert.match(s[lang][k], /50 cm/, `${lang} ${k}`);
   }
   // no word of Pluto as a planet
-  for (const lang of ['nl', 'en']) for (const [k, v] of Object.entries(s[lang])) if (k.startsWith('planeten.')) assert.doesNotMatch(v, /pluto/i, k);
+  for (const lang of ['nl', 'en', 'de']) for (const [k, v] of Object.entries(s[lang])) if (k.startsWith('planeten.')) assert.doesNotMatch(v, /pluto/i, k);
 });
 
 test('drawings: every planet and the Sun drawn, no ids, url(#), styles, text or scripts', () => {

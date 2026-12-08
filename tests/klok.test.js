@@ -78,8 +78,8 @@ test('phrase: single minutes, with "voor half" and "over half" in Dutch', () => 
   assert.equal(T.phrase(at(3, 47), 'en'), 'thirteen minutes to four');
 });
 
-test('phrase: all 720 positions on the face read differently, in both languages', () => {
-  for (const lang of ['nl', 'en']) {
+test('phrase: all 720 positions on the face read differently, in every language', () => {
+  for (const lang of ['nl', 'en', 'de']) {
     const seen = new Set();
     for (let t = 0; t < 720; t++) {
       const p = T.phrase(t, lang);
@@ -89,6 +89,69 @@ test('phrase: all 720 positions on the face read differently, in both languages'
     }
     assert.equal(seen.size, 720, lang);
   }
+});
+
+// German (step 1 of docs/reference/i18n-de.md): past the hour up to twenty, around the half hour,
+// then to the hour from twenty to, as German schools teach it
+const DE = {
+  0: 'zwei Uhr',
+  5: 'fünf nach zwei',
+  10: 'zehn nach zwei',
+  15: 'Viertel nach zwei',
+  20: 'zwanzig nach zwei',
+  25: 'fünf vor halb drei',
+  30: 'halb drei',
+  35: 'fünf nach halb drei',
+  40: 'zwanzig vor drei',
+  45: 'Viertel vor drei',
+  50: 'zehn vor drei',
+  55: 'fünf vor drei',
+};
+const NUM_DE = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
+const PART_DE = { night: 'nachts', morning: 'morgens', afternoon: 'nachmittags', evening: 'abends' };
+
+test('phrase: every 5-minute step of every hour in German', () => {
+  for (const [m, want] of Object.entries(DE)) assert.equal(T.phrase(at(2, Number(m)), 'de'), want, `de 2:${m}`);
+  for (let h = 0; h < 24; h++) {
+    for (const [m, two] of Object.entries(DE)) {
+      const hour = m === '0' && h % 12 === 1 ? 'ein' : NUM_DE[h % 12]; // "ein Uhr", but "fünf nach eins"
+      const want = two.replace('drei', '§').replace('zwei', hour).replace('§', NUM_DE[(h + 1) % 12]);
+      assert.equal(T.phrase(at(h, Number(m)), 'de'), want, `de ${h}:${m}`);
+    }
+  }
+  assert.equal(T.phrase(at(1, 0), 'de'), 'ein Uhr');
+  assert.equal(T.phrase(at(12, 30), 'de'), 'halb eins');
+  assert.equal(T.phrase(at(0, 45), 'de'), 'Viertel vor eins');
+  assert.equal(T.phrase(at(23, 55), 'de'), 'fünf vor zwölf');
+});
+
+test('phrase: single minutes in German', () => {
+  assert.equal(T.phrase(at(3, 1), 'de'), 'eine Minute nach drei');
+  assert.equal(T.phrase(at(3, 7), 'de'), 'sieben Minuten nach drei');
+  assert.equal(T.phrase(at(3, 17), 'de'), 'siebzehn Minuten nach drei');
+  assert.equal(T.phrase(at(3, 22), 'de'), 'acht Minuten vor halb vier');
+  assert.equal(T.phrase(at(3, 29), 'de'), 'eine Minute vor halb vier');
+  assert.equal(T.phrase(at(3, 33), 'de'), 'drei Minuten nach halb vier');
+  assert.equal(T.phrase(at(3, 39), 'de'), 'neun Minuten nach halb vier');
+  assert.equal(T.phrase(at(3, 41), 'de'), 'neunzehn Minuten vor vier');
+  assert.equal(T.phrase(at(3, 59), 'de'), 'eine Minute vor vier');
+});
+
+test('phrase24: every 5-minute step of all 24 hours in German, and midday', () => {
+  const seen = new Set();
+  for (let h = 0; h < 24; h++) {
+    for (const m of Object.keys(DE)) {
+      const got = T.phrase24(at(h, Number(m)), 'de');
+      const want = h === 12 && m === '0' ? 'zwölf Uhr mittags' : `${T.phrase(at(h, Number(m)), 'de')} ${PART_DE[partOfHour(h)]}`;
+      assert.equal(got, want, `de ${h}:${m}`);
+      seen.add(got);
+    }
+  }
+  assert.equal(seen.size, 288, 'every 5-minute step of the day reads differently');
+  assert.equal(T.phrase24(at(14, 25), 'de'), 'fünf vor halb drei nachmittags');
+  assert.equal(T.phrase24(at(0, 0), 'de'), 'zwölf Uhr nachts');
+  assert.equal(T.partWord(at(8, 0), 'de'), 'morgens');
+  assert.equal(T.alarmPhrase(at(7, 15), false, 'de'), 'Viertel nach sieben');
 });
 
 test('digital: 12-hour and 24-hour', () => {

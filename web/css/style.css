@@ -266,6 +266,13 @@ html, body {
   gap: 14px;
   margin: 0 0 4px;
 }
+/* hidden while the app speaks a language the game has no words in yet (games.js hiddenForLang) */
+.tile[hidden], .tile-group[hidden], .seg-btn[hidden] { display: none; }
+/* German (release flag 'taal-de'): long compounds break at their soft hyphens or by the browser's
+   German dictionary, and a word that still does not fit wraps instead of sticking out
+   (docs/reference/i18n-de.md) */
+html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
+
 .tile-group {
   flex: 1 1 100%;
   min-width: 0;
@@ -515,6 +522,8 @@ html, body {
 /* the back button keeps its 60 px next to a long title (Verstoppertje squeezed it to 33 px at 320) */
 .bar > .btn.icon:first-child { flex: none; }
 .bar h2 { flex: 1; margin: 0; text-align: center; font-size: 1.6rem; font-weight: var(--bz-weight-brand); line-height: 1.15; }
+/* German: a long word in a title (Einstellungen) gets a little less room at 320 px rather than a break */
+html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 .bar-spacer { width: var(--bz-target-icon); flex: none; }
 /* a title with a small line under it (Piano, Drumstel: the song and its age) */
 .bar-title { flex: 1; min-width: 0; text-align: center; }

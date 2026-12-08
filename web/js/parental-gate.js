@@ -1,6 +1,6 @@
 // Parental gate: an adult question before buying, restoring or leaving the app. Google's
 // Families policy and Apple's Kids category both ask for one. The sum is written out in words
-// ("zeven keer acht", "seven times eight"), so a child who cannot read yet cannot even see what is asked, and the
+// ("zeven keer acht", "seven times eight", "sieben mal acht"), so a child who cannot read yet cannot even see what is asked, and the
 // answer is typed, so tapping around never gets through. Every wrong answer brings a new
 // question; after MAX_TRIES wrong answers the gate closes.
 
@@ -8,10 +8,12 @@ export const MAX_TRIES = 3;
 const WORDS = {
   nl: ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf'],
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+  de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
 };
 const ASK = {
   nl: (a, b) => `Hoeveel is ${a} keer ${b}?`,
   en: (a, b) => `What is ${a} times ${b}?`,
+  de: (a, b) => `Wie viel ist ${a} mal ${b}?`,
 };
 
 /** A random number in [0, 1), from the crypto source when there is one. */

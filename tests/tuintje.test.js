@@ -136,7 +136,7 @@ test('tuintje: every thing, tab and part has a name in Dutch and English', () =>
     ...OWN_KINDS.map((k) => `tuintje.kind.${k}`),
     ...OWN_KINDS.flatMap((k) => ownRegions(k).map((r) => `tuintje.part.${r}`)),
   ];
-  for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(tables[lang][k], `${lang}: ${k}`);
+  for (const lang of ['nl', 'en', 'de']) for (const k of keys) assert.ok(tables[lang][k], `${lang}: ${k}`);
 });
 
 // ---------- Mark's playtest of 5 Dec 2026 ----------

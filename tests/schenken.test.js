@@ -223,7 +223,7 @@ test('the lemonades: 8 colours far apart and 8 different signs (colour-blind), n
   assert.equal(new Set(FLAVOURS.map((f) => f.sign)).size, FLAVOURS.length);
   for (const f of FLAVOURS) {
     assert.ok(SIGN_IDS.includes(f.sign));
-    for (const l of ['nl', 'en']) assert.ok(s[l][`schenken.flavour.${f.id}`]);
+    for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`schenken.flavour.${f.id}`]);
   }
   const all = [glassSvg([0, 1, 2, 3], 4), glassSvg([5, 5, 5], 3, { done: true }), glassSvg([], 4), ...FLAVOURS.map((_, c) => signSvg(c)), tileSvg(), howSvg()];
   for (const x of all) assert.ok(!/\sid=|url\(#|style=|<text/.test(x));

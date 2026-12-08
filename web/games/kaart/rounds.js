@@ -11,6 +11,8 @@
 //   t0 "Met plaatjes" (3-5, only for a pack with pictures: the Netherlands, PICTURE_PACKS): a puzzle of
 //      three big pieces a round, each piece and its place on the map showing the same little picture
 //      (Mark, 7 Dec 2026: "Map Puzzle mag Nederlandse provincies hebben. beetje trots mag zeker!").
+import { nameIn } from './names-de.js';
+
 export const TIER_IDS = Object.freeze(['t0', 't1', 't2', 't3']);
 export const TIERS = Object.freeze({
   t0: Object.freeze({ age: '3-5' }),
@@ -127,5 +129,5 @@ export function nextRound(pack, tier, r) {
 
 /** The question asks for this point by name; is its name also a region's ("Utrecht (stad)")? */
 export function sameNameAsRegion(pack, point, lang) {
-  return pack.regions.some((g) => g[lang] === point[lang]);
+  return pack.regions.some((g) => nameIn(g, lang) === nameIn(point, lang));
 }

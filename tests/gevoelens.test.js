@@ -41,7 +41,7 @@ test('every story, helper, mixed story and thermometer step: a picture and words
   for (const st of STORIES) {
     assert.ok(FRIENDS.includes(st.friend) && FEELINGS.includes(st.feeling), st.id);
     assert.ok(PICS[st.pic], `${st.id}: picture ${st.pic}`);
-    for (const l of ['nl', 'en']) for (const k of [`story.${st.id}`, `why.${st.id}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) for (const k of [`story.${st.id}`, `why.${st.id}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
   }
   for (const f of FEELINGS) assert.ok(STORIES.filter((st) => st.feeling === f).length >= 3, `three stories for ${f}`);
   for (const f of HELP_FEELINGS) {
@@ -51,7 +51,7 @@ test('every story, helper, mixed story and thermometer step: a picture and words
   }
   for (const h of HELPER_IDS) {
     assert.ok(PICS[HELPER_PIC[h]], `${h}: picture`);
-    for (const l of ['nl', 'en']) for (const k of [`helper.${h}`, `helps.${h}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) for (const k of [`helper.${h}`, `helps.${h}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
   }
   for (const m of MIXED) {
     assert.ok(PICS[m.pic] && FRIENDS.includes(m.friend), m.id);
@@ -59,22 +59,22 @@ test('every story, helper, mixed story and thermometer step: a picture and words
     for (const f of [...m.ok, ...m.away]) assert.ok(FEELINGS.includes(f), `${m.id}: ${f}`);
     assert.ok(!m.ok.some((f) => m.away.includes(f)), `${m.id}: ok and away apart`);
     assert.ok(FEELINGS.length - m.ok.length - m.away.length >= MIXED_OPTIONS - m.ok.length, `${m.id}: enough faces to fill the options`);
-    for (const l of ['nl', 'en']) for (const k of [`mixed.${m.id}`, `mixedHint.${m.id}`, `mixedWhy.${m.id}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) for (const k of [`mixed.${m.id}`, `mixedHint.${m.id}`, `mixedWhy.${m.id}`]) assert.ok(s[l][`gevoelens.${k}`], `${k} in ${l}`);
   }
   for (const m of METERS) {
     assert.equal(m.steps.length, LEVELS.length, `${m.id}: a story per mark`);
     assert.ok(FEELINGS.includes(m.feeling) && FRIENDS.includes(m.friend));
-    for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.meterLead.${m.feeling}`], `meterLead.${m.feeling} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.meterLead.${m.feeling}`], `meterLead.${m.feeling} in ${l}`);
     for (const st of m.steps) assert.ok(STEP_IDS.includes(st), `${m.id}: ${st}`);
   }
   for (const st of STEP_IDS) {
     assert.ok(PICS[STEP_PIC[st]], `${st}: picture`);
-    for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.m.${st}`], `m.${st} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.m.${st}`], `m.${st} in ${l}`);
   }
-  for (const f of [...FEELINGS, 'rustig']) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.feeling.${f}`]);
-  for (const f of FEELINGS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.cue.${f}`] && s[l][`gevoelens.look.${f}`]);
-  for (const id of FRIENDS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.friend.${id}`]);
-  for (const k of LEVELS) for (const l of ['nl', 'en']) assert.ok(s[l][`gevoelens.level.${k}`]);
+  for (const f of [...FEELINGS, 'rustig']) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.feeling.${f}`]);
+  for (const f of FEELINGS) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.cue.${f}`] && s[l][`gevoelens.look.${f}`]);
+  for (const id of FRIENDS) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.friend.${id}`]);
+  for (const k of LEVELS) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.level.${k}`]);
   // every picture in pics.js is used
   const used = new Set([...STORIES.map((x) => x.pic), ...Object.values(HELPER_PIC), ...MIXED.map((x) => x.pic), ...Object.values(STEP_PIC)]);
   for (const id of Object.keys(PICS)) assert.ok(used.has(id), `pics.js: ${id} is used`);
@@ -82,13 +82,14 @@ test('every story, helper, mixed story and thermometer step: a picture and words
 
 test('the words: calm, never "fout", never "zijn" or "haar" for a friend, never he or she', () => {
   const s = allStrings();
-  for (const l of ['nl', 'en']) {
+  for (const l of ['nl', 'en', 'de']) {
     for (const [k, v] of Object.entries(s[l])) {
       if (!k.startsWith('gevoelens.') && k !== 'games.gevoelens') continue;
-      assert.ok(!/\b(fout|wrong|verkeerd|incorrect|stout|naughty)\b/i.test(v), `${l} ${k}: ${v}`);
+      assert.ok(!/\b(fout|wrong|verkeerd|incorrect|stout|naughty|falsch|böse|ungezogen)(?![\p{L}])/iu.test(v), `${l} ${k}: ${v}`);
       assert.ok(!/\b(jongens|meisjes|boys|girls)\b/i.test(v), `${l} ${k}`);
       if (l === 'nl') assert.ok(!/\b(zijn|haar|hij|zij)\b/i.test(v.replace(/(mogen er allemaal|mag er|kan heel spannend|Jarig) zijn|in de zij/g, '')), `nl ${k}: ${v}`);
       if (l === 'en') assert.ok(!/\b(he|she|his|her|him)\b/i.test(v), `en ${k}: ${v}`);
+      if (l === 'de') assert.ok(!/(^|[^\p{L}])(er|ihm|ihn|seine|seinen|seinem|seiner|ihre|ihren|ihrem|ihrer)(?![\p{L}])/iu.test(v), `de ${k}: ${v}`);
     }
     // nothing asks how the child feels: the questions are about a friend
     for (const k of ['lead.face', 'lead.word', 'lead.help', 'lead.mixed']) assert.ok(s[l][`gevoelens.${k}`].includes('{name}'), `${l} ${k}`);
@@ -181,7 +182,7 @@ test('Teken een gevoel never judges the drawing: no recognition, the card names 
   const src = readFileSync(new URL('extras.js', DIR), 'utf8').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(src, /getImageData|readPixels|toDataURL|recogni|classif|detect/i, 'nothing reads or classifies the drawing');
   const s = allStrings();
-  for (const lang of ['nl', 'en']) {
+  for (const lang of ['nl', 'en', 'de']) {
     assert.doesNotMatch(s[lang]['gevoelens.drawDone'], /\{feeling\}/, `${lang}: the title never says what the drawing shows`);
     assert.match(s[lang]['gevoelens.drawDoneText'], /\{feeling\}/, `${lang}: the text names the feeling the child chose`);
   }

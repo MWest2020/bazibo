@@ -210,3 +210,25 @@ addStrings({
     'random.lead': 'The full version makes endless new puzzles.',
   },
 });
+
+// The same in German (release flag 'taal-de'; the glossary is docs/reference/i18n-de.md)
+addStrings({
+  de: {
+    'common.ok': 'OK',
+    'error.title': 'Ups',
+    'random.play': 'Zufall',
+    'random.solved': '{n} gelöst',
+    'random.done': '{n} geschafft',
+    'random.ariaDone': 'Zufall, {n} geschafft',
+    'random.jump': 'Zufall',
+    'random.full': 'Vollversion',
+    'random.aria': 'Zufälliges Rätsel, {n} gelöst',
+    'random.lockedAria': 'Zufällige Rätsel, Vollversion',
+    'random.title': 'Zufall',
+    'random.busy': 'Ein neues Rätsel wird vorbereitet…',
+    'random.new': 'Noch eins',
+    'random.same': 'Dasselbe nochmal',
+    'random.error': 'Beim Erstellen eines Rätsels hat etwas nicht geklappt. Probier es noch mal.',
+    'random.lead': 'In der Vollversion gibt es endlos viele neue Rätsel.',
+  },
+});
