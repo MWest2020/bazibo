@@ -15,6 +15,7 @@ import { isOpen, beside, exits, rowOf, colOf, DIR_NAMES } from './maze.js';
 import { hogSvg, crowSvg, modeSvg, drawGarden, drawStone, drawHog, drawCrow, glyphPx } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
 import { getLang } from '../../js/i18n.js';
+import { hiddenForLang } from '../../js/games.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -57,6 +58,10 @@ export function createDoolhof(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const locked = (mode, tier) => meta.isLocked({ mode, tier }, shell.unlock.owned);
+  // German (step 1, docs/reference/i18n-de.md) has no word rounds yet, and its alphabet and counting
+  // gardens are the Dutch ones, which the completability test walks (tests/doolhof.solvable.test.js)
+  const modes = () => MODES.filter((m) => !hiddenForLang(`doolhof-${m}`, getLang()));
+  const gardenLang = () => (getLang() === 'de' ? 'nl' : getLang());
 
   shell.unlock.onChange(() => {
     if (onScreen('doolhof-menu')) renderMenu();
@@ -67,9 +72,10 @@ export function createDoolhof(shell) {
     else stopLoop();
   });
   shell.onLangChange(() => {
-    if (onScreen('doolhof-menu')) renderMenu();
     // a word round's words belong to its language: a kept one in the other language is dropped
-    if (game && !game.done && game.mode === 'word' && game.lang !== getLang()) game = null;
+    if (game && !game.done && game.mode === 'word' && game.lang !== gardenLang()) game = null;
+    if (menuMode && !modes().includes(menuMode)) menuMode = null; // German has no word rounds yet
+    if (onScreen('doolhof-menu')) renderMenu();
     if (game && onScreen('doolhof')) {
       renderHud();
       renderTarget();
@@ -101,7 +107,7 @@ export function createDoolhof(shell) {
       box.appendChild(cont);
     }
     if (!menuMode) {
-      for (const mode of MODES) {
+      for (const mode of modes()) {
         const b = optionCard({ art: modeSvg(mode), title: t(`doolhof.mode.${mode}`), sub: t(`doolhof.mode.${mode}Sub`), age: t('doolhof.ages', { age: '4-8' }), cls: 'wide' });
         b.dataset.mode = mode;
         b.addEventListener('click', () => {
@@ -191,7 +197,8 @@ export function createDoolhof(shell) {
       return;
     }
     const landscape = isLandscape();
-    begin({ mode, tier, roundId: id, round: Number(r), seed: roundSeed(id, getLang(), landscape), landscape });
+    if (!modes().includes(mode)) return;
+    begin({ mode, tier, roundId: id, round: Number(r), seed: roundSeed(id, gardenLang(), landscape), landscape });
   }
 
   function playRandom(mode, tier, seed = null) {
@@ -208,7 +215,7 @@ export function createDoolhof(shell) {
     cancelCard();
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
-    const lang = getLang();
+    const lang = gardenLang();
     const s = createRound({ mode, tier, lang, seed, landscape, round });
     game = { mode, tier, roundId, seed, lang, s, walk: null, chosen: false, pending: null, prevCrows: s.crows.map((c) => c.cell), flights: [], hogAcc: 0, crowAcc: 0, curl: 0, done: false };
     fx.bump = fx.shake = 0;

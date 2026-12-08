@@ -223,7 +223,7 @@ test('aankleden: every piece, tab and part has a name in Dutch and English, and 
     ...OWN_ITEMS.flatMap((id) => ownRegions(id).map((r) => `aankleden.part.${r}`)),
     ...FRIENDS.map((f) => `disco.dancer.${f}`),
   ];
-  for (const lang of ['nl', 'en']) {
+  for (const lang of ['nl', 'en', 'de']) {
     for (const k of keys) assert.ok(tables[lang][k], `${lang}: ${k}`);
     for (const [k, v] of Object.entries(tables[lang])) {
       if (!k.startsWith('aankleden.')) continue;

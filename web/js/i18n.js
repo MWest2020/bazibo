@@ -1,17 +1,27 @@
-// Every visible string, in Dutch and English. The shell's strings are below; each game adds its
-// own with addStrings() (web/games/<id>/strings.js). `npm test` checks that every key exists in
-// both languages with the same {placeholders}. {brand} is always the brand name.
+// Every visible string, in Dutch, English and German. The shell's strings are below; each game adds
+// its own with addStrings() (web/games/<id>/strings.js). `npm test` checks that every key exists in
+// every language with the same {placeholders} (German may leave one out where its grammar needs it,
+// never add one). {brand} is always the brand name.
+// German is behind the release flag 'taal-de' (docs/reference/i18n-de.md): its table is always
+// here, but a player can only get it while the flag is on (availableLangs).
 import { BRAND } from './brand.js';
+import { isOn } from './release.js';
 
-export const LANGS = ['nl', 'en'];
+/** Every language with a table (the tests check them all). */
+export const LANGS = ['nl', 'en', 'de'];
 export const FALLBACK = 'nl';
+/** Where a missing key is looked up next, after the language itself (the tests keep it from happening). */
+const NEXT = { de: ['en', 'nl'], en: ['nl'], nl: [] };
 
-const TABLES = { nl: {}, en: {} };
+/** The languages a player can have now: German only while its flag is on. */
+export const availableLangs = () => (isOn('taal-de') ? LANGS : LANGS.filter((l) => l !== 'de'));
+
+const TABLES = { nl: {}, en: {}, de: {} };
 let current = FALLBACK;
 const listeners = new Set();
 
 export function addStrings(table) {
-  for (const l of LANGS) Object.assign(TABLES[l], table[l]);
+  for (const l of LANGS) if (table[l]) Object.assign(TABLES[l], table[l]);
 }
 
 /** Both tables, for the tests. */
@@ -19,12 +29,13 @@ export function allStrings() {
   return TABLES;
 }
 
-/** The saved choice if there is one, else the first device language we speak, else Dutch. */
-export function pickLang(saved, preferred = []) {
-  if (LANGS.includes(saved)) return saved;
+/** The saved choice if there is one, else the first device language we speak, else Dutch. Only
+ *  the languages in `langs` count (German only while its flag is on). */
+export function pickLang(saved, preferred = [], langs = availableLangs()) {
+  if (langs.includes(saved)) return saved;
   for (const p of preferred) {
     const base = String(p || '').toLowerCase().split('-')[0];
-    if (LANGS.includes(base)) return base;
+    if (langs.includes(base)) return base;
   }
   return FALLBACK;
 }
@@ -33,6 +44,8 @@ export function getLang() {
   return current;
 }
 
+/** Switch to `lang` (any language with a table; which ones a player can get is pickLang's and
+ *  Settings' business, both through availableLangs). */
 export function setLang(lang) {
   if (!LANGS.includes(lang) || lang === current) return;
   current = lang;
@@ -44,7 +57,9 @@ export function onLangChange(fn) {
 }
 
 export function t(key, vars = {}) {
-  const s = TABLES[current][key] ?? TABLES[FALLBACK][key] ?? key;
+  let s = TABLES[current][key];
+  for (const l of NEXT[current]) s ??= TABLES[l][key];
+  s ??= key;
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : k === 'brand' ? BRAND.name : m));
 }
 
@@ -396,5 +411,176 @@ addStrings({
     'gate.ok': 'OK',
     'error.title': 'Oops',
     'error.retry': 'Try again',
+  },
+});
+
+// The shell's strings in German (release flag 'taal-de'; the glossary is docs/reference/i18n-de.md)
+addStrings({
+  de: {
+    'common.back': 'Zurück',
+    'common.later': 'Später',
+    'common.cancel': 'Abbrechen',
+    'common.throwAway': 'Wegwerfen?',
+    'common.yes': 'Ja',
+    'common.no': 'Nein',
+    'meta.title': '{brand} – Kinderspiele ohne Werbung, 3 bis 10 Jahre',
+    'meta.description': 'Kinderspiele ohne Werbung und ohne Tracking, für Kinder von 3 bis 10: Rätsel, Buchstaben, Rechnen, Uhr lesen und Brettspiele. Alles freigeschaltet für 1 €.',
+    'home.label': 'Start',
+    'home.games': 'Spiele',
+    'home.settings': 'Einstellungen',
+    'home.soon': 'kommt bald',
+    'home.loading': 'Wird geladen…',
+    'home.loadFailed': 'Dieses Spiel konnte nicht geladen werden. Gibt es Internet? Probier es noch mal.',
+    'home.promise': 'Keine Werbung. Niemals.',
+    'home.storePlay': 'Jetzt bei Google Play',
+    'home.storeApple': 'App Store: kommt bald',
+    'home.group.puzzles': 'Rätsel',
+    'home.group.board': 'Brettspiele',
+    'home.group.creative': 'Kreativ',
+    'home.group.learning': 'Lernen',
+    'home.group.action': 'Action',
+    'home.group.other': 'Sonstiges',
+    'soon.title': 'Kommt bald!',
+    'soon.text': 'An diesem Spiel wird noch gearbeitet. Bis dahin: Viel Spaß mit den anderen Spielen!',
+    'games.picturedoku': 'Picturedoku',
+    'games.dogudoku': 'Dogudoku',
+    'games.kleuren': 'Ausmalbilder',
+    'settings.title': 'Einstellungen',
+    'settings.language': 'Sprache',
+    'settings.sound': 'Ton',
+    'settings.on': 'An',
+    'settings.off': 'Aus',
+    'settings.full': 'Vollversion',
+    'settings.fullOwned': 'Gekauft: Alle Level aller Spiele sind frei.',
+    'settings.fullApp': 'Einmal zahlen, dann ist alles in allen Spielen frei.',
+    'settings.fullWeb': 'Die Vollversion gibt es in der {brand}-App für Android und iPhone.',
+    'settings.more': 'Mehr über die Vollversion',
+    'settings.haveCode': 'Für Eltern: Ich habe einen Code',
+    'settings.privacy': 'Datenschutz',
+    'settings.terms': 'Nutzungs­bedingungen',
+    'settings.roadmap': 'Pläne',
+    'settings.help': 'Fragen und Beschwerden',
+    'footer.madeBy': '© 2026 westerweel.work',
+    'settings.transfer': 'Fortschritt übertragen',
+    'settings.transferText': 'Übertrage Sterne, Ausmalbilder und Zeichnungen auf ein anderes Gerät. Mit QR-Codes, ohne Internet.',
+    'settings.transferBtn': 'Übertragen',
+    'settings.about': 'Über {brand}',
+    'settings.aboutText': 'Wer {brand} macht, und warum.',
+    'settings.aboutBtn': 'Geschichte lesen',
+    'about.title': 'Über {brand}',
+    'about.hello': 'Hi, ich bin Mark. Ich bin Vater und ich mache {brand}.',
+    'about.why': 'Es begann mit einem Bubble Shooter aus dem Google Play Store, mit der typischen Werbung: ein Panzer, der auf einer Brücke alles kaputtschießt, und eine Mutter mit Tochter in der Kälte, bei denen man Entscheidungen treffen musste. Ich will nicht, dass mein Kind das sieht. Also habe ich selbst ein Spiel gemacht.',
+    'about.what': '{brand} ist für Kinder von 3 bis 10 Jahren: ruhige Spiele, und wo es geht, auch lehrreich. Es ist auch ein Spiel dabei, das ich beim Backpacking in Nepal kennengelernt habe: Tiger und Ziegen (Bagh-Chal).',
+    'about.son': 'Mein Sohn findet es toll. Er denkt, mein Beruf ist: Spiele für ihn machen. Er lernt auch wirklich etwas dabei: Er kann jetzt selbst die Uhr lesen, ganze und halbe Stunden.',
+    'about.how': 'Ich baue {brand} vor allem mit KI-Agenten, die ich selbst eingerichtet habe und die auf meinen eigenen Rechnern laufen.',
+    'about.privacy': 'Keine Werbung, keine Analytics, keine Tracker und kein Konto nötig. Fortschritt und Einstellungen bleiben auf dem Gerät oder im Browser. Ich kann also nichts von deinem Kind sehen.',
+    'about.money': 'Die Vollversion kostet einmalig 1 €. Davon bezahle ich die Website und die Zeit, die hineinfließt; kommt mehr rein, fließt es in die Weiterentwicklung. Wenn es gut läuft, möchte ich dafür eine Stiftung gründen oder jemanden für den Support einstellen. Die Idee: spielend lernen zu einem bezahlbaren Preis, oder sogar kostenlos. Und wenn etwas übrig bleibt, möchte ich den Open-Source-Projekten etwas zurückgeben, auf denen {brand} läuft.',
+    'about.contact': 'Fragen? Schreib an hallo@bazibo.nl.',
+    'about.sign': 'Mark',
+    'about.privacyLink': 'Datenschutz­erklärung lesen',
+    'transfer.title': 'Fortschritt übertragen',
+    'transfer.send': 'Senden',
+    'transfer.receive': 'Empfangen',
+    'transfer.qrLabel': 'QR-Code mit Fortschritt',
+    'transfer.codeLabel': 'Der Code als Text',
+    'transfer.sendHint': 'Scanne diesen Code mit dem anderen Gerät: Einstellungen › Fortschritt übertragen › Empfangen.',
+    'transfer.part': 'Code {i} von {n}',
+    'transfer.copy': 'Als Text kopieren',
+    'transfer.copied': 'Kopiert. Füge den Text auf dem anderen Gerät unter Empfangen ein.',
+    'transfer.copyHand': 'Kopiere den Text unten und füge ihn auf dem anderen Gerät unter Empfangen ein.',
+    'transfer.noArt': 'Ohne Ausmalbilder',
+    'transfer.noDrawings': 'Ohne Zeichnungen',
+    'transfer.leftOut': 'Die {n} ältesten Zeichnungen passen nicht in die Codes und werden nicht übertragen.',
+    'transfer.drawNote': '{n} Zeichnungen passen nicht mehr ins Album und werden nicht übertragen.',
+    'transfer.tooBig': 'Das passt nicht in die QR-Codes.',
+    'transfer.tooBigArt': 'Mit allen Ausmalbildern passt es nicht. Tippe auf „Ohne Ausmalbilder“.',
+    'transfer.scanHint': 'Richte die Kamera auf den Code auf dem anderen Gerät.',
+    'transfer.progress': '{have} von {n} Codes erhalten',
+    'transfer.noCamera': 'Die Kamera funktioniert hier nicht. Füge den Code unten ein.',
+    'transfer.other': 'Dieser Code gehört zu einer anderen Übertragung. Tippe auf Neu starten.',
+    'transfer.restart': 'Neu starten',
+    'transfer.paste': 'Oder Code einfügen',
+    'transfer.use': 'Code verwenden',
+    'transfer.got': 'Fortschritt erhalten',
+    'transfer.summary': 'Der Code enthält: {list}.',
+    'transfer.empty': 'In diesem Code ist noch kein Fortschritt.',
+    'transfer.choose': 'Zusammenführen behält das Beste von beiden. Ersetzen löscht, was hier ist.',
+    'transfer.merge': 'Zusammen­führen',
+    'transfer.capNote': 'Von den neuen Mandalas bleiben beim Zusammenführen die {n} neuesten erhalten.',
+    'transfer.replace': 'Ersetzen',
+    'transfer.sure': 'Bist du sicher?',
+    'transfer.sureText': 'Der gesamte Fortschritt auf diesem Gerät wird ersetzt. Der Kauf bleibt erhalten.',
+    'transfer.sureKeepArt': 'Die Ausmalbilder auf diesem Gerät bleiben, denn der Code ist ohne Ausmalbilder.',
+    'transfer.sureKeepDrawings': 'Die Zeichnungen auf diesem Gerät bleiben, denn der Code ist ohne Zeichnungen.',
+    'transfer.done': 'Fertig!',
+    'transfer.doneText': 'Der Fortschritt ist auf diesem Gerät.',
+    'transfer.cantSave': 'Speichern klappt gerade nicht. Probier es gleich noch mal.',
+    'transfer.err.format': 'Das ist kein gültiger Code.',
+    'transfer.err.version': 'Dieser Code stammt aus einer neueren Version von {brand}. Aktualisiere die App.',
+    'transfer.err.checksum': 'Der Code ist beschädigt. Probier es noch mal.',
+    'transfer.err.tooBig': 'Dieser Code ist zu groß.',
+    'transfer.err.content': 'In diesem Code ist kein Fortschritt von {brand}.',
+    'transfer.err.parts': 'Es fehlen noch Codes: {list}.',
+    'offer.title': 'Vollversion',
+    'offer.app': 'In der Vollversion sind alle Level aller Spiele frei. Einmal zahlen{price}, keine Werbung, kein Abo. Nur Eltern können sie kaufen.',
+    'fold.title': 'Vollversion',
+    'offer.web': 'Die Vollversion mit allem aus allen Spielen gibt es in der {brand}-App für Android und iPhone. Auf dieser Website spielst du den kostenlosen Teil so oft du willst!',
+    'offer.owned': 'Du hast die Vollversion schon: Alles ist frei.',
+    'freeOnly.pickAnother': 'Noch eins wählen',
+    'offer.buy': 'Für Eltern: Kaufen',
+    'offer.restore': 'Kauf wieder­herstellen',
+    'offer.webCode': 'In der Vollversion sind alle Level aller Spiele frei. Einmalig {price}, keine Werbung, kein Abo. Den kostenlosen Teil spielst du so oft du willst.',
+    'offer.parents': 'Für Eltern: Vollversion ({price})',
+    'code.buyText': 'So funktioniert es:',
+    'code.step1': 'Tippe auf „Zur Zahlung“: Du kommst zu Stripe.',
+    'code.step2': 'Bezahle {price} über Stripe (zum Beispiel iDEAL oder Karte) und gib deine E-Mail-Adresse ein.',
+    'code.step3': 'Nach dem Bezahlen siehst du deinen Code sofort auf dem Bildschirm. Du bekommst ihn auch per E-Mail.',
+    'code.step4': 'Tippe dort auf „Bazibo freischalten“ oder auf den Link in der E-Mail, oder wähle hier „Ich habe schon einen Code“.',
+    'code.where': 'Der Code funktioniert in jedem aktuellen Browser deiner Familie (auf bis zu 10 Geräten) und in der Android-App ab Version 1.17, nicht in der iPhone- und iPad-App.',
+    'code.buy': 'Zur Zahlung ({price})',
+    'code.have': 'Ich habe schon einen Code',
+    'code.soon': 'Bezahlen im Browser geht bald. Hast du schon einen Code? Dann wähle „Ich habe schon einen Code“.',
+    'code.title': 'Code eingeben',
+    'code.text': 'Füge den Code aus der E-Mail ein oder scanne den QR-Code.',
+    'code.label': 'Code aus der E-Mail',
+    'code.ok': 'Freischalten',
+    'code.scan': 'QR-Code scannen',
+    'code.checking': 'Der Code wird geprüft.',
+    'code.problem': 'Das hat nicht geklappt',
+    'code.again': 'Nochmal versuchen',
+    'code.bad': 'Dieser Code stimmt nicht. Schau nach, ob du den ganzen Code kopiert hast.',
+    'code.revoked': 'Dieser Code wurde zurückgezogen. Stimmt das nicht? Schreib an mark@westerweel.work.',
+    'code.limit': 'Dieser Code wurde schon auf 10 Geräten verwendet. Stimmt das nicht? Schreib an mark@westerweel.work.',
+    'code.old': 'Dieser Browser ist zu alt für Codes; probier Chrome, Firefox oder Safari (aktuell).',
+    'code.retry': 'Der Code wurde gerade nicht angenommen. Probier es später noch mal.',
+    'appCode.link': 'Schon einen Code? Hier eingeben',
+    'appCode.enter': 'Code eingeben',
+    'appCode.text': 'Tippe oder füge deinen Bazibo-Code ein (er beginnt mit BZB1.), oder scanne den QR-Code.',
+    'appCode.label': 'Bazibo-Code',
+    'appCode.noStore': 'Kaufen über Google Play klappt auf diesem Gerät gerade nicht (kein Internet oder ein Profil ohne Google Play, zum Beispiel ein eingeschränktes Kinderprofil). Hast du schon einen Bazibo-Code? Den kannst du hier eingeben.',
+    'appCode.noBuy': 'Google Play ist auf diesem Gerät gerade nicht erreichbar. Das passiert ohne Internet oder in einem Profil ohne Google Play, zum Beispiel einem eingeschränkten Kinderprofil.',
+    'appCode.orCode': 'Hast du schon einen Bazibo-Code? Den kannst du hier eingeben.',
+    'appCode.restoreNone': 'Hast du schon einen Bazibo-Code? Gib ihn hier ein.',
+    'appCode.buyFailed': 'Kaufen über Google Play hat gerade nicht geklappt. Probier es später noch mal.',
+    'appCode.restoreFailed': 'Wiederherstellen über Google Play hat gerade nicht geklappt. Probier es später noch mal.',
+    'appCode.old': 'Dieses Gerät kann den Code noch nicht prüfen. Aktualisiere im Hauptprofil „Android System WebView“ über Google Play und probier es noch mal.',
+    'unlocked.code': 'Geschafft!',
+    'busy.title': 'Einen Moment…',
+    'busy.text': 'Der Store deines Handys ist gerade beschäftigt.',
+    'unlocked.bought': 'Geschafft!',
+    'unlocked.restored': 'Wieder­hergestellt!',
+    'unlocked.text': 'Alles ist frei. Viel Spaß!',
+    'unlocked.go': 'Weiter',
+    'pending.title': 'Fast fertig',
+    'pending.text': 'Die Zahlung wird noch verarbeitet. Danach wird alles von selbst freigeschaltet.',
+    'problem.title': 'Das hat nicht geklappt',
+    'problem.noAnswer': 'Der Store hat nicht geantwortet. Probier es später noch mal.',
+    'problem.noPurchase': 'Zu diesem Konto wurde kein Kauf gefunden.',
+    'gate.title': 'Frage für Eltern',
+    'gate.lead': 'Tippe die Antwort in Ziffern ein.',
+    'gate.wrong': 'Das stimmt nicht. Neue Frage:',
+    'gate.label': 'Antwort (in Ziffern)',
+    'gate.ok': 'OK',
+    'error.retry': 'Nochmal',
   },
 });

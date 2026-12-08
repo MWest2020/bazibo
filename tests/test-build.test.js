@@ -52,7 +52,7 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
 test('the guard looks for the marker and the badge in both languages, never the short toggle words', () => {
   const n = needles();
   assert.ok(n.includes(ON.marker));
-  for (const lang of ['nl', 'en']) {
+  for (const lang of ['nl', 'en', 'de']) {
     assert.ok(n.includes(ON.strings[lang]['testBuild.badge']));
     assert.ok(!n.includes(ON.strings[lang]['testBuild.off']));
   }

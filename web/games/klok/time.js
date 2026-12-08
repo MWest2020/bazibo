@@ -3,7 +3,9 @@
 // (twelve hours); the oldest tier and the digital rounds also read and write 24-hour times.
 //
 // Dutch telling time works around the half hour: 2:25 is "vijf voor half drie", 2:30 "half drie",
-// 2:40 "tien over half drie". English counts past and to the whole hour.
+// 2:40 "tien over half drie". English counts past and to the whole hour. German, as German schools
+// teach it, counts past the hour up to twenty, then around the half hour ("fünf vor halb drei",
+// "fünf nach halb drei"), then to the hour from twenty to: 2:20 "zwanzig nach zwei", 2:40 "zwanzig vor drei".
 
 export const DAY = 1440;
 export const FACE = 720;
@@ -19,6 +21,7 @@ export const TIERS = Object.freeze({
 export const TIER_IDS = Object.keys(TIERS);
 
 const NL_NUM = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien', 'twintig', 'eenentwintig', 'tweeëntwintig', 'drieëntwintig', 'vierentwintig', 'vijfentwintig', 'zesentwintig', 'zevenentwintig', 'achtentwintig', 'negenentwintig'];
+const DE_NUM = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig'];
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'];
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -34,11 +37,26 @@ export function minuteOf(t) {
   return mod(t, DAY) % 60;
 }
 
-/** The time in words, 12-hour, lowercase: "kwart voor drie", "twenty-five past two". */
+/** The time in words, 12-hour, lowercase (German nouns keep their capital): "kwart voor drie",
+ *  "twenty-five past two", "Viertel vor drei". */
 export function phrase(t, lang = 'nl') {
   const h = hour12(t);
   const m = minuteOf(t);
-  return lang === 'en' ? phraseEn(h, m) : phraseNl(h, m);
+  return lang === 'en' ? phraseEn(h, m) : lang === 'de' ? phraseDe(h, m) : phraseNl(h, m);
+}
+
+function phraseDe(h, m) {
+  const H = DE_NUM[h];
+  const N = DE_NUM[next12(h)];
+  const mins = (n) => (n % 5 === 0 ? DE_NUM[n] : n === 1 ? 'eine Minute' : `${DE_NUM[n]} Minuten`);
+  if (m === 0) return `${h === 1 ? 'ein' : H} Uhr`; // "ein Uhr", but "fünf nach eins"
+  if (m === 15) return `Viertel nach ${H}`;
+  if (m === 30) return `halb ${N}`;
+  if (m === 45) return `Viertel vor ${N}`;
+  if (m <= 20) return `${mins(m)} nach ${H}`; // 1..20: "zehn nach drei", "zwanzig nach drei"
+  if (m < 30) return `${mins(30 - m)} vor halb ${N}`; // 21..29: "fünf vor halb vier"
+  if (m < 40) return `${mins(m - 30)} nach halb ${N}`; // 31..39: "fünf nach halb vier"
+  return `${mins(60 - m)} vor ${N}`; // 40..59: "zwanzig vor vier", "fünf vor vier"
 }
 
 function phraseNl(h, m) {
@@ -94,6 +112,7 @@ export const DAY_PARTS = Object.freeze([
 const PART_WORDS = Object.freeze({
   nl: Object.freeze({ night: '’s\u00a0nachts', morning: '’s\u00a0ochtends', afternoon: '’s\u00a0middags', evening: '’s\u00a0avonds' }), // never broken after ’s
   en: Object.freeze({ night: 'at night', morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening' }),
+  de: Object.freeze({ night: 'nachts', morning: 'morgens', afternoon: 'nachmittags', evening: 'abends' }),
 });
 
 /** The part of the day of a time: 'night', 'morning', 'afternoon' or 'evening'. */
@@ -110,6 +129,7 @@ export function partWord(t, lang = 'nl') {
 /** A 24-hour time in words: "vijf voor half drie ’s middags" (14:25), "twenty-five past two in the afternoon". */
 export function phrase24(t, lang = 'nl') {
   if (lang === 'en' && mod(t, DAY) === 12 * 60) return 'twelve o’clock, midday'; // not "in the afternoon"
+  if (lang === 'de' && mod(t, DAY) === 12 * 60) return 'zwölf Uhr mittags'; // not "nachmittags"
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
 

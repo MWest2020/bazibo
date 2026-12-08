@@ -1,0 +1,166 @@
+# Deutsch: the German app and its glossary
+
+German (`de`) is the third language of the app, next to Dutch and English (Mark, 6 Dec 2026:
+"Do look into making German an option for bazibo. people ask for it."; the plan of 7 Dec 2026 in
+four steps, each behind a flag and checked by Mark on the acceptance site first):
+
+1. **the app in German** (this page): menus, explanations, settings, the parental gate, the end
+   cards and every game's own words, and "Deutsch" in Settings;
+2. the word games with German words;
+3. the parents' pages (privacy, terms, questions, roadmap);
+4. the store listings.
+
+## The flag
+
+`'taal-de': 'test'` in `web/js/release.js`: on on the acceptance site and the PR previews, off for
+players. While it is off nothing changes for players: Settings shows Nederlands and English only, a
+German device gets the old fallback (Dutch), a saved or transferred `lang: 'de'` is ignored and
+`?lang=de` does nothing. `availableLangs()` in `web/js/i18n.js` is the one place that asks the flag:
+`pickLang` (the saved choice, `?lang=`, the device) only takes a language from that list, and
+Settings shows the Deutsch button only for it. On Mark's "live" it becomes `true`.
+
+The German strings sit at the end of each strings file, in their own `addStrings({ de: … })` (the shell's in
+`web/js/i18n.js`, `web/js/random.js`, `web/js/brand.js` and `tools/test-build.on.js`; a game's in
+`web/games/<id>/strings.js`). `npm test` fails on a key missing in German, on different
+`{placeholders}`, and on the polite form (`tests/i18n-de.test.js`: no "Sie", "Ihnen", "Ihr", "Ihre" as a
+word). A missing German key falls back to English, then Dutch, at run time; the test keeps that from
+happening.
+
+## The word games in step 1
+
+Games whose content is Dutch or English **words** wait for step 2: Letters, Woordzoeker and Zweedse
+puzzel are hidden from the home screen while the app speaks German (`WORD_GAMES` in
+`web/js/games.js`, `hiddenForLang`), and so are the word parts of mixed games (Slangetje's letter
+levels, Egeltje's word mode). Why hiding and not English or Dutch words with a note: the children are
+3 to 10 and mostly cannot read a note; a German child who meets "APPEL" or "APPLE" while learning to
+read learns the wrong spelling, and the game would look broken. The tiles come back in step 2 with
+German words. Kleurenkermis's word signs (the colour words of the Stroop part) are German already
+in step 1: they are ten colour names, part of the UI table, not a word bank.
+
+## Speech and sound
+
+Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;
+Papegaai plays back only the child's own voice). Nothing to choose a German voice for, and nothing
+missing. Songs and sounds have no words.
+
+## Tone
+
+For children of 3 to 10: always **du**, never Sie. Short, warm and simple, like the Dutch. Never
+"falsch" or "verloren": "Schau noch mal", "Fast!", "Probier es noch mal". Parents' words (the offer,
+the gate, the code, Voortgang overzetten) are also *du*, friendly and plain. Numbers as digits,
+ages as "3–5 Jahre" or the bare "3–5" where the Dutch has the bare range.
+
+## Glossary
+
+The choices Mark may want to change are marked with *.
+
+| Nederlands | English | Deutsch |
+|---|---|---|
+| Volledige versie | Full version | Vollversion |
+| Instellingen | Settings | Einstellungen |
+| Oké | OK | OK |
+| Terug | Back | Zurück |
+| Later | Later | Später |
+| Annuleren | Cancel | Abbrechen |
+| Verder spelen | Keep playing | Weiterspielen |
+| Nog een keer | Again | Nochmal |
+| Willekeurig | Random | Zufall |
+| Leren / Puzzels / Bordspellen / Creatief / Actie | Learning / Puzzles / Board games / Creative / Action | Lernen / Rätsel* / Brettspiele / Kreativ / Action |
+| Geen reclame. Nooit. | No ads. Ever. | Keine Werbung. Niemals. |
+| Voor ouders | For parents | Für Eltern |
+| Vraag een volwassene | Ask a grown-up | Frag einen Erwachsenen |
+| Voortgang overzetten | Move progress | Fortschritt übertragen |
+| Over Bazibo | About Bazibo | Über Bazibo |
+| Vragen en klachten | Questions and complaints | Fragen und Beschwerden |
+| Testversie: alles ontgrendeld | Test build: everything unlocked | Testversion: alles freigeschaltet |
+| ster, sterren | star, stars | Stern, Sterne |
+| level | level | Level |
+| ronde | round | Runde |
+| speler | player | Spieler |
+| de computer | the computer | der Computer |
+| samen / alleen | together / alone | zusammen / allein |
+| hint, hulp | hint, help | Tipp, Hilfe |
+| Goed zo! | Well done! | Super! |
+| Kijk nog eens | Look again | Schau noch mal |
+
+### Game names
+
+Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu`).
+
+| id | Nederlands | Deutsch |
+|---|---|---|
+| bubbels | Bubbels schieten | Blasen schießen |
+| dogudoku | Dogudoku | Dogudoku |
+| picturedoku | Picturedoku | Picturedoku |
+| memory | Paartjes | Pärchen* (never "Memory", a trademark) |
+| legpuzzel | Legpuzzel | Puzzle |
+| verstop | Verstoppertje | Verstecken |
+| treintje | Treintje | Eisenbahn* |
+| mollen | Mollentuin | Maulwurfsgarten |
+| schenken | Limonade | Limonade |
+| woordzoeker | Woordzoeker | Wortsuche (hidden in step 1) |
+| zweeds | Zweedse puzzel | Schwedenrätsel (hidden in step 1) |
+| vier | Vier op een rij | Vier in einer Reihe* (not "Vier gewinnt", a trademark) |
+| dammen | Dammen | Dame |
+| baghchal | Tijgers en geitjes (Bagh‑Chal) | Tiger und Ziegen (Bagh‑Chal) |
+| schaak | Schaken | Schach |
+| ganzen | Ganzenbord | Gänsespiel |
+| pachisi | Ludo, "met één dobbelsteen" | Ludo, "mit einem Würfel" (not "Mensch ärgere Dich nicht", a trademark) |
+| kwartet | Kwartet | Quartett |
+| sps | Steen, papier, schaar | Schere, Stein, Papier |
+| slang | Slangetje | Schlange |
+| blokken | Blokkenregen | Klötzchenregen* |
+| beweeg | Beweegdisco | Bewegungsdisco |
+| kleuren | Kleurplaten | Ausmalbilder |
+| tekenen | Tekenen | Malen |
+| verf | Verf mengen | Farben mischen |
+| aankleden | Aankleden | Anziehen |
+| tuintje | Mijn tuintje | Mein Garten |
+| piano | Piano | Klavier |
+| drums | Drumstel | Schlagzeug |
+| papegaai | Papegaai | Papagei |
+| disco | Disco | Disco |
+| dj | DJ-set | DJ-Pult |
+| klok | Klok kijken | Uhr lesen |
+| letters | Letters | Buchstaben (hidden in step 1) |
+| doolhof | Egeltje | Kleiner Igel |
+| kangoeroe | Kangoeroe op de getallenlijn | Känguru auf dem Zahlenstrahl |
+| keuken | Keukentje | Kleine Küche |
+| afval | Afval sorteren | Müll trennen |
+| winkel | Winkeltje | Kaufladen |
+| kermis | Kleurenkermis | Farbenkirmes* |
+| kaart | Kaartpuzzel | Kartenpuzzle |
+| kralen | Kralenketting | Perlenkette |
+| gevoelens | Gevoelens | Gefühle |
+| planeten | Planeten | Planeten |
+
+The friends keep their names (Disco and his friends, the chameleon, the cook, the shopkeeper).
+
+### Grammar in the games that build sentences
+
+Some games put a sentence together from parts (Keukentje's cook, Winkeltje's shopkeeper,
+Kleurenkermis's host, Klok kijken's times). German has three genders and cases, so:
+
+- **Klok kijken**: `phraseDe` in `web/games/klok/time.js` says the time the way German schools teach
+  it: "drei Uhr", "ein Uhr", "fünf nach drei", "Viertel nach drei", "zwanzig nach drei", "fünf vor halb
+  vier", "halb vier", "fünf nach halb vier", "zwanzig vor vier", "Viertel vor vier" (other minutes
+  with "Minuten": "sieben Minuten nach drei"); the parts of the day "morgens", "nachmittags",
+  "abends", "nachts", and "zwölf Uhr mittags". Tested for every minute of the day like Dutch and
+  English. (Regional forms such as "viertel vier" are left out.)
+- **Keukentje**: the cook says "Wir machen {dish}" with the dish in the accusative
+  (`keuken.make.<dish>`: "einen Salat", "Brot"), "Hmm, Ei? Das brauchen wir für den Salat!" with
+  `keuken.the.<dish>` in the accusative after "für", "Jetzt haben wir die Butter" (`keuken.art.<id>`,
+  accusative), and "{ing} – weißt du, woher das kommt?" so no verb has to agree with the
+  ingredient. The form of an ingredient (`keuken.form.<id>`) is `sg` or `pl`: "Das kommt auch von der
+  Kuh!" or "Die kommen auch von der Kuh!".
+- **Winkeltje**: prices as German shops write them, "2,50 €" and "3 €" (the sign after the number,
+  `money()` in `web/games/winkel/rules.js`), in dollars "2,50 $". The shopkeeper says "Ein Apfel, das
+  macht 2 €." (`winkel.a.<id>`, nominative) and thanks with "Viel Spaß damit!": German leaves the
+  thing's name out there (it would need "deinem" or "deiner"), the one place German drops a
+  placeholder (`DROPPED` in `tests/i18n-de.test.js`).
+- **Kleurenkermis**: the colours are German adjectives ("rot", "lila"), used after "ist" and on the
+  sign; the things carry their article ("eine Banane ist gelb").
+- **Kaartpuzzel**: the place names come from `web/games/kaart/names-de.js` (German exonyms such as
+  Österreich, Wien, Nordholland, Kalifornien; Zeeland stays Zeeland, as German travel guides write it; the English name where German says it the same).
+  A German device gets no country pack of its own yet (the menu starts on the continents).
+- **Planeten**: numbers with a decimal comma and a dot for thousands, as in German.

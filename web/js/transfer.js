@@ -501,7 +501,7 @@ export function sanitizePayload(doc) {
     games[id] = out;
   }
   const s = isObj(doc.settings) ? doc.settings : {};
-  const lang = s.lang === 'nl' || s.lang === 'en' ? s.lang : null;
+  const lang = s.lang === 'nl' || s.lang === 'en' || s.lang === 'de' ? s.lang : null; // 'de' only counts while German is on (i18n.js pickLang)
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
   // the parked list (keptList): an empty list never clears the receiver's (payloadOf sends none)
   const kept = keptList(s.favorites);

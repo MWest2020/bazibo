@@ -23,7 +23,7 @@ test('every move: safe, a calm, lively or bouncy energy, a picture, a word and a
     assert.ok([1, 2, 3].includes(MOVES[id].energy));
     assert.ok(MOVE_ART[id], `${id} has a picture`);
     assert.ok(!/\sid=|url\(#|style=|<text|NaN|undefined/.test(moveSvg(id)), `${id}: a clean picture`);
-    for (const l of ['nl', 'en']) assert.ok(s[l][`beweeg.move.${id}`] && s[l][`beweeg.how.${id}`], `${id} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`beweeg.move.${id}`] && s[l][`beweeg.how.${id}`], `${id} in ${l}`);
   }
   assert.equal(new Set(MOVE_IDS.map((id) => MOVE_ART[id])).size, MOVE_IDS.length, 'every picture is different');
   for (const id of [...WARM_UP, ...COOL_DOWN]) assert.equal(MOVES[id].energy, 1, `${id} warms up or cools down calmly`);

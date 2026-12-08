@@ -14,6 +14,7 @@ import { meta } from './meta.js';
 import { MODES, TIERS, OPPOSITE, tierOf, createRound, turn, step, expected, total, currentWord, starsFor, parSeconds, pathDirection, isCorrect, canCompact, countSequence } from './rules.js';
 import { snakeSvg, modeSvg, wordPictureSvg, numberFruitSvg, colorFruitSvg, drawBoard, drawNumberFruit, drawLetterTile, drawColorFruit, drawHelpRing, drawSnake, ITEM_R, glyphSizes, FRUIT_COLORS } from './art.js';
 import { getLang } from '../../js/i18n.js';
+import { hiddenForLang } from '../../js/games.js';
 import * as store from '../../js/storage.js';
 import { makeRandom, newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -69,7 +70,9 @@ export function createSlang(shell) {
     else stopLoop();
   });
   shell.onLangChange(() => {
-    // a kept letters round spells the word of the new language (review of PR #12)
+    // a kept letters round spells the word of the new language (review of PR #12); in German the
+    // letter levels wait for German words (step 2, games.js hiddenForLang), so the round is dropped
+    if (game && game.state.mode === 'letters' && hiddenForLang('slang-letters', getLang())) game = null;
     if (game && game.state.mode === 'letters' && !game.state.over && getLang() !== game.state.lang) {
       game = { ...game, state: createRound(game.level, { lang: getLang(), landscape: game.landscape, compact: game.state.compact }), prev: null };
       setStatus(t('slang.goOn'));
@@ -110,7 +113,7 @@ export function createSlang(shell) {
     const got = stars();
     for (const mode of MODES) {
       const ofMode = levels.filter((l) => l.mode === mode);
-      if (!ofMode.length) continue;
+      if (!ofMode.length || hiddenForLang(`slang-${mode}`, getLang())) continue; // the letter levels wait for German words
       const head = menuHead(t(`slang.mode.${mode}`), { art: modeSvg(mode), sub: t(`slang.mode.${mode}Sub`), cls: 'slang-mode' });
       head.dataset.mode = mode;
       box.appendChild(head);

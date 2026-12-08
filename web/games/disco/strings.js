@@ -59,3 +59,34 @@ addStrings({
     'disco.lockedLead': 'Cube Dance and The Disco Ball are free, and dancing is always free. Little Stars and Little Robot are in the full version.',
   },
 });
+
+// The same in German (release flag 'taal-de'; the glossary is docs/reference/i18n-de.md)
+addStrings({
+  de: {
+    'games.disco': 'Disco',
+    'disco.floor': 'Die Tanzfläche. Tippe auf einen Tänzer und er tanzt.',
+    'disco.moves': 'Tänze',
+    'disco.songs': 'Lieder',
+    'disco.song.blokjes': 'Klötzchentanz',
+    'disco.song.discobal': 'Die Discokugel',
+    'disco.song.sterretjes': 'Sternchen',
+    'disco.song.robotje': 'Kleiner Roboter',
+    'disco.songLocked': '{song}, Vollversion',
+    'disco.move.jump': 'Springen',
+    'disco.move.spin': 'Drehen',
+    'disco.move.arms': 'Arme hoch',
+    'disco.move.wiggle': 'Wackeln',
+    'disco.dancer.blokje': 'Klötzchen',
+    'disco.dancer.bol': 'Ball',
+    'disco.dancer.punt': 'Dreieck',
+    'disco.dancerAria': '{name}: Tippe darauf und {name} tanzt',
+    'disco.lights': 'Andere Lichter',
+    'disco.confetti': 'Konfetti',
+    'disco.play': 'Musik an',
+    'disco.stop': 'Musik aus',
+    'disco.quiet': 'Wähle ein Lied',
+    'disco.muted': 'Der Ton ist aus.',
+    'disco.soundOn': 'Ton an',
+    'disco.lockedLead': 'Klötzchentanz und Die Discokugel sind kostenlos, und tanzen kannst du immer. Sternchen und Kleiner Roboter sind in der Vollversion.',
+  },
+});

@@ -2,10 +2,10 @@
 // the one purchase that opens every game. Each game lives in web/games/<id>/.
 import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
-import { GAMES, GROUPS, OTHER_GROUP } from './games.js';
+import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
 import { homeLayout } from './home-grid.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -190,13 +190,19 @@ function renderLanguage() {
   $('#brand-tagline').textContent = BRAND.tagline[lang];
   $('#brand-lore').textContent = BRAND.lore[lang];
   translateDom(document);
-  const privacy = lang === 'en' ? 'en/privacy/index.html' : 'nl/privacy/index.html';
+  // the parents' pages are Dutch and English; German gets the English ones until it has its own (step 3)
+  const nl = lang === 'nl';
+  const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
   $('#privacy-link').href = privacy;
   $('#about-privacy').href = privacy; // Over Bazibo links the same page
-  $('#terms-link').href = lang === 'en' ? 'en/terms/index.html' : 'nl/voorwaarden/index.html';
-  $('#roadmap-link').href = lang === 'en' ? 'en/roadmap/index.html' : 'nl/plannen/index.html';
-  $('#help-link').href = lang === 'en' ? 'en/help/index.html' : 'nl/vragen/index.html';
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  $('#terms-link').href = nl ? 'nl/voorwaarden/index.html' : 'en/terms/index.html';
+  $('#roadmap-link').href = nl ? 'nl/plannen/index.html' : 'en/roadmap/index.html';
+  $('#help-link').href = nl ? 'nl/vragen/index.html' : 'en/help/index.html';
+  for (const b of document.querySelectorAll('[data-lang]')) {
+    b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch only while German is on (release.js 'taal-de')
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  }
+  showTilesForLang();
 }
 onLangChange(renderLanguage);
 setCanonical(document, location.search); // bazibo.nl, with ?lang= when the address has it (js/seo.js)
@@ -235,6 +241,9 @@ document.querySelectorAll('[data-sound]').forEach((b) =>
     sfx.click();
   }),
 );
+
+/** The website's price as the language writes it: "€1", in German "1 €". */
+const webPrice = () => (getLang() === 'de' ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
 // ---------- settings ----------
 
@@ -486,8 +495,9 @@ function layoutTiles() {
   const room = Math.floor(screen.getBoundingClientRect().width - (screen.offsetWidth - screen.clientWidth)) - px(screen, 'padding-left') - px(screen, 'padding-right') - px(inner, 'padding-left') - px(inner, 'padding-right');
   const max = px(box, 'max-width') || Infinity;
   const tileMax = parseFloat(getComputedStyle(box).getPropertyValue('--tile-max')); // "none" on phones: the tiles fill the row
-  const groups = [...box.querySelectorAll('.tile-group .tiles')];
-  const lay = homeLayout(groups.map((g) => g.children.length), {
+  const groups = [...box.querySelectorAll('.tile-group:not([hidden]) .tiles')];
+  const shown = (g) => [...g.children].filter((tile) => !tile.hidden); // a word game hidden for the language takes no place
+  const lay = homeLayout(groups.map((g) => shown(g).length), {
     width: Math.min(room, max),
     tileMin: px(box, '--tile-min'),
     tileMax: Number.isFinite(tileMax) ? tileMax : Infinity,
@@ -502,11 +512,28 @@ function layoutTiles() {
     g.style.setProperty('--tracks', cols * 2);
     // a row one tile shorter stands centred (half-width tracks, see .tiles.brick in style.css)
     g.classList.toggle('brick', shortStarts.length > 0);
-    [...g.children].forEach((tile, k) => tile.classList.toggle('row-in', shortStarts.includes(k)));
+    for (const tile of g.children) if (tile.hidden) tile.classList.remove('row-in');
+    shown(g).forEach((tile, k) => tile.classList.toggle('row-in', shortStarts.includes(k)));
   });
 }
 layoutTiles();
 new ResizeObserver(layoutTiles).observe($('#screen-home'));
+
+/** The word games have no tile while the app speaks a language they have no words in yet (German,
+ *  step 1: games.js `hiddenForLang`); a section left empty hides too. The tile stays in the page,
+ *  hidden, so its picture is kept for when the language changes back. */
+function showTilesForLang() {
+  const lang = getLang();
+  let changed = false;
+  for (const tile of document.querySelectorAll('#tile-groups .tile')) {
+    const hide = hiddenForLang(tile.dataset.game, lang);
+    if (tile.hidden !== hide) changed = true;
+    tile.hidden = hide;
+  }
+  for (const section of document.querySelectorAll('#tile-groups .tile-group')) section.hidden = !section.querySelector('.tile:not([hidden])');
+  if (changed) layoutTiles();
+}
+showTilesForLang();
 
 /** Each game's screens take the colour of its group (data-group; the tokens in style.css): the
  *  selected option and the next level in a menu. A game's screens are `screen-<id>...`; Bubbels,
@@ -690,7 +717,7 @@ $('#tile-groups').addEventListener('click', (e) => {
   const tile = e.target.closest('[data-game]');
   if (!tile || starting()) return;
   tap();
-  const game = SHOWN.find((g) => g.id === tile.dataset.game); // never a game whose release flag is off
+  const game = SHOWN.find((g) => g.id === tile.dataset.game && !hiddenForLang(g.id, getLang())); // never a game whose release flag is off
   if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id);
   else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 });
@@ -718,7 +745,7 @@ function shellFor(gameId) {
   }
   if (gameId === 'aankleden') {
     Object.assign(shell, {
-      openGame: (id) => SHOWN.some((g) => g.id === id) && startGame(id), // "Naar Tekenen" when there are no drawings yet; never a game switched off
+      openGame: (id) => SHOWN.some((g) => g.id === id) && !hiddenForLang(id, getLang()) && startGame(id), // "Naar Tekenen" when there are no drawings yet; never a game switched off
     });
   }
   return shell;
@@ -858,9 +885,9 @@ function offerUnlock(lead = '') {
     showOverlay({
       art,
       title: t('offer.title'),
-      text: join(lead, t('offer.webCode', { price: WEB_PRICE })),
+      text: join(lead, t('offer.webCode', { price: webPrice() })),
       buttons: [[t('common.ok'), 'big primary', hideOverlay]],
-      parents: [t('offer.parents', { price: WEB_PRICE }), () => askParent(showWebFull)],
+      parents: [t('offer.parents', { price: webPrice() }), () => askParent(showWebFull)],
     });
     return;
   }
@@ -970,7 +997,7 @@ function showWebFull() {
     showOverlay({ art: LOCK_ART, title: t('offer.title'), text: t('code.soon'), buttons: [[t('code.have'), 'big primary', () => askCode()], later] });
     return;
   }
-  const price = { price: WEB_PRICE };
+  const price = { price: webPrice() };
   showOverlay({
     art: LOCK_ART,
     title: t('offer.title'),

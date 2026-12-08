@@ -96,6 +96,14 @@ test('money is written the Dutch way in Dutch and the English way in English, fr
   assert.equal(money(340, 'nl', { decimals: true }), '€ 3,40');
 });
 
+test('money in German: the sign after the number, with a decimal comma (2,50 €, 3 €, 2,50 $)', () => {
+  assert.equal(money(250, 'de'), '2,50\u00a0€');
+  assert.equal(money(300, 'de'), '3\u00a0€');
+  assert.equal(money(300, 'de', { decimals: true }), '3,00\u00a0€');
+  assert.equal(money(5, 'de'), '0,05\u00a0€');
+  assert.equal(money(250, 'de', { currency: 'usd' }), '2,50\u00a0$');
+});
+
 test('US dollars (winkel-dollar): written "$2.50" in English and "$ 2,50" in Dutch; anything else saved is euro', () => {
   assert.equal(money(250, 'en', { currency: 'usd' }), '$2.50');
   assert.equal(money(250, 'nl', { currency: 'usd' }), '$ 2,50');
@@ -694,7 +702,7 @@ const raw = (lang, line, opts = {}) => {
 const say = (lang, line, opts) => raw(lang, line, opts).replaceAll('\u00a0', ' ');
 
 test('the shopkeeper says every line in Dutch and English, through t(), with nothing left unfilled', () => {
-  for (const key of LINE_KEYS) for (const lang of ['nl', 'en']) assert.ok(strings[lang][key], `${key} has no ${lang} text`);
+  for (const key of LINE_KEYS) for (const lang of ['nl', 'en', 'de']) assert.ok(strings[lang][key], `${key} has no ${lang} text`);
   for (const id of ITEM_IDS) assert.equal(typeof isFood(id), 'boolean');
   const seen = new Set();
   const check = (q, label, cents) => {
@@ -719,7 +727,7 @@ test('the shopkeeper says every line in Dutch and English, through t(), with not
       assert.ok(LINE_KEYS.includes(line.key), `${label}: ${line.key} is not in LINE_KEYS`);
       seen.add(line.key);
       for (const v of Object.values(line.vars)) if (typeof v === 'string') assert.ok(LINE_KEYS.includes(v) || v.startsWith('winkel.item.'), `${label}: ${v}`);
-      for (const lang of ['nl', 'en']) {
+      for (const lang of ['nl', 'en', 'de']) {
         const text = raw(lang, line, { cents, currency: q.cur });
         assert.doesNotMatch(text, /[{}]|undefined|null|NaN|\s{2}|^\s|\s$/, `${label} ${lang}: ${text}`);
         assert.match(text, /^(\p{Lu}|€|\$)/u, `${label} ${lang}: no capital: ${text}`);

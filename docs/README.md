@@ -80,6 +80,8 @@ row in the README's games table.
   idle, the service worker after; the numbers before and after.
 - [Full version](reference/full-version.md): the free parts, the one purchase, the parental gate,
   random play.
+- [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
+  the word games in step 1.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.

@@ -23,5 +23,13 @@ export const TEST_BUILD = Object.freeze({
       'testBuild.on': 'Unlocked',
       'testBuild.off': 'Locked',
     },
+    de: {
+      'testBuild.badge': 'Testversion: alles frei­geschaltet',
+      'testBuild.badgeLocked': 'Testversion: gesperrt, um den Kauf zu testen',
+      'testBuild.title': 'Testversion',
+      'testBuild.text': 'Das ist die Testseite. Alles ist freigeschaltet, ohne Code oder Kauf. Sperre es, um das Angebot und den Kauf zu testen (bis du die Seite neu lädst).',
+      'testBuild.on': 'Frei­geschaltet',
+      'testBuild.off': 'Gesperrt',
+    },
   },
 });

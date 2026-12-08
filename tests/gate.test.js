@@ -75,6 +75,7 @@ test('the English gate asks the same kind of sum in English words', () => {
   assert.match(gate.question, /^What is /);
 });
 
-test('an unknown language falls back to Dutch', () => {
-  assert.match(makeQuestion(undefined, 'de').text, /^Hoeveel is /);
+test('an unknown language falls back to Dutch; German asks in German', () => {
+  assert.match(makeQuestion(undefined, 'fr').text, /^Hoeveel is /);
+  assert.match(makeQuestion(undefined, 'de').text, /^Wie viel ist [a-zäöüß]+ mal [a-zäöüß]+\?$/);
 });

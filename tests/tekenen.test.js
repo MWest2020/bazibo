@@ -887,7 +887,7 @@ test('Meer kleuren: every swatch has its own name for a screen reader, in Dutch 
   await import('../web/games/tekenen/strings.js');
   const before = i18n.getLang();
   try {
-    for (const lang of ['nl', 'en']) {
+    for (const lang of ['nl', 'en', 'de']) {
       i18n.setLang(lang);
       const names = SHEET.map((s) => colourName(i18n.t, s.hex));
       assert.equal(new Set(names).size, SHEET.length, `${lang}: ${names.join(', ')}`);

@@ -337,7 +337,7 @@ test('messages about the one child playing say "je"/"you", never "Jij slaat"/"Yo
   const { YOU_KEYS } = await import('../web/games/ganzen/ganzen.js');
   const tables = allStrings();
   const freed = ['ganzen.ev.freed.you', 'ganzen.ev.freed.byYou'];
-  for (const lang of ['nl', 'en']) {
+  for (const lang of ['nl', 'en', 'de']) {
     for (const key of [...YOU_KEYS.map((k) => `${k}.you`), ...freed]) {
       const text = tables[lang][key];
       assert.equal(typeof text, 'string', `${key} is missing in ${lang}`);

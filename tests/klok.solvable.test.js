@@ -74,12 +74,12 @@ test('every fixed round of every kind and tier can be finished, in Dutch and Eng
   let n = 0;
   for (const id of T.roundIds()) {
     const { mode, tier, round } = T.parseRoundId(id);
-    for (const lang of ['nl', 'en']) {
+    for (const lang of ['nl', 'en', 'de']) {
       check(mode, tier, round, T.hashSeed(`klok:${id}`), lang, `${id} ${lang}`);
       n++;
     }
   }
-  assert.equal(n, T.roundIds().length * 2);
+  assert.equal(n, T.roundIds().length * 3);
   assert.ok(T.roundIds().some((id) => id.startsWith('alarm-')), 'Wekker zetten is among the rounds');
 });
 
@@ -87,7 +87,7 @@ test(`random practice: ${SEEDS} seeds per kind and tier can be finished`, () => 
   for (const mode of T.MODES) {
     for (const tier of T.tiersOf(mode)) {
       for (let s = 0; s < SEEDS; s++) {
-        const lang = s % 2 ? 'en' : 'nl';
+        const lang = ['nl', 'en', 'de'][s % 3];
         check(mode, tier, 0, T.hashSeed(`klok-random:${mode}:${tier}:${s}`), lang, `random ${mode}-${tier} seed ${s} ${lang}`);
       }
     }

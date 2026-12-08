@@ -22,14 +22,14 @@ test('every thing: a known bin, a tier, a picture, a name and a why in both lang
     assert.ok([1, 2, 3].includes(it.tier), `${it.id}: tier ${it.tier}`);
     assert.ok(ITEM_ART[it.id], `${it.id} has a picture`);
     assert.ok(!/\sid=|url\(#|style=|<text/.test(itemSvg(it.id)), `${it.id}: no id, url(#), style or text`);
-    for (const l of ['nl', 'en']) {
+    for (const l of ['nl', 'en', 'de']) {
       assert.ok(s[l][`afval.item.${it.id}`], `${it.id}: a name in ${l}`);
       assert.ok(s[l][`afval.why.${it.id}`], `${it.id}: a why in ${l}`);
     }
   }
   for (const bin of BIN_IDS) {
     assert.ok(/^#[0-9a-f]{6}$/.test(BINS[bin].colour));
-    for (const l of ['nl', 'en']) assert.ok(s[l][`afval.bin.${bin}`] && s[l][`afval.not.${bin}`], `${bin} in ${l}`);
+    for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`afval.bin.${bin}`] && s[l][`afval.not.${bin}`], `${bin} in ${l}`);
     assert.ok(!/\sid=|url\(#|style=|<text/.test(binSvg(bin)));
   }
   assert.ok(!/\sid=|url\(#|style=|<text/.test(howSvg() + tileSvg()));
