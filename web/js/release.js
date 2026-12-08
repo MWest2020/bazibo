@@ -34,8 +34,8 @@ export const RELEASE = Object.freeze({
   // Winkeltje, Mark's playtest of 5 Dec 2026
   'winkel-briefjes': 'test', // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
   'winkel-dollar': 'test', // the money setting in the menu: euros or US dollars
-  gevoelens: 'test', // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept")
-  planeten: 'test', // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026)
+  gevoelens: true, // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept"); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
+  planeten: true, // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
   'taal-de': 'test', // Deutsch: the app in German, step 1 (Mark's mail of 6 Dec 2026; docs/reference/i18n-de.md)
   'kaart-nl': 'test', // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026)
