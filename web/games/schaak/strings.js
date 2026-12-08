@@ -197,7 +197,7 @@ addStrings({
     'schaak.thinking': 'Der Computer überlegt…',
     'schaak.turnAria': 'Wer dran ist',
     'schaak.pickTarget': 'Tippe auf einen Punkt oder einen Ring.',
-    'schaak.cantMove': 'Diese Figur kann gerade nicht.',
+    'schaak.cantMove': 'Diese Figur kann gerade nicht ziehen.',
     'schaak.cantMoveCheck': 'Dein König steht im Schach! Hilf ihm zuerst.',
     'schaak.check': 'Schach!',
     'schaak.checkName': 'Schach! {name} muss den König retten.',

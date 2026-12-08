@@ -372,7 +372,7 @@ addStrings({
     'kermis.picLabel': '{thing}, {col}',
     'kermis.wordLabel': 'Das Wort {word}, die Buchstaben sind {col}',
     'kermis.hi': 'Hallo!',
-    'kermis.raceHi': 'Wer ist zuerst?',
+    'kermis.raceHi': 'Wer ist am schnellsten?',
     'kermis.turn.zon': 'Sonne, du bist dran!',
     'kermis.turn.maan': 'Mond, du bist dran!',
     'kermis.turn.wolk': 'Wolke, du bist dran!',

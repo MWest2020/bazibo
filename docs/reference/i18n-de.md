@@ -138,7 +138,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | gevoelens | Gevoelens | Gefühle |
 | planeten | Planeten | Planeten |
 
-The friends keep their names (Disco and his friends, the chameleon, the cook, the shopkeeper).
+The friends keep their names where they are names (Disco, the chameleon, the cook, the shopkeeper); Disco's three friends are translated the same way in every game: Blokje = Klötzchen*, Bol = Kugel*, Punt = Dreieck*.
 
 ### Grammar in the games that build sentences
 

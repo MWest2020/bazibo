@@ -102,17 +102,30 @@ test('a German device gets German only while the flag is on; a saved choice like
 });
 
 test('a missing German key falls back to English, then Dutch', () => {
-  withFlag(true, () => {
-    setLang('de');
-    const de = T.de['common.ok'];
-    delete T.de['common.ok'];
-    try {
-      assert.equal(t('common.ok'), T.en['common.ok']);
-    } finally {
-      T.de['common.ok'] = de;
-      setLang('nl');
-    }
-  });
+  const key = 'settings.title'; // Instellingen, Settings, Einstellungen
+  assert.equal(new Set([T.nl[key], T.en[key], T.de[key]]).size, 3);
+  const de = T.de[key];
+  const en = T.en[key];
+  setLang('de');
+  try {
+    assert.equal(t(key), de);
+    delete T.de[key];
+    assert.equal(t(key), en);
+    delete T.en[key];
+    assert.equal(t(key), T.nl[key]);
+  } finally {
+    T.de[key] = de;
+    T.en[key] = en;
+    setLang('nl');
+  }
+});
+
+test('setLang takes any language with a table; which one a player gets is pickLang and Settings, both through the flag', () => {
+  setLang('de');
+  assert.equal(getLang(), 'de');
+  setLang('fr');
+  assert.equal(getLang(), 'de', 'no table, no switch');
+  setLang('nl');
 });
 
 test('the parental gate asks in German words', () => {

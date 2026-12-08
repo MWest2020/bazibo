@@ -182,7 +182,7 @@ addStrings({
     'doolhof.how.abc': 'Wische oder tippe auf einen Pfeil: Der kleine Igel läuft bis zur nächsten Kreuzung. Sammle die Buchstaben in der Reihenfolge des Alphabets ein: {seq} … Die anderen Buchstaben bleiben liegen.',
     'doolhof.how.word': 'Wische oder tippe auf einen Pfeil: Der kleine Igel läuft bis zur nächsten Kreuzung. Sammle die Buchstaben für das Wort zum Bild von links nach rechts ein. Die anderen Buchstaben bleiben liegen.',
     'doolhof.how.count': 'Wische oder tippe auf einen Pfeil: Der kleine Igel läuft bis zur nächsten Kreuzung. Sammle die Zahlen der Reihe nach ein: {seq} … Die anderen Zahlen bleiben liegen.',
-    'doolhof.how.crow': 'Die Krähen sind lieb. Läufst du gegen eine Krähe, flattert sie weg. Es gibt immer einen Weg.',
+    'doolhof.how.crow': 'Die Krähen sind lieb. Läufst du in eine Krähe hinein, flattert sie weg. Es gibt immer einen Weg.',
     'doolhof.win3': 'Fantastisch!',
     'doolhof.win2': 'Super!',
     'doolhof.win1': 'Geschafft!',

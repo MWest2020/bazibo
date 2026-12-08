@@ -9,7 +9,7 @@
 .tj-hud .tj-tool svg { width: 24px; height: 24px; }
 .tj-hud .tj-tool:disabled { opacity: 1; color: var(--bz-ink-quiet); box-shadow: none; }
 .tj-hud .tj-tools { display: flex; gap: 8px; }
-.tj-hud .dogu-title { white-space: normal; text-align: center; } /* "Mein Garten" wraps at 320 px instead of sticking out */
+html:lang(de) .tj-hud .dogu-title { white-space: normal; text-align: center; } /* "Mein Garten" wraps at 320 px instead of sticking out */
 
 .tj-stagebox { flex: 1 1 52%; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
 .ak-room.side .tj-stagebox { flex: 1 1 50%; min-width: 0; }

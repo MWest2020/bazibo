@@ -144,7 +144,7 @@ addStrings({
     'piano.mapAt': 'Von {from} bis {to}',
     'piano.noteOct': '{note} {oct}',
     'piano.lockedLeadBig': 'Frei spielen und die ganze Ode an die Freude sind kostenlos. Das Wilhelmus, In der Halle des Bergkönigs, der Türkische Marsch und Für Elise sind in der Vollversion.',
-    'piano.listen': 'Hör zu',
+    'piano.listen': 'Anhören',
     'piano.stop': 'Stopp',
     'piano.prompt': 'Drücke auf die Taste, die leuchtet',
     'piano.listening': 'Hör zu und schau, welche Tasten leuchten',

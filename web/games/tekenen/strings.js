@@ -214,6 +214,6 @@ addStrings({
     'teken.albumFullTitle': 'Dein Album ist voll',
     'teken.albumFullText': 'Es passen {max} Bilder rein. Wirf erst eins weg.',
     'teken.pageFullTitle': 'Dein Blatt ist voll!',
-    'teken.pageFullText': 'Tipp auf Fertig und fang ein neues Bild an.',
+    'teken.pageFullText': 'Tippe auf Fertig und fang ein neues Bild an.',
   },
 });
