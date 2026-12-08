@@ -24,7 +24,11 @@ The German strings sit at the end of each strings file, in their own `addStrings
 `web/games/<id>/strings.js`). `npm test` fails on a key missing in German, on different
 `{placeholders}`, and on the polite form (`tests/i18n-de.test.js`: no "Sie", "Ihnen", "Ihr", "Ihre" as a
 word). A missing German key falls back to English, then Dutch, at run time; the test keeps that from
-happening.
+happening. The smoke part `deutsch` (`tests/smoke.py deutsch`) plays the German app in a browser at
+320x568 and 390x844: no German word may stick out of its box or past the screen on the home screen,
+Settings, Over Bazibo, any game's first card, menu or fold, the gate, the offer or a win card, and
+axe-core checks those screens with `lang="de"`. German breaks long words by the browser's dictionary
+(`hyphens: auto`, only words of 10 letters or more) and wraps a word that still does not fit.
 
 ## The word games in step 1
 
