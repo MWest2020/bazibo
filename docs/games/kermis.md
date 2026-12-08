@@ -7,7 +7,7 @@ screens in `kermis.js`). A chameleon at a little fair stall shows the question o
 every line in a speech bubble. Harder by what must be told apart, never by speed:
 
 - 3-5: a thing in a colour (a banana in blue): "Klopt deze kleur?", Ja or Nee with big buttons.
-  Sixteen things with one clear colour; a "Nee" shows a colour that is plainly wrong for it.
+  Sixteen things with one clear colour (25 with `kermis-meer`); a "Nee" shows a colour that is plainly wrong for it.
 - 6-7: rood, blauw, geel or groen in its own or another ink: does the word match the colour?
 - 8-10: the real Stroop task: tap the colour of the letters, not the word, from four colours.
 - Rustig (the default): no time; a tap that does not fit is greyed with "kijk nog eens", stars by
@@ -25,5 +25,18 @@ every line in a speech bubble. Harder by what must be told apart, never by speed
   shape and name, and Ja/Nee are a tick and a cross, never green and red.
 - Rounds of 8. Free: 3-5 in Rustig, alone or together; 6-7, 8-10, random rounds and the race in the
   full version.
+- **Each their own, and more things** (Mark's mail, 7 Dec 2026: "colour fair bij 2 spelers dezelfde
+  items toont: dat haalt de twee-speler modus onderuit. Verder, meer verschillende items natuurlijk
+  goed"), behind two release flags, `'test'` (on on the acceptance site, off for players):
+  - `kermis-eigen`: two children each get a round of their own, from their own seeded stream and just
+    as fair (the same tier and count; each half Ja and half Nee; in 8-10 each two words in their own
+    ink). In 3-5 they never share a thing, in 6-7 and 8-10 never the same word at the same moment. In
+    the race each corner has its own question at the same time and the sign copy facing each child
+    shows theirs; the first right tap on your own question wins the star; when both are out each
+    corner lights its own answer. Taking turns (Rustig), each child gets half a round of their own.
+  - `kermis-meer`: nine more things for 3-5 (sunflower, bee, cherry, toadstool, fire engine, pumpkin,
+    goldfish, crocodile, hedgehog: 25 in all), oranje and roze for 6-7 too, other things every time a
+    round is played, and the things shown lately come last, so a game repeats as little as it can.
+  With both off every round is exactly as before (`tests/kermis.test.js`).
 - Saved under `games.kermis`: stars per round, random rounds per tier, the how-to cards seen, the
   last tier, mode and number of players.
