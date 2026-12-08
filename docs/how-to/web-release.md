@@ -135,7 +135,7 @@ Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Tek
 square stamps (`tekenen-stempels2`) and Meer kleuren (`tekenen-kleurwiel`), Mijn tuintje's night
 garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
 Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
-(`winkel-briefjes`, `winkel-dollar`). On his "live": `true`, as above. (A whole game set to
+(`winkel-briefjes`, `winkel-dollar`), Woordzoeker's bigger word-list tiles (`woordzoeker-groter`). On his "live": `true`, as above. (A whole game set to
 `'test'` would have its tile on acceptance, but its line on Plannen / Roadmap stays hidden there too:
 those pages read `RELEASE` without the test build.)
 

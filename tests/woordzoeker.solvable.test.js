@@ -13,7 +13,7 @@
 //     so nobody is ever stuck. A drag that finds nothing changes nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LANGS, dirsFor, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, LANGS, dirsFor, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
 import { BLOCKLIST, BLOCKED_PARTS } from '../web/games/letters/bank.js';
 
 const SOLVABLE_SEEDS = 200;
@@ -123,11 +123,35 @@ for (const tier of TIER_IDS) {
       if (TIERS[tier].hardFrom) for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`hard seed ${s}`, s * 7919, TIERS[tier].hardFrom]);
       for (const [name, seed, round] of seeds) {
         const where = `${tier} ${lang} ${name}`;
-        const p = makePuzzle({ tier, lang, seed, round });
+        // a menu puzzle as the game makes it (none of the words of the puzzles before it, menuPuzzle)
+        const p = name.startsWith('menu') ? menuPuzzle(tier, round, lang) : makePuzzle({ tier, lang, seed, round });
         assert.equal(p.words.length, TIERS[tier].count, where);
         check(p, where);
         playByDrags(p, rng(seed ^ 0x9e37), where);
         playByHelp(p, where);
+      }
+    }
+  });
+}
+
+// a session of puzzles as the game makes them: random ones, and with woordzoeker-groter every menu
+// puzzle from a new seed with its round's directions (4-5's 5 and 6 with a diagonal), the words shown
+// lately last (`rememberWords`)
+const SESSION = 42;
+for (const tier of TIER_IDS) {
+  test(`${tier} (${TIERS[tier].age}): ${SESSION} random puzzles in a row in one session can be finished`, () => {
+    for (const lang of LANGS) {
+      let recent = [];
+      for (let k = 1; k <= SESSION; k++) {
+        const seed = k * 104729;
+        const round = k % 7 || null; // menu rounds 1-6 and random, in turn
+        const where = `${tier} ${lang} session puzzle ${k} (${round ? `round ${round}` : 'random'})`;
+        const p = makePuzzle({ tier, lang, seed, round, avoid: recent });
+        assert.equal(p.words.length, TIERS[tier].count, where);
+        check(p, where);
+        playByDrags(p, rng(seed ^ 0x9e37), where);
+        playByHelp(p, where);
+        recent = rememberWords(tier, lang, recent, p.words.map((w) => w.word));
       }
     }
   });
