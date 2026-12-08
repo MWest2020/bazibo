@@ -45,7 +45,7 @@ test('showReleased shows a parents-page line only for a released game', () => {
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const id of Object.keys(RELEASE).filter((k) => !k.includes('-'))) {
+    for (const id of Object.keys(RELEASE)) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
       // a game waiting for its "live" has its line; a live game switched off by a kill (promote.yml)
       // may have none

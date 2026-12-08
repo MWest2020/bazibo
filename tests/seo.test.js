@@ -163,7 +163,7 @@ test('schema.org: one MobileApplication data block, free with one €1 purchase,
   assert.equal(app.operatingSystem, 'Android');
   assert.equal(app.installUrl, PLAY_URL);
   assert.ok(app.sameAs.includes(PLAY_URL));
-  assert.deepEqual(app.inLanguage, ['nl', 'en']);
+  assert.deepEqual(app.inLanguage, ['nl', 'en']); // German joins with step 3 (hreflang, its parents' pages; docs/reference/i18n-de.md), like SEO_LANGS: static, so a kill of taal-de cannot leave it wrong
   const prices = app.offers.map((o) => [o.price, o.priceCurrency]);
   assert.deepEqual(prices, [['0', 'EUR'], ['1.00', 'EUR']]);
   assert.equal(app.image, `${SITE}img/share.png`);
