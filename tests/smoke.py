@@ -10381,8 +10381,9 @@ def kaart_nl(browser, base, problems):
             problems.append(f"{label} 568x320: with the fact shown, piece {c} is {b}")
     page.screenshot(path=str(SHOTS / "kaart-nl-fact-568x320.png"))
     ctx.close()
-    # without the flag: no Nederland for an en-US device, no 3-5 tier on an nl-NL device
+    # without the flag (forced off, it is live since 8 Dec): no Nederland for an en-US device, no 3-5 tier on an nl-NL device
     ctx = km_context(browser, 390, 844, locale="en-US")
+    ctx.add_init_script(release_on({"kaart-nl": False}))
     page = ctx.new_page()
     page.goto(base + "/index.html?test&lang=nl")
     page.wait_for_selector("html[data-ready='1']")
@@ -10397,6 +10398,7 @@ def kaart_nl(browser, base, problems):
         problems.append(f"{label}: without the flag nl-t0-1 can still be started")
     ctx.close()
     ctx = km_context(browser, 390, 844)
+    ctx.add_init_script(release_on({"kaart-nl": False}))
     page = ctx.new_page()
     km_open(page, base)
     page.locator("#tile-kaart").scroll_into_view_if_needed()
@@ -12624,7 +12626,7 @@ def kermis_race(browser, base, problems):
     question, so its right tap does nothing; back + Verder spelen in the middle keeps the question as it
     was; both wrong at once: nobody gets the star and the answer is shown; the whole race to the end, a
     cheerful card with both placed."""
-    ctx, page, errors, foreign = ke_context(browser, base, owned=True)
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags={"kermis-eigen": False})  # the shared race; kermis_eigen covers the own-question race
     cdp = ctx.new_cdp_session(page)
     page.locator("#tile-kermis").tap()
     page.wait_for_timeout(200)
@@ -12768,7 +12770,7 @@ def kermis_eigen(browser, base, problems):
     kermis-meer: round 1 played twice in a row brings other things, the new things drawn. Screenshots
     shots/kermis-eigen-*."""
     # flags off: one question for both, exactly as before
-    ctx, page, errors, foreign = ke_context(browser, base, owned=True)
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags={"kermis-eigen": False, "kermis-meer": False})
     kk_open(page, "race", 2, "t1-1")
     st = kk_state(page)
     signs = kk_sign(page)
