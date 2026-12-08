@@ -265,6 +265,10 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
   `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
   8 Dec 2026; smoke part `woordzoeker-groter`).
+  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026): `'letters-meer'`, `'zweeds-meer'`,
+  `'woordzoeker-meer'` and `'doolhof-meer'`, the word bank's `BANK_MORE` (45 more things with their
+  drawings, `web/games/letters/pictures-more.js`) and a fresh puzzle once a tier's levels are done
+  (smoke part `woorden-meer`; the other parts of those games force them off with `MEER_OFF`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that

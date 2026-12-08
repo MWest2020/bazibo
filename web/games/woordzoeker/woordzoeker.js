@@ -61,6 +61,9 @@ export function createWoordzoeker(shell) {
   // puzzle takes other words first); kept while the app stays open
   const recent = {};
   let warmTimer = null;
+  const more = () => isOn('woordzoeker-meer');
+  /** Every puzzle of this age has stars: from then on a menu puzzle is a fresh one (woordzoeker-meer). */
+  const tierDone = (tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
 
   shell.unlock.onChange(() => {
     if (onScreen('woordzoeker-menu')) renderMenu();
@@ -82,7 +85,7 @@ export function createWoordzoeker(shell) {
       const key = `${game.tier}:${L}`;
       const avoid = game.roundId && !game.fresh ? [] : [...(recent[key] || [])];
       const p = puzzleFor(game.tier, game.roundId, L, seed, avoid, game.fresh);
-      recent[key] = rememberWords(game.tier, L, recent[key] || [], p.words.map((w) => w.word));
+      recent[key] = rememberWords(game.tier, L, recent[key] || [], p.words.map((w) => w.word), more());
       Object.assign(game, { lang: L, seed, avoid, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
@@ -100,7 +103,7 @@ export function createWoordzoeker(shell) {
    * directions and the session's words last (release flag woordzoeker-groter).
    */
   const puzzleFor = (tier, roundId, L, seed, avoid = [], fresh = false) =>
-    roundId && !fresh ? menuPuzzle(tier, roundNo(roundId), L) : makePuzzle({ tier, lang: L, seed, round: roundNo(roundId), avoid });
+    roundId && !fresh ? menuPuzzle(tier, roundNo(roundId), L, more()) : makePuzzle({ tier, lang: L, seed, round: roundNo(roundId), avoid, more: more() });
 
   // ---------- menu ----------
 
@@ -181,7 +184,12 @@ export function createWoordzoeker(shell) {
     // with woordzoeker-groter every play of a menu puzzle (also "Nog een keer") brings other words,
     // the ones of this session last (Kleurenkermis's kermis-meer, #251); without it the puzzle is
     // the same every time, and the six of an age share no word
-    if (isOn('woordzoeker-groter')) begin({ tier, roundId: id, seed: seed ?? newSeed(), lang: L, fresh: true });
+    // with woordzoeker-meer (Mark's mail of 8 Dec 2026: "als elke keer een andere puzzel zou als je de
+    // levels hebt uitgespeeld de default moeten zijn") that is so only once every puzzle of the age
+    // has stars: before, a menu puzzle is the same every time (its stars mean that puzzle), after,
+    // every play is a fresh one; this takes over woordzoeker-groter's "other words every play"
+    const anew = more() ? tierDone(tier) : isOn('woordzoeker-groter');
+    if (anew) begin({ tier, roundId: id, seed: seed ?? newSeed(), lang: L, fresh: true });
     else begin({ tier, roundId: id, seed: roundSeed(id, L), lang: L });
   }
 
@@ -203,10 +211,10 @@ export function createWoordzoeker(shell) {
     const avoid = roundId && !fresh ? [] : [...(recent[key] || [])];
     const p = puzzleFor(tier, roundId, L, seed, avoid, fresh);
     // every puzzle shown goes in the session's bag, so the next random or fresh one takes other words
-    recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word));
+    recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), more());
     // the next menu puzzle made while this one is played, so "Volgende" opens at once
     const next = roundId && !fresh && nextRoundId(roundId);
-    if (next && !locked(next.split('-')[0])) warmTimer = setTimeout(() => menuPuzzle(next.split('-')[0], roundNo(next), L), 1200);
+    if (next && !locked(next.split('-')[0])) warmTimer = setTimeout(() => menuPuzzle(next.split('-')[0], roundNo(next), L, more()), 1200);
     game = { tier, roundId, seed, lang: L, avoid, fresh, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
     shell.show('woordzoeker');
     render();
@@ -667,7 +675,9 @@ export function createWoordzoeker(shell) {
         text = `${text} ${t('woordzoeker.lastFree')}`;
         buttons.push([t('woordzoeker.more'), 'big primary', () => (shell.show('woordzoeker-menu'), offer())]);
       }
-      buttons.push([t('woordzoeker.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+      // once every puzzle of this age has stars (woordzoeker-meer) another play is a fresh puzzle: "Nog een"
+      const anew = more() && tierDone(g.tier);
+      buttons.push([t(anew ? 'random.new' : 'woordzoeker.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('woordzoeker.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('woordzoeker-menu')]);
     sfx.win();
@@ -693,6 +703,7 @@ export function createWoordzoeker(shell) {
           game && {
             tier: game.tier,
             roundId: game.roundId,
+            fresh: game.fresh,
             lang: game.lang,
             grid: game.p.grid.map((row) => row.join('')),
             words: game.p.words.map((w) => ({ word: w.word, pic: w.pic, dir: w.dir, cells: w.cells })),

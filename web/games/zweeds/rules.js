@@ -16,7 +16,7 @@
 // Tiers are harder by the number and length of the words and by the clue, never by time. A word
 // turns green when it is right; Help marks the letters that are not right yet, or gives the next
 // letter, so a child is never stuck. Stars count only the help asked.
-import { wordsOf, BUILD_WORDS, LONG_WORDS } from '../letters/bank.js';
+import { wordsOf, buildWords, LONG_WORDS } from '../letters/bank.js';
 import { OLDER_WORDS } from '../letters/older.js';
 
 export const TIERS = Object.freeze({
@@ -77,13 +77,14 @@ export const CROSSWORD_SKIP = Object.freeze(['tractor']);
  * the bank's pictures that plainly show one word: the build lists (BUILD_WORDS: no door in a tree
  * stump, no haystack) and the long words found by the picture alone (LONG_WORDS). 4-5 the
  * three-letter words children build first in Letters (t1); 6-7 those of 3-5 letters; 8-10 those of
- * 4-7 letters and the older words with a written clue. a-z only, no lange ij.
+ * 4-7 letters and the older words with a written clue. a-z only, no lange ij. `more` (release flag
+ * zweeds-meer): the build lists with the bank's BUILD_MORE, so 4-5 has 39 or 40 words instead of 12 or 14.
  */
-export function wordPool(tier, lang) {
+export function wordPool(tier, lang, more = false) {
   const T = TIERS[tier];
   const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
-  const picOf = new Map(wordsOf(lang).map(([w, p]) => [w, p]));
-  const plain = tier === 't1' ? BUILD_WORDS[lang].t1 : [...new Set([...BUILD_WORDS[lang].t2, ...LONG_WORDS[lang]])];
+  const picOf = new Map(wordsOf(lang, more).map(([w, p]) => [w, p]));
+  const plain = tier === 't1' ? buildWords(lang, 't1', more) : [...new Set([...buildWords(lang, 't2', more), ...LONG_WORDS[lang]])];
   const out = plain.map((w) => ({ word: w, pic: picOf.get(w), clue: null }));
   if (T.text) {
     const known = new Set(out.map((x) => x.word));
@@ -143,7 +144,20 @@ function bounds(board, clues) {
   return { r0, c0, w: c1 - c0 + 1, h: r1 - r0 + 1 };
 }
 
-function lay(r, T, pool) {
+/**
+ * The pool in the order to try its words: a shuffle of it, or with `avoid` (words shown lately, oldest
+ * first) the others shuffled first and those last, the newest at the very end (Woordzoeker's
+ * `dealOrder`), so a puzzle takes a word just seen only when nothing else fits.
+ */
+function dealOrder(r, pool, avoid) {
+  if (!avoid.length) return shuffle(r, pool);
+  const at = new Map(avoid.map((w, k) => [w, k]));
+  const fresh = pool.filter((x) => !at.has(x.word));
+  const seen = pool.filter((x) => at.has(x.word)).sort((a, b) => at.get(a.word) - at.get(b.word));
+  return [...shuffle(r, fresh), ...seen];
+}
+
+function lay(r, T, pool, avoid = []) {
   const board = new Map(); // "r,c" -> { ch, dirs }
   const clues = new Map(); // "r,c" -> word index
   const words = [];
@@ -156,7 +170,7 @@ function lay(r, T, pool) {
     clues.set(key(...spot.clue), words.length);
     words.push({ ...cand, dir, cells: spot.cells, clueAt: spot.clue });
   };
-  const list = shuffle(r, pool);
+  const list = dealOrder(r, pool, avoid);
   const first = list[0];
   const dir0 = r() < 0.5 ? 'A' : 'D';
   const mid = Math.floor(SCRATCH / 2);
@@ -309,14 +323,14 @@ function keysFor(r, T, words) {
  * dir, cells, clueAt }]), keys (per word, the letters on the big keys) }. Always one with no problems: laying is tried again (from the same
  * seed, so the same puzzle every time) until it is right.
  */
-export function makePuzzle({ tier, lang, seed }) {
+export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const L = LANGS.includes(lang) ? lang : 'nl';
   const r = rng(seed);
-  const pool = wordPool(tier, L);
+  const pool = wordPool(tier, L, more);
   for (let attempt = 0; attempt < 500; attempt++) {
-    const laid = lay(r, T, pool);
+    const laid = lay(r, T, pool, avoid);
     if (!laid) continue;
     // in reading order: by clue cell, top to bottom, then left to right
     laid.words.sort((a, b) => a.clueAt[0] - b.clueAt[0] || a.clueAt[1] - b.clueAt[1]);
@@ -335,21 +349,21 @@ const menuCache = new Map();
  * same words as an earlier round of that age (the first of up to 40 seeds that reuses the fewest of
  * the earlier rounds' words, so the six minis of 4-5 show as many words as they can).
  */
-export function menuSeed(id, lang) {
-  const k = `${id}:${lang}`;
+export function menuSeed(id, lang, more = false) {
+  const k = `${id}:${lang}${more ? ':more' : ''}`;
   if (menuCache.has(k)) return menuCache.get(k);
   const [tier, r] = id.split('-');
   const used = new Map();
   const pairs = new Set();
   for (let n = 1; n < Number(r); n++) {
-    const p = makePuzzle({ tier, lang, seed: menuSeed(`${tier}-${n}`, lang) });
+    const p = makePuzzle({ tier, lang, seed: menuSeed(`${tier}-${n}`, lang, more), more });
     for (const w of p.words) used.set(w.word, (used.get(w.word) || 0) + 1);
     pairs.add(p.words.map((w) => w.word).sort().join(' '));
   }
   let best = null;
   for (let j = 0; j < 40; j++) {
     const seed = roundSeed(id, lang, j);
-    const p = makePuzzle({ tier, lang, seed });
+    const p = makePuzzle({ tier, lang, seed, more });
     if (pairs.has(p.words.map((w) => w.word).sort().join(' '))) continue;
     const score = p.words.reduce((s, w) => s + (used.get(w.word) || 0) ** 2, 0);
     if (!best || score < best.score) best = { seed, score };
@@ -357,6 +371,17 @@ export function menuSeed(id, lang) {
   }
   menuCache.set(k, best.seed);
   return best.seed;
+}
+
+/**
+ * The words shown lately in this session for fresh and random puzzles of an age (oldest first), with
+ * the puzzle just made added (zweeds-meer): a shuffled bag, every word once before one comes back,
+ * kept at most the pool less two puzzles' worth, so the next puzzle always has fresh words to take.
+ */
+export function rememberWords(tier, lang, recent, words, more = false) {
+  const keep = Math.max(0, wordPool(tier, lang, more).length - 2 * TIERS[tier].count);
+  const out = [...recent.filter((w) => !words.includes(w)), ...words];
+  return out.slice(Math.max(0, out.length - keep));
 }
 
 /** The word to start on: the first one across (read left to right first), else the first. */

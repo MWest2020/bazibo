@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BANK, BLOCKLIST, gapsOf, oddStart } from '../web/games/letters/bank.js';
+import { bankRows, BLOCKLIST, gapsOf, oddStart } from '../web/games/letters/bank.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'web/games/letters/pairs.js');
@@ -92,7 +92,8 @@ for (const w of BLOCKLIST) {
 const problems = [];
 const first = { nl: {}, en: {} };
 const middle = { nl: {}, en: {} };
-for (const [, nlWord, enWord] of BANK) {
+// every row, BANK_MORE's too (release flags <game>-meer): a round only looks up the words it deals
+for (const [, nlWord, enWord] of bankRows(true)) {
   for (const [lang, word, known, dict] of [['nl', nlWord, nl, nl], ['en', enWord, en, en]]) {
     if (!known.has(word)) problems.push(`${lang} "${word}" is not in the ${lang === 'nl' ? 'OpenTaal' : '12dicts'} list: check the spelling`);
     if (!oddStart(lang, word)) {

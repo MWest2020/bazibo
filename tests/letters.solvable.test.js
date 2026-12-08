@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, hashSeed, nextLetterOk } from '../web/games/letters/round.js';
-import { BUILD, firstWords, middleWords } from '../web/games/letters/words.js';
+import { buildFor, firstWords, middleWords } from '../web/games/letters/words.js';
 
 const LANGS = ['nl', 'en'];
 const RANDOM = 300;
@@ -30,27 +30,31 @@ function play(q, mode, where) {
   return mode === 'tap' ? q.letter : q.word;
 }
 
-const want = (mode, tier, lang) =>
-  mode === 'first' ? firstWords(lang, tier).map(([w]) => w) : mode === 'middle' ? middleWords(lang, tier).map(([w]) => w) : mode === 'build' ? [...BUILD[lang][tier]] : null;
+const want = (mode, tier, lang, more = false) =>
+  mode === 'first' ? firstWords(lang, tier, more).map(([w]) => w) : mode === 'middle' ? middleWords(lang, tier, more).map(([w]) => w) : mode === 'build' ? [...buildFor(lang, tier, more)] : null;
 
-for (const mode of MODES) {
-  test(`${mode}: every menu round and ${RANDOM} random rounds per tier and language can be finished, every word asked`, () => {
+// with the release flag letters-meer (`more`, the bigger word lists) and without
+for (const more of [false, true]) for (const mode of MODES) {
+  test(`${mode}${more ? ', letters-meer' : ''}: every menu round and ${RANDOM} random rounds per tier and language can be finished, every word asked`, () => {
     for (const tier of TIER_IDS) {
       for (const lang of LANGS) {
         const asked = new Set();
+        let recent = [];
         for (const upper of [false, true]) {
           for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
             const id = `${mode}-${tier}-${r}`;
-            const qs = makeRound({ mode, tier, lang, upper, seed: hashSeed(`letters:${lang}:${id}`) });
+            const qs = makeRound({ mode, tier, lang, upper, more, seed: hashSeed(`letters:${lang}:${id}`) });
             assert.equal(qs.length, ROUND_LEN[mode], id);
             qs.forEach((q, i) => asked.add(play(q, mode, `${lang} ${id}${upper ? ' caps' : ''} q${i + 1}`)));
           }
         }
         for (let s = 1; s <= RANDOM; s++) {
-          const qs = makeRound({ mode, tier, lang, upper: s % 2 === 0, seed: hashSeed(`random:${lang}:${mode}:${tier}:${s}`) });
+          // a random or fresh round as the game makes it: with letters-meer the session's words last
+          const qs = makeRound({ mode, tier, lang, upper: s % 2 === 0, more, avoid: more ? [...recent] : [], seed: hashSeed(`random:${lang}:${mode}:${tier}:${s}`) });
+          if (more) recent = [...recent.filter((w) => !qs.some((q) => q.word === w)), ...qs.map((q) => q.word).filter(Boolean)].slice(-20);
           qs.forEach((q, i) => asked.add(play(q, mode, `${lang} ${mode} ${tier} random ${s} q${i + 1}`)));
         }
-        const all = want(mode, tier, lang);
+        const all = want(mode, tier, lang, more);
         if (all) assert.deepEqual(all.filter((w) => !asked.has(w)), [], `${lang} ${mode} ${tier}: words never asked`);
       }
     }

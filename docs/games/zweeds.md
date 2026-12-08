@@ -42,6 +42,26 @@ device's keyboard.
   `tests/zweeds.solvable.test.js` proves it for every menu puzzle and 200 random puzzles per age and
   language with checks of its own, types each to the end with the game's rules, and has random
   children type random keys and then only tap Help: every puzzle ends with every word right.
+- **More words** (release flag `zweeds-meer`, `'test'`: on the acceptance site, off for players until
+  Mark says live; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
+  moeten worden. Het is wel nodig voor de speelbaarheid"): 4-5 takes Letters' tier-1 words with the
+  bank's `BUILD_MORE` ([Letters](letters.md#letters)), 39 Dutch and 40 English words instead of 12 and
+  14, each with its own picture (44 new drawings); 6-7 83 and 84 instead of 48; 8-10 139 and 132
+  instead of 132 and 123. The six minis of 4-5 show 12 different words in each language, the
+  most two words each allow (11 Dutch and 12 English before, `menuSeed`), and fresh ones (below)
+  keep bringing others. With the flag off, the pools as before.
+- **A fresh puzzle once the age is done** (the same flag; Mark: "als elke keer een andere puzzel zou als
+  je de levels hebt uitgespeeld de default moeten zijn"): when all six puzzles of an age have stars,
+  each play of one of them (from the menu, "Volgende puzzel" or the end card's button, which then says
+  "Nog een" instead of "Nog een keer") is a fresh puzzle from a new seed, with the words of this
+  session's puzzles laid last (`avoid` in `makePuzzle`, `rememberWords`: a bag per age and language,
+  in memory), so the next one never repeats a word of the one before. Before that a menu puzzle is the
+  same every time (its stars mean that puzzle); a fresh puzzle's stars go to the puzzle it was opened
+  from, only ever raised. 6-7 has two free puzzles and four in the full version: it counts as done only
+  with all six, so a free child never gets endless 6-7 puzzles (those are the full version's random
+  ones, which take the same bag). `tests/zweeds.solvable.test.js` proves every menu and 200 random
+  puzzles per age and language with both pools, and 60 fresh ones in a row per age and language.
+  Smoke part `woorden-meer`.
 - **Gentle checking**: a word turns green as soon as it is right and keeps its letters; a full word
   that is not right only says "Bijna! Kijk nog eens, of tik op Help." Help (on the word picked)
   marks the letters that are not right yet with a soft orange ring; tapped again with all of those

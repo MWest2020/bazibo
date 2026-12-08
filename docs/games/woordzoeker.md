@@ -66,6 +66,20 @@ and in the list a tick, that colour and a line through it.
   none forms), no word inside another, and for 4-5 no filler letter that is a word's first letter.
   `tests/woordzoeker.solvable.test.js` proves it for every menu puzzle and 200 random puzzles per
   age and language with a scanner of its own, then plays each to the end by drags and by help only.
+- **More words** (release flag `woordzoeker-meer`, `'test'`: on the acceptance site, off for players
+  until Mark says live; Mark's mail of 8 Dec 2026): the bank's `BANK_MORE` and `BUILD_MORE`
+  ([Letters](letters.md)), each word with its own picture. 4-5 has 71 Dutch and 72 English words
+  instead of 38 (palindromes like pop, kok and bib stay out, as before), 6-7 112 and 132 instead of
+  74 and 89, 8-10 181 and 187 (194 and 199) instead of 168 and 173 (175 and 180).
+- **A fresh puzzle once the age is done** (the same flag; Mark: "als elke keer een andere puzzel zou als
+  je de levels hebt uitgespeeld de default moeten zijn"): with `woordzoeker-meer` on, a menu puzzle is
+  the same every time until all six puzzles of its age have stars (its stars mean that puzzle, and the
+  six share no word), and from then on every play of one of them (from the menu, "Volgende puzzel" or
+  the end card's button, which then says "Nog een" instead of "Nog een keer") is a fresh puzzle from a
+  new seed with that puzzle's directions and the session's words last. This takes over the "other
+  words every play" of `woordzoeker-groter` (above), which made even a first play of a menu puzzle a
+  fresh one: with both on, the bigger tiles stay and replays follow this rule. Smoke part
+  `woorden-meer`; `woordzoeker-groter`'s smoke part checks its own replay with `woordzoeker-meer` off.
 - **Never stuck**: a drag that finds nothing only says "Daar staat geen woord" (never counted); after
   three in a row the Help button glows. Help shows the first letter of a word still to find, then
   the whole word. Stars count only the help asked (none 3, one 2, more 1), never time.
