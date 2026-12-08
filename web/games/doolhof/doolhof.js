@@ -21,6 +21,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -36,6 +37,14 @@ const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: redu
 export function createDoolhof(shell) {
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
+  const more = () => isOn('doolhof-meer');
+  /**
+   * Woordjes (doolhof-meer; Mark's mail of 8 Dec 2026: "als elke keer een andere puzzel zou als je de
+   * levels hebt uitgespeeld de default moeten zijn"): once every round of this tier has stars, each
+   * play of one is a fresh garden with other words. Only the words: the alphabet and the numbers are
+   * the same sequence whatever the garden.
+   */
+  const anewFor = (mode, tier) => more() && mode === 'word' && Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
   const randomDone = () => store.loadRandomSolved(meta.id);
   const lastTier = () => store.loadGameOption(meta.id, 'lastTier', {}) || {};
@@ -198,7 +207,7 @@ export function createDoolhof(shell) {
     }
     const landscape = isLandscape();
     if (!modes().includes(mode)) return;
-    begin({ mode, tier, roundId: id, round: Number(r), seed: roundSeed(id, gardenLang(), landscape), landscape });
+    begin({ mode, tier, roundId: id, round: Number(r), seed: anewFor(mode, tier) ? newSeed() : roundSeed(id, gardenLang(), landscape), landscape });
   }
 
   function playRandom(mode, tier, seed = null) {
@@ -216,7 +225,7 @@ export function createDoolhof(shell) {
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     const lang = gardenLang();
-    const s = createRound({ mode, tier, lang, seed, landscape, round });
+    const s = createRound({ mode, tier, lang, seed, landscape, round, more: more() });
     game = { mode, tier, roundId, seed, lang, s, walk: null, chosen: false, pending: null, prevCrows: s.crows.map((c) => c.cell), flights: [], hogAcc: 0, crowAcc: 0, curl: 0, done: false };
     fx.bump = fx.shake = 0;
     fx.parts = [];
@@ -469,7 +478,7 @@ export function createDoolhof(shell) {
         // the offer over the round list, so "Later" lands there and not on the finished garden
         buttons.push([t('doolhof.more'), 'big primary', () => (shell.show('doolhof-menu'), offer())]);
       }
-      buttons.push([t('doolhof.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+      buttons.push([t(anewFor(g.mode, g.tier) ? 'random.new' : 'doolhof.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('doolhof.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('doolhof-menu')]);
     shell.showOverlay({

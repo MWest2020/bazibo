@@ -15,7 +15,7 @@
 // tier per mode and the capitals option. All read from
 // the save each time. An unfinished round is kept while the app stays open ("keep playing").
 import { meta } from './meta.js';
-import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
+import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, roundWords, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
 import { pictureOf, exampleOf } from './words.js';
 import { modeSvg } from './art.js';
 import { wordPictureSvg } from './pictures.js';
@@ -25,6 +25,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -51,6 +52,23 @@ export function createLetters(shell) {
   let timer = null;
   let peekTimer = null;
   let menuMode = null;
+  // the words of this session's fresh and random rounds per kind, tier and language, oldest first
+  // (letters-meer): the next fresh round deals other words first; kept while the app stays open
+  const recent = {};
+  const more = () => isOn('letters-meer');
+  /** Every round of this kind and tier has stars: from then on a menu round is a fresh one (letters-meer). */
+  const tierDone = (mode, tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
+  const wordsOfRound = (qs) => qs.map((x) => x.word).filter(Boolean);
+  /**
+   * The session's bag with a round's words added (oldest first): each word once, kept at most the
+   * list less two rounds' worth, so the next round always has words it did not just show.
+   */
+  function remember(bag, words, mode, tier, lang) {
+    if (!words.length) return bag;
+    const keep = Math.max(0, roundWords(mode, tier, lang, true).length - 2 * ROUND_LEN[mode]);
+    const out = [...bag.filter((w) => !words.includes(w)), ...words];
+    return out.slice(Math.max(0, out.length - keep));
+  }
 
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
@@ -211,7 +229,12 @@ export function createLetters(shell) {
       offer();
       return;
     }
-    begin({ mode, tier, roundId: id, seed: hashSeed(`letters:${getLang()}:${id}`) });
+    // letters-meer (Mark's mail of 8 Dec 2026: "als elke keer een andere puzzel zou als je de levels
+    // hebt uitgespeeld de default moeten zijn"): once every round of this kind and tier has stars,
+    // each play of one of them is a fresh round from a new seed, the session's words last; before
+    // that the round is the same every time. Its stars stay the round's.
+    if (more() && tierDone(mode, tier)) begin({ mode, tier, roundId: id, seed: newSeed(), fresh: true });
+    else begin({ mode, tier, roundId: id, seed: hashSeed(`letters:${getLang()}:${id}`) });
   }
 
   function playRandom(mode, tier, seed = null) {
@@ -223,15 +246,19 @@ export function createLetters(shell) {
     begin({ mode, tier, roundId: null, seed: seed ?? newSeed() });
   }
 
-  function begin({ mode, tier, roundId, seed }) {
+  function begin({ mode, tier, roundId, seed, fresh = false }) {
     plays++;
     clearTimer();
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     const lang = getLang();
     const caps = upper(); // the case is fixed for the round (tap's tier 3 depends on it)
-    const qs = makeRound({ mode, tier, lang, seed, upper: caps });
-    game = { mode, tier, roundId, seed, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
+    // with letters-meer the bigger word lists, and a fresh or random round deals the session's words last
+    const key = `${mode}-${tier}:${lang}`;
+    const avoid = more() && (fresh || !roundId) ? [...(recent[key] || [])] : [];
+    const qs = makeRound({ mode, tier, lang, seed, upper: caps, more: more(), avoid });
+    if (more()) recent[key] = remember(recent[key] || [], wordsOfRound(qs), mode, tier, lang);
+    game = { mode, tier, roundId, seed, fresh, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
     shell.show('letters');
     render();
     if (!seenHow()[`${mode}2`]) {
@@ -698,7 +725,9 @@ export function createLetters(shell) {
         text = `${text} ${t('letters.lastFree')}`;
         buttons.push([t('letters.more'), 'big primary', () => (shell.show('letters-menu'), offer())]);
       }
-      buttons.push([t('letters.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+      // once every round of this tier has stars (letters-meer) another play is a fresh round: "Nog een"
+      const anew = more() && tierDone(g.mode, g.tier);
+      buttons.push([t(anew ? 'random.new' : 'letters.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('letters.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('letters-menu')]);
     shell.showOverlay({
@@ -755,6 +784,8 @@ export function createLetters(shell) {
             tier: game.tier,
             lang: game.lang,
             roundId: game.roundId,
+            fresh: game.fresh,
+            words: wordsOfRound(game.qs),
             i: game.i,
             q: game.qs[game.i],
             placed: [...game.placed],

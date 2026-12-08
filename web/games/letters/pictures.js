@@ -20,6 +20,7 @@ import { gooseSvg, dieSvg } from '../ganzen/art.js';
 import { moleSvg } from '../mollen/art.js';
 import { pieceSvg } from '../baghchal/art.js';
 import { parrotSvg } from '../papegaai/art.js';
+import { MORE_ART } from './pictures-more.js';
 
 /** The inside of an <svg>…</svg> string and its viewBox. */
 function unwrap(svg) {
@@ -187,6 +188,10 @@ const SOURCES = {
   parrot: () => parrotSvg(''),
   // new
   ...Object.fromEntries(Object.entries(NEW).map(([id, inner]) => [id, () => svg48(inner)])),
+  // the word bank's BANK_MORE (release flags <game>-meer): Kleurenkermis's bee, and new drawings in
+  // the same outline (pictures-more.js). Always drawn; a game only deals their words with the flag on.
+  bee: () => thingSvg('bij', 'geel'),
+  ...Object.fromEntries(Object.entries(MORE_ART).map(([id, inner]) => [id, () => svg48(inner)])),
 };
 
 export const PICTURE_IDS = Object.freeze([...LETTER_IDS, ...Object.keys(SOURCES)]);

@@ -23,7 +23,7 @@
 //   - stars count wrong letters only (letters' starsFor), never time and never crows.
 import { makeMaze, beside, stepFrom, exits, neighbours, distances, firstStep, OPPOSITE } from './maze.js';
 import { rng, hashSeed, starsFor } from '../letters/round.js';
-import { ALPHABET, BUILD, similar, lookalike, pictureOf } from '../letters/words.js';
+import { ALPHABET, buildFor, similar, lookalike, pictureOf } from '../letters/words.js';
 import { LONG_WORDS } from '../letters/bank.js';
 
 export { hashSeed, starsFor };
@@ -72,11 +72,9 @@ export const NUMBER_LOOKALIKE = Object.freeze({
 // tier 1 counting (1-5): wrong numbers that look like none of them (no 7 next to the 1, no 8 next to the 3)
 const PLAIN_NUMBERS = ['6', '0', '10', '20'];
 
-/** The words of one tier in one language. */
-export function wordList(lang, tier) {
-  const build = BUILD[lang] || BUILD.nl;
-  if (tier === 't1') return [...build.t1];
-  if (tier === 't2') return [...build.t2];
+/** The words of one tier in one language; `more` (release flag doolhof-meer): the bank's BUILD_MORE too. */
+export function wordList(lang, tier, more = false) {
+  if (tier === 't1' || tier === 't2') return [...buildFor(lang, tier, more)];
   return [...(LONG_WORDS[lang] || LONG_WORDS.nl)];
 }
 
@@ -93,7 +91,7 @@ function shuffle(list, rand) {
  * What a round asks for: `seq` (the values in order) and, for words, `words`
  * ([{ word, picture, from, to }]: seq[from..to) spells the word). `round` is 1-3, or 0 for random.
  */
-export function sequenceFor({ mode, tier, lang = 'nl', round = 1 }, rand) {
+export function sequenceFor({ mode, tier, lang = 'nl', round = 1, more = false }, rand) {
   if (mode === 'count') return { seq: [...COUNTS[tier]], words: [] };
   if (mode === 'abc') {
     let [a, b] = ABC_RUNS[tier][Math.max(0, round - 1) % ROUNDS_PER_TIER];
@@ -103,7 +101,7 @@ export function sequenceFor({ mode, tier, lang = 'nl', round = 1 }, rand) {
     }
     return { seq: ALPHABET.slice(a, b), words: [] };
   }
-  const picked = shuffle(wordList(lang, tier), rand).slice(0, WORDS_PER_ROUND);
+  const picked = shuffle(wordList(lang, tier, more), rand).slice(0, WORDS_PER_ROUND);
   const seq = [];
   const words = picked.map((word) => {
     const from = seq.length;
@@ -120,12 +118,12 @@ export const roundSeed = (id, lang, landscape) => hashSeed(`doolhof:${lang}:${id
  * A new round. `seed` decides the garden, where the tiles land and how the crows walk. The hedgehog
  * starts in the middle; the crows start far away.
  */
-export function createRound({ mode, tier, lang = 'nl', seed = 1, landscape = false, round = 1 }) {
+export function createRound({ mode, tier, lang = 'nl', seed = 1, landscape = false, round = 1, more = false }) {
   const rand = rng(seed);
   const [short, long] = SIZES[tier];
   const cols = landscape ? long : short;
   const rows = landscape ? short : long;
-  const { seq, words } = sequenceFor({ mode, tier, lang, round }, rand);
+  const { seq, words } = sequenceFor({ mode, tier, lang, round, more }, rand);
   const start = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
   let state = null;
   // a garden where every tile of the start fits (a tight one makes way for the next try)

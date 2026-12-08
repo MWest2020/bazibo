@@ -42,6 +42,11 @@ export const RELEASE = Object.freeze({
   'kermis-eigen': 'test', // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026)
   'kermis-meer': 'test', // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026)
   'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026)
+  // more words and pictures in the word games, and a fresh puzzle once a tier's levels are done (Mark's mail, 8 Dec 2026)
+  'letters-meer': 'test', // Letters: about 40 words to build for 4-5 (was 12 / 14), the new pictures in every kind of round
+  'zweeds-meer': 'test', // Zweedse puzzel: about 40 words for 4-5 (was 12 / 14), and the 6-7 pool
+  'woordzoeker-meer': 'test', // Woordzoeker: the new words for 4-5 and 6-7
+  'doolhof-meer': 'test', // Egeltje: the new words in Woordjes tiers 1 and 2
 });
 
 /** The value that shows a flag in the test builds only (see above). */

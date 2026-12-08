@@ -10,13 +10,14 @@
 // how-to cards seen and the last tier (`lastTier`). The puzzle in hand is kept while the app stays
 // open ("Verder puzzelen").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuSeed, firstWord, emptyFill, wordRight, allRight, wordsAt, typeLetter, wipeLetter, helpFor, nextOpen, cellKey } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuSeed, rememberWords, firstWord, emptyFill, wordRight, allRight, wordsAt, typeLetter, wipeLetter, helpFor, nextOpen, cellKey } from './rules.js';
 import { tileSvg, howSvg, arrowSvg, bubbleSvg } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
+import { isOn } from '../../js/release.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { getLang } from '../../js/i18n.js';
 import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
@@ -58,6 +59,12 @@ export function createZweeds(shell) {
   let pressTimer = null;
   let press = null; // { id, x, y, i, shown } of a finger held on a picture clue
   let eatClick = false; // the click after a long press only showed the word: it picks nothing
+  // the words of this session's fresh and random puzzles per age and language, oldest first
+  // (zweeds-meer): the next one takes other words first; kept while the app stays open
+  const recent = {};
+  const more = () => isOn('zweeds-meer');
+  /** Every puzzle of this age has stars: from then on a menu puzzle is a fresh one (zweeds-meer). */
+  const tierDone = (tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
 
   shell.unlock.onChange(() => {
     if (onScreen('zweeds-menu')) renderMenu();
@@ -71,8 +78,8 @@ export function createZweeds(shell) {
     if (game && !game.done && game.lang !== lang()) {
       // the words are the language's own: the same round in the new language, from the start
       const L = lang();
-      const seed = game.roundId ? menuSeed(game.roundId, L) : game.seed;
-      Object.assign(game, fresh(game.tier, L, seed));
+      const seed = game.roundId && !game.anew ? menuSeed(game.roundId, L, more()) : game.seed;
+      Object.assign(game, fresh(game.tier, L, seed, !game.roundId || game.anew));
     }
     if (game) render();
   });
@@ -162,8 +169,12 @@ export function createZweeds(shell) {
 
   // ---------- puzzles ----------
 
-  function fresh(tier, L, seed) {
-    const p = makePuzzle({ tier, lang: L, seed });
+  /** A puzzle and its empty state. `bag`: a fresh or random puzzle, made with the session's words last (zweeds-meer). */
+  function fresh(tier, L, seed, bag = false) {
+    const key = `${tier}:${L}`;
+    const avoid = more() && bag ? [...(recent[key] || [])] : [];
+    const p = makePuzzle({ tier, lang: L, seed, more: more(), avoid });
+    if (more() && bag) recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), true);
     $('#zw-bar').dataset.key = '';
     return { lang: L, seed, p, fill: emptyFill(p), given: new Set(), marks: new Set(), right: new Set(), sel: firstWord(p), k: 0, hints: 0, said: null, sayArgs: {} };
   }
@@ -172,7 +183,12 @@ export function createZweeds(shell) {
     const [tier, r] = String(id).split('-');
     if (!TIER_IDS.includes(tier) || !(Number(r) >= 1 && Number(r) <= ROUNDS_PER_TIER)) return;
     if (locked(tier, id)) return offer();
-    begin(tier, id, menuSeed(id, lang()));
+    // zweeds-meer (Mark's mail of 8 Dec 2026: "als elke keer een andere puzzel zou als je de levels
+    // hebt uitgespeeld de default moeten zijn"): once every puzzle of this age has stars, each play of
+    // one of them is a fresh puzzle from a new seed, the session's words last; before that it is the
+    // same every time. Its stars stay the puzzle's.
+    if (more() && tierDone(tier)) begin(tier, id, newSeed(), true);
+    else begin(tier, id, menuSeed(id, lang(), more()));
   }
 
   function playRandom(tier, seed = null) {
@@ -181,12 +197,12 @@ export function createZweeds(shell) {
     begin(tier, null, seed ?? newSeed());
   }
 
-  function begin(tier, roundId, seed) {
+  function begin(tier, roundId, seed, anew = false) {
     plays++;
     clearTimeout(timer);
     hideTip();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    game = { tier, roundId, done: false, recorded: false, ...fresh(tier, lang(), seed) };
+    game = { tier, roundId, anew, done: false, recorded: false, ...fresh(tier, lang(), seed, !roundId || anew) };
     shell.show('zweeds');
     render();
     if (!seenHow()[tier]) {
@@ -696,7 +712,9 @@ export function createZweeds(shell) {
         text = `${text} ${t('zweeds.lastFree')}`;
         buttons.push([t('zweeds.more'), 'big primary', () => (shell.show('zweeds-menu'), offer())]);
       }
-      buttons.push([t('zweeds.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+      // once every puzzle of this age has stars (zweeds-meer) another play is a fresh puzzle: "Nog een"
+      const anew = more() && tierDone(g.tier);
+      buttons.push([t(anew ? 'random.new' : 'zweeds.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('zweeds.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('zweeds-menu')]);
     sfx.win();
@@ -722,6 +740,8 @@ export function createZweeds(shell) {
           game && {
             tier: game.tier,
             roundId: game.roundId,
+            anew: game.anew,
+            seed: game.seed,
             lang: game.lang,
             w: game.p.w,
             h: game.p.h,

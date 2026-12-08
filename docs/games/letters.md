@@ -94,6 +94,38 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   finished word makes its letters hop one after the other while the picture blooms softly with a
   green glow. With reduced motion nothing flies or moves: every letter is simply there. Smoke part
   `letters_hop` (`shots/letters-hop-*`).
+- **More words** (release flag `letters-meer`, `'test'`: on the acceptance site, off for players until
+  Mark says live; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
+  moeten worden. Het is wel nodig voor de speelbaarheid"): the bank gets `BANK_MORE` (`bank.js`), 45
+  more things, each with a drawing (44 new in `pictures-more.js`, drafted with agy from a brief per
+  picture in the outline style of the five short-word drawings and checked by eye on a contact sheet,
+  `tools/word-pictures.html`; the bee is Kleurenkermis's), and `BUILD_MORE` the words to build:
+
+  | Dutch / English | before | with `letters-meer` |
+  |---|---|---|
+  | Woordje maken tier 1 | 12 / 14 | 39 / 39 |
+  | Woordje maken tiers 2 and 3 | 40 / 38 | 74 / 73 |
+  | Beginletter tier 1 / tiers 2 and 3 | 43 / 45, 104 / 105 | 79 / 81, 149 / 149 |
+  | Middenletter tier 1 / 2 / 3 | 19 / 18, 61 / 66, 95 / 88 | 46 / 46, 96 / 105, 134 / 128 |
+
+  The new tier-1 words keep the tier-1 rules (three letters, one sound each: vos, pan, tas, kam, pop,
+  bel, hek, ton, rok, sok, kom, tak, wip, das, gum, kok, wol, kan, tol, bot, mug, kop; fox, pan, bag,
+  jug, top, ram, web, hat, bat, cup, ant, nut, peg, bin, fan, tap, zip, bib, van, pin, mop, pod, map),
+  tier 2 also bell, doll, sock, wool, gate, bone, cart, bee and hoed, mier, noot, rits, slab, peul, web,
+  tent. A row of `BANK_MORE` has a word and a picture in both languages, like the bank (rubber is the
+  British school word for an eraser; NL gum). `pairs.js` covers them (run `tools/gen-word-pairs.mjs`;
+  every word is in OpenTaal or 12dicts). Left out: a chewing gum drawing that did not read as one, and
+  pictures that read as another word (a hut as a house, a rat as a mouse, a roof, a lid, a wig).
+  `tests/woorden-meer.test.js` checks the rules and the counts; every Letters round test runs every
+  other round with the bigger lists. With the flag off every list is exactly as before.
+- **A fresh round once the tier is done** (the same flag; Mark: "als elke keer een andere puzzel zou
+  als je de levels hebt uitgespeeld de default moeten zijn"): when all three rounds of a kind and tier
+  have stars, each play of one of them (from the menu, "Volgende ronde" or the end card's button, which
+  then says "Nog een" instead of "Nog een keer") is a fresh round from a new seed, with the words of
+  this session's rounds dealt last (a bag per kind, tier and language, kept in memory; `avoid` in
+  `round.js`), so two rounds in a row share no word. Before that, a menu round is the same every time,
+  so its stars mean that round; the stars of a fresh round go to the round it was opened from (only
+  ever raised). Random practice (full version) takes the same bag. Smoke part `woorden-meer`.
 - Free: every round of the first tier, in all four kinds. The other tiers and random practice are
   in the full version (`meta.js`).
 - Saved under `games.letters`: stars per round, random rounds done, how-to cards seen, the last

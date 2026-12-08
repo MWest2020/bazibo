@@ -17,7 +17,7 @@
 // with word, word), never by time. Within 4-5 the last puzzles add a diagonal (Mark, 4 Dec 2026:
 // "mag ook verticaal en moeilijkste level voor 3-5 diagonaal"): `dirsFor`. Help shows a word's first letter, then the whole word: a child is
 // never stuck, and stars count only the help asked.
-import { wordsOf, BUILD_WORDS, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
+import { wordsOf, buildWords, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
 import { OLDER_WORDS } from '../letters/older.js';
 
 /** The eight directions as [row step, column step]. */
@@ -142,15 +142,16 @@ export const usable = (w) =>
  * The words of a tier in a language, as { word, pic } (pic: the bank's picture id, or null for an
  * older word, which is only ever shown written). 4-5: the short words children build in Letters
  * (BUILD_WORDS t2, three or four letters, pictures that cannot be read as another word); 6-7 every
- * picture word that fits; 8-10 the picture words and the older words (older.js) by length.
+ * picture word that fits; 8-10 the picture words and the older words (older.js) by length. `more`
+ * (release flag woordzoeker-meer): the bank's BANK_MORE and BUILD_MORE too (4-5: 60 words or more instead of 38).
  */
-export function wordPool(tier, lang) {
+export function wordPool(tier, lang, more = false) {
   const T = TIERS[tier];
   const fits = (w) => w.length >= T.minLen && w.length <= T.maxLen && w.length <= T.size && usable(w);
-  const bank = wordsOf(lang); // [word, pic]
+  const bank = wordsOf(lang, more); // [word, pic]
   const picOf = new Map(bank.map(([w, p]) => [w, p]));
   let out;
-  if (tier === 't1') out = BUILD_WORDS[lang].t2.map((w) => ({ word: w, pic: picOf.get(w) }));
+  if (tier === 't1') out = buildWords(lang, 't2', more).map((w) => ({ word: w, pic: picOf.get(w) }));
   else out = bank.map(([w, p]) => ({ word: w, pic: p }));
   if (T.clue === 'word') {
     const known = new Set(out.map((x) => x.word));
@@ -381,7 +382,7 @@ function place(r, T, pickDir, pool, avoid = []) {
  * problems: placing and filling are tried again (from the same seed, so the same puzzle every time)
  * until it is right.
  */
-export function makePuzzle({ tier, lang, seed, round = null, avoid = [] }) {
+export function makePuzzle({ tier, lang, seed, round = null, avoid = [], more = false }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const L = LANGS.includes(lang) ? lang : 'nl';
@@ -389,7 +390,7 @@ export function makePuzzle({ tier, lang, seed, round = null, avoid = [] }) {
   const { dirs, fresh } = dirsFor(tier, R);
   const pickDir = dirPicker(tier, dirs, fresh);
   const r = rng(seed);
-  const pool = wordPool(tier, L);
+  const pool = wordPool(tier, L, more);
   for (let attempt = 0; attempt < 400; attempt++) {
     const laid = place(r, T, pickDir, pool, avoid);
     if (!laid) continue;
@@ -423,14 +424,14 @@ const deepFreeze = (o) => {
  * 1 and 2 two of their three pictures in common). Puzzle 1 is the puzzle of before; the six of an
  * age share no word (tested), so "Volgende" always brings other pictures. The same every time.
  */
-export function menuPuzzle(tier, round, lang) {
+export function menuPuzzle(tier, round, lang, more = false) {
   const R = Number(round);
-  const key = `${tier}-${R}:${lang}`;
+  const key = `${tier}-${R}:${lang}${more ? ':more' : ''}`;
   if (!menuCache.has(key)) {
     const avoid = [];
-    for (let k = 1; k < R; k++) avoid.push(...menuPuzzle(tier, k, lang).words.map((w) => w.word));
+    for (let k = 1; k < R; k++) avoid.push(...menuPuzzle(tier, k, lang, more).words.map((w) => w.word));
     // frozen: one shared puzzle per round, never changed by whoever shows it
-    menuCache.set(key, deepFreeze(makePuzzle({ tier, lang, seed: roundSeed(`${tier}-${R}`, lang), round: R, avoid })));
+    menuCache.set(key, deepFreeze(makePuzzle({ tier, lang, seed: roundSeed(`${tier}-${R}`, lang), round: R, avoid, more })));
   }
   return menuCache.get(key);
 }
@@ -440,8 +441,8 @@ export function menuPuzzle(tier, round, lang) {
  * puzzle just made added: a shuffled bag, every word once before one comes back. Kept at most the
  * pool less two puzzles' worth, so the next puzzle always has fresh words to choose from.
  */
-export function rememberWords(tier, lang, recent, words) {
-  const keep = Math.max(0, wordPool(tier, lang).length - 2 * TIERS[tier].count);
+export function rememberWords(tier, lang, recent, words, more = false) {
+  const keep = Math.max(0, wordPool(tier, lang, more).length - 2 * TIERS[tier].count);
   const out = [...recent.filter((w) => !words.includes(w)), ...words];
   return out.slice(Math.max(0, out.length - keep));
 }
