@@ -5,7 +5,7 @@
 // pools per language, the colours of found words under ink letters, the free part and the save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
 import { meta } from '../web/games/woordzoeker/meta.js';
 import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
 import { PICTURE_IDS } from '../web/games/letters/pictures.js';
@@ -140,6 +140,58 @@ test('found colours: ink letters stay readable on every one (4.5:1), and they di
 
 test('the drawings: no ids, links, scripts or styles', () => {
   for (const svg of [tileSvg(), howSvg()]) assert.ok(!/\bid="|url\(#|<script|href=|style="/.test(svg));
+});
+
+// Mark, 8 Dec 2026: "Bij woordzoeker krijg ik wel 2x dezelfde woordzoeker 2x achter elkaar op age
+// 4-5": with 38 words and a seed per puzzle, 4-5's puzzles 1 and 2 (and 3 and 4) shared two of their
+// three pictures. Now the six puzzles of an age share no word, and random puzzles in a row neither.
+test('the menu puzzles of an age share no word, so the next puzzle never shows the same pictures', () => {
+  for (const lang of LANGS) {
+    for (const tier of TIER_IDS) {
+      const all = [];
+      for (let k = 1; k <= ROUNDS_PER_TIER; k++) all.push(...menuPuzzle(tier, k, lang).words.map((w) => w.word));
+      assert.equal(new Set(all).size, all.length, `${tier} ${lang}: ${all.join(' ')}`);
+      assert.equal(all.length, ROUNDS_PER_TIER * TIERS[tier].count);
+    }
+    // puzzle 1 is the puzzle of before; every menu puzzle is the same every time
+    assert.deepEqual(menuPuzzle('t1', 1, lang), makePuzzle({ tier: 't1', lang, seed: roundSeed('t1-1', lang), round: 1 }));
+    assert.equal(menuPuzzle('t1', 3, lang), menuPuzzle('t1', 3, lang));
+    assert.ok(Object.isFrozen(menuPuzzle('t1', 3, lang).words[0].cells[0]), 'the shared puzzle cannot be changed');
+    assert.ok(menuPuzzle('t1', 5, lang).words.some((w) => w.dir === 'SE'), `${lang}: 4-5 puzzle 5 keeps its diagonal`);
+  }
+  // the case Mark saw (English 4-5: puzzles 1 and 2 had salt and star, 3 and 4 jar and owl)
+  const words = (k) => menuPuzzle('t1', k, 'en').words.map((w) => w.word);
+  for (let k = 1; k < ROUNDS_PER_TIER; k++) assert.ok(!words(k).some((w) => words(k + 1).includes(w)), `en t1-${k} and t1-${k + 1}`);
+});
+
+test('random puzzles in a row: never a word of the puzzle before, every word once before one comes back', () => {
+  for (const lang of LANGS) {
+    for (const tier of TIER_IDS) {
+      const per = TIERS[tier].count;
+      const pool = wordPool(tier, lang).length;
+      let recent = [];
+      let prev = [];
+      const seen = [];
+      for (let k = 0; k < 30; k++) {
+        const p = makePuzzle({ tier, lang, seed: (k + 1) * 2654435761, avoid: recent });
+        const ws = p.words.map((w) => w.word);
+        assert.ok(!ws.some((w) => prev.includes(w)), `${tier} ${lang} puzzle ${k + 1} repeats a word of the one before: ${ws} after ${prev}`);
+        // a word comes back only when most of the pool has been shown since (the bag)
+        for (const w of ws) {
+          const at = seen.lastIndexOf(w);
+          if (at >= 0) assert.ok(seen.length - at >= pool - 2 * per - per, `${tier} ${lang}: ${w} back after ${seen.length - at} words`);
+        }
+        seen.push(...ws);
+        recent = rememberWords(tier, lang, recent, ws);
+        assert.ok(recent.length <= pool - 2 * per, `${tier} ${lang}: the bag leaves room for fresh words`);
+        prev = ws;
+      }
+    }
+  }
+  // without words to avoid, a seed gives exactly the puzzle of before
+  assert.deepEqual(makePuzzle({ tier: 't2', lang: 'nl', seed: 42, avoid: [] }), makePuzzle({ tier: 't2', lang: 'nl', seed: 42 }));
+  // rememberWords: newest last, each word once
+  assert.deepEqual(rememberWords('t1', 'nl', ['zon', 'vis', 'kat'], ['vis', 'bal', 'pet']), ['zon', 'kat', 'vis', 'bal', 'pet']);
 });
 
 test('menu rounds are fixed per round and language; random seeds differ', () => {
