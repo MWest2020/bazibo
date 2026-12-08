@@ -44,6 +44,7 @@ no age band of its own.
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
+| [Pakjes schuiven / Parcel Push](docs/games/pakjes.md) | Puzzles | All ages | Push each parcel onto a delivery spot in a small warehouse. |
 | [Woordzoeker / Word Search](docs/games/woordzoeker.md) | Puzzles | 4-10 | Find the words in a letter grid: pictures for the youngest, written words later. |
 | [Zweedse puzzel / Picture Crossword](docs/games/zweeds.md) | Puzzles | 4-10 | A small crossword with pictures (later little sentences) as clues, typed on big keys. |
 | [Vier op een rij / Four in a Row](docs/games/vier.md) | Board games | 3+ | Together or against the computer; a small board where three in a row wins. |

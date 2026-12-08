@@ -67,6 +67,7 @@ import '../games/dj/strings.js';
 import '../games/afval/strings.js';
 import '../games/gevoelens/strings.js';
 import '../games/schenken/strings.js';
+import '../games/pakjes/strings.js';
 import '../games/beweeg/strings.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -703,6 +704,7 @@ function drawBatch2Tiles() {
   tileArt('afval').innerHTML = TILE_ART.afval;
   tileArt('gevoelens').innerHTML = TILE_ART.gevoelens;
   tileArt('schenken').innerHTML = TILE_ART.schenken;
+  tileArt('pakjes').innerHTML = TILE_ART.pakjes;
   tileArt('beweeg').innerHTML = TILE_ART.beweeg;
 }
 
@@ -1468,6 +1470,8 @@ function onBack() {
   else if (action === 'afval-menu') games.afval.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
   else if (action === 'schenken-menu') games.schenken.leave();
+  else if (action === 'pakjes-back') games.pakjes.back();
+  else if (action === 'pakjes-menu-back') games.pakjes.backMenu();
   else if (action === 'beweeg-menu') games.beweeg.leave();
   else if (action === 'doolhof-menu') games.doolhof.leave();
   else if (action === 'doolhof-menu-back') games.doolhof.menuBack();
