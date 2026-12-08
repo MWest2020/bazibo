@@ -10378,8 +10378,9 @@ def kaart_nl(browser, base, problems):
             problems.append(f"{label} 568x320: with the fact shown, piece {c} is {b}")
     page.screenshot(path=str(SHOTS / "kaart-nl-fact-568x320.png"))
     ctx.close()
-    # without the flag: no Nederland for an en-US device, no 3-5 tier on an nl-NL device
+    # without the flag (forced off, it is live since 8 Dec): no Nederland for an en-US device, no 3-5 tier on an nl-NL device
     ctx = km_context(browser, 390, 844, locale="en-US")
+    ctx.add_init_script(release_on({"kaart-nl": False}))
     page = ctx.new_page()
     page.goto(base + "/index.html?test&lang=nl")
     page.wait_for_selector("html[data-ready='1']")
@@ -10394,6 +10395,7 @@ def kaart_nl(browser, base, problems):
         problems.append(f"{label}: without the flag nl-t0-1 can still be started")
     ctx.close()
     ctx = km_context(browser, 390, 844)
+    ctx.add_init_script(release_on({"kaart-nl": False}))
     page = ctx.new_page()
     km_open(page, base)
     page.locator("#tile-kaart").scroll_into_view_if_needed()
@@ -12621,7 +12623,7 @@ def kermis_race(browser, base, problems):
     question, so its right tap does nothing; back + Verder spelen in the middle keeps the question as it
     was; both wrong at once: nobody gets the star and the answer is shown; the whole race to the end, a
     cheerful card with both placed."""
-    ctx, page, errors, foreign = ke_context(browser, base, owned=True)
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags={"kermis-eigen": False})  # the shared race; kermis_eigen covers the own-question race
     cdp = ctx.new_cdp_session(page)
     page.locator("#tile-kermis").tap()
     page.wait_for_timeout(200)
@@ -12765,7 +12767,7 @@ def kermis_eigen(browser, base, problems):
     kermis-meer: round 1 played twice in a row brings other things, the new things drawn. Screenshots
     shots/kermis-eigen-*."""
     # flags off: one question for both, exactly as before
-    ctx, page, errors, foreign = ke_context(browser, base, owned=True)
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags={"kermis-eigen": False, "kermis-meer": False})
     kk_open(page, "race", 2, "t1-1")
     st = kk_state(page)
     signs = kk_sign(page)
@@ -13496,8 +13498,8 @@ def verify_prod(browser, base, problems):
     """The rehearsal of the automatic check after a promote (tools/verify-production.py, workflow
     verify-production.yml), never on production: web/ served on its own 127.0.0.1 server passes with
     the facts of this commit (tools/prod-facts.mjs) and its service worker let in; a copy whose
-    main.js throws (a deliberately broken no-op deploy), a wrong cache name, a wrong tile count and a
-    broken service worker each fail, with their own reason. `browser` and `base` are not used: the tool starts its own browser."""
+    main.js throws (a deliberately broken no-op deploy), a wrong cache name, a wrong tile count, a
+    broken service worker and a Cloudflare beacon in the HTML each fail, with their own reason. `browser` and `base` are not used: the tool starts its own browser."""
     import shutil
     import subprocess
     import tempfile
@@ -13508,6 +13510,15 @@ def verify_prod(browser, base, problems):
     shutil.copytree(WEB, broken)
     main = broken / "js" / "main.js"
     main.write_text("throw new Error('a broken deploy (rehearsal)');\n" + main.read_text())
+    # what Cloudflare's proxy put into bazibo.nl's HTML on 8 Dec 2026 (Web Analytics, switched on by
+    # Cloudflare itself): the page's CSP blocks it, so nothing leaves 127.0.0.1
+    beacon = tmp / "beacon"
+    shutil.copytree(WEB, beacon)
+    index = beacon / "index.html"
+    tag = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vrehearsal" data-cf-beacon=\'{"token": "rehearsal"}\' crossorigin="anonymous"></script>'
+    index.write_text(index.read_text().replace("</body>", tag + "</body>", 1))
+    if tag not in index.read_text():
+        problems.append("verify prod: could not put a beacon into the copy of index.html")
     badsw = tmp / "badsw"
     shutil.copytree(WEB, badsw)
     (badsw / "sw.js").write_text((badsw / "sw.js").read_text() + "\n}{ // a broken worker (rehearsal)\n")
@@ -13528,7 +13539,7 @@ def verify_prod(browser, base, problems):
         return r.returncode, r.stdout + r.stderr
 
     try:
-        good, bad, worker = serve(WEB), serve(broken), serve(badsw)
+        good, bad, worker, injected = serve(WEB), serve(broken), serve(badsw), serve(beacon)
         for sw in (True, False):  # with the worker (the mirror) and without (bazibo.nl)
             rc, out = run(good, facts["version"], facts["tiles"], sw=sw)
             if rc != 0:
@@ -13536,7 +13547,8 @@ def verify_prod(browser, base, problems):
         for label, args, want in (("a broken main.js", (bad, facts["version"], facts["tiles"]), "a broken deploy (rehearsal)"),
                                   ("a wrong cache name", (good, "bubbels-0000000000", facts["tiles"]), "sw.js says"),
                                   ("a wrong tile count", (good, facts["version"], facts["tiles"] + 1), f"expected {facts['tiles'] + 1}"),
-                                  ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker")):
+                                  ("a broken service worker", (worker, facts["version"], facts["tiles"], True), "service worker"),
+                                  ("a script Cloudflare injected", (injected, facts["version"], facts["tiles"]), "Cloudflare injected a third-party script")):
             rc, out = run(*args)
             errs = [line for line in out.splitlines() if line.startswith("::error::")]
             if rc != 3 or not any(want in e for e in errs):

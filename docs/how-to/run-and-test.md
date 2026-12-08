@@ -59,8 +59,8 @@ Settings in Dutch and English, every level open, and the Settings toggle locks i
 and opens it again, `shots/test-build-*`; [test links](test-links.md)). `verify-prod` rehearses
 the automatic check after a promote ([web release](web-release.md#after-a-promote-the-automatic-check))
 on 127.0.0.1, never on production: `web/` passes `tools/verify-production.py` with this commit's
-facts and its service worker let in; a copy whose `main.js` throws, a wrong cache name and a wrong
-tile count each fail.
+facts and its service worker let in; a copy whose `main.js` throws, a wrong cache name, a wrong
+tile count and a copy with Cloudflare's Web Analytics beacon in its HTML each fail (the beacon by name).
 
 CI runs the whole smoke test on every push and PR (the `smoke` job in `.github/workflows/ci.yml`,
 Playwright 1.65.2 and its headless Chromium installed on the runner; the screenshots are kept as
