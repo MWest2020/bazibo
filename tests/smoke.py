@@ -15047,6 +15047,11 @@ def gevoelens_full(browser, base, problems):
                     problems.append(f"{label} {name}: a helper did not calm the friend ({page.inner_text('#gv-status')!r})")
                 if "help" not in seen:
                     page.screenshot(path=str(SHOTS / "gevoelens-help-calm-390x844.png"))
+            elif kind == "face" and rid.startswith("t3"):
+                cols = page.evaluate("getComputedStyle(document.querySelector('#gv-opts')).gridTemplateColumns.split(' ').length")
+                if cols != 2:
+                    problems.append(f"{label} {name}: four faces in {cols} columns on a phone (2 x 2 expected)")
+                gv_tap(page, cdp, q["right"])
             elif kind == "face":
                 if len(q["options"]) != 4:
                     problems.append(f"{label} {name}: {len(q['options'])} faces")
@@ -15087,6 +15092,10 @@ def gevoelens_full(browser, base, problems):
                 aria = page.get_attribute("#gv-meter", "aria-label") or ""
                 if not gv_state(page)["st"]["done"] or "heel erg" not in aria:
                     problems.append(f"{label} {name}: the thermometer: {gv_state(page)['st']}, {aria!r}")
+                # a nice feeling's thermometer never ends with "calm down first" (only a difficult one does)
+                calm = "rustig te worden" in page.inner_text("#gv-status")
+                if calm != (q["feeling"] in ("verdrietig", "boos", "bang")):
+                    problems.append(f"{label} {name}: the {q['feeling']} thermometer ends with {page.inner_text('#gv-status')!r}")
                 if "meter" not in seen:
                     page.screenshot(path=str(SHOTS / "gevoelens-meter-done-390x844.png"))
             seen.add(kind)

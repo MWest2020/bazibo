@@ -84,7 +84,7 @@
   gap: 10px;
 }
 .gv-opts[data-kind='word'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'],
+#screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'],
 .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gv-opt {
   min-height: 56px;
@@ -130,8 +130,8 @@
 
 /* four faces two by two on phones, so a long word (verdrietig, surprised) never breaks */
 @media (max-width: 440px) {
-  #screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'] .gv-head-svg, .gv-opts[data-kind='mixed'] .gv-head-svg { width: min(100%, 68px); }
+  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'] .gv-head-svg, .gv-opts[data-kind='mixed'] .gv-head-svg { width: min(100%, 68px); }
 }
 
 #gv-next { flex: none; min-width: 180px; }
@@ -175,7 +175,7 @@
   .gv-meter { height: 110px; }
   .gv-opt { min-height: 48px; padding: 4px; }
   /* four faces two by two in the narrow right half */
-  #screen-gevoelens[data-tier='t2'] .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gv-opt { gap: 1px; }
   .gv-opt .gv-head-svg { width: min(100%, 40px); }
   .gv-opt .gv-opt-pic { width: min(100%, 36px); }

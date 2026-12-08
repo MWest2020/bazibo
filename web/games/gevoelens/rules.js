@@ -267,7 +267,9 @@ function deck(list, rand) {
       }
       pile = [];
     }
-    const x = list.find((y) => y.id !== last && ok(y)) || list[0];
+    // never anything that breaks the rule asked for (a mood, no repeat): a round that cannot be made is a bug
+    const x = list.find((y) => y.id !== last && ok(y)) || list.find(ok);
+    if (!x) throw new Error('gevoelens: no item fits the round');
     last = x.id;
     return x;
   };
