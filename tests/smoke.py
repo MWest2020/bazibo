@@ -18515,7 +18515,8 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
             problems.append(f"{label}: something locked in the full version")
         # 568x320 and 360x640 (groter only): 4-5 and 6-7, the tiles that grew
         for tier in (("t1", "t2") if (w, h) in ((568, 320), (360, 640)) else ("t1", "t2", "t3", "t4")):
-            page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1')")
+            # with the flag a menu puzzle has other words every play: a fixed seed, the same every run
+            page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1', {7919 if groter else 'null'})")
             page.wait_for_timeout(200)
             if where(page)[1]:
                 page.click("#ov-buttons button")
@@ -18591,6 +18592,40 @@ def woordzoeker_groter(browser, base, problems):
     """Woordzoeker's bigger word-list tiles (release flag woordzoeker-groter, 'test'): every layout
     check of woordzoeker_layouts with the flag on, 568x320 and 360x640 too."""
     woordzoeker_layouts(browser, base, problems, groter=True)
+    # with the flag every play of a menu puzzle brings other words (Kleurenkermis's kermis-meer, #251):
+    # puzzle 1, "Nog een keer" by a real tap, and puzzle 1 again from the menu share no word
+    label = "woordzoeker groter replay"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"woordzoeker-groter": True})
+    bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
+    page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    plays = []
+    for k in range(3):
+        st = wz_state(page)
+        plays.append({x["word"] for x in st["words"]})
+        if st["roundId"] != "t1-1" or len(st["words"]) != 3 or not {x["dir"] for x in st["words"]} <= {"E", "S"}:
+            problems.append(f"{label}: play {k + 1} is not puzzle 1 of 4-5: {st['roundId']} {st['words']}")
+        if k == 2:
+            break
+        for i in range(len(st["words"])):
+            wz_find(page, cdp, i)
+        wz_end_card(page)
+        if k == 0:
+            page.click("#ov-buttons button >> text=Nog een keer")
+        else:
+            page.click("#ov-buttons button >> text=Puzzels")
+            page.wait_for_timeout(150)
+            page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+        page.wait_for_timeout(200)
+    for a in range(3):
+        for b in range(a + 1, 3):
+            if plays[a] & plays[b]:
+                problems.append(f"{label}: plays {a + 1} and {b + 1} share {sorted(plays[a] & plays[b])}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
 
 
 # ---------- Zweedse puzzel (Picture Crossword) ----------

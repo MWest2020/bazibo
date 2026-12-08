@@ -258,7 +258,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   `'test'` too: the game `gevoelens` (Gevoelens, Mark 7 Dec 2026: "mag altijd via accept").
   `'test'` too: Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
-  `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most; Mark's mail of
+  `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
   8 Dec 2026; smoke part `woordzoeker-groter`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
@@ -1195,7 +1195,8 @@ with its own scanner and plays each to the end by drags and by help alone. Never
 twice in a row (Mark, 8 Dec 2026): `menuPuzzle` gives the six puzzles of an age no word in common
 (the earlier ones' words last, `avoid`), and random puzzles keep a bag per age for the session
 (`rememberWords`); no flag, a fix. The bigger word-list tiles hang on `isOn('woordzoeker-groter')`
-(the class `wz-groter`). Saved: stars per puzzle,
+(the class `wz-groter`), and so does a new seed for every play of a menu puzzle ("Nog een keer"
+too), the session's words last (Kleurenkermis's `kermis-meer`). Saved: stars per puzzle,
 random per tier, `howSeen`, `lastTier`.
 Zweedse puzzel (Picture Crossword, id `zweeds`, in Puzzels; Mark, 4 Dec 2026: "zweedse
 kruiswoordpuzzels werken ook misschien?"): clue squares with a picture (from 8 on also a sentence,

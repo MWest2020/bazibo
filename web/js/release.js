@@ -40,7 +40,7 @@ export const RELEASE = Object.freeze({
   'kaart-nl': 'test', // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026)
   'kermis-eigen': 'test', // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026)
   'kermis-meer': 'test', // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026)
-  'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles, bigger pictures and letter boxes for 4-5 (Mark's mail, 8 Dec 2026)
+  'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026)
 });
 
 /** The value that shows a flag in the test builds only (see above). */

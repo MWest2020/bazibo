@@ -134,16 +134,19 @@ for (const tier of TIER_IDS) {
   });
 }
 
-// a session of random puzzles as the game makes them (the words shown lately last, `rememberWords`)
-const SESSION = 40;
+// a session of puzzles as the game makes them: random ones, and with woordzoeker-groter every menu
+// puzzle from a new seed with its round's directions (4-5's 5 and 6 with a diagonal), the words shown
+// lately last (`rememberWords`)
+const SESSION = 42;
 for (const tier of TIER_IDS) {
   test(`${tier} (${TIERS[tier].age}): ${SESSION} random puzzles in a row in one session can be finished`, () => {
     for (const lang of LANGS) {
       let recent = [];
       for (let k = 1; k <= SESSION; k++) {
         const seed = k * 104729;
-        const where = `${tier} ${lang} session puzzle ${k}`;
-        const p = makePuzzle({ tier, lang, seed, avoid: recent });
+        const round = k % 7 || null; // menu rounds 1-6 and random, in turn
+        const where = `${tier} ${lang} session puzzle ${k} (${round ? `round ${round}` : 'random'})`;
+        const p = makePuzzle({ tier, lang, seed, round, avoid: recent });
         assert.equal(p.words.length, TIERS[tier].count, where);
         check(p, where);
         playByDrags(p, rng(seed ^ 0x9e37), where);

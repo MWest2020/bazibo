@@ -54,7 +54,13 @@ and in the list a tick, that colour and a line through it.
   the tile's corner. 6-7: a bigger picture and word; 8-10's written lists a little bigger where there
   is room and as before on short screens, so the 9x9 and 10x10 grids keep their size. Smoke part
   `woordzoeker-groter` checks every layout with the flag on (also 568x320 and 360x640). While off,
-  the list is exactly as before. A puzzle is only kept when
+  the list is exactly as before.
+- **Other words every play** (the same flag, `woordzoeker-groter`; Kleurenkermis's `kermis-meer`
+  approach of #251): with it on, every play of a menu puzzle, "Nog een keer" too, is made from a new
+  seed with that puzzle's directions (4-5's 5 and 6 keep their diagonal) and the session's words last,
+  so even replaying puzzle 1 brings other pictures; its stars stay the puzzle's. Smoke: puzzle 1,
+  "Nog een keer" and puzzle 1 again from the menu share no word. While off, each menu puzzle is the
+  same every time and the six of an age share no word (above). A puzzle is only kept when
   `problems` finds nothing: every word once, in a direction its age allows, no second copy in any
   direction, no BLOCKLIST word or blocked part readable anywhere (the filler is drawn again until
   none forms), no word inside another, and for 4-5 no filler letter that is a word's first letter.
