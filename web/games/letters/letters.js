@@ -64,14 +64,18 @@ export function createLetters(shell) {
   const modes = () => (f45() ? ['first', 'tap', 'middle', 'build'] : MODES);
   const ageOf = (tier) => (f45() ? '4-5' : AGES[tier]);
   /** A string of a kind of round, the letters-45 one where it has its own (`tap45`, `tap45Up` with the capitals option). */
-  const modeKey = (mode, part = '') => {
+  const modeKey = (mode, part = '', up = upper()) => {
     if (!f45()) return `letters.mode.${mode}${part}`;
-    if (mode === 'tap') return `letters.mode.tap45${upper() ? 'Up' : ''}${part}`;
+    if (mode === 'tap') return `letters.mode.tap45${up ? 'Up' : ''}${part}`;
     if (mode === 'first' && part === 'Sub') return 'letters.mode.firstSub45';
     return `letters.mode.${mode}${part}`;
   };
-  const howKey = (mode) => (f45() && mode === 'tap' ? `letters.how.tap45${upper() ? 'Up' : ''}` : `letters.how.${mode}`);
-  const howSeenKey = (mode) => (f45() && mode === 'tap' ? 'tap45' : `${mode}2`);
+  const howKey = (mode, up = upper()) => (f45() && mode === 'tap' ? `letters.how.tap45${up ? 'Up' : ''}` : `letters.how.${mode}`);
+  // each direction has its own card: a child who saw "A en a" still gets "a en A" with the capitals option
+  const howSeenKey = (mode, up = upper()) => (f45() && mode === 'tap' ? `tap45${up ? 'Up' : ''}` : `${mode}2`);
+  /** The picture of a kind of round; letters-45's Kleine letter zoeken shows a capital over small tiles (or the other way round). */
+  const artOf = (mode, up = upper()) =>
+    f45() && mode === 'tap' ? modeSvg(mode, up ? { big: 'a', tiles: ['B', 'A', 'K'] } : { big: 'A' }) : modeSvg(mode);
   /** Every round of this kind and tier has stars: from then on a menu round is a fresh one (letters-meer). */
   const tierDone = (mode, tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
   const wordsOfRound = (qs) => qs.map((x) => x.word).filter(Boolean);
@@ -145,8 +149,7 @@ export function createLetters(shell) {
     }
     if (!menuMode) {
       for (const mode of modes()) {
-        const art = f45() && mode === 'tap' ? modeSvg(mode, { big: upper() ? 'a' : 'A' }) : modeSvg(mode);
-        const b = optionCard({ art, title: t(modeKey(mode)), sub: t(modeKey(mode, 'Sub')), age: t('letters.ages', { age: f45() ? '4-5' : '4-7' }), cls: 'wide' });
+        const b = optionCard({ art: artOf(mode), title: t(modeKey(mode)), sub: t(modeKey(mode, 'Sub')), age: t('letters.ages', { age: f45() ? '4-5' : '4-7' }), cls: 'wide' });
         b.dataset.mode = mode;
         b.addEventListener('click', () => {
           tap();
@@ -280,12 +283,12 @@ export function createLetters(shell) {
     game = { mode, tier, roundId, seed, fresh, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
     shell.show('letters');
     render();
-    const seenKey = howSeenKey(mode);
+    const seenKey = howSeenKey(mode, caps);
     if (!seenHow()[seenKey]) {
       shell.showOverlay({
-        art: `<span class="klok-ov">${modeSvg(mode)}</span>`,
+        art: `<span class="klok-ov">${artOf(mode, caps)}</span>`,
         title: t('letters.howTitle'),
-        text: t(howKey(mode)),
+        text: t(howKey(mode, caps)),
         buttons: [
           [
             t('common.ok'),
@@ -356,7 +359,7 @@ export function createLetters(shell) {
 
   function render() {
     if (!game) return;
-    $('#letters-sub').textContent = t(modeKey(game.mode));
+    $('#letters-sub').textContent = t(modeKey(game.mode, '', game.upper)); // the round's own case, fixed when it began
     $('#letters-title').textContent = game.roundId ? t('letters.round', { n: game.roundId.split('-')[2] }) : t('random.title');
     $('#screen-letters').dataset.mode = game.mode;
     $('#letters-slots').classList.remove('peek');
