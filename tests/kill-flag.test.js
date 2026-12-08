@@ -129,6 +129,8 @@ test('a killed game ships hidden on Plannen and Roadmap', () => {
     const html = readFileSync(new URL(page, WEB), 'utf8');
     for (const id of IDS.filter((g) => html.includes(`data-release="${g}"`))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`));
     for (const id of IDS.filter((g) => !html.includes(`data-release="${g}"`))) assert.equal(hideOnPage(html, id), html, `${id} has no line: the page stays as it is`);
+    // a part with its own line (German, taal-de) is hidden by its kill too
+    for (const id of Object.keys(RELEASE).filter((k) => k.includes('-') && html.includes(`data-release="${k}"`))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`), id);
   }
 });
 

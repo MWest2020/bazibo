@@ -325,8 +325,13 @@ test('every key used in index.html and in the code exists', () => {
 test('the device language is followed, with Dutch as the fallback', () => {
   assert.equal(pickLang(null, ['en-GB', 'nl']), 'en');
   assert.equal(pickLang(null, ['nl-BE']), 'nl');
-  assert.equal(pickLang(null, ['de-DE', 'en-US']), 'en');
-  assert.equal(pickLang(null, ['de-DE', 'fr']), 'nl');
+  // German as the flag 'taal-de' has it: off (a kill) the next language or Dutch, on German
+  const noDe = ['nl', 'en'];
+  assert.equal(pickLang(null, ['de-DE', 'en-US'], noDe), 'en');
+  assert.equal(pickLang(null, ['de-DE', 'fr'], noDe), 'nl');
+  assert.equal(pickLang('de', ['nl'], noDe), 'nl', 'a saved German is ignored while German is off');
+  assert.equal(pickLang(null, ['de-DE', 'en-US'], [...noDe, 'de']), 'de');
+  assert.equal(pickLang(null, ['de-AT'], [...noDe, 'de']), 'de');
   assert.equal(pickLang(null, []), 'nl');
   assert.equal(pickLang('en', ['nl']), 'en'); // a saved choice wins
   assert.equal(pickLang('xx', ['en']), 'en');

@@ -12,12 +12,13 @@ four steps, each behind a flag and checked by Mark on the acceptance site first)
 
 ## The flag
 
-`'taal-de': 'test'` in `web/js/release.js`: on on the acceptance site and the PR previews, off for
-players. While it is off nothing changes for players: Settings shows Nederlands and English only, a
+`'taal-de': true` in `web/js/release.js`: live for players since Mark's "Top, mag door (live)!"
+(8 Dec 2026); before that it was `'test'` (the acceptance site and the PR previews only). The kill
+switch (`kill=taal-de`) writes `false` over it. While it is off nothing changes for players: Settings shows Nederlands and English only, a
 German device gets the old fallback (Dutch), a saved or transferred `lang: 'de'` is ignored and
 `?lang=de` does nothing. `availableLangs()` in `web/js/i18n.js` is the one place that asks the flag:
 `pickLang` (the saved choice, `?lang=`, the device) only takes a language from that list, and
-Settings shows the Deutsch button only for it. On Mark's "live" it becomes `true`.
+Settings shows the Deutsch button only for it.
 
 The German strings sit at the end of each strings file, in their own `addStrings({ de: … })` (the shell's in
 `web/js/i18n.js`, `web/js/random.js`, `web/js/brand.js` and `tools/test-build.on.js`; a game's in
