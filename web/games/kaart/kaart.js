@@ -19,6 +19,8 @@ import { TIERS, TIER_IDS, MAX_TRIES, roundsOf, makeRound, roundId, parseRoundId,
 import { shapeOf, hitRegion, hitPoint, snaps, fitMap, zoomFor, fiddly } from './map.js';
 import { clampPan, zoomAround } from '../legpuzzel/rules.js';
 import { howSvg } from './art.js';
+import { iconSvg, iconInner, hasIcon } from './icons.js';
+import { isOn } from '../../js/release.js';
 import { addStrings, getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -54,11 +56,14 @@ export function createKaart(shell) {
     if (COUNTRY_IDS.includes(v)) return v;
     return defaultCountry(globalThis.navigator?.language);
   };
+  /** The Netherlands for every child playing in Dutch, 3-5 with pictures and a fact per province (flag). */
+  const nlOn = () => isOn('kaart-nl');
+  const shownPacks = () => menuPacks(country(), nlOn() && getLang() === 'nl' ? ['nl'] : []);
   const lastPack = () => {
     const v = store.loadGameOption(meta.id, 'lastPack', null);
-    const shown = menuPacks(country());
+    const shown = shownPacks();
     if (shown.includes(v)) return v;
-    return country() || FREE_PACK;
+    return country() || (shown.includes('nl') ? 'nl' : FREE_PACK);
   };
   const locked = (pack, tier) => meta.isLocked({ pack, tier }, shell.unlock.owned);
 
@@ -124,7 +129,7 @@ export function createKaart(shell) {
   function renderMenu() {
     const box = $('#kaart-menu');
     const token = ++menuToken;
-    if (!menuPack || !menuPacks(country()).includes(menuPack)) menuPack = lastPack();
+    if (!menuPack || !shownPacks().includes(menuPack)) menuPack = lastPack();
     box.textContent = '';
     if (game && !game.done) {
       const cont = document.createElement('button');
@@ -143,7 +148,7 @@ export function createKaart(shell) {
     packs.className = 'pic-grid km-packs';
     packs.setAttribute('role', 'group');
     packs.setAttribute('aria-label', t('kaart.packs'));
-    for (const id of menuPacks(country())) {
+    for (const id of shownPacks()) {
       const b = optionCard({ title: t(`kaart.pack.${id}`), pressed: id === menuPack, cls: 'pic km-pack' });
       b.dataset.pack = id;
       loadPack(id).then((pack) => {
@@ -177,6 +182,7 @@ export function createKaart(shell) {
       addNames(pack);
       const got = stars();
       for (const tier of TIER_IDS) {
+        if (tier === 't0' && !nlOn()) continue;
         const rounds = roundsOf(pack, tier);
         if (!rounds.length) continue;
         const what = tier === 't3' ? `kaart.tier.t3.${pack.points?.kind === 'sea' ? 'seas' : 'cities'}` : `kaart.tier.${tier}`;
@@ -248,6 +254,7 @@ export function createKaart(shell) {
   async function startRound(id) {
     const p = parseRoundId(id);
     if (!p || !PACK_IDS.includes(p.pack) || !TIER_IDS.includes(p.tier)) return;
+    if (p.tier === 't0' && !nlOn()) return;
     if (locked(p.pack, p.tier)) {
       offer();
       return;
@@ -277,17 +284,18 @@ export function createKaart(shell) {
       view.at = clampPan({ x: geo.w / 2 - view.z * (geo.ox + geo.s * first.c[0]), y: geo.h / 2 - view.z * (geo.oy + geo.s * first.c[1]) }, geo.w, geo.h, view.z);
       applyView();
     }
-    if (!seenHow()[game.kind]) {
+    const howKey = game.pics ? 'pics' : game.kind;
+    if (!seenHow()[howKey]) {
       shell.showOverlay({
         art: `<span class="km-ov">${howSvg()}</span>`,
         title: t('kaart.howTitle'),
-        text: t(`kaart.how.${game.kind === 'point' ? `point.${game.pack.points.kind}` : game.kind}`),
+        text: t(`kaart.how.${game.kind === 'point' ? `point.${game.pack.points.kind}` : howKey}`),
         buttons: [
           [
             t('common.ok'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [game.kind]: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [howKey]: true });
               shell.hideOverlay();
             },
           ],
@@ -414,6 +422,17 @@ export function createKaart(shell) {
         out.push(`<text class="km-sea-name${glow ? ' glow' : ''}" x="${sw(x)}" y="${sw(y)}">${esc(t(`kaart.p.${pack.id}.${p.id}`))}</text>`);
       }
     }
+    // 3-5: the picture of every piece of the round on its place (faint while empty), and on the piece placed
+    if (game.pics && game.kind === 'puzzle') {
+      for (const id of game.items) {
+        if (!hasIcon(id)) continue;
+        // as big as its province allows (never under 30 px, never over 56), so two small ones side by side stay apart
+        const d = Math.max(30, Math.min(56, 0.16 * Math.min(geo.w, geo.h), 0.75 * shapeOf(region(id)).size * sc));
+        const [x, y] = toBox(region(id).c);
+        const on = placed.has(id);
+        out.push(`<g class="km-pic${on ? ' on' : ''}" data-id="${id}" transform="translate(${sw(x - d / 2)} ${sw(y - d / 2)}) scale(${sw(d / 100)})">${on ? '' : '<circle cx="50" cy="50" r="54" class="km-pic-halo"/>'}${iconInner(id)}</g>`);
+      }
+    }
     // the glowing place after two tries
     if (game.glow) {
       const at = game.kind === 'point' ? point(game.glow)?.at[0] : region(game.glow)?.c;
@@ -496,7 +515,7 @@ export function createKaart(shell) {
   function renderAsk() {
     const box = $('#km-ask');
     if (game.kind === 'puzzle') {
-      box.innerHTML = `<span class="km-lead">${esc(t(game.lines ? 'kaart.lead.puzzle' : 'kaart.lead.puzzleBlank'))}</span>`;
+      box.innerHTML = `<span class="km-lead">${esc(t(game.pics ? 'kaart.lead.puzzlePics' : game.lines ? 'kaart.lead.puzzle' : 'kaart.lead.puzzleBlank'))}</span>`;
       return;
     }
     if (game.done || game.i >= game.items.length) return;
@@ -559,7 +578,7 @@ export function createKaart(shell) {
       b.type = 'button';
       b.className = `km-chip${game.selected === id ? ' picked' : ''}`;
       b.dataset.id = id;
-      b.innerHTML = `<svg viewBox="${sw(box[0] - pad)} ${sw(box[1] - pad)} ${sw(box[2] - box[0] + 2 * pad)} ${sw(box[3] - box[1] + 2 * pad)}" aria-hidden="true"><path d="${g.d}" style="fill:${COLOURS[game.pack.regions.indexOf(g) % COLOURS.length]}"/></svg><span class="km-chip-name">${esc(nameOf('r', id))}</span>`;
+      b.innerHTML = `<svg viewBox="${sw(box[0] - pad)} ${sw(box[1] - pad)} ${sw(box[2] - box[0] + 2 * pad)} ${sw(box[3] - box[1] + 2 * pad)}" aria-hidden="true"><path d="${g.d}" style="fill:${COLOURS[game.pack.regions.indexOf(g) % COLOURS.length]}"/></svg>${game.pics && hasIcon(id) ? `<span class="km-chip-pic">${iconSvg(id)}</span>` : ''}<span class="km-chip-name">${esc(nameOf('r', id))}</span>`;
       b.setAttribute('aria-label', t('kaart.piece', { name: nameOf('r', id) }));
       b.addEventListener('pointerdown', (e) => startDrag(e, id));
       // the keyboard (Enter, Space) picks it too; a finger or mouse picks it in upDrag
@@ -682,7 +701,7 @@ export function createKaart(shell) {
     el?.classList.add('snap');
     setTimeout(() => el?.classList.remove('snap'), 450);
     paintRegions();
-    setStatus(t('kaart.goodPlace', { name: nameOf('r', id) }));
+    setStatus(`${t('kaart.goodPlace', { name: nameOf('r', id) })}${factOf(id)}`);
     renderDots();
     renderTray();
     drawOver();
@@ -690,6 +709,12 @@ export function createKaart(shell) {
       game.waiting = true;
       later(700, finish);
     }
+  }
+
+  /** A little fact about a province of the Netherlands, said when it is put in place (" ..." or ""). */
+  function factOf(id) {
+    if (!nlOn() || game.packId !== 'nl') return '';
+    return ` ${t(`kaart.fact.nl.${id}`)}`;
   }
 
   function bounceChip(id) {

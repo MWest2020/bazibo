@@ -236,7 +236,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   [web release](docs/how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
   Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
   (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
-  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), and Kleurplaten's
+  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), Kaartpuzzel's `'kaart-nl'` (the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province; Mark's mail of 7 Dec 2026), and Kleurplaten's
   `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](docs/games/kleuren.md#second-attempt-7-december-2026)). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
@@ -1002,7 +1002,14 @@ nobody is pushed another country's provinces); "Ander land…" saves `country`. 
 a picture card with that pack's own regions as its picture (`packSvg`, drawn once the pack is loaded). A wrong drop or tap counts once per piece or question,
 after `MAX_TRIES` the place glows; `starsFor` counts mistakes only. No voice. Free: the whole
 Continents pack and tier 1 of every pack (`meta.freePacks`, `meta.freeTiers`). Adding a country: a
-block in the tool, an entry in `packs.js`, `kaart.pack.<id>` in `strings.js`.
+block in the tool, an entry in `packs.js`, `kaart.pack.<id>` in `strings.js`. The Netherlands
+with pride (Mark, 7 Dec 2026: "Map Puzzle mag Nederlandse provincies hebben. beetje trots mag zeker!";
+flag `kaart-nl`, `'test'`): Nederland is also in the menu for every child who plays in Dutch, whatever the
+device says (`menuPacks(country, also)`; the menu opens on it when there is no own country). It gets a
+3-5 tier (`t0`, only for `PICTURE_PACKS`): three provinces a round, biggest first, all twelve over four
+rounds, every piece and its place showing the same picture (`icons.js`, drawn by agy). Placing a province
+in any puzzle of that pack says a small fact about it (`kaart.fact.nl.<id>`, sources in
+`docs/games/kaart.md`). Free: t0 and t1. Smoke part `kaart` (with `kaart_nl`).
 Piano: two levels by age, picked with two segments at the top of the song list and saved as
 `games.piano.level` (`small` or `big`; a new player gets `small`, the tile always opens free play).
 The keyboards, the songs and playing along are pure in `web/games/piano/songs.js` (tested). 4-6

@@ -8,8 +8,12 @@
 // A wrong drop or tap is a gentle bounce and counts once per piece or question; after MAX_TRIES the
 // right place glows. Stars count mistakes only.
 
-export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
+//   t0 "Met plaatjes" (3-5, only for a pack with pictures: the Netherlands, PICTURE_PACKS): a puzzle of
+//      three big pieces a round, each piece and its place on the map showing the same little picture
+//      (Mark, 7 Dec 2026: "Map Puzzle mag Nederlandse provincies hebben. beetje trots mag zeker!").
+export const TIER_IDS = Object.freeze(['t0', 't1', 't2', 't3']);
 export const TIERS = Object.freeze({
+  t0: Object.freeze({ age: '3-5' }),
   t1: Object.freeze({ age: '6-8' }),
   t2: Object.freeze({ age: '7-10' }),
   t3: Object.freeze({ age: '9-12' }),
@@ -17,6 +21,9 @@ export const TIERS = Object.freeze({
 export const KINDS = Object.freeze(['puzzle', 'where', 'point']);
 export const CHUNK = 8; // at most this many pieces or questions in a round (but the whole puzzle)
 export const MAX_TRIES = 2; // wrong drops or taps before the right place glows
+export const PIC_CHUNK = 3; // 3-5: three pieces a round
+/** The packs whose regions have a picture each (icons.js), so they get the 3-5 tier. */
+export const PICTURE_PACKS = Object.freeze(['nl']);
 
 export const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
 
@@ -67,6 +74,13 @@ function chunk(ids, max = CHUNK) {
  */
 export function roundsOf(pack, tier) {
   const ids = pack.regions.map((g) => g.id);
+  if (tier === 't0') {
+    if (!PICTURE_PACKS.includes(pack.id)) return [];
+    const big = pack.regions.slice().sort((a, b) => b.a - a.a || a.id.localeCompare(b.id)).map((g) => g.id);
+    const out = [];
+    for (let k = 0; k < big.length; k += PIC_CHUNK) out.push({ kind: 'puzzle', lines: true, pics: true, items: big.slice(k, k + PIC_CHUNK) });
+    return out;
+  }
   if (tier === 't1') {
     const big = pack.regions.slice().sort((a, b) => b.a - a.a || a.id.localeCompare(b.id)).map((g) => g.id);
     return chunk(big).map((items) => ({ kind: 'puzzle', lines: true, items }));
@@ -86,7 +100,7 @@ export function roundsOf(pack, tier) {
 export const roundId = (packId, tier, r) => `${packId}-${tier}-${r}`;
 /** "nl-t2-1" -> { pack: 'nl', tier: 't2', r: 1 } (or null). */
 export function parseRoundId(id) {
-  const m = /^([a-z]+)-(t[123])-(\d+)$/.exec(String(id));
+  const m = /^([a-z]+)-(t[0-3])-(\d+)$/.exec(String(id));
   return m ? { pack: m[1], tier: m[2], r: Number(m[3]) } : null;
 }
 
@@ -100,15 +114,15 @@ export function makeRound(pack, tier, r, seed = hashSeed(roundId(pack.id, tier, 
   if (!round) return null;
   const rand = rng(seed);
   let order = shuffle(round.items, rand);
-  if (round.kind === 'puzzle' && tier === 't1') order = [round.items[0], ...order.filter((id) => id !== round.items[0])];
-  return { kind: round.kind, lines: round.lines, items: order };
+  if (round.kind === 'puzzle' && (tier === 't1' || tier === 't0')) order = [round.items[0], ...order.filter((id) => id !== round.items[0])];
+  return { kind: round.kind, lines: round.lines, pics: !!round.pics, items: order };
 }
 
 /** The next round after (tier, r) in the same pack: the next of the tier, then tier + 1's first. */
 export function nextRound(pack, tier, r) {
   if (r < roundsOf(pack, tier).length) return { tier, r: r + 1 };
-  const k = TIER_IDS.indexOf(tier);
-  return k >= 0 && k + 1 < TIER_IDS.length ? { tier: TIER_IDS[k + 1], r: 1 } : null;
+  for (let k = TIER_IDS.indexOf(tier) + 1; k > 0 && k < TIER_IDS.length; k++) if (roundsOf(pack, TIER_IDS[k]).length) return { tier: TIER_IDS[k], r: 1 };
+  return null;
 }
 
 /** The question asks for this point by name; is its name also a region's ("Utrecht (stad)")? */

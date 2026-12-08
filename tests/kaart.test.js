@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { PACKS, PACK_IDS, COUNTRY_IDS, FREE_PACK, defaultCountry, menuPacks, loadPack } from '../web/games/kaart/packs.js';
 import { parsePath, shapeOf, insideRings, edgeDistance, hitRegion, hitPoint, snaps, snapDistance, fiddly, fitMap, zoomFor, FIDDLY_PX } from '../web/games/kaart/map.js';
-import { TIER_IDS, TIERS, CHUNK, KINDS, roundsOf, makeRound, roundId, parseRoundId, nextRound, starsFor, chunkSizes, sameNameAsRegion } from '../web/games/kaart/rounds.js';
+import { TIER_IDS, TIERS, CHUNK, KINDS, PIC_CHUNK, PICTURE_PACKS, roundsOf, makeRound, roundId, parseRoundId, nextRound, starsFor, chunkSizes, sameNameAsRegion } from '../web/games/kaart/rounds.js';
+import { PROVINCE_ICONS, iconSvg, iconInner, hasIcon } from '../web/games/kaart/icons.js';
+import { RELEASE } from '../web/js/release.js';
 import { meta } from '../web/games/kaart/meta.js';
 import { tileSvg, howSvg } from '../web/games/kaart/art.js';
+import { allStrings } from '../web/js/i18n.js';
+import '../web/games/kaart/strings.js';
 
 const packs = Object.fromEntries(await Promise.all(PACK_IDS.map(async (id) => [id, await loadPack(id)])));
 const FINGER = 22;
@@ -264,7 +268,7 @@ test('kaart: a round is its items in a seeded order, the same every time; the fi
         assert.deepEqual(a, makeRound(pack, tier, k + 1));
         assert.equal(a.kind, rd.kind);
         assert.deepEqual([...a.items].sort(), [...rd.items].sort());
-        if (tier === 't1') assert.equal(a.items[0], rd.items[0]);
+        if (tier === 't1' || tier === 't0') assert.equal(a.items[0], rd.items[0]);
         for (let seed = 1; seed <= 20; seed++) assert.deepEqual([...makeRound(pack, tier, k + 1, seed).items].sort(), [...rd.items].sort());
       });
       assert.equal(makeRound(pack, tier, roundsOf(pack, tier).length + 1), null);
@@ -274,7 +278,7 @@ test('kaart: a round is its items in a seeded order, the same every time; the fi
 
 test('kaart: the next round walks through every round of every tier, and round ids round-trip', () => {
   for (const pack of Object.values(packs)) {
-    let at = { tier: 't1', r: 1 };
+    let at = { tier: TIER_IDS.find((tier) => roundsOf(pack, tier).length), r: 1 };
     let n = 0;
     while (at) {
       n++;
@@ -306,7 +310,7 @@ test('kaart: a capital with the name of its region is asked as "(stad)"', () => 
 test('kaart: free are the whole Continents pack and tier 1 of every pack; the purchase opens the rest', () => {
   for (const pack of PACK_IDS) {
     for (const tier of TIER_IDS) {
-      const free = pack === 'continents' || tier === 't1';
+      const free = pack === 'continents' || tier === 't1' || tier === 't0';
       assert.equal(meta.isLocked({ pack, tier }, false), !free, `${pack} ${tier}`);
       assert.equal(meta.isLocked({ pack, tier }, true), false);
     }
@@ -324,6 +328,51 @@ test('kaart: the own country follows the device language exactly (nl-NL or nl, e
   assert.deepEqual(menuPacks('nl'), ['continents', 'europe', 'nl']);
   assert.deepEqual(menuPacks(null), ['continents', 'europe']);
   assert.deepEqual(menuPacks('xx'), ['continents', 'europe']);
+  // the Netherlands for every child playing in Dutch (flag kaart-nl), once, after the own country
+  assert.deepEqual(menuPacks(null, ['nl']), ['continents', 'europe', 'nl']);
+  assert.deepEqual(menuPacks('us', ['nl']), ['continents', 'europe', 'us', 'nl']);
+  assert.deepEqual(menuPacks('nl', ['nl']), ['continents', 'europe', 'nl']);
+});
+
+test('kaart: the Netherlands for 3-5 (flag kaart-nl): three big provinces a round with a picture each, all twelve over the rounds', () => {
+  assert.equal(RELEASE['kaart-nl'], 'test', 'on the acceptance site only until Mark says live');
+  assert.deepEqual(PICTURE_PACKS, ['nl']);
+  assert.equal(TIERS.t0.age, '3-5');
+  const nl = packs.nl;
+  const t0 = roundsOf(nl, 't0');
+  assert.equal(nl.regions.length, 12, 'twelve provinces');
+  assert.ok(t0.length === 4 && t0.every((r) => r.kind === 'puzzle' && r.lines && r.pics && r.items.length === PIC_CHUNK));
+  assert.deepEqual(t0.flatMap((r) => r.items).sort(), nl.regions.map((g) => g.id).sort(), 'every province once');
+  const area = (id) => nl.regions.find((g) => g.id === id).a;
+  assert.ok(t0[0].items.every((id) => t0[3].items.every((jd) => area(id) > area(jd))), 'the biggest first, the smallest last');
+  for (const pack of Object.values(packs)) if (pack.id !== 'nl') assert.deepEqual(roundsOf(pack, 't0'), [], `${pack.id}: no pictures, no 3-5`);
+  assert.equal(makeRound(nl, 't0', 1).pics, true);
+  assert.deepEqual(parseRoundId('nl-t0-2'), { pack: 'nl', tier: 't0', r: 2 });
+  assert.deepEqual(nextRound(nl, 't0', 4), { tier: 't1', r: 1 });
+  // a picture for every province, clean, and nothing for a region that has none
+  assert.deepEqual(Object.keys(PROVINCE_ICONS).sort(), nl.regions.map((g) => g.id).sort());
+  for (const id of Object.keys(PROVINCE_ICONS)) {
+    assert.ok(hasIcon(id));
+    for (const svg of [iconSvg(id), iconInner(id)]) assert.doesNotMatch(svg, /\sid=|url\(|style=|<text|<use|<image|href=|<script|on[a-z]+=/i, id);
+  }
+  assert.equal(hasIcon('EU'), false);
+});
+
+test('kaart: a small fact for every province, in both languages, with a little pride', () => {
+  const s = allStrings();
+  for (const g of packs.nl.regions) {
+    for (const lang of ['nl', 'en']) {
+      const f = s[lang][`kaart.fact.nl.${g.id}`];
+      assert.ok(f && f.length > 30 && f.length < 160, `${lang} ${g.id}`);
+      assert.ok(f.includes(lang === 'nl' ? g.nl : g.en), `${lang} ${g.id} names its province`);
+    }
+  }
+  // the facts that carry a number say it as the sources do (docs/games/kaart.md)
+  assert.match(s.nl['kaart.fact.nl.UT'], /112 meter/);
+  assert.match(s.nl['kaart.fact.nl.LI'], /322 meter/);
+  assert.match(s.nl['kaart.fact.nl.ZH'], /19 oude molens/);
+  assert.match(s.nl['kaart.fact.nl.DR'], /5000 jaar/);
+  for (const lang of ['nl', 'en']) for (const k of ['kaart.tier.t0', 'kaart.lead.puzzlePics', 'kaart.how.pics']) assert.ok(s[lang][k], `${lang} ${k}`);
 });
 
 test('kaart: the drawings are plain SVG without ids', () => {
