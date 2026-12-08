@@ -30,10 +30,10 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post before 03-ouders), then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the 8 Dec update before 03-ouders), then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
-  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 1, 1, 3, 2, 3, 1]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
+  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 3, 1, 1, 3, 2, 3, 1]);
   assert.equal(Q.auto_approve_releases, false);
   // approval lives on the host, never in git: every post stays draft in the file
   assert.ok(Q.posts.every((p) => p.status === 'draft'), 'status in git is draft');
@@ -55,7 +55,7 @@ test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App S
 });
 
 test('the updates are written for parents, not as instructions to the child', () => {
-  for (const id of ['dec-2-update', 'dec-2-limonade']) {
+  for (const id of ['dec-2-update', 'dec-2-limonade', 'dec-8-update']) {
     const cap = Q.posts.find((p) => p.id === id).caption;
     assert.match(cap, /je kind/);
     assert.doesNotMatch(cap, /^(Sleep|Tik) /m, id);
@@ -204,7 +204,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', '03-ouders']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -226,8 +226,9 @@ test('a media id in git counts as posted, whatever the host state says', () => {
 
 test('plan: earliest dates follow the pacing (one a day, weekends too) and not_before', () => {
   const dates = plan(F, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
-  // dec-7-appstore waits for its not_before (7 Dec); the posts after it follow one a day
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+  // dec-7-appstore waits for its not_before (7 Dec), dec-8-update for its own (10 Dec, three days after
+  // the 7 Dec post); the posts after it follow one a day
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
