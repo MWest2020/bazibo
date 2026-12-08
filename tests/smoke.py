@@ -10248,8 +10248,9 @@ def kaart_flow(browser, base, problems):
     # the device language picks the first country (and nobody else is pushed one)
     for locale, want_country, want_packs in (("en-US", "us", ["Continents", "Europe", "United States", "Other country…"]),
                                             ("en-GB", "uk", ["Continents", "Europe", "United Kingdom", "Other country…"]),
-                                            ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"]),
-                                            ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"])):
+                                            # in Dutch with no own country: Nederland too once kaart-nl is live (kaart_nl)
+                                            ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"]),
+                                            ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"])):
         ctx = km_context(browser, 390, 844, locale=locale)
         page = ctx.new_page()
         km_open(page, base)
@@ -10261,9 +10262,144 @@ def kaart_flow(browser, base, problems):
         if page.evaluate("window.__bubbels.kaart.country()") != want_country or got != want_packs:
             problems.append(f"kaart {locale}: country {page.evaluate('window.__bubbels.kaart.country()')}, maps {got}")
         pressed = page.eval_on_selector("#kaart-menu .km-pack[aria-pressed='true']", "e => e.dataset.pack")
-        if pressed != (want_country or "continents"):
+        if pressed != (want_country or ("continents" if flag_off("kaart-nl") or locale.startswith("en") else "nl")):
             problems.append(f"kaart {locale}: the menu opens on {pressed}")
         ctx.close()
+
+
+KAART_NL_ON = {"kaart-nl": True}
+
+
+def kaart_nl(browser, base, problems):
+    """The Netherlands with pride (flag kaart-nl; Mark, 7 Dec 2026: "Map Puzzle mag Nederlandse provincies
+    hebben. beetje trots mag zeker!"), at 390x844 with real input: on an en-US device with the app in Dutch
+    (?lang=nl) the menu shows Nederland too; its 3-5 tier (four rounds, free) and round nl-t0-1: three big
+    provinces, every piece and its place with the same picture, placed by a real mouse drag, a finger and
+    tap-tap, each saying a small fact about the province; three stars saved; axe on the play screen; at
+    320x568 the pieces 64 px or more with their picture. Without the flag: no Nederland for that device and
+    no 3-5 tier on an nl-NL device."""
+    label = "kaart nl"
+    ctx = km_context(browser, 390, 844, locale="en-US")
+    ctx.add_init_script(release_on(KAART_NL_ON))
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    page.goto(base + "/index.html?test&lang=nl")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-kaart").scroll_into_view_if_needed()
+    page.locator("#tile-kaart").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell")
+    packs = page.eval_on_selector_all("#kaart-menu .km-pack", "els => els.map(e => e.textContent)")
+    if packs != ["Werelddelen", "Europa", "Verenigde Staten", "Nederland", "Ander land…"]:
+        problems.append(f"{label}: the maps for a Dutch child on an en-US device are {packs}")
+    page.locator("#kaart-menu .km-pack[data-pack='nl']").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell[data-round='nl-t0-1']", timeout=4000)
+    t0 = page.eval_on_selector_all("#kaart-tiers .level-cell[data-round^='nl-t0-']", "els => els.map(e => [e.dataset.round, e.classList.contains('locked')])")
+    if t0 != [[f"nl-t0-{n}", False] for n in range(1, 5)] or "3-5 jaar" not in page.inner_text("#kaart-tiers"):
+        problems.append(f"{label}: the 3-5 rounds are {t0}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-menu-390x844.png"), full_page=True)
+    choose(page, "#kaart-tiers .level-cell[data-round='nl-t0-1']", tap=True)
+    page.wait_for_selector("#overlay:not([hidden])", timeout=4000)
+    if "plaatje" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the how-to card says {page.inner_text('#ov-text')!r}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = km_state(page)
+    if st["kind"] != "puzzle" or len(st["items"]) != 3 or sorted(st["items"]) != ["FR", "GE", "NB"]:
+        problems.append(f"{label}: nl-t0-1 is {st['kind']} with {st['items']}")
+    if page.locator("#km-tray .km-chip .km-chip-pic svg").count() != 3 or page.locator("#km-over .km-pic:not(.on)").count() != 3:
+        problems.append(f"{label}: pictures on pieces {page.locator('#km-tray .km-chip .km-chip-pic svg').count()}, on the map {page.locator('#km-over .km-pic').count()}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-t0-390x844.png"))
+    vm_axe(page, "kaart-nl-t0", problems)
+    order = list(st["items"])
+    # by a mouse, a finger, and tap-tap
+    km_drag(page, km_chip(page, order[0]), km_target(page, order[0]))
+    status = page.inner_text("#km-status")
+    if order[0] not in km_state(page)["placed"] or not status.startswith("Goed zo!") or len(status) < 40:
+        problems.append(f"{label}: {order[0]} placed: {km_state(page)['placed']}, says {status!r}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-t0-fact-390x844.png"))
+    t = km_target(page, order[1])
+    km_touch_drag(cdp, km_chip(page, order[1]), {"x": t["x"], "y": t["y"] + 44})
+    page.wait_for_timeout(80)
+    page.locator(f"#km-tray .km-chip[data-id='{order[2]}']").tap()
+    page.wait_for_timeout(60)
+    t = km_target(page, order[2])
+    page.touchscreen.tap(t["x"], t["y"])
+    page.wait_for_timeout(80)
+    st = km_state(page)
+    if sorted(st["placed"]) != sorted(order) or st["mistakes"] != 0 or page.locator("#km-over .km-pic.on").count() != 3:
+        problems.append(f"{label}: after three: placed {st['placed']}, mistakes {st['mistakes']}")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.evaluate("window.__bubbels.kaart.stars()").get("nl-t0-1") != 3:
+        problems.append(f"{label}: nl-t0-1 saved {page.evaluate('window.__bubbels.kaart.stars()')}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-t0-win-390x844.png"))
+    if errors or foreign:
+        problems.append(f"{label}: errors {errors[:3]}, outside {foreign[:3]}")
+    ctx.close()
+    # a small phone: the pieces with their pictures stay big enough
+    ctx = km_context(browser, 320, 568, locale="nl-NL")
+    ctx.add_init_script(release_on(KAART_NL_ON))
+    page = ctx.new_page()
+    km_open(page, base)
+    page.evaluate("window.__bubbels.kaart.start('nl-t0-4')")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    for rid in km_state(page)["items"]:
+        b = page.locator(f"#km-tray .km-chip[data-id='{rid}']").bounding_box()
+        pic = page.locator(f"#km-tray .km-chip[data-id='{rid}'] .km-chip-pic").bounding_box()
+        if not b or min(b["width"], b["height"]) < 64 or not bz_on_screen(b, 320, 568) or not pic or pic["width"] < 28:
+            problems.append(f"{label} 320x568: piece {rid} is {b}, its picture {pic}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-t0-320x568.png"))
+    ctx.close()
+    # sideways on a small phone: with a fact on screen the pieces left stay in sight
+    ctx = km_context(browser, 568, 320, locale="nl-NL")
+    ctx.add_init_script(release_on(KAART_NL_ON))
+    page = ctx.new_page()
+    km_open(page, base)
+    page.evaluate("window.__bubbels.kaart.start('nl-t1-1')")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    first = page.locator("#km-tray .km-chip").first.get_attribute("data-id")
+    km_drag(page, km_chip(page, first), km_target(page, first))
+    if first not in km_state(page)["placed"] or len(page.inner_text("#km-status")) < 30:
+        problems.append(f"{label} 568x320: {first} placed {km_state(page)['placed']}, says {page.inner_text('#km-status')!r}")
+    for c in page.eval_on_selector_all("#km-tray .km-chip", "els => els.map((e) => e.dataset.id)"):
+        b = page.locator(f"#km-tray .km-chip[data-id='{c}']").bounding_box()
+        if not bz_on_screen(b, 568, 320) or b["height"] < 64:
+            problems.append(f"{label} 568x320: with the fact shown, piece {c} is {b}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-fact-568x320.png"))
+    ctx.close()
+    # without the flag: no Nederland for an en-US device, no 3-5 tier on an nl-NL device
+    ctx = km_context(browser, 390, 844, locale="en-US")
+    page = ctx.new_page()
+    page.goto(base + "/index.html?test&lang=nl")
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-kaart").scroll_into_view_if_needed()
+    page.locator("#tile-kaart").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell")
+    if page.locator("#kaart-menu .km-pack[data-pack='nl']").count():
+        problems.append(f"{label}: without the flag an en-US device shows Nederland")
+    page.evaluate("window.__bubbels.kaart.start('nl-t0-1')")
+    page.wait_for_timeout(300)
+    if km_state(page):
+        problems.append(f"{label}: without the flag nl-t0-1 can still be started")
+    ctx.close()
+    ctx = km_context(browser, 390, 844)
+    page = ctx.new_page()
+    km_open(page, base)
+    page.locator("#tile-kaart").scroll_into_view_if_needed()
+    page.locator("#tile-kaart").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell")
+    if page.locator("#kaart-tiers .level-cell[data-round^='nl-t0-']").count() or "3-5 jaar" in page.inner_text("#kaart-tiers"):
+        problems.append(f"{label}: without the flag the 3-5 tier shows")
+    ctx.close()
 
 
 def kaart_layouts(browser, base, problems):
@@ -21012,6 +21148,7 @@ def main():
             winkel_csp(browser, base, problems)
             winkel_motion(browser, base, problems)
             kaart_flow(browser, base, problems)
+            kaart_nl(browser, base, problems)
             kaart_layouts(browser, base, problems)
             papegaai_flow(browser, base, problems)
             papegaai_no_mic(browser, base, problems)
@@ -21084,7 +21221,7 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "tuintje": (tuintje_flow, tuintje_layouts, tuintje_playtest_hidden, tuintje_playtest), "tuintje-playtest": (tuintje_playtest_hidden, tuintje_playtest),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
-         "kaart": (kaart_flow, kaart_layouts),
+         "kaart": (kaart_flow, kaart_nl, kaart_layouts),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
