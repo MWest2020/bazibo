@@ -91,7 +91,7 @@ function shuffle(list, rand) {
  * What a round asks for: `seq` (the values in order) and, for words, `words`
  * ([{ word, picture, from, to }]: seq[from..to) spells the word). `round` is 1-3, or 0 for random.
  */
-export function sequenceFor({ mode, tier, lang = 'nl', round = 1, more = false }, rand) {
+export function sequenceFor({ mode, tier, lang = 'nl', round = 1, more = false, avoid = [] }, rand) {
   if (mode === 'count') return { seq: [...COUNTS[tier]], words: [] };
   if (mode === 'abc') {
     let [a, b] = ABC_RUNS[tier][Math.max(0, round - 1) % ROUNDS_PER_TIER];
@@ -101,7 +101,10 @@ export function sequenceFor({ mode, tier, lang = 'nl', round = 1, more = false }
     }
     return { seq: ALPHABET.slice(a, b), words: [] };
   }
-  const picked = shuffle(wordList(lang, tier, more), rand).slice(0, WORDS_PER_ROUND);
+  // `avoid` (doolhof-meer): words shown lately in this session, dealt last, so a fresh garden brings others
+  const list = wordList(lang, tier, more);
+  const fresh = shuffle(list.filter((w) => !avoid.includes(w)), rand);
+  const picked = [...fresh, ...list.filter((w) => avoid.includes(w))].slice(0, WORDS_PER_ROUND);
   const seq = [];
   const words = picked.map((word) => {
     const from = seq.length;
@@ -118,12 +121,12 @@ export const roundSeed = (id, lang, landscape) => hashSeed(`doolhof:${lang}:${id
  * A new round. `seed` decides the garden, where the tiles land and how the crows walk. The hedgehog
  * starts in the middle; the crows start far away.
  */
-export function createRound({ mode, tier, lang = 'nl', seed = 1, landscape = false, round = 1, more = false }) {
+export function createRound({ mode, tier, lang = 'nl', seed = 1, landscape = false, round = 1, more = false, avoid = [] }) {
   const rand = rng(seed);
   const [short, long] = SIZES[tier];
   const cols = landscape ? long : short;
   const rows = landscape ? short : long;
-  const { seq, words } = sequenceFor({ mode, tier, lang, round, more }, rand);
+  const { seq, words } = sequenceFor({ mode, tier, lang, round, more, avoid }, rand);
   const start = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
   let state = null;
   // a garden where every tile of the start fits (a tight one makes way for the next try)

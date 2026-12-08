@@ -154,3 +154,21 @@ test('Zweedse puzzel and Woordzoeker: the menu puzzles with the flag on show man
     assert.equal(wz.size, WZ.ROUNDS_PER_TIER * WZ.TIERS.t1.count, `woordzoeker ${lang} 4-5: the six puzzles share no word`);
   }
 });
+
+test('Egeltje: a fresh Woordjes garden deals the words of the gardens before last', async () => {
+  const R = await import('../web/games/doolhof/rules.js');
+  for (const lang of LANGS) {
+    for (const tier of ['t1', 't2']) {
+      let recent = [];
+      let before = [];
+      for (let s = 1; s <= 30; s++) {
+        const words = R.createRound({ mode: 'word', tier, lang, seed: s * 7919, more: true, avoid: recent }).words.map((w) => w.word);
+        assert.deepEqual(words.filter((w) => before.includes(w)), [], `${lang} ${tier} ${s}: a word of the garden before`);
+        before = words;
+        recent = [...recent.filter((w) => !words.includes(w)), ...words].slice(-20);
+      }
+      // without avoid: exactly the garden of before
+      assert.deepEqual(R.createRound({ mode: 'word', tier, lang, seed: 5 }).words, R.createRound({ mode: 'word', tier, lang, seed: 5, avoid: [] }).words);
+    }
+  }
+});

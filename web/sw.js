@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-7922752384';
+const VERSION = 'bubbels-e82a27a563';
 const ASSETS = [
   './',
   'index.html',
@@ -713,7 +713,7 @@ const HASHES = {
   'games/zweeds/rules.js': '929735a1caef24a2',
   'games/zweeds/strings.js': '05814a585c6741e6',
   'games/zweeds/zweeds.css': 'ad8c360ec1f259db',
-  'games/zweeds/zweeds.js': 'e9fd9273dc7e03ba',
+  'games/zweeds/zweeds.js': '5284787a7435a94f',
   'games/kermis/art.js': 'ffb838e7cdfd8a94',
   'games/kermis/colours.js': 'a1b265ca701130dc',
   'games/kermis/kermis.css': '7c0d68391bca49f4',
@@ -757,10 +757,10 @@ const HASHES = {
   'games/kaart/strings.js': '19c48cfe32bf6031',
   'games/doolhof/art.js': 'ec94192ff2aead87',
   'games/doolhof/doolhof.css': '50520444fe05c146',
-  'games/doolhof/doolhof.js': '0878dbfd35990c8a',
+  'games/doolhof/doolhof.js': 'b7cca20ed574d357',
   'games/doolhof/maze.js': '4b828d3c71a97584',
   'games/doolhof/meta.js': 'c29329ab18f65047',
-  'games/doolhof/rules.js': '0d1b222c7bd0f517',
+  'games/doolhof/rules.js': 'eb704f01f12ecf1e',
   'games/doolhof/strings.js': 'dd0486bf2a45fb3a',
   'games/piano/art.js': '84c36b3f46b4266d',
   'games/piano/meta.js': '718fac9ac4028cab',

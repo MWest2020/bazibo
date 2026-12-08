@@ -21447,7 +21447,7 @@ def woorden_meer(browser, base, problems):
     label = "woorden-meer doolhof"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, release=flags)
     words = page.evaluate("import('./games/doolhof/rules.js').then((R) => R.wordList('nl', 't1', true))")
-    pics = page.evaluate("Promise.all([import('./games/letters/words.js'), import('./games/letters/pictures.js')]).then(([W, P]) => ['nl', 'en'].flatMap((l) => W.buildFor(l, 't1', true).filter((w) => !P.wordPictureSvg(W.pictureOf(l, w)).includes('<path')).map((w) => l + ' ' + w)))")
+    pics = page.evaluate("Promise.all([import('./games/letters/words.js'), import('./games/letters/pictures.js')]).then(([W, P]) => ['nl', 'en'].flatMap((l) => W.buildFor(l, 't1', true).filter((w) => !/<(path|circle|ellipse|rect|polygon)\\b/.test(P.wordPictureSvg(W.pictureOf(l, w)))).map((w) => l + ' ' + w)))")
     if pics or len(words) < 38:
         problems.append(f"{label}: tier 1 has {len(words)} words; without a picture {pics}")
     bz_done(label, page, errors, foreign, problems)

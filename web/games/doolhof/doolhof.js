@@ -10,7 +10,7 @@
 // which how-to cards were seen and the last tier per kind. All read from the save each time. An
 // unfinished round is kept while the app stays open ("keep playing"); it waits for the first step.
 import { meta } from './meta.js';
-import { MODES, TIER_IDS, ROUNDS_PER_TIER, AGES, CROW_MS, WORD_HINT, createRound, roundSeed, stepHog, continueDir, stepCrows, expected, targetTile, currentWord, helpOn, pathDirection, tileAt, crowAt, placementOk, starsFor } from './rules.js';
+import { MODES, TIER_IDS, ROUNDS_PER_TIER, AGES, CROW_MS, WORD_HINT, createRound, wordList, roundSeed, stepHog, continueDir, stepCrows, expected, targetTile, currentWord, helpOn, pathDirection, tileAt, crowAt, placementOk, starsFor } from './rules.js';
 import { isOpen, beside, exits, rowOf, colOf, DIR_NAMES } from './maze.js';
 import { hogSvg, crowSvg, modeSvg, drawGarden, drawStone, drawHog, drawCrow, glyphPx } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
@@ -38,6 +38,9 @@ export function createDoolhof(shell) {
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const more = () => isOn('doolhof-meer');
+  // the words of this session's Woordjes rounds per tier and language, oldest first (doolhof-meer): a
+  // fresh or random garden deals them last; kept while the app stays open
+  const recent = {};
   /**
    * Woordjes (doolhof-meer; Mark's mail of 8 Dec 2026: "als elke keer een andere puzzel zou als je de
    * levels hebt uitgespeeld de default moeten zijn"): once every round of this tier has stars, each
@@ -225,7 +228,13 @@ export function createDoolhof(shell) {
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     const lang = gardenLang();
-    const s = createRound({ mode, tier, lang, seed, landscape, round, more: more() });
+    const key = `${tier}:${lang}`;
+    const bag = more() && mode === 'word' && (!roundId || anewFor(mode, tier));
+    const s = createRound({ mode, tier, lang, seed, landscape, round, more: more(), avoid: bag ? [...(recent[key] || [])] : [] });
+    if (more() && mode === 'word') {
+      const shown = s.words.map((w) => w.word);
+      recent[key] = [...(recent[key] || []).filter((w) => !shown.includes(w)), ...shown].slice(-Math.max(0, wordList(lang, tier, true).length - 2 * shown.length));
+    }
     game = { mode, tier, roundId, seed, lang, s, walk: null, chosen: false, pending: null, prevCrows: s.crows.map((c) => c.cell), flights: [], hogAcc: 0, crowAcc: 0, curl: 0, done: false };
     fx.bump = fx.shake = 0;
     fx.parts = [];

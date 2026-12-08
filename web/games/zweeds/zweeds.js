@@ -174,7 +174,8 @@ export function createZweeds(shell) {
     const key = `${tier}:${L}`;
     const avoid = more() && bag ? [...(recent[key] || [])] : [];
     const p = makePuzzle({ tier, lang: L, seed, more: more(), avoid });
-    if (more() && bag) recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), true);
+    // every puzzle shown goes in the bag (the menu ones too), so the first fresh one after puzzle 6 takes other words
+    if (more()) recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), true);
     $('#zw-bar').dataset.key = '';
     return { lang: L, seed, p, fill: emptyFill(p), given: new Set(), marks: new Set(), right: new Set(), sel: firstWord(p), k: 0, hints: 0, said: null, sayArgs: {} };
   }
