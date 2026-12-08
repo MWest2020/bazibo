@@ -58,7 +58,9 @@ export function createKaart(shell) {
   };
   /** The Netherlands for every child playing in Dutch, 3-5 with pictures and a fact per province (flag). */
   const nlOn = () => isOn('kaart-nl');
-  const shownPacks = () => menuPacks(country(), nlOn() && getLang() === 'nl' ? ['nl'] : []);
+  // "Geen land" picked in the menu is kept: then not the Netherlands either
+  const noCountry = () => store.loadGameOption(meta.id, 'country', null) === 'none';
+  const shownPacks = () => menuPacks(country(), nlOn() && getLang() === 'nl' && !noCountry() ? ['nl'] : []);
   const lastPack = () => {
     const v = store.loadGameOption(meta.id, 'lastPack', null);
     const shown = shownPacks();
@@ -430,7 +432,7 @@ export function createKaart(shell) {
         const d = Math.max(30, Math.min(56, 0.16 * Math.min(geo.w, geo.h), 0.75 * shapeOf(region(id)).size * sc));
         const [x, y] = toBox(region(id).c);
         const on = placed.has(id);
-        out.push(`<g class="km-pic${on ? ' on' : ''}" data-id="${id}" transform="translate(${sw(x - d / 2)} ${sw(y - d / 2)}) scale(${sw(d / 100)})">${on ? '' : '<circle cx="50" cy="50" r="54" class="km-pic-halo"/>'}${iconInner(id)}</g>`);
+        out.push(`<g class="km-pic${on ? ' on' : ''}" data-id="${id}" transform="translate(${sw(x - d / 2)} ${sw(y - d / 2)}) scale(${(d / 100).toFixed(3)})">${on ? '' : '<circle cx="50" cy="50" r="54" class="km-pic-halo"/>'}${iconInner(id)}</g>`);
       }
     }
     // the glowing place after two tries
@@ -565,7 +567,7 @@ export function createKaart(shell) {
     const chip = side ? 92 : 88;
     const fit = Math.max(1, Math.floor((room + 8) / chip));
     const shown = left.length > fit ? left.slice(0, Math.max(1, fit - 1)) : left;
-    const want = shown.join(',') + (left.length > shown.length ? `+${left.length - shown.length}` : '') + `|${$('html').lang}`;
+    const want = shown.join(',') + (left.length > shown.length ? `+${left.length - shown.length}` : '') + `|${$('html').lang}|${game.roundId}`;
     if (tray.dataset.shown === want) return;
     tray.dataset.shown = want;
     tray.textContent = '';
@@ -869,6 +871,8 @@ export function createKaart(shell) {
     const g = game;
     const buttons = [];
     let text = t('kaart.winText', { right, total });
+    // the last province's fact would be covered by this card: it says it here too
+    if (g.kind === 'puzzle' && g.last) text = `${factOf(g.last).trim()} ${text}`.trim();
     const next = nextRound(g.pack, g.tier, g.r);
     if (next && !locked(g.packId, next.tier)) {
       const id = roundId(g.packId, next.tier, next.r);

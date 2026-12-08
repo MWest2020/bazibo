@@ -10248,8 +10248,9 @@ def kaart_flow(browser, base, problems):
     # the device language picks the first country (and nobody else is pushed one)
     for locale, want_country, want_packs in (("en-US", "us", ["Continents", "Europe", "United States", "Other country…"]),
                                             ("en-GB", "uk", ["Continents", "Europe", "United Kingdom", "Other country…"]),
-                                            ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"]),
-                                            ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"])):
+                                            # in Dutch with no own country: Nederland too once kaart-nl is live (kaart_nl)
+                                            ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"]),
+                                            ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"])):
         ctx = km_context(browser, 390, 844, locale=locale)
         page = ctx.new_page()
         km_open(page, base)
@@ -10261,7 +10262,7 @@ def kaart_flow(browser, base, problems):
         if page.evaluate("window.__bubbels.kaart.country()") != want_country or got != want_packs:
             problems.append(f"kaart {locale}: country {page.evaluate('window.__bubbels.kaart.country()')}, maps {got}")
         pressed = page.eval_on_selector("#kaart-menu .km-pack[aria-pressed='true']", "e => e.dataset.pack")
-        if pressed != (want_country or "continents"):
+        if pressed != (want_country or ("continents" if flag_off("kaart-nl") or locale.startswith("en") else "nl")):
             problems.append(f"kaart {locale}: the menu opens on {pressed}")
         ctx.close()
 
@@ -10355,6 +10356,26 @@ def kaart_nl(browser, base, problems):
             problems.append(f"{label} 320x568: piece {rid} is {b}, its picture {pic}")
     page.screenshot(path=str(SHOTS / "kaart-nl-t0-320x568.png"))
     ctx.close()
+    # sideways on a small phone: with a fact on screen the pieces left stay in sight
+    ctx = km_context(browser, 568, 320, locale="nl-NL")
+    ctx.add_init_script(release_on(KAART_NL_ON))
+    page = ctx.new_page()
+    km_open(page, base)
+    page.evaluate("window.__bubbels.kaart.start('nl-t1-1')")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    first = page.locator("#km-tray .km-chip").first.get_attribute("data-id")
+    km_drag(page, km_chip(page, first), km_target(page, first))
+    if first not in km_state(page)["placed"] or len(page.inner_text("#km-status")) < 30:
+        problems.append(f"{label} 568x320: {first} placed {km_state(page)['placed']}, says {page.inner_text('#km-status')!r}")
+    for c in page.eval_on_selector_all("#km-tray .km-chip", "els => els.map((e) => e.dataset.id)"):
+        b = page.locator(f"#km-tray .km-chip[data-id='{c}']").bounding_box()
+        if not bz_on_screen(b, 568, 320) or b["height"] < 64:
+            problems.append(f"{label} 568x320: with the fact shown, piece {c} is {b}")
+    page.screenshot(path=str(SHOTS / "kaart-nl-fact-568x320.png"))
+    ctx.close()
     # without the flag: no Nederland for an en-US device, no 3-5 tier on an nl-NL device
     ctx = km_context(browser, 390, 844, locale="en-US")
     page = ctx.new_page()
@@ -10365,6 +10386,10 @@ def kaart_nl(browser, base, problems):
     page.wait_for_selector("#kaart-tiers .level-cell")
     if page.locator("#kaart-menu .km-pack[data-pack='nl']").count():
         problems.append(f"{label}: without the flag an en-US device shows Nederland")
+    page.evaluate("window.__bubbels.kaart.start('nl-t0-1')")
+    page.wait_for_timeout(300)
+    if km_state(page):
+        problems.append(f"{label}: without the flag nl-t0-1 can still be started")
     ctx.close()
     ctx = km_context(browser, 390, 844)
     page = ctx.new_page()
@@ -20906,6 +20931,7 @@ def main():
             winkel_csp(browser, base, problems)
             winkel_motion(browser, base, problems)
             kaart_flow(browser, base, problems)
+            kaart_nl(browser, base, problems)
             kaart_layouts(browser, base, problems)
             papegaai_flow(browser, base, problems)
             papegaai_no_mic(browser, base, problems)

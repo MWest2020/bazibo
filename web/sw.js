@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-16fcaa25e5';
+const VERSION = 'bubbels-3dc8c6bf01';
 const ASSETS = [
   './',
   'index.html',
@@ -740,7 +740,7 @@ const HASHES = {
   'games/kaart/art.js': '6d3ff79d5229b08a',
   'games/kaart/icons.js': '49b72915d91417a7',
   'games/kaart/kaart.css': '56e2b40cd3c720ad',
-  'games/kaart/kaart.js': 'b770efabdeec546a',
+  'games/kaart/kaart.js': '7b5d5c883f51ecfa',
   'games/kaart/map.js': 'bb868fc3a41d98b4',
   'games/kaart/meta.js': 'ea54663790081803',
   'games/kaart/packs.js': '133d3710e9d0b96b',
@@ -750,7 +750,7 @@ const HASHES = {
   'games/kaart/packs/uk.js': '53be714b730f7772',
   'games/kaart/packs/us.js': '43cb4d353c954abe',
   'games/kaart/rounds.js': 'e6a74415a89d026e',
-  'games/kaart/strings.js': '584617b09d407a94',
+  'games/kaart/strings.js': '33c0d44fb32575af',
   'games/doolhof/art.js': 'ec94192ff2aead87',
   'games/doolhof/doolhof.css': '50520444fe05c146',
   'games/doolhof/doolhof.js': 'b2e5f73528b4fe83',

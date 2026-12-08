@@ -49,7 +49,7 @@ it). What a tap or a drop means is pure in `map.js`, the rounds in `rounds.js` (
     | Friesland | the Elfstedentocht past eleven Frisian towns; Frisian, its own language | Koninklijke Vereniging De Friesche Elf Steden; Frisian is an official language of the Netherlands |
     | Drenthe | hunebedden, more than 5000 years old | Hunebedcentrum Borger (built about 3400-3100 BC) |
     | Overijssel | Giethoorn, by boat along the canals | Municipality of Steenwijkerland |
-    | Flevoland | was sea, now land with tulip fields; the youngest province (1986) | Rijksoverheid (province since 1 January 1986) |
+    | Flevoland | was sea, now land with tulip fields | Rijksoverheid (land reclaimed from the Zuiderzee; a province since 1986) |
     | Gelderland | the biggest province on land; deer on the Veluwe | CBS regional key figures (land area) |
     | Utrecht | the Dom tower, the tallest church tower of the Netherlands, over 112 m | Domtoren Utrecht (112.32 m) |
     | Noord-Holland | Alkmaar's cheese market; Amsterdam, the capital | Grondwet art. 32 (capital); Kaasmarkt Alkmaar |
@@ -58,6 +58,8 @@ it). What a tap or a drop means is pure in `map.js`, the rounds in `rounds.js` (
     | Noord-Brabant | Vincent van Gogh was born in Zundert | Van Gogh Museum (born 30 March 1853, Zundert) |
     | Limburg | the Vaalserberg, 322 m, the highest point of the European Netherlands | Kadaster / Rijkswaterstaat (322.4 m NAP) |
 
-    No brand or theme-park names (concepts, not copies); facts only, in our own words.
+    No brand or theme-park names (concepts, not copies); facts only, in our own words, 100 characters at most so
+    they fit beside the map on a small phone sideways. The last province's fact is also on the end card, which
+    would cover it.
 - Adding a country: a block in `tools/gen-kaart.mjs`, an entry in `packs.js` and its name
   `kaart.pack.<id>` in `strings.js`.

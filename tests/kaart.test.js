@@ -363,7 +363,7 @@ test('kaart: a small fact for every province, in both languages, with a little p
   for (const g of packs.nl.regions) {
     for (const lang of ['nl', 'en']) {
       const f = s[lang][`kaart.fact.nl.${g.id}`];
-      assert.ok(f && f.length > 30 && f.length < 160, `${lang} ${g.id}`);
+      assert.ok(f && f.length > 30 && f.length <= 100, `${lang} ${g.id}: short enough for a small phone sideways`);
       assert.ok(f.includes(lang === 'nl' ? g.nl : g.en), `${lang} ${g.id} names its province`);
     }
   }
