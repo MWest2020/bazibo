@@ -232,7 +232,7 @@
 .wz-groter .wz-clue-btn .wz-pic { width: clamp(56px, min(24vw, 12vh), 112px); height: clamp(56px, min(24vw, 12vh), 112px); }
 .wz-groter .wz-clue-btn .wz-check { width: 24px; height: 24px; top: 5px; left: 5px; }
 /* a box per letter as wide as a letter: the font scales so four boxes fit the tile */
-.wz-groter .wz-slots { gap: 0.15em; justify-content: center; font-size: clamp(1.1rem, min(6vw, 3.6vh), 1.85rem); }
+.wz-groter .wz-slots { gap: 0.15em; justify-content: center; font-size: clamp(1.1rem, min(5.6vw, 3.6vh), 1.85rem); }
 .wz-groter .wz-slot { flex: 0 0 0.95em; height: 1.35em; border-bottom-width: 4px; font-size: 1em; }
 .wz-groter .wz-clue-both .wz-pic { width: 48px; height: 48px; }
 .wz-groter .wz-clue-both, .wz-groter .wz-clue-word { min-height: 48px; }
@@ -254,14 +254,21 @@
   .wz-groter .wz-clue-word .wz-word { font-size: 0.9rem; letter-spacing: 0.02em; }
   .wz-groter .wz-clue-word .wz-check { width: 14px; height: 14px; border-width: 2px; }
 }
-/* sideways phones: the list beside the grid, a row per word */
+/* sideways phones: the list beside the grid, a row per word; 6-7 a little bigger, 8-10's written
+   lists as before, so all of them stay in sight beside the grid */
 @media (orientation: landscape) and (max-height: 520px) {
   .wz-groter .wz-clue-btn { gap: 10px; padding: 6px 10px; }
   .wz-groter .wz-clue-btn .wz-pic { width: clamp(44px, 15vh, 72px); height: clamp(44px, 15vh, 72px); }
   .wz-groter .wz-slots { font-size: clamp(1.1rem, 6vh, 1.5rem); }
+  .wz-groter .wz-clue-both { min-height: 40px; }
+  .wz-groter .wz-clue-both .wz-pic { width: 40px; height: 40px; }
+  .wz-groter .wz-clue-both .wz-word { font-size: 1.1rem; }
+  .wz-groter .wz-clue-both .wz-check { width: 20px; height: 20px; }
+  .wz-groter .wz-clue-word { min-height: 40px; }
+  .wz-groter .wz-clue-word .wz-word { font-size: 1.05rem; }
+  .wz-groter .wz-clue-word .wz-check { width: 20px; height: 20px; }
 }
-/* very low sideways phones: 6-7 a little bigger; the long written lists of 8-10 keep their size,
-   so all of them stay in sight beside the grid */
+/* very low sideways phones: the same, more compact */
 @media (orientation: landscape) and (max-height: 400px) {
   .wz-groter .wz-clue-both { min-height: 36px; }
   .wz-groter .wz-clue-both .wz-pic { width: 32px; height: 32px; }
@@ -271,19 +278,27 @@
   .wz-groter .wz-clue-word .wz-word { font-size: 0.95rem; }
   .wz-groter .wz-clue-word .wz-check { width: 16px; height: 16px; }
 }
-/* low and narrow sideways phones (568x320): the side column is narrow, so the tick sits on the
-   tile's corner and the picture and letter boxes take the whole row */
-@media (orientation: landscape) and (max-height: 400px) and (max-width: 700px) {
+/* a narrow word list (the side column on sideways phones: 568x320 up to 736x414, narrower still in
+   the app): measured on the list itself (a container), so the web and the app both fit. Under 220 px
+   the tick sits on the tile's corner and the picture and letter boxes take the whole row; under
+   116 px the picture stands above its letter boxes */
+.wz-groter .wz-list { container-type: inline-size; }
+@container (max-width: 219px) {
   .wz-groter .wz-clue-btn { gap: 4px; padding: 4px; justify-content: center; }
   .wz-groter .wz-clue-btn .wz-check { position: absolute; width: 18px; height: 18px; top: 2px; left: 2px; }
-  .wz-groter .wz-clue-btn .wz-pic { width: 40px; height: 40px; }
-  .wz-groter .wz-slots { font-size: 1rem; }
+  .wz-groter .wz-clue-btn .wz-pic { width: 38px; height: 38px; }
+  .wz-groter .wz-slots { font-size: 0.95rem; }
   .wz-groter .wz-slot { height: 1.3em; border-bottom-width: 3px; }
   /* 6-7: the longest words (6 letters) fit the column with the tick on the tile's corner */
   .wz-groter .wz-clue-both { gap: 4px; padding: 3px 4px 3px 8px; }
   .wz-groter .wz-clue-both .wz-check { position: absolute; top: 1px; left: 1px; width: 16px; height: 16px; }
   .wz-groter .wz-clue-both .wz-pic { width: 28px; height: 28px; }
   .wz-groter .wz-clue-both .wz-word { font-size: 0.95rem; letter-spacing: 0; }
+}
+@container (max-width: 115px) {
+  .wz-groter .wz-clue-btn { flex-direction: column; gap: 2px; padding: 4px 3px 5px; }
+  .wz-groter .wz-clue-btn .wz-pic { width: 36px; height: 36px; }
+  .wz-groter .wz-slot { height: 1.2em; }
 }
 /* wide screens: the column beside the grid */
 @media (orientation: landscape) and (min-height: 521px) and (min-width: 900px) {

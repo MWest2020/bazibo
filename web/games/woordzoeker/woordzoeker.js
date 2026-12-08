@@ -77,7 +77,13 @@ export function createWoordzoeker(shell) {
       const L = lang();
       const seed = game.roundId && !game.fresh ? roundSeed(game.roundId, L) : game.seed;
       clearTimeout(peekTimer);
-      Object.assign(game, { lang: L, seed, p: puzzleFor(game.tier, game.roundId, L, seed, game.avoid, game.fresh), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
+      clearTimeout(warmTimer);
+      // a random or fresh puzzle takes the new language's own bag, and goes into it
+      const key = `${game.tier}:${L}`;
+      const avoid = game.roundId && !game.fresh ? [] : [...(recent[key] || [])];
+      const p = puzzleFor(game.tier, game.roundId, L, seed, avoid, game.fresh);
+      recent[key] = rememberWords(game.tier, L, recent[key] || [], p.words.map((w) => w.word));
+      Object.assign(game, { lang: L, seed, avoid, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
   });
@@ -228,6 +234,7 @@ export function createWoordzoeker(shell) {
   function leave() {
     clearTimeout(timer);
     clearTimeout(peekTimer);
+    clearTimeout(warmTimer);
     endDrag();
     eat = false;
     shell.hideOverlay();

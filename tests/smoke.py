@@ -18498,10 +18498,10 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
     9-10 puzzle (backwards and diagonal words) found by real drags (the mouse on desktop) to the end
     card, under the real CSP at 390x844. `groter`: the same with the release flag woordzoeker-groter
     on (the bigger word-list tiles, Mark's mail of 8 Dec 2026), and then also 4-5's pictures bigger than
-    before (64 px or more on upright phones, 40 sideways) and every shown letter inside its own box."""
+    before (64 px or more on upright phones, 36 sideways) and every shown letter inside its own box."""
     sizes = ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl"), (1024, 600, "nl"))
     if groter:
-        sizes += ((568, 320, "nl"), (360, 640, "nl"))
+        sizes += ((568, 320, "nl"), (360, 640, "nl"), (736, 414, "nl"), (710, 390, "nl"))
     for (w, h, lang) in sizes:
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844),
@@ -18513,8 +18513,8 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
         page.wait_for_timeout(150)
         if page.locator("#woordzoeker-menu .locked").count():
             problems.append(f"{label}: something locked in the full version")
-        # 568x320 and 360x640 (groter only): 4-5 and 6-7, the tiles that grew
-        for tier in (("t1", "t2") if (w, h) in ((568, 320), (360, 640)) else ("t1", "t2", "t3", "t4")):
+        # the sizes for groter only: 4-5 and 6-7, the tiles that grew (8-10's lists are as before there)
+        for tier in (("t1", "t2") if (w, h) in ((568, 320), (360, 640), (736, 414), (710, 390)) else ("t1", "t2", "t3", "t4")):
             # with the flag a menu puzzle has other words every play: a fixed seed, the same every run
             page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1', {7919 if groter else 'null'})")
             page.wait_for_timeout(200)
@@ -18528,7 +18528,7 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
                 problems.append(f"{label} {tier}: the bigger tiles are {'off' if groter else 'on'}")
             if groter and tier == "t1":
                 pics = page.eval_on_selector_all("#wz-clues .wz-pic", "els => els.map(e => e.getBoundingClientRect().width)")
-                want = 64 if h > w else 40
+                want = 64 if h > w else 36
                 if len(pics) != 3 or min(pics) < want:
                     problems.append(f"{label}: 4-5 pictures of {pics} px (want {want}+)")
                 # every letter shown (peeked) sits inside its own box, none over the next
@@ -18559,7 +18559,7 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
             if names != [x["word"] for x in st["words"]]:
                 problems.append(f"{label} {tier}: the clues are named {names}")
             # 4-5: every letter box inside its picture's button
-            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(), s = b.querySelector('.wz-slots').getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }).length")
+            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(); return [b.querySelector('.wz-slots'), ...b.querySelectorAll('.wz-slot')].some(e => { const s = e.getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }); }).length")
             if spill:
                 problems.append(f"{label} {tier}: letter boxes spill out of {spill} picture clues")
             # the word list: under the grid when upright, beside it when sideways

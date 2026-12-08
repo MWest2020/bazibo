@@ -50,10 +50,10 @@ and in the list a tick, that colour and a line through it.
   zoeken woorden groter. Zodat het duidelijker is"): the class `wz-groter` on the screen. 4-5: the
   picture scales with the screen (94 px at 390x844 instead of 52, 68 at 320x568 instead of 44, 112
   on tablets), the letter boxes as wide as a letter and their font scaled so four always fit (23 px
-  at 390x844 instead of 17); sideways a row per word with a bigger picture, on 568x320 the tick on
-  the tile's corner. 6-7: a bigger picture and word; 8-10's written lists a little bigger where there
+  at 390x844 instead of 17); sideways a row per word with a bigger picture; on sideways phones less than twice as wide as
+  tall (568x320 up to 736x414) the tick on the tile's corner, so the row fits the narrow column. 6-7: a bigger picture and word; 8-10's written lists a little bigger where there
   is room and as before on short screens, so the 9x9 and 10x10 grids keep their size. Smoke part
-  `woordzoeker-groter` checks every layout with the flag on (also 568x320 and 360x640). While off,
+  `woordzoeker-groter` checks every layout with the flag on (also 568x320, 360x640, 736x414 and 710x390). While off,
   the list is exactly as before.
 - **Other words every play** (the same flag, `woordzoeker-groter`; Kleurenkermis's `kermis-meer`
   approach of #251): with it on, every play of a menu puzzle, "Nog een keer" too, is made from a new

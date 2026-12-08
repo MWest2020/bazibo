@@ -410,6 +410,13 @@ export function makePuzzle({ tier, lang, seed, round = null, avoid = [] }) {
 export const roundSeed = (id, lang) => hashSeed(`woordzoeker:${id}:${lang}`);
 
 const menuCache = new Map();
+const deepFreeze = (o) => {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
 /**
  * A menu puzzle: its round's seed, and none of the words of the puzzles before it in its age (Mark,
  * 8 Dec 2026: "2x dezelfde woordzoeker 2x achter elkaar op age 4-5": 4-5's 38 words gave puzzles
@@ -422,7 +429,8 @@ export function menuPuzzle(tier, round, lang) {
   if (!menuCache.has(key)) {
     const avoid = [];
     for (let k = 1; k < R; k++) avoid.push(...menuPuzzle(tier, k, lang).words.map((w) => w.word));
-    menuCache.set(key, makePuzzle({ tier, lang, seed: roundSeed(`${tier}-${R}`, lang), round: R, avoid }));
+    // frozen: one shared puzzle per round, never changed by whoever shows it
+    menuCache.set(key, deepFreeze(makePuzzle({ tier, lang, seed: roundSeed(`${tier}-${R}`, lang), round: R, avoid })));
   }
   return menuCache.get(key);
 }

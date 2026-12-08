@@ -156,6 +156,7 @@ test('the menu puzzles of an age share no word, so the next puzzle never shows t
     // puzzle 1 is the puzzle of before; every menu puzzle is the same every time
     assert.deepEqual(menuPuzzle('t1', 1, lang), makePuzzle({ tier: 't1', lang, seed: roundSeed('t1-1', lang), round: 1 }));
     assert.equal(menuPuzzle('t1', 3, lang), menuPuzzle('t1', 3, lang));
+    assert.ok(Object.isFrozen(menuPuzzle('t1', 3, lang).words[0].cells[0]), 'the shared puzzle cannot be changed');
     assert.ok(menuPuzzle('t1', 5, lang).words.some((w) => w.dir === 'SE'), `${lang}: 4-5 puzzle 5 keeps its diagonal`);
   }
   // the case Mark saw (English 4-5: puzzles 1 and 2 had salt and star, 3 and 4 jar and owl)
