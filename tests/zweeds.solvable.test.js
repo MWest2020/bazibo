@@ -10,7 +10,7 @@
 //     every word right: nobody is ever stuck.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LANGS, ROUNDS_PER_TIER, makePuzzle, menuSeed, emptyFill, typeLetter, helpFor, wordRight, allRight, cellKey, rng } from '../web/games/zweeds/rules.js';
+import { TIERS, TIER_IDS, LANGS, ROUNDS_PER_TIER, makePuzzle, menuSeed, rememberWords, emptyFill, typeLetter, helpFor, wordRight, allRight, cellKey, rng } from '../web/games/zweeds/rules.js';
 
 const SOLVABLE_SEEDS = 200;
 
@@ -118,18 +118,40 @@ function randomThenHelp(p, r, where) {
   assert.ok(allRight(p, fill), `${where}: help alone leads to the end`);
 }
 
-for (const tier of TIER_IDS) {
-  test(`${tier} (${TIERS[tier].age}): every menu puzzle and ${SOLVABLE_SEEDS} random ones per language can be finished`, () => {
+// with the release flag zweeds-meer (`more`) and without: both word pools, menu and random
+for (const more of [false, true]) for (const tier of TIER_IDS) {
+  test(`${tier} (${TIERS[tier].age})${more ? ', zweeds-meer' : ''}: every menu puzzle and ${SOLVABLE_SEEDS} random ones per language can be finished`, () => {
     for (const lang of LANGS) {
       const seeds = [];
-      for (let k = 1; k <= ROUNDS_PER_TIER; k++) seeds.push([`menu ${tier}-${k}`, menuSeed(`${tier}-${k}`, lang)]);
+      for (let k = 1; k <= ROUNDS_PER_TIER; k++) seeds.push([`menu ${tier}-${k}`, menuSeed(`${tier}-${k}`, lang, more)]);
       for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`seed ${s}`, s * 7919]);
       for (const [name, seed] of seeds) {
-        const where = `${tier} ${lang} ${name}`;
-        const p = makePuzzle({ tier, lang, seed });
+        const where = `${tier} ${lang} ${name}${more ? ' more' : ''}`;
+        const p = makePuzzle({ tier, lang, seed, more });
         check(p, where);
         typeAll(p, where);
         randomThenHelp(p, rng(seed ^ 0x5bd1), where);
+      }
+    }
+  });
+}
+
+// zweeds-meer: fresh and random puzzles in a row in one session (the session's words last, as the game deals them)
+for (const tier of TIER_IDS) {
+  test(`${tier} (${TIERS[tier].age}), zweeds-meer: 60 fresh puzzles in a row in one session can be finished, and the next never repeats a word of the one before`, () => {
+    for (const lang of LANGS) {
+      let recent = [];
+      let before = [];
+      for (let s = 1; s <= 60; s++) {
+        const seed = s * 104729;
+        const p = makePuzzle({ tier, lang, seed, more: true, avoid: recent });
+        const where = `${tier} ${lang} session ${s}`;
+        check(p, where);
+        typeAll(p, where);
+        const words = p.words.map((w) => w.word);
+        assert.deepEqual(words.filter((w) => before.includes(w)), [], `${where}: a word of the puzzle before`);
+        before = words;
+        recent = rememberWords(tier, lang, recent, words, true);
       }
     }
   });

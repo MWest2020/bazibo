@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALPHABET, LETTER_SETS, WORDS, BUILD, firstWords, pictureOf, confusable, lookalike, similar, SIMILAR, SIMILAR_UPPER, caseClash, LOOKALIKE, ALSO_A_WORD, alsoAWord, MIDDLE, middleWords, middleAlso } from '../web/games/letters/words.js';
+import { ALPHABET, LETTER_SETS, WORDS, WORDS_MORE, BUILD, firstWords, pictureOf, confusable, lookalike, similar, SIMILAR, SIMILAR_UPPER, caseClash, LOOKALIKE, ALSO_A_WORD, alsoAWord, MIDDLE, middleWords, middleAlso } from '../web/games/letters/words.js';
 import { MODES, TIER_IDS, ROUND_LEN, OPTIONS, EXTRA_TILES, TAP_CASE, BUILD_HINT, LOOKALIKES, LOOKALIKE_QS, makeRound, starsFor, nextLetterOk, hashSeed, tapGlyphs, gapped, around } from '../web/games/letters/round.js';
 import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
 import { meta } from '../web/games/letters/meta.js';
@@ -23,7 +23,8 @@ test('build: the hop is quick and calm, and every bit of it stands still with re
   assert.ok(scales.length && Math.max(...scales) <= 1.1, `the picture grows at most 10% (${scales})`);
   assert.doesNotMatch(bloom, /opacity:\s*0[;\s]/, 'the picture never disappears');
 });
-const rounds = (mode, tier, lang, n = 100, upper = false) => Array.from({ length: n }, (_, s) => makeRound({ mode, tier, lang, upper, seed: hashSeed(`${lang}${mode}${tier}${upper}:${s}`) }));
+// every other round with the bigger word lists of the release flag letters-meer (`more`), so each rule holds for both
+const rounds = (mode, tier, lang, n = 100, upper = false) => Array.from({ length: n }, (_, s) => makeRound({ mode, tier, lang, upper, more: s % 2 === 1, seed: hashSeed(`${lang}${mode}${tier}${upper}:${s}`) }));
 /** Every look-alike of a letter, mirrored or not, small or capital. */
 const anyLook = (l) => [...lookalike(l), ...similar(l, false), ...similar(l, true)];
 /** The look-alikes a round may put next to `l` on purpose: in the tiles' case, mirrors in tier 3 on small letters. */
@@ -242,7 +243,7 @@ test('build: the word for a moment in tier 1, the picture only from tier 2, extr
 
 test('middle letter: the gap is inside the word, never a letter that spells another word or sounds the same', () => {
   for (const lang of ['nl', 'en']) {
-    const words = new Set(WORDS[lang].map(([w]) => w));
+    const words = new Set(WORDS_MORE[lang].map(([w]) => w)); // pairs.js covers letters-meer's words too
     for (const [word, gaps] of Object.entries(MIDDLE[lang])) {
       assert.ok(words.has(word), `${lang}: ${word} is not a Letters word`);
       for (const [at, others] of Object.entries(gaps)) {
@@ -328,14 +329,14 @@ test('choices in "first letter" never pair letters that sound alike, and tier 1 
 
 test('"first letter" never offers a letter that spells another word in the gap (kat: no m for "mat")', () => {
   for (const lang of ['nl', 'en']) {
-    const words = new Set(WORDS[lang].map(([w]) => w));
+    const words = new Set(WORDS_MORE[lang].map(([w]) => w)); // pairs.js covers letters-meer's words too
     for (const [word, others] of Object.entries(ALSO_A_WORD[lang])) {
       assert.ok(words.has(word), `${lang}: ${word} is not a Letters word`);
       for (const w of others) assert.equal(w.slice(1), word.slice(1), `${lang}: ${w} must differ from ${word} in the first letter only`);
     }
     for (const tier of TIER_IDS) {
       for (let s = 0; s < 300; s++) {
-        for (const q of makeRound({ mode: 'first', tier, lang, seed: hashSeed(`w${lang}${tier}${s}`) })) {
+        for (const q of makeRound({ mode: 'first', tier, lang, more: s % 2 === 1, seed: hashSeed(`w${lang}${tier}${s}`) })) {
           const others = ALSO_A_WORD[lang][q.word] || [];
           for (const o of q.options) {
             if (o !== q.letter) assert.ok(!others.includes(o + q.word.slice(1)), `${lang} ${tier}: ${o} in "_${q.word.slice(1)}" spells ${o + q.word.slice(1)}`);

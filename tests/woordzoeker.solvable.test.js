@@ -113,8 +113,9 @@ function playByHelp(p, where) {
   assert.equal(nextHint(p, found, asked), null);
 }
 
-for (const tier of TIER_IDS) {
-  test(`${tier} (${TIERS[tier].age}): every menu puzzle and ${SOLVABLE_SEEDS} random ones per language can be finished`, () => {
+// with the release flag woordzoeker-meer (`more`) and without: both word pools
+for (const more of [false, true]) for (const tier of TIER_IDS) {
+  test(`${tier} (${TIERS[tier].age})${more ? ', woordzoeker-meer' : ''}: every menu puzzle and ${SOLVABLE_SEEDS} random ones per language can be finished`, () => {
     for (const lang of LANGS) {
       const seeds = [];
       for (let k = 1; k <= ROUNDS_PER_TIER; k++) seeds.push([`menu ${tier}-${k}`, roundSeed(`${tier}-${k}`, lang), k]);
@@ -122,9 +123,9 @@ for (const tier of TIER_IDS) {
       // 4-5's hardest puzzles (with a diagonal) over as many seeds too
       if (TIERS[tier].hardFrom) for (let s = 1; s <= SOLVABLE_SEEDS; s++) seeds.push([`hard seed ${s}`, s * 7919, TIERS[tier].hardFrom]);
       for (const [name, seed, round] of seeds) {
-        const where = `${tier} ${lang} ${name}`;
+        const where = `${tier} ${lang} ${name}${more ? ' more' : ''}`;
         // a menu puzzle as the game makes it (none of the words of the puzzles before it, menuPuzzle)
-        const p = name.startsWith('menu') ? menuPuzzle(tier, round, lang) : makePuzzle({ tier, lang, seed, round });
+        const p = name.startsWith('menu') ? menuPuzzle(tier, round, lang, more) : makePuzzle({ tier, lang, seed, round, more });
         assert.equal(p.words.length, TIERS[tier].count, where);
         check(p, where);
         playByDrags(p, rng(seed ^ 0x9e37), where);
@@ -138,20 +139,20 @@ for (const tier of TIER_IDS) {
 // puzzle from a new seed with its round's directions (4-5's 5 and 6 with a diagonal), the words shown
 // lately last (`rememberWords`)
 const SESSION = 42;
-for (const tier of TIER_IDS) {
-  test(`${tier} (${TIERS[tier].age}): ${SESSION} random puzzles in a row in one session can be finished`, () => {
+for (const more of [false, true]) for (const tier of TIER_IDS) {
+  test(`${tier} (${TIERS[tier].age})${more ? ', woordzoeker-meer' : ''}: ${SESSION} random puzzles in a row in one session can be finished`, () => {
     for (const lang of LANGS) {
       let recent = [];
       for (let k = 1; k <= SESSION; k++) {
         const seed = k * 104729;
         const round = k % 7 || null; // menu rounds 1-6 and random, in turn
-        const where = `${tier} ${lang} session puzzle ${k} (${round ? `round ${round}` : 'random'})`;
-        const p = makePuzzle({ tier, lang, seed, round, avoid: recent });
+        const where = `${tier} ${lang} session puzzle ${k} (${round ? `round ${round}` : 'random'})${more ? ' more' : ''}`;
+        const p = makePuzzle({ tier, lang, seed, round, avoid: recent, more });
         assert.equal(p.words.length, TIERS[tier].count, where);
         check(p, where);
         playByDrags(p, rng(seed ^ 0x9e37), where);
         playByHelp(p, where);
-        recent = rememberWords(tier, lang, recent, p.words.map((w) => w.word));
+        recent = rememberWords(tier, lang, recent, p.words.map((w) => w.word), more);
       }
     }
   });

@@ -12,7 +12,7 @@
 //   build  a picture: put the word's letters in order. Tier 1 sees the word for a moment (a tap on
 //          the picture shows it again) with one extra tile, tier 2 the picture only with two extra
 //          tiles, one a look-alike of a letter in the word, tier 3 two look-alikes, mirrored first
-import { ALPHABET, LETTER_SETS, WORDS, BUILD, firstWords, middleWords, middleAlso, confusable, lookalike, similar, caseClash, alsoAWord, LOOKALIKE } from './words.js';
+import { ALPHABET, LETTER_SETS, WORDS, buildFor, firstWords, middleWords, middleAlso, confusable, lookalike, similar, caseClash, alsoAWord, LOOKALIKE } from './words.js';
 
 export const MODES = Object.freeze(['tap', 'first', 'middle', 'build']);
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
@@ -70,11 +70,22 @@ function pick(pool, n, not, rand) {
   return shuffle(pool.filter((l) => !not.includes(l)), rand).slice(0, n);
 }
 
-/** A sequence of `n` items from `list` with no item twice in a row (and each used before repeats). */
-function sequence(list, n, rand) {
+/**
+ * A sequence of `n` items from `list` with no item twice in a row (and each used before repeats).
+ * `avoid`: words shown lately (oldest first): the first bag deals the others first and those last,
+ * the newest at the very end (Woordzoeker's and Kleurenkermis's `dealOrder`), so a fresh round takes
+ * a word just seen only when the list runs out. Empty: exactly the sequence of before.
+ */
+function sequence(list, n, rand, avoid = []) {
   const out = [];
   let bag = [];
+  let first = avoid.length > 0;
   while (out.length < n) {
+    if (!bag.length && first) {
+      first = false;
+      const at = new Map(avoid.map((w, k) => [w, k]));
+      bag = [...shuffle(list.filter((x) => !at.has(x)), rand), ...list.filter((x) => at.has(x)).sort((a, b) => at.get(a) - at.get(b))];
+    }
     if (!bag.length) bag = shuffle(list, rand);
     let k = bag.findIndex((x) => x !== out[out.length - 1]);
     if (k < 0) k = 0;
@@ -104,8 +115,10 @@ const allLookalikes = (letter) => [...lookalike(letter), ...similar(letter, fals
  *   first:  { word, letter, options }
  *   middle: { word, at, letter, options }   at: the index of the missing letter
  *   build:  { word, hint, tiles }         hint: BUILD_HINT of the tier
+ * `more`: the bigger word lists of the release flag letters-meer (bank.js, BANK_MORE and BUILD_MORE);
+ * `avoid`: words shown lately in this session, dealt last (`sequence`). Both off: the round of before.
  */
-export function makeRound({ mode, tier, lang = 'nl', seed, upper = false }) {
+export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more = false, avoid = [] }) {
   const rand = rng(seed);
   const n = ROUND_LEN[mode];
   const mirrors = tier === 't3';
@@ -128,8 +141,8 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false }) {
     });
   }
   if (mode === 'first') {
-    const words = firstWords(lang, tier).map(([w]) => w);
-    return sequence(words, n, rand).map((word) => {
+    const words = firstWords(lang, tier, more).map(([w]) => w);
+    return sequence(words, n, rand, avoid).map((word) => {
       const letter = word[0];
       // tiers 1 and 2: the tier's letters and the first letters of its words (so the answer is not
       // the only letter from outside the set); tier 3: the alphabet. Never a letter that sounds the
@@ -141,9 +154,9 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false }) {
     });
   }
   if (mode === 'middle') {
-    const items = middleWords(lang, tier);
+    const items = middleWords(lang, tier, more);
     const gaps = Object.fromEntries(items);
-    return sequence(items.map(([w]) => w), n, rand).map((word) => {
+    return sequence(items.map(([w]) => w), n, rand, avoid).map((word) => {
       const at = gaps[word][Math.floor(rand() * gaps[word].length)];
       const letter = word[at];
       // never a letter that sounds the same or that spells another word in the gap (k_t: no i for
@@ -155,8 +168,8 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false }) {
       return { word, at, letter, options: shuffle([letter, ...twins, ...rest], rand) };
     });
   }
-  const words = (BUILD[lang] || BUILD.nl)[tier];
-  return sequence(words, n, rand).map((word) => {
+  const words = buildFor(lang, tier, more);
+  return sequence(words, n, rand, avoid).map((word) => {
     const letters = word.split('');
     // extra tiles: never a letter of the word or one that sounds like one; from tier 2 on some are
     // look-alikes of the word's letters (a d next to "bal", mirrored first in tier 3)
@@ -169,6 +182,14 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false }) {
     const extra = [...twins, ...pick(ALPHABET, EXTRA_TILES[tier] - twins.length, [...not, ...twins, ...letters.flatMap(allLookalikes)], rand)];
     return { word, hint: BUILD_HINT[tier], tiles: shuffle([...letters, ...extra], rand) };
   });
+}
+
+/** The words a round of this kind and tier deals from (none for "tap the letter"); `more`: letters-meer. */
+export function roundWords(mode, tier, lang = 'nl', more = false) {
+  if (mode === 'first') return firstWords(lang, tier, more).map(([w]) => w);
+  if (mode === 'middle') return middleWords(lang, tier, more).map(([w]) => w);
+  if (mode === 'build') return [...buildFor(lang, tier, more)];
+  return [];
 }
 
 /**
