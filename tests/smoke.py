@@ -18367,6 +18367,11 @@ def woordzoeker_flow(browser, base, problems):
     page.wait_for_timeout(150)
     if where(page) != ["woordzoeker", False] or wz_state(page)["roundId"] != "t1-2":
         problems.append(f"{label}: Volgende puzzel opened {where(page)}")
+    # Mark, 8 Dec 2026 ("2x dezelfde woordzoeker 2x achter elkaar"): the next puzzle shows other pictures
+    words1 = {x["word"] for x in st["words"]}
+    words2 = {x["word"] for x in wz_state(page)["words"]}
+    if words1 & words2:
+        problems.append(f"{label}: puzzle 2 repeats {sorted(words1 & words2)} of puzzle 1")
     wz_find(page, cdp, 1)
     page.locator("#woordzoeker-back").tap()
     page.wait_for_timeout(150)
@@ -18486,24 +18491,32 @@ def woordzoeker_flow(browser, base, problems):
     ctx.close()
 
 
-def woordzoeker_layouts(browser, base, problems):
+def woordzoeker_layouts(browser, base, problems, groter=False):
     """Every age (the full version) at 320x568, 390x844 in English, 844x390 and desktop: the grid
     square and on screen, every letter cell on screen, the word list under the grid upright and beside
     it sideways, the clues on screen and clear of the grid and of each other, the picture clues 48 px or more, Help 44 px or more, no sideways scroll; the
     9-10 puzzle (backwards and diagonal words) found by real drags (the mouse on desktop) to the end
-    card, under the real CSP at 390x844."""
-    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl"), (1024, 600, "nl")):
+    card, under the real CSP at 390x844. `groter`: the same with the release flag woordzoeker-groter
+    on (the bigger word-list tiles, Mark's mail of 8 Dec 2026), and then also 4-5's pictures bigger than
+    before (64 px or more on upright phones, 36 sideways) and every shown letter inside its own box."""
+    sizes = ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl"), (1024, 600, "nl"))
+    if groter:
+        sizes += ((568, 320, "nl"), (360, 640, "nl"), (736, 414, "nl"), (710, 390, "nl"))
+    for (w, h, lang) in sizes:
         touch = w < 1000
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
-        label = f"woordzoeker {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844),
+                                                  release={"woordzoeker-groter": True} if groter else None)
+        label = f"woordzoeker {w}x{h} {lang}{' groter' if groter else ''}"
         if lang == "en" and page.inner_text("#tile-woordzoeker .tile-name").strip() != "Word Search":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-woordzoeker .tile-name')!r}")
         page.click("#tile-woordzoeker")
         page.wait_for_timeout(150)
         if page.locator("#woordzoeker-menu .locked").count():
             problems.append(f"{label}: something locked in the full version")
-        for tier in ("t1", "t2", "t3", "t4"):
-            page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1')")
+        # the sizes for groter only: 4-5 and 6-7, the tiles that grew (8-10's lists are as before there)
+        for tier in (("t1", "t2") if (w, h) in ((568, 320), (360, 640), (736, 414), (710, 390)) else ("t1", "t2", "t3", "t4")):
+            # with the flag a menu puzzle has other words every play: a fixed seed, the same every run
+            page.evaluate(f"window.__bubbels.woordzoeker.start('{tier}-1', {7919 if groter else 'null'})")
             page.wait_for_timeout(200)
             if where(page)[1]:
                 page.click("#ov-buttons button")
@@ -18511,6 +18524,20 @@ def woordzoeker_layouts(browser, base, problems):
             st = wz_state(page)
             if st["lang"] != lang or not st["words"]:
                 problems.append(f"{label} {tier}: the puzzle is in {st['lang']}")
+            if page.evaluate("document.querySelector('#screen-woordzoeker').classList.contains('wz-groter')") != groter:
+                problems.append(f"{label} {tier}: the bigger tiles are {'off' if groter else 'on'}")
+            if groter and tier == "t1":
+                pics = page.eval_on_selector_all("#wz-clues .wz-pic", "els => els.map(e => e.getBoundingClientRect().width)")
+                want = 64 if h > w else 36
+                if len(pics) != 3 or min(pics) < want:
+                    problems.append(f"{label}: 4-5 pictures of {pics} px (want {want}+)")
+                # every letter shown (peeked) sits inside its own box, none over the next
+                page.evaluate("document.querySelectorAll('#wz-clues .wz-slots').forEach(e => e.classList.remove('hidden-word'))")
+                bad = page.eval_on_selector_all("#wz-clues .wz-slot", "els => els.filter(e => { const s = e.getBoundingClientRect(), c = e.querySelector('.wz-ch').getBoundingClientRect(); return c.left < s.left - 1 || c.right > s.right + 1; }).length")
+                if bad:
+                    problems.append(f"{label}: {bad} letters wider than their box")
+                page.screenshot(path=str(SHOTS / f"woordzoeker-groter-t1-letters-{w}x{h}.png"))
+                page.evaluate("document.querySelectorAll('#wz-clues .wz-slots').forEach(e => e.classList.add('hidden-word'))")
             board = page.locator("#wz-board").bounding_box()
             if not bz_on_screen(board, w, h) or abs(board["width"] - board["height"]) > 1:
                 problems.append(f"{label} {tier}: the grid {board}")
@@ -18532,7 +18559,7 @@ def woordzoeker_layouts(browser, base, problems):
             if names != [x["word"] for x in st["words"]]:
                 problems.append(f"{label} {tier}: the clues are named {names}")
             # 4-5: every letter box inside its picture's button
-            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(), s = b.querySelector('.wz-slots').getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }).length")
+            spill = page.eval_on_selector_all("#wz-clues .wz-clue-btn", "els => els.filter(b => { const r = b.getBoundingClientRect(); return [b.querySelector('.wz-slots'), ...b.querySelectorAll('.wz-slot')].some(e => { const s = e.getBoundingClientRect(); return s.left < r.left - 0.5 || s.right > r.right + 0.5; }); }).length")
             if spill:
                 problems.append(f"{label} {tier}: letter boxes spill out of {spill} picture clues")
             # the word list: under the grid when upright, beside it when sideways
@@ -18546,7 +18573,7 @@ def woordzoeker_layouts(browser, base, problems):
                 problems.append(f"{label} {tier}: Help {hb}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tier}: sideways scroll")
-            page.screenshot(path=str(SHOTS / f"woordzoeker-{tier}-{w}x{h}-{lang}.png"))
+            page.screenshot(path=str(SHOTS / f"woordzoeker{'-groter' if groter else ''}-{tier}-{w}x{h}-{lang}.png"))
             if tier == "t4" and (w, h) in ((390, 844), (1280, 800)):
                 dirs = {x["dir"] for x in st["words"]}
                 for k in range(len(st["words"])):
@@ -18559,6 +18586,46 @@ def woordzoeker_layouts(browser, base, problems):
                 page.wait_for_timeout(120)
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
+
+
+def woordzoeker_groter(browser, base, problems):
+    """Woordzoeker's bigger word-list tiles (release flag woordzoeker-groter, 'test'): every layout
+    check of woordzoeker_layouts with the flag on, 568x320 and 360x640 too."""
+    woordzoeker_layouts(browser, base, problems, groter=True)
+    # with the flag every play of a menu puzzle brings other words (Kleurenkermis's kermis-meer, #251):
+    # puzzle 1, "Nog een keer" by a real tap, and puzzle 1 again from the menu share no word
+    label = "woordzoeker groter replay"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"woordzoeker-groter": True})
+    bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
+    page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    plays = []
+    for k in range(3):
+        st = wz_state(page)
+        plays.append({x["word"] for x in st["words"]})
+        if st["roundId"] != "t1-1" or len(st["words"]) != 3 or not {x["dir"] for x in st["words"]} <= {"E", "S"}:
+            problems.append(f"{label}: play {k + 1} is not puzzle 1 of 4-5: {st['roundId']} {st['words']}")
+        if k == 2:
+            break
+        for i in range(len(st["words"])):
+            wz_find(page, cdp, i)
+        wz_end_card(page)
+        if k == 0:
+            page.click("#ov-buttons button >> text=Nog een keer")
+        else:
+            page.click("#ov-buttons button >> text=Puzzels")
+            page.wait_for_timeout(150)
+            page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+        page.wait_for_timeout(200)
+    for a in range(3):
+        for b in range(a + 1, 3):
+            if plays[a] & plays[b]:
+                problems.append(f"{label}: plays {a + 1} and {b + 1} share {sorted(plays[a] & plays[b])}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
 
 
 # ---------- Zweedse puzzel (Picture Crossword) ----------
@@ -21119,6 +21186,7 @@ def main():
             planeten_layouts(browser, base, problems)
             woordzoeker_flow(browser, base, problems)
             woordzoeker_layouts(browser, base, problems)
+            woordzoeker_groter(browser, base, problems)
             zweeds_flow(browser, base, problems)
             zweeds_layouts(browser, base, problems)
             aankleden_flow(browser, base, problems)
@@ -21213,7 +21281,8 @@ PARTS = {"dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, ba
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
-         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts),
+         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
+         "woordzoeker-groter": (woordzoeker_groter,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
          "aankleden-print": (aankleden_print_hidden, aankleden_print),

@@ -331,11 +331,24 @@ function dirPicker(tier, dirs, fresh) {
   };
 }
 
-function place(r, T, pickDir, pool) {
+/**
+ * The pool in the order to try its words: a shuffle of it, or with `avoid` (words shown lately,
+ * oldest first) the fresh words shuffled first and the lately shown ones last, the newest at the very
+ * end (Kleurenkermis's `dealOrder`, #251), so a puzzle takes a word just seen only when nothing else fits.
+ */
+function dealOrder(r, pool, avoid) {
+  if (!avoid.length) return shuffle(r, pool);
+  const at = new Map(avoid.map((w, k) => [w, k])); // each word at its latest place
+  const fresh = pool.filter((x) => !at.has(x.word));
+  const seen = pool.filter((x) => at.has(x.word)).sort((a, b) => at.get(a.word) - at.get(b.word));
+  return [...shuffle(r, fresh), ...seen];
+}
+
+function place(r, T, pickDir, pool, avoid = []) {
   const n = T.size;
   const grid = Array.from({ length: n }, () => Array(n).fill(''));
   const words = [];
-  for (const cand of shuffle(r, pool)) {
+  for (const cand of dealOrder(r, pool, avoid)) {
     if (words.length >= T.count) break;
     const w = cand.word;
     if (words.some((x) => x.word.includes(w) || w.includes(x.word) || reverse(x.word).includes(w) || w.includes(reverse(x.word)))) continue;
@@ -363,10 +376,12 @@ function place(r, T, pickDir, pool) {
 /**
  * A puzzle for a tier in a language from a seed: { tier, lang, seed, round, grid (rows of letters),
  * words ([{ word, pic, dir, cells }], in the order shown) }. `round` is the menu puzzle's number (its
- * directions, `dirsFor`), or null for a random puzzle. Always one with no problems: placing and
- * filling are tried again (from the same seed, so the same puzzle every time) until it is right.
+ * directions, `dirsFor`), or null for a random puzzle. `avoid`: words shown lately (oldest first),
+ * taken only when nothing else fits (empty: exactly the puzzle of before). Always one with no
+ * problems: placing and filling are tried again (from the same seed, so the same puzzle every time)
+ * until it is right.
  */
-export function makePuzzle({ tier, lang, seed, round = null }) {
+export function makePuzzle({ tier, lang, seed, round = null, avoid = [] }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const L = LANGS.includes(lang) ? lang : 'nl';
@@ -376,7 +391,7 @@ export function makePuzzle({ tier, lang, seed, round = null }) {
   const r = rng(seed);
   const pool = wordPool(tier, L);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const laid = place(r, T, pickDir, pool);
+    const laid = place(r, T, pickDir, pool, avoid);
     if (!laid) continue;
     const firsts = new Set(laid.words.map((w) => w.word[0]));
     const letters = [...FILL[L]].filter((ch) => tier !== 't1' || !firsts.has(ch));
@@ -393,6 +408,43 @@ export function makePuzzle({ tier, lang, seed, round = null }) {
 
 /** The seed of a menu round: the same puzzle for that round and language every time. */
 export const roundSeed = (id, lang) => hashSeed(`woordzoeker:${id}:${lang}`);
+
+const menuCache = new Map();
+const deepFreeze = (o) => {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
+/**
+ * A menu puzzle: its round's seed, and none of the words of the puzzles before it in its age (Mark,
+ * 8 Dec 2026: "2x dezelfde woordzoeker 2x achter elkaar op age 4-5": 4-5's 38 words gave puzzles
+ * 1 and 2 two of their three pictures in common). Puzzle 1 is the puzzle of before; the six of an
+ * age share no word (tested), so "Volgende" always brings other pictures. The same every time.
+ */
+export function menuPuzzle(tier, round, lang) {
+  const R = Number(round);
+  const key = `${tier}-${R}:${lang}`;
+  if (!menuCache.has(key)) {
+    const avoid = [];
+    for (let k = 1; k < R; k++) avoid.push(...menuPuzzle(tier, k, lang).words.map((w) => w.word));
+    // frozen: one shared puzzle per round, never changed by whoever shows it
+    menuCache.set(key, deepFreeze(makePuzzle({ tier, lang, seed: roundSeed(`${tier}-${R}`, lang), round: R, avoid })));
+  }
+  return menuCache.get(key);
+}
+
+/**
+ * The words shown lately in this session for random puzzles of an age (oldest first), with the
+ * puzzle just made added: a shuffled bag, every word once before one comes back. Kept at most the
+ * pool less two puzzles' worth, so the next puzzle always has fresh words to choose from.
+ */
+export function rememberWords(tier, lang, recent, words) {
+  const keep = Math.max(0, wordPool(tier, lang).length - 2 * TIERS[tier].count);
+  const out = [...recent.filter((w) => !words.includes(w)), ...words];
+  return out.slice(Math.max(0, out.length - keep));
+}
 
 /**
  * What a selection from cell a to cell b finds: the index of the word lying exactly there (from
