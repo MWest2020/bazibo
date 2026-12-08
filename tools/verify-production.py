@@ -8,7 +8,9 @@ zekerheid hebben dat als we iets deployen, het goed komt ... liefst geautomatise
 For every address, in a fresh browser profile (like an incognito window), phone-sized:
   1. its sw.js has the expected cache name (`--tries` requests at most, `--delay` s apart: Plesk
      pulls the branch production a little after the promote; a query of its own passes any cache);
-  2. the home screen gets ready, with exactly <n> tiles, no page error and no CSP violation;
+  2. the home screen gets ready, with exactly <n> tiles, no page error and no CSP violation (a
+     script Cloudflare injects, such as its Web Analytics beacon, is named as such: switch it off in
+     Cloudflare, never allow it in the CSP);
   3. three games open from their tile (each in a fresh load).
 With `--sw <url>` (an address that is the same as one listed) that site's service worker is let in
 and must be active (its install, the whole precache, finished) with a cache under the expected name. Without it the worker is blocked: bazibo.nl's
@@ -31,6 +33,21 @@ PREFER = ["treintje", "memory", "bubbels", "kleuren", "vier"]
 
 
 FAILED = 3  # a check failed (never 1: that is how Python exits on a crash)
+
+# Scripts Cloudflare's proxy puts into the HTML by itself (8 Dec 2026: the zone bazibo.nl got Web
+# Analytics switched on by Cloudflare when it was activated, for visitors outside the EU only, so a
+# check from the Netherlands never saw it and the one on a US runner did). Bazibo promises no tracking
+# and no network calls: the CSP blocks them and the check fails; this only says where to look.
+INJECTED = {
+    "static.cloudflareinsights.com": "Cloudflare injected a third-party script (Web Analytics beacon, "
+    "static.cloudflareinsights.com); switch Web Analytics off for the zone in Cloudflare "
+    "(docs/how-to/web-release.md#cloudflare-injects-a-script); never allow it in the CSP",
+}
+
+
+def injected(seen):
+    """The named causes of scripts Cloudflare injected, for the CSP violations and page errors seen."""
+    return [why for host, why in INJECTED.items() if any(host in str(s) for s in seen)]
 
 
 def first_line(e):
@@ -97,12 +114,17 @@ def check(browser, url, version, tiles, allow_sw, games_n, problems):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        named = set()
 
         def gather(where):
             try:
                 csp = page.evaluate("window.__csp || []")
             except Exception:  # noqa: BLE001
                 csp = []
+            for why in injected(csp + errors):
+                if why not in named:  # once per address: every load shows it again
+                    named.add(why)
+                    problems.append(f"{label}: {why}")
             if csp:
                 problems.append(f"{label}{where}: CSP violations {csp[:3]}")
             if errors:
