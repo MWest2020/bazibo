@@ -12,7 +12,7 @@
 // and are gone when the round ends. Saved (games.gevoelens): stars per round and the how-to cards
 // seen. Nothing else (tests/gevoelens.test.js reads this file to check it).
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected } from './rules.js';
+import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected, isPositive } from './rules.js';
 import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg, smileySvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -325,7 +325,7 @@ export function createGevoelens(shell) {
         game.said = res.done ? ['gevoelens.mixedDone', { friend: qq.friend, a, b, why: `gevoelens.mixedWhy.${qq.story}` }] : ['gevoelens.mixedOne', { feeling: a }];
       } else if (qq.kind === 'meter') {
         const k = game.st.picked.length - 1;
-        game.said = res.done ? [['blij', 'trots'].includes(qq.feeling) ? 'gevoelens.meterDone' : 'gevoelens.meterCalm', {}] : ['gevoelens.meterNext', { level: k, step: opt }];
+        game.said = res.done ? [isPositive(qq.feeling) ? 'gevoelens.meterDone' : 'gevoelens.meterCalm', {}] : ['gevoelens.meterNext', { level: k, step: opt }];
       }
     } else {
       sfx.plink(0.5);

@@ -15086,7 +15086,7 @@ def gevoelens_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "gevoelens-right-390x844.png"))
     vm_axe(page, "gevoelens-play", problems)
     gv_next(page, cdp)
-    for i in range(1, 5):
+    for i in range(1, 6):
         if gv_state(page)["i"] != i:
             problems.append(f"{label}: Verder went to story {gv_state(page)['i']}, not {i}")
         gv_finish_question(page, cdp)
@@ -15121,7 +15121,7 @@ def gevoelens_flow(browser, base, problems):
     # the end of the free part
     page.evaluate("window.__bubbels.gevoelens.start('t1-6')")
     page.wait_for_timeout(150)
-    for i in range(5):
+    for i in range(6):
         gv_finish_question(page, cdp)
         gv_next(page, cdp)
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
@@ -15160,7 +15160,7 @@ def gevoelens_full(browser, base, problems):
         if where(page)[1]:
             page.click("#ov-buttons button")
             page.wait_for_timeout(120)
-        for i in range(5):
+        for i in range(6):
             st = gv_state(page)
             q = st["q"]
             kind = q["kind"]
@@ -15183,6 +15183,11 @@ def gevoelens_full(browser, base, problems):
                     problems.append(f"{label} {name}: a helper did not calm the friend ({page.inner_text('#gv-status')!r})")
                 if "help" not in seen:
                     page.screenshot(path=str(SHOTS / "gevoelens-help-calm-390x844.png"))
+            elif kind == "face" and rid.startswith("t3"):
+                cols = page.evaluate("getComputedStyle(document.querySelector('#gv-opts')).gridTemplateColumns.split(' ').length")
+                if cols != 2:
+                    problems.append(f"{label} {name}: four faces in {cols} columns on a phone (2 x 2 expected)")
+                gv_tap(page, cdp, q["right"])
             elif kind == "face":
                 if len(q["options"]) != 4:
                     problems.append(f"{label} {name}: {len(q['options'])} faces")
@@ -15223,6 +15228,10 @@ def gevoelens_full(browser, base, problems):
                 aria = page.get_attribute("#gv-meter", "aria-label") or ""
                 if not gv_state(page)["st"]["done"] or "heel erg" not in aria:
                     problems.append(f"{label} {name}: the thermometer: {gv_state(page)['st']}, {aria!r}")
+                # a nice feeling's thermometer never ends with "calm down first" (only a difficult one does)
+                calm = "rustig te worden" in page.inner_text("#gv-status")
+                if calm != (q["feeling"] in ("verdrietig", "boos", "bang")):
+                    problems.append(f"{label} {name}: the {q['feeling']} thermometer ends with {page.inner_text('#gv-status')!r}")
                 if "meter" not in seen:
                     page.screenshot(path=str(SHOTS / "gevoelens-meter-done-390x844.png"))
             seen.add(kind)
@@ -15282,7 +15291,7 @@ def gevoelens_layouts(browser, base, problems):
             if where(page)[1]:
                 page.click("#ov-buttons button")
                 page.wait_for_timeout(150)
-            for i in range(5):
+            for i in range(6):
                 st = gv_state(page)
                 kind = st["q"]["kind"]
                 name = f"{rid} q{i} {kind}"
@@ -15413,10 +15422,16 @@ def gevoelens_extras(browser, base, problems):
         problems.append(f"{label}: the smiley is not yellow inside ({yellow})")
     page.screenshot(path=str(SHOTS / "gevoelens-teken-390x844.png"))
     vm_axe(page, "gevoelens-teken", problems)
+    # Mark's case (8 Dec 2026): a happy face drawn with verdrietig chosen. The drawing is never judged: the
+    # card thanks the child and names the feeling the child chose, never "that is a sad face"
+    page.locator("#gv-draw-feelings .gv-chip[data-feeling='verdrietig']").tap()
+    page.wait_for_timeout(80)
     page.locator("#gv-draw-done").tap()
     page.wait_for_timeout(200)
     if not where(page)[1] or not page.locator("#ov-art canvas.gv-draw-thumb").count() or not page.locator("#ov-art .gv-friend-svg").count():
         problems.append(f"{label}: Klaar shows {page.inner_text('#ov-title')!r} without the drawing or Bol")
+    if page.inner_text("#ov-title") != "Dankjewel!" or not page.inner_text("#ov-text").startswith("Je koos verdrietig") or "gezicht" in page.inner_text("#ov-title"):
+        problems.append(f"{label}: the card judges the drawing: {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r}")
     page.screenshot(path=str(SHOTS / "gevoelens-teken-klaar-390x844.png"))
     vm_axe(page, "gevoelens-teken-klaar", problems)
     if card_buttons(page) != ["Bewaar bij mijn tekeningen", "Nog een tekening", "Terug naar Gevoelens"]:
