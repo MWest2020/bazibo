@@ -94,8 +94,7 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   finished word makes its letters hop one after the other while the picture blooms softly with a
   green glow. With reduced motion nothing flies or moves: every letter is simply there. Smoke part
   `letters_hop` (`shots/letters-hop-*`).
-- **More words** (release flag `letters-meer`, `'test'`: on the acceptance site, off for players until
-  Mark says live; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
+- **More words** (release flag `letters-meer`, live on Mark's "mag live" of 8 Dec 2026, 22:09; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
   moeten worden. Het is wel nodig voor de speelbaarheid"): the bank gets `BANK_MORE` (`bank.js`), 45
   more things, each with a drawing (44 new in `pictures-more.js`, drafted with agy from a brief per
   picture in the outline style of the five short-word drawings and checked by eye on a contact sheet,

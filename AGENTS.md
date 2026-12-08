@@ -266,7 +266,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
   `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
   8 Dec 2026; smoke part `woordzoeker-groter`).
-  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026): `'letters-meer'`, `'zweeds-meer'`,
+  On since Mark's "mag live" (mail of 8 Dec 2026, 22:09): `'letters-meer'`, `'zweeds-meer'`,
   `'woordzoeker-meer'` and `'doolhof-meer'`, the word bank's `BANK_MORE` (45 more things with their
   drawings, `web/games/letters/pictures-more.js`) and a fresh puzzle once a tier's levels are done
   (smoke part `woorden-meer`; the other parts of those games force them off with `MEER_OFF`).
