@@ -39,23 +39,57 @@ The ages:
   eight planets in order; a tap on a planet opens a card with its place from the Sun, its size, its
   temperature, its moons, a year there, rock or gas, and the jump. The planets looked at get a tick and a
   dot. The drawing is not to scale, and the screen says so.
+**Third round of Mark's feedback** (his mail of 7 Dec 2026, 23:11: "Begint leuk te worden, maar voor age 3-5
+de zon op de achtergrond. weten ze gelijk dat die veel groter is en indien mogelijk, langzaam draaien rond de
+zon als de puzzle opgelost is. Age 6-7 drag the moons? leuker. Achtergrond hemel met sterren. Zon mag ook getoond
+worden in age 8-10. Het springen ook tonen. en vooral als je hoger kan springen dan op aarde. lager hoeft niet.
+beetje anticlimax."):
+
+- **A night sky with stars** behind the whole play area (every age): two layers of small white stars on a dark
+  blue, still (a twinkle kept the page drawing all the time and made touch input lag on slow devices); the line, the dots and the small print turn
+  light on it.
+- **3-5: a big Sun** in the middle (`BIG_SUN` in `orbit.js`: its disc 0.29 of the half square, at least 1.6 times
+  as wide as Jupiter on its spot and about 2.5 times the Earth, with a soft glow; its rays end inside its clear
+  zone), the three or four spots still 48 px or more. **When every planet is on its orbit, they go slowly round
+  the Sun** (`showSpeeds`: the innermost about 20° a second, the others slower as in the real solar system, speed
+  ∝ 1 / r^1.5; planets may pass each other then, nothing is touched any more) for `SHOW_MS` (3.6 s), the Sun
+  glowing, and they keep going behind the end card. With reduced motion nothing moves: the Sun glows and the end
+  card comes after 1.6 s.
+- **6-7: the moons** instead of a part of the solar system (below).
+- **8-10: a bigger Sun** too (`SUN_DISC` 0.22 instead of 0.15, still clear of Mercury's ring), and the jump only
+  where you jump clearly higher than on the Earth (below); **Blokje really jumps**: three jumps from the ground up
+  to the height and back (1.4 s each), the height marked with a line, the place you jump on drawn in the sky of the
+  scene (still at the height with reduced motion).
+
 - **3-5: sleep de planeten naar hun plek** (free). Three or four planets that look nothing alike
   (`T1_SETS`: the Earth, Mars, Saturn and Jupiter, in some rounds Mercury, or Neptune without the Earth;
   never Venus or Uranus, which look too much like the Earth, Saturn or Neptune), big in the tray and on big spots. Every empty
   spot glows softly and shows the faint ghost of its planet (its colour and size, a dashed edge), so no
   reading and no knowing is needed: only looking. After one try the right spot glows stronger. When all are
   on their orbit, the end card.
-- **6-7: een deel van het zonnestelsel** (full version). Five planets in a row from the Sun (rounds 1-3;
-  round 1 Mercury to Jupiter) or six (rounds 4-6), the spots only a dashed ring the size of their planet:
-  less help, knowing the order helps; after one try the right spot glows and shows its ghost. Then "Naar de
-  vragen" and three of the questions of before: which of three planets is the biggest or smallest, the
+- **6-7: sleep de manen naar hun planeet** (full version; Mark, 8 Dec 2026: "drag the moons? leuker"). Two or
+  three planets, each in a row with its picture, its name and how many moons it has ("1 maan", "2 manen", for a
+  giant "4 van de meer dan 90 manen", a lower bound), and a spot per moon of the round beside it, every spot
+  with the faint ghost of its moon (`MOON_ROUNDS`: the Earth and Mars; the Earth and Jupiter; Mars and Saturn;
+  Jupiter and Neptune; the Earth, Mars and Saturn; Mars and Jupiter: at most six moons, every moon in some
+  round). The child drags each moon from the tray to its spot (or taps it, then the spot); the same rules as the
+  planets (`dropNear`, the spots measured on the screen: near its own spot it snaps in, right on another it is a
+  try, counted once, then its own spot glows). Each moon placed says what it is known for (NASA Science): the
+  Moon about 3,500 km wide, Phobos a rock of 22 km "een beetje zoals een aardappel", Deimos 13 km, Io's
+  volcanoes, the sea likely under Europa's ice, Ganymede the biggest moon and wider than Mercury, Callisto full
+  of craters, Titan the only moon with thick air, Enceladus's fountains of ice, Triton one of the coldest
+  places we know. Nothing turns here. Then "Naar de vragen" and three of the questions of before: which of three planets is the biggest or smallest, the
   warmest or coldest, which has no moon or the most moons, and how many moons the Earth, Mars, Mercury or
   Venus have (0, 1 or 2). These questions were made for 6-7 and fit them, so they stay with 6-7, after the
   dragging.
 - **8-10: het hele zonnestelsel** (full version). All eight planets on their orbits (rings only, the glow
   after two tries), then four questions: every round starts with the jump ("Op de aarde spring je 50 cm
-  hoog. Hoe hoog spring je op Mars?"; after the right answer Blokje, Disco's friend, jumps beside a pole
-  with a mark every 50 cm and the Earth's jump as a dashed line), then where you jump the highest, the
+  hoog. Hoe hoog spring je op Mars?"), asked only where you jump clearly higher (`JUMP_BODIES`: Mercury and
+  Mars 1.3 m, the Moon 3 m, Io 2.7 m, Europa 3.7 m, Ganymede 3.4 m, Titan 3.6 m, rounded once: from a metre up to 10 cm; never Venus, Saturn or Uranus
+  at 55 cm, never a giant), the heights offered never under the Earth's 50 cm (`JUMP_CHOICES` 50 cm, 2, 5 and
+  8 m); after the right answer Blokje, Disco's friend (about 1.2 m tall in the scene), jumps beside a pole of 4 m
+  with a mark every 50 cm and the Earth's jump as a dashed line; then where you jump the highest (three of
+  `JUMP_BODIES`), the
   planet farthest from or nearest to the Sun, the fastest round the Sun, the most moons, the hottest
   (Venus, not Mercury: its thick clouds keep the heat in).
 - Every right answer says a real fact about the planet; a choice that does not fit says the fact of
@@ -69,6 +103,26 @@ The ages:
 - No timers, no voice, no network; the shell's sounds.
 
 ## The facts and where they come from
+
+The moons (`MOONS` in `facts.js`, checked against a second copy in the test): NASA's fact sheets, typed as they
+give them. Width = twice the (mean) radius; gravity = G·M / r² where the sheet gives a mass.
+
+| Moon | Planet | Width (km) | Gravity (m/s²) | Jump | Source |
+| --- | --- | --- | --- | --- | --- |
+| Maan (Moon) | Aarde | 3,475 | 1.62 | 300 cm | [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html) |
+| Phobos | Mars | 22 | | | [Mars Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) (13.0 x 11.4 x 9.1 km) |
+| Deimos | Mars | 13 | | | same (7.8 x 6.0 x 5.1 km) |
+| Io | Jupiter | 3,643 | 1.80 | 270 cm | [Jovian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html) |
+| Europa | Jupiter | 3,122 | 1.31 | 370 cm | same |
+| Ganymedes (Ganymede) | Jupiter | 5,262 | 1.43 | 340 cm | same |
+| Callisto | Jupiter | 4,821 | 1.24 | | same |
+| Titan | Saturnus | 5,150 | 1.35 | 360 cm | [Saturnian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html) |
+| Enceladus | Saturnus | 504 | | | same (257 x 251 x 248 km) |
+| Triton | Neptunus | 2,707 | | | [Neptunian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptuniansatfact.html) |
+
+What each is known for: NASA Science's moon pages (https://science.nasa.gov/solar-system/moons/). The moons are
+drawn by us in the planets' style (`MOON_ART` in `art.js`), in the order of their real widths, not to scale.
+
 
 All numbers are in `facts.js`, with the sources in its header, and checked again in
 `tests/planeten.test.js` against a second copy of the fact sheet's values.
@@ -101,8 +155,8 @@ All numbers are in `facts.js`, with the sources in its header, and checked again
 - Jupiter and Saturn are gas giants, Uranus and Neptune ice giants (NASA's terms); none of the four has
   solid ground. Temperatures say °C; a year says "aardse dagen" or "aardse jaren"; every jump is said
   together with the 50 cm on the Earth it is compared with.
-- Eight planets: Pluto is a dwarf planet since 2006 (IAU) and the Moon is no planet; neither is in
-  the game.
+- Eight planets: Pluto is a dwarf planet since 2006 (IAU) and is not in the game; the Moon is no planet
+  and is in the game only as a moon (6-7, and the jump for 8-10).
 
 Free: Het zonnestelsel and 3-5 (`meta.freeTiers`); the full version adds 6-7 and 8-10. Saved under
 `games.planeten`: stars per round, `howSeen`, `lastTier` and `seen` (the planets looked at); a
@@ -113,4 +167,4 @@ reduced motion). `tests/planeten.solvable.test.js`: every menu round and 300 see
 number played to the end through `dropSpot`, turned to a random angle before every drop, wrong spots
 first. Smoke part `planeten` (`tests/smoke.py`: real drags and turns by a finger from the tile to the win
 card at 390x844 under the real CSP, the free part ending with only OK, 6-7 and 8-10 with their
-questions, the calm turning with and without reduced motion, five sizes; screenshots `shots/planeten-*`).
+questions, the big Sun and the planets going round it when done (not with reduced motion), the moons of 6-7, the calm turning with and without reduced motion, five sizes; screenshots `shots/planeten-*`).

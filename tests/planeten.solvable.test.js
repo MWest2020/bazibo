@@ -9,11 +9,51 @@
 // wrong ones first still reaches it (the help glows after MAX_TRIES).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MOONS } from '../web/games/planeten/facts.js';
 import { TIER_IDS, ROUNDS_PER_TIER, QUIZ_LEN, MAX_TRIES, ORBIT_TRIES, fixedRound, makeRound, placeFits, spotOf, judge, rng } from '../web/games/planeten/rules.js';
-import { orbitLayout, spotXY, dropSpot } from '../web/games/planeten/orbit.js';
+import { orbitLayout, spotXY, dropSpot, dropNear } from '../web/games/planeten/orbit.js';
+
+const hostOf = (m) => MOONS[m].planet;
+
+// 6-7, the moons: the spots in rows beside their planets (as the screen lays them out: 64 px apart, a row
+// per planet), each dropped on first by up to two others, then on its own spot a little off centre.
+function playMoons(o, rand) {
+  const pts = [];
+  const col = {};
+  // each moon in its planet's row, one after the other
+  const rowOf = (m) => o.hosts.findIndex((h) => h === hostOf(m));
+  o.planets.forEach((m, k) => {
+    const r = rowOf(m);
+    col[r] = (col[r] || 0) + 1;
+    pts[k] = [150 + col[r] * 64, 60 + r * 90];
+  });
+  const s = 29;
+  const placed = new Set();
+  let counted = 0;
+  for (const m of o.tray) {
+    const open = () => o.planets.map((q) => !placed.has(q));
+    const own = spotOf(o, m);
+    assert.ok(own >= 0 && open()[own]);
+    const others = o.planets.map((_, k) => k).filter((k) => k !== own && open()[k]).sort(() => rand() - 0.5).slice(0, 2);
+    for (const k of others) {
+      const got = dropNear(pts, s, pts[k][0], pts[k][1], own, open());
+      assert.equal(got, k, 'right on another spot is a try there');
+      assert.equal(placeFits(o, m, got), false);
+    }
+    if (others.length) counted++;
+    const a = rand() * 2 * Math.PI;
+    const off = rand() * 0.9 * s;
+    const got = dropNear(pts, s, pts[own][0] + off * Math.cos(a), pts[own][1] + off * Math.sin(a), own, open());
+    assert.equal(got, own, `${m} dropped on its spot snaps in`);
+    placed.add(m);
+  }
+  assert.equal(placed.size, o.planets.length, 'every moon with its planet');
+  return counted;
+}
 
 function playOrbit(tier, o, rand) {
-  const lay = orbitLayout(o.planets.length);
+  if (o.kind === 'moons') return playMoons(o, rand);
+  const lay = orbitLayout(o.planets.length, !!o.big);
   const placed = new Set();
   let counted = 0;
   for (const p of o.tray) {
