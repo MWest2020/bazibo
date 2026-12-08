@@ -44,6 +44,21 @@ the fold by a real tap (`choose`, `unfold` in `tests/smoke.py`). What the fold e
 `fold-emptied` (display none) and comes back on the next call, so a menu kept in the page shows
 again after a purchase or a restore; the smoke test buys in the session and checks Bubbels and Dogudoku.
 
+**First load** (Mark, 7 Dec 2026: "we laden veel js files. wachten we daar op?";
+[first load](docs/reference/first-load.md)): main.js imports no game's code. The home screen needs
+only the shell, each game's `meta.js` and `strings.js`, and the tiles' pictures in `web/js/tile-art.js`
+(written by `tools/gen-tile-art.mjs`, `npm run tiles`, from each game's own art), all of them
+preloaded by `<link rel="modulepreload">` in `index.html` (`tools/gen-preload.mjs`, also `npm run
+tiles`); `tests/tile-art.test.js` fails when either is stale: run it after changing a tile's art or
+main.js's imports, then `npm run stamp`. `data-home` on
+`<html>` means a tap works (and main.js fades out the splash of `index.html`: the mark on paper from
+`css/splash.css`, the only stylesheet that blocks the first paint: `style.css` and the games' sheets
+are `media="print"` until main.js makes them the page's and waits for them, `stylesIn`; a spinner only after 300 ms); a game's code (`web/js/game-loaders.js`) comes on its tile's tap
+(`startGame`: a calm "Even laden…" card only after 300 ms) or at idle (`prefetchGames`); then the
+service worker registers, then `data-ready` (every game in; the smoke test waits for it and loads
+everything at once with `?test`). A new game adds a line to `game-loaders.js`, its tile picture to
+`tools/gen-tile-art.mjs` and its extras (sound, the gate) to `shellFor` in main.js.
+
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
 `meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
 audience: Leren first for teachers, then Puzzels, Bordspellen, Creatief, Actie; a new game picks

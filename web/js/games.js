@@ -1,7 +1,8 @@
 // The games in the app, in the order of the tiles on the home screen. A game that is not ready
 // yet shows as a "coming soon" tile. Adding a game: web/games/<id>/ with meta.js (id, titleKey,
-// group, free tier), strings.js and a controller, then an entry here; the shell builds its tile
-// in the section of its `group` (main.js) and draws its art.
+// group, free tier), strings.js and a controller, then an entry here, a line in game-loaders.js
+// (its code, loaded on demand) and its tile picture in tools/gen-tile-art.mjs (`npm run tiles`);
+// the shell builds its tile in the section of its `group` (main.js) and draws that picture.
 import { meta as bubbels } from '../games/bubbels/meta.js';
 import { meta as dogudoku } from '../games/dogudoku/meta.js';
 import { meta as picturedoku } from '../games/picturedoku/meta.js';
