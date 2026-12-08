@@ -121,7 +121,10 @@ test('the home page: Dutch title and description that t() keeps up in both langu
 test('the address can ask for a language; the canonical keeps only that', () => {
   assert.equal(urlLang('?lang=en'), 'en');
   assert.equal(urlLang('?test&lang=nl'), 'nl');
-  assert.equal(urlLang('?lang=de'), null);
+  // ?lang=de only while German is on (the flag 'taal-de'); never in the canonical before step 3
+  assert.equal(urlLang('?lang=de', ['nl', 'en']), null);
+  assert.equal(urlLang('?lang=de', ['nl', 'en', 'de']), 'de');
+  assert.equal(canonicalHome('?lang=de'), SITE);
   assert.equal(urlLang(''), null);
   assert.equal(canonicalHome(''), SITE);
   assert.equal(canonicalHome('?test'), SITE);

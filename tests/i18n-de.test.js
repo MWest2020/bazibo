@@ -25,7 +25,7 @@ const DROPPED = {
 };
 
 const withFlag = (on, fn) => {
-  useFlags(resolveFlags({ ...RELEASE, 'taal-de': on ? true : RELEASE['taal-de'] }, false));
+  useFlags(resolveFlags({ ...RELEASE, 'taal-de': on }, false));
   try {
     return fn();
   } finally {
@@ -35,7 +35,7 @@ const withFlag = (on, fn) => {
 
 test('German is a language with a table, behind the flag taal-de', () => {
   assert.ok(LANGS.includes('de'));
-  assert.equal(RELEASE['taal-de'], 'test', "'test' until Mark's live: on the acceptance site and previews only");
+  assert.ok(RELEASE['taal-de'] === true || RELEASE['taal-de'] === false, 'live since Mark\'s "Top, mag door (live)!" (8 Dec 2026); false only after a kill');
   withFlag(false, () => assert.deepEqual(availableLangs(), ['nl', 'en']));
   withFlag(true, () => assert.deepEqual(availableLangs(), ['nl', 'en', 'de']));
 });
