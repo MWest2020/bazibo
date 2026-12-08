@@ -12,7 +12,8 @@ part; one €1 purchase opens every game. More in [About Bazibo](docs/explanatio
   outside the app's own origin (a Content Security Policy enforces it).
 - **Offline:** everything works without internet (service worker).
 - **PEGI 3.**
-- **Dutch and English:** it follows the device; Dutch is the fallback.
+- **Dutch and English:** it follows the device; Dutch is the fallback. German is being added in
+  steps, on the acceptance site first ([Deutsch](docs/reference/i18n-de.md)).
 
 Play it: https://bazibo.nl/.
 

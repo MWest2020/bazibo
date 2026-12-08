@@ -7,24 +7,27 @@
 // `?lang=nl` and `?lang=en` give each language an address (a saved choice still wins, see
 // main.js); the plain address is the x-default that follows the device. The hreflang links in
 // index.html and web/sitemap.xml name these three addresses; tests/seo.test.js keeps them in step.
-import { LANGS } from './i18n.js';
+import { availableLangs } from './i18n.js';
 
 export const SITE = 'https://bazibo.nl/';
+/** The languages search engines get an address for. German joins with its parents' pages and its
+ *  hreflang (step 3 of docs/reference/i18n-de.md); `?lang=de` works for players while German is on. */
+export const SEO_LANGS = Object.freeze(['nl', 'en']);
 
-/** The language the address asks for (`?lang=nl` or `?lang=en`), or null. */
-export function urlLang(search = '') {
+/** The language the address asks for (`?lang=nl`, `?lang=en`; `?lang=de` while German is on), or null. */
+export function urlLang(search = '', langs = availableLangs()) {
   let lang = null;
   try {
     lang = new URLSearchParams(search).get('lang');
   } catch {
     return null;
   }
-  return LANGS.includes(lang) ? lang : null;
+  return langs.includes(lang) ? lang : null;
 }
 
 /** The home screen's canonical address for this address: only `lang` is kept. */
 export function canonicalHome(search = '') {
-  const lang = urlLang(search);
+  const lang = urlLang(search, SEO_LANGS);
   return lang ? `${SITE}?lang=${lang}` : SITE;
 }
 

@@ -184,7 +184,7 @@ test('sanitizing drops anything of the wrong shape and never throws', () => {
       vier: { setup: { board: 'big', deep: { no: 1 } }, tokens: Array(40).fill('a'), fn: () => 1 },
       klok: 'not an object',
     },
-    settings: { muted: 'yes', lang: 'de' },
+    settings: { muted: 'yes', lang: 'fr' },
   };
   const clean = sanitizePayload(evil);
   assert.deepEqual(clean.games.bubbels.stars, { 1: 3, 4: 1e6 });
@@ -436,4 +436,9 @@ test('the parked list: an empty or all-rubbish list in a code never clears the r
     assert.equal('favorites' in incoming.settings, false);
     assert.deepEqual(replaceTransfer(mine, incoming).settings.favorites, ['bubbels']);
   }
+});
+
+test('German as the language travels (it only counts on a device where German is on: i18n.js pickLang)', () => {
+  const got = sanitizePayload({ v: 1, games: {}, settings: { muted: false, lang: 'de' } });
+  assert.equal(got.settings.lang, 'de');
 });

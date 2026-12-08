@@ -59,6 +59,14 @@ export const GROUPS = [
   { id: 'creative', titleKey: 'home.group.creative' },
   { id: 'action', titleKey: 'home.group.action' },
 ];
+// The word games: their content is Dutch or English words, so while the app speaks German they
+// have no tile (step 1 of German; they come back with German words in step 2,
+// docs/reference/i18n-de.md#the-word-games-in-step-1). Slangetje's letter levels and Egeltje's word
+// rounds are hidden inside those games the same way (`hiddenForLang` there too).
+export const WORD_GAMES = Object.freeze(['letters', 'woordzoeker', 'zweeds']);
+/** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang`. */
+export const hiddenForLang = (id, lang) => lang === 'de' && (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id));
+
 // Where a game with an unknown `group` lands (with an error in the console), so it never disappears.
 export const OTHER_GROUP = Object.freeze({ id: 'other', titleKey: 'home.group.other' });
 

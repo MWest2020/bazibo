@@ -21,7 +21,8 @@ import { clampPan, zoomAround } from '../legpuzzel/rules.js';
 import { howSvg } from './art.js';
 import { iconSvg, iconInner, hasIcon } from './icons.js';
 import { isOn } from '../../js/release.js';
-import { addStrings, getLang } from '../../js/i18n.js';
+import { addStrings, getLang, LANGS } from '../../js/i18n.js';
+import { nameIn } from './names-de.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -120,9 +121,9 @@ export function createKaart(shell) {
   function addNames(pack) {
     if (named.has(pack.id)) return;
     named.add(pack.id);
-    const table = { nl: {}, en: {} };
-    for (const g of pack.regions) for (const l of ['nl', 'en']) table[l][`kaart.r.${pack.id}.${g.id}`] = g[l];
-    for (const p of pack.points?.list || []) for (const l of ['nl', 'en']) table[l][`kaart.p.${pack.id}.${p.id}`] = p[l];
+    const table = { nl: {}, en: {}, de: {} };
+    for (const g of pack.regions) for (const l of LANGS) table[l][`kaart.r.${pack.id}.${g.id}`] = nameIn(g, l);
+    for (const p of pack.points?.list || []) for (const l of LANGS) table[l][`kaart.p.${pack.id}.${p.id}`] = nameIn(p, l);
     addStrings(table);
   }
 

@@ -1,3 +1,4 @@
+import { nameIn, DE_NAMES } from '../web/games/kaart/names-de.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
@@ -36,16 +37,17 @@ test('kaart: every pack has its data file, a small one, and the registry matches
 test('kaart: every region has a path, a centre inside it, Dutch and English names, no duplicates', () => {
   for (const pack of Object.values(packs)) {
     const ids = new Set();
-    const names = { nl: new Set(), en: new Set() };
+    const names = { nl: new Set(), en: new Set(), de: new Set() };
     for (const g of pack.regions) {
       assert.match(g.id, /^[A-Za-z]{2,3}$/, `${pack.id}: id ${g.id}`);
       assert.ok(!ids.has(g.id), `${pack.id}: ${g.id} twice`);
       ids.add(g.id);
-      for (const l of ['nl', 'en']) {
-        assert.equal(typeof g[l], 'string', `${pack.id} ${g.id}: no ${l} name`);
-        assert.ok(g[l].trim().length > 1, `${pack.id} ${g.id}: empty ${l} name`);
-        assert.ok(!names[l].has(g[l]), `${pack.id}: ${l} name ${g[l]} twice`);
-        names[l].add(g[l]);
+      for (const l of ['nl', 'en', 'de']) {
+        const name = nameIn(g, l); // German from names-de.js
+        assert.equal(typeof name, 'string', `${pack.id} ${g.id}: no ${l} name`);
+        assert.ok(name.trim().length > 1, `${pack.id} ${g.id}: empty ${l} name`);
+        assert.ok(!names[l].has(name), `${pack.id}: ${l} name ${name} twice`);
+        names[l].add(name);
       }
       const rings = parsePath(g.d);
       assert.ok(rings.length >= 1 && rings.every((r) => r.length >= 3), `${pack.id} ${g.id}: bad path`);
@@ -361,10 +363,10 @@ test('kaart: the Netherlands for 3-5 (flag kaart-nl): three big provinces a roun
 test('kaart: a small fact for every province, in both languages, with a little pride', () => {
   const s = allStrings();
   for (const g of packs.nl.regions) {
-    for (const lang of ['nl', 'en']) {
+    for (const lang of ['nl', 'en', 'de']) {
       const f = s[lang][`kaart.fact.nl.${g.id}`];
       assert.ok(f && f.length > 30 && f.length <= 100, `${lang} ${g.id}: short enough for a small phone sideways`);
-      assert.ok(f.includes(lang === 'nl' ? g.nl : g.en), `${lang} ${g.id} names its province`);
+      assert.ok(f.includes(nameIn(g, lang)), `${lang} ${g.id} names its province`);
     }
   }
   // the facts that carry a number say it as the sources do (docs/games/kaart.md)
@@ -372,7 +374,7 @@ test('kaart: a small fact for every province, in both languages, with a little p
   assert.match(s.nl['kaart.fact.nl.LI'], /322 meter/);
   assert.match(s.nl['kaart.fact.nl.ZH'], /19 oude molens/);
   assert.match(s.nl['kaart.fact.nl.DR'], /5000 jaar/);
-  for (const lang of ['nl', 'en']) for (const k of ['kaart.tier.t0', 'kaart.lead.puzzlePics', 'kaart.how.pics']) assert.ok(s[lang][k], `${lang} ${k}`);
+  for (const lang of ['nl', 'en', 'de']) for (const k of ['kaart.tier.t0', 'kaart.lead.puzzlePics', 'kaart.how.pics']) assert.ok(s[lang][k], `${lang} ${k}`);
 });
 
 test('kaart: the drawings are plain SVG without ids', () => {
@@ -380,4 +382,11 @@ test('kaart: the drawings are plain SVG without ids', () => {
     assert.match(svg, /^<svg/);
     assert.doesNotMatch(svg, /\sid=|url\(#|<script|href=/);
   }
+});
+
+test('kaart: German names (names-de.js) are keyed by an English name that exists in a pack', () => {
+  const all = new Set(Object.values(packs).flatMap((p) => [...p.regions, ...(p.points?.list || [])].map((x) => x.en)));
+  for (const en of Object.keys(DE_NAMES)) assert.ok(all.has(en), `${en} is in no pack`);
+  assert.equal(nameIn({ nl: 'Oostenrijk', en: 'Austria' }, 'de'), 'Österreich');
+  assert.equal(nameIn({ nl: 'Parijs', en: 'Paris' }, 'de'), 'Paris');
 });

@@ -192,17 +192,21 @@ function shuffle(list, rand) {
 export const total = (laid) => laid.reduce((s, d) => s + d, 0);
 
 /**
- * An amount the way a shop writes it: "€ 2,50" in Dutch, "€ 2.50" in English, whole euros as
- * "€ 3" (or "€ 3,00" with `decimals`, for the cents tier). A no-break space after the €.
+ * An amount the way a shop writes it: "€ 2,50" in Dutch, "€ 2.50" in English, "2,50 €" in German,
+ * whole euros as "€ 3" / "3 €" (or "€ 3,00" with `decimals`, for the cents tier). A no-break space
+ * between the sign and the number.
  */
 export function money(cents, lang = 'nl', { decimals = false, currency = 'eur' } = {}) {
   const c = Math.max(0, Math.round(cents));
   const e = Math.floor(c / 100);
   const r = c % 100;
-  // dollars: "$2.50" in English, "$ 2,50" in Dutch (as a Dutch shop writes a foreign price)
-  const sign = cleanCurrency(currency) === 'usd' ? (lang === 'en' ? '$' : '$ ') : '€ ';
-  if (r === 0 && !decimals) return `${sign}${e}`;
-  return `${sign}${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
+  const usd = cleanCurrency(currency) === 'usd';
+  const num = r === 0 && !decimals ? `${e}` : `${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
+  // German writes the sign after the number, for dollars too ("2,50 $")
+  if (lang === 'de') return `${num}\u00a0${usd ? '$' : '€'}`;
+  // dollars: "$2.50" in English, "$\u00a02,50" in Dutch (as a Dutch shop writes a foreign price)
+  const sign = usd ? (lang === 'en' ? '$' : '$\u00a0') : '€\u00a0';
+  return `${sign}${num}`;
 }
 
 /** How many of each coin are still in the wallet with `laid` on the counter. */

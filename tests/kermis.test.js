@@ -472,7 +472,7 @@ test('the chameleon\'s lines, in both languages', () => {
   // the more things read well too
   for (const thing of THING_IDS_MORE.filter((id) => THINGS[id].more)) {
     const q = { kind: 'pic', thing, ink: THINGS[thing].not[0], own: THINGS[thing].ink, answer: 'no', options: ['yes', 'no'] };
-    for (const l of ['nl', 'en']) for (const res of [{ ok: true }, { ok: false, why: 'look' }]) {
+    for (const l of ['nl', 'en', 'de']) for (const res of [{ ok: true }, { ok: false, why: 'look' }]) {
       const s = say(l, hostLine(q, { say: 'try', res }));
       assert.match(s, /^\p{Lu}/u, `${thing} ${l}: ${s}`);
       assert.ok(!/\{|undefined/.test(s), `${thing} ${l}: ${s}`);

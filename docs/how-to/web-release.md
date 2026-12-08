@@ -106,6 +106,32 @@ By hand (Actions › verify-production › Run workflow) it checks production no
 with **rollback** ticked. The browser part is rehearsed by the smoke part `verify-prod` on
 127.0.0.1 with a deliberately broken copy, never on production. promote.yml itself is unchanged.
 
+### Cloudflare injects a script
+
+Bazibo promises no tracking, no ads and no network calls, so its CSP (`script-src 'self'`) blocks
+any script from elsewhere, and the check fails on the violation. When the violation is on
+`static.cloudflareinsights.com` the check says so by name: **Cloudflare injected its Web Analytics
+beacon** into the page. Switch it off in Cloudflare; never allow it in the CSP.
+
+What happened on 8 Dec 2026: when the zone `bazibo.nl` was activated (4 Dec), Cloudflare created a
+Web Analytics site for it by itself, with automatic setup for every host and path, for visitors
+outside the EU only ("lite"). The zone's RUM setting still read `off` and the site was not in the
+site list, so nothing showed it; a check from the Netherlands never saw the beacon. Once the apex
+was proxied to Pages (7 Dec), the first check on a US runner after a promote saw it and rolled back.
+It was switched off through the API:
+
+```sh
+# zone: Web Analytics off (this also shows the site_tag of a site that was hidden)
+curl -s -X PATCH -H "$H" -H 'Content-Type: application/json' "$API/zones/$ZONE/settings/rum" -d '{"value":"off"}'
+# the site itself: no automatic setup
+curl -s -X PUT -H "$H" -H 'Content-Type: application/json' "$API/accounts/$ACCOUNT/rum/site_info/$SITE_TAG" \
+  -d '{"auto_install":false,"enabled":false,"zone_tag":"'$ZONE'"}'
+```
+
+In the dashboard: the zone › Analytics & Logs › Web Analytics › Manage site › *Disable*. Prove it
+from outside the EU (a GitHub runner: `curl` the page with a browser user agent and look for
+`cloudflareinsights`); a check from the Netherlands proves nothing here.
+
 ## A game that waits for its "live"
 
 Promote takes everything on `main` up to that commit. When Mark says "live" for some merged games
