@@ -5,7 +5,7 @@
 // orbits and stars, the jump scene (a pole with a mark every 50 cm, Blokje from Disco jumping), the tier
 // pictures, the how-to picture and the home tile.
 import { PLANET_ART, SUN_ART } from './planet-art.js';
-import { PLANET_IDS } from './facts.js';
+import { PLANET_IDS, MOONS } from './facts.js';
 import { orbitLayout, spotXY, SUN_R } from './orbit.js';
 import { dancerSvg } from '../disco/art.js';
 
@@ -30,7 +30,39 @@ export const TINT = Object.freeze({
   neptunus: '#3f63d6',
 });
 
-const inner = (id, scale = DRAW_SIZE[id]) => `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${PLANET_ART[id]}</g>`;
+/**
+ * The moons (6-7 drags them; some are jumped on in 8-10), drawn by us in the planets' style (a disc of 40
+ * in a square of 100 with an edge, a few spots; Phobos and Deimos lumpy rocks), each looking like itself
+ * in NASA's pictures: the grey Moon with its dark seas, Io yellow with volcano spots, Europa pale with
+ * brown cracks, Ganymede grey-brown with light patches, Callisto dark and full of bright craters, Titan
+ * an orange haze, Enceladus white with blue stripes, Triton pinkish ice.
+ */
+const crater = (x, y, r, fill, stroke) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+export const MOON_ART = Object.freeze({
+  maan: `<circle cx="50" cy="50" r="40" fill="#cfccc6" stroke="#8d8982" stroke-width="3.5"/><path d="M30 36q8-10 20-6t8 12-14 8-14-14z" fill="#a9a59e"/><path d="M58 58q10-4 16 4t-4 12-14-4 2-12z" fill="#a9a59e"/>${crater(66, 34, 5, '#bdb9b2', '#97938c')}${crater(36, 66, 4, '#bdb9b2', '#97938c')}${crater(52, 76, 2.6, '#bdb9b2', '#97938c')}<path d="M24 40A28 28 0 0 1 40 22" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>`,
+  phobos: `<path d="M12 54C10 34 28 18 50 17C72 15 90 30 88 50C86 70 72 83 50 84C28 86 14 72 12 54Z" fill="#9a8574" stroke="#5f4f43" stroke-width="3.5"/>${crater(36, 44, 9, '#86715f', '#6c5a4c')}${crater(64, 60, 5, '#86715f', '#6c5a4c')}${crater(62, 34, 3.5, '#86715f', '#6c5a4c')}`,
+  deimos: `<path d="M16 50C16 31 34 20 54 20C74 20 86 36 84 52C82 70 66 81 48 80C30 79 16 68 16 50Z" fill="#b4a18c" stroke="#6e5e4e" stroke-width="3.5"/>${crater(58, 42, 5, '#a08d78', '#857360')}${crater(38, 60, 3.5, '#a08d78', '#857360')}`,
+  io: `<circle cx="50" cy="50" r="40" fill="#f1d36a" stroke="#c1952a" stroke-width="3.5"/><circle cx="36" cy="40" r="6" fill="#e07b39"/><circle cx="62" cy="58" r="7" fill="#b9472c"/><circle cx="58" cy="30" r="3.5" fill="#3d3329"/><circle cx="38" cy="66" r="4" fill="#e9a03b"/><circle cx="70" cy="42" r="2.6" fill="#3d3329"/><circle cx="28" cy="54" r="2.4" fill="#fff6c8"/>`,
+  europa: `<circle cx="50" cy="50" r="40" fill="#f0e7d8" stroke="#b6a587" stroke-width="3.5"/><path d="M20 38Q44 46 80 34M24 64Q50 54 78 66M40 16Q46 50 36 84M64 18Q56 52 68 82" fill="none" stroke="#b47a4e" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>`,
+  ganymedes: `<circle cx="50" cy="50" r="40" fill="#a59686" stroke="#6c6053" stroke-width="3.5"/><path d="M26 34q14-8 26 0t-4 16-22-16z" fill="#cdc1b1"/><path d="M50 62q12-6 22 2t-6 12-16-14z" fill="#cdc1b1"/>${crater(64, 36, 3.5, '#e2d9cc', '#b3a797')}${crater(34, 64, 3, '#e2d9cc', '#b3a797')}`,
+  callisto: `<circle cx="50" cy="50" r="40" fill="#6e6357" stroke="#443c34" stroke-width="3.5"/><circle cx="34" cy="36" r="3" fill="#cfc4b6"/><circle cx="58" cy="28" r="2.2" fill="#cfc4b6"/><circle cx="68" cy="50" r="3.4" fill="#cfc4b6"/><circle cx="44" cy="58" r="2.4" fill="#cfc4b6"/><circle cx="30" cy="60" r="2" fill="#cfc4b6"/><circle cx="56" cy="72" r="2.8" fill="#cfc4b6"/><circle cx="50" cy="42" r="1.8" fill="#cfc4b6"/><circle cx="72" cy="66" r="1.8" fill="#cfc4b6"/>`,
+  titan: `<circle cx="50" cy="50" r="40" fill="#e7a447" stroke="#b07020" stroke-width="3.5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#f6cf8a" stroke-width="5" opacity="0.6"/><path d="M28 46q10-6 22-2t20 0" fill="none" stroke="#c98431" stroke-width="3" stroke-linecap="round" opacity="0.7"/><path d="M32 60q12-4 24 0" fill="none" stroke="#c98431" stroke-width="3" stroke-linecap="round" opacity="0.6"/>`,
+  enceladus: `<circle cx="50" cy="50" r="40" fill="#f4f8fb" stroke="#9fb4c4" stroke-width="3.5"/><path d="M34 62l26-10M36 70l26-10M40 77l22-8" fill="none" stroke="#6fa7d1" stroke-width="2.8" stroke-linecap="round"/>${crater(40, 34, 3.5, '#e3ebf1', '#b9c9d6')}${crater(62, 32, 2.6, '#e3ebf1', '#b9c9d6')}`,
+  triton: `<circle cx="50" cy="50" r="40" fill="#efdcd4" stroke="#ad8b81" stroke-width="3.5"/><path d="M28 58q22 10 44 0" fill="none" stroke="#c99f93" stroke-width="5" stroke-linecap="round" opacity="0.7"/><path d="M40 70l6-6M52 72l5-7M62 68l4-6" stroke="#8c6b62" stroke-width="2.4" stroke-linecap="round"/>${crater(42, 36, 3.5, '#e3cbc1', '#bd9b90')}`,
+});
+
+/** How big each moon is drawn: the order of their real widths (Ganymede the biggest, Deimos the
+ *  smallest), not to scale (Phobos would be a speck). */
+export const MOON_SIZE = Object.freeze({ ganymedes: 0.9, titan: 0.88, callisto: 0.84, io: 0.76, maan: 0.74, europa: 0.7, triton: 0.64, enceladus: 0.5, phobos: 0.46, deimos: 0.4 });
+export const MOON_TINT = Object.freeze({ maan: '#cfccc6', phobos: '#9a8574', deimos: '#b4a18c', io: '#f1d36a', europa: '#f0e7d8', ganymedes: '#a59686', callisto: '#8a7f73', titan: '#e7a447', enceladus: '#f4f8fb', triton: '#efdcd4' });
+
+const isMoon = (id) => !!MOONS[id];
+/** The drawn size of a planet or a moon. */
+export const drawSize = (id) => (isMoon(id) ? MOON_SIZE[id] : DRAW_SIZE[id]);
+const artOf = (id) => (isMoon(id) ? MOON_ART[id] : PLANET_ART[id]);
+const tintOf = (id) => (isMoon(id) ? MOON_TINT[id] : TINT[id]);
+
+const inner = (id, scale = drawSize(id)) => `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${artOf(id)}</g>`;
 
 /** A planet in its own square (viewBox 0 0 100 100), drawn at its game size (or `scale`). */
 export function planetSvg(id, { scale, cls = 'pl-planet-svg' } = {}) {
@@ -40,13 +72,13 @@ export function planetSvg(id, { scale, cls = 'pl-planet-svg' } = {}) {
 /** The empty place of a planet: its shape faint, with a dashed white edge (the size and colour to look for;
  *  it stands on the night sky of the row). */
 export function ghostSvg(id) {
-  const r = 40 * DRAW_SIZE[id] * (id === 'saturnus' ? 0.75 : 1);
+  const r = 40 * drawSize(id) * (id === 'saturnus' ? 0.75 : 1);
   return `<svg class="pl-ghost-svg" viewBox="0 0 100 100" aria-hidden="true"><g opacity="0.42">${inner(id)}</g><circle cx="50" cy="50" r="${r.toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.8"/></svg>`;
 }
 
 /** An empty spot for 6-7 and 8-10: only a dashed ring the size of its planet (no colour, no picture). */
 export function ringSvg(id) {
-  const r = 40 * DRAW_SIZE[id] * (id === 'saturnus' ? 0.75 : 1);
+  const r = 40 * drawSize(id) * (id === 'saturnus' ? 0.75 : 1);
   return `<svg class="pl-ghost-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r.toFixed(1)}" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-width="3" stroke-dasharray="6 5" opacity="0.85"/></svg>`;
 }
 
@@ -62,17 +94,24 @@ const STARS = (() => {
 /** The orbits of the turning solar system (viewBox -1 -1 2 2, the centre at 0,0): a thin ring per planet
  *  and the stars in a group (class pl-stars) that the game turns with the system. The Sun and the spots
  *  are drawn on top by the game. */
-export function orbitSvg(n) {
-  const lay = orbitLayout(n);
+export function orbitSvg(nOrLay) {
+  const lay = typeof nOrLay === 'number' ? orbitLayout(nOrLay) : nOrLay;
   const stars = STARS.map(([x, y, r, o]) => `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="${r.toFixed(4)}" fill="#fff" opacity="${o.toFixed(2)}"/>`).join('');
   const rings = lay.orbits.map((r) => `<circle cx="0" cy="0" r="${r.toFixed(4)}" fill="none" stroke="#fff" stroke-width="0.008" opacity="0.38"/>`).join('');
   return `<svg class="pl-orbit-svg" viewBox="-1 -1 2 2" aria-hidden="true"><g class="pl-stars">${stars}</g>${rings}</svg>`;
 }
 
-/** The Sun in the middle of the solar system, its disc SUN_R across (viewBox -1 -1 2 2 like the orbits). */
-export function orbitSunSvg() {
-  const k = SUN_R / 34; // the Sun's disc is 34 of its 100
-  return `<svg class="pl-orbit-sun-svg" viewBox="-1 -1 2 2" aria-hidden="true"><g transform="scale(${k.toFixed(5)}) translate(-50 -50)">${SUN_ART}</g></svg>`;
+/** The Sun in the middle of the solar system, its disc `disc` across (half-square units; viewBox -1 -1 2
+ *  2 like the orbits), with a soft glow round it so it reads as big and bright on the night sky. */
+export function orbitSunSvg(disc = SUN_R) {
+  const k = disc / 34; // the Sun's disc is 34 of its 100
+  const glow = [1.7, 1.45, 1.25].map((f, i) => `<circle cx="0" cy="0" r="${(disc * f).toFixed(4)}" fill="#ffd166" opacity="${[0.08, 0.12, 0.18][i]}"/>`).join('');
+  return `<svg class="pl-orbit-sun-svg" viewBox="-1 -1 2 2" aria-hidden="true">${glow}<g transform="scale(${k.toFixed(5)}) translate(-50 -50)">${SUN_ART}</g></svg>`;
+}
+
+/** A planet or a moon in its own square (viewBox 0 0 100 100), at its drawn size (or `scale`). */
+export function bodySvg(id, { scale, cls = 'pl-planet-svg' } = {}) {
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner(id, scale)}</svg>`;
 }
 
 /** A small solar system for a menu picture (viewBox 0 0 220 90): the Sun and `planets` on their orbits on
@@ -133,26 +172,37 @@ export function sunSvg(mood = 'happy') {
   return `<svg class="pl-sun-svg" viewBox="0 0 100 100" aria-hidden="true"><g class="pl-sun-rays">${SUN_ART}</g>${sunFace(50, 52, m)}${sparkles}</svg>`;
 }
 
-/** The jump scene for planet `id` (viewBox 0 -50 160 220, room above for Blokje at 130 cm): ground at y 150, a mark every 50 cm on the pole
- *  (1 cm = 1 unit), the Earth's jump as a dashed blue line at 50 cm, Blokje standing or at `cm` high.
- *  `jumped`: Blokje is in the air (the class pl-jumper animates from the ground under reduced motion
- *  no-preference only). Gas giants get a soft band of clouds for ground. */
+/** The jump scene (8-10) for a planet or moon `id` (viewBox 0 0 160 JUMP_H): a pale sky so it reads on the night
+ *  screen, the ground at y 200 in the colour of where you are, a pole with a mark every 50 cm up to 4 m
+ *  (JUMP_UNIT units a cm), the Earth's 50 cm as a dashed blue line, and Blokje (about 1.2 m, as a child)
+ *  standing, or after the right answer up at `cm` with a line at that height. `jumped`: the class
+ *  pl-jumper animates real jumps from the ground and back (without reduced motion; with it Blokje stays
+ *  up at the height). Gas giants get a soft band of clouds for ground (the explore card, never a question). */
+export const JUMP_UNIT = 0.36;
+export const JUMP_H = 222;
+/** Where Blokje's head is at `cm` (the top of its drawing, in the scene's units): always inside the scene (tested). */
+export const jumperTop = (cm) => 200 - Math.max(0, Math.min(400, cm)) * JUMP_UNIT - 48;
 export function jumpSvg(id, { cm = 0, jumped = false, gas = false } = {}) {
+  const G = 200;
+  const U = JUMP_UNIT;
+  const sky = `<rect x="0" y="0" width="160" height="${JUMP_H}" rx="12" fill="#eef0ff"/>`;
+  const tint = tintOf(id);
   const ground = gas
-    ? `<path d="M0 154q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V170H0z" fill="${TINT[id]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" opacity="0.85"/><path d="M8 162q8-5 16 0M52 164q8-5 16 0M100 162q8-5 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>`
-    : `<rect x="0" y="150" width="160" height="20" rx="4" fill="${TINT[id]}" stroke="${INK}" stroke-width="2"/><circle cx="34" cy="160" r="3" fill="${INK}" opacity="0.18"/><circle cx="96" cy="158" r="4" fill="${INK}" opacity="0.18"/><circle cx="134" cy="163" r="2.5" fill="${INK}" opacity="0.18"/>`;
+    ? `<path d="M0 204q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V${JUMP_H}H0z" fill="${tint}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" opacity="0.85"/>`
+    : `<path d="M0 ${G}H160V${JUMP_H - 12}A12 12 0 0 1 148 ${JUMP_H}H12A12 12 0 0 1 0 ${JUMP_H - 12}Z" fill="${tint}" stroke="${INK}" stroke-width="2"/><circle cx="40" cy="${G + 10}" r="3" fill="${INK}" opacity="0.18"/><circle cx="100" cy="${G + 8}" r="4" fill="${INK}" opacity="0.18"/><circle cx="138" cy="${G + 12}" r="2.5" fill="${INK}" opacity="0.18"/>`;
   let ticks = '';
-  for (let h = 0; h <= 150; h += 50) ticks += `<path d="M16 ${150 - h}H30" stroke="${INK}" stroke-width="${h % 100 === 0 ? 3 : 2}" stroke-linecap="round"/>`;
-  for (let h = 10; h < 150; h += 10) if (h % 50) ticks += `<path d="M18 ${150 - h}H26" stroke="${INK}" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>`;
-  const pole = `<rect x="16" y="-2" width="8" height="152" rx="3" fill="#fffaf0" stroke="${INK}" stroke-width="2"/>${ticks}`;
-  const earth = `<path d="M30 100H150" stroke="#2a7bb0" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/><g transform="translate(140 88) scale(0.2)">${PLANET_ART.aarde}</g>`;
-  const h = Math.max(0, Math.min(150, cm));
+  for (let h = 0; h <= 400; h += 50) ticks += `<path d="M14 ${(G - h * U).toFixed(1)}H${h % 100 === 0 ? 30 : 26}" stroke="${INK}" stroke-width="${h % 100 === 0 ? 2.6 : 1.6}" stroke-linecap="round"/>`;
+  const pole = `<rect x="14" y="${(G - 400 * U - 4).toFixed(1)}" width="8" height="${(400 * U + 4).toFixed(1)}" rx="3" fill="#fffaf0" stroke="${INK}" stroke-width="2"/>${ticks}`;
+  const ey = G - 50 * U;
+  const earth = `<path d="M30 ${ey}H146" stroke="#2a7bb0" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/><g transform="translate(140 ${ey - 9}) scale(0.18)">${PLANET_ART.aarde}</g>`;
+  const h = Math.max(0, Math.min(400, cm));
   const dancer = dancerSvg('blokje').replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  // Blokje is 140 units tall in its own box: drawn 44 high, its feet at the height reached
-  const s = 44 / 140;
-  const y = 150 - (jumped ? h : 0) - 140 * s;
-  const mark = jumped ? `<path d="M30 ${150 - h}H150" stroke="${INK}" stroke-width="2" stroke-linecap="round" opacity="0.7"/>` : '';
-  return `<svg class="pl-jump-svg" viewBox="0 -50 160 220" aria-hidden="true">${ground}${pole}${earth}${mark}<g transform="translate(70 ${y.toFixed(1)})"><g class="pl-jumper${jumped ? ' up' : ''}"><g transform="scale(${s.toFixed(4)})">${dancer}</g></g></g></svg>`;
+  // Blokje is 140 units tall in its own box: drawn 48 high (about 1.2 m at JUMP_UNIT), feet at the height
+  const s = 48 / 140;
+  const y = G - (jumped ? h * U : 0) - 140 * s;
+  const mark = jumped ? `<path d="M30 ${(G - h * U).toFixed(1)}H150" stroke="${INK}" stroke-width="2" stroke-linecap="round" opacity="0.7"/>` : '';
+  const where = `<g transform="translate(126 6) scale(0.28)">${artOf(id)}</g>`; // where you are, in the sky
+  return `<svg class="pl-jump-svg" viewBox="0 0 160 ${JUMP_H}" aria-hidden="true">${sky}${where}${ground}${pole}${earth}${mark}<g transform="translate(66 ${y.toFixed(1)})"><g class="pl-jumper${jumped ? ' up' : ''}"><g transform="scale(${s.toFixed(4)})">${dancer}</g></g></g></svg>`;
 }
 
 /** The pictures above each tier in the menu. */
@@ -162,7 +212,11 @@ export function tierArt(tier) {
     // a small solar system of three, the last spot still empty
     body = miniOrbit(['aarde', 'mars', 'saturnus'], 1);
   } else if (tier === 't2') {
-    body = miniOrbit(['mercurius', 'venus', 'aarde', 'mars', 'jupiter'], 2);
+    // the Earth with the Moon, Mars with Phobos and a dashed spot, Deimos waiting beside it
+    body =
+      `<g transform="translate(4 14) scale(0.62)">${inner('aarde', 1)}</g><g transform="translate(62 10) scale(0.24)">${inner('maan', 1)}</g>` +
+      `<g transform="translate(96 14) scale(0.62)">${inner('mars', 1)}</g><g transform="translate(150 12) scale(0.2)">${inner('phobos', 1)}</g>` +
+      `<circle cx="160" cy="68" r="8" fill="${MOON_TINT.deimos}" fill-opacity="0.35" stroke="${INK}" stroke-width="1.8" stroke-dasharray="3 3"/><g transform="translate(184 52) scale(0.3)">${inner('deimos', 1)}</g>`;
   } else {
     const dancer = dancerSvg('blokje').replace(/^<svg[^>]*>|<\/svg>$/g, '');
     body = `<g transform="translate(16 8) scale(0.62)">${inner('mars', 1)}</g><path d="M100 72q20-60 40 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/><g transform="translate(110 6) scale(0.26)">${dancer}</g><rect x="88" y="74" width="120" height="8" rx="4" fill="${TINT.mars}" stroke="${INK}" stroke-width="2"/>`;

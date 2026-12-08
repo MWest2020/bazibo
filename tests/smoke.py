@@ -15941,8 +15941,9 @@ def pl_turn(page, cdp, deg=70, steps=8, wait=True):
 
 def pl_spots_ok(page, label, w, h, problems, min_px=48):
     """Every spot of the solar system and every tray planet: big enough, on screen, the tray clear of the
-    solar system, nothing overlapping."""
-    sys_box = page.locator("#pl-orbit .pl-orrery").bounding_box()
+    solar system (6-7: clear of the moons' rows), nothing overlapping."""
+    sys_sel = "#pl-orbit .pl-orrery" if page.locator("#pl-orbit .pl-orrery").count() else "#pl-orbit .pl-moons"
+    sys_box = page.locator(sys_sel).bounding_box() if page.locator(sys_sel).count() else None
     spots = page.eval_on_selector_all("#pl-orbit .pl-spot", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.p, r.left, r.top, r.width, r.height]; })")
     if not spots:
         problems.append(f"{label}: no spots")
@@ -16066,6 +16067,11 @@ def planeten_flow(browser, base, problems):
     if page.locator("#pl-orbit .pl-spot.open").count() != 3 or page.locator("#pl-orbit .pl-spot svg.pl-ghost-svg").count() != 3:
         problems.append(f"{label}: not every spot glows with its ghost ({page.locator('#pl-orbit .pl-spot.open').count()})")
     pl_spots_ok(page, label, 390, 844, problems)
+    # the big Sun: its disc (BIG_SUN.disc of the half square) clearly wider than the biggest planet on its spot
+    sun_w = page.evaluate("document.querySelector('#pl-orbit .pl-orrery').getBoundingClientRect().width * 0.29")
+    planet_w = max(page.eval_on_selector_all("#pl-orbit .pl-spot", "els => els.map((e) => e.getBoundingClientRect().width)")) * 0.84
+    if not page.locator("#pl-orbit .pl-orrery.big").count() or sun_w < 1.6 * planet_w:
+        problems.append(f"{label}: the Sun ({sun_w:.0f} px) is not clearly bigger than the biggest planet ({planet_w:.0f} px)")
     page.screenshot(path=str(SHOTS / "planeten-t1-390x844.png"))
     # turned by a real drag: every spot travels along its orbit and stays on screen
     p_before = page.evaluate("window.__bubbels.planeten.spotAt('saturnus')")
@@ -16114,8 +16120,17 @@ def planeten_flow(browser, base, problems):
     st = pl_state(page)
     if not st["orbit"]["full"] or page.locator("#pl-orbit .pl-spot.filled").count() != 3:
         problems.append(f"{label}: the solar system is not full: {st['orbit']}")
+    # 3-5 done: the planets go slowly round the big Sun (Mark, 8 Dec 2026), then the end card
+    page.wait_for_timeout(400)
+    show0 = pl_state(page)["orbit"]["show"]
+    page.wait_for_timeout(500)
+    show1 = pl_state(page)["orbit"]["show"]
+    if not st["orbit"]["big"] or not show0 or not show1 or not all(b > a for a, b in zip(show0, show1)) or not (show1[0] - show0[0] > show1[-1] - show0[-1]) or where(page)[1]:
+        problems.append(f"{label}: done, the planets do not go round the Sun (inner faster) before the card: {show0} -> {show1}, card {where(page)}")
+    if not page.locator("#pl-orbit .pl-orrery.big.solved").count():
+        problems.append(f"{label}: no big, glowing Sun when done")
     page.screenshot(path=str(SHOTS / "planeten-t1-done-390x844.png"))
-    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=8000)
     if page.inner_text("#ov-title") != "Knap gedaan!" or card_buttons(page) != ["Volgende ronde", "Nog een keer", "Rondes"]:
         problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
     if not page.locator("#ov-art .pl-ov-sun svg").count():
@@ -16151,7 +16166,7 @@ def planeten_flow(browser, base, problems):
     if len(pl_state(page)["orbit"]["tray"]) != 4:
         problems.append(f"{label}: t1-6 does not ask four: {pl_state(page)['orbit']}")
     pl_place_all(page, cdp)
-    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=8000)
     if "laatste gratis" not in page.inner_text("#ov-text") or card_buttons(page)[0] != "Meer rondes":
         problems.append(f"{label}: the last free round ends with {page.inner_text('#ov-text')!r} {card_buttons(page)}")
     page.click("#ov-buttons button")
@@ -16167,10 +16182,10 @@ def planeten_flow(browser, base, problems):
 
 
 def planeten_full(browser, base, problems):
-    """The full version at 390x844 by real touch: t2-1 from the menu after its how-to card: five planets
-    from Mercury to Jupiter, the spots only rings; a planet dragged onto a spot not its own floats back
-    and its own spot glows and shows its ghost; all five by real drags, turned on the way; "Naar de
-    vragen"; three questions, a wrong planet first (its fact and "Kijk nog eens", counted once, the right
+    """The full version at 390x844 by real touch: t2-1 from the menu after its how-to card: the moons, the
+    Earth with one spot ("1 maan") and Mars with two ("2 manen"), every spot with the ghost of its moon; a
+    moon dragged onto a spot not its own floats back and its own spot glows; all three by real drags, each
+    with its NASA fact; "Naar de vragen"; three questions, a wrong planet first (its fact and "Kijk nog eens", counted once, the right
     one glowing), then the right one ("Ja!" and a fact), to the end card (2 stars); t3-1: all eight by real
     drags with a turn between them (two tries before the glow), then the jump question, the right height,
     Blokje in the air beside the pole, the quiz to the end card; axe on a question."""
@@ -16185,8 +16200,12 @@ def planeten_full(browser, base, problems):
     pl_card_ok(page)
     st = pl_state(page)
     o = st["orbit"]
-    if o["planets"] != PL_ORDER[:5] or o["help"] != "ring" or page.locator("#pl-orbit .pl-spot.open").count() or page.locator("#pl-orbit .pl-spot svg.pl-ghost-svg").count() != 5:
+    # 6-7: the moons (Mark, 8 Dec 2026: "Age 6-7 drag the moons? leuker"): the Moon by the Earth, Phobos and Deimos by Mars
+    if o["kind"] != "moons" or o["hosts"] != ["aarde", "mars"] or o["planets"] != ["maan", "phobos", "deimos"] or page.locator("#pl-orbit .pl-spot svg.pl-ghost-svg").count() != 3:
         problems.append(f"{label}: t2-1 is {o}")
+    counts = page.eval_on_selector_all("#pl-orbit .pl-host", "els => els.map((e) => [e.dataset.host, e.querySelectorAll('.pl-spot').length, e.querySelector('.pl-host-count').textContent])")
+    if counts != [["aarde", 1, "1 maan"], ["mars", 2, "2 manen"]]:
+        problems.append(f"{label}: the planets and their moons: {counts}")
     pl_spots_ok(page, f"{label} t2-1", 390, 844, problems)
     page.screenshot(path=str(SHOTS / "planeten-t2-390x844.png"))
     p = o["tray"][0]
@@ -16194,17 +16213,18 @@ def planeten_full(browser, base, problems):
     pl_drag(page, cdp, p, to=other)
     page.wait_for_timeout(600)
     st = pl_state(page)
-    drawn = page.get_attribute(f"#pl-orbit .pl-spot[data-p='{p}']", "data-drawn")
-    if st["mistakes"] != 1 or p not in st["orbit"]["helped"] or st["orbit"]["hint"] != p or drawn != f"ghost:{p}" or not page.locator(f"#pl-orbit .pl-spot.strong[data-p='{p}']").count():
-        problems.append(f"{label}: {p} on the spot of {other}: {st['orbit']}, drawn {drawn}")
+    if st["mistakes"] != 1 or p not in st["orbit"]["helped"] or st["orbit"]["hint"] != p or not page.locator(f"#pl-orbit .pl-spot.strong[data-p='{p}']").count() or "Dat plekje is voor" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: {p} on the spot of {other}: {st['orbit']}, says {page.inner_text('#pl-status')!r}")
     page.screenshot(path=str(SHOTS / "planeten-t2-try-390x844.png"))
     pl_drag(page, cdp, p)
-    pl_turn(page, cdp, -60)
+    if p not in pl_state(page)["orbit"]["placed"] or not page.inner_text("#pl-status").startswith("Ja!") or "draait" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: {p} dragged to its spot: {pl_state(page)['orbit']}, says {page.inner_text('#pl-status')!r}")
     pl_place_all(page, cdp)
     st = pl_state(page)
-    if not st["orbit"]["full"] or not page.is_visible("#pl-go") or page.inner_text("#pl-go") != "Naar de vragen" or "Alle planeten staan op hun plek" not in page.inner_text("#pl-status"):
-        problems.append(f"{label}: the solar system of t2-1 done: {st['orbit']}, Naar de vragen {page.is_visible('#pl-go')}")
+    if not st["orbit"]["full"] or not page.is_visible("#pl-go") or page.inner_text("#pl-go") != "Naar de vragen" or "Alle manen zijn bij hun planeet" not in page.inner_text("#pl-status"):
+        problems.append(f"{label}: the moons of t2-1 done: {st['orbit']}, Naar de vragen {page.is_visible('#pl-go')}")
     page.screenshot(path=str(SHOTS / "planeten-t2-done-390x844.png"))
+    vm_axe(page, "planeten-moons", problems)
     page.locator("#pl-go").tap()
     page.wait_for_timeout(150)
     st = pl_state(page)
@@ -16264,7 +16284,7 @@ def planeten_full(browser, base, problems):
     page.locator("#pl-go").tap()
     page.wait_for_timeout(150)
     st = pl_state(page)
-    if st["q"]["kind"] != "jump-height" or "50 cm" not in page.inner_text("#pl-q") or st["n"] != 4:
+    if st["q"]["kind"] != "jump-height" or "50 cm" not in page.inner_text("#pl-q") or st["n"] != 4 or st["q"]["subject"] not in ("mercurius", "mars", "maan", "io", "europa", "ganymedes", "titan"):
         problems.append(f"{label}: t3-1's questions start with {st['q']['kind']}: {page.inner_text('#pl-q')!r}, {st['n']} questions")
     page.screenshot(path=str(SHOTS / "planeten-t3-390x844.png"))
     pl_answer(page, cdp, st["q"]["answer"])
@@ -16272,6 +16292,7 @@ def planeten_full(browser, base, problems):
     if not page.locator("#pl-scene .pl-jumper.up").count() or "ongeveer" not in page.inner_text("#pl-status") or "50 cm" not in page.inner_text("#pl-status"):
         problems.append(f"{label}: after the right height: jumper {page.locator('#pl-scene .pl-jumper.up').count()}, says {page.inner_text('#pl-status')!r}")
     page.screenshot(path=str(SHOTS / "planeten-jump-390x844.png"))
+    vm_axe(page, "planeten-jump", problems)
     pl_next(page)
     for _ in range(3):
         st = pl_state(page)
@@ -16337,6 +16358,15 @@ def planeten_turn(browser, base, problems):
     anim = page.evaluate(f"getComputedStyle(document.querySelector('#pl-orbit .pl-spot.strong')).animationName")
     if anim != "none":
         problems.append(f"{label} reduced motion: the glowing spot animates ({anim})")
+    # 3-5 done with reduced motion: nothing goes round, the Sun glows, the end card still comes
+    page.wait_for_timeout(100)
+    pl_place_all(page, cdp)
+    page.wait_for_timeout(300)
+    if pl_state(page)["orbit"]["show"] or not page.locator("#pl-orbit .pl-orrery.solved").count():
+        problems.append(f"{label} reduced motion: done, the planets move ({pl_state(page)['orbit']['show']}) or the Sun does not glow")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(120)
     page.evaluate("window.__bubbels.planeten.start('t3-1')")
     page.wait_for_timeout(150)
     pl_card_ok(page)
@@ -16356,8 +16386,8 @@ def planeten_turn(browser, base, problems):
 
 def planeten_layouts(browser, base, problems):
     """Every age and Het zonnestelsel (the full version) on phones (320x568, 390x844 in English, 568x320,
-    844x390) and a tablet (768x1024, under the real CSP): the solar system of 4 (3-5), 6 (6-7) and 8
-    (8-10) with every spot and tray planet 48 px or more, on screen, nothing overlapping, the tray clear
+    844x390) and a tablet (768x1024, under the real CSP): the solar system of 4 with the big Sun (3-5), the
+    moons of Jupiter and Neptune (6-7) and the solar system of 8 (8-10) with every spot and tray planet 48 px or more, on screen, nothing overlapping, the tray clear
     of the solar system, before and after a turn by a real finger; a planet dragged to its spot by a real
     finger, the rest too; the end card's buttons or Naar de vragen in sight; the options 48 px or more and
     on screen with the line, the question and Volgende vraag, the jump scene; no sideways scroll; the
@@ -16371,7 +16401,7 @@ def planeten_layouts(browser, base, problems):
         page.locator("#tile-planeten").tap()
         page.wait_for_timeout(150)
         page.screenshot(path=str(SHOTS / f"planeten-menu-{w}x{h}-{lang}.png"))
-        for rid in ("t1-4", "t2-4", "t3-1"):
+        for rid in ("t1-4", "t2-4", "t2-5", "t3-1"):
             page.evaluate(f"window.__bubbels.planeten.start('{rid}')")
             page.wait_for_timeout(200)
             pl_card_ok(page)
@@ -16382,8 +16412,9 @@ def planeten_layouts(browser, base, problems):
             if page.evaluate("document.documentElement.scrollWidth") > w:
                 problems.append(f"{label} {rid}: the page scrolls sideways")
             page.screenshot(path=str(SHOTS / f"planeten-{rid}-{w}x{h}-{lang}.png"))
-            pl_turn(page, cdp, 100)
-            pl_spots_ok(page, f"{label} {rid} turned", w, h, problems)
+            if not rid.startswith("t2"):  # 6-7's moons do not turn
+                pl_turn(page, cdp, 100)
+                pl_spots_ok(page, f"{label} {rid} turned", w, h, problems)
             st = pl_state(page)
             p = st["orbit"]["tray"][-1]
             pl_drag(page, cdp, p)
@@ -16391,7 +16422,7 @@ def planeten_layouts(browser, base, problems):
                 problems.append(f"{label} {rid}: {p} dragged to its spot was not placed")
             pl_place_all(page, cdp)
             if rid == "t1-4":
-                page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+                page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=8000)
                 page.wait_for_timeout(300)
                 for k in range(page.locator("#ov-buttons button").count()):
                     if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
