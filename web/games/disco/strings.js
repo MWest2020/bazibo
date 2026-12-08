@@ -65,7 +65,7 @@ addStrings({
   de: {
     'games.disco': 'Disco',
     'disco.floor': 'Die Tanzfläche. Tippe auf einen Tänzer und er tanzt.',
-    'disco.moves': 'Tänze',
+    'disco.moves': 'Bewegungen',
     'disco.songs': 'Lieder',
     'disco.song.blokjes': 'Klötzchentanz',
     'disco.song.discobal': 'Die Discokugel',
@@ -77,7 +77,7 @@ addStrings({
     'disco.move.arms': 'Arme hoch',
     'disco.move.wiggle': 'Wackeln',
     'disco.dancer.blokje': 'Klötzchen',
-    'disco.dancer.bol': 'Ball',
+    'disco.dancer.bol': 'Kugel',
     'disco.dancer.punt': 'Dreieck',
     'disco.dancerAria': '{name}: Tippe darauf und {name} tanzt',
     'disco.lights': 'Andere Lichter',

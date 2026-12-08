@@ -85,10 +85,11 @@ test('the words: calm, never "fout", never "zijn" or "haar" for a friend, never 
   for (const l of ['nl', 'en', 'de']) {
     for (const [k, v] of Object.entries(s[l])) {
       if (!k.startsWith('gevoelens.') && k !== 'games.gevoelens') continue;
-      assert.ok(!/\b(fout|wrong|verkeerd|incorrect|stout|naughty)\b/i.test(v), `${l} ${k}: ${v}`);
+      assert.ok(!/\b(fout|wrong|verkeerd|incorrect|stout|naughty|falsch|böse|ungezogen)(?![\p{L}])/iu.test(v), `${l} ${k}: ${v}`);
       assert.ok(!/\b(jongens|meisjes|boys|girls)\b/i.test(v), `${l} ${k}`);
       if (l === 'nl') assert.ok(!/\b(zijn|haar|hij|zij)\b/i.test(v.replace(/(mogen er allemaal|mag er|kan heel spannend|Jarig) zijn|in de zij/g, '')), `nl ${k}: ${v}`);
       if (l === 'en') assert.ok(!/\b(he|she|his|her|him)\b/i.test(v), `en ${k}: ${v}`);
+      if (l === 'de') assert.ok(!/(^|[^\p{L}])(er|ihm|ihn|seine|seinen|seinem|seiner|ihre|ihren|ihrem|ihrer)(?![\p{L}])/iu.test(v), `de ${k}: ${v}`);
     }
     // nothing asks how the child feels: the questions are about a friend
     for (const k of ['lead.face', 'lead.word', 'lead.help', 'lead.mixed']) assert.ok(s[l][`gevoelens.${k}`].includes('{name}'), `${l} ${k}`);

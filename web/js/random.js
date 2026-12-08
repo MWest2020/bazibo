@@ -225,10 +225,10 @@ addStrings({
     'random.aria': 'Zufälliges Rätsel, {n} gelöst',
     'random.lockedAria': 'Zufällige Rätsel, Vollversion',
     'random.title': 'Zufall',
-    'random.busy': 'Ein neues Rätsel wird gemacht…',
+    'random.busy': 'Ein neues Rätsel wird vorbereitet…',
     'random.new': 'Noch eins',
     'random.same': 'Dasselbe nochmal',
     'random.error': 'Beim Erstellen eines Rätsels hat etwas nicht geklappt. Probier es noch mal.',
-    'random.lead': 'In der Vollversion kannst du endlos neue Rätsel machen.',
+    'random.lead': 'In der Vollversion gibt es endlos viele neue Rätsel.',
   },
 });

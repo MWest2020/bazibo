@@ -214,6 +214,7 @@ document.querySelectorAll('[data-lang]').forEach((b) =>
   b.addEventListener('click', () => {
     if (starting()) return;
     tap();
+    if (!availableLangs().includes(b.dataset.lang)) return; // Deutsch only while German is on
     settings.lang = b.dataset.lang;
     store.saveSettings(settings);
     setLang(settings.lang);

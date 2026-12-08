@@ -227,7 +227,7 @@ addStrings({
     'vier.drawText': 'Das Brett ist voll und niemand hat eine Reihe.',
     'vier.lockedLead': 'Schwer gegen den Computer ist in der Vollversion. Zusammen spielen, Leicht und Mittel sind kostenlos.',
     'vier.tok.pup': 'Welpe',
-    'vier.tok.bubble': 'Blase',
+    'vier.tok.bubble': 'Seifenblase',
     'vier.tok.apple': 'Apfel',
     'vier.tok.flower': 'Blume',
     'vier.tok.fish': 'Fisch',

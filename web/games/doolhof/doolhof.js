@@ -73,7 +73,7 @@ export function createDoolhof(shell) {
   });
   shell.onLangChange(() => {
     // a word round's words belong to its language: a kept one in the other language is dropped
-    if (game && !game.done && game.mode === 'word' && game.lang !== gardenLang()) game = null;
+    if (game && !game.done && (!modes().includes(game.mode) || (game.mode === 'word' && game.lang !== gardenLang()))) game = null;
     if (menuMode && !modes().includes(menuMode)) menuMode = null; // German has no word rounds yet
     if (onScreen('doolhof-menu')) renderMenu();
     if (game && onScreen('doolhof')) {
