@@ -121,7 +121,10 @@ test('the home page: Dutch title and description that t() keeps up in both langu
 test('the address can ask for a language; the canonical keeps only that', () => {
   assert.equal(urlLang('?lang=en'), 'en');
   assert.equal(urlLang('?test&lang=nl'), 'nl');
-  assert.equal(urlLang('?lang=de'), null);
+  // ?lang=de only while German is on (the flag 'taal-de'); never in the canonical before step 3
+  assert.equal(urlLang('?lang=de', ['nl', 'en']), null);
+  assert.equal(urlLang('?lang=de', ['nl', 'en', 'de']), 'de');
+  assert.equal(canonicalHome('?lang=de'), SITE);
   assert.equal(urlLang(''), null);
   assert.equal(canonicalHome(''), SITE);
   assert.equal(canonicalHome('?test'), SITE);
@@ -160,7 +163,7 @@ test('schema.org: one MobileApplication data block, free with one €1 purchase,
   assert.equal(app.operatingSystem, 'Android');
   assert.equal(app.installUrl, PLAY_URL);
   assert.ok(app.sameAs.includes(PLAY_URL));
-  assert.deepEqual(app.inLanguage, ['nl', 'en']);
+  assert.deepEqual(app.inLanguage, ['nl', 'en']); // German joins with step 3 (hreflang, its parents' pages; docs/reference/i18n-de.md), like SEO_LANGS: static, so a kill of taal-de cannot leave it wrong
   const prices = app.offers.map((o) => [o.price, o.priceCurrency]);
   assert.deepEqual(prices, [['0', 'EUR'], ['1.00', 'EUR']]);
   assert.equal(app.image, `${SITE}img/share.png`);

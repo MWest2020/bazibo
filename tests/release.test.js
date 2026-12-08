@@ -45,7 +45,7 @@ test('showReleased shows a parents-page line only for a released game', () => {
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
-    for (const id of Object.keys(RELEASE).filter((k) => !k.includes('-'))) {
+    for (const id of Object.keys(RELEASE)) {
       const lines = html.match(new RegExp(`<li[^>]*data-release="${id}"[^>]*>`, 'g')) || [];
       // a game waiting for its "live" has its line; a live game switched off by a kill (promote.yml)
       // may have none
@@ -58,7 +58,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
-const WAITING = ['tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar', 'woordzoeker-groter', 'taal-de'];
+const WAITING = ['tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar', 'woordzoeker-groter'];
 const PLAYER_HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'localhost', 'bazibo-prod.pages.dev', ''];
 const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev', '127.0.0.1'];
 

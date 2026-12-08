@@ -194,11 +194,14 @@ async function main(argv) {
     console.error(`::error::the check afterwards failed (release.js left as it was): before ${JSON.stringify(was)}, after ${JSON.stringify(after)}`);
     return 4;
   }
-  if (!flag.includes('-')) {
-    for (const page of PAGES) {
-      const path = join(root, page);
-      if (existsSync(path)) writeFileSync(path, hideOnPage(readFileSync(path, 'utf8'), flag));
-    }
+  // its line on Plannen / Roadmap ships hidden: a game's, or a part's that has one (taal-de); a page
+  // without a line for the flag is left untouched
+  for (const page of PAGES) {
+    const path = join(root, page);
+    if (!existsSync(path)) continue;
+    const html = readFileSync(path, 'utf8');
+    const hidden = hideOnPage(html, flag);
+    if (hidden !== html) writeFileSync(path, hidden);
   }
   console.log(`changed: ${flag} is off in ${file}`);
   return 0;

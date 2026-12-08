@@ -125,7 +125,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   for the social posts.
 - Relative URLs only. Every visible string goes through `t()` (`web/js/i18n.js`, a game's own in
   `web/games/<id>/strings.js`) in Dutch, English and German (the `de` table at the end of each
-  strings file; German is shown only while the flag `'taal-de'` is on, always "du", never "Sie";
+  strings file; German is shown only while the flag `'taal-de'` is on (live since 8 Dec 2026), always "du", never "Sie";
   glossary and steps in [Deutsch](docs/reference/i18n-de.md), `tests/i18n-de.test.js`); `npm test` fails on a missing key.
   The word games (Letters, Woordzoeker, Zweedse puzzel, Slangetje's letter levels, Egeltje's word
   rounds) have no German words yet and are hidden while the app speaks German (`hiddenForLang` in
@@ -257,9 +257,10 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
   (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
   Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), Kaartpuzzel's `'kaart-nl'` (the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province; Mark's mail of 7 Dec 2026), and Kleurplaten's
-  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](docs/games/kleuren.md#second-attempt-7-december-2026)), and `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](docs/reference/i18n-de.md)). On since Mark's "live"
+  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](docs/games/kleuren.md#second-attempt-7-december-2026)). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
-  `'aankleden-print'` (#206) and `'aankleden-friend'` (#207).
+  `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
+  `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](docs/reference/i18n-de.md)).
   `'test'` too: the game `gevoelens` (Gevoelens, Mark 7 Dec 2026: "mag altijd via accept").
   `'test'` too: Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).

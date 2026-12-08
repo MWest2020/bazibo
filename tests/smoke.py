@@ -10259,6 +10259,8 @@ def kaart_flow(browser, base, problems):
                                             ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"]),
                                             ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"])):
         ctx = km_context(browser, 390, 844, locale=locale)
+        if locale == "de-DE":
+            ctx.add_init_script(release_on({"taal-de": False}))  # the app in Dutch on a German device (German is live since 8 Dec 2026; deutsch covers it)
         page = ctx.new_page()
         km_open(page, base)
         page.evaluate("window.__bubbels.games ? 0 : 0")
@@ -21460,8 +21462,9 @@ def woorden_meer(browser, base, problems):
 
 
 # ---------- Deutsch (release flag taal-de; docs/reference/i18n-de.md) ----------
-# Step 1 of German: the app in German behind 'taal-de' ('test': the acceptance site and previews).
-# The parts below turn it on for their page (?test only).
+# Step 1 of German: the app in German behind 'taal-de' (live since Mark's "Top, mag door (live)!", 8 Dec 2026).
+# The parts below turn it on for their page (?test only), so they keep checking German after a kill;
+# deutsch_off forces it off.
 DE_ON = {"taal-de": True}
 DE_FLAGS = {**DE_ON}
 DE_WORD_GAMES = ("letters", "woordzoeker", "zweeds")
@@ -21524,10 +21527,12 @@ def de_close_card(page):
 
 
 def deutsch_off(browser, base, problems):
-    """While 'taal-de' is off (as for players): a German device gets the old fallback (Dutch, or
-    English if the device also lists it), ?lang=de does nothing, Settings shows Nederlands and English
-    only, and the word games keep their tiles."""
+    """While 'taal-de' is off (forced off here: it is live since 8 Dec 2026, so this is what a kill
+    gives players): a German device gets the old fallback (Dutch, or English if the device also lists
+    it), ?lang=de does nothing, Settings shows Nederlands and English only, and the word games keep
+    their tiles."""
     ctx = browser.new_context(locale="de-DE", viewport={"width": 390, "height": 844})
+    ctx.add_init_script(release_on({"taal-de": False}))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
