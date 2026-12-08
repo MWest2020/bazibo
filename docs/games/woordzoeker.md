@@ -32,7 +32,29 @@ and in the list a tick, that colour and a line through it.
   language it is played in. No word with the lange ij, no word that reads the same backwards and no
   word that holds a blocked word, forwards or backwards (so not "kip": backwards it says "pik").
 - **Generated and seeded** (`makePuzzle`): the menu's six puzzles per age are the same every time
-  (seeded by round and language); random puzzles in the full version. A puzzle is only kept when
+  (seeded by round and language); random puzzles in the full version.
+- **Never the same pictures twice in a row** (Mark's mail of 8 Dec 2026: "Bij woordzoeker krijg ik
+  wel 2x dezelfde woordzoeker 2x achter elkaar op age 4-5"): 4-5 has 38 words and a puzzle takes 3,
+  so puzzles made from their own seeds alone often shared words (English 1 and 2 had salt and star,
+  3 and 4 jar and owl). Now `menuPuzzle` makes each menu puzzle with the words of the puzzles before
+  it in its age last in line (`avoid`, Kleurenkermis's "shown lately last" of #251), so the six
+  puzzles of an age share no word; puzzle 1 is the one of before, and each is still the same every
+  time (its stars stay its own). Random puzzles keep a bag per age and language for the session
+  (`rememberWords`, in memory): the words shown lately go last, so the next random puzzle never
+  repeats a word of the one before, and a word comes back only after most of the others. "Nog een
+  keer" still plays the same puzzle again, on purpose. A pure fix, no release flag: the puzzles are
+  as before, only their words are spread out (`tests/woordzoeker.test.js`, and the solvable test
+  plays every menu puzzle as the game makes it and 40 random ones in a row per age and language).
+- **Bigger word-list tiles** (release flag `woordzoeker-groter`, `'test'`: on the acceptance site,
+  off for players until Mark says live; Mark's mail of 8 Dec 2026: "Ook mogen de tiles van de te
+  zoeken woorden groter. Zodat het duidelijker is"): the class `wz-groter` on the screen. 4-5: the
+  picture scales with the screen (94 px at 390x844 instead of 52, 68 at 320x568 instead of 44, 112
+  on tablets), the letter boxes as wide as a letter and their font scaled so four always fit (23 px
+  at 390x844 instead of 17); sideways a row per word with a bigger picture, on 568x320 the tick on
+  the tile's corner. 6-7: a bigger picture and word; 8-10's written lists a little bigger where there
+  is room and as before on short screens, so the 9x9 and 10x10 grids keep their size. Smoke part
+  `woordzoeker-groter` checks every layout with the flag on (also 568x320 and 360x640). While off,
+  the list is exactly as before. A puzzle is only kept when
   `problems` finds nothing: every word once, in a direction its age allows, no second copy in any
   direction, no BLOCKLIST word or blocked part readable anywhere (the filler is drawn again until
   none forms), no word inside another, and for 4-5 no filler letter that is a word's first letter.

@@ -13,11 +13,12 @@
 // how-to cards seen and the last tier (`lastTier`). The puzzle in hand is kept while the app stays
 // open ("Verder zoeken").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, roundSeed, isHard, judge, snapLine, lineCells, nextHint } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuPuzzle, rememberWords, roundSeed, isHard, judge, snapLine, lineCells, nextHint } from './rules.js';
 import { tileSvg, howSvg, FOUND_COLOURS, TICK_SVG } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
+import { isOn } from '../../js/release.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
@@ -56,6 +57,10 @@ export function createWoordzoeker(shell) {
   let drag = null;
   let eat = false; // the click after a handled tap is eaten
   let eatTimer = null;
+  // the words of this session's random puzzles per age, oldest first (a shuffled bag: the next random
+  // puzzle takes other words first); kept while the app stays open
+  const recent = {};
+  let warmTimer = null;
 
   shell.unlock.onChange(() => {
     if (onScreen('woordzoeker-menu')) renderMenu();
@@ -72,7 +77,7 @@ export function createWoordzoeker(shell) {
       const L = lang();
       const seed = game.roundId ? roundSeed(game.roundId, L) : game.seed;
       clearTimeout(peekTimer);
-      Object.assign(game, { lang: L, seed, p: puzzleFor(game.tier, game.roundId, L, seed), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
+      Object.assign(game, { lang: L, seed, p: puzzleFor(game.tier, game.roundId, L, seed, game.avoid), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
   });
@@ -82,8 +87,13 @@ export function createWoordzoeker(shell) {
 
   const lang = () => (getLang() === 'en' ? 'en' : 'nl');
   const roundNo = (roundId) => (roundId ? Number(roundId.split('-')[1]) : null);
-  /** The puzzle of a menu round (its number sets its directions: 4-5's last ones have a diagonal) or a random one. */
-  const puzzleFor = (tier, roundId, L, seed) => makePuzzle({ tier, lang: L, seed, round: roundNo(roundId) });
+  /**
+   * The puzzle of a menu round (its number sets its directions: 4-5's last ones have a diagonal; it
+   * shares no word with the puzzles before it, `menuPuzzle`) or a random one (the words of this
+   * session's random puzzles last, `avoid`).
+   */
+  const puzzleFor = (tier, roundId, L, seed, avoid = []) =>
+    roundId ? menuPuzzle(tier, roundNo(roundId), L) : makePuzzle({ tier, lang: L, seed, avoid });
 
   // ---------- menu ----------
 
@@ -174,10 +184,17 @@ export function createWoordzoeker(shell) {
     plays++;
     clearTimeout(timer);
     clearTimeout(peekTimer);
+    clearTimeout(warmTimer);
     endDrag();
     eat = false;
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    game = { tier, roundId, seed, lang: L, p: puzzleFor(tier, roundId, L, seed), found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
+    const avoid = roundId ? [] : [...(recent[`${tier}:${L}`] || [])];
+    const p = puzzleFor(tier, roundId, L, seed, avoid);
+    if (!roundId) recent[`${tier}:${L}`] = rememberWords(tier, L, avoid, p.words.map((w) => w.word));
+    // the next menu puzzle made while this one is played, so "Volgende" opens at once
+    const next = roundId && nextRoundId(roundId);
+    if (next && !locked(next.split('-')[0])) warmTimer = setTimeout(() => menuPuzzle(next.split('-')[0], roundNo(next), L), 1200);
+    game = { tier, roundId, seed, lang: L, avoid, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
     shell.show('woordzoeker');
     render();
     // the how-to card once per age, and once more when 4-5 first has a diagonal word ('t1d')
@@ -225,6 +242,8 @@ export function createWoordzoeker(shell) {
     const scr = $('#screen-woordzoeker');
     scr.dataset.tier = game.tier;
     scr.dataset.clue = TIERS[game.tier].clue;
+    // bigger word-list tiles (Mark, 8 Dec 2026: "mogen de tiles van de te zoeken woorden groter")
+    scr.classList.toggle('wz-groter', isOn('woordzoeker-groter'));
     $('#wz-sub').textContent = t('woordzoeker.age', { age: TIERS[game.tier].age });
     $('#wz-title').textContent = game.roundId ? t('woordzoeker.title', { n: game.roundId.split('-')[1] }) : t('woordzoeker.random');
     $('#wz-help').textContent = t('woordzoeker.help');
