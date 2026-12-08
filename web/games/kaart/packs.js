@@ -36,10 +36,15 @@ export function defaultCountry(tag) {
   return null;
 }
 
-/** The packs in the menu's order: the world, then the child's own country (if any). */
-export function menuPacks(country) {
+/**
+ * The packs in the menu's order: the world, then the child's own country (if any), then `also` (the
+ * Netherlands for every child who plays in Dutch, whatever the device says: Mark, 7 Dec 2026, "Map
+ * Puzzle mag Nederlandse provincies hebben. beetje trots mag zeker!"; behind the flag kaart-nl).
+ */
+export function menuPacks(country, also = []) {
   const world = PACKS.filter((p) => p.kind === 'world').map((p) => p.id);
-  return COUNTRY_IDS.includes(country) ? [...world, country] : world;
+  const own = [country, ...also].filter((id, k, a) => COUNTRY_IDS.includes(id) && a.indexOf(id) === k);
+  return [...world, ...own];
 }
 
 const loaded = new Map();

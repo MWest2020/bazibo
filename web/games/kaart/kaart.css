@@ -150,8 +150,8 @@
   color: var(--ink);
 }
 #km-stage.side .km-chip { width: 132px; height: 84px; }
-.km-chip svg { width: 64px; height: 50px; flex: none; overflow: visible; }
-.km-chip svg path { fill-rule: evenodd; stroke: #3d3470; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.km-chip > svg { width: 64px; height: 50px; flex: none; overflow: visible; }
+.km-chip > svg path { fill-rule: evenodd; stroke: #3d3470; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .km-chip-name { font: 800 0.72rem/1.05 var(--font); text-align: center; overflow-wrap: anywhere; max-height: 2.2em; overflow: hidden; }
 .km-chip.picked { box-shadow: 0 0 0 4px var(--accent), 0 4px 0 #d6cff7; }
 .km-chip.lifted { opacity: 0.35; }
@@ -184,3 +184,12 @@
   #km-stage { padding: 8px 10px 6px 4px; }
   .km-foot .klok-status { font-size: 0.9rem; }
 }
+
+/* 3-5 (the Netherlands, flag kaart-nl): every piece and its place show the same little picture (icons.js).
+   The picture on an empty place is faint inside a soft white halo, on a placed piece it is full. */
+.km-chip { position: relative; }
+.km-chip-pic { position: absolute; top: 2px; right: 2px; width: 34px; height: 34px; pointer-events: none; }
+.km-chip-pic svg { width: 100%; height: 100%; display: block; }
+.km-pic { pointer-events: none; opacity: 0.62; }
+.km-pic.on { opacity: 1; }
+.km-pic-halo { fill: rgba(255, 255, 255, 0.75); stroke: #3d3470; stroke-width: 3; stroke-dasharray: 8 6; }
