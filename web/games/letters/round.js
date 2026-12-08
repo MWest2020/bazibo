@@ -23,6 +23,14 @@ export const EXTRA_TILES = Object.freeze({ t1: 1, t2: 2, t3: 2 }); // extra lett
 /** Tap: is the big letter drawn in the tiles' case ('same'), the other case, or a mix per question? */
 export const TAP_CASE = Object.freeze({ t1: 'same', t2: 'other', t3: 'mixed' });
 /**
+ * The same with the release flag letters-45 (Mark's mail of 8 Dec 2026: "Tik dezelfde letter is stom.
+ * mijn vierjarige lacht er zelfs om. Wat wel kan... met welke letter begint dit? Of de kleine letter
+ * zoeken"): never the same letter again, every question a capital and its small letter (with the
+ * capitals option the other way round); the tiers still differ by the letters (a i o m s k, twelve,
+ * all of them with mirrored look-alikes).
+ */
+export const TAP_CASE_45 = Object.freeze({ t1: 'other', t2: 'other', t3: 'other' });
+/**
  * Look-alike tiles per question (tap and middle) or per word (build's extra tiles): letters that
  * are the same shape mirrored (tier 3, small letters only) or simply look alike (SIMILAR).
  */
@@ -117,8 +125,9 @@ const allLookalikes = (letter) => [...lookalike(letter), ...similar(letter, fals
  *   build:  { word, hint, tiles }         hint: BUILD_HINT of the tier
  * `more`: the bigger word lists of the release flag letters-meer (bank.js, BANK_MORE and BUILD_MORE);
  * `avoid`: words shown lately in this session, dealt last (`sequence`). Both off: the round of before.
+ * `f45` (release flag letters-45): tap never asks for the same letter (TAP_CASE_45).
  */
-export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more = false, avoid = [] }) {
+export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more = false, avoid = [], f45 = false }) {
   const rand = rng(seed);
   const n = ROUND_LEN[mode];
   const mirrors = tier === 't3';
@@ -129,9 +138,10 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
       const look = Object.keys(LOOKALIKE);
       letters = shuffle([...sequence(look, LOOKALIKE_QS, rand), ...sequence(ALPHABET.filter((l) => !look.includes(l)), n - LOOKALIKE_QS, rand)], rand);
     } else letters = sequence(set, n, rand);
-    const crosses = TAP_CASE[tier] === 'mixed' ? shuffle(Array.from({ length: n }, (_, k) => k % 2 === 0), rand) : null;
+    const tapCase = (f45 ? TAP_CASE_45 : TAP_CASE)[tier];
+    const crosses = tapCase === 'mixed' ? shuffle(Array.from({ length: n }, (_, k) => k % 2 === 0), rand) : null;
     return letters.map((letter, k) => {
-      const cross = crosses ? crosses[k] : TAP_CASE[tier] === 'other';
+      const cross = crosses ? crosses[k] : tapCase === 'other';
       // a capital I is never offered next to a small l when the cases differ: the same stroke
       const clash = cross ? caseClash(letter) : [];
       const twins = lookalikes(letter, LOOKALIKES.tap[tier], { upper, mirrors, not: clash }, rand);

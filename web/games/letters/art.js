@@ -35,13 +35,13 @@ export function wordPictureSvg(picture, { cls = '' } = {}) {
 }
 
 /** The kinds of round, as menu pictures. */
-export function modeSvg(mode) {
+export function modeSvg(mode, { big = 'a' } = {}) {
   const tile = (x, y, ch, fill) =>
     `<rect x="${x}" y="${y}" width="30" height="30" rx="8" fill="${fill}" stroke="#3a2f6b" stroke-width="2.4"/>` +
     `<text x="${x + 15}" y="${y + 16}" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="800" fill="#3a2f6b">${ch}</text>`;
   if (mode === 'tap') {
-    // the big letter above, the same letter among the tiles below
-    return `<svg viewBox="0 0 100 70" aria-hidden="true"><text x="50" y="15" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="900" fill="#5b4bd6">a</text>
+    // the big letter above, the same letter among the tiles below (letters-45: a capital A above its a)
+    return `<svg viewBox="0 0 100 70" aria-hidden="true"><text x="50" y="15" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="900" fill="#5b4bd6">${big}</text>
       ${tile(4, 36, 'b', '#c9f0d8')}${tile(35, 36, 'a', '#9be15d')}${tile(66, 36, 'k', '#d8e6ff')}</svg>`;
   }
   if (mode === 'first') {

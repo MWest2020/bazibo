@@ -15731,7 +15731,9 @@ VERF_ON = {"verf": True}
 # the word games' bigger word lists and fresh puzzles once a tier is done (release flags <game>-meer,
 # Mark's mail of 8 Dec 2026): off in the parts that check the lists and replays of before, so they
 # keep checking those after the flags go live; smoke part woorden-meer checks them on
-MEER_OFF = {"letters-meer": False, "zweeds-meer": False, "woordzoeker-meer": False, "doolhof-meer": False}
+# letters-45 (Letters for 4-5: no "tap the same letter", Mark's mail of 8 Dec 2026 22:09) too: off in the
+# parts of before, on in letters_45
+MEER_OFF = {"letters-meer": False, "zweeds-meer": False, "woordzoeker-meer": False, "doolhof-meer": False, "letters-45": False}
 MEER_ON = {k: True for k in MEER_OFF}
 
 
@@ -21219,6 +21221,7 @@ def main():
             zweeds_flow(browser, base, problems)
             zweeds_layouts(browser, base, problems)
             woorden_meer(browser, base, problems)
+            letters_45(browser, base, problems)
             aankleden_flow(browser, base, problems)
             aankleden_layouts(browser, base, problems)
             aankleden_print_hidden(browser, base, problems)
@@ -21712,6 +21715,74 @@ def deutsch_a11y(browser, base, problems):
     print(f"deutsch a11y: {len(found)} screens checked in German")
 
 
+# ---------- Letters for 4-5 (release flag letters-45) ----------
+
+def letters_45(browser, base, problems):
+    """Letters with the release flag letters-45 on (Mark's mail of 8 Dec 2026: "Tik dezelfde letter is
+    stom ... met welke letter begint dit? Of de kleine letter zoeken (dat is allemaal) age 4-5"), at
+    390x844 by real taps: the kinds of round with Beginletter first ("met welke letter begint dit?") and
+    "Kleine letter zoeken" second, every card and every tier line 4-5; Kleine letter zoeken round 1
+    after its own how-to card, every question a capital with its small letter on the tiles ("Zoek de
+    kleine letter"), played to the end card with 3 stars; with the capitals option a small letter and
+    "Hoofdletter zoeken". Screenshots shots/letters-45-*."""
+    label = "letters-45"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"letters-45": True})
+    bz_tile(page, "letters", "Letters", "Leren", label, problems)
+    cards = page.eval_on_selector_all("#letters-menu [data-mode]", "els => els.map((e) => [e.dataset.mode, e.innerText])")
+    if [c[0] for c in cards] != ["first", "tap", "middle", "build"]:
+        problems.append(f"{label}: the kinds of round are {[c[0] for c in cards]}")
+    if "met welke letter begint dit?" not in cards[0][1] or "Kleine letter zoeken" not in cards[1][1] or any("4-5 jaar" not in c[1] for c in cards):
+        problems.append(f"{label}: the cards say {cards}")
+    page.screenshot(path=str(SHOTS / "letters-45-menu-390x844.png"))
+    page.locator("#letters-menu [data-mode='tap']").tap()
+    page.wait_for_timeout(150)
+    lines = page.eval_on_selector_all("#letters-menu .menu-line, #letters-menu h3, #letters-menu .bar-title", "els => els.map((e) => e.textContent)")
+    tiers = {x for x in lines if "jaar" in x}  # the fold repeats the headings of the locked tiers
+    if len(tiers) != 3 or any(not x.startswith("4-5 jaar") for x in tiers):
+        problems.append(f"{label}: the tier lines are {lines}")
+    page.locator("#letters-menu .level-cell[data-round='tap-t1-1']").tap()
+    page.wait_for_timeout(250)
+    if not where(page)[1] or "kleine letter" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: no how-to card for Kleine letter zoeken ({where(page)})")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    for k in range(10):
+        st = page.evaluate("window.__bubbels.letters.state()")
+        if st["done"]:
+            break
+        right = st["q"]["letter"]
+        big = page.text_content("#letters-pic .letters-big")
+        tile = page.text_content(f"#letters-options .letters-tile[data-letter='{right}']")
+        if big != right.upper() or tile != right or page.text_content("#letters-prompt") != "Zoek de kleine letter":
+            problems.append(f"{label}: question {k + 1} shows {big!r} with the tile {tile!r} ({page.text_content('#letters-prompt')!r})")
+        if k == 0:
+            page.screenshot(path=str(SHOTS / "letters-45-tap-390x844.png"))
+        page.locator(f"#letters-options .letters-tile[data-letter='{right}']").tap()
+        page.wait_for_timeout(2700)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    if page.evaluate("window.__bubbels.letters.stars()").get("tap-t1-1") != 3:
+        problems.append(f"{label}: stars {page.evaluate('window.__bubbels.letters.stars()')}")
+    page.click("#ov-buttons button >> text=Rondes")
+    page.wait_for_timeout(150)
+    # the capitals option: a small letter, find its capital
+    page.locator("#letters-case").tap()
+    page.wait_for_timeout(150)
+    if page.text_content("#letters-menu-title") != "Hoofdletter zoeken":
+        problems.append(f"{label}: with capitals the title is {page.text_content('#letters-menu-title')!r}")
+    page.locator("#letters-menu .level-cell[data-round='tap-t1-1']").tap()
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = page.evaluate("window.__bubbels.letters.state()")
+    right = st["q"]["letter"]
+    if page.text_content("#letters-pic .letters-big") != right or page.text_content(f"#letters-options .letters-tile[data-letter='{right}']") != right.upper():
+        problems.append(f"{label}: with capitals {right!r} is drawn {page.text_content('#letters-pic .letters-big')!r}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
          "schaak": (schaak_flow, schaak_layouts),
@@ -21741,6 +21812,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
+         "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
          "aankleden-print": (aankleden_print_hidden, aankleden_print),

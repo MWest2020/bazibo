@@ -43,14 +43,17 @@ for (const more of [false, true]) for (const mode of MODES) {
         for (const upper of [false, true]) {
           for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
             const id = `${mode}-${tier}-${r}`;
-            const qs = makeRound({ mode, tier, lang, upper, more, seed: hashSeed(`letters:${lang}:${id}`) });
+            // the menu rounds also as letters-45 makes them (tap: a capital and its small letter)
+            for (const f45 of [false, true]) {
+            const qs = makeRound({ mode, tier, lang, upper, more, f45, seed: hashSeed(`letters:${lang}:${id}`) });
             assert.equal(qs.length, ROUND_LEN[mode], id);
-            qs.forEach((q, i) => asked.add(play(q, mode, `${lang} ${id}${upper ? ' caps' : ''} q${i + 1}`)));
+            qs.forEach((q, i) => asked.add(play(q, mode, `${lang} ${id}${upper ? ' caps' : ''}${f45 ? ' 45' : ''} q${i + 1}`)));
+            }
           }
         }
         for (let s = 1; s <= RANDOM; s++) {
           // a random or fresh round as the game makes it: with letters-meer the session's words last
-          const qs = makeRound({ mode, tier, lang, upper: s % 2 === 0, more, avoid: more ? [...recent] : [], seed: hashSeed(`random:${lang}:${mode}:${tier}:${s}`) });
+          const qs = makeRound({ mode, tier, lang, upper: s % 2 === 0, more, f45: s % 3 === 0, avoid: more ? [...recent] : [], seed: hashSeed(`random:${lang}:${mode}:${tier}:${s}`) });
           if (more) recent = [...recent.filter((w) => !qs.some((q) => q.word === w)), ...qs.map((q) => q.word).filter(Boolean)].slice(-20);
           qs.forEach((q, i) => asked.add(play(q, mode, `${lang} ${mode} ${tier} random ${s} q${i + 1}`)));
         }

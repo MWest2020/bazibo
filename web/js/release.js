@@ -47,6 +47,7 @@ export const RELEASE = Object.freeze({
   'zweeds-meer': 'test', // Zweedse puzzel: about 40 words for 4-5 (was 12 / 14), and the 6-7 pool
   'woordzoeker-meer': 'test', // Woordzoeker: the new words for 4-5 and 6-7
   'doolhof-meer': 'test', // Egeltje: the new words in Woordjes tiers 1 and 2
+  'letters-45': 'test', // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09)
 });
 
 /** The value that shows a flag in the test builds only (see above). */

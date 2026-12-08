@@ -56,6 +56,22 @@ export function createLetters(shell) {
   // (letters-meer): the next fresh round deals other words first; kept while the app stays open
   const recent = {};
   const more = () => isOn('letters-meer');
+  // letters-45 (Mark's mail of 8 Dec 2026: "Tik dezelfde letter is stom ... met welke letter begint
+  // dit? Of de kleine letter zoeken (dat is allemaal) age 4-5 ... alles in het Letters spelletje is age
+  // 4-5"): Beginletter first, "Tik de letter" becomes "Kleine letter zoeken" (a capital, find its small
+  // letter), and every tier says 4-5, as steps of the same age
+  const f45 = () => isOn('letters-45');
+  const modes = () => (f45() ? ['first', 'tap', 'middle', 'build'] : MODES);
+  const ageOf = (tier) => (f45() ? '4-5' : AGES[tier]);
+  /** A string of a kind of round, the letters-45 one where it has its own (`tap45`, `tap45Up` with the capitals option). */
+  const modeKey = (mode, part = '') => {
+    if (!f45()) return `letters.mode.${mode}${part}`;
+    if (mode === 'tap') return `letters.mode.tap45${upper() ? 'Up' : ''}${part}`;
+    if (mode === 'first' && part === 'Sub') return 'letters.mode.firstSub45';
+    return `letters.mode.${mode}${part}`;
+  };
+  const howKey = (mode) => (f45() && mode === 'tap' ? `letters.how.tap45${upper() ? 'Up' : ''}` : `letters.how.${mode}`);
+  const howSeenKey = (mode) => (f45() && mode === 'tap' ? 'tap45' : `${mode}2`);
   /** Every round of this kind and tier has stars: from then on a menu round is a fresh one (letters-meer). */
   const tierDone = (mode, tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
   const wordsOfRound = (qs) => qs.map((x) => x.word).filter(Boolean);
@@ -113,7 +129,7 @@ export function createLetters(shell) {
   function renderMenu() {
     const box = $('#letters-menu');
     box.textContent = '';
-    $('#letters-menu-title').textContent = menuMode ? t(`letters.mode.${menuMode}`) : t('letters.menu');
+    $('#letters-menu-title').textContent = menuMode ? t(modeKey(menuMode)) : t('letters.menu');
     renderCaseToggle();
     if (game && !game.done) {
       const cont = document.createElement('button');
@@ -128,8 +144,9 @@ export function createLetters(shell) {
       box.appendChild(cont);
     }
     if (!menuMode) {
-      for (const mode of MODES) {
-        const b = optionCard({ art: modeSvg(mode), title: t(`letters.mode.${mode}`), sub: t(`letters.mode.${mode}Sub`), age: t('letters.ages', { age: '4-7' }), cls: 'wide' });
+      for (const mode of modes()) {
+        const art = f45() && mode === 'tap' ? modeSvg(mode, { big: upper() ? 'a' : 'A' }) : modeSvg(mode);
+        const b = optionCard({ art, title: t(modeKey(mode)), sub: t(modeKey(mode, 'Sub')), age: t('letters.ages', { age: f45() ? '4-5' : '4-7' }), cls: 'wide' });
         b.dataset.mode = mode;
         b.addEventListener('click', () => {
           tap();
@@ -161,7 +178,7 @@ export function createLetters(shell) {
     );
     box.appendChild(rgrid);
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('letters.tierLine', { age: AGES[tier], what: t(`letters.tier.${tier}`) })));
+      box.appendChild(menuLine(t('letters.tierLine', { age: ageOf(tier), what: t(`letters.tier.${tier}`) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = `${mode}-${tier}`;
@@ -201,7 +218,9 @@ export function createLetters(shell) {
   $('#letters-case').addEventListener('click', () => {
     tap();
     store.saveGameOption(meta.id, 'upper', !upper());
-    renderCaseToggle();
+    // letters-45: "Kleine letter zoeken" becomes "Hoofdletter zoeken" and back, so the menu says so
+    if (f45()) renderMenu();
+    else renderCaseToggle();
   });
 
   /** The menu's back: from one kind of round to the list of kinds, from there to the home screen. */
@@ -256,22 +275,23 @@ export function createLetters(shell) {
     // with letters-meer the bigger word lists, and a fresh or random round deals the session's words last
     const key = `${mode}-${tier}:${lang}`;
     const avoid = more() && (fresh || !roundId) ? [...(recent[key] || [])] : [];
-    const qs = makeRound({ mode, tier, lang, seed, upper: caps, more: more(), avoid });
+    const qs = makeRound({ mode, tier, lang, seed, upper: caps, more: more(), avoid, f45: f45() });
     if (more()) recent[key] = remember(recent[key] || [], wordsOfRound(qs), mode, tier, lang);
     game = { mode, tier, roundId, seed, fresh, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
     shell.show('letters');
     render();
-    if (!seenHow()[`${mode}2`]) {
+    const seenKey = howSeenKey(mode);
+    if (!seenHow()[seenKey]) {
       shell.showOverlay({
         art: `<span class="klok-ov">${modeSvg(mode)}</span>`,
         title: t('letters.howTitle'),
-        text: t(`letters.how.${mode}`),
+        text: t(howKey(mode)),
         buttons: [
           [
             t('common.ok'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [`${mode}2`]: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [seenKey]: true });
               shell.hideOverlay();
               startQuestion();
             },
@@ -336,7 +356,7 @@ export function createLetters(shell) {
 
   function render() {
     if (!game) return;
-    $('#letters-sub').textContent = t(`letters.mode.${game.mode}`);
+    $('#letters-sub').textContent = t(modeKey(game.mode));
     $('#letters-title').textContent = game.roundId ? t('letters.round', { n: game.roundId.split('-')[2] }) : t('random.title');
     $('#screen-letters').dataset.mode = game.mode;
     $('#letters-slots').classList.remove('peek');
