@@ -1,0 +1,104 @@
+# First load
+
+How the website starts, and the numbers (Mark, 7 December 2026: "de pagina laadt nu wel iets
+langzamer. In networktab zie ik dat we veel js files laden. wachten we daar op? anders eerst de
+learning sectie altijd laden en een spinnertje on pageload?").
+
+## What loads when
+
+0. **The splash** (Mark, 7 Dec 2026, 23:20: "eerste page load in incognito blijft even zwart, dan
+   alles nicely ... idee anders eerst het logo te laden zien, kleine spinner en dan de page?"): the
+   paper page with the Bazibo mark, before any script, font or the app's styles. `web/index.html`
+   says `<meta name="color-scheme" content="light">` (no dark default canvas while the styles are
+   on their way) and blocks the first paint only on the tiny `css/splash.css`: `css/style.css`
+   (also preloaded) and the 44 games' sheets after it are linked as `media="print"`, so they hold
+   back no paint; main.js makes them the page's (`media="all"`) and waits for all of them
+   (`stylesIn`: the games' sheets also draw their tiles' pictures) before it lays out and shows the
+   tiles. style.css stays first, so a game's rules still win over the shell's. The mark is the home header's (`markSvg()` of `js/logo.js`, written into
+   index.html by `tools/gen-preload.mjs`, `npm run tiles`; the test fails when it drifts). A small
+   spinner shows only after 300 ms (CSS `animation-delay`, no script; it does not turn with reduced
+   motion). main.js fades the splash out (0.2 s) when the tiles are drawn (`hideSplash`, at
+   `data-home`), and also when the start fails, so an error card is never behind it. If main.js
+   itself never loads (a browser without modules), the splash stays.
+1. **The home screen** (`web/js/main.js` and what it imports): the shell, every game's `meta.js`
+   (its section and free part) and `strings.js` (the tile's name, in both languages), and the
+   tiles' pictures in one module, `web/js/tile-art.js`. That module is made by
+   `tools/gen-tile-art.mjs` (`npm run tiles`) from each game's own art code, the same functions
+   main.js called before; `tests/tile-art.test.js` fails when it is stale. Bubbels' and Tekenen's
+   tiles are canvases, drawn in the page as before. When the save is read and the tiles are drawn,
+   `<html data-home="1">`: from then on a tap works. `web/index.html` lists every one of these
+   modules as `<link rel="modulepreload">` (written by `tools/gen-preload.mjs`, also `npm run tiles`;
+   the test fails when it is stale), so the browser asks for all of them at once instead of finding
+   them import by import, a round trip per level.
+2. **A game's code** (`web/games/<id>/<id>.js` and everything it imports, listed in
+   `web/js/game-loaders.js`) comes when its tile is tapped (`startGame`), or at idle once the home
+   screen is up (`prefetchGames`: in the order of the tiles, two at a time, and no new one starts
+   while a tapped game loads). Each game is made and its `init` run once (`loadGame`).
+   - A tapped game that is already in opens at once. One that is still coming shows nothing for
+     300 ms (no flash for a quick load), then a calm card "Even laden…" / "Loading…" with three
+     slowly pulsing dots (still dots with reduced motion) and Terug; the game opens when it is in,
+     unless the child went back or elsewhere, tapped another tile, or another card opened (the
+     gate, a code) meanwhile; the Android back button in the first 300 ms undoes the tap. No update
+     reload happens in between. A game whose data did not load (Bubbels' levels, Dogudoku's
+     puzzles) says so itself when it opens, never at idle over another screen.
+   - A game whose code cannot come (a first visit that went offline) says so: "Dit spel kon niet
+     laden. Is er internet? Probeer het nog eens." with Opnieuw (a new start: the browser keeps a
+     failed module import for the page) and Terug.
+3. **When every game is in:** the service worker registers (`registerWorker`), and only then
+   `<html data-ready="1">` (the smoke test waits for it, and the test hook `window.__bubbels` with
+   `?test` is set just before). The worker's precache (`web/sw.js`, at most 6 requests at a time,
+   #228) so never competes with the home screen or a tapped game, and finds most files in the
+   browser's HTTP cache. It still caches every file of every game: after the first visit everything
+   works offline, as before.
+
+The smoke test (`?test`) loads every game at once instead of at idle, so its parts start as before.
+The smoke part `fastload` checks the player's path without `?test`: no game code before
+`data-home`, every tile with its picture, no card in the first 150 ms, the loading card for a held
+back game, Terug on it, the worker only after `data-ready`, an offline start and a tap after the
+first visit, and the failure card with Opnieuw.
+
+## Measured
+
+`tools/load-timing.py`: a fresh headless Chromium (empty cache, no worker yet) at 390x844, the
+network at Chrome DevTools' "Slow 4G" (562.5 ms latency, 1.44 Mbit/s down) and the CPU slowed 4x.
+"First paint" is the first contentful paint (after: the splash's mark; before: the empty home
+header); "first tile": the first home tile on screen with its name; the JS counts and kilobytes are
+what the page fetched until then (transferred: compressed on Cloudflare Pages, uncompressed from the
+local Python server, so compare a site with itself, not with the other).
+
+| 7 Dec 2026 | first paint | first tile | JS requests before it | JS KB before it | every game in (`data-ready`) |
+| --- | --- | --- | --- | --- | --- |
+| acceptance site, before (main `b567d8d`, median of 3) | - | 13.2 s | 303 | 1277 | 13.8 s |
+| bazibo.nl on Cloudflare Pages, before (8b48b08, median of 2) | 3.1 s | 13.3 s | 295 | 1322 | 13.8 s |
+| PR preview, after (#250, `5578cb5`, median of 3) | **2.0 s** (the splash) | **6.1 s** | **132** | **368** | 38.7 s |
+| local `web/`, before | - | 43.3 s | 312 | 3538 | 44.0 s |
+| local `web/`, after | 1.9 s (the splash) | 16.4 s | 132 | 1048 | 61.4 s |
+
+Filmstrips, every 0.5 s until the tiles (black: nothing painted yet, what a phone in dark mode
+shows then): [before, bazibo.nl](../design/shots/first-load/voor-bazibo-nl.png) (black until 3 s,
+then the header without logo or tiles until 13 s) and [after, the PR preview](../design/shots/first-load/na-preview.png)
+(the mark on paper from 2 s, a spinner from 2.5 s, the tiles at 6 s).
+
+What held the first paint back: every stylesheet (style.css and the 44 games' sheets) blocked it, and
+on the first try with the splash the 131 modulepreloads shared the slow line with the splash's own
+two files (splash.css came at 3.3 s). Now the app's sheets are print media until main.js (they block
+no paint) and the modulepreloads have `fetchpriority="low"`: splash.css comes at 1.8 s. About 2 s is
+close to the floor on Slow 4G: the connection itself (DNS, TCP, TLS) and the page take that long.
+
+Before, the home screen waited for all 44 games' code (311 modules, 3.5 MB uncompressed), because
+main.js imported every game. After, it waits for the shell, the names, the pictures and style.css
+only: on Cloudflare the first tile comes 54% sooner (13.3 s to 6.1 s on Slow 4G) with 72% fewer
+kilobytes of JavaScript, and the splash replaces the black screen from 2 s. "Every game in" is later
+on purpose: the games load at idle after the first tile, two at a time (a tapped game first), and the
+service worker only after them.
+
+Not done here: a game's `strings.js` stays in the first load (the tile's name needs a few of its
+keys; splitting the names out would touch every game's strings), and so does `transfer-ui.js` with
+its QR code library.
+
+Run it again:
+
+```sh
+uv run --with playwright python tools/load-timing.py                                   # local web/
+uv run --with playwright python tools/load-timing.py https://bazibo-accept.pages.dev/  # acceptance
+```

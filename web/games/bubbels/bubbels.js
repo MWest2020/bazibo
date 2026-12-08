@@ -278,11 +278,18 @@ export function createBubbels(shell) {
     }
   });
 
+  // the levels did not load (init): the tile explains when it is tapped, never over another screen
+  // (init runs at idle while the child may be elsewhere; main.js prefetchGames)
+  let loadFailed = false;
   return {
     open() {
+      if (loadFailed) {
+        shell.showOverlay({ title: t('error.title'), text: t('bubbels.loadError'), buttons: [[t('error.retry'), 'big primary', () => location.reload()]] });
+        return;
+      }
       shell.show('levels');
     },
-    /** Load the levels; false (after showing a card) if that failed. */
+    /** Load the levels; false if that failed (the tile then explains). */
     async init() {
       game = new Game($('#game'), {
         onWin,
@@ -294,7 +301,7 @@ export function createBubbels(shell) {
         return true;
       } catch (err) {
         console.error(err);
-        shell.showOverlay({ title: t('error.title'), text: t('bubbels.loadError'), buttons: [[t('error.retry'), 'big primary', () => location.reload()]] });
+        loadFailed = true;
         return false;
       }
     },

@@ -1,11 +1,12 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b324537945';
+const VERSION = 'bubbels-d215e468cd';
 const ASSETS = [
   './',
   'index.html',
   'css/style.css',
+  'css/splash.css',
   'fonts/bazibo-sans.woff2',
   'fonts/OFL.txt',
   'js/main.js',
@@ -36,6 +37,8 @@ const ASSETS = [
   'js/app-csp.js',
   'js/test-build.js',
   'js/test-unlock.js',
+  'js/tile-art.js',
+  'js/game-loaders.js',
   'vendor/README.md',
   'vendor/qrcode-generator/qrcode.min.js',
   'vendor/qrcode-generator/LICENSE',
@@ -420,16 +423,17 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'cc4560cfdad7437a',
-  'index.html': 'cc4560cfdad7437a',
-  'css/style.css': 'b66ff272354fb2a7',
+  './': 'b151f95a34062e94',
+  'index.html': 'b151f95a34062e94',
+  'css/style.css': 'ea9750366aa2c7e6',
+  'css/splash.css': 'd2a02b003b20a46c',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
-  'js/main.js': 'e40392b672a2eb39',
+  'js/main.js': '7b10d62c295b3e47',
   'js/brand.js': '542825fccea593c3',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '0ddd02c07c8e4f8c',
-  'js/games.js': '95e33421538bcbaa',
+  'js/i18n.js': '0aca49807cf90650',
+  'js/games.js': '78c41c9236261a21',
   'js/release.js': '936a13dc758e3d94',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
@@ -453,6 +457,8 @@ const HASHES = {
   'js/app-csp.js': 'f5e414ad63c3dbce',
   'js/test-build.js': '47aec9bcd034c957',
   'js/test-unlock.js': 'c06bdbec53dc9879',
+  'js/tile-art.js': 'e68be10138be28f3',
+  'js/game-loaders.js': '69bb21dd1a23a3e4',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
   'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',
@@ -462,7 +468,7 @@ const HASHES = {
   'vendor/fflate/LICENSE': '805f6cb28bb8b6d3',
   'js/gen-worker.js': 'd2c4cb97927e7e7a',
   'games/bubbels/bubbels.css': '5d1df261b7e12d26',
-  'games/bubbels/bubbels.js': '1ba4c507a2ad3cdc',
+  'games/bubbels/bubbels.js': 'f17297c06fc0e2c4',
   'games/bubbels/game.js': 'e3ea5dd657327e65',
   'games/bubbels/grid.js': 'be01e6f7409ac7be',
   'games/bubbels/levels.js': 'e3bd780e40b9d927',

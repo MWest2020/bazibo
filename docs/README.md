@@ -76,6 +76,8 @@ row in the README's games table.
 ## Reference
 
 - [Layout](reference/layout.md): what lives where in the repository.
+- [First load](reference/first-load.md): the home screen first, each game's code on demand or at
+  idle, the service worker after; the numbers before and after.
 - [Full version](reference/full-version.md): the free parts, the one purchase, the parental gate,
   random play.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
