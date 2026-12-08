@@ -279,11 +279,11 @@
   .wz-groter .wz-clue-word .wz-check { width: 16px; height: 16px; }
 }
 /* a narrow word list (the side column on sideways phones: 568x320 up to 736x414, narrower still in
-   the app): measured on the list itself (a container), so the web and the app both fit. Under 220 px
+   the app): measured on the list itself (a container), so the web and the app both fit. Under 250 px
    the tick sits on the tile's corner and the picture and letter boxes take the whole row; under
    116 px the picture stands above its letter boxes */
 .wz-groter .wz-list { container-type: inline-size; }
-@container (max-width: 219px) {
+@container (max-width: 249px) {
   .wz-groter .wz-clue-btn { gap: 4px; padding: 4px; justify-content: center; }
   .wz-groter .wz-clue-btn .wz-check { position: absolute; width: 18px; height: 18px; top: 2px; left: 2px; }
   .wz-groter .wz-clue-btn .wz-pic { width: 38px; height: 38px; }
