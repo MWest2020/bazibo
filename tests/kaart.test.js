@@ -335,7 +335,7 @@ test('kaart: the own country follows the device language exactly (nl-NL or nl, e
 });
 
 test('kaart: the Netherlands for 3-5 (flag kaart-nl): three big provinces a round with a picture each, all twelve over the rounds', () => {
-  assert.equal(RELEASE['kaart-nl'], 'test', 'on the acceptance site only until Mark says live');
+  assert.equal(RELEASE['kaart-nl'], true, 'live on Mark\'s "Kermis en kaart ook live" (8 Dec 2026)');
   assert.deepEqual(PICTURE_PACKS, ['nl']);
   assert.equal(TIERS.t0.age, '3-5');
   const nl = packs.nl;
