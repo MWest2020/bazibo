@@ -38,9 +38,9 @@ export const RELEASE = Object.freeze({
   planeten: true, // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
   'taal-de': 'test', // Deutsch: the app in German, step 1 (Mark's mail of 6 Dec 2026; docs/reference/i18n-de.md)
-  'kaart-nl': 'test', // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026)
-  'kermis-eigen': 'test', // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026)
-  'kermis-meer': 'test', // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026)
+  'kaart-nl': true, // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
+  'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
+  'kermis-meer': true, // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026)
 });
 
