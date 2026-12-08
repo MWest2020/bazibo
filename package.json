@@ -10,6 +10,7 @@
     "levels": "node tools/gen-levels.mjs",
     "serve": "python3 -m http.server 8080 --directory web",
     "stamp": "node tools/stamp-sw.mjs",
+    "tiles": "node tools/gen-tile-art.mjs && node tools/gen-preload.mjs",
     "puzzles": "node tools/gen-dogudoku.mjs && node tools/gen-picturedoku.mjs",
     "social": "node tools/social/social.mjs",
     "insta": "node tools/social/insta.mjs"

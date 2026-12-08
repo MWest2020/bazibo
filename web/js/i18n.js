@@ -70,6 +70,9 @@ addStrings({
     'home.games': 'Spellen',
     'home.settings': 'Instellingen',
     'home.soon': 'binnenkort',
+    // a tapped game whose code is still coming (main.js startGame): only after 300 ms, with a way back
+    'home.loading': 'Even laden…',
+    'home.loadFailed': 'Dit spel kon niet laden. Is er internet? Probeer het nog eens.',
     'home.promise': 'Geen reclame. Nooit.',
     'home.storePlay': 'Download in Google Play',
     'home.storeApple': 'App Store: binnenkort',
@@ -238,6 +241,8 @@ addStrings({
     'home.games': 'Games',
     'home.settings': 'Settings',
     'home.soon': 'coming soon',
+    'home.loading': 'Loading…',
+    'home.loadFailed': 'This game could not load. Is there internet? Try again.',
     'home.promise': 'No ads. Ever.',
     'home.storePlay': 'Get it on Google Play',
     'home.storeApple': 'App Store: coming soon',

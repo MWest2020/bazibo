@@ -9,6 +9,8 @@
   <script src="js/app-csp.js"></script>
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fbf7f0">
+  <!-- light from the first byte: no dark default canvas before the styles arrive (css/splash.css) -->
+  <meta name="color-scheme" content="light">
   <!-- For search engines and link previews (js/seo.js explains): the Dutch title and description,
        which main.js swaps for the reader's language through t() ('meta.title', 'meta.description').
        The brand name is repeated here by hand, like the manifest; tests/seo.test.js keeps it in step
@@ -63,53 +65,199 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/bazibo-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="games/bubbels/bubbels.css">
-  <link rel="stylesheet" href="games/dogudoku/dogudoku.css">
-  <link rel="stylesheet" href="games/picturedoku/picturedoku.css">
-  <link rel="stylesheet" href="games/memory/memory.css">
-  <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css">
-  <link rel="stylesheet" href="games/vier/vier.css">
-  <link rel="stylesheet" href="games/dammen/dammen.css">
-  <link rel="stylesheet" href="games/baghchal/baghchal.css">
-  <link rel="stylesheet" href="games/schaak/schaak.css">
-  <link rel="stylesheet" href="games/ganzen/ganzen.css">
-  <link rel="stylesheet" href="games/pachisi/pachisi.css">
-  <link rel="stylesheet" href="games/kwartet/kwartet.css">
-  <link rel="stylesheet" href="games/slang/slang.css">
-  <link rel="stylesheet" href="games/kleuren/kleuren.css">
-  <link rel="stylesheet" href="games/tekenen/tekenen.css">
-  <link rel="stylesheet" href="games/klok/klok.css">
-  <link rel="stylesheet" href="games/letters/letters.css">
-  <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css">
-  <link rel="stylesheet" href="games/keuken/keuken.css">
-  <link rel="stylesheet" href="games/kermis/kermis.css">
-  <link rel="stylesheet" href="games/winkel/winkel.css">
-  <link rel="stylesheet" href="games/verstop/verstop.css">
-  <link rel="stylesheet" href="games/kaart/kaart.css">
-  <link rel="stylesheet" href="games/doolhof/doolhof.css">
-  <link rel="stylesheet" href="games/treintje/treintje.css">
-  <link rel="stylesheet" href="games/blokken/blokken.css">
-  <link rel="stylesheet" href="games/mollen/mollen.css">
-  <link rel="stylesheet" href="games/sps/sps.css">
-  <link rel="stylesheet" href="games/kralen/kralen.css">
-  <link rel="stylesheet" href="games/gevoelens/gevoelens.css">
-  <link rel="stylesheet" href="games/verf/verf.css">
-  <link rel="stylesheet" href="games/planeten/planeten.css">
-  <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css">
-  <link rel="stylesheet" href="games/zweeds/zweeds.css">
-  <link rel="stylesheet" href="games/aankleden/aankleden.css">
-  <link rel="stylesheet" href="games/tuintje/tuintje.css">
-  <link rel="stylesheet" href="games/piano/piano.css">
-  <link rel="stylesheet" href="games/drums/drums.css">
-  <link rel="stylesheet" href="games/papegaai/papegaai.css">
-  <link rel="stylesheet" href="games/disco/disco.css">
-  <link rel="stylesheet" href="games/dj/dj.css">
-  <link rel="stylesheet" href="games/afval/afval.css">
-  <link rel="stylesheet" href="games/schenken/schenken.css">
-  <link rel="stylesheet" href="games/beweeg/beweeg.css">
+  <!-- the splash first (paper and the mark), then the app's styles: style.css and the games' sheets
+       below are asked for at once but linked as print media, so they hold back no paint; main.js
+       makes them the page's styles and waits for them before the tiles. Order matters: style.css
+       first, so a game's rules win over the shell's -->
+  <link rel="stylesheet" href="css/splash.css">
+  <link rel="preload" href="css/style.css" as="style">
+  <link id="app-styles" rel="stylesheet" href="css/style.css" media="print" data-app-styles>
+  <!-- modulepreload: written by tools/gen-preload.mjs (npm run tiles), the home screen's modules -->
+  <link rel="modulepreload" href="js/main.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/brand.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/logo.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/games.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/bubbels/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dogudoku/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/picturedoku/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/memory/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/legpuzzel/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/legpuzzel/pictures.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/letters/art.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleuren/pictures.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleuren/art.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/picturedoku/art.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dogudoku/art.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/vier/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dammen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/baghchal/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schaak/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/ganzen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/pachisi/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kwartet/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/slang/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleuren/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/aankleden/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/aankleden/catalog.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tuintje/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tuintje/garden.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/klok/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/letters/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kangoeroe/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/keuken/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/winkel/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kermis/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/doolhof/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kaart/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kralen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/gevoelens/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/planeten/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verf/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/woordzoeker/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/zweeds/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/sps/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/mollen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/blokken/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/papegaai/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/disco/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dj/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/afval/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schenken/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/beweeg/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/release.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/home-grid.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/i18n.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/bubble-art.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/storage.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/drawing.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/symmetry.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/colours.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/fill.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/audio.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/unlock.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/billing-native.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/free-only.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/parental-gate.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/back.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/transfer-ui.js" fetchpriority="low">
+  <link rel="modulepreload" href="vendor/qrcode-generator/qrcode.min.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/unlock-code.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/store-links.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/transfer.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dj/mix.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/beat.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/revoked.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/test-build.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/test-unlock.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/tile-art.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/game-loaders.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/seo.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/bubbels/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dogudoku/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/picturedoku/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/memory/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/legpuzzel/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/vier/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dammen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/baghchal/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schaak/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/ganzen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/pachisi/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kwartet/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/slang/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleuren/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/tile.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenen/render.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/klok/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/letters/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verstop/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/treintje/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verf/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kralen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/planeten/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/woordzoeker/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/aankleden/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tuintje/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/zweeds/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/zweeds/clues.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kermis/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/keuken/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kangoeroe/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/winkel/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kaart/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/doolhof/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/piano/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/drums/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/papegaai/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/disco/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/dj/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/afval/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/gevoelens/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schenken/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/beweeg/strings.js" fetchpriority="low">
+  <!-- /modulepreload -->
+  <!-- the games' own styles: like style.css, print media until main.js makes them the page's (stylesIn) -->
+  <link rel="stylesheet" href="games/bubbels/bubbels.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dogudoku/dogudoku.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/picturedoku/picturedoku.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/memory/memory.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/baghchal/baghchal.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/schaak/schaak.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/ganzen/ganzen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/pachisi/pachisi.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kwartet/kwartet.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/slang/slang.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kleuren/kleuren.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tekenen/tekenen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/klok/klok.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/letters/letters.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/keuken/keuken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kermis/kermis.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/winkel/winkel.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verstop/verstop.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kaart/kaart.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/doolhof/doolhof.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/treintje/treintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kralen/kralen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/gevoelens/gevoelens.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verf/verf.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/planeten/planeten.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/zweeds/zweeds.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tuintje/tuintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/disco/disco.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/dj/dj.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/afval/afval.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/schenken/schenken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/beweeg/beweeg.css" media="print" data-app-styles>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <!-- splash-mark: written by tools/gen-preload.mjs (npm run tiles) from js/logo.js markSvg() -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path d="M3 10L32 2L45.5 14L40 25.5L8 27Z" fill="#3f86d0"/><path d="M58 2L92 8.5L96 30L88.5 45L63 39Z" fill="#2a8f88"/><path d="M1 33L13 29.5L17.5 84L9 93.5L2.5 76Z" fill="#b97f0a"/><path d="M46 82.5L84 74.5L94 85.5L85 96L50 96Z" fill="#c8508a"/><g transform="translate(4.8 4.8) scale(0.9)"><path d="M9 13L52 8.5L89 12L92.5 60L86 89L40 92L11 87.5L6.5 50Z" fill="#d9663f"/><g transform="translate(-6.5 -1.5) scale(1.06)"><path d="M27 20L41.5 18.5L43 76L28.5 77.5Z" fill="#fbf7f0"/><path transform="translate(55.5 58.5) scale(2.05)" d="M11.4 0C11.4 4.97 6.3 9 0 9C-5.52 9-10 4.97-10 0C-10-5.97-5.52-10.8 0-10.8C6.3-10.8 11.4-5.97 11.4 0Z" fill="#fbf7f0"/><path d="M56 49L69.5 65.5L45 66Z" fill="#d9663f" stroke="#d9663f" stroke-width="3" stroke-linejoin="round"/></g></g></svg>
+    <!-- /splash-mark -->
+    <span class="splash-spin"></span>
+  </div>
   <main id="app">
     <!-- home: the brand and one tile per game, grouped -->
     <section id="screen-home" class="screen active" data-i18n-aria="home.label" aria-label="Start">
@@ -2161,7 +2309,7 @@
 
     <!-- one overlay card, filled per situation -->
     <div id="overlay" class="overlay" hidden>
-      <div class="card" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+      <div class="card" role="dialog" aria-modal="true" aria-labelledby="ov-title" aria-describedby="ov-text">
         <div id="ov-art" class="ov-art"></div>
         <h2 id="ov-title"></h2>
         <p id="ov-text"></p>
