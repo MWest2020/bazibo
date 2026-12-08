@@ -10,18 +10,21 @@
 // t1 (3-5): three or four planets that look nothing alike (T1_SETS: the Earth, Mars, Jupiter, Saturn,
 //   and in some rounds Mercury, or Neptune without the Earth), every spot showing the ghost of its planet (`help: 'ghost'`): no
 //   reading and no knowing needed, only looking.
-// t2 (6-7): a part of the solar system, five planets in a row from the Sun (rounds 1-3) or six (4-6),
-//   the spots only a dashed ring the size of their planet (`help: 'ring'`: knowing the order helps);
-//   then QUIZ_LEN.t2 questions of before: big or small, warm or cold, how many moons.
+// t2 (6-7): the moons (Mark, 8 Dec 2026: "Age 6-7 drag the moons? leuker"): two or three planets, each
+//   with a spot per moon beside it (the Moon by the Earth, Phobos and Deimos by Mars, the four big moons
+//   by Jupiter, Titan and Enceladus by Saturn, Triton by Neptune; MOON_ROUNDS), the child drags each moon
+//   to its spot, every spot showing the faint ghost of its moon; countable (one, two, four); then
+//   QUIZ_LEN.t2 questions of before: big or small, warm or cold, how many moons.
 // t3 (8-10): the whole solar system, all eight (rings), then QUIZ_LEN.t3 questions: the jump ("on
-//   Earth you jump 50 cm: how high on Mars?"), where you jump highest, and a quiz: farthest from or
-//   nearest to the Sun, the shortest year, the most moons, the hottest.
+//   Earth you jump 50 cm: how high on Mars?", only where you jump clearly higher: JUMP_BODIES, Mark:
+//   "lager hoeft niet"), where you jump highest, and a quiz: farthest from or nearest to the Sun, the
+//   shortest year, the most moons, the hottest.
 //
 // Never "wrong": a planet dropped on a spot that is not its own floats back, counted once per planet;
 // after ORBIT_TRIES its own spot glows stronger (and shows its ghost). A question's choice that does not
 // fit is greyed and counted once per question; after MAX_TRIES the right one glows. Stars count mistakes
 // only, never time.
-import { PLANET_IDS, PLANETS, value, clearlyApart, jumpCm } from './facts.js';
+import { PLANET_IDS, PLANETS, value, clearlyApart, jumpCm, moonsOf, JUMP_BODIES } from './facts.js';
 
 export const TIERS = Object.freeze({ t1: { age: '3-5' }, t2: { age: '6-7' }, t3: { age: '8-10' } });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
@@ -32,8 +35,17 @@ export const QUIZ_LEN = Object.freeze({ t1: 0, t2: 3, t3: 4 });
 export const MAX_TRIES = Object.freeze({ t1: 1, t2: 1, t3: 1 });
 /** Tries with one planet on spots that are not its own before its own spot glows stronger. */
 export const ORBIT_TRIES = Object.freeze({ t1: 1, t2: 1, t3: 2 });
-/** What an empty spot shows: the ghost of its planet (3-5), or only a ring of its size. */
-export const HELP = Object.freeze({ t1: 'ghost', t2: 'ring', t3: 'ring' });
+/** What an empty spot shows: the ghost of its planet or moon (3-5, 6-7), or only a ring of its size. */
+export const HELP = Object.freeze({ t1: 'ghost', t2: 'ghost', t3: 'ring' });
+/** 6-7: the planets whose moons a round asks (from the Sun out), at most six moons in all. */
+export const MOON_ROUNDS = Object.freeze({
+  1: Object.freeze(['aarde', 'mars']),
+  2: Object.freeze(['aarde', 'jupiter']),
+  3: Object.freeze(['mars', 'saturnus']),
+  4: Object.freeze(['jupiter', 'neptunus']),
+  5: Object.freeze(['aarde', 'mars', 'saturnus']),
+  6: Object.freeze(['mars', 'jupiter']),
+});
 /** 3-5: the planets per round, few and nothing alike (seeds only shuffle the tray). */
 export const T1_SETS = Object.freeze({
   1: Object.freeze(['aarde', 'mars', 'saturnus']),
@@ -51,8 +63,8 @@ export const KINDS = Object.freeze({
   t3: Object.freeze(['jump-height', 'jump-max', 'distance-max', 'year-min', 'jump-height', 'distance-min', 'moons-max', 'temp-max']),
 });
 
-/** The heights offered beside the right one in a jump question (cm). */
-export const JUMP_CHOICES = Object.freeze([10, 20, 50, 130, 250, 500]);
+/** The heights offered beside the right one in a jump question (cm): never lower than on the Earth. */
+export const JUMP_CHOICES = Object.freeze([50, 200, 500, 800]);
 
 export function hashSeed(s) {
   let h = 2166136261;
@@ -83,27 +95,33 @@ function shuffle(list, rand) {
 
 // ---------- the solar system: which planets, and the tray ----------
 
-/** 6-7: how many planets in a round (a row from the Sun). */
-export const T2_COUNT = Object.freeze({ 1: 5, 2: 5, 3: 5, 4: 6, 5: 6, 6: 6 });
-
-/** The planets of a round's solar system, in order from the Sun. */
-export function orbitPlanets(tier, round, rand) {
+/** The planets of a round's solar system, in order from the Sun (3-5 and 8-10). */
+export function orbitPlanets(tier, round) {
   if (tier === 't1') return PLANET_IDS.filter((p) => (T1_SETS[round] || T1_SETS[1]).includes(p));
-  if (tier === 't2') {
-    const n = T2_COUNT[round] || 5;
-    const start = round === 1 ? 0 : Math.floor(rand() * (PLANET_IDS.length - n + 1));
-    return PLANET_IDS.slice(start, start + n);
-  }
   return PLANET_IDS.slice();
 }
 
-/** The solar system of a round: its planets (from the Sun out), the tray (shuffled, never already in
- *  order) and what the empty spots show. */
+/** The tray: shuffled, never already in the order of the spots. */
+function trayOf(list, rand) {
+  const tray = shuffle(list, rand);
+  if (tray.every((p, i) => p === list[i])) tray.push(tray.shift());
+  return tray;
+}
+
+/** 6-7: the moons of a round. `hosts`: the planets, from the Sun out; `planets`: the moon of each spot
+ *  (the name is shared with the solar system, so the spot rules are the same), host by host. */
+export function makeMoons(round, rand) {
+  const hosts = (MOON_ROUNDS[round] || MOON_ROUNDS[1]).slice();
+  const planets = hosts.flatMap(moonsOf);
+  return { kind: 'moons', hosts, planets, tray: trayOf(planets, rand), help: HELP.t2 };
+}
+
+/** The scene of a round: the solar system (3-5, 8-10) or the moons (6-7). The tray is shuffled, never
+ *  already in order; `help` is what the empty spots show. */
 export function makeOrbit(tier, round, rand) {
-  const planets = orbitPlanets(tier, round, rand);
-  const tray = shuffle(planets, rand);
-  if (tray.every((p, i) => p === planets[i])) tray.push(tray.shift());
-  return { kind: 'orbit', planets, tray, help: HELP[tier] };
+  if (tier === 't2') return makeMoons(round, rand);
+  const planets = orbitPlanets(tier, round);
+  return { kind: 'orbit', planets, tray: trayOf(planets, rand), help: HELP[tier], big: tier === 't1' };
 }
 
 /** Spot k of the round's solar system is planet p's own. */
@@ -117,10 +135,11 @@ export const placeOf = (p) => PLANET_IDS.indexOf(p);
 
 // ---------- t2 and t3: questions ----------
 
-/** Three planets of which exactly one is the clear max (or min) of `prop`. */
+/** Three planets (for the jump: JUMP_BODIES) of which exactly one is the clear max (or min) of `prop`. */
 function pickThree(prop, dir, rand, avoid) {
+  const pool = prop === 'jump' ? JUMP_BODIES : PLANET_IDS;
   for (let tries = 0; tries < 400; tries++) {
-    const three = shuffle(PLANET_IDS, rand).slice(0, 3);
+    const three = shuffle(pool, rand).slice(0, 3);
     const vals = three.map((p) => value(p, prop));
     const best = dir === 'max' ? Math.max(...vals) : Math.min(...vals);
     const k = vals.indexOf(best);
@@ -153,7 +172,7 @@ export function makeQuestion(kind, rand, avoid = new Set()) {
     return { kind, prop: 'moons', type: 'planet', options, answer: options.indexOf(none) };
   }
   if (kind === 'jump-height') {
-    const pool = shuffle(PLANET_IDS.filter((p) => p !== 'aarde'), rand);
+    const pool = shuffle(JUMP_BODIES, rand);
     const subject = pool.find((p) => !avoid.has(`jump-height-${p}`)) || pool[0];
     avoid.add(`jump-height-${subject}`);
     const right = jumpCm(subject);

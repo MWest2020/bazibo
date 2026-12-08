@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-bddd8bcb13';
+const VERSION = 'bubbels-91d0a1a4f5';
 const ASSETS = [
   './',
   'index.html',
@@ -664,15 +664,15 @@ const HASHES = {
   'games/gevoelens/pics.js': '2e0f29fe2f6bf4f4',
   'games/gevoelens/rules.js': 'cf5399996589dff4',
   'games/gevoelens/strings.js': '776f883c1e94eeeb',
-  'games/planeten/art.js': '6a04680b02182492',
-  'games/planeten/facts.js': 'fe89904830bf4a31',
+  'games/planeten/art.js': '880f8dbcc8317548',
+  'games/planeten/facts.js': '2f880d71e9f4e319',
   'games/planeten/meta.js': 'b4699577a3fc8d48',
-  'games/planeten/orbit.js': '50f479609443159a',
+  'games/planeten/orbit.js': '5c3ff67aa6e4423b',
   'games/planeten/planet-art.js': 'ae809849c3d758cb',
-  'games/planeten/planeten.css': 'ae152d5fcc5d2f53',
-  'games/planeten/planeten.js': 'c956a6e84dfa3c75',
-  'games/planeten/rules.js': 'c991f5313d1508af',
-  'games/planeten/strings.js': '0f23472f84b63c97',
+  'games/planeten/planeten.css': '1649db4dbeec9b28',
+  'games/planeten/planeten.js': '594442a844861632',
+  'games/planeten/rules.js': '0e399c11fabcb61e',
+  'games/planeten/strings.js': 'c9a2c9b10668af9f',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
