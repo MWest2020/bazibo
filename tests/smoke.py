@@ -16069,6 +16069,7 @@ def planeten_full(browser, base, problems):
     if not st["orbit"]["full"] or not page.is_visible("#pl-go") or page.inner_text("#pl-go") != "Naar de vragen" or "Alle manen zijn bij hun planeet" not in page.inner_text("#pl-status"):
         problems.append(f"{label}: the moons of t2-1 done: {st['orbit']}, Naar de vragen {page.is_visible('#pl-go')}")
     page.screenshot(path=str(SHOTS / "planeten-t2-done-390x844.png"))
+    vm_axe(page, "planeten-moons", problems)
     page.locator("#pl-go").tap()
     page.wait_for_timeout(150)
     st = pl_state(page)
@@ -16136,6 +16137,7 @@ def planeten_full(browser, base, problems):
     if not page.locator("#pl-scene .pl-jumper.up").count() or "ongeveer" not in page.inner_text("#pl-status") or "50 cm" not in page.inner_text("#pl-status"):
         problems.append(f"{label}: after the right height: jumper {page.locator('#pl-scene .pl-jumper.up').count()}, says {page.inner_text('#pl-status')!r}")
     page.screenshot(path=str(SHOTS / "planeten-jump-390x844.png"))
+    vm_axe(page, "planeten-jump", problems)
     pl_next(page)
     for _ in range(3):
         st = pl_state(page)
@@ -16244,7 +16246,7 @@ def planeten_layouts(browser, base, problems):
         page.locator("#tile-planeten").tap()
         page.wait_for_timeout(150)
         page.screenshot(path=str(SHOTS / f"planeten-menu-{w}x{h}-{lang}.png"))
-        for rid in ("t1-4", "t2-4", "t3-1"):
+        for rid in ("t1-4", "t2-4", "t2-5", "t3-1"):
             page.evaluate(f"window.__bubbels.planeten.start('{rid}')")
             page.wait_for_timeout(200)
             pl_card_ok(page)
@@ -16255,7 +16257,7 @@ def planeten_layouts(browser, base, problems):
             if page.evaluate("document.documentElement.scrollWidth") > w:
                 problems.append(f"{label} {rid}: the page scrolls sideways")
             page.screenshot(path=str(SHOTS / f"planeten-{rid}-{w}x{h}-{lang}.png"))
-            if rid != "t2-4":  # 6-7's moons do not turn
+            if not rid.startswith("t2"):  # 6-7's moons do not turn
                 pl_turn(page, cdp, 100)
                 pl_spots_ok(page, f"{label} {rid} turned", w, h, problems)
             st = pl_state(page)

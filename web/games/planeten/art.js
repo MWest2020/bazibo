@@ -172,21 +172,24 @@ export function sunSvg(mood = 'happy') {
   return `<svg class="pl-sun-svg" viewBox="0 0 100 100" aria-hidden="true"><g class="pl-sun-rays">${SUN_ART}</g>${sunFace(50, 52, m)}${sparkles}</svg>`;
 }
 
-/** The jump scene (8-10) for a planet or moon `id` (viewBox 0 0 160 200): a pale sky so it reads on the night
- *  screen, the ground at y 180 in the colour of where you are, a pole with a mark every 50 cm up to 4 m
+/** The jump scene (8-10) for a planet or moon `id` (viewBox 0 0 160 JUMP_H): a pale sky so it reads on the night
+ *  screen, the ground at y 200 in the colour of where you are, a pole with a mark every 50 cm up to 4 m
  *  (JUMP_UNIT units a cm), the Earth's 50 cm as a dashed blue line, and Blokje (about 1.2 m, as a child)
  *  standing, or after the right answer up at `cm` with a line at that height. `jumped`: the class
  *  pl-jumper animates real jumps from the ground and back (without reduced motion; with it Blokje stays
  *  up at the height). Gas giants get a soft band of clouds for ground (the explore card, never a question). */
-export const JUMP_UNIT = 0.4;
+export const JUMP_UNIT = 0.36;
+export const JUMP_H = 222;
+/** Where Blokje's head is at `cm` (the top of its drawing, in the scene's units): always inside the scene (tested). */
+export const jumperTop = (cm) => 200 - Math.max(0, Math.min(400, cm)) * JUMP_UNIT - 48;
 export function jumpSvg(id, { cm = 0, jumped = false, gas = false } = {}) {
-  const G = 180;
+  const G = 200;
   const U = JUMP_UNIT;
-  const sky = `<rect x="0" y="0" width="160" height="200" rx="12" fill="#eef0ff"/>`;
+  const sky = `<rect x="0" y="0" width="160" height="${JUMP_H}" rx="12" fill="#eef0ff"/>`;
   const tint = tintOf(id);
   const ground = gas
-    ? `<path d="M0 184q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V200H0z" fill="${tint}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" opacity="0.85"/>`
-    : `<path d="M0 ${G}H160V188A12 12 0 0 1 148 200H12A12 12 0 0 1 0 188Z" fill="${tint}" stroke="${INK}" stroke-width="2"/><circle cx="40" cy="190" r="3" fill="${INK}" opacity="0.18"/><circle cx="100" cy="188" r="4" fill="${INK}" opacity="0.18"/><circle cx="138" cy="192" r="2.5" fill="${INK}" opacity="0.18"/>`;
+    ? `<path d="M0 204q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V${JUMP_H}H0z" fill="${tint}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" opacity="0.85"/>`
+    : `<path d="M0 ${G}H160V${JUMP_H - 12}A12 12 0 0 1 148 ${JUMP_H}H12A12 12 0 0 1 0 ${JUMP_H - 12}Z" fill="${tint}" stroke="${INK}" stroke-width="2"/><circle cx="40" cy="${G + 10}" r="3" fill="${INK}" opacity="0.18"/><circle cx="100" cy="${G + 8}" r="4" fill="${INK}" opacity="0.18"/><circle cx="138" cy="${G + 12}" r="2.5" fill="${INK}" opacity="0.18"/>`;
   let ticks = '';
   for (let h = 0; h <= 400; h += 50) ticks += `<path d="M14 ${(G - h * U).toFixed(1)}H${h % 100 === 0 ? 30 : 26}" stroke="${INK}" stroke-width="${h % 100 === 0 ? 2.6 : 1.6}" stroke-linecap="round"/>`;
   const pole = `<rect x="14" y="${(G - 400 * U - 4).toFixed(1)}" width="8" height="${(400 * U + 4).toFixed(1)}" rx="3" fill="#fffaf0" stroke="${INK}" stroke-width="2"/>${ticks}`;
@@ -199,7 +202,7 @@ export function jumpSvg(id, { cm = 0, jumped = false, gas = false } = {}) {
   const y = G - (jumped ? h * U : 0) - 140 * s;
   const mark = jumped ? `<path d="M30 ${(G - h * U).toFixed(1)}H150" stroke="${INK}" stroke-width="2" stroke-linecap="round" opacity="0.7"/>` : '';
   const where = `<g transform="translate(126 6) scale(0.28)">${artOf(id)}</g>`; // where you are, in the sky
-  return `<svg class="pl-jump-svg" viewBox="0 0 160 200" aria-hidden="true">${sky}${where}${ground}${pole}${earth}${mark}<g transform="translate(66 ${y.toFixed(1)})"><g class="pl-jumper${jumped ? ' up' : ''}"><g transform="scale(${s.toFixed(4)})">${dancer}</g></g></g></svg>`;
+  return `<svg class="pl-jump-svg" viewBox="0 0 160 ${JUMP_H}" aria-hidden="true">${sky}${where}${ground}${pole}${earth}${mark}<g transform="translate(66 ${y.toFixed(1)})"><g class="pl-jumper${jumped ? ' up' : ''}"><g transform="scale(${s.toFixed(4)})">${dancer}</g></g></g></svg>`;
 }
 
 /** The pictures above each tier in the menu. */

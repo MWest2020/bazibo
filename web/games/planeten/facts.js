@@ -71,10 +71,11 @@ export const PLANETS = Object.freeze({
 /** Whether you could stand on it (the giants, gas or ice, have no solid ground). */
 export const hasGround = (id) => (PLANETS[id] ? PLANETS[id].kind === 'rock' : !!MOONS[id]);
 
-/** How high a 50 cm Earth jump goes there (a planet or a moon), rounded to 5 cm. */
+/** How high a 50 cm Earth jump goes there (a planet or a moon): under a metre to 5 cm, from a metre up to
+ *  10 cm (it is said in metres with one decimal, so it is rounded once: Io 272.7 cm is 2.7 m). */
 export function jumpCm(id) {
-  const g = body(id).gravity;
-  return Math.round((EARTH_JUMP_CM * EARTH_G) / g / 5) * 5;
+  const raw = (EARTH_JUMP_CM * EARTH_G) / body(id).gravity;
+  return raw >= 100 ? Math.round(raw / 10) * 10 : Math.round(raw / 5) * 5;
 }
 
 /** Gravity compared with the Earth's (one decimal, e.g. 0.4 for Mars, 2.4 for Jupiter). */

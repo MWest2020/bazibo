@@ -85,7 +85,7 @@ beetje anticlimax."):
 - **8-10: het hele zonnestelsel** (full version). All eight planets on their orbits (rings only, the glow
   after two tries), then four questions: every round starts with the jump ("Op de aarde spring je 50 cm
   hoog. Hoe hoog spring je op Mars?"), asked only where you jump clearly higher (`JUMP_BODIES`: Mercury and
-  Mars 1.3 m, the Moon 3 m, Io 2.8 m, Europa 3.8 m, Ganymede 3.5 m, Titan 3.6 m; never Venus, Saturn or Uranus
+  Mars 1.3 m, the Moon 3 m, Io 2.7 m, Europa 3.7 m, Ganymede 3.4 m, Titan 3.6 m, rounded once: from a metre up to 10 cm; never Venus, Saturn or Uranus
   at 55 cm, never a giant), the heights offered never under the Earth's 50 cm (`JUMP_CHOICES` 50 cm, 2, 5 and
   8 m); after the right answer Blokje, Disco's friend (about 1.2 m tall in the scene), jumps beside a pole of 4 m
   with a mark every 50 cm and the Earth's jump as a dashed line; then where you jump the highest (three of
@@ -112,9 +112,9 @@ give them. Width = twice the (mean) radius; gravity = G·M / r² where the sheet
 | Maan (Moon) | Aarde | 3,475 | 1.62 | 300 cm | [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html) |
 | Phobos | Mars | 22 | | | [Mars Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) (13.0 x 11.4 x 9.1 km) |
 | Deimos | Mars | 13 | | | same (7.8 x 6.0 x 5.1 km) |
-| Io | Jupiter | 3,643 | 1.80 | 275 cm | [Jovian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html) |
-| Europa | Jupiter | 3,122 | 1.31 | 375 cm | same |
-| Ganymedes (Ganymede) | Jupiter | 5,262 | 1.43 | 345 cm | same |
+| Io | Jupiter | 3,643 | 1.80 | 270 cm | [Jovian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html) |
+| Europa | Jupiter | 3,122 | 1.31 | 370 cm | same |
+| Ganymedes (Ganymede) | Jupiter | 5,262 | 1.43 | 340 cm | same |
 | Callisto | Jupiter | 4,821 | 1.24 | | same |
 | Titan | Saturnus | 5,150 | 1.35 | 360 cm | [Saturnian Satellite Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html) |
 | Enceladus | Saturnus | 504 | | | same (257 x 251 x 248 km) |

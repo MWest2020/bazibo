@@ -175,5 +175,7 @@ export const SHOW_SPEED = 0.00035;
 /** How long the planets go round before the end card comes (ms; with reduced motion SHOW_STILL_MS). */
 export const SHOW_MS = 3600;
 export const SHOW_STILL_MS = 1600;
+/** The longest the planets go round (behind the end card too) before they rest: never a loop for ever. */
+export const SHOW_MAX_MS = 30000;
 /** The speed of each orbit in the show (radians per ms, the innermost SHOW_SPEED). */
 export const showSpeeds = (lay) => lay.orbits.map((r) => SHOW_SPEED * (lay.orbits[0] / r) ** 1.5);

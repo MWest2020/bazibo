@@ -12,7 +12,7 @@ import { PLANET_IDS, PLANETS, MOONS, MOON_IDS, JUMP_BODIES, MOONS_AT_LEAST, moon
 import { TIER_IDS, KINDS, ROUNDS_PER_TIER, QUIZ_LEN, HELP, T1_SETS, MOON_ROUNDS, ORBIT_TRIES, makeRound, fixedRound, makeOrbit, placeFits, spotOf, placeOf, judge, starsFor, rng, JUMP_CHOICES } from '../web/games/planeten/rules.js';
 import { LAYOUTS, BIG_SUN, SUN_DISC, orbitLayout, spotXY, dropSpot, dropNear, angleAt, turnBy, releaseSpin, coast, showSpeeds, SHOW_SPEED, SHOW_MS, SHOW_STILL_MS, SUN_R, SUN_GAP, SPACING, MAX_SPIN, MAX_COAST, START_ROT } from '../web/games/planeten/orbit.js';
 import { meta } from '../web/games/planeten/meta.js';
-import { planetSvg, ghostSvg, ringSvg, orbitSvg, orbitSunSvg, sunSvg, jumpSvg, tierArt, howSvg, tileSvg, SUN_MOODS, DRAW_SIZE, MOON_ART, MOON_SIZE, drawSize } from '../web/games/planeten/art.js';
+import { planetSvg, ghostSvg, ringSvg, orbitSvg, orbitSunSvg, sunSvg, jumpSvg, jumperTop, JUMP_UNIT, JUMP_H, tierArt, howSvg, tileSvg, SUN_MOODS, DRAW_SIZE, MOON_ART, MOON_SIZE, drawSize } from '../web/games/planeten/art.js';
 import { PLANET_ART, SUN_ART } from '../web/games/planeten/planet-art.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/planeten/strings.js';
@@ -77,7 +77,7 @@ test('the moons: NASA fact sheet numbers; the jump only where you jump clearly h
   assert.deepEqual(moonsOf('mars'), ['phobos', 'deimos']);
   assert.equal(moonsOf('jupiter').length, 4);
   for (const p of ['jupiter', 'saturnus', 'neptunus']) assert.ok(moonsOf(p).length < MOONS_AT_LEAST[p] && MOONS_AT_LEAST[p] < PLANETS[p].moons, p);
-  assert.deepEqual(JUMP_BODIES.map(jumpCm), [130, 130, 300, 275, 375, 345, 360]);
+  assert.deepEqual(JUMP_BODIES.map(jumpCm), [130, 130, 300, 270, 370, 340, 360], 'from a metre up rounded once, to 10 cm (said as 2.7 m)');
   // Mark, 8 Dec 2026: "vooral als je hoger kan springen dan op aarde. lager hoeft niet. beetje anticlimax"
   for (const b of JUMP_BODIES) assert.ok(jumpCm(b) >= 2 * EARTH_JUMP_CM && hasGround(b), `${b}: clearly higher, on solid ground`);
   for (const p of ['venus', 'aarde', 'jupiter', 'saturnus', 'uranus', 'neptunus']) assert.ok(!JUMP_BODIES.includes(p), `${p} is no higher jump`);
@@ -346,7 +346,8 @@ test('strings: both languages, every planet, every question, the names not mixed
   keys.push('planeten.how.explore', 'planeten.q.jump-heightGas', 'planeten.orbit', 'planeten.leadGhost', 'planeten.leadRing', 'planeten.slotRing', 'planeten.slotEmpty', 'planeten.slotGlow', 'planeten.slotFull', 'planeten.orbitDone', 'planeten.toQuestions', 'planeten.winBoth', 'planeten.winOrder');
   // every key the game asks for exists in both languages (planeten.js read for t('planeten....'))
   const src = readFileSync(new URL('../web/games/planeten/planeten.js', import.meta.url), 'utf8');
-  for (const m of src.matchAll(/t\('(planeten\.[\w.-]+)'/g)) keys.push(m[1]);
+  // every 'planeten.…' literal in the game, also those picked by a condition (t(a ? 'planeten.x' : 'planeten.y'))
+  for (const m of src.matchAll(/'(planeten\.[\w-]+(?:\.[\w-]+)*)'/g)) keys.push(m[1]);
   for (const lang of ['nl', 'en']) for (const k of keys) assert.ok(s[lang][k], `${lang} ${k}`);
   assert.equal(s.nl['games.planeten'], 'Planeten');
   assert.equal(s.en['games.planeten'], 'Planets');
@@ -389,6 +390,9 @@ test('drawings: every planet and the Sun drawn, no ids, url(#), styles, text or 
   const byWidth = MOON_IDS.slice().sort((a, b) => MOONS[b].diameter - MOONS[a].diameter);
   for (let i = 1; i < byWidth.length; i++) assert.ok(MOON_SIZE[byWidth[i]] < MOON_SIZE[byWidth[i - 1]], `${byWidth[i]} drawn smaller than ${byWidth[i - 1]}`);
   for (const m of MOON_IDS) assert.equal(drawSize(m), MOON_SIZE[m]);
+  // the jump scene: Blokje's head inside it at every height asked, the 4 m pole too
+  for (const b of JUMP_BODIES) assert.ok(jumperTop(jumpCm(b)) >= 4, `${b}: Blokje at ${jumpCm(b)} cm stays in the scene (${jumperTop(jumpCm(b))})`);
+  assert.ok(200 - 400 * JUMP_UNIT >= 4 && JUMP_H > 200, 'the pole of 4 m and the ground fit');
   // the drawn sizes keep the order of the real ones where they differ clearly
   assert.ok(DRAW_SIZE.jupiter > DRAW_SIZE.saturnus && DRAW_SIZE.saturnus > DRAW_SIZE.uranus && DRAW_SIZE.uranus > DRAW_SIZE.aarde && DRAW_SIZE.aarde > DRAW_SIZE.mars && DRAW_SIZE.mars > DRAW_SIZE.mercurius);
 });
