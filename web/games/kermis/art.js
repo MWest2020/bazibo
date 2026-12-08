@@ -111,7 +111,82 @@ const THING_ART = {
     <path d="M32 11c3 4 7 5 11 7 7 4 11 11 11 19 0 12-10 20-22 20S10 49 10 37c0-8 4-15 11-19 4-2 8-3 11-7z" ${B} ${line()}/>
     <path d="M14 46c4 6 10 9 18 9s14-3 18-9c-6 2-12 3-18 3s-12-1-18-3z" fill="#eadbb8" ${line(2)}/>
     <ellipse cx="23" cy="30" rx="4" ry="7" transform="rotate(30 23 30)" ${SHINE}/>`,
+  // the more things (release flag kermis-meer)
+  zonnebloem: (B) => `
+    <path d="M32 40v22" stroke="${LEAF}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 55c-5-6-12-7-17-4 4 5 11 6 17 4zM32 50c5-5 11-6 16-3-4 5-10 5-16 3z" fill="${LEAF}" ${line(2)}/>
+    <g ${B} ${line(2)}>${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => `<ellipse cx="32" cy="11" rx="5" ry="8.5" transform="rotate(${a} 32 25)"/>`).join('')}</g>
+    <circle cx="32" cy="25" r="10" fill="${STALK}" ${line()}/>
+    <g fill="#000000" fill-opacity="0.3"><circle cx="28" cy="22" r="1.3"/><circle cx="34" cy="21" r="1.3"/><circle cx="37" cy="27" r="1.3"/><circle cx="31" cy="29" r="1.3"/><circle cx="26" cy="27" r="1.3"/></g>`,
+  bij: (B) => `
+    <path d="M8 31l-3-7M13 30l1-8" fill="none" ${line(2)}/>
+    <ellipse cx="34" cy="39" rx="20" ry="15" ${B} ${line()}/>
+    <path d="M26 25.5v27M35 24v30M44 27v24" fill="none" stroke="#2b2422" stroke-width="5"/>
+    <ellipse cx="34" cy="39" rx="20" ry="15" fill="none" ${line()}/>
+    <path d="M54 39l7-2-1 5z" fill="#2b2422" ${line(1.6)}/>
+    <circle cx="13" cy="38" r="8" fill="#2b2422" ${line()}/>
+    <circle cx="11" cy="36" r="2" fill="#ffffff"/>
+    <g fill="#ffffff" fill-opacity="0.75" ${line(2)}><ellipse cx="28" cy="18" rx="7" ry="10" transform="rotate(-20 28 18)"/><ellipse cx="40" cy="17" rx="7" ry="10" transform="rotate(20 40 17)"/></g>`,
+  kers: (B) => `
+    <path d="M30 34c1-10 4-19 10-26" fill="none" stroke="${STALK}" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M40 9c6-4 13-3 17 1-5 4-12 4-17-1z" fill="${LEAF}" ${line(2)}/>
+    <path d="M30 34c-4-3-14-3-17 6-3 10 4 19 13 19 3 0 4-1 4-1s1 1 4 1c9 0 16-9 13-19-3-9-13-9-17-6z" ${B} ${line()}/>
+    <ellipse cx="21" cy="42" rx="3.4" ry="5" transform="rotate(20 21 42)" ${SHINE}/>`,
+  paddenstoel: (B) => `
+    <path d="M24 38h16l3 18c0 3-4 5-11 5s-11-2-11-5z" fill="#f3ead7" ${line()}/>
+    <path d="M6 37C6 20 18 9 32 9s26 11 26 28c0 3-3 4-26 4S6 40 6 37z" ${B} ${line()}/>
+    <g fill="#ffffff"><circle cx="20" cy="24" r="4"/><circle cx="34" cy="17" r="3.5"/><circle cx="45" cy="27" r="4"/><circle cx="29" cy="32" r="3"/><circle cx="13" cy="33" r="2.5"/><circle cx="51" cy="35" r="2.4"/></g>`,
+  brandweerauto: (B) => `
+    <path d="M8 15h34M8 21h34M12 15v6M18 15v6M24 15v6M30 15v6M36 15v6" fill="none" stroke="#8a9096" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M47 23v-4h5v4" fill="#1c7ed6" ${line(1.6)}/>
+    <path d="M4 25h38v-2h9c4 0 6 2 8 6l3 9v12H4z" ${B} ${line()}/>
+    <path d="M45 27h6c2 0 3 1 4 3l2 7H45z" fill="#cfe8f7" ${line(2)}/>
+    <path d="M6 42h55" stroke="#ffffff" stroke-width="3"/>
+    <g fill="#2b2422" ${line()}><circle cx="16" cy="51" r="6"/><circle cx="48" cy="51" r="6"/></g>
+    <g fill="#8a9096"><circle cx="16" cy="51" r="2.4"/><circle cx="48" cy="51" r="2.4"/></g>`,
+  pompoen: (B) => `
+    <path d="M32 20c-3-5-2-10 2-13" fill="none" stroke="${STALK}" stroke-width="4" stroke-linecap="round"/>
+    <g ${B} ${line()}><ellipse cx="20" cy="39" rx="13" ry="17"/><ellipse cx="44" cy="39" rx="13" ry="17"/><ellipse cx="32" cy="39" rx="12" ry="18"/></g>
+    <path d="M34 10c5-4 11-4 14 0-4 3-10 3-14 0z" fill="${LEAF}" ${line(2)}/>
+    <ellipse cx="28" cy="33" rx="2.6" ry="8" ${SHINE}/>`,
+  goudvis: (B) => `
+    <path d="M44 32l15-12c3 8 3 16 0 24z" ${B} ${line()}/>
+    <path d="M24 19c4-6 10-8 16-6-2 4-6 6-10 7z" ${B} ${line(2)}/>
+    <path d="M6 32c6-12 18-17 30-15 8 1 12 8 12 15s-4 14-12 15C24 49 12 44 6 32z" ${B} ${line()}/>
+    <path d="M28 45c2 5 6 7 10 6-1-3-4-5-7-6" ${B} ${line(2)}/>
+    <path d="M31 22c3 6 3 14 0 20" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="16" cy="29" r="3.4" fill="#ffffff" ${line(1.6)}/><circle cx="15.5" cy="29" r="1.6" fill="${OUT}"/>
+    <path d="M8 36c2 1 4 1 5 0" fill="none" ${line(1.6)}/>
+    <g fill="#ffffff" stroke="${OUT}" stroke-width="1.2"><circle cx="7" cy="18" r="2.4"/><circle cx="11" cy="10" r="1.6"/></g>`,
+  krokodil: (B) => `
+    <path d="M14 38C8 38 4 43 2 50c6-1 10-3 14-5z" ${B} ${line()}/>
+    <g ${B} ${line()}><rect x="17" y="43" width="6" height="11" rx="2"/><rect x="32" y="43" width="6" height="11" rx="2"/></g>
+    <ellipse cx="28" cy="40" rx="17" ry="10" ${B} ${line()}/>
+    <path d="M38 33h18c4 0 6 3 6 6s-2 6-6 6H38z" ${B} ${line()}/>
+    <path d="M42 39l2 3 2-3 2 3 2-3 2 3 2-3 2 3 2-3" fill="#ffffff" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M40 39h20" fill="none" ${line(2)}/>
+    <g ${SHADE}><path d="M15 33l3-4 3 4zM22 31l3-4 3 4zM29 31l3-4 3 4z"/></g>
+    <circle cx="58" cy="36" r="1.1" fill="${OUT}"/>
+    <circle cx="42" cy="30" r="5" ${B} ${line()}/><circle cx="42" cy="29.5" r="2.7" fill="#ffffff"/><circle cx="42.6" cy="30" r="1.3" fill="${OUT}"/>`,
+  egel: (B) => `
+    <g fill="#2b2422"><ellipse cx="20" cy="52.5" rx="4" ry="2.6"/><ellipse cx="40" cy="52.5" rx="4" ry="2.6"/></g>
+    <path d="${spikes(30, 50, 18, 25, 11)}" ${B} ${line()}/>
+    <g fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round"><path d="M18 40l-3-5M26 36l-1-6M34 36l1-6M22 46l-4-3M30 44v-5"/></g>
+    <path d="M42 34c7 0 15 7 18 14-3 3-11 4-18 3-3-5-3-12 0-17z" fill="#eadbb8" ${line()}/>
+    <circle cx="61" cy="48" r="2.4" fill="#2b2422"/>
+    <circle cx="50" cy="41" r="2" fill="${OUT}"/>`,
 };
+
+/** A spiky dome (the hedgehog's back): `n` spikes over the top half of a circle round (cx, cy). */
+function spikes(cx, cy, inner, outer, n) {
+  const pts = [];
+  for (let k = 0; k <= 2 * n; k++) {
+    const a = Math.PI - (k * Math.PI) / (2 * n);
+    const r = k % 2 ? outer : inner;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(1)} ${(cy - r * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join('L')}z`;
+}
 
 /**
  * A thing of tier 1 (64 x 64). Without `ink` the body takes --kk-ink from its box (the game);

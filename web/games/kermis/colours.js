@@ -64,5 +64,21 @@ export const THINGS = Object.freeze({
   flamingo: Object.freeze({ ink: 'roze', not: Object.freeze(['blauw', 'groen']) }),
   bosbes: Object.freeze({ ink: 'blauw', not: Object.freeze(['oranje', 'geel']) }),
   kastanje: Object.freeze({ ink: 'bruin', not: Object.freeze(['blauw', 'roze', 'paars']) }),
+  // more things (Mark's mail, 7 Dec 2026: "meer verschillende items natuurlijk goed"), asked only
+  // with the release flag kermis-meer on (THING_IDS_MORE); the same rule: plainly wrong colours only
+  zonnebloem: Object.freeze({ ink: 'geel', not: Object.freeze(['blauw', 'paars']), more: true }),
+  bij: Object.freeze({ ink: 'geel', not: Object.freeze(['blauw', 'groen', 'roze']), more: true }),
+  kers: Object.freeze({ ink: 'rood', not: Object.freeze(['blauw']), more: true }),
+  paddenstoel: Object.freeze({ ink: 'rood', not: Object.freeze(['blauw', 'groen']), more: true }),
+  brandweerauto: Object.freeze({ ink: 'rood', not: Object.freeze(['blauw', 'roze', 'paars']), more: true }),
+  pompoen: Object.freeze({ ink: 'oranje', not: Object.freeze(['blauw', 'roze', 'paars']), more: true }),
+  goudvis: Object.freeze({ ink: 'oranje', not: Object.freeze(['blauw', 'groen', 'paars']), more: true }),
+  krokodil: Object.freeze({ ink: 'groen', not: Object.freeze(['roze', 'blauw', 'paars']), more: true }),
+  egel: Object.freeze({ ink: 'bruin', not: Object.freeze(['blauw', 'roze', 'paars']), more: true }),
 });
-export const THING_IDS = Object.freeze(Object.keys(THINGS));
+/** The things of before (every round with kermis-meer off asks only these, exactly as it did). */
+export const THING_IDS = Object.freeze(Object.keys(THINGS).filter((id) => !THINGS[id].more));
+/** Every thing, the more ones too (kermis-meer on). */
+export const THING_IDS_MORE = Object.freeze(Object.keys(THINGS));
+/** Tier 2 with kermis-meer on: also oranje and roze, the six colours of tier 3 (so just as far apart). */
+export const WORD_COLOURS_MORE = Object.freeze(['rood', 'blauw', 'geel', 'groen', 'oranje', 'roze']);

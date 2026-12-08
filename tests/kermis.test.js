@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allStrings, LANGS, setLang, t as tr } from '../web/js/i18n.js';
 import '../web/games/kermis/strings.js';
-import { INKS, INK_IDS, WORD_COLOURS, STROOP_COLOURS, SHAPES, THINGS, THING_IDS } from '../web/games/kermis/colours.js';
-import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUND_LEN, ROUNDS_PER_TIER, CONGRUENT, STROOP_OPTIONS, MAX_TRIES, PAUSE_MS, NEXT_MS, TURTLE, makeRound, starsFor, hashSeed, rng, startState, tapAnswer, raceStart, raceNext, raceTap, isPaused, isOut, allOut, triesFor, places, turtlePlan, hostLine, lineText, LINE_KEYS } from '../web/games/kermis/rules.js';
+import { INKS, INK_IDS, WORD_COLOURS, WORD_COLOURS_MORE, STROOP_COLOURS, SHAPES, THINGS, THING_IDS, THING_IDS_MORE } from '../web/games/kermis/colours.js';
+import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS, ROUND_LEN, ROUNDS_PER_TIER, CONGRUENT, STROOP_OPTIONS, MAX_TRIES, PAUSE_MS, NEXT_MS, TURTLE, makeRound, makeRounds, takeTurns, starsFor, hashSeed, rng, startState, tapAnswer, raceStart, raceNext, raceTap, isPaused, isOut, allOut, triesFor, places, turtlePlan, hostLine, lineText, LINE_KEYS } from '../web/games/kermis/rules.js';
 import { thingSvg, ART_IDS, hostSvg, HOST, turtleSvg, playerSvg, PLAYER_ART_IDS, swatchSvg, SHAPE_IDS, YES_SVG, NO_SVG, flagSvg, playersSvg, stallSvg, tileSvg } from '../web/games/kermis/art.js';
 import { meta } from '../web/games/kermis/meta.js';
 import { sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
@@ -59,7 +59,7 @@ test('colour-blind safe: every pair a question can show side by side is far apar
   for (const set of [WORD_COLOURS, STROOP_COLOURS]) {
     for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) farApart(set[i], set[j], set === WORD_COLOURS ? 'tier 2' : 'tier 3');
   }
-  for (const id of THING_IDS) for (const n of THINGS[id].not) farApart(THINGS[id].ink, n, `tier 1 ${id}`);
+  for (const id of THING_IDS_MORE) for (const n of THINGS[id].not) farApart(THINGS[id].ink, n, `tier 1 ${id}`);
   // red and green are not told apart by hue alone: a dark red, a light green
   const L = (c) => seen(INKS[c])[0];
   assert.ok(L('groen') - L('rood') >= 20, `red and green differ in lightness by only ${(L('groen') - L('rood')).toFixed(1)}`);
@@ -67,8 +67,8 @@ test('colour-blind safe: every pair a question can show side by side is far apar
 
 test('things whose colour a child of 3-5 knows: each with its own colour, plainly wrong colours to show it in, a drawing and names', () => {
   assert.ok(THING_IDS.length >= ROUND_LEN * 2, 'enough things for varied rounds');
-  assert.deepEqual([...ART_IDS].sort(), [...THING_IDS].sort());
-  for (const id of THING_IDS) {
+  assert.deepEqual([...ART_IDS].sort(), [...THING_IDS_MORE].sort());
+  for (const id of THING_IDS_MORE) {
     const { ink, not } = THINGS[id];
     assert.ok(INKS[ink], `${id}: ${ink}`);
     assert.ok(not.length >= 1, `${id}: no wrong colour`);
@@ -154,6 +154,142 @@ test('the menu rounds are fixed and differ from each other', () => {
     assert.equal(new Set(rounds).size, 3);
     assert.equal(JSON.stringify(makeRound({ tier, seed: hashSeed(`kermis:${tier}-1`) })), rounds[0]);
   }
+});
+
+// ---------- more things and words (kermis-meer) and a round of your own (kermis-eigen) ----------
+
+const ANSWERS = (qs) => qs.filter((q) => q.answer === 'yes').length;
+
+test('kermis-meer off: exactly the rounds of before; the old things are the first sixteen', () => {
+  assert.equal(THING_IDS.length, 16);
+  assert.deepEqual(THING_IDS_MORE.slice(0, 16), THING_IDS);
+  for (const tier of TIER_IDS) for (let seed = 1; seed <= 50; seed++) assert.deepEqual(makeRound({ tier, seed, more: false, avoid: [] }), makeRound({ tier, seed }));
+  assert.deepEqual(makeRound({ tier: 't1', seed: hashSeed('kermis:t1-1') }).map((q) => q.thing), ['varken', 'banaan', 'wortel', 'komkommer', 'bosbes', 'aardbei', 'citroen', 'kuiken']);
+});
+
+test('kermis-meer on: 3-5 has nine more things, 6-7 also oranje and roze; over 200 rounds every thing and word comes up', () => {
+  assert.ok(THING_IDS_MORE.length >= 25, `${THING_IDS_MORE.length} things`);
+  assert.deepEqual(WORD_COLOURS_MORE, STROOP_COLOURS, 'tier 2 with more: the six colours of tier 3, so just as far apart');
+  const things = new Set();
+  const words = new Set();
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const r1 = makeRound({ tier: 't1', seed, more: true });
+    assert.equal(new Set(r1.map((q) => q.thing)).size, ROUND_LEN, `${seed}: a thing twice in a round`);
+    assert.equal(ANSWERS(r1), ROUND_LEN / 2);
+    for (const q of r1) {
+      things.add(q.thing);
+      if (q.answer === 'no') assert.ok(THINGS[q.thing].not.includes(q.ink), `${seed}: ${q.thing} in ${q.ink}`);
+      else assert.equal(q.ink, THINGS[q.thing].ink);
+    }
+    const r2 = makeRound({ tier: 't2', seed, more: true });
+    assert.equal(ANSWERS(r2), ROUND_LEN / 2);
+    for (const [i, q] of r2.entries()) {
+      words.add(q.word);
+      assert.ok(WORD_COLOURS_MORE.includes(q.word) && WORD_COLOURS_MORE.includes(q.ink));
+      assert.equal(q.answer === 'yes', q.word === q.ink);
+      if (i) assert.notEqual(q.word, r2[i - 1].word);
+    }
+  }
+  assert.deepEqual([...things].sort(), [...THING_IDS_MORE].sort());
+  assert.deepEqual([...words].sort(), [...WORD_COLOURS_MORE].sort());
+});
+
+test('kermis-meer: the things shown lately come last, so rounds after each other share as little as they can', () => {
+  const freshTo = Array(10).fill(0);
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const a = makeRound({ tier: 't1', seed, more: true }).map((q) => q.thing);
+    const b = makeRound({ tier: 't1', seed: seed + 1000, more: true, avoid: a }).map((q) => q.thing);
+    assert.equal(b.filter((id) => a.includes(id)).length, 0, `${seed}: ${b} repeats ${a}`);
+    const c = makeRound({ tier: 't1', seed: seed + 2000, more: true, avoid: [...a, ...b] }).map((q) => q.thing);
+    // 25 things: 9 not shown yet, then the oldest of the first round
+    assert.equal(c.filter((id) => b.includes(id)).length, 0, `${seed}: the third round repeats the second`);
+    assert.equal(new Set(c).size, ROUND_LEN);
+    // two children racing take 16 at once; the next race takes the 9 others first, shared out
+    // between both (not all to one child)
+    const two = makeRounds({ tier: 't1', seed, more: true }).flat().map((q) => q.thing);
+    const nextRounds = makeRounds({ tier: 't1', seed: seed + 3000, more: true, avoid: two }).map((r) => r.map((q) => q.thing));
+    const next = nextRounds.flat();
+    const fresh = THING_IDS_MORE.filter((id) => !two.includes(id));
+    for (const id of fresh) assert.ok(next.includes(id), `${seed}: ${id} not shown yet, left out of the next race`);
+    freshTo[nextRounds[0].filter((id) => fresh.includes(id)).length]++;
+  }
+  // over 200 races the fresh things fall to both children alike (9 of them: about 4.5 each)
+  const mean = freshTo.reduce((sum, c, k) => sum + c * k, 0) / SEEDS;
+  assert.ok(mean > 3.5 && mean < 5.5, `Zon gets ${mean.toFixed(2)} of the 9 fresh things on average`);
+  for (const dup of [[...THING_IDS_MORE.slice(0, 5), 'banaan', 'banaan']]) {
+    const r = makeRound({ tier: 't1', seed: 3, more: true, avoid: dup }).map((q) => q.thing);
+    assert.equal(new Set(r).size, ROUND_LEN, 'a thing twice in avoid never deals it twice');
+  }
+  {
+  }
+});
+
+test("kermis-eigen: two children, each a round of their own, just as fair; never the same thing, never the same word at the same moment", () => {
+  for (const more of [false, true]) {
+    for (const tier of TIER_IDS) {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const label = `${tier}${more ? ' more' : ''} ${seed}`;
+        const [a, b] = makeRounds({ tier, seed, more });
+        assert.equal(a.length, ROUND_LEN, label);
+        assert.equal(b.length, ROUND_LEN, label);
+        assert.deepEqual(makeRounds({ tier, seed, more }), [a, b], `${label}: the same for the same seed`);
+        for (const r of [a, b]) {
+          for (const q of r) assert.ok(q.options.includes(q.answer) && q.kind === TIERS[tier].kind, label);
+          if (tier !== 't3') assert.equal(ANSWERS(r), ROUND_LEN / 2, `${label}: as many Ja as Nee for each child`);
+          else assert.equal(r.filter((q) => q.word === q.ink).length, CONGRUENT, `${label}: as many words in their own ink for each child`);
+          for (let i = 1; i < r.length; i++) assert.ok(!(r[i].word === r[i - 1].word && r[i].ink === r[i - 1].ink && r[i].thing === r[i - 1].thing), `${label}: the same question twice in a row`);
+        }
+        if (tier === 't1') {
+          const all = [...a, ...b].map((q) => q.thing);
+          assert.equal(new Set(all).size, 2 * ROUND_LEN, `${label}: the two children share a thing`);
+          if (!more) for (const id of all) assert.ok(THING_IDS.includes(id), `${label}: ${id} without kermis-meer`);
+        } else {
+          for (let i = 0; i < ROUND_LEN; i++) assert.notEqual(a[i].word, b[i].word, `${label} q${i + 1}: the same word for both`);
+          if (!more && tier === 't2') for (const q of [...a, ...b]) assert.ok(WORD_COLOURS.includes(q.word) && WORD_COLOURS.includes(q.ink));
+        }
+      }
+    }
+  }
+});
+
+test('kermis-eigen, taking turns: half a round each from their own stream, Zon, Maan, Zon...; each 2 Ja and 2 Nee, one word in its own ink', () => {
+  for (const tier of TIER_IDS) {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const rounds = makeRounds({ tier, seed, len: ROUND_LEN / 2, turns: true });
+      const qs = takeTurns(rounds);
+      assert.equal(qs.length, ROUND_LEN);
+      // played in turns, never the same word (in tier 3 nor the same ink) twice in a row
+      for (let i = 1; i < qs.length; i++) {
+        if (tier !== 't1') assert.notEqual(qs[i].word, qs[i - 1].word, `${tier} ${seed} turn ${i + 1}: the same word twice in a row`);
+        if (tier === 't3') assert.notEqual(qs[i].ink, qs[i - 1].ink, `${seed} turn ${i + 1}: the same ink twice in a row`);
+      }
+      qs.forEach((q, i) => assert.equal(q, rounds[i % 2][Math.floor(i / 2)]));
+      for (const r of rounds) {
+        if (tier !== 't3') assert.equal(ANSWERS(r), ROUND_LEN / 4, `${tier} ${seed}`);
+        else assert.equal(r.filter((q) => q.word === q.ink).length, 1, `${tier} ${seed}`);
+      }
+      if (tier === 't1') assert.equal(new Set(qs.map((q) => q.thing)).size, ROUND_LEN);
+    }
+  }
+});
+
+test('kermis-eigen race: each child taps their own question; the first right tap wins, a wrong one pauses only that child', () => {
+  const [a, b] = makeRounds({ tier: 't1', seed: 11 });
+  let st = raceStart(2);
+  const wrong = (q) => q.options.find((o) => o !== q.answer);
+  // Maan taps what is right for Zon's question: that counts only when it is right for her own
+  let r = raceTap(st, 1, wrong(b[0]), b[0], 0);
+  assert.equal(r.res, 'wrong');
+  st = r.st;
+  assert.ok(isOut(st, 1, b[0]) && !isOut(st, 0, a[0]));
+  r = raceTap(st, 0, a[0].answer, a[0], 100);
+  assert.equal(r.res, 'right');
+  assert.deepEqual(r.st.scores, [1, 0]);
+  // both out on their own question: nobody
+  st = raceNext(r.st);
+  st = raceTap(st, 0, wrong(a[1]), a[1], 0).st;
+  st = raceTap(st, 1, wrong(b[1]), b[1], 0).st;
+  assert.ok(isOut(st, 0, a[1]) && isOut(st, 1, b[1]) && allOut(st, a[1]));
 });
 
 // ---------- Rustig: a tap ----------
@@ -330,6 +466,19 @@ test('the chameleon\'s lines, in both languages', () => {
   assert.equal(say('en', hostLine(st, { say: 'won', who: 'turtle' })), 'The turtle was first!');
   assert.equal(say('nl', hostLine(st, { say: 'nobody' })), 'Niemand dit keer: de letters waren blauw. Op naar de volgende!');
   assert.equal(say('nl', hostLine(pic, { say: 'nobody' })), 'Niemand dit keer: een banaan is geel. Op naar de volgende!');
+  // each child their own question (kermis-eigen): the line names no thing, each corner shows its own answer
+  assert.equal(say('nl', hostLine(pic, { say: 'nobody', own: true })), 'Niemand dit keer. Kijk wat er oplicht. Op naar de volgende!');
+  assert.equal(say('en', hostLine(st, { say: 'nobody', own: true })), 'Nobody this time. Look what lights up. On to the next one!');
+  // the more things read well too
+  for (const thing of THING_IDS_MORE.filter((id) => THINGS[id].more)) {
+    const q = { kind: 'pic', thing, ink: THINGS[thing].not[0], own: THINGS[thing].ink, answer: 'no', options: ['yes', 'no'] };
+    for (const l of ['nl', 'en']) for (const res of [{ ok: true }, { ok: false, why: 'look' }]) {
+      const s = say(l, hostLine(q, { say: 'try', res }));
+      assert.match(s, /^\p{Lu}/u, `${thing} ${l}: ${s}`);
+      assert.ok(!/\{|undefined/.test(s), `${thing} ${l}: ${s}`);
+    }
+  }
+  assert.equal(say('nl', hostLine({ kind: 'pic', thing: 'paddenstoel', ink: 'blauw', own: 'rood', answer: 'no', options: ['yes', 'no'] }, { say: 'try', res: { ok: true } })), 'Goed gezien! Deze paddenstoel is rood, niet blauw.');
 });
 
 test('every line of 200 rounds per tier, every answer tapped, reads well in both languages and never says "fout" or "wrong"', () => {
@@ -359,7 +508,7 @@ const HEX = /(?:fill|stroke)="(#[0-9a-f]{6})"/g;
 const NEUTRAL = new Set(['#3b2f2f', '#2b2422', '#000000', '#ffffff']);
 
 test('every drawing is ours and clean: no ids, url(#), style attributes or text', () => {
-  const all = [...THING_IDS.map((id) => thingSvg(id)), ...THING_IDS.map((id) => thingSvg(id, 'blauw')), hostSvg(), turtleSvg(), ...PLAYER_ART_IDS.map(playerSvg), ...STROOP_COLOURS.map(swatchSvg), YES_SVG, NO_SVG, flagSvg(), playersSvg(4), stallSvg(), tileSvg()];
+  const all = [...THING_IDS_MORE.map((id) => thingSvg(id)), ...THING_IDS_MORE.map((id) => thingSvg(id, 'blauw')), hostSvg(), turtleSvg(), ...PLAYER_ART_IDS.map(playerSvg), ...STROOP_COLOURS.map(swatchSvg), YES_SVG, NO_SVG, flagSvg(), playersSvg(4), stallSvg(), tileSvg()];
   for (const s of all) {
     assert.ok(!/\sid=|url\(#|\sstyle=|<text|<use|<image/.test(s), s.slice(0, 80));
     assert.ok(/aria-hidden="true"/.test(s));
@@ -367,7 +516,7 @@ test('every drawing is ours and clean: no ids, url(#), style attributes or text'
 });
 
 test('a thing\'s body takes its ink from the page; its details never show its own colour; the chameleon never looks like an answer', () => {
-  for (const id of THING_IDS) {
+  for (const id of THING_IDS_MORE) {
     const s = thingSvg(id);
     assert.ok(/class="kk-body"/.test(s), `${id}: no body to colour`);
     const own = INKS[THINGS[id].ink];
