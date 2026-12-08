@@ -21196,9 +21196,9 @@ def main():
 
 # ---------- Deutsch (release flag taal-de; docs/reference/i18n-de.md) ----------
 # Step 1 of German: the app in German behind 'taal-de' ('test': the acceptance site and previews).
-# The parts below turn it on for their page (?test only), with the games that wait for "live" too.
+# The parts below turn it on for their page (?test only).
 DE_ON = {"taal-de": True}
-DE_FLAGS = {**DE_ON, "planeten": True, "gevoelens": True}
+DE_FLAGS = {**DE_ON}
 DE_WORD_GAMES = ("letters", "woordzoeker", "zweeds")
 # what sticks out: a box with text whose content is wider than the box (the innermost one), anything
 # with text past the screen's edge (not inside a sideways scroller), and sideways scroll of the page
