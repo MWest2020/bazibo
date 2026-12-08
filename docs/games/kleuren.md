@@ -209,6 +209,24 @@ allows one "met een lokaal gebundeld model"; for example MediaPipe's BlazeFace, 
 hundred KB plus its runtime) and try again. Even with a detector the teddy and the fruit bowl would
 need a subject mask (a second, bigger model) to come out clearly.
 
+### Decision, 8 December 2026: parked
+
+Mark's mail of 8 Dec 2026 on the second attempt: "Ik denk dat wat nu meest is, minst moet zijn en
+vanuit daar verder. Anders werkt het gewoon niet. En schrijven we het naar plannen/roadmap." So:
+
+- **Parked.** Nothing changes in what ships: the flag `kleuren-foto` stays `'test'` (on the
+  acceptance site only), `foto-lijnen.js` and its frozen `DETAIL` table stay as they are, and no more
+  is built on it for now (issue #248 closed with this decision).
+- **On Plannen / Roadmap** for every parent, as a planned later feature (not behind a flag): a
+  simple colouring page from a photo, made on the device, the photo never kept; more detail than
+  the first try, faces stay empty.
+- **The next attempt** starts where this one stops: today's "Meest" becomes the lowest level ("Minst")
+  and the levels go up in detail from there. That is only safe for faces with a bundled on-device face
+  model (the assignment allows one "met een lokaal gebundeld model"; for example MediaPipe's
+  BlazeFace, Apache-2.0), so the faces it finds stay one empty shape at every level; the privacy
+  rules above (nothing stored or sent, the photo wiped) stay as they are. Objects on a busy background
+  may still need a subject mask; that is for the next attempt to measure.
+
 ### Open questions (each with the default that holds until Mark decides)
 
 1. Is this level of abstraction what Mark wants? It is very abstract: people are unrecognisable,
@@ -225,5 +243,6 @@ need a subject mask (a second, bigger model) to come out clearly.
    and the iOS camera text (`NSCameraUsageDescription`, now only about the QR codes) names the photo
    too. Default: both with the "live" PR.
 6. After the second attempt (above): park Van een foto, or allow a bundled on-device face
-   detection model and try a third time? Default: parked; the flag stays `'test'` (on acceptance
-   only), nothing changes for players.
+   detection model and try a third time? Decided by Mark on 8 Dec 2026: parked for now, and the
+   next attempt starts at today's Meest with an on-device face model
+   ([decision](#decision-8-december-2026-parked)).
