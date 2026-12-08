@@ -575,6 +575,16 @@ html, body {
 .ov-art .star:nth-child(2).on { animation-delay: 0.15s; }
 .ov-art .star:nth-child(3).on { animation-delay: 0.3s; }
 .ov-art .lock { width: 84px; height: 84px; fill: var(--bz-brand); }
+/* a tapped game whose code is still coming (main.js startGame, only after 300 ms): three dots in the
+   brand colour that slowly take turns; still dots with reduced motion */
+.ov-art .loading-dots { display: flex; gap: 12px; padding: 12px 0; }
+.ov-art .loading-dots span { width: 14px; height: 14px; border-radius: 50%; background: var(--bz-brand); opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .ov-art .loading-dots span { animation: loading-dot 1.5s ease-in-out infinite; }
+  .ov-art .loading-dots span:nth-child(2) { animation-delay: 0.25s; }
+  .ov-art .loading-dots span:nth-child(3) { animation-delay: 0.5s; }
+}
+@keyframes loading-dot { 0%, 100% { opacity: 0.35; } 40% { opacity: 1; } }
 /* the dressed-up friend cheering on an end card (Aankleden's wardrobe.js, Mark 5 Dec 2026: "ook leuk
    terug te zien in sommige games"): a picture only, arms up, one small hop twice; still with reduced motion */
 .ov-art .bz-cameo { flex: none; align-self: flex-end; width: 56px; height: 78px; margin-left: 6px; transform-origin: 50% 100%; }
