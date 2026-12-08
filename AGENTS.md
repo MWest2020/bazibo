@@ -1325,7 +1325,11 @@ a picture, the feeling most children name), `HELPERS` (only for verdrietig, boos
 helps, so any pick is good), `MIXED` (two feelings at once; `away` lists feelings that fit for some children and
 are never offered), `METERS` (three stories of one feeling from a little to a lot); `CLOSE` pairs never stand
 side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; `starsFor` is
-always 3 (progress only). The child goes on with Verder, never by a clock. The story and helper pictures are
+always 3 (progress only). More on the positive side (Mark, 8 Dec 2026, "ratio 2:1"): a round has 6 stories,
+each with a mood from `TIERS[tier].moods`, so it holds at least two nice moments (blij, trots, verrast,
+rustig) for every difficult one (verdrietig, boos, bang). It never has two difficult moments in a row and
+it starts and ends nice. A thermometer counts as three moments (`moments`, `balance`, tested over every
+round). The pool has twice as many nice stories as difficult ones. The child goes on with Verder, never by a clock. The story and helper pictures are
 drawn by agy in `pics.js`; a new story needs an entry, a picture, `gevoelens.story.<id>` and `gevoelens.why.<id>`
 in both languages and must pass `tests/gevoelens.test.js`. Questions are about a friend, never about the child.
 **Nothing about how the child feels, or what the child picked, is stored or sent**: saved are only `stars` and
@@ -1334,7 +1338,9 @@ network or analytics in the folder. Never "zijn"/"haar"/he/she for a friend (tes
 `gevoelens` (`'test'`). Smoke part `gevoelens`. Two free corners above the rounds (`extras.js`, Mark 7 Dec 2026):
 "Hoe voel jij je vandaag?" (a mirror moment; the pick is never stored, sent or kept after its card: the test reads
 its click handler) and "Teken een gevoel" (an empty smiley on Tekenen's drawing model; dropped on leaving unless the
-child keeps it in Tekenen's album with `saveDrawing`, never with the feeling). One tile: Mark sees one emotion game.
+child keeps it in Tekenen's album with `saveDrawing`, never with the feeling). The drawing is never judged or
+recognised (Mark, 8 Dec 2026): the card thanks the child and names the feeling the child chose. Nothing in
+`extras.js` reads its pixels (tested). One tile: Mark sees one emotion game.
 Planeten (Planets, id `planeten`, in Leren; proposed 5 Dec 2026, Mark's "Maak maar" of 7 Dec 2026; release
 flag `planeten`, `'test'`): every number is in `facts.js` (pure) from NASA's Planetary Fact Sheet, the moons
 from NASA Science as of 2025, sources in its header and in `docs/games/planeten.md`; `tests/planeten.test.js`

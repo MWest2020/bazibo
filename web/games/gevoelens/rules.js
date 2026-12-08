@@ -13,6 +13,14 @@
 // (blij and trots, blij and verrast, bang and verrast, boos and verdrietig) never stand next to each
 // other as options of a "which face fits" question, so the face that fits is always clear.
 //
+// More on the positive side (Mark, 8 Dec 2026: "Gevoelens overal mogen iets meer op het positieve, ratio
+// 2:1, anders kan een kind verdrietig worden als die telkens herinnerd wordt aan sad stuff"): every round
+// has at least two positive feeling moments (blij, trots, verrast, rustig) for every difficult one
+// (verdrietig, boos, bang), never two difficult moments in a row, and it starts and ends positive
+// (`moments`, `MOODS`; tested over every menu round and 200 seeds per tier). A thermometer counts as three
+// moments (three little stories of its feeling), a mixed story as its two feelings. The pool leans the same
+// way: twice as many positive stories as difficult ones.
+//
 // Tiers, harder by what must be seen, never by speed:
 //   t1 (3-5)  `face`: tap the face that fits a tiny picture story ("Het ijsje van Bol valt").
 //   t2 (6-7)  `face` with four faces, `word`: which word fits this face, and `help`: what helps when
@@ -21,6 +29,13 @@
 //             little stories of one feeling from a little to a lot.
 
 export const FEELINGS = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots']);
+/** The feelings that feel good (verrast: only nice surprises in this game) and the difficult ones. */
+export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig']);
+export const HARD = Object.freeze(['verdrietig', 'boos', 'bang']);
+export const isPositive = (f) => POSITIVE.includes(f);
+/** The order of the faces where the child picks one (Hoe voel jij je vandaag?, Teken een gevoel): the
+ *  nice ones first; every feeling stays there, so a child who feels sad can say so. */
+export const PICK_ORDER = Object.freeze(['blij', 'trots', 'verrast', 'verdrietig', 'boos', 'bang']);
 export const FRIENDS = Object.freeze(['blokje', 'bol', 'punt']);
 
 /** Feelings that lie close together: never options side by side when one face must fit. */
@@ -56,6 +71,15 @@ export const STORIES = Object.freeze([
   { id: 'schommel', friend: 'punt', pic: 'schommel', feeling: 'blij' },
   { id: 'jarig', friend: 'blokje', pic: 'taart', feeling: 'blij' },
   { id: 'puppy', friend: 'punt', pic: 'puppy', feeling: 'blij' },
+  // more on the positive side (8 Dec 2026), pictures by agy like the rest
+  { id: 'bellen', friend: 'bol', pic: 'bellen', feeling: 'blij' },
+  { id: 'vlieger', friend: 'punt', pic: 'vlieger', feeling: 'blij' },
+  { id: 'spelletje', friend: 'blokje', pic: 'spel', feeling: 'blij' },
+  { id: 'zandkasteel', friend: 'blokje', pic: 'zandkasteel', feeling: 'trots' },
+  { id: 'veters', friend: 'punt', pic: 'schoen', feeling: 'trots' },
+  { id: 'sneeuw', friend: 'bol', pic: 'sneeuw', feeling: 'verrast' },
+  { id: 'vlinder', friend: 'blokje', pic: 'vlinder', feeling: 'verrast' },
+  { id: 'brief', friend: 'punt', pic: 'brief', feeling: 'verrast' },
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 
@@ -101,11 +125,15 @@ export const MIXED = Object.freeze([
   { id: 'verhuizen', friend: 'punt', pic: 'verhuizen', ok: ['blij', 'verdrietig'], away: ['bang', 'boos'] },
   { id: 'school', friend: 'blokje', pic: 'schooltas', ok: ['blij', 'bang'], away: ['verrast', 'verdrietig'] },
   { id: 'duikplank', friend: 'bol', pic: 'duikplank', ok: ['bang', 'trots'], away: ['blij', 'verrast'] },
-  { id: 'verliezen', friend: 'punt', pic: 'spel', ok: ['boos', 'verdrietig'], away: ['verrast'] },
   { id: 'oma', friend: 'blokje', pic: 'taart', ok: ['blij', 'verdrietig'], away: ['boos', 'verrast'] },
   { id: 'vallen', friend: 'bol', pic: 'pleister', ok: ['verdrietig', 'trots'], away: ['bang', 'blij'] },
   { id: 'anders', friend: 'punt', pic: 'cadeau', ok: ['verrast', 'verdrietig'], away: ['blij', 'boos'] },
+  // two nice feelings at once (8 Dec 2026)
+  { id: 'feest', friend: 'blokje', pic: 'feest', ok: ['verrast', 'blij'], away: ['bang', 'trots'] },
+  { id: 'diploma', friend: 'bol', pic: 'diploma', ok: ['blij', 'trots'], away: ['verrast', 'bang'] },
 ]);
+/** What a mixed story holds: two nice feelings ('pp') or one nice and one difficult ('ph'). */
+export const mixedMood = (m) => (m.ok.every(isPositive) ? 'pp' : m.ok.some(isPositive) ? 'ph' : 'hh');
 export const MIXED_IDS = Object.freeze(MIXED.map((m) => m.id));
 export const MIXED_OPTIONS = 4;
 
@@ -120,6 +148,7 @@ export const METERS = Object.freeze([
   { id: 'bang', friend: 'punt', feeling: 'bang', steps: ['spinnetje', 'donker', 'onweer'] },
   { id: 'blij', friend: 'bol', feeling: 'blij', steps: ['zon', 'schommel', 'jarig'] },
   { id: 'trots', friend: 'punt', feeling: 'trots', steps: ['opruimen', 'hogetoren', 'fiets'] },
+  { id: 'verrast', friend: 'blokje', feeling: 'verrast', steps: ['regenboog', 'cadeautje', 'feestje'] },
 ]);
 /** Each thermometer step's picture in art.js PICS. */
 export const STEP_PIC = Object.freeze({
@@ -138,21 +167,53 @@ export const STEP_PIC = Object.freeze({
   opruimen: 'samen',
   hogetoren: 'vlag',
   fiets: 'fiets',
+  regenboog: 'regenboog',
+  cadeautje: 'cadeau',
+  feestje: 'feest',
 });
 export const STEP_IDS = Object.freeze(Object.keys(STEP_PIC));
 /** The thermometer's three marks, from a little to a lot: `gevoelens.level.<id>`. */
 export const LEVELS = Object.freeze(['beetje', 'best', 'heel']);
 
-export const ROUND_LEN = 5;
+export const ROUND_LEN = 6;
 export const ROUNDS_PER_TIER = 6;
 /** Taps on a face that does not fit before the one most children pick glows (or sooner, once only
  *  what fits is left to tap). The first tap only asks to look again. */
 export const MAX_TRIES = 2;
+/**
+ * Per tier: the kinds of question in a round, and the mood of each (`moods`: one list, or for 8-10 two
+ * lists of which a round takes one): 'pos' a nice feeling, 'hard' a difficult one (a `help` question is
+ * always about a difficult feeling, and ends with the friend calm), for a mixed story 'pp' or 'ph'.
+ * Every list gives at least 2 nice moments for every difficult one (tested): 3-5 four and two, 6-7 four and
+ * two, 8-10 nine and three (with a difficult thermometer) or ten and two.
+ */
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '3-5', faces: 3, plan: Object.freeze(['face', 'face', 'face', 'face', 'face']) }),
-  t2: Object.freeze({ age: '6-7', faces: 4, plan: Object.freeze(['face', 'word', 'help', 'word', 'help']) }),
-  t3: Object.freeze({ age: '8-10', faces: MIXED_OPTIONS, plan: Object.freeze(['mixed', 'meter', 'mixed', 'meter', 'mixed']) }),
+  t1: Object.freeze({ age: '3-5', faces: 3, plan: Object.freeze(['face', 'face', 'face', 'face', 'face', 'face']), moods: Object.freeze([Object.freeze(['pos', 'pos', 'hard', 'pos', 'hard', 'pos'])]) }),
+  t2: Object.freeze({ age: '6-7', faces: 4, plan: Object.freeze(['face', 'help', 'word', 'face', 'word', 'face']), moods: Object.freeze([Object.freeze(['pos', 'hard', 'pos', 'pos', 'hard', 'pos'])]) }),
+  t3: Object.freeze({
+    age: '8-10',
+    faces: MIXED_OPTIONS,
+    plan: Object.freeze(['meter', 'mixed', 'face', 'mixed', 'meter', 'face']),
+    moods: Object.freeze([Object.freeze(['pos', 'pp', 'pos', 'pp', 'hard', 'pos']), Object.freeze(['pos', 'ph', 'pos', 'ph', 'pos', 'pos'])]),
+  }),
 });
+export const MIN_RATIO = 2;
+
+/** The feeling moments of a question: the feelings a child dwells on (a thermometer: three stories). */
+export function moments(q) {
+  if (q.kind === 'face' || q.kind === 'word') return [q.right];
+  if (q.kind === 'help') return [q.feeling];
+  if (q.kind === 'mixed') return q.ok.slice();
+  if (q.kind === 'meter') return q.order.map(() => q.feeling);
+  return [];
+}
+/** A round's balance: { pos, hard } moments. */
+export function balance(qs) {
+  let pos = 0;
+  let hard = 0;
+  for (const q of qs) for (const f of moments(q)) (isPositive(f) ? pos++ : hard++);
+  return { pos, hard };
+}
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 
 /** Every finished round: three stars. Feelings are never counted as mistakes. */
@@ -206,7 +267,9 @@ function deck(list, rand) {
       }
       pile = [];
     }
-    const x = list.find((y) => y.id !== last && ok(y)) || list[0];
+    // never anything that breaks the rule asked for (a mood, no repeat): a round that cannot be made is a bug
+    const x = list.find((y) => y.id !== last && ok(y)) || list.find(ok);
+    if (!x) throw new Error('gevoelens: no item fits the round');
     last = x.id;
     return x;
   };
@@ -230,17 +293,20 @@ export function makeRound({ tier, seed }) {
   const usedStories = new Set();
   const usedFeelings = [];
   const qs = [];
-  for (const kind of T.plan) {
+  const moods = T.moods.length > 1 ? T.moods[Math.floor(rand() * T.moods.length)] : T.moods[0];
+  const fitsMood = (f, mood) => (mood === 'hard' ? !isPositive(f) : isPositive(f));
+  T.plan.forEach((kind, i) => {
+    const mood = moods[i];
     if (kind === 'face') {
-      // a different story every time, and the round's feelings spread out (no feeling twice in a row)
+      // a different story every time, of the slot's mood, and no feeling twice in a row
       const prev = usedFeelings[usedFeelings.length - 1];
-      const s = stories((x) => !usedStories.has(x.id) && x.feeling !== prev);
+      const s = stories((x) => !usedStories.has(x.id) && x.feeling !== prev && fitsMood(x.feeling, mood));
       usedStories.add(s.id);
       usedFeelings.push(s.feeling);
       qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, right: s.feeling, options: faceOptions(s.feeling, T.faces, rand) });
     } else if (kind === 'word') {
       const prev = usedFeelings[usedFeelings.length - 1];
-      const pool = shuffle(FEELINGS.filter((f) => f !== prev), rand);
+      const pool = shuffle(FEELINGS.filter((f) => f !== prev && fitsMood(f, mood)), rand);
       const right = pool[0];
       usedFeelings.push(right);
       const friend = FRIENDS[Math.floor(rand() * FRIENDS.length)];
@@ -251,14 +317,14 @@ export function makeRound({ tier, seed }) {
       usedFeelings.push(s.feeling);
       qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, feeling: s.feeling, options: shuffle(helpersFor(s.id, s.feeling), rand).slice(0, 3) });
     } else if (kind === 'mixed') {
-      const m = mixed((x) => !qs.some((q) => q.story === x.id));
+      const m = mixed((x) => !qs.some((q) => q.story === x.id) && mixedMood(x) === mood);
       const pool = shuffle(FEELINGS.filter((f) => !m.ok.includes(f) && !m.away.includes(f)), rand);
       qs.push({ kind, story: m.id, friend: m.friend, pic: m.pic, ok: m.ok.slice(), options: shuffle([...m.ok, ...pool.slice(0, MIXED_OPTIONS - m.ok.length)], rand) });
     } else if (kind === 'meter') {
-      const m = meters((x) => !qs.some((q) => q.meter === x.id));
+      const m = meters((x) => !qs.some((q) => q.meter === x.id) && fitsMood(x.feeling, mood));
       qs.push({ kind, meter: m.id, friend: m.friend, feeling: m.feeling, order: m.steps.slice(), options: shuffle(m.steps, rand) });
     }
-  }
+  });
   return qs;
 }
 

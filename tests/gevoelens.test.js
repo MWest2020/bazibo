@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   FEELINGS, FRIENDS, CLOSE, close, STORIES, STORY_IDS, HELPERS, HELPER_IDS, HELPER_PIC, HELP_FEELINGS, MIXED, MIXED_OPTIONS,
   METERS, STEP_PIC, STEP_IDS, LEVELS, TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, fixedRound,
-  hashSeed, startQuestion, choose, expected, helpersFor, HELPER_ONLY,
+  hashSeed, startQuestion, choose, expected, helpersFor, HELPER_ONLY, POSITIVE, HARD, isPositive, PICK_ORDER, moments, balance, mixedMood, MIN_RATIO,
 } from '../web/games/gevoelens/rules.js';
 import { FACES, friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, tileSvg, partySvg, feelingFace } from '../web/games/gevoelens/art.js';
 import { PICS } from '../web/games/gevoelens/pics.js';
@@ -148,6 +148,47 @@ test('200 rounds per tier: the plan, each story once a round, the face that fits
   }
 });
 
+test('more on the positive side: at least 2 nice moments for every difficult one in every round, the pool too', () => {
+  // Mark, 8 Dec 2026: "Gevoelens overal mogen iets meer op het positieve, ratio 2:1"
+  assert.equal(MIN_RATIO, 2);
+  assert.deepEqual([...POSITIVE, ...HARD].filter((f) => f !== 'rustig').sort(), [...FEELINGS].sort());
+  const pos = STORIES.filter((x) => isPositive(x.feeling)).length;
+  const hard = STORIES.length - pos;
+  assert.ok(pos >= MIN_RATIO * hard, `stories: ${pos} nice, ${hard} difficult`);
+  assert.ok(MIXED.every((m) => mixedMood(m) !== 'hh'), 'no mixed story of two difficult feelings');
+  assert.ok(MIXED.filter((m) => mixedMood(m) === 'pp').length >= 2, 'two nice mixed stories, so a round with a difficult thermometer has them');
+  for (const tier of TIER_IDS) {
+    for (const moods of TIERS[tier].moods) assert.equal(moods.length, TIERS[tier].plan.length, tier);
+    const rounds = [];
+    for (let r = 1; r <= ROUNDS_PER_TIER; r++) rounds.push([`${tier}-${r}`, fixedRound(`${tier}-${r}`)]);
+    for (let seed = 1; seed <= 200; seed++) rounds.push([`${tier} seed ${seed}`, makeRound({ tier, seed: seed * 104729 })]);
+    for (const [where, qs] of rounds) {
+      const b = balance(qs);
+      assert.ok(b.pos >= MIN_RATIO * b.hard, `${where}: ${b.pos} nice, ${b.hard} difficult`);
+      const hardQ = qs.map((q) => moments(q).some((f) => !isPositive(f)));
+      for (let i = 1; i < hardQ.length; i++) assert.ok(!(hardQ[i] && hardQ[i - 1]), `${where}: two difficult moments in a row`);
+      assert.ok(!hardQ[0] && !hardQ[hardQ.length - 1], `${where}: starts and ends with something nice`);
+    }
+  }
+  assert.deepEqual(balance([{ kind: 'meter', feeling: 'boos', order: ['a', 'b', 'c'] }]), { pos: 0, hard: 3 }, 'a thermometer is three moments');
+  // where the child picks a face, the nice ones come first and every feeling is there
+  assert.deepEqual([...PICK_ORDER].sort(), [...FEELINGS].sort());
+  assert.ok(PICK_ORDER.slice(0, 3).every(isPositive));
+});
+
+test('Teken een gevoel never judges the drawing: no recognition, the card names the feeling the child chose', () => {
+  // Mark, 8 Dec 2026: "De self-draw herkent niets ... dan de controle niet doen"
+  const src = readFileSync(new URL('extras.js', DIR), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /getImageData|readPixels|toDataURL|recogni|classif|detect/i, 'nothing reads or classifies the drawing');
+  const s = allStrings();
+  for (const lang of ['nl', 'en']) {
+    assert.doesNotMatch(s[lang]['gevoelens.drawDone'], /\{feeling\}/, `${lang}: the title never says what the drawing shows`);
+    assert.match(s[lang]['gevoelens.drawDoneText'], /\{feeling\}/, `${lang}: the text names the feeling the child chose`);
+  }
+  assert.match(s.nl['gevoelens.drawDoneText'], /^Je koos/);
+  assert.match(s.en['gevoelens.drawDoneText'], /^You chose/);
+});
+
 test('the menu rounds are fixed by their id; every finished round three stars', () => {
   assert.deepEqual(fixedRound('t2-3'), makeRound({ tier: 't2', seed: hashSeed('gevoelens:t2-3') }));
   assert.deepEqual(fixedRound('t1-2'), fixedRound('t1-2'));
@@ -182,7 +223,7 @@ test('a tap that does not fit asks to look again: never counted, the glow after 
   const h = makeRound({ tier: 't2', seed: 5 }).find((x) => x.kind === 'help');
   for (const opt of h.options) assert.ok(choose(h, startQuestion(), opt).done, `help ${opt}`);
   // mixed: two of the feelings that fit, in any order
-  const m = makeRound({ tier: 't3', seed: 9 })[0];
+  const m = makeRound({ tier: 't3', seed: 9 }).find((x) => x.kind === 'mixed');
   st = startQuestion();
   r = choose(m, st, m.ok[1]);
   assert.ok(r.fits && !r.done);
@@ -199,7 +240,7 @@ test('a tap that does not fit asks to look again: never counted, the glow after 
   assert.ok(r.done);
   assert.deepEqual(r.st.tried, [away, away2], 'a face that did not fit keeps resting');
   // meter: from a little to a lot
-  const t = makeRound({ tier: 't3', seed: 9 })[1];
+  const t = makeRound({ tier: 't3', seed: 9 }).find((x) => x.kind === 'meter');
   st = startQuestion();
   r = choose(t, st, t.order[2]);
   assert.ok(!r.fits && !r.st.help);
