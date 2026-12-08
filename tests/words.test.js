@@ -5,9 +5,9 @@
 // words of 3 Dec 2026 in every band (Mark: "de woordspelletjes moeten meer woorden gaan bevatten").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BANK, BUILD_WORDS, LONG_WORDS, BLOCKLIST, BLOCKED_PARTS, gapsOf, oddStart, plainVowel, wordsOf } from '../web/games/letters/bank.js';
+import { BANK, bankRows, BUILD_WORDS, LONG_WORDS, BLOCKLIST, BLOCKED_PARTS, gapsOf, oddStart, plainVowel, wordsOf } from '../web/games/letters/bank.js';
 import { FIRST, MIDDLE_PAIRS } from '../web/games/letters/pairs.js';
-import { WORDS, BUILD, firstWords, middleWords, pictureOf } from '../web/games/letters/words.js';
+import { WORDS, WORDS_MORE, BUILD, firstWords, middleWords, pictureOf } from '../web/games/letters/words.js';
 import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
 import { WORDS as SNAKE_WORDS, MORE_WORDS } from '../web/games/slang/rules.js';
 import { WORDS_BY_TIER } from '../web/games/slang/generate.js';
@@ -56,7 +56,8 @@ test('no doubles: one line per picture, every word once per language, every list
 });
 
 test('every word has its picture, drawn, the same picture in both languages', () => {
-  assert.deepEqual([...PICTURE_IDS].sort(), BANK.map(([p]) => p).sort(), 'every picture has a word and every word a picture');
+  // BANK_MORE's pictures too (release flags <game>-meer: tests/woorden-meer.test.js checks its words)
+  assert.deepEqual([...PICTURE_IDS].sort(), bankRows(true).map(([p]) => p).sort(), 'every picture has a word and every word a picture');
   for (const [pic] of BANK) assert.match(wordPictureSvg(pic), /^<svg class="[^"]*\bletters-pic\b[^"]*" viewBox="[\d. ]+" aria-hidden="true">[\s\S]+<\/svg>$/, pic);
   for (const pic of PICTURE_IDS) {
     const svg = wordPictureSvg(pic);
@@ -147,8 +148,9 @@ test('gaps: never the first or last letter, never half of a sound pair, a double
 });
 
 test('pairs.js is made from this bank: every word with a first-letter or gap pair is a bank word, every pair differs in one letter', () => {
+  // pairs.js covers BANK_MORE's words too (<game>-meer), so the checks run over the bigger list
   for (const lang of LANGS) {
-    const words = new Set(WORDS[lang].map(([w]) => w));
+    const words = new Set(WORDS_MORE[lang].map(([w]) => w));
     for (const [w, alts] of Object.entries(FIRST[lang])) {
       assert.ok(words.has(w), `${lang} FIRST ${w}`);
       for (const a of alts) assert.ok(a !== w && a.slice(1) === w.slice(1), `${lang} ${w}/${a}`);
@@ -158,13 +160,13 @@ test('pairs.js is made from this bank: every word with a first-letter or gap pai
       assert.deepEqual(Object.keys(gaps).map(Number), gapsOf(lang, w), `${lang} ${w}: the gaps of bank.js (run tools/gen-word-pairs.mjs)`);
       for (const [at, alts] of Object.entries(gaps)) for (const a of alts) assert.ok(a[at] !== w[at] && a.slice(0, at) + a.slice(+at + 1) === w.slice(0, at) + w.slice(+at + 1), `${lang} ${w}/${a}`);
     }
-    for (const [w] of WORDS[lang]) if (gapsOf(lang, w).length) assert.ok(w in MIDDLE_PAIRS[lang], `${lang} ${w} has gaps but no pairs (run tools/gen-word-pairs.mjs)`);
+    for (const [w] of WORDS_MORE[lang]) if (gapsOf(lang, w).length) assert.ok(w in MIDDLE_PAIRS[lang], `${lang} ${w} has gaps but no pairs (run tools/gen-word-pairs.mjs)`);
   }
   // the rude words a wrong letter would spell are among the pairs, so that letter is never offered
   assert.ok(MIDDLE_PAIRS.nl.kat[1].includes('kut'));
   assert.ok(FIRST.nl.soep.includes('poep'));
   for (const lang of LANGS) {
-    for (const [w] of WORDS[lang]) {
+    for (const [w] of WORDS_MORE[lang]) {
       for (const bad of BLOCKLIST) {
         if (bad.length !== w.length || bad === w) continue;
         const diff = [...w].map((c, k) => (c === bad[k] ? -1 : k)).filter((k) => k >= 0);
@@ -202,7 +204,7 @@ test('the older words (older.js, Woordzoeker 8-10): plain, 4-9 letters, no lange
   const blocked = (w) => BLOCKED_PARTS.some((p) => w.includes(p)) || BLOCKLIST.some((b) => b.length >= 3 && w.includes(b));
   assert.ok(OLDER_WORDS.length >= 80, `${OLDER_WORDS.length} words`);
   assert.deepEqual(dupes(OLDER_WORDS.map(([id]) => id)), [], 'an id twice');
-  const bank = { nl: new Set(BANK.map(([, nl]) => nl)), en: new Set(BANK.map(([, , en]) => en)) };
+  const bank = { nl: new Set(bankRows(true).map(([, nl]) => nl)), en: new Set(bankRows(true).map(([, , en]) => en)) };
   for (const lang of LANGS) {
     const list = olderWordsOf(lang);
     assert.equal(list.length, OLDER_WORDS.length, `${lang}: a word for every line`);

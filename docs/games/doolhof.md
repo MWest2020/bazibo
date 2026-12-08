@@ -36,6 +36,12 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
     Tier 1 three-letter words with every letter shown faintly and the next one big, tier 2 the
     word shown with look-alike wrong letters, tier 3 long words with the picture only (empty
     slots) and mirrored look-alikes.
+    **More words** (release flag `doolhof-meer`, `'test'`, Mark's mail of 8 Dec 2026): tiers 1 and 2
+    take the bank's `BUILD_MORE` too, 39 Dutch and 39 English words in tier 1 (was 12 and 14) and 74
+    and 73 in tier 2 (was 40 and 38), each with its picture ([Letters](letters.md)); and once every
+    Woordjes round of a tier has stars, each play of one is a fresh garden with other words (the end
+    card's button then says "Nog een"). The alphabet and the numbers are the same sequence in any
+    garden, so they stay as they are. With the flag off, as before.
   - **Tellen / Counting**: 1-5, 1-10 with look-alike numbers (6/9, 1/7, 12/21), and counting in
     twos to 20 with the odd numbers in between as the wrong ones.
 - Free: every round of tier 1 in all three kinds; tiers 2 and 3 and random gardens are in the full

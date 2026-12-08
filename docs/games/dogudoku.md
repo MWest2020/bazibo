@@ -14,3 +14,11 @@ pictures drawn as SVG in `art.js`, the screen in `dogudoku.js`).
 - 60 puzzles in `puzzles.json`, made by `npm run puzzles` (`tools/gen-dogudoku.mjs`, seeded);
   every puzzle has exactly one solution and `npm test` solves them all again. 10 are free, the
   easiest of every size.
+
+**A fresh puzzle once the levels are done?** (Mark's mail of 8 Dec 2026: "als elke keer een andere
+puzzel zou als je de levels hebt uitgespeeld de default moeten zijn", built for the word games, see
+[Woordzoeker](woordzoeker.md)): not here, by decision. Dogudoku's menu puzzles are made and proven
+beforehand (`npm run puzzles`: exactly one solution each), no word repeats, and a fresh puzzle is
+already the full version's endless play (the "Nieuwe puzzel" card, made on the device); giving fresh
+puzzles after the free ones would give that away. The question is open for Mark in issue #269
+(default: as it is).

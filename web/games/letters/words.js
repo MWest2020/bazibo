@@ -3,7 +3,7 @@
 // case-matching rounds only change how the letters are drawn. The words themselves are the word
 // bank's (bank.js), shared with Egeltje and Slangetje; pairs.js (generated) lists the other words a
 // wrong letter in a gap would spell.
-import { wordsOf, BUILD_WORDS, oddStart, plainVowel } from './bank.js';
+import { wordsOf, BUILD_WORDS, buildWords, oddStart, plainVowel } from './bank.js';
 import { FIRST, MIDDLE_PAIRS } from './pairs.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
@@ -20,6 +20,10 @@ export const LETTER_SETS = Object.freeze({
  * pictures.js, shared by both languages (the Dutch "hond" and the English "dog" are the same puppy).
  */
 export const WORDS = Object.freeze({ nl: Object.freeze(wordsOf('nl')), en: Object.freeze(wordsOf('en')) });
+/** The same with the bank's BANK_MORE (release flag letters-meer): the words a round takes with `more`. */
+export const WORDS_MORE = Object.freeze({ nl: Object.freeze(wordsOf('nl', true)), en: Object.freeze(wordsOf('en', true)) });
+/** The [word, picture] list of a language, with `more` the bigger one. */
+export const wordsFor = (lang, more = false) => ((more ? WORDS_MORE : WORDS)[lang] || (more ? WORDS_MORE : WORDS).nl);
 
 /**
  * Words to build letter by letter: short and as regular as the pictures allow (bank.js). Tier 1
@@ -31,6 +35,9 @@ export const BUILD = Object.freeze({
   nl: Object.freeze({ t1: BUILD_WORDS.nl.t1, t2: BUILD_WORDS.nl.t2, t3: BUILD_WORDS.nl.t2 }),
   en: Object.freeze({ t1: BUILD_WORDS.en.t1, t2: BUILD_WORDS.en.t2, t3: BUILD_WORDS.en.t2 }),
 });
+/** The words to build in a tier, with `more` (letters-meer) also the bank's BUILD_MORE (tier 3 builds tier 2's). */
+export const buildFor = (lang, tier, more = false) =>
+  more ? buildWords(lang, tier === 't3' ? 't2' : tier, true) : (BUILD[lang] || BUILD.nl)[tier];
 
 /**
  * Letters that sound alike at the start of a word, per language. In "first letter" they are never
@@ -109,10 +116,13 @@ export const MIDDLE = MIDDLE_PAIRS;
  * short vowel in the gap (bank.js, plainVowel), tier 2 words up to 6 letters and every gap, tier 3
  * every word.
  */
-export function middleWords(lang, tier) {
+export function middleWords(lang, tier, more = false) {
   const table = MIDDLE[lang] || MIDDLE.nl;
+  // pairs.js lists every word of the bank, BANK_MORE's too: only those of this round's list
+  const known = new Set(wordsFor(lang, more).map(([w]) => w));
   const out = [];
   for (const [word, gaps] of Object.entries(table)) {
+    if (!known.has(word)) continue;
     let at = Object.keys(gaps).map(Number);
     if (tier === 't1') at = word.length <= 4 ? at.filter((k) => plainVowel(lang, word, k)) : [];
     if (tier === 't2' && word.length > 6) at = [];
@@ -127,12 +137,13 @@ export const middleAlso = (lang, word, at) => (((MIDDLE[lang] || MIDDLE.nl)[word
  * Words for "first letter" by tier: tier 1 the short ones, then all of them; never a word that does
  * not start with the plain sound of its first letter (auto, uil, cheese: bank.js, oddStart).
  */
-export function firstWords(lang, tier) {
-  const all = (WORDS[lang] || WORDS.nl).filter(([w]) => !oddStart(lang, w));
+export function firstWords(lang, tier, more = false) {
+  const all = wordsFor(lang, more).filter(([w]) => !oddStart(lang, w));
   return tier === 't1' ? all.filter(([w]) => w.length <= 4) : all;
 }
 
-export const pictureOf = (lang, word) => (WORDS[lang] || WORDS.nl).find(([w]) => w === word)?.[1] || null;
+/** The picture of a word (BANK_MORE's words too: a word has one picture whichever list it came from). */
+export const pictureOf = (lang, word) => wordsFor(lang, true).find(([w]) => w === word)?.[1] || null;
 
 /**
  * "Tap the letter": the drawn example a right answer shows (Mark, 4 Dec 2026: "bij tap de letter een

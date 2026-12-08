@@ -3466,6 +3466,7 @@ def letters_hop(browser, base, problems):
         label = f"letters hop{' reduced' if reduce else ''}"
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                   reduced_motion="reduce" if reduce else "no-preference")
+        ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -3529,6 +3530,7 @@ def letters_play(browser, base, problems):
     sideways stay on screen."""
     for lang, w, h, full in (("nl", 390, 844, True), ("en", 390, 844, True), ("nl", 320, 568, False), ("en", 844, 390, False), ("nl", 568, 320, False)):
         ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
         page = ctx.new_page()
         errors = []
         requests = []
@@ -3657,6 +3659,7 @@ def letters_play(browser, base, problems):
     # build word for a moment (a tap on the picture shows it again), tiers 2 and 3 the picture only
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
     page = ctx.new_page()
     page.goto(base + "/index.html?test")
     page.wait_for_selector("html[data-ready='1']")
@@ -3738,6 +3741,7 @@ def letters_play(browser, base, problems):
     for w, h in ((568, 320), (640, 360)):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
         page = ctx.new_page()
         page.goto(base + "/index.html?test")
         page.wait_for_selector("html[data-ready='1']")
@@ -3840,6 +3844,7 @@ def doolhof_play(browser, base, problems):
         label = f"doolhof {w}x{h} {lang}"
         mobile = w < 1000
         ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
+        ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
         page = ctx.new_page()
         errors, requests = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -15721,6 +15726,13 @@ def gevoelens_extras(browser, base, problems):
 VERF_ON = {"verf": True}
 
 
+# the word games' bigger word lists and fresh puzzles once a tier is done (release flags <game>-meer,
+# Mark's mail of 8 Dec 2026): off in the parts that check the lists and replays of before, so they
+# keep checking those after the flags go live; smoke part woorden-meer checks them on
+MEER_OFF = {"letters-meer": False, "zweeds-meer": False, "woordzoeker-meer": False, "doolhof-meer": False}
+MEER_ON = {k: True for k in MEER_OFF}
+
+
 def release_on(flags):
     """An init script that turns these release flags on (main.js reads it only with ?test)."""
     return f"window.__baziboRelease = Object.assign({{}}, window.__baziboRelease, {json.dumps(flags)});"
@@ -18292,7 +18304,7 @@ def woordzoeker_flow(browser, base, problems):
     diagonal word by a real drag; the word list under the grid with a box per letter, the found word
     written in and named found, the count; the end of the free part offers only OK."""
     label = "woordzoeker"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=MEER_OFF)
     bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
     if where(page) != ["woordzoeker-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
@@ -18519,7 +18531,7 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
     for (w, h, lang) in sizes:
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844),
-                                                  release={"woordzoeker-groter": True} if groter else None)
+                                                  release={**MEER_OFF, **({"woordzoeker-groter": True} if groter else {})})
         label = f"woordzoeker {w}x{h} {lang}{' groter' if groter else ''}"
         if lang == "en" and page.inner_text("#tile-woordzoeker .tile-name").strip() != "Word Search":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-woordzoeker .tile-name')!r}")
@@ -18609,7 +18621,8 @@ def woordzoeker_groter(browser, base, problems):
     # with the flag every play of a menu puzzle brings other words (Kleurenkermis's kermis-meer, #251):
     # puzzle 1, "Nog een keer" by a real tap, and puzzle 1 again from the menu share no word
     label = "woordzoeker groter replay"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"woordzoeker-groter": True})
+    # without woordzoeker-meer: with it a menu puzzle is fresh only once the age is done (woorden_meer)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"woordzoeker-groter": True, **MEER_OFF})
     bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
     page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
     page.wait_for_timeout(200)
@@ -18694,7 +18707,7 @@ def zweeds_flow(browser, base, problems):
     only OK; the word above a picture clue on a second tap and on a long press (hidden from screen
     readers, no tap target, gone after a moment)."""
     label = "zweeds"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=MEER_OFF)
     bz_tile(page, "zweeds", "Zweedse puzzel", "Puzzels", label, problems)
     if where(page) != ["zweeds-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
@@ -18882,7 +18895,7 @@ def zweeds_layouts(browser, base, problems):
     for 8-10; on desktop hovering a picture clue shows its word; the 8-10 puzzle typed to the end card on the big keys at 390x844 and 844x390."""
     for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "nl")):
         touch = w < 1000
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844))
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844), release=MEER_OFF)
         label = f"zweeds {w}x{h} {lang}"
         if lang == "en" and page.inner_text("#tile-zweeds .tile-name").strip() != "Picture Crossword":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-zweeds .tile-name')!r}")
@@ -21203,6 +21216,7 @@ def main():
             woordzoeker_groter(browser, base, problems)
             zweeds_flow(browser, base, problems)
             zweeds_layouts(browser, base, problems)
+            woorden_meer(browser, base, problems)
             aankleden_flow(browser, base, problems)
             aankleden_layouts(browser, base, problems)
             aankleden_print_hidden(browser, base, problems)
@@ -21273,6 +21287,177 @@ def main():
 
 
 # the parts that can be run on their own: `uv run --with playwright python tests/smoke.py dammen`
+# ---------- more words, and a fresh puzzle once the levels are done (release flags <game>-meer) ----------
+
+def meer_pics(page, sel):
+    """How many of the pictures under `sel` are drawn (an svg with shapes in it), and how many there are."""
+    return page.evaluate(f"[...document.querySelectorAll({json.dumps(sel)})].map((s) => s.querySelectorAll('path, circle, ellipse, rect, polygon').length > 0)")
+
+
+def meer_overlay_ok(page):
+    """Close a how-to card (one button) if one is up."""
+    if where(page)[1] and len(card_buttons(page)) == 1:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def woorden_meer(browser, base, problems):
+    """The word games with the release flags letters-meer, zweeds-meer, woordzoeker-meer and doolhof-meer
+    on (Mark's mail of 8 Dec 2026: more words and pictures, "nodig voor de speelbaarheid", and "elke keer
+    een andere puzzel ... als je de levels hebt uitgespeeld"), at 390x844 by real taps and drags.
+    Letters, Woordje maken 4-5: the three rounds from the menu, every word built by tapping its tiles
+    with its picture drawn; "Nog een keer" until the last round, then "Nog een", which brings a fresh
+    round with none of the last round's words; across them words of the new list. Zweedse puzzel 4-5:
+    all six minis typed on the big keys, every picture clue drawn, "Nog een keer" on the first and the
+    same puzzle again, "Nog een" on the sixth and a fresh mini with other words. Woordzoeker 4-5 (with
+    woordzoeker-groter on too): puzzle 1 and "Nog een keer" the same words (the menu puzzle is fixed
+    until the age is done), then all six by real drags, "Nog een" on the sixth and a fresh puzzle that
+    shares no word with it. Egeltje, Woordjes tier 1: the words of a round have their pictures.
+    Screenshots shots/woorden-meer-*.png."""
+    flags = {**MEER_ON, "woordzoeker-groter": True}
+    # ----- Letters
+    label = "woorden-meer letters"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=flags)
+    old_build = set(page.evaluate("import('./games/letters/bank.js').then((m) => [...m.BUILD_WORDS.nl.t1])"))
+    bz_tile(page, "letters", "Letters", "Leren", label, problems)
+    page.locator("#letters-menu [data-mode='build']").tap()
+    page.wait_for_timeout(150)
+    page.locator("#letters-menu .level-cell[data-round='build-t1-1']").tap()
+    page.wait_for_timeout(250)
+    meer_overlay_ok(page)
+    seen, last = set(), []
+    for r in range(1, 5):
+        st = page.evaluate("window.__bubbels.letters.state()")
+        want_id = f"build-t1-{min(r, 3)}"
+        if st["roundId"] != want_id or bool(st["fresh"]) != (r == 4):
+            problems.append(f"{label}: play {r} is {st['roundId']} fresh={st['fresh']}, want {want_id} fresh={r == 4}")
+        if r == 4 and set(st["words"]) & set(last):
+            problems.append(f"{label}: the fresh round repeats {sorted(set(st['words']) & set(last))} of the round before")
+        for _ in range(6):
+            st = page.evaluate("window.__bubbels.letters.state()")
+            if st["done"]:
+                break
+            word = st["q"]["word"]
+            seen.add(word)
+            if not all(meer_pics(page, "#letters-pic svg")) or not meer_pics(page, "#letters-pic svg"):
+                problems.append(f"{label}: {word} has no picture drawn")
+            if r == 1 and word not in old_build:
+                page.screenshot(path=str(SHOTS / "woorden-meer-letters-390x844.png"))
+            for letter in word:
+                tiles = page.locator("#letters-options .letters-tile:not(.used)")
+                for k in range(tiles.count()):
+                    if tiles.nth(k).get_attribute("data-letter") == letter:
+                        tiles.nth(k).tap()
+                        break
+                page.wait_for_timeout(70)
+            page.wait_for_timeout(1500)
+        last = page.evaluate("window.__bubbels.letters.state()")["words"]
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+        labels = card_buttons(page)
+        again = "Nog een" if r >= 3 else "Nog een keer"
+        if again not in labels or (r >= 3 and "Nog een keer" in labels):
+            problems.append(f"{label}: the card after play {r} says {labels}, want {again!r}")
+        if r == 4:
+            break
+        page.click("#ov-buttons button >> text=Volgende ronde" if r < 3 else "#ov-buttons button >> text=/^Nog een$/")
+        page.wait_for_timeout(250)
+        meer_overlay_ok(page)
+    if not seen - old_build:
+        problems.append(f"{label}: no word of the new list in {sorted(seen)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # ----- Zweedse puzzel
+    label = "woorden-meer zweeds"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=flags)
+    old_zw = set(page.evaluate("import('./games/zweeds/rules.js').then((m) => m.wordPool('t1', 'nl').map((x) => x.word))"))
+    bz_tile(page, "zweeds", "Zweedse puzzel", "Puzzels", label, problems)
+    page.locator("#zweeds-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(250)
+    meer_overlay_ok(page)
+    seen, first, last = set(), None, None
+    for r in range(1, 9):
+        st = zw_state(page)
+        words = [w["word"] for w in st["words"]]
+        want_id = "t1-1" if r <= 2 else f"t1-{r - 1}" if r <= 7 else "t1-6"
+        if st["roundId"] != want_id or bool(st["anew"]) != (r == 8):
+            problems.append(f"{label}: play {r} is {st['roundId']} anew={st['anew']}, want {want_id} anew={r == 8}")
+        if r == 2 and words != first:
+            problems.append(f"{label}: puzzle 1 again is {words}, not {first}")
+        if r == 8 and set(words) & set(last):
+            problems.append(f"{label}: the fresh mini repeats {sorted(set(words) & set(last))}")
+        first = first or words
+        seen |= set(words)
+        drawn = meer_pics(page, "#zw-grid .zw-clue svg.letters-pic")
+        if len(drawn) != 2 or not all(drawn):
+            problems.append(f"{label}: puzzle {st['roundId']} pictures drawn {drawn}")
+        if set(words) - old_zw:
+            page.screenshot(path=str(SHOTS / f"woorden-meer-zweeds-{r}-390x844.png"))
+        for i in range(len(st["words"])):
+            if i not in zw_state(page)["right"]:
+                zw_type_word(page, cdp, i)
+        zw_end_card(page)
+        labels = card_buttons(page)
+        again = "Nog een" if r >= 7 else "Nog een keer"
+        if again not in labels or (r >= 7 and "Nog een keer" in labels):
+            problems.append(f"{label}: the card after play {r} says {labels}, want {again!r}")
+        last = words
+        if r == 8:
+            break
+        page.click("#ov-buttons button >> text=Nog een keer" if r == 1 else "#ov-buttons button >> text=/^Nog een$/" if r == 7 else "#ov-buttons button >> text=Volgende puzzel")
+        page.wait_for_timeout(250)
+        meer_overlay_ok(page)
+    if len(seen) < 10 or not seen - old_zw:
+        problems.append(f"{label}: the six minis show {sorted(seen)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # ----- Woordzoeker
+    label = "woorden-meer woordzoeker"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=flags)
+    bz_tile(page, "woordzoeker", "Woordzoeker", "Puzzels", label, problems)
+    page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(250)
+    meer_overlay_ok(page)
+    first, last = None, None
+    for r in range(1, 9):
+        st = wz_state(page)
+        words = sorted(x["word"] for x in st["words"])
+        want_id = "t1-1" if r <= 2 else f"t1-{r - 1}" if r <= 7 else "t1-6"
+        if st["roundId"] != want_id or bool(st["fresh"]) != (r == 8):
+            problems.append(f"{label}: play {r} is {st['roundId']} fresh={st['fresh']}, want {want_id} fresh={r == 8}")
+        if r == 2 and words != first:
+            problems.append(f"{label}: puzzle 1 again is {words}, not {first}")
+        if r == 8 and set(words) & set(last):
+            problems.append(f"{label}: the fresh puzzle repeats {sorted(set(words) & set(last))}")
+        first = first or words
+        for i in range(len(st["words"])):
+            wz_find(page, cdp, i)
+        wz_end_card(page)
+        labels = card_buttons(page)
+        again = "Nog een" if r >= 7 else "Nog een keer"
+        if again not in labels or (r >= 7 and "Nog een keer" in labels):
+            problems.append(f"{label}: the card after play {r} says {labels}, want {again!r}")
+        last = words
+        if r == 8:
+            break
+        page.click("#ov-buttons button >> text=Nog een keer" if r == 1 else "#ov-buttons button >> text=/^Nog een$/" if r == 7 else "#ov-buttons button >> text=Volgende puzzel")
+        page.wait_for_timeout(250)
+        meer_overlay_ok(page)
+    page.screenshot(path=str(SHOTS / "woorden-meer-woordzoeker-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # ----- Egeltje, Woordjes tier 1: the round's words have their pictures (the new ones too)
+    label = "woorden-meer doolhof"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=flags)
+    words = page.evaluate("import('./games/doolhof/rules.js').then((R) => R.wordList('nl', 't1', true))")
+    pics = page.evaluate("Promise.all([import('./games/letters/words.js'), import('./games/letters/pictures.js')]).then(([W, P]) => ['nl', 'en'].flatMap((l) => W.buildFor(l, 't1', true).filter((w) => !/<(path|circle|ellipse|rect|polygon)\\b/.test(P.wordPictureSvg(W.pictureOf(l, w)))).map((w) => l + ' ' + w)))")
+    if pics or len(words) < 38:
+        problems.append(f"{label}: tier 1 has {len(words)} words; without a picture {pics}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
 
 # ---------- Deutsch (release flag taal-de; docs/reference/i18n-de.md) ----------
 # Step 1 of German: the app in German behind 'taal-de' ('test': the acceptance site and previews).
@@ -21550,6 +21735,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
+         "woorden-meer": (woorden_meer,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
          "aankleden-print": (aankleden_print_hidden, aankleden_print),

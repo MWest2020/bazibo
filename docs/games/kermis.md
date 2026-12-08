@@ -40,3 +40,8 @@ every line in a speech bubble. Harder by what must be told apart, never by speed
   With both off every round is exactly as before (`tests/kermis.test.js`).
 - Saved under `games.kermis`: stars per round, random rounds per tier, the how-to cards seen, the
   last tier, mode and number of players.
+
+**Words** (Mark's mail of 8 Dec 2026 on the smallest word pools): the signs of 6-7 and 8-10 are colour
+words, four (six with `kermis-meer`), on purpose: the game is about a colour word in another ink, so
+it gets no more words. Its things are pictures, and `kermis-meer` (#251) already gave 3-5 nine more
+and other things every play.

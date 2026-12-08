@@ -142,28 +142,30 @@ function playToEnd(s, where) {
   assert.equal(s.i, s.seq.length, `${where}: every letter picked up`);
 }
 
-for (const mode of R.MODES) {
-  test(`${mode}: every menu round and ${RANDOM} random rounds per tier, language and orientation can be finished`, () => {
+// with the release flag doolhof-meer (`more`, the bigger word lists of tiers 1 and 2) and without
+for (const more of [false, true]) for (const mode of R.MODES) {
+  if (more && mode !== 'word') continue; // only the words change
+  test(`${mode}${more ? ', doolhof-meer' : ''}: every menu round and ${RANDOM} random rounds per tier, language and orientation can be finished`, () => {
     for (const tier of R.TIER_IDS) {
       for (const lang of LANGS) {
         for (const landscape of [false, true]) {
           for (let r = 1; r <= R.ROUNDS_PER_TIER; r++) {
             const id = `${mode}-${tier}-${r}`;
-            playToEnd(R.createRound({ mode, tier, lang, landscape, round: r, seed: R.roundSeed(id, lang, landscape) }), `${lang} ${id} ${landscape ? 'side' : 'up'}`);
+            playToEnd(R.createRound({ mode, tier, lang, landscape, round: r, more, seed: R.roundSeed(id, lang, landscape) }), `${lang} ${id} ${landscape ? 'side' : 'up'}`);
           }
-          for (let seed = 1; seed <= RANDOM; seed++) playToEnd(R.createRound({ mode, tier, lang, landscape, round: 0, seed: seed * 7919 }), `${lang} ${mode} ${tier} random ${seed}`);
+          for (let seed = 1; seed <= RANDOM; seed++) playToEnd(R.createRound({ mode, tier, lang, landscape, round: 0, more, seed: seed * 7919 }), `${lang} ${mode} ${tier} random ${seed}`);
         }
       }
     }
   });
 }
 
-test('word: every word of every tier is asked by some round, and that round can be finished', () => {
+for (const more of [false, true]) test(`word${more ? ', doolhof-meer' : ''}: every word of every tier is asked by some round, and that round can be finished`, () => {
   for (const tier of R.TIER_IDS) {
     for (const lang of LANGS) {
-      const left = new Set(R.wordList(lang, tier));
+      const left = new Set(R.wordList(lang, tier, more));
       for (let seed = 1; left.size && seed <= 3000; seed++) {
-        const s = R.createRound({ mode: 'word', tier, lang, landscape: seed % 2 === 1, round: 0, seed: seed * 104729 });
+        const s = R.createRound({ mode: 'word', tier, lang, landscape: seed % 2 === 1, round: 0, more, seed: seed * 104729 });
         if (!s.words.some((w) => left.has(w.word))) continue;
         playToEnd(s, `${lang} word ${tier} seed ${seed}`);
         for (const w of s.words) left.delete(w.word);

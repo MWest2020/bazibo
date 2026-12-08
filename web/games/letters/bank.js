@@ -137,8 +137,72 @@ export const BANK = Object.freeze([
   ['square', 'vierkant', 'square'],
 ]);
 
-/** Every word of a language as [word, picture], in the bank's order. */
-export const wordsOf = (lang) => BANK.map(([pic, nl, en]) => [lang === 'en' ? en : nl, pic]);
+/**
+ * More words for the smallest pools (the release flags letters-meer, zweeds-meer, woordzoeker-meer
+ * and doolhof-meer; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
+ * moeten worden. Het is wel nodig voor de speelbaarheid"): above all three-letter words for Letters'
+ * "Woordje maken" tier 1 and the Zweedse puzzel for 4-5, each with a new drawing (pictures-more.js) or one another game already ships
+ * (the bee of Kleurenkermis). Plain data like BANK, the same rules (tests/words.test.js); a game takes
+ * them only with `more` (its code checks isOn('<game>-meer')), so with the flag off every pool is
+ * exactly as before.
+ */
+export const BANK_MORE = Object.freeze([
+  // both words three letters
+  ['fox', 'vos', 'fox'],
+  ['pan', 'pan', 'pan'],
+  ['pen', 'pen', 'pen'],
+  ['net', 'net', 'net'],
+  ['bag', 'tas', 'bag'],
+  ['jug', 'kan', 'jug'],
+  ['top', 'tol', 'top'],
+  ['ram', 'ram', 'ram'],
+  ['web', 'web', 'web'],
+  // a three-letter Dutch word
+  ['comb', 'kam', 'comb'],
+  ['doll', 'pop', 'doll'],
+  ['bell', 'bel', 'bell'],
+  ['gate', 'hek', 'gate'],
+  ['barrel', 'ton', 'barrel'],
+  ['skirt', 'rok', 'skirt'],
+  ['sock', 'sok', 'sock'],
+  ['bowl', 'kom', 'bowl'],
+  ['branch', 'tak', 'branch'],
+  ['cart', 'kar', 'cart'],
+  ['juice', 'sap', 'juice'],
+  ['seesaw', 'wip', 'seesaw'],
+  ['scarf', 'das', 'scarf'],
+  ['rubber', 'gum', 'rubber'],
+  ['chef', 'kok', 'chef'],
+  ['wool', 'wol', 'wool'],
+  ['bone', 'bot', 'bone'],
+  ['mosquito', 'mug', 'mosquito'],
+  // a three-letter English word (and the Dutch kop)
+  ['hat', 'hoed', 'hat'],
+  ['bat', 'vleermuis', 'bat'],
+  ['cup', 'kop', 'cup'],
+  ['ant', 'mier', 'ant'],
+  ['nut', 'noot', 'nut'],
+  ['peg', 'wasknijper', 'peg'],
+  ['bin', 'prullenbak', 'bin'],
+  ['fan', 'waaier', 'fan'],
+  ['tap', 'kraan', 'tap'],
+  ['zip', 'rits', 'zip'],
+  ['bib', 'slab', 'bib'],
+  ['van', 'busje', 'van'],
+  ['pin', 'speld', 'pin'],
+  ['mop', 'zwabber', 'mop'],
+  ['pod', 'peul', 'pod'],
+  ['map', 'kaart', 'map'],
+  // four letters
+  ['tent', 'tent', 'tent'],
+  ['bee', 'bij', 'bee'],
+]);
+
+/** The bank's rows: BANK, and with `more` (<game>-meer) BANK_MORE after it. */
+export const bankRows = (more = false) => (more ? [...BANK, ...BANK_MORE] : BANK);
+
+/** Every word of a language as [word, picture], in the bank's order (with `more`: BANK_MORE too). */
+export const wordsOf = (lang, more = false) => bankRows(more).map(([pic, nl, en]) => [lang === 'en' ? en : nl, pic]);
 
 /**
  * Words to build letter by letter (Letters' "Woordje maken", Egeltje's tiers 1 and 2), with the
@@ -164,6 +228,38 @@ export const BUILD_WORDS = Object.freeze({
       'kite', 'drop', 'jar']),
   }),
 });
+
+/**
+ * The words BUILD_WORDS gains with `more` (<game>-meer), by the same rules: tier 1 three letters with
+ * one sound per letter (no final d or b that sounds like t or p, so not the Dutch "web"; no doubled
+ * letter, no ck, no silent e), tiers 2 and 3 also those of three or four letters children learn by
+ * heart early (bell, doll, sock, wool, gate, bone, cart, bee; hoed, mier, noot, rits, slab, peul, web).
+ */
+export const BUILD_MORE = Object.freeze({
+  nl: Object.freeze({
+    t1: Object.freeze(['vos', 'pan', 'pen', 'net', 'tas', 'kan', 'tol', 'ram', 'kam', 'pop', 'bel', 'hek', 'ton', 'rok', 'sok', 'kom', 'tak',
+      'kar', 'sap', 'wip', 'das', 'gum', 'kok', 'wol', 'bot', 'mug', 'kop']),
+    t2: Object.freeze(['web', 'hoed', 'mier', 'noot', 'rits', 'slab', 'peul', 'tent']),
+  }),
+  en: Object.freeze({
+    t1: Object.freeze(['fox', 'pan', 'pen', 'net', 'bag', 'jug', 'top', 'ram', 'web', 'hat', 'bat', 'cup', 'ant', 'nut', 'peg', 'bin', 'fan',
+      'tap', 'zip', 'bib', 'van', 'pin', 'mop', 'pod', 'map']),
+    t2: Object.freeze(['bell', 'doll', 'gate', 'sock', 'bowl', 'cart', 'wool', 'bone', 'tent', 'bee']),
+  }),
+});
+
+/**
+ * The words to build in a tier (t1 or t2; t3 builds t2's): BUILD_WORDS, and with `more` (<game>-meer)
+ * BUILD_MORE's after them. Tier 2 also takes every new tier-1 word, as it takes the old ones.
+ */
+export function buildWords(lang, tier, more = false) {
+  const L = lang === 'en' ? 'en' : 'nl';
+  const t = tier === 't1' ? 't1' : 't2';
+  const base = BUILD_WORDS[L][t];
+  if (!more) return base;
+  const add = t === 't1' ? BUILD_MORE[L].t1 : [...BUILD_MORE[L].t1, ...BUILD_MORE[L].t2];
+  return Object.freeze([...base, ...add.filter((w) => !base.includes(w))]);
+}
 
 /**
  * Egeltje's tier 3: longer words (5 to 8 letters), found by the picture alone (the letters lie in
