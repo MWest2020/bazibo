@@ -21654,7 +21654,8 @@ FULL_RUN = [
     ("run_phone_en", lambda browser, base, problems: run(browser, base, "phone-en", PHONE, problems, lang="en")),
     ("run_sideways", run_sideways),
     ("run_small_phone", run_small_phone),
-    *[(f"slang_glyphs_{w}x{h}", functools.partial(slang_glyphs, w=w, h=h)) for w, h in ((320, 568), (568, 320), (640, 360))],
+    *[(f"slang_glyphs_{w}x{h}", lambda browser, base, problems, w=w, h=h: slang_glyphs(browser, base, w, h, problems))
+      for w, h in ((320, 568), (568, 320), (640, 360))],
     ("run_returning", run_returning),
     ("random_play", random_play),
     ("random_cards_fit", random_cards_fit),
