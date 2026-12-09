@@ -17,6 +17,7 @@ test('the cache name and the per-file hashes match the content (run `npm run sta
 // A new version must reach a returning visitor at once (27 Nov 2026: a browser that had visited
 // bazibo.nl before kept the old cached build, without the code entry, until a second reload).
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const WEB = new URL('../web/', import.meta.url);
@@ -124,7 +125,16 @@ function loadWorker({ cacheNames = [], caches: stored = {}, serve, clock = null 
   };
   const sleep = (fn, ms) => (net.sleeps.push(ms), timer(fn, ms));
   const VDate = clock ? { now: clock.now } : Date;
-  const ctx = { self, caches, Request, Response, fetch, crypto: globalThis.crypto, MessageChannel, setTimeout: sleep, clearTimeout, Promise, URL, URLSearchParams, Date: VDate };
+  // SHA-256 that settles in a microtask: WebCrypto's digest runs on libuv's thread pool, so on a busy
+  // machine the virtual clock's next timer (a pause) fired before a hash came back and the order of
+  // requests changed from run to run (8 Dec 2026, CI: "10 failures in all" instead of 12; locally 25
+  // of 60 runs on one shared CPU). Only work the sandbox awaits in microtasks keeps the clock exact.
+  const subtle = { digest: async (alg, buf) => {
+    assert.equal(alg, 'SHA-256');
+    const h = createHash('sha256').update(new Uint8Array(buf)).digest();
+    return h.buffer.slice(h.byteOffset, h.byteOffset + h.byteLength);
+  } };
+  const ctx = { self, caches, Request, Response, fetch, crypto: { subtle }, MessageChannel, setTimeout: sleep, clearTimeout, Promise, URL, URLSearchParams, Date: VDate };
   vm.runInNewContext(readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8'), ctx);
   const fire = async (type) => {
     let wait = Promise.resolve();
