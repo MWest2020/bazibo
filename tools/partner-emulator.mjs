@@ -57,7 +57,7 @@ for (let i = 0; i < 30 && !p; i++) {
 }
 if (!p) problems.push('the app did not start');
 
-if (p && DEBUG) await drive(p);
+if (p && DEBUG) await drive(p).catch((e) => problems.push(`the WebView test stopped: ${e.message || e}`));
 else await sleep(20000);
 
 // still running, no crash, nothing about Google Play in its log
@@ -95,41 +95,71 @@ async function drive(appPid) {
   }
   if (!socket) return problems.push('no WebView DevTools socket (is this the debuggable twin?)');
   adb('forward', 'tcp:9333', `localabstract:${socket}`);
-  let target;
-  for (let i = 0; i < 30 && !target; i++) {
-    try {
-      const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
-      target = list.find((t) => t.type === 'page' && /^https?:\/\/localhost\//.test(t.url));
-    } catch {
-      /* not yet */
-    }
-    if (!target) await sleep(1000);
-  }
-  if (!target) return problems.push('no page in the WebView');
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((ok, bad) => {
-    ws.onopen = ok;
-    ws.onerror = bad;
-  });
+  // the page's DevTools target, (re)connected when the WebView closes the socket (a reload may)
+  let ws = null;
   let id = 0;
   const waiting = new Map();
   const errors = [];
-  ws.onmessage = (e) => {
-    const m = JSON.parse(e.data);
-    if (m.id && waiting.has(m.id)) {
-      waiting.get(m.id)(m);
-      waiting.delete(m.id);
-    } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
-    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  const connect = async () => {
+    let target;
+    for (let i = 0; i < 30 && !target; i++) {
+      try {
+        const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+        target = list.find((t) => t.type === 'page' && /^https?:\/\/localhost\//.test(t.url));
+      } catch {
+        /* not yet */
+      }
+      if (!target) await sleep(1000);
+    }
+    if (!target) throw new Error('no page in the WebView');
+    // WebView names no host in its socket address (ws:///devtools/...): the forwarded port is it
+    const url = target.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*\//, 'ws://127.0.0.1:9333/');
+    const sock = new WebSocket(url);
+    await new Promise((ok, bad) => {
+      sock.onopen = ok;
+      sock.onerror = () => bad(new Error(`cannot open ${url}`));
+    });
+    sock.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.id && waiting.has(m.id)) {
+        waiting.get(m.id).ok(m);
+        waiting.delete(m.id);
+      } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    };
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      for (const [n, w] of waiting) {
+        w.bad(new Error('the DevTools socket closed'));
+        waiting.delete(n);
+      }
+    };
+    ws = sock;
+    await send('Runtime.enable');
   };
+  // every call has an answer within 15 s, or fails (never a promise left hanging)
   const send = (method, params = {}) =>
-    new Promise((ok) => {
+    new Promise((ok, bad) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return bad(new Error('no DevTools socket'));
       const n = ++id;
-      waiting.set(n, ok);
+      const timer = setTimeout(() => {
+        waiting.delete(n);
+        bad(new Error(`${method}: no answer`));
+      }, 15000);
+      waiting.set(n, { ok: (m) => (clearTimeout(timer), ok(m)), bad: (e) => (clearTimeout(timer), bad(e)) });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
+  const call = async (method, params) => {
+    try {
+      return await send(method, params);
+    } catch {
+      await sleep(1000);
+      await connect(); // once more, on a fresh socket
+      return send(method, params);
+    }
+  };
   const js = async (expr) => {
-    const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.result?.exceptionDetails) throw new Error(`${expr}: ${r.result.exceptionDetails.text}`);
     return r.result?.result?.value;
   };
@@ -146,7 +176,11 @@ async function drive(appPid) {
     await sleep(800);
     return ready(what);
   };
-  await send('Runtime.enable');
+  try {
+    await connect();
+  } catch (e) {
+    return problems.push(String(e.message || e));
+  }
   if (!(await ready('the first start'))) return;
   if (!(await js("document.documentElement.classList.contains('partner-full')"))) problems.push('not the partner build (no class partner-full)');
 
@@ -187,6 +221,6 @@ async function drive(appPid) {
   const text = await js('document.body.innerText');
   for (const w of ['via Google Play', 'Aankoop herstellen', 'Voor ouders: kopen', 'Al een code', 'Restore purchase', 'Already have a code']) if (text.includes(w)) problems.push(`${JSON.stringify(w)} is on the page`);
   for (const e of errors) problems.push(`page error: ${String(e).slice(0, 160)}`);
-  ws.close();
+  ws?.close();
   adb('forward', '--remove', 'tcp:9333');
 }
