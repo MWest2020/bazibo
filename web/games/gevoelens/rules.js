@@ -19,7 +19,8 @@
 // (verdrietig, boos, bang), never two difficult moments in a row, and it starts and ends positive
 // (`moments`, `MOODS`; tested over every menu round and 200 seeds per tier). A thermometer counts as three
 // moments (three little stories of its feeling), a mixed story as its two feelings. The pool leans the same
-// way: twice as many positive stories as difficult ones.
+// way: twice as many positive stories as difficult ones. Oké (gevoelens-ok, `OK` below) counts as nice;
+// it is only a choice where the child picks a face, so the rounds' balance stays the same.
 //
 // Tiers, harder by what must be seen, never by speed:
 //   t1 (3-5)  `face`: tap the face that fits a tiny picture story ("Het ijsje van Bol valt").
@@ -29,13 +30,28 @@
 //             little stories of one feeling from a little to a lot.
 
 export const FEELINGS = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots']);
-/** The feelings that feel good (verrast: only nice surprises in this game) and the difficult ones. */
-export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig']);
+/**
+ * Oké, "gewoon oké" (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze. denk wel een
+ * goede in het gevoelens-spelletje voor age 4-5"; release flag gevoelens-ok): neutral and calm, a gentle
+ * smile. It is a choice where the child picks a face for itself (Hoe voel jij je vandaag?, Teken een
+ * gevoel), not a feeling of the picture stories: a story's face must fit clearly (most children name the
+ * same one), and an ordinary moment that is "oké" lies too close to blij for that. So it is not in
+ * FEELINGS and never an option of a round, and the rounds' balance does not change. For the 2:1 rule it
+ * counts on the nice side (POSITIVE: it is never a difficult feeling), like rustig.
+ */
+export const OK = 'oke';
+/** The feelings that feel good (verrast: only nice surprises in this game; oké and rustig: neutral and
+ *  calm, so never difficult) and the difficult ones. */
+export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig', OK]);
 export const HARD = Object.freeze(['verdrietig', 'boos', 'bang']);
 export const isPositive = (f) => POSITIVE.includes(f);
 /** The order of the faces where the child picks one (Hoe voel jij je vandaag?, Teken een gevoel): the
  *  nice ones first; every feeling stays there, so a child who feels sad can say so. */
 export const PICK_ORDER = Object.freeze(['blij', 'trots', 'verrast', 'verdrietig', 'boos', 'bang']);
+/** The same with oké (gevoelens-ok): after the nice ones, before the difficult ones, in the middle. */
+export const PICK_ORDER_OK = Object.freeze(['blij', 'trots', 'verrast', OK, 'verdrietig', 'boos', 'bang']);
+/** The faces to pick from: with oké when the flag gevoelens-ok is on. */
+export const pickOrder = (ok) => (ok ? PICK_ORDER_OK : PICK_ORDER);
 export const FRIENDS = Object.freeze(['blokje', 'bol', 'punt']);
 
 /** Feelings that lie close together: never options side by side when one face must fit. */

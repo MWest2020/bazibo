@@ -49,6 +49,7 @@ export const RELEASE = Object.freeze({
   'woordzoeker-meer': true, // Woordzoeker: the new words for 4-5 and 6-7
   'doolhof-meer': true, // Egeltje: the new words in Woordjes tiers 1 and 2
   'letters-45': 'test', // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09)
+  'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze")
 });
 
 /** The value that shows a flag in the test builds only (see above). */

@@ -273,6 +273,10 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
   (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
   part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58): `'gevoelens-ok'`, Gevoelens' oké
+  ("gewoon oké", EN okay, DE ganz okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een
+  gevoel, never a feeling of the picture stories, on the nice side of 2:1 (smoke part `gevoelens-ok`;
+  `gevoelens_extras` forces it off with `GEVOELENS_SIX`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
