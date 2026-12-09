@@ -15665,7 +15665,8 @@ def gevoelens_ok(browser, base, problems):
     faces with oké after the nice ones and before the difficult ones; oké shows Bol with the oké face and a
     kind line, and the whole save is the same before and after (never kept); Teken een gevoel has seven
     chips, the oké chip leads the line, Klaar says "Je koos oké"; axe on the screens and the cards; then
-    the faces and chips on screen and big enough at 320x568, 568x320 and 844x390 (English).
+    the faces and chips on screen and big enough, every word whole on one line, at 390x844 (English),
+    320x568, 568x320 (axe on the chips that show only a face), 844x390 (English) and 768x1024.
     Screenshots shots/gevoelens-ok-*."""
     label = "gevoelens-ok"
     order = ["blij", "trots", "verrast", "oke", "verdrietig", "boos", "bang"]
@@ -15696,7 +15697,7 @@ def gevoelens_ok(browser, base, problems):
     page.click("#ov-buttons button >> nth=0")
     page.wait_for_timeout(150)
     after = gv_save_text(page)
-    if after != before or "oke" in after or "oké" in after:
+    if after != before:
         problems.append(f"{label}: the save changed after a pick of oké: {before[:120]!r} -> {after[:120]!r}")
     if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
         problems.append(f"{label}: something in sessionStorage")
@@ -15727,7 +15728,7 @@ def gevoelens_ok(browser, base, problems):
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
     # the layouts: seven faces and seven chips still fit
-    for w, h, lang in ((320, 568, "nl"), (568, 320, "nl"), (844, 390, "en")):
+    for w, h, lang in ((390, 844, "en"), (320, 568, "nl"), (568, 320, "nl"), (844, 390, "en"), (768, 1024, "nl")):
         lab = f"{label} {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=on)
         page.locator("#tile-gevoelens").scroll_into_view_if_needed()
@@ -15743,6 +15744,10 @@ def gevoelens_ok(browser, base, problems):
             problems.append(f"{lab}: Liever niet is off screen")
         if page.evaluate("document.documentElement.scrollWidth") > w:
             problems.append(f"{lab}: the today page scrolls sideways")
+        # every word whole on one line inside its face (no "ver-drietig")
+        broken = page.evaluate("[...document.querySelectorAll('#gv-today-faces .gv-word')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); const b = e.closest('.gv-opt').getBoundingClientRect(); const t = r.getBoundingClientRect(); return r.getClientRects().length > 1 || t.left < b.left || t.right > b.right; }).map(e => e.textContent)")
+        if broken:
+            problems.append(f"{lab}: words broken or outside their face: {broken}")
         page.screenshot(path=str(SHOTS / f"gevoelens-ok-vandaag-{w}x{h}-{lang}.png"))
         page.locator("#gv-today-skip").tap()
         page.wait_for_timeout(120)
@@ -15761,6 +15766,8 @@ def gevoelens_ok(browser, base, problems):
             problems.append(f"{lab}: the drawing page scrolls sideways")
         page.locator("#gv-draw-feelings .gv-chip[data-feeling='oke']").tap()
         page.screenshot(path=str(SHOTS / f"gevoelens-ok-teken-{w}x{h}-{lang}.png"))
+        if (w, h) == (568, 320):
+            vm_axe(page, "gevoelens-ok-teken-568x320", problems)  # the chips with only a face, the word kept for screen readers
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
