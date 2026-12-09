@@ -61,7 +61,7 @@ def tool(name):
 
 
 def run(*args):
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, check=True, capture_output=True, text=True, errors="replace").stdout
 
 
 def sha(data):
@@ -130,7 +130,7 @@ def main():
             for n in dexes:
                 f = Path(tmp, n)
                 f.write_bytes(z.read(n))
-                out = run(tool("dexdump"), "-l", "plain", str(f))
+                out = run(tool("dexdump"), str(f))
                 classes.update(re.findall(r"Class descriptor\s*:\s*'([^']+)'", out))
         facts["classes"] = len(classes)
         if not classes:

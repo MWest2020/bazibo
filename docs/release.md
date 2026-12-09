@@ -30,7 +30,7 @@ Android Studio brings the JDK and the SDK.
    Play API (`releaseNotes`); fastlane's lanes skip changelogs.
 3. The version:
    - Android: `fastlane android internal` asks Play for the highest version code and builds with
-     the next one. By hand: `./gradlew bundleRelease -PbubbelsVersionCode=<n> -PbubbelsVersionName=<x.y.z>`
+     the next one. By hand: `./gradlew bundlePlayRelease -PbubbelsVersionCode=<n> -PbubbelsVersionName=<x.y.z>`
      (without them the build is code 1, name 1.0.0).
      **Android 1.17.0 (version code 20) is the first release with code entry (#175)**, submitted
      on 3 Dec 2026: the website's card before paying, the terms pages and the code mail
@@ -40,11 +40,12 @@ Android Studio brings the JDK and the SDK.
 4. `npx cap sync` copies `web/` and the plugin into both native projects. The copies are
    gitignored, so a fresh checkout always needs this step.
 5. Build:
-   - Android: `cd android && ./gradlew bundleRelease`. This makes
-     `android/app/build/outputs/bundle/release/app-release.aab`, signed with the upload key when
+   - Android: `cd android && ./gradlew bundlePlayRelease` (the `play` flavour; the `partner`
+     flavour is the partner APK, never for Play: [partner APK](how-to/partner-apk.md)). This makes
+     `android/app/build/outputs/bundle/playRelease/app-play-release.aab`, signed with the upload key when
      its properties file is found (step 2.3) and unsigned otherwise. Gradle does not notice when
      only the key file appears or changes; then delete `android/app/build/outputs/bundle` first.
-     Check the result with `jarsigner -verify -certs app/build/outputs/bundle/release/app-release.aab`
+     Check the result with `jarsigner -verify -certs app/build/outputs/bundle/playRelease/app-play-release.aab`
      and compare the SHA-256 from `keytool -printcert -jarfile <aab>` with the one in step 2.3.
    - iOS: see step 3.
 6. The website does not follow a store release: a merge to `main` goes to the acceptance site
@@ -89,6 +90,9 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    - upload certificate SHA-256:
      `8A:B3:BF:98:4E:80:A4:34:DB:E1:1F:D8:39:04:3F:7A:39:56:2C:76:13:27:5B:F6:2D:97:A6:D2:3E:44:02:02`.
 
+   The partner APK has a key of its own (`~/.config/bubbels/partner-release.jks`, backup
+   `kv/bubbels/partner-release`; [partner APK](how-to/partner-apk.md#the-key)); it never signs a Play build.
+
    `android/app/build.gradle` reads the properties file named in `$BUBBELS_KEYSTORE_PROPERTIES`,
    else `~/.config/bubbels/keystore.properties`; a relative `storeFile` is taken relative to that
    file. With neither file it builds unsigned. A `$BUBBELS_KEYSTORE_PROPERTIES` that points nowhere,
@@ -101,7 +105,7 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    If the upload key is lost or leaks, ask for an *upload key reset* in Play Console (Setup ›
    App signing › Request upload key reset) with a new key's certificate. The app signing key
    stays with Google, so installed apps keep updating.
-4. **First upload, by hand.** Build with `fastlane android build` (or `./gradlew bundleRelease`)
+4. **First upload, by hand.** Build with `fastlane android build` (or `./gradlew bundlePlayRelease`)
    and upload the AAB in Play Console to the *Internal testing* track. The Play API cannot create
    an app or make its first release, so this one is manual; every later one is automatic
    (section 6). Play only lets you create in-app products after a build with the BILLING

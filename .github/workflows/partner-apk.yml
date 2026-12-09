@@ -1,0 +1,240 @@
+# The partner APK (docs/how-to/partner-apk.md; Mark, 9 Dec 2026): Bazibo for a hardware partner who
+# preloads it on devices without Google Play, with the full version built in. Built from the PRODUCTION
+# commit after every successful promote (or by hand with a production commit), signed with the partner
+# key, checked, tried on an emulator without Google APIs, and put as a DRAFT release in the private
+# repository MWest2020/bazibo-partner-releases. A draft is visible to Mark only; nothing reaches the
+# partner until Mark publishes it (after the contract and the payment). This workflow never publishes.
+#
+# Nothing of the APK is ever uploaded here: this repository is public, and so are its Actions artifacts.
+#
+# On a pull request that touches the partner build: the debuggable twin (same code, debug key, no
+# secrets) built from the PR, checked, and driven on the emulator: every game opens with everything open.
+name: partner-apk
+run-name: "${{ github.event_name == 'pull_request' && 'partner APK test' || format('partner APK from {0}', github.event_name == 'workflow_run' && 'production after promote' || inputs.sha || 'production') }}"
+on:
+  workflow_run:
+    workflows: [promote]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "A production commit (one with a prod/* tag); empty = what production runs now."
+        required: false
+        default: ''
+      release:
+        description: "Make the draft release (off: build and check only)."
+        type: boolean
+        required: false
+        default: true
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'web/js/partner-build.js'
+      - 'web/js/unlock.js'
+      - 'tools/build-partner-apk.sh'
+      - 'tools/check-partner-apk.py'
+      - 'tools/partner-emulator.mjs'
+      - '.github/workflows/partner-apk.yml'
+permissions:
+  contents: read
+concurrency:
+  group: partner-apk-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: false
+env:
+  RELEASES_REPO: MWest2020/bazibo-partner-releases
+  # the partner key's certificate (docs/how-to/partner-apk.md); a public fact, not a secret
+  PARTNER_CERT: 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
+jobs:
+  pick:
+    # which production commit, its tag, and the version
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      tag: ${{ steps.pick.outputs.tag }}
+      release: ${{ steps.pick.outputs.release }}
+      code: ${{ steps.pick.outputs.code }}
+      name: ${{ steps.pick.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_RELEASE: ${{ github.event_name == 'workflow_run' || inputs.release }}
+        run: |
+          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
+          if [ -n "$INPUT_SHA" ]; then
+            sha=$(git rev-parse --verify "$INPUT_SHA^{commit}") || { echo "::error::$INPUT_SHA is not a commit here"; exit 1; }
+          else
+            sha=$(git rev-parse --verify origin/production) || { echo "::error::no branch production"; exit 1; }
+          fi
+          # only a production commit: the newest prod/* tag on it names the release
+          prod=$(git tag -l 'prod/*' --points-at "$sha" --sort=-refname | head -1)
+          [ -n "$prod" ] || { echo "::error::$sha was never on production (no prod/* tag): the partner APK is built from production only"; exit 1; }
+          when=${prod#prod/}
+          [[ "$when" =~ ^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z$ ]] || { echo "::error::unexpected tag $prod"; exit 1; }
+          iso="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z"
+          # the version code: minutes since 2026-01-01 at the production tag (a later promote, a rollback
+          # too, is always higher, so the partner's devices update in place); the name: that moment
+          code=$(( ($(date -u -d "$iso" +%s) - $(date -u -d 2026-01-01T00:00:00Z +%s)) / 60 ))
+          name="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.${BASH_REMATCH[4]}${BASH_REMATCH[5]}"
+          {
+            echo "sha=$sha"
+            echo "tag=partner-$when"
+            echo "release=$INPUT_RELEASE"
+            echo "code=$code"
+            echo "name=$name"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Partner APK from production \`$sha\` ($prod): version $name ($code)" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    # the debuggable twin on an emulator without Google APIs: the PR's own commit, or the production commit
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.pick.result == 'success') }}
+    needs: [pick]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: build the debuggable twin
+        env:
+          SHA: ${{ needs.pick.outputs.sha || github.sha }}
+        run: tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/twin" --version-code 1 --version-name 0.0.0-test --partner-name Testpartner --debug
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: every game on an AOSP emulator (no Google Play, no Google services)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --debug --partner-name Testpartner
+
+  release:
+    # the signed APK, its checks, a start on the emulator, then the draft for Mark
+    if: ${{ always() && needs.pick.result == 'success' && needs.test.result == 'success' }}
+    needs: [pick, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: partner # its secrets exist for the branch main only
+    env:
+      SHA: ${{ needs.pick.outputs.sha }}
+      TAG: ${{ needs.pick.outputs.tag }}
+      CODE: ${{ needs.pick.outputs.code }}
+      NAME: ${{ needs.pick.outputs.name }}
+      RELEASE: ${{ needs.pick.outputs.release }}
+      PARTNER_NAME: ${{ vars.PARTNER_NAME }}
+      GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: the last partner release, and whether this one exists already
+        id: last
+        run: |
+          if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "exists=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): the APK can be built, but there is no draft to put it in. Run again with release off to only build and check."; exit 1; }
+          gh api "repos/$RELEASES_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          exists=$(jq --arg t "$TAG" '[.[] | select(.tag_name == $t)] | length > 0' "$RUNNER_TEMP/releases.json")
+          min=$(jq '[.[] | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+          echo "min=$min" >> "$GITHUB_OUTPUT"
+          [ "$exists" = false ] || echo "::notice::$TAG is in $RELEASES_REPO already: nothing to do"
+      - name: build and check the signed APK
+        if: steps.last.outputs.exists == 'false'
+        env:
+          KEYSTORE_B64: ${{ secrets.PARTNER_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PARTNER_KEYSTORE_PASSWORD }}
+          MIN: ${{ steps.last.outputs.min }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::no partner key in the environment partner"; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/key"
+          mkdir -p "$key"
+          echo "$KEYSTORE_B64" | base64 -d > "$key/partner-release.jks"
+          printf 'storeFile=partner-release.jks\nstorePassword=%s\nkeyAlias=partner\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$key/partner-keystore.properties"
+          [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last partner release's $MIN"; exit 1; }
+          BAZIBO_PARTNER_KEYSTORE_PROPERTIES="$key/partner-keystore.properties" tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/out" \
+            --version-code "$CODE" --version-name "$NAME" --partner-name "$PARTNER_NAME" --expect-cert "$PARTNER_CERT"
+          rm -rf "$key"
+          {
+            echo "Built and checked: \`bazibo-partner.apk\` $NAME ($CODE), signed with the partner key \`$PARTNER_CERT\`."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/out/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: KVM for the emulator
+        if: steps.last.outputs.exists == 'false'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: the signed APK starts on an AOSP emulator
+        if: steps.last.outputs.exists == 'false'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner.apk"
+      - name: the draft release for Mark (never published here)
+        if: steps.last.outputs.exists == 'false' && env.RELEASE == 'true'
+        run: |
+          sum=$(cut -d' ' -f1 "$RUNNER_TEMP/out/SHA256SUMS")
+          prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | head -1)
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Bazibo partner APK, built from production \`$SHA\` ($prod). Everything is open; no Google Play.
+
+          versionName: $NAME
+          versionCode: $CODE
+          package: work.westerweel.bazibo.partner
+          signing certificate SHA-256: $PARTNER_CERT
+          bazibo-partner.apk SHA-256: $sum
+
+          A DRAFT: only Mark sees it. Publish it only after the contract and the payment
+          (docs/how-to/partner-apk.md in MWest2020/bazibo). Not right: leave it a draft or delete it.
+          EOF
+          url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/out/bazibo-partner.apk" "$RUNNER_TEMP/out/SHA256SUMS")
+          [ "$(gh api "repos/$RELEASES_REPO/releases?per_page=20" --jq ".[] | select(.tag_name == \"$TAG\") | .draft")" = true ] || { echo "::error::the release is not a draft"; exit 1; }
+          cat > "$RUNNER_TEMP/issue.md" <<EOF
+          The partner APK $NAME is ready as a draft: $url
+
+          SHA-256 of bazibo-partner.apk: \`$sum\`
+
+          Release it to the partner: publish the draft (Edit, Publish release), or answer \`uitgeven\`.
+          Only after the contract and the payment: this APK has the full version built in.
+
+          Default: niet uitgeven (the draft stays a draft; nothing reaches the partner).
+          EOF
+          gh issue create --repo "$RELEASES_REPO" --label waiting-on-mark --title "Partner-APK $NAME klaar: uitgeven?" --body-file "$RUNNER_TEMP/issue.md"
+          echo "Draft release: $url (only Mark sees it; waiting-on-mark issue opened in $RELEASES_REPO)" >> "$GITHUB_STEP_SUMMARY"

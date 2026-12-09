@@ -18634,6 +18634,67 @@ def ios_store(browser, base, problems):
     ctx.close()
 
 
+# The partner build (docs/how-to/partner-apk.md; Mark, 9 Dec 2026: "die partner versie heeft alles"):
+# the partner flavour's own js/partner-build.js, as tools/build-partner-apk.sh writes it.
+PARTNER_BUILD_JS = 'export const PARTNER_BUILD = { full: true, name: "Testpartner" };\n'
+# the partner's Android app: Capacitor's bridge, and no purchase plugin at all (it is not in that APK)
+PARTNER_APP = "window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {} };"
+
+
+def partner_app(browser, base, problems):
+    """A stand-in partner app (the bridge, no CdvPurchase, the partner's partner-build.js): everything
+    open from the first moment, in every game's first screen; no offer, no "Al een code?", no buying
+    words and nothing about Google Play; Over Bazibo names the partner; no request outside the app's
+    own origin; no page error. The same partner-build.js on the website opens nothing (unlock.js
+    honours it only in the Android app). Screenshot `shots/partner-about.png`."""
+    for native in (True, False):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        if native:
+            ctx.add_init_script(PARTNER_APP)
+        ctx.route("**/js/partner-build.js", lambda route: route.fulfill(status=200, content_type="text/javascript", body=PARTNER_BUILD_JS))
+        foreign = []
+        page = ctx.new_page()
+        page.on("request", lambda r: foreign.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        url = f"{base}/index.html?test"
+        start_page(page, url, "partner")
+        full = page.evaluate("window.__bubbels.full()")
+        marked = page.evaluate("document.documentElement.classList.contains('partner-full')")
+        if not native:
+            if full or marked:
+                problems.append(f"partner: the partner's partner-build.js opened the website (full {full}, class {marked})")
+            ctx.close()
+            continue
+        if not full or not marked or page.evaluate("window.__bubbels.unlockKind()") != "store":
+            problems.append(f"partner: not open from the start (full {full}, class {marked})")
+        locked = {g: n for g, n in wu_locked_counts(page, base, url).items() if n}
+        if locked:
+            problems.append(f"partner: locked choices or a fold in {locked}")
+        start_page(page, url, "partner: settings")
+        page.click("#btn-settings")
+        page.wait_for_timeout(150)
+        if page.is_visible("#btn-full") or page.locator("#btn-app-code, #btn-code").count():
+            problems.append("partner: Settings offers the full version or a code")
+        page.click("#btn-about")
+        page.wait_for_timeout(150)
+        line = page.inner_text("#about-partner").strip() if page.locator("#about-partner").count() else ""
+        if line != "Partnerversie voor Testpartner: alle spellen zijn open.":
+            problems.append(f"partner: Over Bazibo says {line!r} about the partner")
+        if page.locator("#screen-about [data-sales]:visible").count():
+            problems.append("partner: Over Bazibo still says what the full version costs")
+        page.screenshot(path=str(SHOTS / "partner-about.png"))
+        text = page.evaluate("document.body.innerText")
+        for word in ("via Google Play", "Aankoop herstellen", "Voor ouders: kopen", "Al een code", "Naar betalen", "Volledige versie"):
+            if word in text:
+                problems.append(f"partner: {word!r} is in the partner app's page")
+        if foreign:
+            problems.append(f"partner: requests outside the app: {foreign[:3]}")
+        if errors:
+            problems.append(f"partner: page errors {errors[:3]}")
+        ctx.close()
+
+
 def ios_app(browser, base, problems):
     """The iOS app as the switch in billing-native.js has it: selling (ios_store) or free-only."""
     src = (WEB / "js" / "billing-native.js").read_text()
@@ -22097,6 +22158,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "maker": (maker_and_help,),
          "ouders_instagram": (ouders_instagram,),
          "ios": (ios_app,),
+         "partner": (partner_app,),
          "a11y": (a11y,)}
 
 
@@ -22249,6 +22311,7 @@ FULL_RUN = [
     ("web_unlock_soon", web_unlock_soon),
     ("web_unlock_native", web_unlock_native),
     ("web_unlock_android_code", web_unlock_android_code),
+    ("partner_app", partner_app),
     ("sw_update", sw_update),
     ("test_build", test_build),
     ("verify_prod", verify_prod),
