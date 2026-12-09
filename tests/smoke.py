@@ -90,8 +90,10 @@ def start_page(page, url, label, timeout=30000):
     workers blocked or without the worker's fetch handler, never seen by the network). The browser keeps
     a failed module for the page, so only a new start can load it; the errors of that start are kept in
     page._bz_forgiven (`real_errors`) and the start is printed. A second hang fails too."""
+    if not hasattr(page, "_bz_failed"):
+        watch_requests(page)  # from this start on: what it asks for, what fails, its errors
     for attempt in (1, 2):
-        mark = len(getattr(page, "_bz_errors", []))
+        mark = len(page._bz_errors)
         try:
             if "#" in url:
                 page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
@@ -916,8 +918,7 @@ def slang_glyphs(browser, base, w, h, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-slang")
     page.wait_for_timeout(200)
     for level, what in ((12, "number2"), (9, "number2"), (22, "letter"), (30, "letter")):
@@ -1002,8 +1003,7 @@ def klok_touch(browser, base, problems):
     ctx.add_init_script(OWNED_APP)
     page = ctx.new_page()
     cdp = ctx.new_cdp_session(page)
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.wait_for_function("window.__bubbels.full()", timeout=8000)
     page.click("#tile-klok")
     for rid in ("set-t2-1", "set-t4-1"):
@@ -1242,8 +1242,7 @@ def klok_digital(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-klok")
     page.wait_for_timeout(200)
     klok_mode(page, "dig")
@@ -1297,8 +1296,7 @@ def klok_digital(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.wait_for_function("window.__bubbels.full()", timeout=8000)
     page.click("#tile-klok")
     page.wait_for_timeout(200)
@@ -1369,8 +1367,7 @@ def klok_digital_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-klok")
         page.wait_for_timeout(150)
@@ -1468,8 +1465,7 @@ def klok_alarm(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.click("#tile-klok")
         page.wait_for_timeout(200)
         title = page.inner_text("#klok-menu .option-card[data-mode='alarm']")
@@ -1531,8 +1527,7 @@ def klok_alarm(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-klok")
         page.wait_for_timeout(200)
@@ -1576,8 +1571,7 @@ def klok_alarm_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-klok")
         page.wait_for_timeout(150)
@@ -1619,8 +1613,7 @@ def klok_layouts(browser, base, problems):
         ctx = browser.new_context(bypass_csp=True, locale="en-GB" if lang == "en" else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(OWNED_APP)  # the quarter-hours round is in the full version
         page = ctx.new_page()
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-klok")
         for rid in ("set-t2-1", "read-t1-1", "read-t3-1", "day-t1-1"):
@@ -1654,8 +1647,7 @@ def random_play(browser, base, problems):
     # the website sells nothing: the random cards are locked
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-dogudoku")
     page.wait_for_timeout(200)
     locked = page.locator("#dogu-levels .random-btn.locked").count()
@@ -1673,8 +1665,7 @@ def random_play(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.wait_for_function("window.__bubbels.full()", timeout=8000)
 
     def dismiss():
@@ -2007,8 +1998,7 @@ def tekenen_fits(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"tekenen {w}x{h}"
         page.click("#tile-tekenen")
@@ -2115,8 +2105,7 @@ def tekenen_bucket(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-tekenen").tap()
     page.wait_for_selector("#screen-tekenen-list.active")
     page.locator("#teken-list .teken-new").tap()
@@ -2246,8 +2235,7 @@ def tekenen_tools_hidden(browser, base, problems):
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844})
     ctx.add_init_script(release_on(TEKEN_TOOLS_ON))
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate("window.__bubbels.teken.open()")
     page.wait_for_selector("#screen-tekenen.active")
     page.evaluate("""() => { const h = window.__bubbels.teken; h.size(1); h.pick(14);
@@ -2272,8 +2260,7 @@ def tekenen_tools_hidden(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-tekenen").tap()
     page.wait_for_selector("#screen-tekenen-list.active")
     page.wait_for_timeout(300)
@@ -2315,8 +2302,7 @@ def teken_open_new(ctx, base, label, errors):
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(f"{label}: {e}"))
     page.on("console", lambda m: m.type == "error" and errors.append(f"{label}: {m.text}"))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-tekenen").tap()
     page.wait_for_selector("#screen-tekenen-list.active")
     page.locator("#teken-list .teken-new").tap()
@@ -2592,8 +2578,7 @@ def tekenen_new_hidden(browser, base, problems):
     ctx.add_init_script(seeded(save))
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-tekenen").tap()
     page.wait_for_selector("#screen-tekenen-list.active")
     page.wait_for_timeout(300)
@@ -2627,8 +2612,7 @@ def tekenen_locked_four(browser, base, problems):
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844})
     ctx.add_init_script(seeded(save))
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-tekenen")
     page.wait_for_timeout(250)
     if page.locator("#teken-list .teken-card").count() != 4:
@@ -2664,8 +2648,7 @@ def touch_context(browser, base, w, h, lang="nl", save=None, owned=False):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     return ctx, page, errors
 
 
@@ -2996,8 +2979,7 @@ def kleuren_fits(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-kleuren")
         page.wait_for_timeout(250)
@@ -3047,8 +3029,7 @@ def random_cards_fit(browser, base, problems):
             if owned:
                 ctx.add_init_script(OWNED_APP)
             page = ctx.new_page()
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
+            start_page(page, base + "/index.html?test", "start")
             if owned:
                 page.wait_for_function("window.__bubbels.full()", timeout=8000)
             for tile, home in (("bubbels", "levels"), ("dogudoku", "dogudoku-levels"), ("picturedoku", "picturedoku-levels"), ("slang", "slang-menu")):
@@ -3193,8 +3174,7 @@ def run_small_phone(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     slang_fits(page, 320, 568, "320x568", problems)
     slang_round(page, "320x568", problems, shot="small-slang.png")
     if errors:
@@ -3206,8 +3186,7 @@ def run_returning(browser, base, problems):
     """A player from the single-game version keeps stars, sound setting and purchase cache."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844})
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate(
         """localStorage.clear();
         localStorage.setItem('bubbels.v1', JSON.stringify({stars: {1: 3, 2: 2, 3: 1}, muted: true}));"""
@@ -3254,8 +3233,7 @@ def open_transfer(browser, base, lang, save, viewport=(390, 844)):
     page.on("pageerror", lambda e: errors.append(str(e)))
     outside = []
     page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") else None)
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#btn-settings")
     page.click("#btn-transfer")
     solve_gate(page, lang)
@@ -3285,8 +3263,7 @@ def transfer_camera_race(browser, base, problems):
     ctx.add_init_script(seeded(small))
     ctx.add_init_script(SLOW_CAMERA)
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#btn-settings")
     page.click("#btn-transfer")
     solve_gate(page, "nl")
@@ -3494,8 +3471,7 @@ def letters_hop(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("window.__bubbels.letters.start('build-t1-1')")
         page.wait_for_timeout(250)
         if page.is_visible("#overlay"):
@@ -3560,8 +3536,7 @@ def letters_play(browser, base, problems):
         requests = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: requests.append(r.url))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.click("#tile-letters")
         page.wait_for_timeout(200)
         if page.locator("#letters-replay, #letters-muted").count():
@@ -3685,8 +3660,7 @@ def letters_play(browser, base, problems):
     ctx.add_init_script(OWNED_APP)
     ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.wait_for_function("window.__bubbels.full()", timeout=8000)
     page.click("#tile-letters")
     page.evaluate("window.__bubbels.letters.start('tap-t2-1')")
@@ -3767,8 +3741,7 @@ def letters_play(browser, base, problems):
         ctx.add_init_script(OWNED_APP)
         ctx.add_init_script(release_on(MEER_OFF))  # the word lists and replays of before (tests the old behaviour)
         page = ctx.new_page()
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-letters")
         for mode in ("tap", "first", "middle", "build"):
@@ -3873,8 +3846,7 @@ def doolhof_play(browser, base, problems):
         errors, requests = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: requests.append(r.url))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if page.inner_text("#tile-doolhof .tile-name").strip() != title[lang]:
             problems.append(f"{label}: the tile says {page.inner_text('#tile-doolhof .tile-name')!r}")
         heading = page.evaluate("document.querySelector('#tile-doolhof').closest('.tile-group').querySelector('.group-name').textContent")
@@ -4076,8 +4048,7 @@ def dammen_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-dammen .tile-name").strip() != "Dammen":
         problems.append(f"dammen: tile says {page.inner_text('#tile-dammen .tile-name')!r}")
     page.click("#tile-dammen")
@@ -4191,8 +4162,7 @@ def dammen_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full ' + variant if owned else ''}"
@@ -4354,8 +4324,7 @@ def baghchal_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-baghchal .tile-name").strip() != "Tijgers en geitjes (Bagh\u2011Chal)":
         problems.append(f"baghchal: tile says {page.inner_text('#tile-baghchal .tile-name')!r}")
     group = page.evaluate("document.querySelector('#tile-baghchal').closest('.tile-group')?.contains(document.querySelector('#tile-dammen'))")
@@ -4514,8 +4483,7 @@ def baghchal_back_mid_move(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-baghchal")
     page.wait_for_timeout(200)
     page.click(".bagh-opt.mode-duo")
@@ -4562,8 +4530,7 @@ def baghchal_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full' if owned else ''}{' en' if english else ''}"
@@ -4692,8 +4659,7 @@ def schaak_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-schaak .tile-name").strip() != "Schaken":
         problems.append(f"schaak: tile says {page.inner_text('#tile-schaak .tile-name')!r}")
     if not page.evaluate("document.querySelector('#tile-schaak').closest('.tile-group')?.contains(document.querySelector('#tile-dammen'))"):
@@ -4876,8 +4842,7 @@ def schaak_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full' if owned else ''}{' en' if english else ''}"
@@ -4948,8 +4913,7 @@ def ganzen_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: "/voice/" in r.url and audio.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-ganzen .tile-name").strip() != "Ganzenbord":
         problems.append(f"ganzen: tile says {page.inner_text('#tile-ganzen .tile-name')!r}")
     page.click("#tile-ganzen")
@@ -5078,8 +5042,7 @@ def ganzen_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full ' + board if owned else ''}"
@@ -5285,8 +5248,7 @@ def pachisi_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: "/voice/" in r.url and audio.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-pachisi")
     page.wait_for_timeout(250)
     page.click(".pachisi-opt.mode-pachisi")  # the second mode
@@ -5475,8 +5437,7 @@ def pachisi_back_mid_walk(browser, base, problems, mode="pachisi"):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-pachisi")
     page.wait_for_timeout(200)
     page.evaluate(f"window.__bubbels.pachisi.choose({{ mode: '{mode}', players: ['kid', 'kid'], pawns: 2, count: false }})")
@@ -5534,8 +5495,7 @@ def pachisi_layouts(browser, base, problems, mode="pachisi"):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{pre} {w}x{h}{' full' if owned else ''}{' en' if english else ''}"
@@ -5606,8 +5566,7 @@ def ludo_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: "/voice/" in r.url and audio.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     name = page.inner_text("#tile-pachisi .tile-name").strip()
     sub = page.inner_text("#tile-pachisi .tile-sub").strip()
     if name != "Ludo" or sub != "met één dobbelsteen":
@@ -5853,8 +5812,7 @@ def offer_context(browser, base, app=False, save=None):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     return ctx, page, errors
 
 
@@ -6026,8 +5984,7 @@ def offers_others(browser, base, problems):
     ctx, page, errors = offer_context(browser, base)
 
     def reload_home():  # the save stays; a fresh page is the shortest way home from any screen
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
     # Dogudoku and Picturedoku: puzzle 4 is the last free 4×4, solved by taps
     page.click("#tile-dogudoku")
     choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
@@ -6166,8 +6123,7 @@ def memory_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-memory .tile-name").strip() != "Paartjes":
         problems.append(f"memory: tile says {page.inner_text('#tile-memory .tile-name')!r}")
     group = page.evaluate("document.querySelector('#tile-memory').closest('.tile-group').querySelector('.group-name').textContent")
@@ -6363,8 +6319,7 @@ def memory_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h} {size} {mode}"
@@ -6447,8 +6402,7 @@ def kwartet_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-kwartet .tile-name").strip() != "Kwartet":
         problems.append(f"kwartet: tile says {page.inner_text('#tile-kwartet .tile-name')!r}")
     group = page.evaluate("document.querySelector('#tile-kwartet').closest('.tile-group').querySelector('.group-name').textContent")
@@ -6747,8 +6701,7 @@ def kwartet_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h} {sets} sets {players.count(',') + 1}p"
@@ -6853,8 +6806,7 @@ def legpuzzel_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-legpuzzel .tile-name").strip() != "Legpuzzel":
         problems.append(f"legpuzzel: tile says {page.inner_text('#tile-legpuzzel .tile-name')!r}")
     group = page.evaluate("document.querySelector('#tile-legpuzzel').closest('.tile-group').querySelector('.group-name').textContent")
@@ -7038,8 +6990,7 @@ def legpuzzel_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h} {size} {pic}"
@@ -7167,8 +7118,7 @@ def legpuzzel_big(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h} {size} {pic}"
         page.click("#tile-legpuzzel")
@@ -7333,8 +7283,7 @@ def piano_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-piano .tile-name").strip() != "Piano":
         problems.append(f"piano: tile says {page.inner_text('#tile-piano .tile-name')!r}")
     if page.evaluate("document.querySelector('#tile-piano').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
@@ -7535,8 +7484,7 @@ def piano_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full' if owned else ''}"
@@ -7638,8 +7586,7 @@ def piano_big(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-piano")
     page.wait_for_timeout(200)
     if pi_state(page)["level"] != "small" or pi_state(page)["keys"] != 13:
@@ -7800,8 +7747,7 @@ def piano_big(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.click("#tile-piano")
         page.wait_for_timeout(200)
@@ -7904,8 +7850,7 @@ def drums_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-drums .tile-name").strip() != "Drumstel":
         problems.append(f"drums: tile says {page.inner_text('#tile-drums .tile-name')!r}")
     if page.evaluate("document.querySelector('#tile-drums').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
@@ -8130,8 +8075,7 @@ def music_bars(browser, base, problems, game):
         ctx.add_init_script(OWNED_APP)
         ctx.add_init_script("localStorage.setItem('bubbels.settings.v1', JSON.stringify({muted: true, lang: '%s'}))" % lang)
         page = ctx.new_page()
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.locator(f"#tile-{game}").scroll_into_view_if_needed()
         page.click(f"#tile-{game}")
@@ -8188,8 +8132,7 @@ def drums_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full' if owned else ''}"
@@ -8326,8 +8269,7 @@ def kangoeroe_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     name = page.inner_text("#tile-kangoeroe .tile-name").replace("­", "").replace("\n", " ").strip()
     if name != "Kangoeroe op de getallenlijn":
         problems.append(f"kangoeroe: the tile says {name!r}")
@@ -8506,8 +8448,7 @@ def kangoeroe_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         for rid in ("t1-1", "t2-1", "t3-1"):
             label = f"kangoeroe {w}x{h} {rid}"
@@ -8683,8 +8624,7 @@ def winkel_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     name = page.inner_text("#tile-winkel .tile-name").strip()
     if name != "Winkeltje":
         problems.append(f"winkel: the tile says {name!r}")
@@ -8943,8 +8883,7 @@ def winkel_full(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.wait_for_function("window.__bubbels.full()", timeout=8000)
     page.locator("#tile-winkel").tap()
     page.wait_for_timeout(150)
@@ -9127,8 +9066,7 @@ def winkel_motion(browser, base, problems):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, reduced_motion="reduce" if reduce else "no-preference")
         ctx.add_init_script(release_on(WK_MONEY_OFF))
         page = ctx.new_page()
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("window.__bubbels.winkel.start('t1-1')")
         page.wait_for_timeout(150)
         if page.is_visible("#overlay"):
@@ -9160,8 +9098,7 @@ def winkel_layouts(browser, base, problems, currency=None, layout=WK_LAYOUT, tag
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         if currency:
             page.evaluate(f"window.__bubbels.winkel.currency('{currency}')")
@@ -9484,8 +9421,7 @@ def winkel_csp(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-winkel").tap()
     page.wait_for_timeout(150)
     page.locator("#winkel-menu .level-cell[data-round='t1-1']").tap()
@@ -9594,8 +9530,7 @@ def verstop_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     name = page.inner_text("#tile-verstop .tile-name").replace("\u00ad", "").replace("\n", " ").strip()
     if name != "Verstoppertje":
         problems.append(f"verstop: the tile says {name!r}")
@@ -9761,8 +9696,7 @@ def verstop_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         smallest = 999
         for rid in ("garden-t1-1", "forest-t2-1", "beach-t3-2", "farm-t3-1"):
@@ -9906,8 +9840,7 @@ def vz_hint_pixels(browser, base, reduce):
     """The pixel matrix of every hint as verstop.css shows it, and the spots with a hint slid away (see VZ_HINT_PIXELS_JS)."""
     ctx = browser.new_context(bypass_csp=True, viewport={"width": 400, "height": 400}, reduced_motion="reduce" if reduce else "no-preference")
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     css = page.evaluate(VZ_PEEK_STATES_JS)
     states = [{"name": f"{tier}{'-reduced' if reduce else ''}", "tier": tier, "show": show, "ty": css[show]["ty"], "features": tier == "t3", "css": css[show]}
               for tier, show in (("t1", "always"), ("t2", "sometimes"), ("t3", "rarely"))]
@@ -9968,8 +9901,7 @@ def verstop_hints(browser, base, problems):
             page = ctx.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
+            start_page(page, base + "/index.html?test", "start")
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
             for rid in ("garden-t1-1", "forest-t2-1", "beach-t3-1"):
                 label = f"{tag} {rid}"
@@ -10074,8 +10006,7 @@ def km_context(browser, w, h, locale="nl-NL", owned=False):
 
 
 def km_open(page, base):
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
 
 
 def kaart_flow(browser, base, problems):
@@ -10602,8 +10533,7 @@ def papegaai_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-papegaai .tile-name").strip() != "Papegaai":
         problems.append(f"papegaai: tile says {page.inner_text('#tile-papegaai .tile-name')!r}")
     if page.evaluate("document.querySelector('#tile-papegaai').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
@@ -10789,8 +10719,7 @@ def papegaai_no_mic(browser, base, problems):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.click("#tile-papegaai")
         page.wait_for_timeout(200)
         page.locator("#papegaai-rec").tap()
@@ -10852,8 +10781,7 @@ def papegaai_permission(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.click("#tile-papegaai")
         page.wait_for_timeout(200)
         page.locator("#papegaai-rec").tap()
@@ -10893,8 +10821,7 @@ def papegaai_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if owned:
             page.wait_for_function("window.__bubbels.full()", timeout=8000)
         label = f"{w}x{h}{' full' if owned else ''}"
@@ -11002,8 +10929,7 @@ def maker_and_help(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
         for where_, sel in (("home", "#made-by-home"), ("settings", "#made-by-settings")):
             if where_ == "settings":
@@ -11039,8 +10965,7 @@ def maker_and_help(browser, base, problems):
                     problems.append(f"{name} {where_}: after the gate {opened!r}, overlay {page.is_visible('#overlay')}")
         # the page Vragen en klachten from Settings
         if app:
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
+            start_page(page, base + "/index.html?test", "start")
             page.tap("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
         hl = page.locator("#help-link")
@@ -11202,8 +11127,7 @@ def home_calm(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_timeout(300)
         if page.locator("#home-bg").count():
             problems.append(f"{label}: the #home-bg canvas is still there")
@@ -11239,16 +11163,14 @@ def home_targets(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         order = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group')].map((g) => g.dataset.group)")
         if order != HOME_ORDER:
             problems.append(f"home {w}x{h} {lang}: the sections are {order}, expected {HOME_ORDER}")
         groups = dict(page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].map((t) => [t.id, t.closest('.tile-group').dataset.group])"))
         tiles = page.evaluate("[...document.querySelectorAll('#tile-groups .tile:not(.soon)')].map((t) => t.id)")
         for tid in tiles + ["btn-settings"]:
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
+            start_page(page, base + "/index.html?test", "start")
             page.click("#" + tid)
             page.wait_for_timeout(250)
             label = f"home {w}x{h} {lang} {tid}"
@@ -11346,8 +11268,7 @@ def treintje_flow(browser, base, problems):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     name = page.inner_text("#tile-treintje .tile-name").strip()
     if name != "Treintje":
         problems.append(f"treintje: the tile says {name!r}")
@@ -11538,8 +11459,7 @@ def treintje_csp(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.locator("#tile-treintje").tap()
     page.wait_for_timeout(150)
     page.locator("#treintje-menu .tj-age[data-age='a3']").tap()
@@ -11587,8 +11507,7 @@ def treintje_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         if lang == "en":
             name = page.inner_text("#tile-treintje .tile-name").strip()
             if name != "Train Tracks":
@@ -11673,8 +11592,7 @@ def treintje_walls(browser, base, problems):
     cdp = ctx.new_cdp_session(page)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-treintje")
     page.wait_for_timeout(200)
     for age in ("a3", "a6", "a8"):
@@ -11842,8 +11760,7 @@ def ke_context(browser, base, w=390, h=844, lang="nl", owned=False, csp=False, f
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if owned:
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
     return ctx, page, errors, foreign
@@ -12277,8 +12194,7 @@ def keuken_motion(browser, base, problems):
     for reduce in (False, True):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, reduced_motion="reduce" if reduce else "no-preference")
         page = ctx.new_page()
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("window.__bubbels.keuken.start('t1-1')")
         ke_skip_how(page)
         anim = lambda sel: page.locator(sel).evaluate("e => getComputedStyle(e).animationName")
@@ -13727,8 +13643,7 @@ def web_unlock_soon(browser, base, problems):
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
     ctx.add_init_script("window.__baziboPayUrl = '';")  # as if PAY_URL were empty
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#btn-settings")
     page.click("#btn-full")
     page.locator("#ov-parents button").click()
@@ -14153,8 +14068,7 @@ def home_grid(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.wait_for_timeout(200)
         checks = [("", w, h)]
         if (w, h) == (1920, 1080):
@@ -14214,16 +14128,15 @@ def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     return ctx, page, cdp, errors, foreign
 
 
 def bz_done(label, page, errors, foreign, problems):
     if page.locator("audio").count() or page.evaluate("typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking"):
         problems.append(f"{label}: something speaks")
-    if errors:
-        problems.append(f"{label}: page errors {errors[:3]}")
+    if real_errors(page, errors):
+        problems.append(f"{label}: page errors {real_errors(page, errors)[:3]}")
     if foreign:
         problems.append(f"{label}: requests outside the app {foreign[:3]}")
     csp = page.evaluate("window.__csp || []")
@@ -15471,8 +15384,7 @@ def gevoelens_full(browser, base, problems):
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, reduced_motion="reduce", bypass_csp=True)
     ctx.add_init_script(release_on(GEVOELENS_ON))
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate("window.__bubbels.gevoelens.start('t1-1')")
     page.wait_for_timeout(150)
     page.click("#ov-buttons button")
@@ -16711,8 +16623,7 @@ def planeten_turn(browser, base, problems):
     cdp = ctx.new_cdp_session(page)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate("window.__bubbels.planeten.start('t1-4')")
     page.wait_for_timeout(150)
     pl_card_ok(page)
@@ -16870,8 +16781,7 @@ def b2_open(ctx, base):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     return page, errors, foreign
 
 
@@ -16894,8 +16804,8 @@ def b2_targets(page, sel, label, problems, least=48, onscreen=True):
 
 
 def b2_end(page, label, errors, foreign, problems):
-    if errors:
-        problems.append(f"{label}: page errors {errors[:3]}")
+    if real_errors(page, errors):
+        problems.append(f"{label}: page errors {real_errors(page, errors)[:3]}")
     if foreign:
         problems.append(f"{label}: requests outside the app {foreign[:3]}")
     csp = page.evaluate("window.__csp || []")
@@ -17540,8 +17450,7 @@ def schenken_lost(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-schenken")
     page.wait_for_timeout(200)
     page.evaluate("window.__bubbels.schenken.start('t3-8')")
@@ -17988,8 +17897,7 @@ def about_flow(browser, base, problems):
         errors, outside = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") else None)
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.tap("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
         btn = page.locator("#btn-about")
@@ -18090,16 +17998,14 @@ def ios_free_only(browser, base, problems):
       return { screen: scr.id, bad: bad.map((el) => el.getAttribute('class') + ':' + el.textContent.trim().slice(0, 30)).slice(0, 3),
                words: (scr.innerText.match(/volledige versie|gratis|kopen|€/gi) || []).slice(0, 3) };
     }"""
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if "free-only" not in (page.get_attribute("html", "class") or ""):
         problems.append("ios free-only: the iOS stand-in did not enter free-only")
     ids = page.eval_on_selector_all("[data-game]", "els => els.map((e) => e.dataset.game)")
     if len(ids) < 37:
         problems.append(f"ios free-only: only {len(ids)} game tiles")
     for g in ids:
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.locator(f'[data-game="{g}"]').first.scroll_into_view_if_needed()
         page.locator(f'[data-game="{g}"]').first.click()
         page.wait_for_timeout(500)
@@ -18108,8 +18014,7 @@ def ios_free_only(browser, base, problems):
             problems.append(f"ios free-only: {g} shows {st}")
             page.screenshot(path=str(SHOTS / f"ios-free-only-{g}.png"))
     # Settings and Over Bazibo
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     st = page.evaluate(seen)
@@ -18137,8 +18042,7 @@ def ios_free_only(browser, base, problems):
             problems.append(f"ios free-only: {path} links to Plannen/Roadmap ({links})")
     page.screenshot(path=str(SHOTS / "ios-free-only-about.png"))
     # the end of Bubbels' free part: no offer, just back to the list
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.click("#tile-bubbels")
     page.evaluate("window.__bubbels.play(9)")
     page.wait_for_function("window.__bubbels.state().phase === 'aim'", timeout=4000)
@@ -18179,8 +18083,7 @@ def ios_store(browser, base, problems):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     if "free-only" in (page.get_attribute("html", "class") or ""):
         problems.append("ios store: the iOS app with its purchase on still entered free-only")
     outside = page.evaluate("""() => [...document.querySelectorAll('a[href^="http"]')]
@@ -19237,8 +19140,7 @@ def aankleden_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("window.__bubbels.aankleden.open('blokje')")
         page.wait_for_timeout(200)
         if where(page)[1]:
@@ -19685,8 +19587,7 @@ def friend_in_games(browser, base, problems):
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
     ctx.add_init_script(release_on(FRIEND_ON))
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate("window.__bubbels.aankleden.open('punt')")
     page.wait_for_timeout(150)
     page.evaluate("window.__bubbels.aankleden.toggle('kroon')")
@@ -20080,8 +19981,7 @@ def tuintje_playtest(browser, base, problems):
     ctx.add_init_script(OWNED_APP)
     ctx.add_init_script(release_on(TUINTJE_ON))
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     tu_open(page)
     page.evaluate("window.__bubbels.tuintje.plant('vijver', 50, 80); window.__bubbels.tuintje.plant('eend', 52, 76); window.__bubbels.tuintje.night(true)")
     page.wait_for_timeout(200)
@@ -20201,8 +20101,7 @@ def tuintje_layouts(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.evaluate("window.__bubbels.tuintje.open()")
         page.wait_for_timeout(200)
         if where(page)[1]:
@@ -20248,8 +20147,7 @@ def tuintje_layouts(browser, base, problems):
     # without reduced motion the birds hop (calmly: a slow cycle)
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="no-preference")
     page = ctx.new_page()
-    page.goto(base + "/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test", "start")
     page.evaluate("localStorage.clear(); window.__bubbels.tuintje.open()")
     page.wait_for_timeout(150)
     if where(page)[1]:
@@ -20329,8 +20227,7 @@ def a11y(browser, base, problems):
             page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=8000)
 
         def home():
-            page.goto(base + "/index.html?test")
-            page.wait_for_selector("html[data-ready='1']")
+            start_page(page, base + "/index.html?test", "start")
             page.wait_for_timeout(200)
 
         home()
@@ -21083,8 +20980,7 @@ def kfoto_more(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html?test")
-        page.wait_for_selector("html[data-ready='1']")
+        start_page(page, base + "/index.html?test", "start")
         page.locator("#tile-kleuren").scroll_into_view_if_needed()
         page.locator("#tile-kleuren").tap()
         page.wait_for_timeout(200)
