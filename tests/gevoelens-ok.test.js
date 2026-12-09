@@ -3,7 +3,9 @@
 // 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf"): a seventh face where the child picks one
 // (Hoe voel jij je vandaag?, Teken een gevoel), after the nice ones and before the difficult ones; and in
 // the 3-5 rounds a fourth face in every picture story, the face that fits one ordinary-moment story a round
-// (never the first or the last, never beside blij or trots), a face that does not fit in every other story.
+// (never the first or the last, never beside blij or trots), and always accepted in every other story too
+// (Mark's mail of 9 Dec 2026, 18:17: "de okay optie moet altijd geaccepteerd worden. het is een safe-space
+// voor die kleine"): never resting, never "Kijk nog eens", no glow after, the round going on as answered.
 // 6-7 and 8-10 stay as they are. Drawn like the other faces; words in NL, EN and DE; on the nice side of
 // 2:1. The tests pass the flag to pickOrder and makeRound themselves, so they hold whatever the flag says.
 import { test } from 'node:test';
@@ -13,7 +15,7 @@ import { createHash } from 'node:crypto';
 import {
   OK, FEELINGS, POSITIVE, HARD, isPositive, PICK_ORDER, PICK_ORDER_OK, pickOrder, TIER_IDS, makeRound, fixedRound,
   ROUNDS_PER_TIER, balance, moments, MIN_RATIO, MIXED, METERS, STORIES, FRIENDS, OK_STORIES, OK_STORY_IDS, OK_AWAY,
-  TIERS, ROUND_LEN, STORY_IDS, close, startQuestion, choose, expected, MAX_TRIES,
+  TIERS, ROUND_LEN, STORY_IDS, close, startQuestion, choose, expected, accepted, okAlways,
 } from '../web/games/gevoelens/rules.js';
 import { PICS } from '../web/games/gevoelens/pics.js';
 import { FACES, friendSvg, headSvg, feelingFace } from '../web/games/gevoelens/art.js';
@@ -165,27 +167,81 @@ test('6-7 and 8-10 stay as they are with the flag (they already show four faces)
   }
 });
 
-test('oké where it does not fit: like any face that does not fit (rests, never counted, then what fits glows)', () => {
-  const q = fixedRound('t1-1', true).find((x) => x.right !== OK);
-  let st = startQuestion();
-  let r = choose(q, st, OK);
-  assert.ok(!r.fits && !r.done && !r.st.help, 'the first tap only asks to look again');
-  assert.deepEqual(r.st.tried, [OK]);
-  st = r.st;
-  const other = q.options.find((f) => f !== OK && f !== q.right);
-  r = choose(q, st, other);
-  assert.ok(!r.fits && r.st.help && MAX_TRIES === 2, 'after two tries what fits glows');
-  assert.deepEqual(expected(q, r.st), [q.right]);
-  assert.ok(choose(q, r.st, q.right).done);
-  // and in its own story oké is what fits
-  const k = fixedRound('t1-1', true).find((x) => x.right === OK);
-  assert.ok(choose(k, startQuestion(), OK).done);
+test('oké is always good (Mark, 9 Dec 2026: a safe choice, we never force a feeling): accepted in every 3-5 story, menu rounds and 200 seeds', () => {
+  let hardSeen = 0;
+  for (const [where, qs] of roundsOf('t1', true)) {
+    qs.forEach((q, i) => {
+      const at = `${where} q${i} (${q.right})`;
+      assert.ok(okAlways(q, OK), at);
+      // straight away
+      const r = choose(q, startQuestion(), OK);
+      assert.ok(r.fits && r.done, `${at}: oké ends the question`);
+      assert.deepEqual(r.st.picked, [OK], at);
+      assert.deepEqual(r.st.tried, [], `${at}: oké never rests`);
+      assert.ok(!r.st.help, `${at}: no glow, no hint`);
+      if (HARD.includes(q.right)) hardSeen++;
+      // after a face that did not fit (and after the glow): still accepted, the glow gone
+      const other = q.options.find((f) => f !== OK && f !== q.right);
+      let st = choose(q, startQuestion(), other).st;
+      assert.ok(st.tried.includes(other) && !st.done, `${at}: ${other} still asks to look again`);
+      const third = q.options.find((f) => f !== OK && f !== q.right && f !== other);
+      st = choose(q, st, third).st;
+      assert.ok(st.help, `${at}: after two tries what fits glows`);
+      const r2 = choose(q, st, OK);
+      assert.ok(r2.fits && r2.done && !r2.st.help, `${at}: oké after the glow ends it too, the glow gone`);
+      // the face that fits still fits; oké is accepted next to it, not instead of it
+      assert.ok(choose(q, startQuestion(), q.right).done, `${at}: ${q.right} fits`);
+      assert.deepEqual(expected(q, startQuestion()), [q.right], `${at}: what glows is still the face most children name`);
+      assert.deepEqual(new Set(accepted(q, startQuestion())), new Set([q.right, OK]), at);
+    });
+  }
+  assert.ok(hardSeen > 100, 'also in the sad, angry and scary stories');
+});
+
+test('the other faces keep their behaviour with oké on screen: what fits ends it, what does not fit rests', () => {
+  for (const [where, qs] of roundsOf('t1', true)) {
+    qs.forEach((q, i) => {
+      for (const f of q.options) {
+        if (f === OK || f === q.right) continue;
+        const r = choose(q, startQuestion(), f);
+        assert.ok(!r.fits && !r.done && !r.st.help, `${where} q${i}: ${f} does not fit ${q.right}`);
+        assert.deepEqual(r.st.tried, [f]);
+        assert.ok(!okAlways(q, f));
+      }
+    });
+  }
+});
+
+test('a child who always picks oké finishes every 3-5 round, with its three stars', () => {
+  for (const [where, qs] of roundsOf('t1', true)) {
+    let finished = 0;
+    for (const q of qs) {
+      const r = choose(q, startQuestion(), OK);
+      assert.ok(r.fits && r.done, `${where}: ${q.story}`);
+      finished++;
+    }
+    assert.equal(finished, ROUND_LEN, where);
+  }
+});
+
+test('oké only where it is on screen: never in the rounds without the flag, nor in 6-7 and 8-10', () => {
+  for (const tier of TIER_IDS) {
+    for (const [where, qs] of roundsOf(tier, tier !== 't1')) {
+      for (const q of qs) {
+        assert.ok(!q.options.includes(OK) && !okAlways(q, OK), `${where}: no oké`);
+        assert.deepEqual(accepted(q, startQuestion()), expected(q, startQuestion()), `${where}: nothing else accepted`);
+      }
+    }
+  }
+  for (const [where, qs] of roundsOf('t1', false)) for (const q of qs) assert.ok(!choose(q, startQuestion(), OK).fits, `${where}: not an option`);
 });
 
 test('gevoelens.js: the rounds take the flag, an oké story ends with Bol\'s line', () => {
   const src = readFileSync(new URL('gevoelens.js', DIR), 'utf8');
   assert.match(src, /fixedRound\(id, isOn\('gevoelens-ok'\)\)/);
   assert.match(src, /'gevoelens\.yesOk'.*'gevoelens\.why\.oke'/);
+  assert.match(src, /qq\.kind === 'face' && opt === OK\) game\.said = \['gevoelens\.okAlways', \{\}\]/, 'oké in any other story: the warm line');
+  assert.match(src, /friendSvg\(qq\.friend, st\.picked\[0\] \|\| qq\.right\)/, 'the friend shows the face picked, never a hint of another');
   assert.match(src, /box\.dataset\.count = /, 'four faces get the four-face grid by their count');
   const css = readFileSync(new URL('gevoelens.css', DIR), 'utf8');
   assert.match(css, /\.gv-opts\[data-kind='face'\]\[data-count='4'\]/);

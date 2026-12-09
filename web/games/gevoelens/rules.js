@@ -21,7 +21,9 @@
 // moments (three little stories of its feeling), a mixed story as its two feelings. The pool leans the same
 // way: twice as many positive stories as difficult ones. Oké (gevoelens-ok, `OK` below) counts as nice
 // (neutral and calm, never difficult); with the flag on it is the fourth face in every 3-5 story and the
-// face that fits one ordinary-moment story a round (`OK_STORIES`), never the first or the last.
+// face that fits one ordinary-moment story a round (`OK_STORIES`), never the first or the last. Oké is
+// always good (Mark, 9 Dec 2026: "het is een safe-space voor die kleine"): picked in any story it is
+// accepted like the face that fits, with a warm line and no hint (`okAlways`, `accepted`).
 //
 // Tiers, harder by what must be seen, never by speed:
 //   t1 (3-5)  `face`: tap the face that fits a tiny picture story ("Het ijsje van Bol valt"); with
@@ -38,9 +40,10 @@ export const FEELINGS = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 've
  * flat smile. A face the child picks for itself (Hoe voel jij je vandaag?, Teken een gevoel), and (Mark's
  * reply of 9 Dec 2026, 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf") the fourth face in
  * every 3-5 picture story. Not in FEELINGS: the stories of before, the words, the helpers, the mixed
- * stories and the thermometers stay as they are. It fits only its own ordinary-moment stories
- * (OK_STORIES: nothing special happens); in every other story it is a face that does not fit, like any
- * other. For the 2:1 rule it counts on the nice side (POSITIVE: never a difficult feeling), like rustig.
+ * stories and the thermometers stay as they are. It is the face that fits its own ordinary-moment stories
+ * (OK_STORIES: nothing special happens), and in every other story it is always accepted too (Mark, 9 Dec
+ * 2026: a safe choice, we never force a feeling; `okAlways`). For the 2:1 rule it counts on the nice side
+ * (POSITIVE: never a difficult feeling), like rustig.
  */
 export const OK = 'oke';
 /** The feelings that feel good (verrast: only nice surprises in this game; oké and rustig: neutral and
@@ -417,12 +420,27 @@ export function expected(q, st) {
 }
 
 /**
- * A tap on option `opt`: returns { st (the new state), fits (it fits now), done }. Pure: nothing is
- * counted; a tap that does not fit only asks to look again, and after MAX_TRIES the one that fits glows.
+ * Oké is always good (Mark's mail, 9 Dec 2026: "Nee, de okay optie moet altijd geaccepteerd worden. het is
+ * een safe-space voor die kleine. Iemand die zijn gevoelens niet anders kan uitdrukken, mag dat. Anders
+ * verplichten we tot een emotie"): wherever oké is a face on screen (the 3-5 stories with gevoelens-ok), a
+ * tap on it ends the question like the face that fits: never resting, never "Kijk nog eens", no glow after.
+ * `expected` stays the face most children name (what glows after two tries); this is what a tap may end with.
+ */
+export const okAlways = (q, opt) => opt === OK && q.kind === 'face' && q.options.includes(OK);
+/** What a tap may end the question with now: what fits (`expected`) and, on a face question, oké. */
+export function accepted(q, st) {
+  const want = expected(q, st);
+  return q.kind === 'face' && q.options.includes(OK) && !want.includes(OK) ? [...want, OK] : want;
+}
+
+/**
+ * A tap on option `opt`: returns { st (the new state), fits (it ends the question well), done }. Pure:
+ * nothing is counted; a tap that does not fit only asks to look again, and after MAX_TRIES the one that
+ * fits glows. Oké is always accepted (`okAlways`).
  */
 export function choose(q, st, opt) {
   if (st.done || !q.options.includes(opt) || st.picked.includes(opt)) return { st, fits: false, done: st.done };
-  const want = expected(q, st);
+  const want = accepted(q, st);
   if (want.includes(opt)) {
     const picked = [...st.picked, opt];
     const done = q.kind === 'mixed' ? picked.length >= 2 : q.kind === 'meter' ? picked.length >= q.order.length : true;

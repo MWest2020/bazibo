@@ -50,6 +50,7 @@ addStrings({
     'gevoelens.lead.mixed': '{name} voelt twee dingen tegelijk. Welke twee?',
     'gevoelens.yes': 'Ja, {name} is {feeling}. {why}',
     'gevoelens.yesOk': 'Ja, {name} voelt zich {feeling}. {why}', // gevoelens-ok: an oké story
+    'gevoelens.okAlways': 'Oké is ook goed. Je mag je gewoon oké voelen.', // gevoelens-ok: oké picked in any other story (always good)
     'gevoelens.try': 'Kijk nog eens naar het plaatje. Hoe zou {name} zich voelen?',
     'gevoelens.tryWord': 'Kijk nog eens naar het gezicht van {name}.',
     'gevoelens.glow': 'Kijk eens naar dit gezichtje: zo voelen de meeste kinderen zich dan.',
@@ -318,6 +319,7 @@ addStrings({
     'gevoelens.lead.mixed': '{name} feels two things at once. Which two?',
     'gevoelens.yes': 'Yes, {name} is {feeling}. {why}',
     'gevoelens.yesOk': 'Yes, {name} feels {feeling}. {why}',
+    'gevoelens.okAlways': 'Okay is fine too. It is alright to just feel okay.',
     'gevoelens.try': 'Have another look at the picture. How might {name} feel?',
     'gevoelens.tryWord': 'Have another look at {name}’s face.',
     'gevoelens.glow': 'Look at this face: that is how most children feel then.',
@@ -584,6 +586,7 @@ addStrings({
     'gevoelens.lead.mixed': '{name} fühlt zwei Dinge gleichzeitig. Welche zwei?',
     'gevoelens.yes': 'Ja, {name} ist {feeling}. {why}',
     'gevoelens.yesOk': 'Ja, {name} fühlt sich {feeling}. {why}',
+    'gevoelens.okAlways': 'Ganz okay ist auch gut. Du darfst dich einfach ganz okay fühlen.',
     'gevoelens.try': 'Schau noch mal auf das Bild. Wie fühlt sich {name} wohl?',
     'gevoelens.tryWord': 'Schau noch mal auf das Gesicht von {name}.',
     'gevoelens.glow': 'Schau dir dieses Gesicht an: So fühlen sich die meisten Kinder dann.',

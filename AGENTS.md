@@ -287,7 +287,9 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
   every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
-  unchanged); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
+  unchanged) and always accepted in every other story too (Mark's mail of 9 Dec 2026, 18:17: oké is altijd
+  goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
+  goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
@@ -1372,7 +1374,7 @@ verdrietig, boos, bang, verrast or trots, each with its own face and pose (`art.
 a picture, the feeling most children name), `HELPERS` (only for verdrietig, boos and bang; every helper offered
 helps, so any pick is good), `MIXED` (two feelings at once; `away` lists feelings that fit for some children and
 are never offered), `METERS` (three stories of one feeling from a little to a lot); `CLOSE` pairs never stand
-side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; `starsFor` is
+side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; oké, where it is a face (3-5 with `gevoelens-ok`), is always accepted (`okAlways`, `accepted`; Mark, 9 Dec 2026: a safe choice, never a hint); `starsFor` is
 always 3 (progress only). More on the positive side (Mark, 8 Dec 2026, "ratio 2:1"): a round has 6 stories,
 each with a mood from `TIERS[tier].moods`, so it holds at least two nice moments (blij, trots, verrast,
 rustig) for every difficult one (verdrietig, boos, bang). It never has two difficult moments in a row and
