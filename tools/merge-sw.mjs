@@ -13,7 +13,8 @@
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { assets, currentHashes, withHashes } from './sw-version.mjs';
 
 const VERSION_RE = /^const VERSION = '[^']*';$/m;
@@ -58,7 +59,8 @@ export function mergeSw(base, ours, theirs) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// run as git's driver (a path that needs encoding must not make it do nothing: git would take ours)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [base, ours, theirs, path = 'web/sw.js'] = process.argv.slice(2);
   const read = (f) => readFileSync(f, 'utf8');
   let out;
@@ -76,7 +78,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   writeFileSync(ours, out.text);
   if (out.conflicts) {
-    console.error(`merge-sw: ${path}: ${out.conflicts} conflict(s) in the worker's code or ASSETS (the stamp is ours); after resolving: npm run stamp`);
+    console.error(`merge-sw: ${path}: ${out.conflicts} conflict(s) in the worker's code or ASSETS (VERSION and HASHES emptied); after resolving: npm run stamp fills them`);
     process.exit(1);
   }
   console.error(`merge-sw: ${path} merged without its stamp; it is restamped after the merge (tools/githooks/post-merge), or run: npm run stamp`);

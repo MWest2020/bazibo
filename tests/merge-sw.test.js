@@ -55,7 +55,9 @@ test('merge-sw: a file both added to ASSETS at the same place conflicts; one add
 
 test('merge-sw: through git merge, with the driver set up as tools/git-setup.sh does', () => {
   const dir = mkdtempSync(join(tmpdir(), 'merge-sw-git-'));
-  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: 'pipe' });
+  // no global or system config: a signing key, a hooks path or another default branch must not change the test
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: 'pipe', env });
   try {
     git('init', '-q', '-b', 'main');
     git('config', 'user.email', 'test@example.invalid');
