@@ -170,10 +170,12 @@ def main():
     if certs:
         if not re.search(r"Verified using v[23] scheme \(APK Signature Scheme v[23]\): true", certs):
             problems.append("not signed with APK Signature Scheme v2 or v3")
-        digests = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)", certs)
+        # "Signer #1 certificate ..." or, from newer apksigner, "Signer (minSdkVersion=24, ...) certificate ..."
+        digests = sorted(set(re.findall(r"^Signer[^\n]*? certificate SHA-256 digest: ([0-9a-f]{64})$", certs, re.M)))
         facts["cert"] = digests
         if len(digests) != 1:
-            problems.append(f"{len(digests)} signers, not one")
+            head = " | ".join(l for l in certs.splitlines() if "Signer" in l or "Verified" in l)[:600]
+            problems.append(f"{len(digests)} signers, not one (apksigner: {head})")
         if a.expect_cert:
             want_cert = a.expect_cert.replace(":", "").lower()
             if digests and digests[0] != want_cert:
