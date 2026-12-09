@@ -67,8 +67,11 @@ class TestServer(http.server.ThreadingHTTPServer):
 
 
 def watch_requests(page):
-    """Keeps the page's requests that are still open or failed, for start_page's report."""
-    page._bz_open, page._bz_failed = {}, []
+    """Keeps the page's requests that are still open or failed, for start_page's report, and its errors
+    (for the ones of a start that start_page tried again: `real_errors`)."""
+    page._bz_open, page._bz_failed, page._bz_errors, page._bz_forgiven = {}, [], [], []
+    page.on("pageerror", lambda e: page._bz_errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and page._bz_errors.append(m.text))
     page.on("request", lambda r: page._bz_open.__setitem__(id(r), r.url))
     page.on("requestfinished", lambda r: page._bz_open.pop(id(r), None))
     page.on("requestfailed", lambda r: (page._bz_open.pop(id(r), None), page._bz_failed.append(f"{r.url} {r.failure}")))
@@ -81,8 +84,14 @@ def start_page(page, url, label, timeout=30000):
     caught: two of its module imports came back net::ERR_ABORTED). Only then a second start is
     allowed (main.js never ran, so nothing was read, saved or sent), printed with what was still
     open or had failed, so it stays visible. A start where main.js ran (its tiles are there) but the
-    app never got ready is a hanging boot, a bug: no second start. A second hang fails too."""
+    app never got ready is a hanging boot, a bug: no second start, unless this very start had its own
+    scripts cancelled (net::ERR_ABORTED): Chromium cancels a batch of the scripts a fresh page gets from
+    the service worker now and then (#245, 9 Dec 2026: 3 of 4 unlock parts locally, never with service
+    workers blocked or without the worker's fetch handler, never seen by the network). The browser keeps
+    a failed module for the page, so only a new start can load it; the errors of that start are kept in
+    page._bz_forgiven (`real_errors`) and the start is printed. A second hang fails too."""
     for attempt in (1, 2):
+        mark = len(getattr(page, "_bz_errors", []))
         try:
             if "#" in url:
                 page.goto("about:blank")  # a new load, as from the mail (only a #fragment would not reload)
@@ -99,10 +108,27 @@ def start_page(page, url, label, timeout=30000):
                 ran = page.evaluate("!!document.querySelector('#tile-groups .tile')")
             except Exception:
                 ran = False
+            aborted = [u for u in failed if re.search(r"\.m?js net::ERR_ABORTED$", u)]
             print(f"WARNING {label}: a start never got ready (attempt {attempt}, main.js ran: {ran}); open: {still}; failed: {failed}")
-            if ran:
+            if ran and not aborted:
                 raise TimeoutError(f"{label}: main.js ran but the app never got ready: a boot that hangs ({url})")
-    raise TimeoutError(f"{label}: main.js did not run twice in a row ({url})")
+            if hasattr(page, "_bz_forgiven") and attempt == 1:
+                page._bz_forgiven.extend(page._bz_errors[mark:])  # this start's errors only (main.js ran with a script missing)
+    raise TimeoutError(f"{label}: two starts in a row never got ready ({url})")
+
+
+def real_errors(page, errors):
+    """`errors` without those of a start that start_page tried again because its scripts were cancelled."""
+    left = {}
+    for e in getattr(page, "_bz_forgiven", []):
+        left[e] = left.get(e, 0) + 1
+    out = []
+    for e in errors:  # each forgiven error once: the same message later, for a real reason, still counts
+        if left.get(e):
+            left[e] -= 1
+        else:
+            out.append(e)
+    return out
 
 
 WORDS = {
@@ -235,9 +261,9 @@ def run(browser, base, name, context_args, problems, lang="nl"):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    watch_requests(page)
 
-    page.goto(base + "/index.html?test=1")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, base + "/index.html?test=1", name)
     page.wait_for_timeout(600)
     page.screenshot(path=str(SHOTS / f"{name}-1-home.png"))
     if page.evaluate("window.__bubbels.lang()") != lang:
@@ -369,8 +395,7 @@ def run(browser, base, name, context_args, problems, lang="nl"):
     page.wait_for_timeout(100)
     if page.inner_text("#screen-settings h2") != TEXT[other]["settings"]:
         problems.append(f"{name}: language switch did not translate the settings screen")
-    page.goto(f"{base}/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, f"{base}/index.html?test", f"{name}: the language kept")
     if page.evaluate("window.__bubbels.lang()") != other or page.inner_text(".promise").strip() != TEXT[other]["promise"]:
         problems.append(f"{name}: language choice not kept after a reload")
     page.click("#btn-settings")
@@ -397,8 +422,7 @@ def run(browser, base, name, context_args, problems, lang="nl"):
         except Exception:
             problems.append(f"{name}: {path} does not lead to {want} (at {page.url})")
     page.screenshot(path=str(SHOTS / f"{name}-9-privacy.png"))
-    page.goto(f"{base}/index.html?test")
-    page.wait_for_selector("html[data-ready='1']")
+    start_page(page, f"{base}/index.html?test", f"{name}: back from the parents' pages")
 
     # offline: the service worker must serve the whole game without the server
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
@@ -418,8 +442,8 @@ def run(browser, base, name, context_args, problems, lang="nl"):
     print(f"[{name}] state after shots: {state}; offline start: {offline_ok}")
     if state["shots"] < 5 and state["phase"] == "aim":
         problems.append(f"{name}: only {state['shots']} shots registered")
-    if errors:
-        problems.append(f"{name}: page errors: {errors}")
+    if real_errors(page, errors):
+        problems.append(f"{name}: page errors: {real_errors(page, errors)}")
     if foreign:
         problems.append(f"{name}: requests outside the local server: {foreign}")
     ctx.close()
@@ -13366,8 +13390,8 @@ def web_unlock(browser, base, problems):
     csp = page.evaluate("window.__csp || []")
     if csp:
         problems.append(f"unlock: the CSP blocked {csp[:3]}")
-    if errors:
-        problems.append(f"unlock: page errors {errors[:3]}")
+    if real_errors(page, errors):
+        problems.append(f"unlock: page errors {real_errors(page, errors)[:3]}")
     ctx.close()
 
 
