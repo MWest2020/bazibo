@@ -103,7 +103,13 @@ const lines = log.split('\n');
 lines.forEach((l, i) => {
   if (/FATAL EXCEPTION/.test(l) && lines.slice(i, i + 3).some((n) => n.includes(`Process: ${PKG}`))) problems.push(`crash: ${lines.slice(i, i + 4).join(' | ').trim()}`);
 });
-for (const l of ours) if (/billing|vending|GooglePlay|com\.google\.android\.gms|GoogleApiAvailability|Firebase/i.test(l)) problems.push(`the app's log names Google Play: ${l.trim()}`);
+// (the shell's own modules are served by name, billing-native.js among them: those lines are not Google's)
+for (const l of ours) {
+  if (/Handling local request/.test(l)) continue;
+  if (/billing|vending|GooglePlay|com\.google\.android\.gms|GoogleApiAvailability|Firebase/i.test(l)) problems.push(`the app's log names Google Play: ${l.trim()}`);
+  // a page error, as Capacitor logs the WebView's console
+  if (/^E\/Capacitor\/Console/.test(l)) problems.push(`page error: ${l.trim().slice(0, 200)}`);
+}
 console.log(`${ours.length} log lines of the app`);
 
 if (problems.length) {
