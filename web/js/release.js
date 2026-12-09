@@ -42,11 +42,12 @@ export const RELEASE = Object.freeze({
   'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-meer': true, // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026)
-  // more words and pictures in the word games, and a fresh puzzle once a tier's levels are done (Mark's mail, 8 Dec 2026)
-  'letters-meer': 'test', // Letters: about 40 words to build for 4-5 (was 12 / 14), the new pictures in every kind of round
-  'zweeds-meer': 'test', // Zweedse puzzel: about 40 words for 4-5 (was 12 / 14), and the 6-7 pool
-  'woordzoeker-meer': 'test', // Woordzoeker: the new words for 4-5 and 6-7
-  'doolhof-meer': 'test', // Egeltje: the new words in Woordjes tiers 1 and 2
+  // more words and pictures in the word games, and a fresh puzzle once a tier's levels are done (Mark's mail, 8 Dec 2026);
+  // live on Mark's "mag live" (mail of 8 Dec 2026, 22:09)
+  'letters-meer': true, // Letters: about 40 words to build for 4-5 (was 12 / 14), the new pictures in every kind of round
+  'zweeds-meer': true, // Zweedse puzzel: about 40 words for 4-5 (was 12 / 14), and the 6-7 pool
+  'woordzoeker-meer': true, // Woordzoeker: the new words for 4-5 and 6-7
+  'doolhof-meer': true, // Egeltje: the new words in Woordjes tiers 1 and 2
   'letters-45': 'test', // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09)
 });
 

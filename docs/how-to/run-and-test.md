@@ -62,9 +62,17 @@ on 127.0.0.1, never on production: `web/` passes `tools/verify-production.py` wi
 facts and its service worker let in; a copy whose `main.js` throws, a wrong cache name, a wrong
 tile count and a copy with Cloudflare's Web Analytics beacon in its HTML each fail (the beacon by name).
 
-CI runs the whole smoke test on every push and PR (the `smoke` job in `.github/workflows/ci.yml`,
-Playwright 1.65.2 and its headless Chromium installed on the runner; the screenshots are kept as
-an artifact when it fails).
+CI runs the whole smoke test on every push and PR, split into parallel shards (#245: one job
+took 80 minutes): the matrix job `smoke-shard` in `.github/workflows/ci.yml` runs
+`tests/smoke.py --shard k/n` for every k, and the job `smoke` is green only when every shard
+passed, so branch checks and `gh pr checks` still read one result (Playwright 1.65.2 and its
+headless Chromium installed on each runner; the screenshots of a failing shard are kept as the
+artifact `smoke-shots-<k>`). `FULL_RUN` in `tests/smoke.py` lists every part of the full run;
+`shard_of` gives each part to exactly one shard, the longest first onto the lightest, by the
+seconds in `tests/smoke-times.json` (a part not in it counts as `DEFAULT_PART_S`). Every part
+prints `[smoke] <part>: <s> s`; refresh the times from a CI run's logs when the shards drift apart
+(`--list k/n` shows a shard's parts). A new part goes into `FULL_RUN` (and `PARTS` to run it by
+name); more shards is a longer `matrix.shard` list.
 
 The `test` job also runs `node tools/check-completability.mjs`: every folder in `web/games/` is
 listed in `tests/completability.json` as a game with levels or without, and a game with levels has
