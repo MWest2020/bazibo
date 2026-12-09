@@ -56,6 +56,17 @@ test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App S
   }
 });
 
+test('dec-8-update: German first, then the Netherlands, the word puzzles, the rest (Mark, 9 Dec 2026)', () => {
+  const p = Q.posts.find((x) => x.id === 'dec-8-update');
+  const heads = p.images.map((im) => im.alt.match(/met de kop ([^,.]+)/)[1]);
+  assert.deepEqual(heads, ['Nu ook in het Duits', 'Nieuw in Bazibo', 'Kaartpuzzel', 'Woordzoeker', 'Zweedse puzzel', 'Gevoelens', 'Aankleden', 'Disco']);
+  assert.deepEqual(p.images.map((im) => im.file), Array.from({ length: 8 }, (_, i) => `dec-8-update/${i + 1}.jpg`));
+  // the caption names the updates in the same order as the slides
+  const at = (s) => p.caption.indexOf(s);
+  const order = ['Nu ook in het Duits:', 'Kaartpuzzel:', 'Woordzoeker en Zweedse puzzel:', 'Gevoelens:', 'Planeten:', 'Aankleden:'].map(at);
+  assert.ok(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1])), `caption order: ${order}`);
+});
+
 test('the updates are written for parents, not as instructions to the child', () => {
   for (const id of ['dec-8-update']) {
     const cap = Q.posts.find((p) => p.id === id).caption;
