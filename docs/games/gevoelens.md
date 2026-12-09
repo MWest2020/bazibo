@@ -83,6 +83,21 @@ brief, checked by hand); the screens in `gevoelens.js`.
   feelings come first (`PICK_ORDER`), but all six stay, so a child who feels sad can say so. Gone when the child leaves, unless the child taps "Bewaar bij mijn
   tekeningen": then it is an ordinary drawing in Tekenen's album (Tekenen's own limits; the feeling is not
   saved with it).
+- **Oké** (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze. denk wel een goede in het
+  gevoelens-spelletje voor age 4-5"; release flag `gevoelens-ok`, `'test'`). "Gewoon oké" (EN "okay", DE
+  "ganz okay") is a seventh face in Hoe voel jij je vandaag? and Teken een gevoel: open eyes, soft brows,
+  light cheeks and a small, flat, gentle smile, drawn in code like the other faces (`art.js`
+  `feelingFace('oke')`). It sits after the nice faces and before the difficult ones (`PICK_ORDER_OK`:
+  blij, trots, verrast, oké, verdrietig, boos, bang); on a phone the faces stand four over three. Bol's
+  line: "Bol voelt zich ook gewoon oké. Een gewone dag is ook fijn." The pick is a mirror moment like the
+  others: never stored or sent.
+
+  Oké is **not** a feeling of the picture stories. A story's face must clearly fit, so that most children
+  name the same one. An ordinary moment that feels "oké" lies too close to blij for that, and Bol would
+  then sometimes "not fit" for a child who sees it as happy. So `OK` is not in `FEELINGS` and never an
+  option in a round. **For the 2:1 rule oké counts on the nice side** (`POSITIVE`, like rustig: neutral and
+  calm, never a difficult feeling). Because it only appears where the child picks a face for itself, the
+  balance of every round stays as it was (tested).
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
 - Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
