@@ -11103,9 +11103,28 @@ def ouders_instagram(browser, base, problems):
         page.wait_for_timeout(250)
         if page.evaluate("window.__opened.length") or meta:
             problems.append(f"{name}: a wrong answer opened {page.evaluate('window.__opened')} {meta}")
-        if page.is_visible("#overlay"):
-            page.click("#ov-buttons .btn.secondary")
-            page.wait_for_timeout(200)
+        # two more wrong answers (three in all, parental-gate.js MAX_TRIES): the gate closes, nothing opened
+        for _ in range(2):
+            if page.locator(".gate-input").count():
+                page.fill(".gate-input", "1000")
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(200)
+        if page.is_visible("#overlay") or page.evaluate("window.__opened.length") or meta:
+            problems.append(f"{name}: after three wrong answers overlay {page.is_visible('#overlay')}, opened {page.evaluate('window.__opened')} {meta}")
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons .btn.secondary")
+                page.wait_for_timeout(200)
+        if app:
+            # the Android back button with the gate open closes the card and opens nothing
+            btn.tap()
+            page.wait_for_selector(".gate-input")
+            page.evaluate("window.__bubbels.back()")  # the Android back button (the test hook, as in the game parts)
+            page.wait_for_timeout(250)
+            if page.evaluate("window.__opened.length") or meta:
+                problems.append(f"{name}: the back button at the gate opened {page.evaluate('window.__opened')} {meta}")
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons .btn.secondary")
+                page.wait_for_timeout(200)
         # the right answer: exactly the account, once
         btn.tap()
         solve_gate(page, lang)
@@ -20342,7 +20361,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON, **GEVOELENS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON, **GEVOELENS_ON, **OUDERS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
