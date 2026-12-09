@@ -48,12 +48,22 @@ jobs:
           else
             node tools/check-completability.mjs
           fi
-  smoke:
+  smoke-shard:
     # the Playwright smoke test (tests/smoke.py): every game played in a real headless Chromium
     # against web/ served on 127.0.0.1; it fails on any request from the page outside that server.
     # Only the runner downloads the test tools (Playwright and its browser), the app stays vendored.
+    # The full run (tests/smoke.py FULL_RUN) is split into SHARDS jobs that run at once: `--shard k/n`
+    # gives every part to exactly one shard, balanced by tests/smoke-times.json (#245: one job took
+    # 80 min on 8 Dec 2026). The job `smoke` below is the one result branch checks and scripts read.
+    name: smoke ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100  # the suite took 26-30 min early Nov 2026, 40 with Kleurenkermis (26 Nov), 46 on 1 Dec before the four games of batch 2 and 73 with Planeten (7 Dec, #238; 75 was the limit); splitting it is a follow-up
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false  # one failing shard must not hide what the others found
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]  # more shards: a longer list; k and n come from the job's place in it
+    env:
+      PYTHONUNBUFFERED: '1'  # every part's line ([smoke] <part>: <s> s) in the log as it ends
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,13 +71,25 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps --only-shell chromium
-      - run: python tests/smoke.py
+      - run: python tests/smoke.py --shard $(( ${{ strategy.job-index }} + 1 ))/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: smoke-shots
+          name: smoke-shots-${{ matrix.shard }}
           path: shots/
           retention-days: 7
+  smoke:
+    # one result for the whole smoke test (branch checks, `gh pr checks`, accept's needs): green only
+    # when every shard passed; a failed, cancelled or skipped shard makes it red
+    if: always()
+    needs: smoke-shard
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.smoke-shard.result }}
+        run: |
+          echo "smoke shards: $RESULT"
+          test "$RESULT" = success
   fastlane:
     # the release lanes parse, and the store texts fit the limits (no keys needed)
     runs-on: ubuntu-latest
