@@ -287,7 +287,9 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
   every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
-  unchanged); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
+  unchanged) and always accepted in every other story too (Mark's mail of 9 Dec 2026, 18:17: oké is altijd
+  goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
+  goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck

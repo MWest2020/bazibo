@@ -3,7 +3,8 @@
 // feel like that. For 8-10 two feelings at once and the feelings thermometer (rules.js).
 //
 // Calm and never wrong: a face that does not fit only asks to look again (greyed, nothing counted);
-// after one try the face most children pick glows. Every finished round gets its three stars. The
+// after one try the face most children pick glows. Oké is always good (Mark, 9 Dec 2026: "het is een
+// safe-space voor die kleine"): picked in any story it ends the question with a warm line, no hint. Every finished round gets its three stars. The
 // child sets the pace: the next story comes with Verder, never by a clock. No voice; the shell's
 // sounds only.
 //
@@ -226,7 +227,8 @@ export function createGevoelens(shell) {
     const meter = $('#gv-meter');
     const story = $('#gv-story');
     let friendHtml = '';
-    if (qq.kind === 'face') friendHtml = st.done ? friendSvg(qq.friend, qq.right) : '';
+    // the friend shows the face that was picked (oké, always good, shows oké: no hint of another feeling)
+    if (qq.kind === 'face') friendHtml = st.done ? friendSvg(qq.friend, st.picked[0] || qq.right) : '';
     else if (qq.kind === 'word') friendHtml = friendSvg(qq.friend, qq.right);
     else if (qq.kind === 'help') friendHtml = friendSvg(qq.friend, st.done ? 'rustig' : qq.feeling);
     else if (qq.kind === 'mixed') friendHtml = st.picked.length ? st.picked.map((f) => headSvg(qq.friend, f)).join('') : '';
@@ -320,6 +322,7 @@ export function createGevoelens(shell) {
     if (res.fits) {
       sfx.chime();
       if (qq.kind === 'face' && qq.right === OK) game.said = ['gevoelens.yesOk', { friend: qq.friend, feeling: qq.right, why: 'gevoelens.why.oke' }];
+      else if (qq.kind === 'face' && opt === OK) game.said = ['gevoelens.okAlways', {}]; // oké is always good, a warm line
       else if (qq.kind === 'face') game.said = ['gevoelens.yes', { friend: qq.friend, feeling: qq.right, why: `gevoelens.why.${qq.story}` }];
       else if (qq.kind === 'word') game.said = ['gevoelens.yesWord', { friend: qq.friend, feeling: qq.right, cue: `gevoelens.cue.${qq.right}` }];
       else if (qq.kind === 'help') game.said = ['gevoelens.calmer', { friend: qq.friend, helps: `gevoelens.helps.${opt}` }];

@@ -15921,11 +15921,14 @@ GV_WORDS_WHOLE = "[...document.querySelectorAll('#gv-opts .gv-word')].filter(e =
 def gevoelens_ok_rounds(browser, base, problems):
     """Oké in the 3-5 rounds (release flag gevoelens-ok on; Mark's reply of 9 Dec 2026, 13:01: "Ik bedoelde
     een vierde optie bij de spelletjes zelf"), at 390x844 by real touch under the real CSP: round t1-1 from
-    the menu shows four faces in every story, oké among them; oké tapped where it does not fit rests (greyed,
-    "Kijk nog eens naar het plaatje", nothing counted, no glow yet); the oké story (Bol wacht op de bus) by
-    a tap on oké: Bol with the oké face and "Er gebeurt niks bijzonders, dan voel je je gewoon oké."; the
-    round to its end card with 3 stars, the save holding the stars only; axe on the four faces and the oké
-    story. Then the four faces on screen, 48 px or more, clear of the story card, every word whole on one
+    the menu shows four faces in every story, oké among them; another face tapped where it does not fit
+    rests (greyed, "Kijk nog eens naar het plaatje", nothing counted, no glow yet); oké is always good (Mark,
+    9 Dec 2026: "het is een safe-space voor die kleine"): tapped in a sad, angry or scary story it is
+    accepted, never greyed, with "Oké is ook goed. Je mag je gewoon oké voelen.", the friend with the oké face,
+    no glow and Verder; the oké story (Bol wacht op de bus) by a tap on oké: Bol with the oké face and "Er
+    gebeurt niks bijzonders, dan voel je je gewoon oké."; the round to its end card with 3 stars, the save
+    holding the stars only; then round t1-2 played with oké only, to its end card with 3 stars; axe on the
+    four faces, oké in a difficult story and the oké story. Then the four faces on screen, 48 px or more, clear of the story card, every word whole on one
     line inside its face, Verder on screen, no sideways scroll, at 320x568, 568x320, 844x390 (English),
     390x844 and 320x568 in German ("ganz okay") and 768x1024; 6-7 keeps its four faces without oké.
     Screenshots shots/gevoelens-ok-ronde-*."""
@@ -15950,13 +15953,15 @@ def gevoelens_ok_rounds(browser, base, problems):
         problems.append(f"{label}: four faces are not two by two on a phone")
     page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-390x844.png"))
     vm_axe(page, "gevoelens-ok-ronde", problems)
-    gv_tap(page, cdp, "oke")
+    # the other faces keep their behaviour: one that does not fit rests and asks to look again
+    other = next(f for f in q["options"] if f not in ("oke", q["right"]))
+    gv_tap(page, cdp, other)
     st = gv_state(page)
     status = page.inner_text("#gv-status")
-    if st["st"]["tried"] != ["oke"] or st["st"]["done"] or st["st"]["help"] or "Kijk nog eens naar het plaatje" not in status or page.locator("#gv-opts .gv-opt.glow").count():
-        problems.append(f"{label}: oké where it does not fit: {st['st']}, says {status!r}")
-    if not page.locator("#gv-opts .gv-opt.tried[data-opt='oke']:disabled").count():
-        problems.append(f"{label}: oké does not rest after a tap where it does not fit")
+    if st["st"]["tried"] != [other] or st["st"]["done"] or st["st"]["help"] or "Kijk nog eens naar het plaatje" not in status or page.locator("#gv-opts .gv-opt.glow").count():
+        problems.append(f"{label}: {other} where it does not fit: {st['st']}, says {status!r}")
+    if not page.locator(f"#gv-opts .gv-opt.tried[data-opt='{other}']:disabled").count():
+        problems.append(f"{label}: {other} does not rest after a tap where it does not fit")
     if re.search(r"\b(fout|wrong|verkeerd)\b", status, re.I):
         problems.append(f"{label}: the line says {status!r}")
     page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-niet-390x844.png"))
@@ -15965,12 +15970,36 @@ def gevoelens_ok_rounds(browser, base, problems):
         problems.append(f"{label}: {q['right']} did not end the first story")
     gv_next(page, cdp)
     seen_ok = False
+    seen_hard = False
     for i in range(1, 6):
         st = gv_state(page)
         q = st["q"]
         if len(q["options"]) != 4 or q["options"].count("oke") != 1:
             problems.append(f"{label}: story {i} has the faces {q['options']}")
-        if q["right"] == "oke":
+        if q["right"] in ("verdrietig", "boos", "bang") and not seen_hard:
+            # oké is always good: in a sad, angry or scary story too, with a warm line and no hint
+            seen_hard = True
+            gv_tap(page, cdp, "oke")
+            st = gv_state(page)
+            status = page.inner_text("#gv-status")
+            if not st["st"]["done"] or st["st"]["picked"] != ["oke"] or st["st"]["tried"] or st["st"]["help"]:
+                problems.append(f"{label}: oké in the {q['right']} story {q['story']}: {st['st']}")
+            if status != "Oké is ook goed. Je mag je gewoon oké voelen." or "Kijk nog eens" in status or "meeste kinderen" in status:
+                problems.append(f"{label}: after oké in the {q['right']} story the line says {status!r}")
+            if page.locator("#gv-opts .gv-opt.tried").count() or page.locator("#gv-opts .gv-opt.glow").count():
+                problems.append(f"{label}: after oké in the {q['right']} story a face is greyed or glows")
+            if not page.locator("#gv-opts .gv-opt.on[data-opt='oke']").count() or page.locator("#gv-opts .gv-opt.rest[data-opt='oke']").count():
+                problems.append(f"{label}: oké is not lit once picked in the {q['right']} story")
+            faded = page.evaluate("getComputedStyle(document.querySelector(\"#gv-opts .gv-opt[data-opt='oke'] svg\")).opacity")
+            if faded != "1":
+                problems.append(f"{label}: oké is drawn faded ({faded})")
+            if not page.is_visible("#gv-friend") or page.evaluate("document.querySelector('#gv-friend').dataset.key").split(":")[-2] != "oke" or not page.is_visible("#gv-next"):
+                problems.append(f"{label}: after oké in the {q['right']} story no oké friend or no Verder")
+            if page.locator("#gv-dots i.on").count() != i + 1:
+                problems.append(f"{label}: oké in the {q['right']} story does not count for the dots")
+            page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-altijd-390x844.png"))
+            vm_axe(page, "gevoelens-ok-ronde-oke-altijd", problems)
+        elif q["right"] == "oke":
             seen_ok = True
             story = page.inner_text("#gv-story")
             if story != "Bol wacht op de bus, zoals elke ochtend." or "blij" in q["options"] or "trots" in q["options"]:
@@ -15993,12 +16022,32 @@ def gevoelens_ok_rounds(browser, base, problems):
         gv_next(page, cdp)
     if not seen_ok:
         problems.append(f"{label}: no oké story in t1-1")
+    if not seen_hard:
+        problems.append(f"{label}: no sad, angry or scary story in t1-1")
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
     if page.inner_text("#ov-title") != "Super!" or page.locator("#ov-art .star.on").count() != 3:
         problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r}")
     saved = page.evaluate("window.__bubbels.gevoelens.saved()")
     if saved["stars"] != {"t1-1": 3}:
         problems.append(f"{label}: saved {saved}")
+    # a child who always picks oké finishes a round, with its three stars (the end card's Volgende ronde)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    if gv_state(page)["roundId"] != "t1-2" or where(page)[1]:
+        problems.append(f"{label}: Volgende ronde did not start t1-2")
+    for i in range(6):
+        gv_tap(page, cdp, "oke")
+        st = gv_state(page)
+        if not st["st"]["done"] or st["st"]["tried"]:
+            problems.append(f"{label}: t1-2 story {i} ({st['q']['right']}) did not end with oké: {st['st']}")
+            break
+        gv_next(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Super!" or page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: t1-2 with oké only: the end card {page.inner_text('#ov-title')!r}")
+    saved = page.evaluate("window.__bubbels.gevoelens.saved()")
+    if saved["stars"] != {"t1-1": 3, "t1-2": 3}:
+        problems.append(f"{label}: saved after t1-2 {saved}")
     gv_check_private(page, label, problems)
     sec = json.dumps(gv_saved_section(page))
     if "oke" in sec or "oké" in sec or gv_save_text(page) == before:
