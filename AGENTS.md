@@ -221,6 +221,14 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   the home screen and of Settings says "© 2026 westerweel.work" (`footer.madeBy`), a button (no bare
   link out of the app, kids' store rules) that opens westerweel.work only through `askParent`; in the app it leaves as a top-level navigation, which Capacitor
   hands to the system browser (never `window.open`). Smoke part `maker`.
+- **Voor ouders: Volg Bazibo op Instagram** (Settings, `#setting-parents`; Mark, 9 Dec 2026: "misschien in de
+  settings pagina doorverwijzen naar onze instagram? eventueel achter ouder lock?"; flag `'ouders-instagram'`): a button,
+  not a link, that opens `INSTAGRAM_URL` (`web/js/store-links.js`, exactly https://www.instagram.com/bazibo_app/, no
+  tracking parameters) only through `askParent`, then `openOutside` like the maker's line (in the app the system browser
+  or the Instagram app). Nothing of Instagram is embedded or loaded (no script, picture, logo or SDK; the CSP does not
+  name it) and nothing counts the tap. The account it opens must never link a GoFundMe (Bazibo never asks for
+  donations; 9 Dec 2026 the bio's website was a gofund.me link, so the flag stays `'test'` until that is gone).
+  `tests/ouders-instagram.test.js`, smoke part `ouders_instagram`.
 - **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
   puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability
   test, `tests/<id>.solvable.test.js`, that proves **every** level it ships or generates can be
@@ -273,6 +281,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
   (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
   part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
+  `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58): `'gevoelens-ok'`, Gevoelens' oké
   ("gewoon oké", EN okay, DE ganz okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een
   gevoel, never a feeling of the picture stories, on the nice side of 2:1 (smoke part `gevoelens-ok`;

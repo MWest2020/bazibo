@@ -287,7 +287,7 @@
       </div>
     </section>
 
-    <!-- settings: language, sound, the full version, transfer, about, privacy, terms, questions and complaints, the maker -->
+    <!-- settings: language, sound, the full version, transfer, about, for parents (Instagram), privacy, terms, questions and complaints, the maker -->
     <section id="screen-settings" class="screen" aria-label="Instellingen" data-i18n-aria="settings.title">
       <header class="bar">
         <button class="btn icon" type="button" data-go="home" data-i18n-aria="common.back" aria-label="Terug">
@@ -326,6 +326,13 @@
           <h3 data-i18n="settings.about">Over Bazibo</h3>
           <p class="setting-text" data-i18n="settings.aboutText">Wie Bazibo maakt, en waarom.</p>
           <button id="btn-about" class="btn secondary wide" type="button" data-go="about" data-i18n="settings.aboutBtn">Lees het verhaal</button>
+        </div>
+        <!-- Voor ouders (Mark, 9 Dec 2026; flag 'ouders-instagram', main.js shows it): Bazibo on Instagram. It leaves
+             the app, so a button that asks the parental gate first, never a bare link (kids' store rules) -->
+        <div id="setting-parents" class="setting" hidden>
+          <h3 data-i18n="settings.parents">Voor ouders</h3>
+          <p class="setting-text" data-i18n="settings.instaText">Nieuwe spelletjes en updates, voor ouders.</p>
+          <button id="btn-instagram" class="btn secondary wide" type="button" data-i18n="settings.insta">Volg Bazibo op Instagram</button>
         </div>
         <p class="small-links"><a id="privacy-link" href="nl/privacy/index.html" data-i18n="settings.privacy">Privacy</a> · <a id="terms-link" href="nl/voorwaarden/index.html" data-i18n="settings.terms">Voorwaarden</a> · <a id="help-link" href="nl/vragen/index.html" data-i18n="settings.help">Vragen en klachten</a> <span data-sales>· <a id="roadmap-link" href="nl/plannen/index.html" data-i18n="settings.roadmap">Plannen</a></span></p>
         <p class="made-by"><button id="made-by-settings" class="made-by-link" type="button" data-i18n="footer.madeBy">© 2026 westerweel.work</button></p>
