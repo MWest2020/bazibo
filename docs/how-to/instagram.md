@@ -98,6 +98,18 @@ single image `02-spellen`; `01-welkom` stays in the queue, rejected on the posti
 come from the style kit on the agent host (`~/bazibo-insta-kit/src/carousel-30.js`, not in git),
 not from `npm run social`.
 
+Several updates in one carousel (Mark, 8 Dec 2026: "Ja, updates via carroussel is leuk. doe eht voor
+deonderdag. Inclueif duit als taal"): `dec-8-update` (Thursday 10 Dec) shows the 8 Dec release, the
+word puzzles, Aankleden and German in 8 slides, so the separate posts `dec-13-woorden` and
+`dec-16-aankleden` were taken out of the queue on 9 Dec 2026. A carousel keeps to 10 slides at most
+(Instagram allows 20). `npm run social` makes 1 to 3 games; for a longer carousel, render extra slides
+with the same `tools/social/layout.mjs` (cover, then one slide per game). The stale `dec-2-update`
+and `dec-2-limonade` (seeded 2 Dec, never asked, by now old news) were dropped the same day, on Mark's
+default "weghalen" (he did not object). On 9 Dec Mark asked for German first ("Misschien in het duits als eerste, dan
+nederland, woordzoekers de rest goed"): the slides are now Duits, the overview (the old cover, the only
+slide with Planeten, so it stays near the front), Kaartpuzzel, Woordzoeker, Zweedse puzzel, Gevoelens,
+Aankleden, Disco, and the caption follows that order. "de rest goed" was his akkoord for this version.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.

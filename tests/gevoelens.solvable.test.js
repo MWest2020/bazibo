@@ -1,10 +1,11 @@
-// Completability (AGENTS.md, Hard rules): every Gevoelens round can be finished. Every question of
-// every menu round and of 300 seeded rounds per tier is played to its end through the game's own
+// Completability (AGENTS.md, Hard rules): every Gevoelens round can be finished, with the release flag
+// gevoelens-ok off and on. Every question of every menu round and of 300 seeded rounds per tier is played to its end through the game's own
 // rule (choose): first a tap on every option that does not fit (never counted; then what fits glows), then the options that fit, in the order the question wants (a face, two feelings at
 // once, the thermometer from a little to a lot); a help question ends with whichever helper is picked.
+// With the flag on, a child who always picks oké finishes every 3-5 round too (oké is always good, Mark 9 Dec 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, fixedRound, makeRound, startQuestion, choose, expected } from '../web/games/gevoelens/rules.js';
+import { TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, OK, fixedRound, makeRound, startQuestion, choose, expected, accepted } from '../web/games/gevoelens/rules.js';
 
 function playQuestion(q, where, pickLast = false) {
   let st = startQuestion();
@@ -14,8 +15,9 @@ function playQuestion(q, where, pickLast = false) {
     const want = expected(q, st);
     assert.ok(want.length >= 1, `${where}: something fits`);
     for (const w of want) assert.ok(q.options.includes(w) && !st.picked.includes(w), `${where}: ${w} is on screen and open`);
-    // a child who first taps everything else: each one only asks to look again
-    const rest = q.options.filter((x) => !want.includes(x) && !st.picked.includes(x) && !st.tried.includes(x));
+    // a child who first taps everything else: each one only asks to look again (oké, always good, ends it)
+    const ends = accepted(q, st);
+    const rest = q.options.filter((x) => !ends.includes(x) && !st.picked.includes(x) && !st.tried.includes(x));
     for (const o of rest) {
       const r = choose(q, st, o);
       assert.ok(!r.fits && !r.done, `${where}: ${o} does not end the question`);
@@ -30,18 +32,35 @@ function playQuestion(q, where, pickLast = false) {
   return true;
 }
 
+/** A child who always picks oké where it is a face (Mark, 9 Dec 2026: oké is always good): each question
+ *  ends with that one tap, after or without a face that did not fit first. */
+function playOk(q, where) {
+  if (!q.options.includes(OK)) return playQuestion(q, where);
+  const r = choose(q, startQuestion(), OK);
+  assert.ok(r.fits && r.done, `${where}: oké ends it`);
+  const other = q.options.find((x) => x !== OK && x !== q.right);
+  const late = choose(q, choose(q, startQuestion(), other).st, OK);
+  assert.ok(late.fits && late.done, `${where}: oké after ${other} ends it`);
+  return true;
+}
+
 function playRound(qs, where) {
   assert.equal(qs.length, ROUND_LEN);
   qs.forEach((q, i) => {
     playQuestion(q, `${where} q${i} ${q.kind}`);
     playQuestion(q, `${where} q${i} ${q.kind} (other order)`, true);
+    playOk(q, `${where} q${i} ${q.kind} (always oké)`);
   });
   return true;
 }
 
-for (const tier of TIER_IDS) {
-  test(`${tier}: every menu round and 300 seeded rounds can be finished`, () => {
-    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`), `${tier}-${n}`));
-    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729 }), `${tier} seed ${seed}`));
-  });
+for (const ok of [false, true]) {
+  // ok: the release flag gevoelens-ok (oké as a fourth face in 3-5, and one oké story a round)
+  const flag = ok ? ' with oké' : '';
+  for (const tier of TIER_IDS) {
+    test(`${tier}${flag}: every menu round and 300 seeded rounds can be finished`, () => {
+      for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, ok), `${tier}-${n}${flag}`));
+      for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, ok }), `${tier} seed ${seed}${flag}`));
+    });
+  }
 }

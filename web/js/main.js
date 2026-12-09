@@ -15,7 +15,7 @@ import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
-import { PLAY_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
+import { PLAY_URL, INSTAGRAM_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { REVOKED } from './revoked.js';
 import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
@@ -405,6 +405,21 @@ for (const id of ['#made-by-home', '#made-by-settings']) {
     });
   });
 }
+
+// Settings › Voor ouders: "Volg Bazibo op Instagram" (Mark, 9 Dec 2026; flag 'ouders-instagram'). The same way
+// out as the maker's line: a button, the parental gate, then the system browser or the Instagram app
+// (in the app a top-level navigation, which Capacitor hands to the system: Android an ACTION_VIEW
+// intent, iOS UIApplication open; on the website a new tab without an opener, the page's
+// no-referrer policy sends no referrer). Nothing of Instagram is loaded before that, nothing counts the tap.
+$('#setting-parents').hidden = !isOn('ouders-instagram');
+$('#btn-instagram').addEventListener('click', () => {
+  if (starting()) return;
+  tap();
+  askParent(() => {
+    hideOverlay();
+    openOutside(INSTAGRAM_URL);
+  });
+});
 
 // ---------- home tiles ----------
 

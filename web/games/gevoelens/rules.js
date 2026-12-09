@@ -19,23 +19,45 @@
 // (verdrietig, boos, bang), never two difficult moments in a row, and it starts and ends positive
 // (`moments`, `MOODS`; tested over every menu round and 200 seeds per tier). A thermometer counts as three
 // moments (three little stories of its feeling), a mixed story as its two feelings. The pool leans the same
-// way: twice as many positive stories as difficult ones.
+// way: twice as many positive stories as difficult ones. Oké (gevoelens-ok, `OK` below) counts as nice
+// (neutral and calm, never difficult); with the flag on it is the fourth face in every 3-5 story and the
+// face that fits one ordinary-moment story a round (`OK_STORIES`), never the first or the last. Oké is
+// always good (Mark, 9 Dec 2026: "het is een safe-space voor die kleine"): picked in any story it is
+// accepted like the face that fits, with a warm line and no hint (`okAlways`, `accepted`).
 //
 // Tiers, harder by what must be seen, never by speed:
-//   t1 (3-5)  `face`: tap the face that fits a tiny picture story ("Het ijsje van Bol valt").
+//   t1 (3-5)  `face`: tap the face that fits a tiny picture story ("Het ijsje van Bol valt"); with
+//             gevoelens-ok four faces: the three of before plus oké.
 //   t2 (6-7)  `face` with four faces, `word`: which word fits this face, and `help`: what helps when
 //             you feel like that (every option helps; the friend calms down whichever is picked).
 //   t3 (8-10) `mixed`: two feelings at once (pick both), and `meter`: the feelings thermometer, three
 //             little stories of one feeling from a little to a lot.
 
 export const FEELINGS = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots']);
-/** The feelings that feel good (verrast: only nice surprises in this game) and the difficult ones. */
-export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig']);
+/**
+ * Oké, "gewoon oké" (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze. denk wel een
+ * goede in het gevoelens-spelletje voor age 4-5"; release flag gevoelens-ok): neutral and calm, a small
+ * flat smile. A face the child picks for itself (Hoe voel jij je vandaag?, Teken een gevoel), and (Mark's
+ * reply of 9 Dec 2026, 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf") the fourth face in
+ * every 3-5 picture story. Not in FEELINGS: the stories of before, the words, the helpers, the mixed
+ * stories and the thermometers stay as they are. It is the face that fits its own ordinary-moment stories
+ * (OK_STORIES: nothing special happens), and in every other story it is always accepted too (Mark, 9 Dec
+ * 2026: a safe choice, we never force a feeling; `okAlways`). For the 2:1 rule it counts on the nice side
+ * (POSITIVE: never a difficult feeling), like rustig.
+ */
+export const OK = 'oke';
+/** The feelings that feel good (verrast: only nice surprises in this game; oké and rustig: neutral and
+ *  calm, so never difficult) and the difficult ones. */
+export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig', OK]);
 export const HARD = Object.freeze(['verdrietig', 'boos', 'bang']);
 export const isPositive = (f) => POSITIVE.includes(f);
 /** The order of the faces where the child picks one (Hoe voel jij je vandaag?, Teken een gevoel): the
  *  nice ones first; every feeling stays there, so a child who feels sad can say so. */
 export const PICK_ORDER = Object.freeze(['blij', 'trots', 'verrast', 'verdrietig', 'boos', 'bang']);
+/** The same with oké (gevoelens-ok): after the nice ones, before the difficult ones, in the middle. */
+export const PICK_ORDER_OK = Object.freeze(['blij', 'trots', 'verrast', OK, 'verdrietig', 'boos', 'bang']);
+/** The faces to pick from: with oké when the flag gevoelens-ok is on. */
+export const pickOrder = (ok) => (ok ? PICK_ORDER_OK : PICK_ORDER);
 export const FRIENDS = Object.freeze(['blokje', 'bol', 'punt']);
 
 /** Feelings that lie close together: never options side by side when one face must fit. */
@@ -82,6 +104,23 @@ export const STORIES = Object.freeze([
   { id: 'brief', friend: 'punt', pic: 'brief', feeling: 'verrast' },
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
+
+/**
+ * The ordinary moments where oké fits (gevoelens-ok, 3-5 only): everyday, nothing special happening, said
+ * so in the story ("zoals elke avond"). One of them a round, never the first or the last story. Their other
+ * faces are never blij or trots (`OK_AWAY`): those lie close to oké (a smile; doing something alone can feel
+ * proud), so oké is clearly the face that fits. Strings: `gevoelens.story.<id>`; the line after is one for
+ * all of them, `gevoelens.why.oke` ("Er gebeurt niks bijzonders, dan voel je je gewoon oké.").
+ */
+export const OK_STORIES = Object.freeze([
+  { id: 'bus', friend: 'bol', pic: 'bushalte', feeling: OK },
+  { id: 'tanden', friend: 'punt', pic: 'tandenborstel', feeling: OK },
+  { id: 'jas', friend: 'blokje', pic: 'jas', feeling: OK },
+  { id: 'handen', friend: 'bol', pic: 'kraan', feeling: OK },
+]);
+export const OK_STORY_IDS = Object.freeze(OK_STORIES.map((s) => s.id));
+/** Never a face beside oké in its own stories: they lie close to it. */
+export const OK_AWAY = Object.freeze(['blij', 'trots']);
 
 /**
  * What can help with a feeling that is hard (t2 `help`). Every helper offered for a feeling helps with
@@ -181,14 +220,16 @@ export const ROUNDS_PER_TIER = 6;
  *  what fits is left to tap). The first tap only asks to look again. */
 export const MAX_TRIES = 2;
 /**
- * Per tier: the kinds of question in a round, and the mood of each (`moods`: one list, or for 8-10 two
+ * Per tier (`okFace`: with gevoelens-ok oké is a fourth face there, 3-5 only: 6-7 and 8-10 already show
+ * four faces and their words, helpers, mixed stories and thermometers have no ordinary moment): the kinds
+ * of question in a round, and the mood of each (`moods`: one list, or for 8-10 two
  * lists of which a round takes one): 'pos' a nice feeling, 'hard' a difficult one (a `help` question is
  * always about a difficult feeling, and ends with the friend calm), for a mixed story 'pp' or 'ph'.
  * Every list gives at least 2 nice moments for every difficult one (tested): 3-5 four and two, 6-7 four and
  * two, 8-10 nine and three (with a difficult thermometer) or ten and two.
  */
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '3-5', faces: 3, plan: Object.freeze(['face', 'face', 'face', 'face', 'face', 'face']), moods: Object.freeze([Object.freeze(['pos', 'pos', 'hard', 'pos', 'hard', 'pos'])]) }),
+  t1: Object.freeze({ age: '3-5', faces: 3, okFace: true, plan: Object.freeze(['face', 'face', 'face', 'face', 'face', 'face']), moods: Object.freeze([Object.freeze(['pos', 'pos', 'hard', 'pos', 'hard', 'pos'])]) }),
   t2: Object.freeze({ age: '6-7', faces: 4, plan: Object.freeze(['face', 'help', 'word', 'face', 'word', 'face']), moods: Object.freeze([Object.freeze(['pos', 'hard', 'pos', 'pos', 'hard', 'pos'])]) }),
   t3: Object.freeze({
     age: '8-10',
@@ -252,6 +293,19 @@ function faceOptions(right, n, rand) {
   return shuffle([right, ...others], rand);
 }
 
+/** The three faces of before with oké among them (gevoelens-ok), at a place of its own. */
+function withOkFace(options, rand) {
+  const out = options.slice();
+  out.splice(Math.floor(rand() * (out.length + 1)), 0, OK);
+  return out;
+}
+
+/** The faces of an oké story: oké and `n - 1` others, never one close to it (OK_AWAY). */
+function okOptions(n, rand) {
+  const others = shuffle(FEELINGS.filter((f) => !OK_AWAY.includes(f)), rand).slice(0, n - 1);
+  return shuffle([OK, ...others], rand);
+}
+
 /** Takes the next item of a shuffled deck, refilling it when empty, never the same id twice in a row. */
 function deck(list, rand) {
   let pile = [];
@@ -276,14 +330,18 @@ function deck(list, rand) {
 }
 
 /**
- * One round: ROUND_LEN questions along the tier's plan. Questions:
+ * One round: ROUND_LEN questions along the tier's plan; `ok` (the flag gevoelens-ok) adds oké in a tier
+ * with `okFace`: a fourth face in every story, and one oké story a round in a nice face slot that is not
+ * the first or the last (the flag off: the rounds of before, the same seed giving the same round);
+ * `okPick` picks that story by number (the menu rounds), else it comes from the seed.
+ * Questions:
  *   face  { kind, story, friend, pic, right (a feeling), options (feelings) }
  *   word  { kind, friend, right, options }
  *   help  { kind, story, friend, pic, feeling, options (helper ids) }
  *   mixed { kind, story, friend, pic, ok (feelings), options (feelings) }
  *   meter { kind, meter, friend, feeling, order (steps, a little to a lot), options (the steps shuffled) }
  */
-export function makeRound({ tier, seed }) {
+export function makeRound({ tier, seed, ok = false, okPick = null }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const rand = rng(seed);
@@ -295,15 +353,26 @@ export function makeRound({ tier, seed }) {
   const qs = [];
   const moods = T.moods.length > 1 ? T.moods[Math.floor(rand() * T.moods.length)] : T.moods[0];
   const fitsMood = (f, mood) => (mood === 'hard' ? !isPositive(f) : isPositive(f));
+  const withOk = !!(ok && T.okFace);
+  // a menu round takes its oké story by its number (okPick), so the six menu rounds show all four
+  const okStories = withOk ? (Number.isInteger(okPick) ? () => OK_STORIES[okPick % OK_STORIES.length] : deck(OK_STORIES, rand)) : null;
+  const okSlots = T.plan.map((kind, i) => (kind === 'face' && moods[i] === 'pos' && i > 0 && i < T.plan.length - 1 ? i : -1)).filter((i) => i >= 0);
+  const okSlot = withOk ? okSlots[Math.floor(rand() * okSlots.length)] : -1;
   T.plan.forEach((kind, i) => {
     const mood = moods[i];
-    if (kind === 'face') {
+    if (kind === 'face' && i === okSlot) {
+      const s = okStories();
+      usedStories.add(s.id);
+      usedFeelings.push(OK);
+      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, right: OK, options: okOptions(T.faces + 1, rand) });
+    } else if (kind === 'face') {
       // a different story every time, of the slot's mood, and no feeling twice in a row
       const prev = usedFeelings[usedFeelings.length - 1];
       const s = stories((x) => !usedStories.has(x.id) && x.feeling !== prev && fitsMood(x.feeling, mood));
       usedStories.add(s.id);
       usedFeelings.push(s.feeling);
-      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, right: s.feeling, options: faceOptions(s.feeling, T.faces, rand) });
+      const options = faceOptions(s.feeling, T.faces, rand);
+      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, right: s.feeling, options: withOk ? withOkFace(options, rand) : options });
     } else if (kind === 'word') {
       const prev = usedFeelings[usedFeelings.length - 1];
       const pool = shuffle(FEELINGS.filter((f) => f !== prev && fitsMood(f, mood)), rand);
@@ -328,10 +397,11 @@ export function makeRound({ tier, seed }) {
   return qs;
 }
 
-/** The round behind a menu cell: `t1-3` and so on (fixed, so the menu's rounds are the same each time). */
-export const fixedRound = (id) => {
-  const [tier] = String(id).split('-');
-  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`) });
+/** The round behind a menu cell: `t1-3` and so on (fixed, so the menu's rounds are the same each time;
+ *  `ok`: the flag gevoelens-ok). */
+export const fixedRound = (id, ok = false) => {
+  const [tier, r] = String(id).split('-');
+  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`), ok, okPick: Number(r) - 1 });
 };
 
 /**
@@ -350,12 +420,27 @@ export function expected(q, st) {
 }
 
 /**
- * A tap on option `opt`: returns { st (the new state), fits (it fits now), done }. Pure: nothing is
- * counted; a tap that does not fit only asks to look again, and after MAX_TRIES the one that fits glows.
+ * Oké is always good (Mark's mail, 9 Dec 2026: "Nee, de okay optie moet altijd geaccepteerd worden. het is
+ * een safe-space voor die kleine. Iemand die zijn gevoelens niet anders kan uitdrukken, mag dat. Anders
+ * verplichten we tot een emotie"): wherever oké is a face on screen (the 3-5 stories with gevoelens-ok), a
+ * tap on it ends the question like the face that fits: never resting, never "Kijk nog eens", no glow after.
+ * `expected` stays the face most children name (what glows after two tries); this is what a tap may end with.
+ */
+export const okAlways = (q, opt) => opt === OK && q.kind === 'face' && q.options.includes(OK);
+/** What a tap may end the question with now: what fits (`expected`) and, on a face question, oké. */
+export function accepted(q, st) {
+  const want = expected(q, st);
+  return q.kind === 'face' && q.options.includes(OK) && !want.includes(OK) ? [...want, OK] : want;
+}
+
+/**
+ * A tap on option `opt`: returns { st (the new state), fits (it ends the question well), done }. Pure:
+ * nothing is counted; a tap that does not fit only asks to look again, and after MAX_TRIES the one that
+ * fits glows. Oké is always accepted (`okAlways`).
  */
 export function choose(q, st, opt) {
   if (st.done || !q.options.includes(opt) || st.picked.includes(opt)) return { st, fits: false, done: st.done };
-  const want = expected(q, st);
+  const want = accepted(q, st);
   if (want.includes(opt)) {
     const picked = [...st.picked, opt];
     const done = q.kind === 'mixed' ? picked.length >= 2 : q.kind === 'meter' ? picked.length >= q.order.length : true;

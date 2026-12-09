@@ -84,7 +84,8 @@
   gap: 10px;
 }
 .gv-opts[data-kind='word'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'],
+/* four faces: 6-7, 8-10, and 3-5 with oké (gevoelens-ok) */
+.gv-opts[data-kind='face'][data-count='4'],
 .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gv-opt {
   min-height: 56px;
@@ -128,10 +129,10 @@
 .gv-level.l1 { box-shadow: inset 0 0 0 2px #ffb26b; }
 .gv-level.l2 { box-shadow: inset 0 0 0 2px #e85d56; }
 
-/* four faces two by two on phones, so a long word (verdrietig, surprised) never breaks */
+/* four faces two by two on phones, so a long word (verdrietig, surprised, ganz okay) never breaks */
 @media (max-width: 440px) {
-  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'] .gv-head-svg, .gv-opts[data-kind='mixed'] .gv-head-svg { width: min(100%, 68px); }
+  .gv-opts[data-kind='face'][data-count='4'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gv-opts[data-kind='face'][data-count='4'] .gv-head-svg, .gv-opts[data-kind='mixed'] .gv-head-svg { width: min(100%, 68px); }
 }
 
 #gv-next { flex: none; min-width: 180px; }
@@ -159,6 +160,10 @@
   .gv-opt .gv-head-svg { width: min(100%, 48px); }
   .gv-opt .gv-opt-pic { width: min(100%, 44px); }
   .gv-status { min-height: 2em; }
+  /* four faces two by two (3-5 with oké, 6-7, 8-10): smaller faces, so a long line after the story, the
+     story card, the faces and Verder all fit without scrolling (320x568, also in German) */
+  .gv-opts { gap: 8px; }
+  .gv-opts[data-kind='face'][data-count='4'] .gv-head-svg, .gv-opts[data-kind='mixed'] .gv-head-svg { width: min(100%, 44px); }
 }
 
 /* short sideways phones: the story card beside the options */
@@ -175,7 +180,7 @@
   .gv-meter { height: 110px; }
   .gv-opt { min-height: 48px; padding: 4px; }
   /* four faces two by two in the narrow right half */
-  #screen-gevoelens:is([data-tier='t2'], [data-tier='t3']) .gv-opts[data-kind='face'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gv-opts[data-kind='face'][data-count='4'], .gv-opts[data-kind='mixed'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gv-opt { gap: 1px; }
   .gv-opt .gv-head-svg { width: min(100%, 40px); }
   .gv-opt .gv-opt-pic { width: min(100%, 36px); }
@@ -208,6 +213,14 @@
 .gv-today > *, .gv-draw > * { flex: none; }
 .gv-today .gv-status, .gv-draw .gv-status { width: min(100%, 640px); margin: 0; }
 .gv-today-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* with oké (gevoelens-ok) seven faces: the nice ones and oké in a row of four, the difficult ones centred
+   below (eight half columns, each face two wide, the fifth starting at the second) */
+.gv-today-faces[data-count='7'] { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.gv-today-faces[data-count='7'] { column-gap: 6px; }
+.gv-today-faces[data-count='7'] .gv-opt { grid-column: span 2; padding-inline: 2px; }
+/* the longest word (verdrietig, überrascht) stays whole on one line, also at 320 wide */
+.gv-today-faces[data-count='7'] .gv-word { font-size: min(var(--bz-text-m), 4.3vw); hyphens: manual; overflow-wrap: normal; white-space: nowrap; }
+.gv-today-faces[data-count='7'] .gv-opt:nth-child(5) { grid-column: 2 / span 2; }
 .ov-art .gv-today-friend { height: 140px; display: flex; justify-content: center; }
 .ov-art .gv-today-friend .gv-friend-svg { height: 100%; width: auto; }
 
@@ -275,10 +288,19 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .gv-today { gap: 6px; }
   .gv-today-faces { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  .gv-today-faces[data-count='7'] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .gv-today-faces[data-count='7'] .gv-opt, .gv-today-faces[data-count='7'] .gv-opt:nth-child(5) { grid-column: auto; padding: 4px 2px; }
+  .gv-today-faces[data-count='7'] .gv-word { font-size: min(var(--bz-text-m), 2.4vw); }
   .gv-today-faces .gv-opt { padding: 4px 2px; }
   .gv-today-faces .gv-head-svg { width: min(100%, 56px); }
 }
 @media (orientation: landscape) and (max-height: 360px) {
+  /* seven feelings (oké, gevoelens-ok) do not fit in two rows of words here: bigger faces, the word kept for
+     screen readers and shown in the line above once picked */
+  .gv-chips[data-count='7'] { gap: 6px; }
+  .gv-chips[data-count='7'] .gv-chip { padding: 2px; min-width: 48px; justify-content: center; }
+  .gv-chips[data-count='7'] .gv-chip .gv-head-svg { width: 40px; height: 40px; }
+  .gv-chips[data-count='7'] .gv-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .gv-draw { row-gap: 4px; padding-top: 0; }
   .gv-draw-tools { gap: 4px; }
   .ov-art .gv-today-friend, .ov-art .gv-draw-end { display: none; }

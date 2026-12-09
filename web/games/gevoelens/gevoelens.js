@@ -1,9 +1,10 @@
 // Gevoelens (Feelings): Blokje, Bol and Punt, Disco's three friends, show a feeling. For 3-5 a tiny
-// picture story and three faces: which one fits? For 6-7 the word for a face and what helps when you
+// picture story and three faces (with the flag gevoelens-ok four: oké too): which one fits? For 6-7 the word for a face and what helps when you
 // feel like that. For 8-10 two feelings at once and the feelings thermometer (rules.js).
 //
 // Calm and never wrong: a face that does not fit only asks to look again (greyed, nothing counted);
-// after one try the face most children pick glows. Every finished round gets its three stars. The
+// after two tries the face most children pick glows. Oké is always good (Mark, 9 Dec 2026: "het is een
+// safe-space voor die kleine"): picked in any story it ends the question with a warm line, no hint. Every finished round gets its three stars. The
 // child sets the pace: the next story comes with Verder, never by a clock. No voice; the shell's
 // sounds only.
 //
@@ -12,11 +13,12 @@
 // and are gone when the round ends. Saved (games.gevoelens): stars per round and the how-to cards
 // seen. Nothing else (tests/gevoelens.test.js reads this file to check it).
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected, isPositive } from './rules.js';
+import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, LEVELS, HELPER_PIC, STEP_PIC, starsFor, fixedRound, startQuestion, choose, expected, isPositive, OK } from './rules.js';
 import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg, smileySvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
+import { isOn } from '../../js/release.js';
 import { menuLine, levelCell, optionCard } from '../../js/menu.js';
 import { createExtras } from './extras.js';
 
@@ -128,7 +130,7 @@ export function createGevoelens(shell) {
     const [tier, r] = String(id).split('-');
     if (!TIER_IDS.includes(tier) || !(Number(r) >= 1 && Number(r) <= ROUNDS_PER_TIER)) return;
     if (locked(tier)) return offer();
-    game = { tier, roundId: id, qs: fixedRound(id), i: 0, st: startQuestion(), said: null, done: false };
+    game = { tier, roundId: id, qs: fixedRound(id, isOn('gevoelens-ok')), i: 0, st: startQuestion(), said: null, done: false };
     shell.show('gevoelens');
     render();
     if (!seenHow()[tier]) {
@@ -225,7 +227,8 @@ export function createGevoelens(shell) {
     const meter = $('#gv-meter');
     const story = $('#gv-story');
     let friendHtml = '';
-    if (qq.kind === 'face') friendHtml = st.done ? friendSvg(qq.friend, qq.right) : '';
+    // the friend shows the face that was picked (oké, always good, shows oké: no hint of another feeling)
+    if (qq.kind === 'face') friendHtml = st.done ? friendSvg(qq.friend, st.picked[0] || qq.right) : '';
     else if (qq.kind === 'word') friendHtml = friendSvg(qq.friend, qq.right);
     else if (qq.kind === 'help') friendHtml = friendSvg(qq.friend, st.done ? 'rustig' : qq.feeling);
     else if (qq.kind === 'mixed') friendHtml = st.picked.length ? st.picked.map((f) => headSvg(qq.friend, f)).join('') : '';
@@ -266,6 +269,7 @@ export function createGevoelens(shell) {
     const box = $('#gv-opts');
     box.textContent = '';
     box.dataset.kind = qq.kind;
+    box.dataset.count = String(qq.options.length);
     box.setAttribute('aria-label', t(qq.kind === 'word' ? 'gevoelens.optsWord' : qq.kind === 'help' ? 'gevoelens.optsHelp' : qq.kind === 'meter' ? 'gevoelens.optsMeter' : 'gevoelens.opts'));
     const glow = st.help ? expected(qq, st) : [];
     for (const opt of qq.options) {
@@ -317,7 +321,9 @@ export function createGevoelens(shell) {
     game.st = res.st;
     if (res.fits) {
       sfx.chime();
-      if (qq.kind === 'face') game.said = ['gevoelens.yes', { friend: qq.friend, feeling: qq.right, why: `gevoelens.why.${qq.story}` }];
+      if (qq.kind === 'face' && qq.right === OK) game.said = ['gevoelens.yesOk', { friend: qq.friend, feeling: qq.right, why: 'gevoelens.why.oke' }];
+      else if (qq.kind === 'face' && opt === OK) game.said = ['gevoelens.okAlways', {}]; // oké is always good, a warm line
+      else if (qq.kind === 'face') game.said = ['gevoelens.yes', { friend: qq.friend, feeling: qq.right, why: `gevoelens.why.${qq.story}` }];
       else if (qq.kind === 'word') game.said = ['gevoelens.yesWord', { friend: qq.friend, feeling: qq.right, cue: `gevoelens.cue.${qq.right}` }];
       else if (qq.kind === 'help') game.said = ['gevoelens.calmer', { friend: qq.friend, helps: `gevoelens.helps.${opt}` }];
       else if (qq.kind === 'mixed') {

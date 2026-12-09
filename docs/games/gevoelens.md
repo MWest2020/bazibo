@@ -31,7 +31,7 @@ brief, checked by hand); the screens in `gevoelens.js`.
   thermometer of surprise (a rainbow, a present out of nowhere, a surprise party). The new pictures were
   drawn by agy in the house style and checked by hand. The mixed story of two difficult feelings (losing a
   game at the very end) is gone; its picture now goes with the family game.
-- 3-5 (free): a tiny picture story ("Het ijsje van Bol valt op de grond") and three faces of that
+- 3-5 (free): a tiny picture story ("Het ijsje van Bol valt op de grond") and three faces (four with oké, below) of that
   friend, each with its word: which face fits? Then the friend shows the feeling and one calm line says
   why ("Een ijsje dat valt, dat is jammer").
 - 6-7: the same with four faces; the word that fits a face (the line after names what shows it: "Zie
@@ -48,7 +48,7 @@ brief, checked by hand); the screens in `gevoelens.js`.
   het om eerst rustig te worden."
 - **Calm and never wrong.** A face that does not fit the story only rests (greyed, the word in the quiet
   ink) with "Kijk nog eens naar het plaatje"; after two tries, or once only the face that fits is left,
-  it glows ("zo voelen de meeste kinderen zich dan"). A mixed story gives its own hint first ("Wat is
+  it glows ("zo voelen de meeste kinderen zich dan"). Oké is the one exception: it is always good (below). A mixed story gives its own hint first ("Wat is
   fijn aan verhuizen, en wat is jammer?"). Nothing is counted: every finished round gets its three stars,
   progress only. The thermometer says "Iedereen voelt het een beetje anders". The child sets the pace
   with Verder; there is no clock. No voice; the shell's sounds.
@@ -83,11 +83,76 @@ brief, checked by hand); the screens in `gevoelens.js`.
   feelings come first (`PICK_ORDER`), but all six stay, so a child who feels sad can say so. Gone when the child leaves, unless the child taps "Bewaar bij mijn
   tekeningen": then it is an ordinary drawing in Tekenen's album (Tekenen's own limits; the feeling is not
   saved with it).
+- **Oké** (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze. denk wel een goede in het
+  gevoelens-spelletje voor age 4-5"; release flag `gevoelens-ok`, `'test'`). "Gewoon oké" (EN "okay", DE
+  "ganz okay") is a seventh face in Hoe voel jij je vandaag? and Teken een gevoel: open eyes, soft brows,
+  light cheeks and a small, flat, gentle smile, drawn in code like the other faces (`art.js`
+  `feelingFace('oke')`). It sits after the nice faces and before the difficult ones (`PICK_ORDER_OK`:
+  blij, trots, verrast, oké, verdrietig, boos, bang); on a phone the faces stand four over three. Bol's
+  line: "Bol voelt zich ook gewoon oké. Een gewone dag is ook fijn." The pick is a mirror moment like the
+  others: never stored or sent.
+
+  **Oké in the rounds** (Mark's reply, 9 Dec 2026, 13:01: "Ik bedoelde een vierde optie bij de spelletjes
+  zelf"; the same flag `gevoelens-ok`). In 3-5 every picture story shows four faces: the three of before
+  plus oké, at a random place (so the place says nothing), two by two on a phone. Oké is the face that fits
+  four new **ordinary moments** (`OK_STORIES`), each said to be everyday in the story itself:
+  - "Bol wacht op de bus, zoals elke ochtend." (a bus stop with its shelter)
+  - "Punt poetst de tanden, zoals elke avond." (a toothbrush, a cup, the paste)
+  - "Blokje doet de jas aan, zoals elke dag." (a coat on its hook)
+  - "Bol wast de handen voor het eten, zoals altijd." (a tap over a basin, a bar of soap)
+
+  After oké the friend shows the oké face and the line is "Ja, Bol voelt zich oké. Er gebeurt niks
+  bijzonders, dan voel je je gewoon oké." (one line for all four; EN "Nothing special is happening, so you
+  just feel okay.", DE "Es passiert nichts Besonderes, dann fühlst du dich einfach ganz okay."). The
+  stories say "de tanden", "de jas" (never "zijn" or "haar", in English "their"). The pictures are drawn in
+  code in the style of the others (agy was logged out), checked by hand next to the friends.
+
+  So the face that fits stays clear: an oké story never shows blij or trots beside oké (`OK_AWAY`: a smile,
+  and doing something alone can feel proud), only three of verdrietig, boos, bang and verrast. Oké itself
+  is drawn calm and flat (open eyes, soft brows, a short flat mouth) next to blij's big curved smile with
+  round cheeks.
+
+  **Oké is altijd goed: een veilige keuze, we dwingen geen gevoel af (Mark, 9 Dec 2026).** His mail of
+  18:17: "Nee, de okay optie moet altijd geaccepteerd worden. het is een safe-space voor die kleine. Iemand
+  die zijn gevoelens niet anders kan uitdrukken, mag dat. Anders verplichten we tot een emotie, snap je?"
+  So in every story where oké is a face (every 3-5 story with the flag), sad, angry and scary ones too, a
+  tap on oké ends the question like the face that fits (`okAlways`, `accepted` in `rules.js`): it never
+  rests or greys, there is no "Kijk nog eens", no glow and no "zo voelen de meeste kinderen zich dan"
+  afterwards. Oké stays lit, the friend shows the oké face (never a hint of another feeling), and the line is
+  "Oké is ook goed. Je mag je gewoon oké voelen." (EN "Okay is fine too. It is alright to just feel okay.",
+  DE "Ganz okay ist auch gut. Du darfst dich einfach ganz okay fühlen."). In its own ordinary-moment stories
+  the line stays Bol's line above. The round goes on with Verder; the story counts for the dots and the
+  stars like any answer that fits, so a child who picks oké every time finishes every round with its three
+  stars (tested). The other faces keep their behaviour: the face that fits ends the question, a face that
+  does not fit rests with "Kijk nog eens naar het plaatje", and after two of those the face most children
+  name glows (oké, tapped then, still ends it). What glows (`expected`) is still that face, never oké. As
+  ever, the pick is never stored or sent.
+
+  **One oké story a round** (the menu rounds take them in turn, so all four come up), in a nice slot that is not the first or the last story, so a round still
+  starts and ends with a real nice moment. For 2:1 oké counts on the nice side (`POSITIVE`), so the
+  balance stays four nice and two difficult, never two difficult in a row (tested over every menu round and
+  200 seeds, and 300 seeds per tier played to the end with the flag on).
+
+  **6-7 and 8-10 stay as they are.** They already show four faces (and the mixed stories four), so there is
+  no three-face question to add oké to; a fifth face would not fit on a phone, and their words, helpers,
+  mixed stories and thermometers have no ordinary moment where oké would read naturally. With the flag on
+  their rounds are the same as without it (tested), and oké is never a face there.
+
+  The flag off: the rounds of before, the same seed giving the same round (a hash of every menu round and
+  200 seeds per tier, taken before this change, is checked). One thing changes for everyone on short
+  upright phones (320x568): four faces two by two (6-7, 8-10 and the mixed stories too) are drawn a little
+  smaller and the options stand 8 px apart, so a long line after a story, the story card, the faces and
+  Verder fit without scrolling. `gevoelens-ok live` puts both on
+  for players: the seventh face in the two corners and oké in the 3-5 rounds.
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
 - Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
   previews, off for players until Mark says "live".
 
 Tests: `tests/gevoelens.test.js` (data, words in both languages, 200 seeds per tier, a tap, the drawings,
-the free part, a transfer, privacy), `tests/gevoelens.solvable.test.js` (every menu round and 300 seeded
-rounds per tier played to the end through `choose`), smoke part `gevoelens`.
+the free part, a transfer, privacy), `tests/gevoelens-ok.test.js` (oké: the pick screens, the oké stories,
+four faces and one oké story a round in 3-5 over every menu round and 200 seeds, oké accepted in every
+story and every round finished by oké alone, the other faces as before, 6-7 and 8-10 unchanged),
+`tests/gevoelens.solvable.test.js` (every menu round and 300 seeded rounds per tier played to the end
+through `choose`, with the flag off and on, and with the flag on also by always picking oké), smoke part `gevoelens` (with `gevoelens_ok` and
+`gevoelens_ok_rounds`).

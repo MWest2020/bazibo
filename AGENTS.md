@@ -221,6 +221,14 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   the home screen and of Settings says "© 2026 westerweel.work" (`footer.madeBy`), a button (no bare
   link out of the app, kids' store rules) that opens westerweel.work only through `askParent`; in the app it leaves as a top-level navigation, which Capacitor
   hands to the system browser (never `window.open`). Smoke part `maker`.
+- **Voor ouders: Volg Bazibo op Instagram** (Settings, `#setting-parents`; Mark, 9 Dec 2026: "misschien in de
+  settings pagina doorverwijzen naar onze instagram? eventueel achter ouder lock?"; flag `'ouders-instagram'`): a button,
+  not a link, that opens `INSTAGRAM_URL` (`web/js/store-links.js`, exactly https://www.instagram.com/bazibo_app/, no
+  tracking parameters) only through `askParent`, then `openOutside` like the maker's line (in the app the system browser
+  or the Instagram app). Nothing of Instagram is embedded or loaded (no script, picture, logo or SDK; the CSP does not
+  name it) and nothing counts the tap. The account it opens must never link a GoFundMe (Bazibo never asks for
+  donations; 9 Dec 2026 the bio's website was a gofund.me link, so the flag stays `'test'` until that is gone).
+  `tests/ouders-instagram.test.js`, smoke part `ouders_instagram`.
 - **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
   puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability
   test, `tests/<id>.solvable.test.js`, that proves **every** level it ships or generates can be
@@ -266,10 +274,23 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
   `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
   8 Dec 2026; smoke part `woordzoeker-groter`).
-  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026): `'letters-meer'`, `'zweeds-meer'`,
+  On since Mark's "mag live" (mail of 8 Dec 2026, 22:09): `'letters-meer'`, `'zweeds-meer'`,
   `'woordzoeker-meer'` and `'doolhof-meer'`, the word bank's `BANK_MORE` (45 more things with their
   drawings, `web/games/letters/pictures-more.js`) and a fresh puzzle once a tier's levels are done
   (smoke part `woorden-meer`; the other parts of those games force them off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
+  (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
+  part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
+  `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
+  vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
+  okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
+  every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
+  unchanged) and always accepted in every other story too (Mark's mail of 9 Dec 2026, 18:17: oké is altijd
+  goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
+  goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
+  the other Gevoelens parts force it off with `GEVOELENS_ON`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
@@ -332,7 +353,8 @@ Mark's batch 1 of 1 Dec 2026 (issue #136), each by real touch at 390x844 and its
 Verf mengen (`tests/smoke.py verf`; screenshots `shots/verf-*`): the tile in Creatief, 6-7, 8-10, the studio and the random card in the fold offering only OK on the web; t1-1 after the how-to card by a real drag onto the palette (a drop let go beside it does nothing) and a tap, the colour named under the palette and in the live line; a goal card with one pair that is not it (named, counted once, wiped, the right pots glowing), then the right pair and the picture coloured in; the end card (2 stars) and save, Patronen on (saved, marks on the paint), back + keep playing, the Android back button, the end of the free part offering only OK; in the full version a 6-7 target drop by drop (a pot that does not belong, Eentje terug, the meter to Raak!), a full palette, Schoonmaken and the tip, 8-10 tertiary, brown and wheel with an option that is not it, the studio naming and ringing each mix; axe on every play screen; every kind at 320x568, 390x844 in English, 844x390, 568x320, 768x1024 (under the real CSP) and desktop with every pot and option 48 px or more, on screen and clear of the card and palette, nothing out of the card, no sideways scroll.
 home → Woordzoeker (`tests/smoke.py woordzoeker`): the tile in Puzzels, 6-7 and older and the random card in the fold offering only OK on the web; t1-1 (after the how-to card; words across and down, the word list under the grid with a box per letter) by real finger drags: one drag that finds nothing (not counted), a picture tapped to show its word, a word dragged from its last letter to its first, one word by two taps, Help (the first letter, then the whole word), the found word's capsule and the clue's tick, the live line saying the word and how many are left, the end card with 2 stars by the help asked, saved, back + keep searching; the keyboard alone finds a word (arrows and Enter); t1-5 with its card about the diagonal word (once) and that word by a real drag; in the full version a 9-10 puzzle found by the test hook and a last real diagonal drag; the layout at 320x568, 390x844 in English, 844x390 and desktop for every age, every letter cell and clue on screen and not overlapping, the word list under the grid upright and beside it sideways, the clues 48 px or more; t1-2 after "Volgende" shares no word with t1-1; with `woordzoeker-groter` on (`tests/smoke.py woordzoeker-groter`) the same layouts plus 568x320, 360x640, 736x414 and 710x390, 4-5's pictures 64 px or more upright (36 sideways) and every shown letter inside its box.
 the four games of 1 Dec 2026 (`tests/smoke.py batch2`, or `disco`, `dj`, `afval`, `schenken` alone; Beweegdisco with `tests/smoke.py beweeg`: the tile in Actie, the long session and a locked song offering only OK, Start after the how-to card with the music and the dots counting, the small skip, pause and play, back + keep moving, the background pausing with the context asleep, a whole session from Start to the happy end card with no tap at all (played fast through the test hook) with every move and every preview seen, no stars, the calm mode without jumps, and four sizes; each at 390x844 under the real CSP by real taps and drags, then at 390x844, 320x568, 768x1024 in English and 844x390 with every button 48 px or more (glasses 44) and on screen, screenshots `shots/disco-*`, `dj-*`, `afval-*`, `schenken-*`): Disco (a song by a tap, the floor changing on the beat, a move for all three and the next move of one dancer, the lights and the confetti, a locked song offering only OK and stopping the music, play restarting the last song, the background stopping the music with the audio context asleep, back home stopping it); DJ-set (two pads in step, the same pad off, a locked loop offering only OK, a volume and the tempo by real drags, a set recorded by real taps, saved as a text that parses, all off, the set played back turning the same pads on, the background stopping everything; every volume slider 90 px long or more); Afval sorteren (the tile in Leren, the locked tiers in the fold offering only OK, t1-1 with a wrong bin (greyed, named, counted once), the glow after two, the right bin by a real drag saying why, a drop beside the bins counting nothing, back + keep playing, 2 stars saved, the end of the free part offering only OK; t1, t2 and t3 at every size with a real drag; `afval_meer`: with its release flag off the six free rounds ask the eight things of before, with it on all 22 things for 3-5, every free round played by real taps so each of the 22 is on screen with its drawing, in Dutch and English, `shots/afval-meer-*`); Limonade (the tile in Puzzels, a locked tier offering only OK, a pour and undo by real taps, the animals at the table one per kind of the level and aria-hidden, t1-1 solved by real taps along the solver's way with a pour onto another colour on the way saying why, changing nothing and making every animal curious, each finished glass flying to the animal that loves it which drinks it and says mmm with the glasses unchanged, the straws on, every animal cheering and the party on the win card, stars saved, the next level with other kinds, back + keep playing; the same with reduced motion: no flying glass and no running animation, the faces still changing; t1-1, t1-12, t2-12 and t3-12 at every size with a pour by real taps and the table on screen over nothing, t1-12 and t3-12 played to the party and the win card with its buttons on screen). Limonade's menu levels (seed and kinds) come from `tools/gen-schenken.mjs` into `web/games/schenken/levels.js`, never by hand; the curve and the colour-blind check are in `tests/schenken.test.js`.
-CI runs both on every PR (the `smoke` job). A win card that offers the full version shows the
+CI runs both on every PR (the smoke test in parallel shards, `tests/smoke.py --shard k/n`, summed up by
+the one `smoke` job; a new part goes into `FULL_RUN`). A win card that offers the full version shows the
 offer over the game's list (`shell.show(<list>)`, then the offer), never over the finished board. Look at the screenshots before claiming something looks
 right. The test hook `window.__bubbels` only exists with `?test` in the address; so does the web
 code's test key (`window.__baziboUnlockTestKey`, `__baziboUnlockTestRevoked`, set by the smoke
@@ -401,6 +423,10 @@ different by shape and colour. Grid rules go in `web/games/bubbels/grid.js` with
 `tests/random.test.js` green (200 seeds per tier). After changing anything under `web/`, run
 `npm run stamp`: it writes a content hash into `VERSION` in `web/sw.js` so installed copies update.
 `npm test` fails if you forget, or if a new file is missing from the service worker's `ASSETS`.
+Once per clone, `tools/git-setup.sh`: a merge driver (`tools/merge-sw.mjs`, named in `.gitattributes`) merges
+`web/sw.js` without its stamp, so merging main into a branch no longer conflicts on VERSION and HASHES
+(only on real changes to the worker or its `ASSETS`); its post-merge hook restamps, commit that. GitHub and CI
+merge it as plain text, and nothing about what ships changes.
 A new version reaches returning visitors without a second reload: the worker caches past the HTTP
 cache, takes over and, once activated, posts `bazibo-updated`; `main.js` reloads at a calm moment
 only (the home screen with no card open; never in a game, Settings or a card, never while a code is
@@ -1348,7 +1374,7 @@ verdrietig, boos, bang, verrast or trots, each with its own face and pose (`art.
 a picture, the feeling most children name), `HELPERS` (only for verdrietig, boos and bang; every helper offered
 helps, so any pick is good), `MIXED` (two feelings at once; `away` lists feelings that fit for some children and
 are never offered), `METERS` (three stories of one feeling from a little to a lot); `CLOSE` pairs never stand
-side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; `starsFor` is
+side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; oké, where it is a face (3-5 with `gevoelens-ok`), is always accepted (`okAlways`, `accepted`; Mark, 9 Dec 2026: a safe choice, never a hint); `starsFor` is
 always 3 (progress only). More on the positive side (Mark, 8 Dec 2026, "ratio 2:1"): a round has 6 stories,
 each with a mood from `TIERS[tier].moods`, so it holds at least two nice moments (blij, trots, verrast,
 rustig) for every difficult one (verdrietig, boos, bang). It never has two difficult moments in a row and

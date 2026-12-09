@@ -11,6 +11,7 @@ import {
   FEELINGS, FRIENDS, CLOSE, close, STORIES, STORY_IDS, HELPERS, HELPER_IDS, HELPER_PIC, HELP_FEELINGS, MIXED, MIXED_OPTIONS,
   METERS, STEP_PIC, STEP_IDS, LEVELS, TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, fixedRound,
   hashSeed, startQuestion, choose, expected, helpersFor, HELPER_ONLY, POSITIVE, HARD, isPositive, PICK_ORDER, moments, balance, mixedMood, MIN_RATIO,
+  OK_STORIES,
 } from '../web/games/gevoelens/rules.js';
 import { FACES, friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, tileSvg, partySvg, feelingFace } from '../web/games/gevoelens/art.js';
 import { PICS } from '../web/games/gevoelens/pics.js';
@@ -76,7 +77,7 @@ test('every story, helper, mixed story and thermometer step: a picture and words
   for (const id of FRIENDS) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.friend.${id}`]);
   for (const k of LEVELS) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`gevoelens.level.${k}`]);
   // every picture in pics.js is used
-  const used = new Set([...STORIES.map((x) => x.pic), ...Object.values(HELPER_PIC), ...MIXED.map((x) => x.pic), ...Object.values(STEP_PIC)]);
+  const used = new Set([...STORIES.map((x) => x.pic), ...OK_STORIES.map((x) => x.pic), ...Object.values(HELPER_PIC), ...MIXED.map((x) => x.pic), ...Object.values(STEP_PIC)]);
   for (const id of Object.keys(PICS)) assert.ok(used.has(id), `pics.js: ${id} is used`);
 });
 
@@ -152,7 +153,8 @@ test('200 rounds per tier: the plan, each story once a round, the face that fits
 test('more on the positive side: at least 2 nice moments for every difficult one in every round, the pool too', () => {
   // Mark, 8 Dec 2026: "Gevoelens overal mogen iets meer op het positieve, ratio 2:1"
   assert.equal(MIN_RATIO, 2);
-  assert.deepEqual([...POSITIVE, ...HARD].filter((f) => f !== 'rustig').sort(), [...FEELINGS].sort());
+  // rustig (calm again after help) and oké (gevoelens-ok, a face to pick only) count as nice, not in the stories
+  assert.deepEqual([...POSITIVE, ...HARD].filter((f) => f !== 'rustig' && f !== 'oke').sort(), [...FEELINGS].sort());
   const pos = STORIES.filter((x) => isPositive(x.feeling)).length;
   const hard = STORIES.length - pos;
   assert.ok(pos >= MIN_RATIO * hard, `stories: ${pos} nice, ${hard} difficult`);

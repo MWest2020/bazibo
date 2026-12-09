@@ -64,6 +64,9 @@ row in the README's games table.
   one App Store Connect step for Mark, and the full version on iOS.
 - [Unlock the Android app with a code](how-to/app-code.md): a parent with a code from bazibo.nl
   enters it in the Android app (a restricted profile without Google Play), step by step.
+- [Bazibo for hardware partners](how-to/partner-apk-partner.md): the one-pager for a partner who
+  preloads the partner APK on devices without Google Play (Dutch and English): what it is, the
+  privacy promise, preloading, updates, support, licence.
 - [Web release](how-to/web-release.md): PR previews, the acceptance site bazibo-accept.pages.dev,
   and promoting to bazibo.nl (and its Cloudflare mirror) on Mark's word.
 - [Test links](how-to/test-links.md): for testers, the acceptance and preview links come with

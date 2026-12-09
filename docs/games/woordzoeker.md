@@ -66,8 +66,7 @@ and in the list a tick, that colour and a line through it.
   none forms), no word inside another, and for 4-5 no filler letter that is a word's first letter.
   `tests/woordzoeker.solvable.test.js` proves it for every menu puzzle and 200 random puzzles per
   age and language with a scanner of its own, then plays each to the end by drags and by help only.
-- **More words** (release flag `woordzoeker-meer`, `'test'`: on the acceptance site, off for players
-  until Mark says live; Mark's mail of 8 Dec 2026): the bank's `BANK_MORE` and `BUILD_MORE`
+- **More words** (release flag `woordzoeker-meer`, live on Mark's "mag live" of 8 Dec 2026, 22:09; Mark's mail of 8 Dec 2026): the bank's `BANK_MORE` and `BUILD_MORE`
   ([Letters](letters.md)), each word with its own picture. 4-5 has 71 Dutch and 72 English words
   instead of 38 (palindromes like pop, kok and bib stay out, as before), 6-7 112 and 132 instead of
   74 and 89, 8-10 181 and 187 (194 and 199) instead of 168 and 173 (175 and 180).

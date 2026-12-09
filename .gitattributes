@@ -1,0 +1,3 @@
+# web/sw.js merges without its VERSION and HASHES stamp (tools/merge-sw.mjs; set up with tools/git-setup.sh).
+# Without that setup, or on GitHub, it is an ordinary text merge.
+web/sw.js merge=bazibo-sw
