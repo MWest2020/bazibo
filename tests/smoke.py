@@ -21088,203 +21088,74 @@ def kfoto_more(browser, base, problems):
 
 
 
+def shard_of(k, n, parts=None, times=None):
+    """The names of FULL_RUN's parts that shard k of n runs (1-based): every part in exactly one shard,
+    the longest first onto the shard with the least time so far (seconds from tests/smoke-times.json,
+    a part not in it counted as DEFAULT_PART_S), ties by the run's order. CI runs every k of n."""
+    parts = parts if parts is not None else [name for name, _ in FULL_RUN]
+    times = times if times is not None else json.loads((ROOT / "tests" / "smoke-times.json").read_text())
+    load = [0.0] * n
+    pick = [[] for _ in range(n)]
+    for i in sorted(range(len(parts)), key=lambda i: (-times.get(parts[i], DEFAULT_PART_S), i)):
+        j = min(range(n), key=lambda s: (load[s], s))
+        load[j] += times.get(parts[i], DEFAULT_PART_S)
+        pick[j].append(i)
+    return [parts[i] for i in sorted(pick[k - 1])]
+
+
+def run_parts(browser, base, todo, problems):
+    """Runs (name, fn) parts in order, each timed: `[smoke] <name>: <s> s` (tests/smoke-times.json is
+    made from these lines). A part that raises is a problem of that part; the other parts still run."""
+    for name, fn in todo:
+        start, before = time.monotonic(), len(problems)
+        try:
+            fn(browser, base, problems)
+        except Exception as e:  # noqa: BLE001 (one crashing part must not hide the others)
+            problems.append(f"{name}: {type(e).__name__}: {e}")
+        print(f"[smoke] {name}: {time.monotonic() - start:.0f} s, {len(problems) - before} problem(s)", flush=True)
+
+
 def main():
+    """`tests/smoke.py`: the full run (FULL_RUN). `tests/smoke.py dammen piano`: only those PARTS.
+    `tests/smoke.py --shard 2/6`: the second of six shards of the full run (CI's smoke matrix,
+    `shard_of`); `--list 2/6` prints that shard's parts without running them."""
+    args = sys.argv[1:]
+    shard = None
+    if args and args[0] in ("--shard", "--list"):
+        m = re.fullmatch(r"(\d+)/(\d+)", args[1] if len(args) > 1 else "")
+        if not m or not 1 <= int(m.group(1)) <= int(m.group(2)) or len(args) > 2:
+            print(f"usage: tests/smoke.py {args[0]} k/n (1 <= k <= n)")
+            return 2
+        shard = (int(m.group(1)), int(m.group(2)))
+        names = shard_of(*shard)
+        if args[0] == "--list":
+            print("\n".join(names))
+            return 0
+        todo = [(name, fn) for name, fn in FULL_RUN if name in names]
+    else:
+        only = sorted(set(args))  # e.g. `tests/smoke.py dammen`: only that game's parts
+        unknown = [n for n in only if n not in PARTS]
+        if unknown:
+            print(f"unknown part(s): {', '.join(unknown)}; known: {', '.join(sorted(PARTS))}")
+            return 2
+        todo = [(fn.__name__, fn) for name in only for fn in PARTS[name]] if only else FULL_RUN
     SHOTS.mkdir(exist_ok=True)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
     httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(WEB)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     problems = []
-    only = sorted(set(sys.argv[1:]))  # e.g. `tests/smoke.py dammen`: only that game's parts
-    unknown = [n for n in only if n not in PARTS]
-    if unknown:
-        httpd.shutdown()
-        print(f"unknown part(s): {', '.join(unknown)}; known: {', '.join(sorted(PARTS))}")
-        return 2
+    start = time.monotonic()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=CHROME)
-            if only:
-                for name in only:
-                    for fn in PARTS[name]:
-                        fn(browser, base, problems)
-                browser.close()
-                return report(problems)
-            run(browser, base, "desktop", {"viewport": {"width": 1280, "height": 800}}, problems)
-            run(
-                browser,
-                base,
-                "phone",
-                {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True},
-                problems,
-            )
-            run(
-                browser,
-                base,
-                "phone-en",
-                {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True},
-                problems,
-                lang="en",
-            )
-            run_sideways(browser, base, problems)
-            run_small_phone(browser, base, problems)
-            for w, h in ((320, 568), (568, 320), (640, 360)):
-                slang_glyphs(browser, base, w, h, problems)
-            run_returning(browser, base, problems)
-            random_play(browser, base, problems)
-            random_cards_fit(browser, base, problems)
-            kleuren_fits(browser, base, problems)
-            tekenen_fits(browser, base, problems)
-            tekenen_locked_four(browser, base, problems)
-            tekenen_bucket(browser, base, problems)
-            tekenen_tools_hidden(browser, base, problems)
-            tekenen_kleurwiel(browser, base, problems)
-            tekenen_stempels2(browser, base, problems)
-            tekenen_new_hidden(browser, base, problems)
-            tekenen_delete(browser, base, problems)
-            kleuren_delete(browser, base, problems)
-            klok_layouts(browser, base, problems)
-            klok_touch(browser, base, problems)
-            klok_digital(browser, base, problems)
-            klok_digital_layouts(browser, base, problems)
-            klok_alarm(browser, base, problems)
-            klok_alarm_layouts(browser, base, problems)
-            letters_play(browser, base, problems)
-            letters_hop(browser, base, problems)
-            doolhof_play(browser, base, problems)
-            transfer_flow(browser, base, problems)
-            transfer_camera_race(browser, base, problems)
-            dammen_flow(browser, base, problems)
-            dammen_layouts(browser, base, problems)
-            baghchal_flow(browser, base, problems)
-            baghchal_back_mid_move(browser, base, problems)
-            baghchal_layouts(browser, base, problems)
-            schaak_flow(browser, base, problems)
-            schaak_layouts(browser, base, problems)
-            ganzen_flow(browser, base, problems)
-            ganzen_layouts(browser, base, problems)
-            ludo_flow(browser, base, problems)
-            ludo_back_mid_walk(browser, base, problems)
-            ludo_layouts(browser, base, problems)
-            pachisi_flow(browser, base, problems)
-            pachisi_back_mid_walk(browser, base, problems)
-            pachisi_layouts(browser, base, problems)
-            offers_bubbels(browser, base, problems)
-            offers_others(browser, base, problems)
-            memory_flow(browser, base, problems)
-            memory_layouts(browser, base, problems)
-            kwartet_flow(browser, base, problems)
-            kwartet_layouts(browser, base, problems)
-            legpuzzel_flow(browser, base, problems)
-            legpuzzel_layouts(browser, base, problems)
-            legpuzzel_big(browser, base, problems)
-            piano_flow(browser, base, problems)
-            piano_layouts(browser, base, problems)
-            piano_big(browser, base, problems)
-            drums_flow(browser, base, problems)
-            drums_layouts(browser, base, problems)
-            verstop_flow(browser, base, problems)
-            verstop_layouts(browser, base, problems)
-            verstop_hints(browser, base, problems)
-            verstop_hint_pixels(browser, base, problems)
-            treintje_flow(browser, base, problems)
-            treintje_layouts(browser, base, problems)
-            treintje_csp(browser, base, problems)
-            treintje_walls(browser, base, problems)
-            blokken_flow(browser, base, problems)
-            blokken_layouts(browser, base, problems)
-            mollen_flow(browser, base, problems)
-            mollen_layouts(browser, base, problems)
-            sps_flow(browser, base, problems)
-            sps_layouts(browser, base, problems)
-            kralen_flow(browser, base, problems)
-            kralen_layouts(browser, base, problems)
-            gevoelens_hidden(browser, base, problems)
-            gevoelens_flow(browser, base, problems)
-            gevoelens_full(browser, base, problems)
-            gevoelens_layouts(browser, base, problems)
-            gevoelens_extras(browser, base, problems)
-            verf_hidden(browser, base, problems)
-            verf_flow(browser, base, problems)
-            verf_full(browser, base, problems)
-            verf_layouts(browser, base, problems)
-            planeten_hidden(browser, base, problems)
-            planeten_flow(browser, base, problems)
-            planeten_full(browser, base, problems)
-            planeten_turn(browser, base, problems)
-            planeten_layouts(browser, base, problems)
-            woordzoeker_flow(browser, base, problems)
-            woordzoeker_layouts(browser, base, problems)
-            woordzoeker_groter(browser, base, problems)
-            zweeds_flow(browser, base, problems)
-            zweeds_layouts(browser, base, problems)
-            woorden_meer(browser, base, problems)
-            aankleden_flow(browser, base, problems)
-            aankleden_layouts(browser, base, problems)
-            aankleden_print_hidden(browser, base, problems)
-            aankleden_print(browser, base, problems)
-            friend_hidden(browser, base, problems)
-            friend_in_games(browser, base, problems)
-            tuintje_flow(browser, base, problems)
-            tuintje_layouts(browser, base, problems)
-            kangoeroe_flow(browser, base, problems)
-            kangoeroe_layouts(browser, base, problems)
-            keuken_flow(browser, base, problems)
-            keuken_layouts(browser, base, problems)
-            keuken_csp(browser, base, problems)
-            keuken_motion(browser, base, problems)
-            kermis_flow(browser, base, problems)
-            kermis_full(browser, base, problems)
-            kermis_race(browser, base, problems)
-            kermis_players(browser, base, problems)
-            kermis_layouts(browser, base, problems)
-            kermis_csp(browser, base, problems)
-            kermis_eigen(browser, base, problems)
-            winkel_flow(browser, base, problems)
-            winkel_full(browser, base, problems)
-            winkel_layouts(browser, base, problems)
-            winkel_csp(browser, base, problems)
-            winkel_motion(browser, base, problems)
-            kaart_flow(browser, base, problems)
-            kaart_nl(browser, base, problems)
-            kaart_layouts(browser, base, problems)
-            papegaai_flow(browser, base, problems)
-            papegaai_no_mic(browser, base, problems)
-            papegaai_permission(browser, base, problems)
-            papegaai_layouts(browser, base, problems)
-            kfoto_hidden(browser, base, problems)
-            kfoto_flow(browser, base, problems)
-            kfoto_more(browser, base, problems)
-            store_links(browser, base, problems)
-            home_targets(browser, base, problems)
-            home_calm(browser, base, problems)
-            web_unlock(browser, base, problems)
-            web_unlock_soon(browser, base, problems)
-            web_unlock_native(browser, base, problems)
-            web_unlock_android_code(browser, base, problems)
-            sw_update(browser, base, problems)
-            test_build(browser, base, problems)
-            verify_prod(browser, base, problems)
-            home_grid(browser, base, problems)
-            fastload(browser, base, problems)
-            disco_flow(browser, base, problems)
-            dj_flow(browser, base, problems)
-            afval_flow(browser, base, problems)
-            afval_meer(browser, base, problems)
-            schenken_flow(browser, base, problems)
-            schenken_lost(browser, base, problems)
-            doku_stuck(browser, base, problems)
-            beweeg_flow(browser, base, problems)
-            about_flow(browser, base, problems)
-            maker_and_help(browser, base, problems)
-            ios_app(browser, base, problems)
-            a11y(browser, base, problems)
-            deutsch_off(browser, base, problems)
-            deutsch_layouts(browser, base, problems)
-            deutsch_a11y(browser, base, problems)
+            # SMOKE_NETLOG=<file>: Chromium's net log of the whole run (why a request failed, #245)
+            netlog = os.environ.get("SMOKE_NETLOG")
+            browser = p.chromium.launch(executable_path=CHROME, args=[f"--log-net-log={netlog}", "--net-log-capture-mode=Default"] if netlog else [])
+            run_parts(browser, base, todo, problems)
             browser.close()
     finally:
         httpd.shutdown()
+    print(f"[smoke] {len(todo)} part(s){f' (shard {shard[0]}/{shard[1]})' if shard else ''} in {time.monotonic() - start:.0f} s")
     return report(problems)
 
 
@@ -21769,6 +21640,183 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "maker": (maker_and_help,),
          "ios": (ios_app,),
          "a11y": (a11y,)}
+
+
+PHONE = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True}
+DEFAULT_PART_S = 60  # the guess for a part not yet in tests/smoke-times.json
+
+# Every part of the full run (`tests/smoke.py` without arguments), in its order: (name, fn). CI splits
+# exactly this list into shards (shard_of), so a part added here always runs somewhere. The parts are
+# independent: each opens its own browser context and needs nothing another part left behind.
+FULL_RUN = [
+    ("run_desktop", lambda browser, base, problems: run(browser, base, "desktop", {"viewport": {"width": 1280, "height": 800}}, problems)),
+    ("run_phone", lambda browser, base, problems: run(browser, base, "phone", PHONE, problems)),
+    ("run_phone_en", lambda browser, base, problems: run(browser, base, "phone-en", PHONE, problems, lang="en")),
+    ("run_sideways", run_sideways),
+    ("run_small_phone", run_small_phone),
+    *[(f"slang_glyphs_{w}x{h}", lambda browser, base, problems, w=w, h=h: slang_glyphs(browser, base, w, h, problems))
+      for w, h in ((320, 568), (568, 320), (640, 360))],
+    ("run_returning", run_returning),
+    ("random_play", random_play),
+    ("random_cards_fit", random_cards_fit),
+    ("kleuren_fits", kleuren_fits),
+    ("tekenen_fits", tekenen_fits),
+    ("tekenen_locked_four", tekenen_locked_four),
+    ("tekenen_bucket", tekenen_bucket),
+    ("tekenen_tools_hidden", tekenen_tools_hidden),
+    ("tekenen_kleurwiel", tekenen_kleurwiel),
+    ("tekenen_stempels2", tekenen_stempels2),
+    ("tekenen_new_hidden", tekenen_new_hidden),
+    ("tekenen_delete", tekenen_delete),
+    ("kleuren_delete", kleuren_delete),
+    ("klok_layouts", klok_layouts),
+    ("klok_touch", klok_touch),
+    ("klok_digital", klok_digital),
+    ("klok_digital_layouts", klok_digital_layouts),
+    ("klok_alarm", klok_alarm),
+    ("klok_alarm_layouts", klok_alarm_layouts),
+    ("letters_play", letters_play),
+    ("letters_hop", letters_hop),
+    ("doolhof_play", doolhof_play),
+    ("transfer_flow", transfer_flow),
+    ("transfer_camera_race", transfer_camera_race),
+    ("dammen_flow", dammen_flow),
+    ("dammen_layouts", dammen_layouts),
+    ("baghchal_flow", baghchal_flow),
+    ("baghchal_back_mid_move", baghchal_back_mid_move),
+    ("baghchal_layouts", baghchal_layouts),
+    ("schaak_flow", schaak_flow),
+    ("schaak_layouts", schaak_layouts),
+    ("ganzen_flow", ganzen_flow),
+    ("ganzen_layouts", ganzen_layouts),
+    ("ludo_flow", ludo_flow),
+    ("ludo_back_mid_walk", ludo_back_mid_walk),
+    ("ludo_layouts", ludo_layouts),
+    ("pachisi_flow", pachisi_flow),
+    ("pachisi_back_mid_walk", pachisi_back_mid_walk),
+    ("pachisi_layouts", pachisi_layouts),
+    ("offers_bubbels", offers_bubbels),
+    ("offers_others", offers_others),
+    ("memory_flow", memory_flow),
+    ("memory_layouts", memory_layouts),
+    ("kwartet_flow", kwartet_flow),
+    ("kwartet_layouts", kwartet_layouts),
+    ("legpuzzel_flow", legpuzzel_flow),
+    ("legpuzzel_layouts", legpuzzel_layouts),
+    ("legpuzzel_big", legpuzzel_big),
+    ("piano_flow", piano_flow),
+    ("piano_layouts", piano_layouts),
+    ("piano_big", piano_big),
+    ("drums_flow", drums_flow),
+    ("drums_layouts", drums_layouts),
+    ("verstop_flow", verstop_flow),
+    ("verstop_layouts", verstop_layouts),
+    ("verstop_hints", verstop_hints),
+    ("verstop_hint_pixels", verstop_hint_pixels),
+    ("treintje_flow", treintje_flow),
+    ("treintje_layouts", treintje_layouts),
+    ("treintje_csp", treintje_csp),
+    ("treintje_walls", treintje_walls),
+    ("blokken_flow", blokken_flow),
+    ("blokken_layouts", blokken_layouts),
+    ("mollen_flow", mollen_flow),
+    ("mollen_layouts", mollen_layouts),
+    ("sps_flow", sps_flow),
+    ("sps_layouts", sps_layouts),
+    ("kralen_flow", kralen_flow),
+    ("kralen_layouts", kralen_layouts),
+    ("gevoelens_hidden", gevoelens_hidden),
+    ("gevoelens_flow", gevoelens_flow),
+    ("gevoelens_full", gevoelens_full),
+    ("gevoelens_layouts", gevoelens_layouts),
+    ("gevoelens_extras", gevoelens_extras),
+    ("verf_hidden", verf_hidden),
+    ("verf_flow", verf_flow),
+    ("verf_full", verf_full),
+    ("verf_layouts", verf_layouts),
+    ("planeten_hidden", planeten_hidden),
+    ("planeten_flow", planeten_flow),
+    ("planeten_full", planeten_full),
+    ("planeten_turn", planeten_turn),
+    ("planeten_layouts", planeten_layouts),
+    ("woordzoeker_flow", woordzoeker_flow),
+    ("woordzoeker_layouts", woordzoeker_layouts),
+    ("woordzoeker_groter", woordzoeker_groter),
+    ("zweeds_flow", zweeds_flow),
+    ("zweeds_layouts", zweeds_layouts),
+    ("woorden_meer", woorden_meer),
+    ("aankleden_flow", aankleden_flow),
+    ("aankleden_layouts", aankleden_layouts),
+    ("aankleden_print_hidden", aankleden_print_hidden),
+    ("aankleden_print", aankleden_print),
+    ("friend_hidden", friend_hidden),
+    ("friend_in_games", friend_in_games),
+    ("tuintje_flow", tuintje_flow),
+    ("tuintje_layouts", tuintje_layouts),
+    ("kangoeroe_flow", kangoeroe_flow),
+    ("kangoeroe_layouts", kangoeroe_layouts),
+    ("keuken_flow", keuken_flow),
+    ("keuken_layouts", keuken_layouts),
+    ("keuken_csp", keuken_csp),
+    ("keuken_motion", keuken_motion),
+    ("kermis_flow", kermis_flow),
+    ("kermis_full", kermis_full),
+    ("kermis_race", kermis_race),
+    ("kermis_players", kermis_players),
+    ("kermis_layouts", kermis_layouts),
+    ("kermis_csp", kermis_csp),
+    ("kermis_eigen", kermis_eigen),
+    ("winkel_flow", winkel_flow),
+    ("winkel_full", winkel_full),
+    ("winkel_layouts", winkel_layouts),
+    ("winkel_csp", winkel_csp),
+    ("winkel_motion", winkel_motion),
+    ("kaart_flow", kaart_flow),
+    ("kaart_nl", kaart_nl),
+    ("kaart_layouts", kaart_layouts),
+    ("papegaai_flow", papegaai_flow),
+    ("papegaai_no_mic", papegaai_no_mic),
+    ("papegaai_permission", papegaai_permission),
+    ("papegaai_layouts", papegaai_layouts),
+    ("kfoto_hidden", kfoto_hidden),
+    ("kfoto_flow", kfoto_flow),
+    ("kfoto_more", kfoto_more),
+    ("store_links", store_links),
+    ("home_targets", home_targets),
+    ("home_calm", home_calm),
+    ("web_unlock", web_unlock),
+    ("web_unlock_soon", web_unlock_soon),
+    ("web_unlock_native", web_unlock_native),
+    ("web_unlock_android_code", web_unlock_android_code),
+    ("sw_update", sw_update),
+    ("test_build", test_build),
+    ("verify_prod", verify_prod),
+    ("home_grid", home_grid),
+    ("fastload", fastload),
+    ("disco_flow", disco_flow),
+    ("dj_flow", dj_flow),
+    ("afval_flow", afval_flow),
+    ("afval_meer", afval_meer),
+    ("schenken_flow", schenken_flow),
+    ("schenken_lost", schenken_lost),
+    ("doku_stuck", doku_stuck),
+    ("beweeg_flow", beweeg_flow),
+    ("about_flow", about_flow),
+    ("maker_and_help", maker_and_help),
+    ("ios_app", ios_app),
+    ("a11y", a11y),
+    ("deutsch_off", deutsch_off),
+    ("deutsch_layouts", deutsch_layouts),
+    ("deutsch_a11y", deutsch_a11y),
+    # selectable by name (PARTS) but missing from the full run until the shards (9 Dec 2026)
+    ("piano_bars", piano_bars),
+    ("drums_bars", drums_bars),
+    ("winkel_money", winkel_money),
+    ("winkel_money_layouts", winkel_money_layouts),
+    ("tuintje_playtest_hidden", tuintje_playtest_hidden),
+    ("tuintje_playtest", tuintje_playtest),
+]
+assert len({name for name, _ in FULL_RUN}) == len(FULL_RUN), "two parts of FULL_RUN share a name"
 
 
 def report(problems):
