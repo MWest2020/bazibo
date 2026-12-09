@@ -91,7 +91,12 @@ try {
   alive = '';
 }
 if (p && alive !== p) problems.push(`the app stopped (pid ${p}, now ${alive || 'none'})`);
-const log = adb('logcat', '-d', '-v', 'brief');
+let log = '';
+try {
+  log = adb('logcat', '-d', '-v', 'brief');
+} catch (e) {
+  problems.push(`the emulator went away (${String(e.message || e).split('\n')[0]})`);
+}
 const ours = log.split('\n').filter((l) => p && l.includes(`(${p.padStart(5)})`));
 // a crash of our app (the line after FATAL EXCEPTION names the process), not of another one on the emulator
 const lines = log.split('\n');
