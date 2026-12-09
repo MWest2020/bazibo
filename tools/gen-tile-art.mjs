@@ -49,6 +49,7 @@ import { tileSvg as dj } from '../web/games/dj/art.js';
 import { tileSvg as afval } from '../web/games/afval/art.js';
 import { tileSvg as gevoelens } from '../web/games/gevoelens/art.js';
 import { tileSvg as schenken } from '../web/games/schenken/art.js';
+import { tileSvg as pakjes } from '../web/games/pakjes/art.js';
 import { tileSvg as beweeg } from '../web/games/beweeg/art.js';
 
 /** Every tile's picture, by game id: the markup that goes into its `.tile-art`. */
@@ -109,6 +110,7 @@ export function tilePictures() {
     afval: afval(),
     gevoelens: gevoelens(),
     schenken: schenken(),
+    pakjes: pakjes(),
     beweeg: beweeg(),
   };
 }

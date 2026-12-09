@@ -48,5 +48,6 @@ export const LOADERS = Object.freeze({
   afval: () => import('../games/afval/afval.js').then((m) => m.createAfval),
   gevoelens: () => import('../games/gevoelens/gevoelens.js').then((m) => m.createGevoelens),
   schenken: () => import('../games/schenken/schenken.js').then((m) => m.createSchenken),
+  pakjes: () => import('../games/pakjes/pakjes.js').then((m) => m.createPakjes),
   beweeg: () => import('../games/beweeg/beweeg.js').then((m) => m.createBeweeg),
 });

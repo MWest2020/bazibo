@@ -51,6 +51,7 @@ row in the README's games table.
 - [Planeten / Planets](games/planeten.md) (`planeten`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
+- [Pakjes schuiven / Parcel Push](games/pakjes.md) (`pakjes`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 - [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)
 
@@ -98,6 +99,7 @@ row in the README's games table.
 
 ## Design
 
+- [Pakjes schuiven implementation spec](design/pakjes-schuiven-spec.md): design for the fixed warehouse boards, hints and deadlock recovery (Dutch).
 - [Brand brief](design/brand-brief.md): the brand for an outside designer (Dutch and English).
 - [Style audit](design/style-audit.md): what the app looked like in November 2026, measured.
 - [Bazibo 2.0 proposal](design/v2-proposal.md): the design proposal that followed from the audit.
