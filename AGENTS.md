@@ -283,10 +283,12 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
-  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58): `'gevoelens-ok'`, Gevoelens' oké
-  ("gewoon oké", EN okay, DE ganz okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een
-  gevoel, never a feeling of the picture stories, on the nice side of 2:1 (smoke part `gevoelens-ok`;
-  `gevoelens_extras` forces it off with `GEVOELENS_SIX`).
+  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
+  vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
+  okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
+  every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
+  unchanged); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
+  the other Gevoelens parts force it off with `GEVOELENS_ON`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that

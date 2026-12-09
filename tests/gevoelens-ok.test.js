@@ -1,16 +1,21 @@
 // Gevoelens: oké, "gewoon oké" (release flag gevoelens-ok; Mark's mail of 9 Dec 2026: "Kind vroeg ook om
-// een ok-emotie als keuze. denk wel een goede in het gevoelens-spelletje voor age 4-5"): a seventh face
-// where the child picks one (Hoe voel jij je vandaag?, Teken een gevoel), after the nice ones and before the
-// difficult ones; drawn like the other faces; words in NL, EN and DE; on the nice side of the 2:1 rule, and
-// never a feeling of the picture stories, so no round changes. The tests pass the flag to pickOrder
-// themselves, so they hold whatever the flag says.
+// een ok-emotie als keuze. denk wel een goede in het gevoelens-spelletje voor age 4-5", and his reply of
+// 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf"): a seventh face where the child picks one
+// (Hoe voel jij je vandaag?, Teken een gevoel), after the nice ones and before the difficult ones; and in
+// the 3-5 rounds a fourth face in every picture story, the face that fits one ordinary-moment story a round
+// (never the first or the last, never beside blij or trots), a face that does not fit in every other story.
+// 6-7 and 8-10 stay as they are. Drawn like the other faces; words in NL, EN and DE; on the nice side of
+// 2:1. The tests pass the flag to pickOrder and makeRound themselves, so they hold whatever the flag says.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
   OK, FEELINGS, POSITIVE, HARD, isPositive, PICK_ORDER, PICK_ORDER_OK, pickOrder, TIER_IDS, makeRound, fixedRound,
-  ROUNDS_PER_TIER, balance, moments, MIN_RATIO, MIXED, METERS, STORIES, FRIENDS,
+  ROUNDS_PER_TIER, balance, moments, MIN_RATIO, MIXED, METERS, STORIES, FRIENDS, OK_STORIES, OK_STORY_IDS, OK_AWAY,
+  TIERS, ROUND_LEN, STORY_IDS, close, startQuestion, choose, expected, MAX_TRIES,
 } from '../web/games/gevoelens/rules.js';
+import { PICS } from '../web/games/gevoelens/pics.js';
 import { FACES, friendSvg, headSvg, feelingFace } from '../web/games/gevoelens/art.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/gevoelens/strings.js';
@@ -36,26 +41,155 @@ test('the faces to pick: six without the flag, seven with oké after the nice on
   assert.ok(PICK_ORDER_OK.slice(k + 1).every((f) => HARD.includes(f)), 'the difficult ones after it');
 });
 
-test('2:1: oké counts on the nice side, and is never in a round, so no round changes', () => {
+/** The menu rounds and 200 seeded rounds of a tier, with the flag as given. */
+function roundsOf(tier, ok) {
+  const out = [];
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) out.push([`${tier}-${r}`, fixedRound(`${tier}-${r}`, ok)]);
+  for (let seed = 1; seed <= 200; seed++) out.push([`${tier} seed ${seed}`, makeRound({ tier, seed: seed * 7907, ok })]);
+  return out;
+}
+
+test('2:1: oké counts on the nice side; it is not one of the feelings of before', () => {
   assert.ok(POSITIVE.includes(OK) && isPositive(OK) && !HARD.includes(OK));
-  assert.ok(!FEELINGS.includes(OK), 'not a feeling of the picture stories');
-  assert.ok(!STORIES.some((s) => s.feeling === OK));
+  assert.ok(!FEELINGS.includes(OK), 'the words, helpers, mixed stories and thermometers stay as they were');
+  assert.ok(!STORIES.some((s) => s.feeling === OK), 'its stories are its own');
   assert.ok(!MIXED.some((m) => m.ok.includes(OK) || m.away.includes(OK)));
   assert.ok(!METERS.some((m) => m.feeling === OK));
-  assert.deepEqual(balance([{ kind: 'face', right: OK }]), { pos: 1, hard: 0 }, 'should it ever be a moment: a nice one');
+  assert.deepEqual(balance([{ kind: 'face', right: OK }]), { pos: 1, hard: 0 }, 'an oké story is a nice moment');
+});
+
+test('the flag off: no oké in any round, the rounds of before', () => {
   for (const tier of TIER_IDS) {
-    const rounds = [];
-    for (let r = 1; r <= ROUNDS_PER_TIER; r++) rounds.push(fixedRound(`${tier}-${r}`));
-    for (let seed = 1; seed <= 200; seed++) rounds.push(makeRound({ tier, seed: seed * 7907 }));
-    for (const qs of rounds) {
+    for (const [where, qs] of roundsOf(tier, false)) {
       for (const q of qs) {
-        assert.ok(!moments(q).includes(OK), `${tier}: oké is never a story's feeling`);
-        assert.ok(!(q.options || []).includes(OK), `${tier}: oké is never an option of a round`);
+        assert.ok(!moments(q).includes(OK), `${where}: oké is never a story's feeling`);
+        assert.ok(!(q.options || []).includes(OK), `${where}: oké is never an option`);
       }
       const b = balance(qs);
-      assert.ok(b.pos >= MIN_RATIO * b.hard, `${tier}: ${b.pos} nice, ${b.hard} difficult`);
+      assert.ok(b.pos >= MIN_RATIO * b.hard, `${where}: ${b.pos} nice, ${b.hard} difficult`);
     }
   }
+  // the same rounds as before the flag reached the rounds: a hash of every menu round and 200 seeds per
+  // tier, taken from rules.js on main before this change (9 Dec 2026)
+  const all = [];
+  for (const tier of TIER_IDS) {
+    for (let r = 1; r <= ROUNDS_PER_TIER; r++) all.push(fixedRound(`${tier}-${r}`, false));
+    for (let seed = 1; seed <= 200; seed++) all.push(makeRound({ tier, seed: seed * 7907, ok: false }));
+  }
+  assert.equal(createHash('sha256').update(JSON.stringify(all)).digest('hex'), 'f4b722ff17630eae5a5145956121f70d8337dc7cc55e8df21c256a5c4e33f2a0');
+});
+
+test('the ordinary-moment stories: everyday, a picture, the words in NL, EN and DE, Bol\'s line after', () => {
+  const s = allStrings();
+  assert.ok(OK_STORIES.length >= 4, 'a handful');
+  assert.equal(new Set([...STORY_IDS, ...OK_STORY_IDS]).size, STORY_IDS.length + OK_STORY_IDS.length, 'ids of their own');
+  for (const st of OK_STORIES) {
+    assert.equal(st.feeling, OK);
+    assert.ok(FRIENDS.includes(st.friend), st.id);
+    assert.ok(PICS[st.pic], `${st.id}: picture ${st.pic}`);
+    assert.ok(!STORIES.some((x) => x.pic === st.pic), `${st.id}: a picture of its own, not one of a story with another feeling`);
+    for (const l of ['nl', 'en', 'de']) {
+      const v = s[l][`gevoelens.story.${st.id}`];
+      assert.ok(v, `story.${st.id} in ${l}`);
+      assert.ok(v.startsWith(s[l][`gevoelens.friend.${st.friend}`]), `${l} ${st.id}: names the friend first`);
+      // nothing special happens: said in the story itself
+      assert.match(v, l === 'nl' ? /zoals (elke|altijd)/ : l === 'en' ? /like (every|always)/ : /wie (jeden|immer)/, `${l} ${st.id}: an everyday moment`);
+    }
+  }
+  assert.equal(new Set(OK_STORIES.map((x) => x.friend)).size, FRIENDS.length, 'every friend has one');
+  assert.equal(s.nl['gevoelens.why.oke'], 'Er gebeurt niks bijzonders, dan voel je je gewoon oké.');
+  assert.ok(s.en['gevoelens.why.oke'] && s.de['gevoelens.why.oke']);
+  assert.doesNotMatch(s.de['gevoelens.why.oke'], /\b(Sie|Ihnen)\b/);
+  for (const l of ['nl', 'en', 'de']) for (const k of ['{name}', '{feeling}', '{why}']) assert.ok(s[l]['gevoelens.yesOk'].includes(k), `${l} yesOk ${k}`);
+  assert.equal(
+    s.nl['gevoelens.yesOk'].replace('{name}', 'Bol').replace('{feeling}', s.nl['gevoelens.feeling.oke']).replace('{why}', s.nl['gevoelens.why.oke']),
+    'Ja, Bol voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.',
+  );
+});
+
+test('3-5 with the flag: four faces in every story, one oké story a round, 2:1 kept, every menu round and 200 seeds', () => {
+  const T = TIERS.t1;
+  assert.ok(T.okFace && T.faces === 3);
+  const seenStories = new Set();
+  const okAt = new Set();
+  for (const [where, qs] of roundsOf('t1', true)) {
+    assert.equal(qs.length, ROUND_LEN);
+    assert.deepEqual(qs.map((q) => q.kind), [...T.plan], where);
+    const okQs = qs.map((q, i) => (q.right === OK ? i : -1)).filter((i) => i >= 0);
+    assert.equal(okQs.length, 1, `${where}: one oké story a round`);
+    const [k] = okQs;
+    assert.ok(k > 0 && k < ROUND_LEN - 1, `${where}: never the first or the last story`);
+    assert.equal(T.moods[0][k], 'pos', `${where}: in a nice slot`);
+    const stories = qs.map((q) => q.story);
+    assert.equal(new Set(stories).size, stories.length, `${where}: no story twice`);
+    qs.forEach((q, i) => {
+      const at = `${where} q${i}`;
+      assert.equal(q.options.length, T.faces + 1, `${at}: four faces`);
+      assert.equal(new Set(q.options).size, 4, `${at}: all different`);
+      assert.equal(q.options.filter((f) => f === OK).length, 1, `${at}: oké there once`);
+      assert.equal(q.options.filter((f) => f === q.right).length, 1, `${at}: the face that fits there once`);
+      if (q.right === OK) {
+        const st = OK_STORIES.find((x) => x.id === q.story);
+        assert.ok(st && st.friend === q.friend && st.pic === q.pic, at);
+        for (const f of OK_AWAY) assert.ok(!q.options.includes(f), `${at}: ${f} (close to oké) never beside it`);
+        for (const f of q.options) assert.ok(f === OK || FEELINGS.includes(f), at);
+      } else {
+        const st = STORIES.find((x) => x.id === q.story);
+        assert.ok(st && st.feeling === q.right && st.friend === q.friend, at);
+        // the three of before: never a feeling close to the one that fits
+        for (const f of q.options) if (f !== q.right && f !== OK) assert.ok(!close(f, q.right), `${at}: ${f} is not close to ${q.right}`);
+      }
+      seenStories.add(q.story);
+      okAt.add(q.options.indexOf(OK));
+    });
+    for (let i = 1; i < qs.length; i++) assert.notEqual(qs[i].right, qs[i - 1].right, `${where}: the same feeling twice in a row`);
+    const b = balance(qs);
+    assert.ok(b.pos >= MIN_RATIO * b.hard, `${where}: ${b.pos} nice, ${b.hard} difficult`);
+    const hardQ = qs.map((q) => moments(q).some((f) => !isPositive(f)));
+    for (let i = 1; i < hardQ.length; i++) assert.ok(!(hardQ[i] && hardQ[i - 1]), `${where}: two difficult moments in a row`);
+    assert.ok(!hardQ[0] && !hardQ[hardQ.length - 1], `${where}: starts and ends with something nice`);
+    assert.ok(qs[0].right !== OK && qs[ROUND_LEN - 1].right !== OK, `${where}: starts and ends with a real nice moment`);
+  }
+  for (const id of OK_STORY_IDS) assert.ok(seenStories.has(id), `${id} comes up`);
+  // the six menu rounds take the oké stories in turn: all four come up there
+  const menuOk = [1, 2, 3, 4, 5, 6].map((r) => fixedRound(`t1-${r}`, true).find((q) => q.right === OK).story);
+  assert.deepEqual(new Set(menuOk), new Set(OK_STORY_IDS), `menu rounds: ${menuOk}`);
+  assert.deepEqual([...okAt].sort(), [0, 1, 2, 3], 'oké stands at every place, so the place says nothing');
+});
+
+test('6-7 and 8-10 stay as they are with the flag (they already show four faces)', () => {
+  for (const tier of ['t2', 't3']) {
+    assert.ok(!TIERS[tier].okFace, tier);
+    for (let r = 1; r <= ROUNDS_PER_TIER; r++) assert.deepEqual(fixedRound(`${tier}-${r}`, true), fixedRound(`${tier}-${r}`, false), `${tier}-${r}`);
+    for (let seed = 1; seed <= 200; seed++) assert.deepEqual(makeRound({ tier, seed, ok: true }), makeRound({ tier, seed }), `${tier} ${seed}`);
+  }
+});
+
+test('oké where it does not fit: like any face that does not fit (rests, never counted, then what fits glows)', () => {
+  const q = fixedRound('t1-1', true).find((x) => x.right !== OK);
+  let st = startQuestion();
+  let r = choose(q, st, OK);
+  assert.ok(!r.fits && !r.done && !r.st.help, 'the first tap only asks to look again');
+  assert.deepEqual(r.st.tried, [OK]);
+  st = r.st;
+  const other = q.options.find((f) => f !== OK && f !== q.right);
+  r = choose(q, st, other);
+  assert.ok(!r.fits && r.st.help && MAX_TRIES === 2, 'after two tries what fits glows');
+  assert.deepEqual(expected(q, r.st), [q.right]);
+  assert.ok(choose(q, r.st, q.right).done);
+  // and in its own story oké is what fits
+  const k = fixedRound('t1-1', true).find((x) => x.right === OK);
+  assert.ok(choose(k, startQuestion(), OK).done);
+});
+
+test('gevoelens.js: the rounds take the flag, an oké story ends with Bol\'s line', () => {
+  const src = readFileSync(new URL('gevoelens.js', DIR), 'utf8');
+  assert.match(src, /fixedRound\(id, isOn\('gevoelens-ok'\)\)/);
+  assert.match(src, /'gevoelens\.yesOk'.*'gevoelens\.why\.oke'/);
+  assert.match(src, /box\.dataset\.count = /, 'four faces get the four-face grid by their count');
+  const css = readFileSync(new URL('gevoelens.css', DIR), 'utf8');
+  assert.match(css, /\.gv-opts\[data-kind='face'\]\[data-count='4'\]/);
+  assert.doesNotMatch(css, /data-tier='t2'/, 'by count, not by tier');
 });
 
 test('the oké face: every friend, clean, its own face (not blij, not rustig), a gentle smile without a tear', () => {

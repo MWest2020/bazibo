@@ -50,7 +50,7 @@ export const RELEASE = Object.freeze({
   'doolhof-meer': true, // Egeltje: the new words in Woordjes tiers 1 and 2
   'letters-45': 'test', // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09)
   'ouders-instagram': 'test', // Settings › Voor ouders: Volg Bazibo op Instagram, behind the parental gate (Mark's chat, 9 Dec 2026)
-  'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze")
+  'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze"), and the fourth face in the 3-5 rounds with its ordinary-moment stories (his reply of 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf")
 });
 
 /** The value that shows a flag in the test builds only (see above). */
