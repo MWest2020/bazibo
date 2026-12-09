@@ -402,6 +402,10 @@ different by shape and colour. Grid rules go in `web/games/bubbels/grid.js` with
 `tests/random.test.js` green (200 seeds per tier). After changing anything under `web/`, run
 `npm run stamp`: it writes a content hash into `VERSION` in `web/sw.js` so installed copies update.
 `npm test` fails if you forget, or if a new file is missing from the service worker's `ASSETS`.
+Once per clone, `tools/git-setup.sh`: a merge driver (`tools/merge-sw.mjs`, named in `.gitattributes`) merges
+`web/sw.js` without its stamp, so merging main into a branch no longer conflicts on VERSION and HASHES
+(only on real changes to the worker or its `ASSETS`); its post-merge hook restamps, commit that. GitHub and CI
+merge it as plain text, and nothing about what ships changes.
 A new version reaches returning visitors without a second reload: the worker caches past the HTTP
 cache, takes over and, once activated, posts `bazibo-updated`; `main.js` reloads at a calm moment
 only (the home screen with no card open; never in a game, Settings or a card, never while a code is

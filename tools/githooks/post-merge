@@ -1,0 +1,13 @@
+#!/bin/sh
+# After a merge that completed (git calls this; set up by tools/git-setup.sh): tools/merge-sw.mjs merges
+# web/sw.js without its stamp, so restamp it here and say so. Never commits by itself; `npm test` fails
+# on a stale stamp anyway.
+command -v node > /dev/null 2>&1 || exit 0
+[ -f tools/stamp-sw.mjs ] || exit 0
+git diff --quiet -- web/sw.js || exit 0 # someone's own changes to sw.js: leave them alone
+node tools/stamp-sw.mjs > /dev/null || exit 0
+if ! git diff --quiet -- web/sw.js; then
+  echo "post-merge: web/sw.js restamped for the merged files (npm run stamp). Commit it:"
+  echo "  git commit -m 'Restamp web/sw.js after the merge' -- web/sw.js"
+fi
+exit 0
