@@ -26,6 +26,14 @@ if (!APK) {
 }
 
 const problems = [];
+const T0 = Date.now();
+const say = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1)} s]`, ...a);
+// never longer than 20 minutes in all: then say what was found so far
+setTimeout(() => {
+  console.error('The partner APK on the emulator is not OK: the test took more than 20 minutes');
+  for (const x of [...new Set(problems)]) console.error(` - ${x}`);
+  process.exit(1);
+}, 20 * 60 * 1000).unref();
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pid = () => adb('shell', 'pidof', PKG).trim();
@@ -114,6 +122,7 @@ async function drive(appPid) {
     if (!target) throw new Error('no page in the WebView');
     // WebView names no host in its socket address (ws:///devtools/...): the forwarded port is it
     const url = target.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*\//, 'ws://127.0.0.1:9333/');
+    say(`DevTools: ${target.url} via ${url}`);
     const sock = new WebSocket(url);
     await new Promise((ok, bad) => {
       sock.onopen = ok;
@@ -164,11 +173,15 @@ async function drive(appPid) {
     return r.result?.result?.value;
   };
   const ready = async (what) => {
-    for (let i = 0; i < 60; i++) {
+    const until = Date.now() + 60000;
+    let last = '';
+    while (Date.now() < until) {
       // data-home: the home screen takes taps (data-ready waits for every game's code, slow on an emulator)
-      if (await js("document.documentElement.hasAttribute('data-home')").catch(() => false)) return true;
+      const home = await js("document.documentElement.hasAttribute('data-home')").catch((e) => ((last = String(e.message || e)), false));
+      if (home) return true;
       await sleep(500);
     }
+    say(`not ready (${what}): ${last}`);
     problems.push(`not ready: ${what}`);
     return false;
   };
@@ -181,6 +194,7 @@ async function drive(appPid) {
   };
   try {
     await connect();
+    say('connected:', await js('location.href + " " + document.readyState + " " + [...document.documentElement.attributes].map((a) => a.name).join(",")'));
   } catch (e) {
     return problems.push(String(e.message || e));
   }
