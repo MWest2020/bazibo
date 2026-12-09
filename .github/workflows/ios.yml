@@ -16,6 +16,10 @@ on:
         description: 'Version shown in the store (empty: package.json)'
         required: false
         default: ''
+      ref:
+        description: 'Commit to build (empty: the run commit on main). A store release builds origin/production: what bazibo.nl players have'
+        required: false
+        default: ''
       upload:
         description: 'Upload to TestFlight (skips by itself while there is no app record)'
         type: boolean
@@ -35,6 +39,15 @@ jobs:
     environment: ios
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the workflow file and the environment come from main; the app may be an older commit of
+          # main (production), never a commit that is not on main
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - name: The commit is on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "$(git rev-parse HEAD) is not on main"; exit 1; }
+          echo "Built from $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

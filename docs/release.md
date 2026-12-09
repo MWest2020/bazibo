@@ -35,7 +35,13 @@ Android Studio brings the JDK and the SDK.
      **Android 1.17.0 (version code 20) is the first release with code entry (#175)**, submitted
      on 3 Dec 2026: the website's card before paying, the terms pages and the code mail
      (internetnl-cli) say the code works in the Android app "vanaf versie 1.17" (Mark, 3 Dec 2026).
-     So never ship a lower version name with code entry; the next Android release is 1.18.0 or later.
+     So never ship a lower version name with code entry. **1.18.0 (version code 21)** went to both stores on
+     9 Dec 2026, built from `production` 8e7b847 (Mark: "beide appstores een laatste versie"); the next
+     release is 1.19.0 or later, version code 22 or higher.
+   - Build a store release from `origin/production`, not from main: it is what bazibo.nl players have,
+     and parts on `'test'` stay off (`tools/check-no-test-build.mjs`). Android: a worktree at that
+     commit. iOS: the workflow `ios` with the input `ref` set to that commit (the workflow file and
+     the environment `ios` stay on main; the commit must be on main).
    - iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in Xcode (target App, General).
 4. `npx cap sync` copies `web/` and the plugin into both native projects. The copies are
    gitignored, so a fresh checkout always needs this step.

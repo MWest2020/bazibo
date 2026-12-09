@@ -6,6 +6,28 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.18.0 (version code 21, 9 Dec 2026; iOS 1.18.0)
+
+Built from `production` 8e7b847 (what bazibo.nl players have since 9 Dec), not from main: the parts
+still on `'test'` there stay off in the apps too. Since 1.17.0 on Android (1.16.0 on iOS): Planeten
+(#238, #249, #252), Gevoelens (#239, #246, #253), Verf mengen (#195), Aankleden with prints and the
+friend (#197, #206, #207), Mijn tuintje (#199), Woordzoeker (#193, #200), Zweedse puzzel (#196,
+#201), Kaartpuzzel NL (#254), Kleurenkermis two players (#213, #251), more words in the word games
+(#192, #198, #270, #276), Deutsch (#259, #272), faster first load
+(#250), the dead-end hints (#181, #182). Mijn spelletjes is out (#227).
+
+nl-NL:
+
+> Nieuw: Planeten (een zonnestelsel om aan te raken), Gevoelens, Verf mengen, Aankleden, Mijn tuintje, Woordzoeker en Zweedse puzzel. De Kaartpuzzel heeft Nederland met een weetje per provincie, en bij Kleurenkermis krijgen twee spelers elk een eigen vraag. Letters, Egeltje en de woordpuzzels hebben veel meer woorden met plaatjes. Bazibo kan nu ook in het Duits. En de app start sneller op.
+
+en-US:
+
+> New: Planets (a solar system to touch), Feelings, Mixing Paint, Dress Up, My Garden, Word Search and Picture Crossword. Map Puzzle has the Netherlands with a fact for every province, and in Colour Fair two players each get their own question. Letters, Little Hedgehog and the word puzzles have many more words with pictures. Bazibo now also speaks German. And the app starts faster.
+
+de-DE:
+
+> Neu: Planeten (ein Sonnensystem zum Anfassen), Gefühle, Farben mischen, Anziehen, Mein Garten, Wortsuche und Schwedenrätsel. Das Kartenpuzzle hat die Niederlande mit einer Info zu jeder Provinz, und bei der Farbenkirmes bekommen zwei Spieler je eine eigene Frage. Buchstaben, Kleiner Igel und die Worträtsel haben viel mehr Wörter mit Bildern. Bazibo gibt es jetzt auch auf Deutsch. Und die App startet schneller.
+
 ## 1.17.0 (version code 20, 3 Dec 2026)
 
 Since 1.16.0 (2 Dec): entering a Bazibo code a parent already has (#175, wording without the
