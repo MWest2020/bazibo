@@ -11,7 +11,11 @@ first start, no offer, no code entry, no purchase, no Google library of any kind
 partner only when Mark publishes it, after the contract and the payment.
 
 The page for the partner itself (what Bazibo is, the privacy promise, preloading, updates, support)
-is its own document, `docs/how-to/partner-apk-partner.md`, in Dutch and English.
+is its own document, [Bazibo for hardware partners](partner-apk-partner.md), in Dutch and English.
+
+**Tested how**: by the checks below and on an Android emulator without Google APIs in CI (AOSP
+`default` image, API 34). Not yet on a real device of the partner: ask Mark or the partner to try
+the first APK on one of their devices before they preload it.
 
 ## What is in it, and what is not
 
@@ -153,12 +157,15 @@ installed over a broken one.
 
 ## For the partner (what to send with the APK)
 
-The details are in `docs/how-to/partner-apk-partner.md`. In short:
+The details are in [Bazibo for hardware partners](partner-apk-partner.md). In short:
 
 - **Preloading**: install `bazibo-partner.apk` as a normal user app in the factory image or by
   `adb install`; check it first: `sha256sum -c SHA256SUMS`. It works on Android 7.0 (API 24) and
-  later without Google Play or Google Play services; it needs an Android System WebView that is not
-  very old.
+  later without Google Play or Google Play services. It needs Android System WebView **105 or
+  newer** (Chromium 105, 2022: Woordzoeker uses container queries and Planeten `:has()`; DJ-set's
+  `color-mix` has a fallback). A device without Google Play gets WebView updates only from its maker,
+  so ask the partner for the WebView version in their image. (Code entry, which needs WebView 137
+  for Ed25519, is not in the partner APK.)
 - **Updates**: each new APK is signed with the same key and has a higher versionCode, so it installs
   over the old one in place, and the children's progress stays (it is in the app's own storage).
   The partner installs the new APK on its devices (their update channel or a new factory image).
@@ -179,5 +186,6 @@ The details are in `docs/how-to/partner-apk-partner.md`. In short:
   the device brand and model (on the device only, nothing stored or sent), or the partner's name in
   Over Bazibo (built: set the environment variable `PARTNER_NAME` in the environment `partner`).
   Default: the name in About plus the contract.
-- Whether the partner's devices have an Android System WebView that runs the app well (a device
-  without Google Play gets WebView updates only from its maker): ask for the version.
+- The WebView version in the partner's image (105 or newer, above): ask for it.
+- The licence: the code is MIT, so the contract's "no passing it on" covers our signed partner build
+  and the Bazibo name and brand, not the code.

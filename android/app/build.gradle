@@ -67,8 +67,9 @@ android {
     // Two flavours of the same app. play: the Google Play app, exactly as before (work.westerweel.bazibo,
     // the upload key, Play Billing). partner: the APK preloaded by a hardware partner on devices without
     // Google Play (docs/how-to/partner-apk.md): its own package, its own key, no Play Billing and no
-    // Google library of any kind; the full version only through a Bazibo code. It is built only by
-    // tools/build-partner-apk.sh, which also takes cordova-plugin-purchase out before cap sync.
+    // Google library of any kind; the full version built in (js/partner-build.js, Mark 9 Dec 2026:
+    // "die partner versie heeft alles"). It is built only by tools/build-partner-apk.sh, which also
+    // takes cordova-plugin-purchase out before cap sync and writes that file.
     flavorDimensions = ['dist']
     productFlavors {
         // a flavour's key signs its release build (the release build type names none; debug keeps the debug key)
