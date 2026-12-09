@@ -12823,6 +12823,7 @@ def kermis_race(browser, base, problems):
 
 
 KK_FLAGS = {"kermis-eigen": True, "kermis-meer": True}
+KK_RACE_PLAYS = 8  # a play with no differing question is about 1 in 60, eight in a row about 1 in 10^14
 
 
 def kk_open(page, mode, players, round_id):
@@ -12868,11 +12869,31 @@ def kermis_eigen(browser, base, problems):
     ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags=KK_FLAGS)
     cdp = ctx.new_cdp_session(page)
     kk_open(page, "race", 2, "t1-2")
-    st = kk_state(page)
-    if not st.get("own") or st["mode"] != "race" or not st["started"]:
-        problems.append(f"kermis-eigen race: no round per child ({st.get('mode')}, own={bool(st.get('own'))})")
+    # kermis-meer gives every play a fresh seed, and about 1 play in 60 has no question where the two
+    # answers differ (each round is half Ja, half Nee); such a play cannot show the copied tap, so it is
+    # played again by a real tap (fresh seed) until one can, at most KK_RACE_PLAYS times. The whole race
+    # is planned from the two rounds at the start: the copied tap on the first question that differs,
+    # everyone wrong on q6, or q7 when q6 is the copied one, so neither check is ever skipped.
+    for _ in range(KK_RACE_PLAYS):
+        st = kk_state(page)
+        if not st.get("own") or st["mode"] != "race" or not st["started"]:
+            problems.append(f"kermis-eigen race: no round per child ({st.get('mode')}, own={bool(st.get('own'))})")
+            ctx.close()
+            return
+        differ = [i for i, (a, b) in enumerate(zip(*st["own"])) if a["answer"] != b["answer"]]
+        if differ:
+            break
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(150)
+        page.locator("#kermis-menu .level-cell[data-round='t1-2']").tap()
+        page.wait_for_timeout(200)
+        kk_cards(page)
+    else:
+        problems.append(f"kermis-eigen race: {KK_RACE_PLAYS} plays without a question where the two answers differ")
         ctx.close()
         return
+    copy_q = differ[0]
+    nobody_q = 5 if copy_q != 5 else 6
     things = [q["thing"] for r in st["own"] for q in r]
     if len(set(things)) != 16:
         problems.append(f"kermis-eigen race: the two rounds share things {things}")
@@ -12890,7 +12911,9 @@ def kermis_eigen(browser, base, problems):
         if not (signs[0].startswith("Zon: ") and signs[1].startswith("Maan: ") and signs[0][5:] != signs[1][5:]):
             problems.append(f"{label}: the sign says {signs} for {a['thing']}, {b['thing']}")
         winner = None
-        if not copied and a["answer"] != b["answer"]:
+        if i == copy_q:
+            if a["answer"] == b["answer"]:
+                problems.append(f"{label}: the answers {a['answer']}, {b['answer']} are not the ones planned")
             # Maan taps what is right for Zon's question: wrong for hers, so she pauses and is out
             copied = True
             kk_fingers(cdp, [kk_xy(page, 1, a["answer"])])
@@ -12901,7 +12924,7 @@ def kermis_eigen(browser, base, problems):
             page.screenshot(path=str(SHOTS / "kermis-eigen-race-pause-390x844.png"))
             kk_fingers(cdp, [kk_xy(page, 0, a["answer"])])
             winner = 0
-        elif i == 5:
+        elif i == nobody_q:
             # both wrong on their own question: nobody, each corner lights its own answer
             kk_fingers(cdp, [kk_xy(page, 0, kk_wrong(a)), kk_xy(page, 1, kk_wrong(b))])
             page.wait_for_timeout(150)
@@ -12925,7 +12948,7 @@ def kermis_eigen(browser, base, problems):
                 problems.append(f"{label}: the chameleon says {kk_say(page)!r}")
         kk_next(page, i)
     if not copied:
-        problems.append("kermis-eigen race: no question where the two answers differ")
+        problems.append(f"kermis-eigen race: the copied tap on q{copy_q + 1} did not happen")
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
     if len(page.eval_on_selector_all("#ov-art .kk-place", "els => els")) != 2:
         problems.append("kermis-eigen race: the end card does not place both")
