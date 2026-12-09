@@ -2,8 +2,8 @@
 // voelen vandaag? Goed voor eigen herkenning? we doen er verder niets mee" and "we kunnen ook een
 // smiley doen en dat het kind de emotie tekent"):
 //
-// - Hoe voel jij je vandaag? A mirror moment: six faces (and "Liever niet"), Bol shows the same
-//   feeling and says something kind. The pick is NEVER stored or sent: it lives in one local variable
+// - Hoe voel jij je vandaag? A mirror moment: six faces, seven with oké (release flag gevoelens-ok),
+//   and "Liever niet"; Bol shows the same feeling and says something kind. The pick is NEVER stored or sent: it lives in one local variable
 //   for as long as the card is on screen and is not kept in the game's state, the save, a log or
 //   anywhere else (tests/gevoelens.test.js reads this file; the smoke test compares the whole save
 //   before and after).
@@ -20,7 +20,8 @@
 // Drawing reuses Tekenen's drawing model and renderer (tekenen/drawing.js, tekenen/render.js).
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
-import { PICK_ORDER } from './rules.js';
+import { pickOrder } from './rules.js';
+import { isOn } from '../../js/release.js';
 import { friendSvg, headSvg } from './art.js';
 import { finishStroke, pack, mayKeep, newId, clampCoord, GRID, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
 import { drawItems, drawStrokeTail, thumbCanvas } from '../tekenen/render.js';
@@ -66,10 +67,14 @@ export function createExtras(shell) {
 
   // ---------- Hoe voel jij je vandaag? ----------
 
+  // oké, "gewoon oké" (release flag gevoelens-ok, Mark's mail of 9 Dec 2026): one more face to pick
+  const faces = () => pickOrder(isOn('gevoelens-ok'));
+
   function openToday() {
     const box = $('#gv-today-faces');
     box.textContent = '';
-    for (const f of PICK_ORDER) {
+    box.dataset.count = String(faces().length);
+    for (const f of faces()) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gv-opt gv-face';
@@ -120,7 +125,8 @@ export function createExtras(shell) {
   function buildControls() {
     const chips = $('#gv-draw-feelings');
     chips.textContent = '';
-    for (const f of PICK_ORDER) {
+    chips.dataset.count = String(faces().length);
+    for (const f of faces()) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gv-chip';

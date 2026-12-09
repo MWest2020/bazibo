@@ -9,8 +9,9 @@ import { PICS } from './pics.js';
 const INK = '#28245c';
 const TEAR = '#7bdff2';
 
-/** The faces' feelings, and `rustig`: calm again (after something that helps). */
-export const FACES = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots', 'rustig']);
+/** The faces' feelings, `rustig`: calm again (after something that helps), and `oke`: gewoon oké
+ *  (gevoelens-ok, a choice where the child picks a face). */
+export const FACES = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots', 'rustig', 'oke']);
 
 const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.4}" r="${r * 0.36}" fill="#fff"/>`;
 const wide = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${6.5 * s}" fill="#fff" stroke="${INK}" stroke-width="${2.2 * s}"/><circle cx="${x}" cy="${y + 0.5 * s}" r="${3.2 * s}" fill="${INK}"/>`;
@@ -44,6 +45,10 @@ ${cheeks(cheek, 0.6)}<ellipse cx="${cx}" cy="${cy + 14 * s}" rx="${4.5 * s}" ry=
     case 'trots':
       return `${line(`M${L - 5 * s} ${cy + 1 * s}Q${L} ${cy - 5 * s} ${L + 5 * s} ${cy + 1 * s}`, w)}${line(`M${R - 5 * s} ${cy + 1 * s}Q${R} ${cy - 5 * s} ${R + 5 * s} ${cy + 1 * s}`, w)}
 ${cheeks(cheek, 0.8)}<path d="M${cx - 10 * s} ${cy + 9 * s}Q${cx} ${cy + 21 * s} ${cx + 10 * s} ${cy + 9 * s}Z" fill="${INK}" stroke="${INK}" stroke-width="${2 * s}" stroke-linejoin="round"/>`;
+    case 'oke': // gewoon oké: open eyes, soft brows, light cheeks and a small, flat, gentle smile
+      return `${eye(L, cy + s, 4.5 * s)}${eye(R, cy + s, 4.5 * s)}
+${line(`M${cx - 15 * s} ${cy - 8 * s}Q${cx - 11 * s} ${cy - 10 * s} ${cx - 7 * s} ${cy - 8 * s}`, bw * 0.8)}${line(`M${cx + 7 * s} ${cy - 8 * s}Q${cx + 11 * s} ${cy - 10 * s} ${cx + 15 * s} ${cy - 8 * s}`, bw * 0.8)}
+${cheeks(cheek, 0.4)}${line(`M${cx - 8 * s} ${cy + 12 * s}Q${cx} ${cy + 15 * s} ${cx + 8 * s} ${cy + 12 * s}`, 3.2 * s)}`;
     case 'rustig':
       return `${eye(L, cy, 4.5 * s)}${eye(R, cy, 4.5 * s)}${cheeks(cheek, 0.55)}${line(`M${cx - 6 * s} ${cy + 11 * s}Q${cx} ${cy + 15 * s} ${cx + 6 * s} ${cy + 11 * s}`, 3.2 * s)}`;
     default: // blij
@@ -67,6 +72,7 @@ function arms(feeling, look, sy) {
   if (feeling === 'boos') return [both([[12, 22]]), false];
   if (feeling === 'trots') return [both([[14, 12], [3, 26]]), true];
   if (feeling === 'bang') return [both([[12, 14], [-6, 18]]), true];
+  if (feeling === 'oke') return [both([[9, 25]]), false]; // hands loose at the sides
   return [both([[13, 20]]), false]; // rustig
 }
 

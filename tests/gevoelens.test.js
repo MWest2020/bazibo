@@ -152,7 +152,8 @@ test('200 rounds per tier: the plan, each story once a round, the face that fits
 test('more on the positive side: at least 2 nice moments for every difficult one in every round, the pool too', () => {
   // Mark, 8 Dec 2026: "Gevoelens overal mogen iets meer op het positieve, ratio 2:1"
   assert.equal(MIN_RATIO, 2);
-  assert.deepEqual([...POSITIVE, ...HARD].filter((f) => f !== 'rustig').sort(), [...FEELINGS].sort());
+  // rustig (calm again after help) and oké (gevoelens-ok, a face to pick only) count as nice, not in the stories
+  assert.deepEqual([...POSITIVE, ...HARD].filter((f) => f !== 'rustig' && f !== 'oke').sort(), [...FEELINGS].sort());
   const pos = STORIES.filter((x) => isPositive(x.feeling)).length;
   const hard = STORIES.length - pos;
   assert.ok(pos >= MIN_RATIO * hard, `stories: ${pos} nice, ${hard} difficult`);

@@ -15196,6 +15196,8 @@ def kralen_layouts(browser, base, problems):
 # there is no way in.
 GEVOELENS_ON = {"gevoelens": True}
 GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots")
+# gevoelens_extras checks the six faces of before: oké (release flag gevoelens-ok) off there, on in gevoelens_ok
+GEVOELENS_SIX = {"gevoelens": True, "gevoelens-ok": False}
 
 
 def gevoelens_hidden(browser, base, problems):
@@ -15618,7 +15620,7 @@ def gevoelens_extras(browser, base, problems):
     an empty smiley again; Bewaar bij mijn tekeningen puts one drawing in Tekenen's album; back drops
     the page; axe on both screens and the cards; the layouts at 320x568, 568x320, 844x390 and 768x1024."""
     label = "gevoelens extras"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=GEVOELENS_ON)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=GEVOELENS_SIX)
     page.locator("#tile-gevoelens").scroll_into_view_if_needed()
     page.locator("#tile-gevoelens").tap()
     page.wait_for_timeout(150)
@@ -15754,7 +15756,7 @@ def gevoelens_extras(browser, base, problems):
     # the layouts
     for w, h, lang in ((320, 568, "nl"), (568, 320, "nl"), (844, 390, "en"), (768, 1024, "nl")):
         lab = f"{label} {w}x{h} {lang}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=GEVOELENS_ON, csp=(w, h) == (768, 1024))
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=GEVOELENS_SIX, csp=(w, h) == (768, 1024))
         page.locator("#tile-gevoelens").scroll_into_view_if_needed()
         page.locator("#tile-gevoelens").tap()
         page.wait_for_timeout(150)
@@ -15795,6 +15797,119 @@ def gevoelens_extras(browser, base, problems):
         for k in range(page.locator("#ov-buttons button").count()):
             if not bz_on_screen(page.locator("#ov-buttons button").nth(k).bounding_box(), w, h):
                 problems.append(f"{lab}: drawing card button {k} is off screen")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
+def gevoelens_ok(browser, base, problems):
+    """Gevoelens with the release flag gevoelens-ok on (Mark's mail of 9 Dec 2026: "Kind vroeg ook om een
+    ok-emotie als keuze"), at 390x844 by real touch under the real CSP: Hoe voel jij je vandaag? shows seven
+    faces with oké after the nice ones and before the difficult ones; oké shows Bol with the oké face and a
+    kind line, and the whole save is the same before and after (never kept); Teken een gevoel has seven
+    chips, the oké chip leads the line, Klaar says "Je koos oké"; axe on the screens and the cards; then
+    the faces and chips on screen and big enough, every word whole on one line, at 390x844 (English),
+    320x568, 568x320 (axe on the chips that show only a face), 844x390 (English) and 768x1024.
+    Screenshots shots/gevoelens-ok-*."""
+    label = "gevoelens-ok"
+    order = ["blij", "trots", "verrast", "oke", "verdrietig", "boos", "bang"]
+    on = {"gevoelens": True, "gevoelens-ok": True}
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
+    page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+    page.locator("#tile-gevoelens").tap()
+    page.wait_for_timeout(150)
+    before = gv_save_text(page)
+    page.locator("#gevoelens-today").tap()
+    page.wait_for_timeout(150)
+    shown = page.eval_on_selector_all("#gv-today-faces .gv-opt", "els => els.map(e => e.dataset.opt)")
+    if where(page) != ["gevoelens-vandaag", False] or shown != order:
+        problems.append(f"{label}: the today faces are {shown} ({where(page)})")
+    if page.inner_text("#gv-today-faces .gv-opt[data-opt='oke']").strip() != "oké":
+        problems.append(f"{label}: the oké face says {page.inner_text('#gv-today-faces .gv-opt[data-opt=oke]')!r}")
+    rows = page.evaluate("[...new Set([...document.querySelectorAll('#gv-today-faces .gv-opt')].map(b => Math.round(b.getBoundingClientRect().top)))].length")
+    if rows != 2:
+        problems.append(f"{label}: seven faces in {rows} rows, not four over three")
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-vandaag-390x844.png"))
+    vm_axe(page, "gevoelens-ok-vandaag", problems)
+    page.locator("#gv-today-faces .gv-opt[data-opt='oke']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or "oké" not in page.inner_text("#ov-title") or "Bol" not in page.inner_text("#ov-text") or not page.locator("#ov-art .gv-friend-svg").count():
+        problems.append(f"{label}: after oké the card says {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-vandaag-kaart-390x844.png"))
+    vm_axe(page, "gevoelens-ok-vandaag-kaart", problems)
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(150)
+    after = gv_save_text(page)
+    if after != before:
+        problems.append(f"{label}: the save changed after a pick of oké: {before[:120]!r} -> {after[:120]!r}")
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+        problems.append(f"{label}: something in sessionStorage")
+    # Teken een gevoel
+    page.locator("#gevoelens-draw").tap()
+    page.wait_for_timeout(250)
+    chips = page.eval_on_selector_all("#gv-draw-feelings .gv-chip", "els => els.map(e => e.dataset.feeling)")
+    if where(page) != ["gevoelens-teken", False] or chips != order:
+        problems.append(f"{label}: the drawing page's chips are {chips} ({where(page)})")
+    page.locator("#gv-draw-feelings .gv-chip[data-feeling='oke']").tap()
+    page.wait_for_timeout(80)
+    if page.get_attribute("#gv-draw-feelings .gv-chip[data-feeling='oke']", "aria-pressed") != "true" or page.inner_text("#gv-draw-status") != "Teken een oké gezicht.":
+        problems.append(f"{label}: the oké chip: {page.inner_text('#gv-draw-status')!r}")
+    gv_draw_finger(page, cdp, [(0.36, 0.38), (0.37, 0.42)])
+    gv_draw_finger(page, cdp, [(0.62, 0.38), (0.63, 0.42)])
+    gv_draw_finger(page, cdp, [(0.38, 0.64), (0.5, 0.67), (0.62, 0.62)])
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-teken-390x844.png"))
+    vm_axe(page, "gevoelens-ok-teken", problems)
+    page.locator("#gv-draw-done").tap()
+    page.wait_for_timeout(200)
+    if page.inner_text("#ov-title") != "Dankjewel!" or not page.inner_text("#ov-text").startswith("Je koos oké") or not page.locator("#ov-art .gv-friend-svg").count():
+        problems.append(f"{label}: Klaar after oké: {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-teken-klaar-390x844.png"))
+    page.click("#ov-buttons button >> nth=2")
+    page.wait_for_timeout(150)
+    if where(page) != ["gevoelens-menu", False]:
+        problems.append(f"{label}: Terug naar Gevoelens went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the layouts: seven faces and seven chips still fit
+    for w, h, lang in ((390, 844, "en"), (320, 568, "nl"), (568, 320, "nl"), (844, 390, "en"), (768, 1024, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=on)
+        page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+        page.locator("#tile-gevoelens").tap()
+        page.wait_for_timeout(150)
+        page.locator("#gevoelens-today").tap()
+        page.wait_for_timeout(150)
+        for k in range(7):
+            b = page.locator("#gv-today-faces .gv-opt").nth(k).bounding_box()
+            if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                problems.append(f"{lab}: today face {k} is {b}")
+        if not bz_on_screen(page.locator("#gv-today-skip").bounding_box(), w, h):
+            problems.append(f"{lab}: Liever niet is off screen")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{lab}: the today page scrolls sideways")
+        # every word whole on one line inside its face (no "ver-drietig")
+        broken = page.evaluate("[...document.querySelectorAll('#gv-today-faces .gv-word')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); const b = e.closest('.gv-opt').getBoundingClientRect(); const t = r.getBoundingClientRect(); return r.getClientRects().length > 1 || t.left < b.left || t.right > b.right; }).map(e => e.textContent)")
+        if broken:
+            problems.append(f"{lab}: words broken or outside their face: {broken}")
+        page.screenshot(path=str(SHOTS / f"gevoelens-ok-vandaag-{w}x{h}-{lang}.png"))
+        page.locator("#gv-today-skip").tap()
+        page.wait_for_timeout(120)
+        page.locator("#gevoelens-draw").tap()
+        page.wait_for_timeout(250)
+        cb = page.locator("#gv-draw-canvas").bounding_box()
+        if not bz_on_screen(cb, w, h) or cb["width"] < 150:
+            problems.append(f"{lab}: the canvas is {cb}")
+        for sel in ["#gv-draw-undo", "#gv-draw-clear", "#gv-draw-done", "#gevoelens-teken-back"] + [f"#gv-draw-feelings .gv-chip >> nth={k}" for k in range(7)] + [f"#gv-draw-crayons .gv-crayon >> nth={k}" for k in range(4)]:
+            b = page.locator(sel).bounding_box()
+            if not bz_on_screen(b, w, h) or b["height"] < 44:
+                problems.append(f"{lab}: {sel} is {b}")
+            elif bz_overlap(b, cb):
+                problems.append(f"{lab}: {sel} covers the canvas")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{lab}: the drawing page scrolls sideways")
+        page.locator("#gv-draw-feelings .gv-chip[data-feeling='oke']").tap()
+        page.screenshot(path=str(SHOTS / f"gevoelens-ok-teken-{w}x{h}-{lang}.png"))
+        if (w, h) == (568, 320):
+            vm_axe(page, "gevoelens-ok-teken-568x320", problems)  # the chips with only a face, the word kept for screen readers
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
@@ -21739,7 +21854,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
-         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras),
+         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok),
+         "gevoelens-ok": (gevoelens_ok,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
@@ -21864,6 +21980,7 @@ FULL_RUN = [
     ("gevoelens_full", gevoelens_full),
     ("gevoelens_layouts", gevoelens_layouts),
     ("gevoelens_extras", gevoelens_extras),
+    ("gevoelens_ok", gevoelens_ok),
     ("verf_hidden", verf_hidden),
     ("verf_flow", verf_flow),
     ("verf_full", verf_full),
