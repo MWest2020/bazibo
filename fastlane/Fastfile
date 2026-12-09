@@ -68,7 +68,8 @@ platform :android do
     props["bubbelsVersionName"] = options[:version_name].to_s if options[:version_name]
     # Gradle does not notice a changed key file; start from a clean bundle output
     sh("rm -rf #{ROOT}/android/app/build/outputs/bundle")
-    gradle(project_dir: File.join(ROOT, "android"), task: "bundle", build_type: "Release", properties: props)
+    # the play flavour (bundlePlayRelease); the partner flavour never goes to Play (docs/how-to/partner-apk.md)
+    gradle(project_dir: File.join(ROOT, "android"), task: "bundle", flavor: "Play", build_type: "Release", properties: props)
     sh("cd #{ROOT}/android && ./gradlew --stop")
     aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
     UI.success("AAB: #{aab}")

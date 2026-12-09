@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The partner flavour (docs/how-to/partner-apk.md): devices without Google Play. Its build
+     (tools/build-partner-apk.sh) has no cordova-plugin-purchase and no Play Billing library; this only
+     makes sure the BILLING permission never comes in through a library's manifest either. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="com.android.vending.BILLING" tools:node="remove" />
+</manifest>

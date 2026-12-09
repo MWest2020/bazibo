@@ -11,6 +11,8 @@
 // privacy, terms).
 
 import { IOS_STORE_PURCHASE } from './billing-native.js';
+import { PARTNER_BUILD } from './partner-build.js';
+import { partnerFullOn } from './unlock.js';
 import { showReleased } from './release.js';
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
@@ -45,8 +47,10 @@ const iosApp = (win) => win?.Capacitor?.getPlatform?.() === 'ios' || win?.locati
  * the parents' pages leave out what they say about buying (`data-sales`): the app has nothing to
  * buy. Returns how many blocks were hidden.
  */
-export function hideSales(doc, win, iosOn = IOS_STORE_PURCHASE) {
-  if (!doc || !inApp(win) || !iosApp(win) || iosOn) return 0;
+export function hideSales(doc, win, iosOn = IOS_STORE_PURCHASE, partner = PARTNER_BUILD) {
+  // the partner build of the Android app (js/partner-build.js) has the full version built in: nothing to buy either
+  const sellsNothing = (iosApp(win) && !iosOn) || partnerFullOn(partner, win);
+  if (!doc || !inApp(win) || !sellsNothing) return 0;
   const els = [...doc.querySelectorAll('[data-sales]')];
   for (const el of els) el.hidden = true;
   return els.length;

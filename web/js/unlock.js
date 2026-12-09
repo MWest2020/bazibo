@@ -12,7 +12,46 @@
 // cached so a child can keep playing offline; a store answer that says "not owned" (refund,
 // restore that finds nothing) clears the cache again.
 
+import { PARTNER_BUILD } from './partner-build.js';
+
 export const PRODUCT_ID = 'unlock_all';
+
+/**
+ * The partner build (partner-build.js, docs/how-to/partner-apk.md; Mark, 9 Dec 2026: "die partner versie
+ * heeft alles"): the full version built in. Only when the build itself says so (the file
+ * tools/build-partner-apk.sh writes into the partner flavour) and, as a second lock, only inside the
+ * Android app: the same file on a website or in another app opens nothing.
+ */
+export function partnerFullOn(flag = PARTNER_BUILD, win = globalThis.window) {
+  return !!flag && flag.full === true && !!win?.Capacitor?.isNativePlatform?.() && win.Capacitor?.getPlatform?.() === 'android';
+}
+
+/** The partner's name for the line in Over Bazibo (a leak is traceable), or '' (only in the partner build). */
+export function partnerName(flag = PARTNER_BUILD, win = globalThis.window) {
+  if (!partnerFullOn(flag, win)) return '';
+  const name = typeof flag.name === 'string' ? flag.name.trim() : '';
+  return /^[\p{L}\p{N} .&'-]{1,40}$/u.test(name) ? name : '';
+}
+
+/** The partner build's adapter: everything open, nothing to buy, restore or enter, nothing asked of a store. */
+export const fullBuiltIn = {
+  available: true,
+  kind: 'store',
+  builtIn: true,
+  async start() {
+    return { ok: true, owned: true };
+  },
+  async buy() {
+    return { ok: true, owned: true };
+  },
+  async restore() {
+    return { ok: true, owned: true };
+  },
+  price() {
+    return '';
+  },
+  onOwnedChange() {},
+};
 
 /** Is item `n` (1-based: a level, a puzzle) locked, for a game whose first `free` items are free? */
 export function isLocked(n, free, owned = false) {
@@ -124,7 +163,8 @@ export function withCodeEntry(store, code) {
  * cache: { get() -> boolean, set(boolean) } (the app passes its localStorage wrapper).
  */
 export function createUnlock({ billing = noBilling, cache = { get: () => false, set() {} } } = {}) {
-  let owned = billing.available ? !!cache.get() : false;
+  // the partner build: open from the first moment, whatever a cache says
+  let owned = billing.builtIn === true ? true : billing.available ? !!cache.get() : false;
   const listeners = new Set();
   const set = (value) => {
     const next = !!value;
@@ -144,6 +184,10 @@ export function createUnlock({ billing = noBilling, cache = { get: () => false, 
     },
     get kind() {
       return billing.kind || (billing.available ? 'store' : 'none');
+    },
+    /** The partner build: the full version is built in (no offer, no code, no store). */
+    get builtIn() {
+      return billing.builtIn === true;
     },
     /** The Android app takes a code a parent already has, next to its store purchase (withCodeEntry). */
     get codeEntry() {

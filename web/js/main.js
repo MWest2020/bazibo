@@ -9,7 +9,7 @@ import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, 
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
-import { createUnlock, noBilling, withCodeEntry } from './unlock.js';
+import { createUnlock, noBilling, withCodeEntry, partnerFullOn, partnerName, fullBuiltIn } from './unlock.js';
 import { isNativeApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
 import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
@@ -125,6 +125,12 @@ const unlockRevoked = () => (TESTING && Array.isArray(window.__baziboUnlockTestR
 // build in for the acceptance copy only, and testBuildOn also wants the acceptance host and the web.
 // Worked out first: it also turns on the release flags set to 'test' (release.js).
 const TEST_ON = testBuildOn(TEST_BUILD, { host: location.hostname, native: isNativeApp() });
+// The partner build (partner-build.js; docs/how-to/partner-apk.md): only the partner flavour of the
+// Android app carries the flag, and unlock.js honours it only inside the Android app. There the full
+// version is built in and Over Bazibo names the partner it was built for (a copy that turns up
+// elsewhere can be traced); nowhere else does any of this exist.
+const PARTNER_FULL = partnerFullOn();
+if (PARTNER_FULL) document.documentElement.classList.add('partner-full');
 // The games players see (release.js): a game whose flag is off gets no tile and cannot be opened; a
 // flag set to 'test' is on in the test build only (TEST_ON), off everywhere players are.
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
@@ -195,6 +201,7 @@ function renderLanguage() {
   const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
   $('#privacy-link').href = privacy;
   $('#about-privacy').href = privacy; // Over Bazibo links the same page
+  renderPartnerLine();
   $('#terms-link').href = nl ? 'nl/voorwaarden/index.html' : 'en/terms/index.html';
   $('#roadmap-link').href = nl ? 'nl/plannen/index.html' : 'en/roadmap/index.html';
   $('#help-link').href = nl ? 'nl/vragen/index.html' : 'en/help/index.html';
@@ -246,6 +253,24 @@ document.querySelectorAll('[data-sound]').forEach((b) =>
 /** The website's price as the language writes it: "€1", in German "1 €". */
 const webPrice = () => (getLang() === 'de' ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
+// ---------- the partner build (partner-build.js; docs/how-to/partner-apk.md) ----------
+
+// PARTNER_FULL is worked out above, next to TEST_ON.
+
+/** The line at the foot of Over Bazibo in the partner build, made here, never in index.html. */
+function renderPartnerLine() {
+  if (!PARTNER_FULL) return;
+  let p = $('#about-partner');
+  if (!p) {
+    p = document.createElement('p');
+    p.id = 'about-partner';
+    p.className = 'about-partner';
+    $('#screen-about .about-links').after(p);
+  }
+  const name = partnerName();
+  p.textContent = name ? t('about.partnerFor', { name }) : t('about.partner');
+}
+
 // ---------- settings ----------
 
 function renderSettings() {
@@ -254,7 +279,7 @@ function renderSettings() {
   $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
-  $('#btn-full').closest('.setting').hidden = isNativeApp() && !unlock.available && !unlock.owned;
+  $('#btn-full').closest('.setting').hidden = (isNativeApp() && !unlock.available && !unlock.owned) || unlock.builtIn; // the partner build: nothing to buy
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
   if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
 }
@@ -1259,7 +1284,10 @@ async function boot() {
     });
   const appStore = () =>
     appCodeAllowed(window) ? withCodeEntry(createNativeBilling(), codeBilling({ activate: async () => 'offline', online: () => false })) : createNativeBilling();
-  const billing = isNativeApp()
+  // the partner build (partner-build.js, the Android app only): the full version built in, no store at all
+  const billing = PARTNER_FULL
+    ? fullBuiltIn
+    : isNativeApp()
     ? storePurchaseAllowed(window) ? appStore() : noBilling
     : WEB_CODE
       ? codeBilling({
@@ -1270,7 +1298,7 @@ async function boot() {
       : noBilling;
   // the iOS app with its App Store purchase off: no locks, no fold, no offer; the free part is the app
   if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
-  unlock = createUnlock({ billing, cache: billing.kind === 'code' ? NO_CACHE : store.fullCache });
+  unlock = createUnlock({ billing, cache: billing.kind === 'code' || billing.builtIn ? NO_CACHE : store.fullCache });
   // the acceptance site and the PR previews only (test-build.js): everything open for testers, with a
   // badge and a Settings toggle to lock it again; before the games get `unlock`
   if (TEST_ON) {
