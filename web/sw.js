@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-5a95b80382';
+const VERSION = 'bubbels-81df4424b4';
 const ASSETS = [
   './',
   'index.html',
@@ -437,7 +437,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '8dcd3b7f1ab9800e',
   'js/games.js': 'b819f2406ec0d223',
-  'js/release.js': '1e55d3d3598303a8',
+  'js/release.js': '7064a0f4790f29d9',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
@@ -610,17 +610,17 @@ const HASHES = {
   'games/klok/meta.js': '0a911af66398ee89',
   'games/klok/strings.js': '8e128b7ab9183111',
   'games/klok/time.js': '4e67e3c9cc685bf0',
-  'games/letters/art.js': '716d260d95be5ea5',
+  'games/letters/art.js': '9ba3a3a5d06127b8',
   'games/letters/bank.js': '3d8a4091dbea1333',
   'games/letters/letters.css': '5b880b5f69f7bd24',
-  'games/letters/letters.js': '694d41a8e8443b87',
+  'games/letters/letters.js': 'a8a56faead85a2a5',
   'games/letters/meta.js': 'a6b8e00892af3959',
   'games/letters/older.js': '121bb23e61edb6bc',
   'games/letters/pairs.js': 'ad8dc714b08d063f',
   'games/letters/pictures.js': '83c643b3d492b177',
   'games/letters/pictures-more.js': 'ad04da4500e9c4a9',
-  'games/letters/round.js': '5df4e926c8e6e6fc',
-  'games/letters/strings.js': '808a6f3db71d1bae',
+  'games/letters/round.js': '3421e92fceb85ec6',
+  'games/letters/strings.js': '99aaaca28a620a98',
   'games/letters/words.js': '8280f7169033cac5',
   'games/verstop/art.js': '6d451c7f9c8621ed',
   'games/verstop/meta.js': '9baf3268ca5735ef',

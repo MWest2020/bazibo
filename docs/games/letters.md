@@ -125,6 +125,21 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   `round.js`), so two rounds in a row share no word. Before that, a menu round is the same every time,
   so its stars mean that round; the stars of a fresh round go to the round it was opened from (only
   ever raised). Random practice (full version) takes the same bag. Smoke part `woorden-meer`.
+- **Letters for 4-5** (release flag `letters-45`, `'test'`: on the acceptance site, off for players
+  until Mark says live; Mark's mail of 8 Dec 2026, 22:09: "Tik dezelfde letter is stom. mijn
+  vierjarige lacht er zelfs om. Wat wel kan... met welke letter begint dit? Of de kleine letter zoeken
+  (dat is allemaal) age 4-5. De tik de letter is leuk, maar allemaal age 4-5. Dus alles in het Letters
+  spelletje is age 4-5"): Beginletter comes first, with the line "met welke letter begint dit?";
+  "Tik de letter" becomes **Kleine letter zoeken** (a capital, find its small letter; `TAP_CASE_45` in
+  `round.js`: every question crosses the case, in every tier, so never the same letter again; with the
+  capitals option the other way round, "Hoofdletter zoeken"), with its own how-to card (A and a, B and
+  b) and a capital A on its card; and every card and tier line says 4-5 (the tiers stay steps: the
+  first six letters, twelve, all of them with mirrored look-alikes). Nothing else changes; with the
+  flag off, the menu and the rounds are as before. `tests/letters-45.test.js`, the completability test
+  plays every menu round with it too; smoke part `letters-45` (`shots/letters-45-*`).
+  What Letters could be for 6-7 and 8-10 is a question for Mark in issue #274 (default: Letters stays
+  a game for 4-5 with three steps; the older children have Woordzoeker, the Zweedse puzzel and
+  Egeltje's long words).
 - Free: every round of the first tier, in all four kinds. The other tiers and random practice are
   in the full version (`meta.js`).
 - Saved under `games.letters`: stars per round, random rounds done, how-to cards seen, the last
