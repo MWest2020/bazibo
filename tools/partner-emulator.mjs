@@ -137,7 +137,7 @@ async function drive(appPid) {
     ws = sock;
     await send('Runtime.enable');
   };
-  // every call has an answer within 15 s, or fails (never a promise left hanging)
+  // every call has an answer within 8 s, or fails (never a promise left hanging)
   const send = (method, params = {}) =>
     new Promise((ok, bad) => {
       if (!ws || ws.readyState !== WebSocket.OPEN) return bad(new Error('no DevTools socket'));
@@ -145,7 +145,7 @@ async function drive(appPid) {
       const timer = setTimeout(() => {
         waiting.delete(n);
         bad(new Error(`${method}: no answer`));
-      }, 15000);
+      }, 8000);
       waiting.set(n, { ok: (m) => (clearTimeout(timer), ok(m)), bad: (e) => (clearTimeout(timer), bad(e)) });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
@@ -171,9 +171,11 @@ async function drive(appPid) {
     problems.push(`not ready: ${what}`);
     return false;
   };
+  // a fresh start before each game: the protocol's own reload (answered at once; never retried, so
+  // never two), then wait for the app; a socket the reload closed is reconnected by the next call
   const reload = async (what) => {
-    await js('location.reload()').catch(() => {});
-    await sleep(800);
+    await send('Page.reload', { ignoreCache: false }).catch(() => {});
+    await sleep(1000);
     return ready(what);
   };
   try {
