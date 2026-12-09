@@ -115,7 +115,7 @@ brief, checked by hand); the screens in `gevoelens.js`.
   counted; after two tries the face that fits glows. The stories of blij, trots and verrast are big
   moments (a birthday, a medal, a puppy), so oké beside them does not fit.
 
-  **One oké story a round**, in a nice slot that is not the first or the last story, so a round still
+  **One oké story a round** (the menu rounds take them in turn, so all four come up), in a nice slot that is not the first or the last story, so a round still
   starts and ends with a real nice moment. For 2:1 oké counts on the nice side (`POSITIVE`), so the
   balance stays four nice and two difficult, never two difficult in a row (tested over every menu round and
   200 seeds, and 300 seeds per tier played to the end with the flag on).
@@ -125,7 +125,11 @@ brief, checked by hand); the screens in `gevoelens.js`.
   mixed stories and thermometers have no ordinary moment where oké would read naturally. With the flag on
   their rounds are the same as without it (tested).
 
-  The flag off: the rounds of before, the same seed giving the same round. `gevoelens-ok live` puts both on
+  The flag off: the rounds of before, the same seed giving the same round (a hash of every menu round and
+  200 seeds per tier, taken before this change, is checked). One thing changes for everyone on short
+  upright phones (320x568): four faces two by two (6-7, 8-10 and the mixed stories too) are drawn a little
+  smaller and the options stand 8 px apart, so a long line after a story, the story card, the faces and
+  Verder fit without scrolling. `gevoelens-ok live` puts both on
   for players: the seventh face in the two corners and oké in the 3-5 rounds.
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.

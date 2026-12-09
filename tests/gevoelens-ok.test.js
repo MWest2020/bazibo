@@ -9,6 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
   OK, FEELINGS, POSITIVE, HARD, isPositive, PICK_ORDER, PICK_ORDER_OK, pickOrder, TIER_IDS, makeRound, fixedRound,
   ROUNDS_PER_TIER, balance, moments, MIN_RATIO, MIXED, METERS, STORIES, FRIENDS, OK_STORIES, OK_STORY_IDS, OK_AWAY,
@@ -67,8 +68,15 @@ test('the flag off: no oké in any round, the rounds of before', () => {
       const b = balance(qs);
       assert.ok(b.pos >= MIN_RATIO * b.hard, `${where}: ${b.pos} nice, ${b.hard} difficult`);
     }
-    for (let seed = 1; seed <= 50; seed++) assert.deepEqual(makeRound({ tier, seed }), makeRound({ tier, seed, ok: false }), `${tier} ${seed}`);
   }
+  // the same rounds as before the flag reached the rounds: a hash of every menu round and 200 seeds per
+  // tier, taken from rules.js on main before this change (9 Dec 2026)
+  const all = [];
+  for (const tier of TIER_IDS) {
+    for (let r = 1; r <= ROUNDS_PER_TIER; r++) all.push(fixedRound(`${tier}-${r}`, false));
+    for (let seed = 1; seed <= 200; seed++) all.push(makeRound({ tier, seed: seed * 7907, ok: false }));
+  }
+  assert.equal(createHash('sha256').update(JSON.stringify(all)).digest('hex'), 'f4b722ff17630eae5a5145956121f70d8337dc7cc55e8df21c256a5c4e33f2a0');
 });
 
 test('the ordinary-moment stories: everyday, a picture, the words in NL, EN and DE, Bol\'s line after', () => {
@@ -143,6 +151,9 @@ test('3-5 with the flag: four faces in every story, one oké story a round, 2:1 
     assert.ok(qs[0].right !== OK && qs[ROUND_LEN - 1].right !== OK, `${where}: starts and ends with a real nice moment`);
   }
   for (const id of OK_STORY_IDS) assert.ok(seenStories.has(id), `${id} comes up`);
+  // the six menu rounds take the oké stories in turn: all four come up there
+  const menuOk = [1, 2, 3, 4, 5, 6].map((r) => fixedRound(`t1-${r}`, true).find((q) => q.right === OK).story);
+  assert.deepEqual(new Set(menuOk), new Set(OK_STORY_IDS), `menu rounds: ${menuOk}`);
   assert.deepEqual([...okAt].sort(), [0, 1, 2, 3], 'oké stands at every place, so the place says nothing');
 });
 

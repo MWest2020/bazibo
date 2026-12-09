@@ -10,7 +10,7 @@ const INK = '#28245c';
 const TEAR = '#7bdff2';
 
 /** The faces' feelings, `rustig`: calm again (after something that helps), and `oke`: gewoon oké
- *  (gevoelens-ok, a choice where the child picks a face). */
+ *  (gevoelens-ok: a choice where the child picks a face, and the fourth face in the 3-5 rounds). */
 export const FACES = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 'verrast', 'trots', 'rustig', 'oke']);
 
 const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.4}" r="${r * 0.36}" fill="#fff"/>`;

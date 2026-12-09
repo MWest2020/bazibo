@@ -15197,7 +15197,7 @@ def kralen_layouts(browser, base, problems):
 # oké (release flag gevoelens-ok) off in the parts of before (three faces in 3-5, six to pick), so they keep
 # checking those after the flag goes live; on in gevoelens_ok and gevoelens_ok_rounds
 GEVOELENS_ON = {"gevoelens": True, "gevoelens-ok": False}
-GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots", "oke")
+GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots")
 GEVOELENS_SIX = GEVOELENS_ON
 
 
@@ -15295,7 +15295,7 @@ def gv_check_private(page, label, problems):
     if not isinstance(sec, dict) or not set(sec) <= {"stars", "howSeen"}:
         problems.append(f"{label}: Gevoelens saved {sec}")
     blob = json.dumps(sec)
-    if any(f in blob for f in GV_FEELINGS) or "helper" in blob or "picked" in blob:
+    if any(f in blob for f in GV_FEELINGS) or '"oke"' in blob or "oké" in blob or "helper" in blob or "picked" in blob:
         problems.append(f"{label}: a feeling or a pick in the save: {blob}")
 
 
@@ -15922,8 +15922,8 @@ def gevoelens_ok_rounds(browser, base, problems):
     """Oké in the 3-5 rounds (release flag gevoelens-ok on; Mark's reply of 9 Dec 2026, 13:01: "Ik bedoelde
     een vierde optie bij de spelletjes zelf"), at 390x844 by real touch under the real CSP: round t1-1 from
     the menu shows four faces in every story, oké among them; oké tapped where it does not fit rests (greyed,
-    "Kijk nog eens naar het plaatje", nothing counted, no glow yet); the oké story (Blokje doet de jas aan) by
-    a tap on oké: Blokje with the oké face and "Er gebeurt niks bijzonders, dan voel je je gewoon oké."; the
+    "Kijk nog eens naar het plaatje", nothing counted, no glow yet); the oké story (Bol wacht op de bus) by
+    a tap on oké: Bol with the oké face and "Er gebeurt niks bijzonders, dan voel je je gewoon oké."; the
     round to its end card with 3 stars, the save holding the stars only; axe on the four faces and the oké
     story. Then the four faces on screen, 48 px or more, clear of the story card, every word whole on one
     line inside its face, Verder on screen, no sideways scroll, at 320x568, 568x320, 844x390 (English),
@@ -15973,14 +15973,14 @@ def gevoelens_ok_rounds(browser, base, problems):
         if q["right"] == "oke":
             seen_ok = True
             story = page.inner_text("#gv-story")
-            if story != "Blokje doet de jas aan, zoals elke dag." or "blij" in q["options"] or "trots" in q["options"]:
+            if story != "Bol wacht op de bus, zoals elke ochtend." or "blij" in q["options"] or "trots" in q["options"]:
                 problems.append(f"{label}: the oké story says {story!r} with {q['options']}")
             if not page.is_hidden("#gv-friend"):
                 problems.append(f"{label}: the friend shows before oké is picked")
             page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-390x844.png"))
             gv_tap(page, cdp, "oke")
             status = page.inner_text("#gv-status")
-            if not gv_state(page)["st"]["done"] or status != "Ja, Blokje voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.":
+            if not gv_state(page)["st"]["done"] or status != "Ja, Bol voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.":
                 problems.append(f"{label}: after oké in its story: {gv_state(page)['st']}, says {status!r}")
             if not page.is_visible("#gv-friend") or not page.locator("#gv-friend .gv-friend-svg").count() or not page.is_visible("#gv-next"):
                 problems.append(f"{label}: after oké no friend or no Verder")

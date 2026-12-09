@@ -329,7 +329,8 @@ function deck(list, rand) {
 /**
  * One round: ROUND_LEN questions along the tier's plan; `ok` (the flag gevoelens-ok) adds oké in a tier
  * with `okFace`: a fourth face in every story, and one oké story a round in a nice face slot that is not
- * the first or the last (the flag off: the rounds of before, the same seed giving the same round).
+ * the first or the last (the flag off: the rounds of before, the same seed giving the same round);
+ * `okPick` picks that story by number (the menu rounds), else it comes from the seed.
  * Questions:
  *   face  { kind, story, friend, pic, right (a feeling), options (feelings) }
  *   word  { kind, friend, right, options }
@@ -337,7 +338,7 @@ function deck(list, rand) {
  *   mixed { kind, story, friend, pic, ok (feelings), options (feelings) }
  *   meter { kind, meter, friend, feeling, order (steps, a little to a lot), options (the steps shuffled) }
  */
-export function makeRound({ tier, seed, ok = false }) {
+export function makeRound({ tier, seed, ok = false, okPick = null }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const rand = rng(seed);
@@ -350,7 +351,8 @@ export function makeRound({ tier, seed, ok = false }) {
   const moods = T.moods.length > 1 ? T.moods[Math.floor(rand() * T.moods.length)] : T.moods[0];
   const fitsMood = (f, mood) => (mood === 'hard' ? !isPositive(f) : isPositive(f));
   const withOk = !!(ok && T.okFace);
-  const okStories = withOk ? deck(OK_STORIES, rand) : null;
+  // a menu round takes its oké story by its number (okPick), so the six menu rounds show all four
+  const okStories = withOk ? (Number.isInteger(okPick) ? () => OK_STORIES[okPick % OK_STORIES.length] : deck(OK_STORIES, rand)) : null;
   const okSlots = T.plan.map((kind, i) => (kind === 'face' && moods[i] === 'pos' && i > 0 && i < T.plan.length - 1 ? i : -1)).filter((i) => i >= 0);
   const okSlot = withOk ? okSlots[Math.floor(rand() * okSlots.length)] : -1;
   T.plan.forEach((kind, i) => {
@@ -395,8 +397,8 @@ export function makeRound({ tier, seed, ok = false }) {
 /** The round behind a menu cell: `t1-3` and so on (fixed, so the menu's rounds are the same each time;
  *  `ok`: the flag gevoelens-ok). */
 export const fixedRound = (id, ok = false) => {
-  const [tier] = String(id).split('-');
-  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`), ok });
+  const [tier, r] = String(id).split('-');
+  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`), ok, okPick: Number(r) - 1 });
 };
 
 /**
