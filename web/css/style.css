@@ -460,6 +460,9 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .about-text .about-hello { font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); color: var(--bz-brand-dark); }
 .about-text .about-sign { font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); color: var(--bz-brand-dark); }
 .about-links { margin: var(--bz-space-2) 0 0; }
+/* the partner build (js/partner-build.js): the partner's line under the links, and nothing about buying */
+.about-partner { margin: var(--bz-space-3) 0 0; color: var(--bz-ink-soft); font-size: var(--bz-text-s); }
+.partner-full [data-sales] { display: none !important; }
 .about-links a {
   display: inline-flex;
   align-items: center;

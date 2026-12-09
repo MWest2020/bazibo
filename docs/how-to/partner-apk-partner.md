@@ -31,7 +31,8 @@ belofte heel:
 
 - Android 7.0 (API 24) of nieuwer, met Android System WebView (onderdeel van AOSP). Apparaten
   zonder Google Play krijgen geen WebView-updates via Play: geef ons de WebView-versie van uw
-  image door, dan controleren wij de app daarop.
+  image door, dan controleren wij de app daarop. Minimaal WebView 105 (Chromium 105, uit 2022);
+  op een oudere WebView kloppen een paar schermen niet.
 - Zet de APK als gewone app op het apparaat (bijvoorbeeld `adb install bazibo-partner.apk` of uw
   eigen provisioning), of als systeemapp in het image. De app heeft geen bijzondere of
   systeemrechten nodig.
@@ -47,7 +48,8 @@ spreken we samen af.
 **Support.** Ouders mailen naar hallo@bazibo.nl.
 
 **Licentie.** Volgens het contract. De partnerversie is alleen voor de apparaten van de partner
-en mag daarbuiten niet worden verspreid.
+en mag daarbuiten niet worden verspreid. Dat gaat over deze ondertekende partnerversie en de naam
+en het merk Bazibo; de broncode zelf is open source (MIT).
 
 ## English
 
@@ -76,7 +78,8 @@ promise whole:
 
 - Android 7.0 (API 24) or later, with Android System WebView (part of AOSP). Devices without
   Google Play get no WebView updates through Play: tell us the WebView version of your image and
-  we check the app against it.
+  we check the app against it. At least WebView 105 (Chromium 105, from 2022); on an older WebView a
+  few screens are not right.
 - Install the APK as a normal app (for example `adb install bazibo-partner.apk` or your own
   provisioning), or as a system app in the image. The app needs no special or system permissions.
 - Camera and microphone need not be granted in advance; a device without a camera or a microphone
@@ -90,4 +93,10 @@ update comes is by agreement.
 **Support.** Parents mail hallo@bazibo.nl.
 
 **Licence.** As set out in the contract. The partner build is for the partner's own devices only
-and may not be redistributed outside them.
+and may not be redistributed outside them. That covers this signed partner build and the Bazibo
+name and brand; the source code itself is open source (MIT).
+
+---
+
+For us (internal): how the partner APK is built, signed and released is in
+[the partner APK](partner-apk.md).

@@ -12,6 +12,11 @@ purchase opens everything in every game:
   Payments policy forbids leading users to another way to pay for digital goods in the app;
 - **a code a parent already has, in the Android app** (Mark, 3 Dec 2026): entered behind the gate,
   checked offline, next to the Play purchase. See [the code in the Android app](#the-code-in-the-android-app).
+- **built in, in the partner APK** (Mark, 9 Dec 2026: "die partner versie heeft alles"): the
+  partner flavour for a hardware partner's devices without Google Play opens everything from the
+  first start, with no offer, code or store (`fullBuiltIn` in `web/js/unlock.js`, only with the
+  partner flavour's `js/partner-build.js` and only in the Android app). See
+  [the partner APK](../how-to/partner-apk.md).
 
 `web/js/unlock.js` keeps the state for both (`createUnlock`, one `owned` flag that every game
 listens to). It becomes "owned" only when the store says so (`web/js/billing-native.js`, the

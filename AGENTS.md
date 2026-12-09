@@ -133,7 +133,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   friendly. Big touch targets. Brand name and tagline only in `web/js/brand.js`.
 - One purchase opens every game; each game declares its free part in its `meta.js` (Bubbels:
   levels 1-10) and offers the full version at the end of it through the shell's `offerUnlock`.
-  Never fake a purchase. The full version is owned through a store purchase in the app
+  Never fake a purchase. (The one exception: the partner APK, the Android `partner` flavour for a
+  hardware partner's devices without Google Play, has the full version built in by the build-time
+  constant in its own `js/partner-build.js`, `fullBuiltIn` in `web/js/unlock.js`, Mark 9 Dec 2026:
+  "die partner versie heeft alles"; null everywhere else, [partner APK](docs/how-to/partner-apk.md).)
+  The full version is owned through a store purchase in the app
   (`unlock_all`, `web/js/billing-native.js`); on the web also a signed code bought through a
   Stripe Payment Link (Mark, 27 Nov 2026; `PAY_URL`, the live link; empty = "binnenkort"; never a test-mode link;
   price in `WEB_PRICE`; `web/js/unlock-code.js`, checked offline with WebCrypto Ed25519,
@@ -362,9 +366,16 @@ test's init script, never by a link).
 
 **Apps:** `. ~/.local/opt/android-env.sh`, then `npx cap sync` after every change in `web/`
 (the copies inside `android/` and `ios/` are gitignored). Run `cd android && ./gradlew
-assembleDebug` for an APK. There is no emulator or Mac here; purchases are tested on the Play
+assemblePlayDebug` for an APK (two flavours: `play`, the Google Play app, `bundlePlayRelease` for Play;
+`partner`, the APK for a hardware partner's devices without Google Play with the full version built in,
+only through `tools/build-partner-apk.sh` and `.github/workflows/partner-apk.yml`, which make a draft
+release in the private repo MWest2020/bazibo-partner-releases; only Mark publishes one, after the
+contract and the payment; never an agent on its own: [partner APK](docs/how-to/partner-apk.md)). The Play
+build stays byte for byte as it was; `web/js/partner-build.js` is null in everything else we ship
+(`tools/check-no-test-build.mjs`). There is no emulator or Mac here; purchases are tested on the Play
 internal track or in TestFlight. Never create, print or commit a signing key: the upload key and
-its properties file live in `~/.config/bubbels/` (backup in OpenBao), `build.gradle` reads them
+its properties file live in `~/.config/bubbels/` (backup in OpenBao; the partner key made on Mark's word
+of 9 Dec 2026 beside it, `partner-release.jks`, backup `kv/bubbels/partner-release`), `build.gradle` reads them
 from `$BUBBELS_KEYSTORE_PROPERTIES` or that path, and `*.jks` / `keystore.properties` are
 gitignored. The Android back button: `web/js/back.js` decides, `main.js` wires it (apps only).
 Backup: `android/app/src/main/res/xml/backup_rules.xml` (Android 6-11) and

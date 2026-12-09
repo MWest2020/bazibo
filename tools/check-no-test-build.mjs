@@ -9,6 +9,8 @@
 // android` (the fastlane build lane), ios/App/App/public after `cap sync ios` (ios.yml). It fails when
 //   - js/test-build.js is anything but `export const TEST_BUILD = null;` and `//` comment lines;
 //   - any file carries the test build's marker or its words (the badge, the Settings text);
+//   - js/partner-build.js (if there) is anything but `export const PARTNER_BUILD = null;` and comments:
+//     the partner flavour's full version (docs/how-to/partner-apk.md) never reaches the web or Play;
 //   - sw.js has the test build's cache name (…-test);
 //   - a release flag set to 'test' (web/js/release.js: on in the test builds only) would be on there,
 //     on any host: it imports that build's own release.js, test-build.js and test-unlock.js, and
@@ -49,11 +51,16 @@ function files(dir, problems) {
 
 // js/test-build.js in a build that ships: `//` comment lines, blank lines and this one line, nothing
 // else (no block comments, no other JS line ends that would end a // comment early)
-export function flagFileOk(src) {
+export function flagFileOk(src, line = 'export const TEST_BUILD = null;') {
   if (/[\r\u2028\u2029]/.test(src)) return false;
   const code = src.split('\n').filter((l) => l.trim() && !/^\s*\/\//.test(l));
-  return code.length === 1 && code[0] === 'export const TEST_BUILD = null;';
+  return code.length === 1 && code[0] === line;
 }
+
+// js/partner-build.js likewise (the partner flavour's full version built in; docs/how-to/partner-apk.md):
+// in every build we ship ourselves it is null; only tools/build-partner-apk.sh writes the partner's copy,
+// into the partner flavour's own assets, never into web/ or what cap sync copies.
+export const PARTNER_NULL = 'export const PARTNER_BUILD = null;';
 
 /** The problems in one build dir; [] when it is clean. */
 export function checkDir(dir) {
@@ -63,6 +70,9 @@ export function checkDir(dir) {
     return [`${dir}: not a build of the app (no index.html or js/test-build.js); check the path`];
   }
   if (!flagFileOk(readFileSync(flag, 'utf8'))) problems.push(`${show(flag)}: must be exactly \`export const TEST_BUILD = null;\` in a build that ships`);
+  const partner = join(dir, 'js', 'partner-build.js');
+  // a build from before the partner build (9 Dec 2026) has no such file
+  if (existsSync(partner) && !flagFileOk(readFileSync(partner, 'utf8'), PARTNER_NULL)) problems.push(`${show(partner)}: must be exactly \`${PARTNER_NULL}\` in a build that ships (the partner's copy lives only in the partner flavour)`);
   const look = needles().map((n) => [n, Buffer.from(n, 'utf8')]);
   for (const f of files(dir, problems)) {
     const buf = readFileSync(f);

@@ -259,7 +259,8 @@ test('native hidden: in the app the deep link, the code and the payment link do 
 test('native hidden: main.js builds the website\'s code adapter only on the website, and its UI only from it', () => {
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   // the store in the app (Android: with code entry), the website's code only when not the app, otherwise nothing
-  assert.match(main, /const billing = isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(\{\s*activate: \(code\) => activate\(code, deviceId\(\)\)/);
+  // (the partner build first: its full version is built in, partner-build.js, the Android app only)
+  assert.match(main, /const billing = PARTNER_FULL\s*\?\s*fullBuiltIn\s*:\s*isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(\{\s*activate: \(code\) => activate\(code, deviceId\(\)\)/);
   assert.match(main, /const WEB_CODE = webCodeAllowed\(window\);/);
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
   // the Android app: the same offline check, never the activation call, only next to its store purchase

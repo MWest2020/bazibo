@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+// The partner APK on an Android emulator WITHOUT Google APIs (an AOSP "default" system image: no Google
+// Play, no Google Play services, as on the partner's devices; docs/how-to/partner-apk.md).
+//
+//   node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]
+//
+// Needs `adb` with one emulator (or device) attached. Always: install, start, and after a while the app
+// still runs, with no crash and no complaint about Google Play, billing or Google services in its log;
+// what the screen shows (uiautomator) is printed. With --drive (only for the debuggable twin,
+// tools/build-partner-apk.sh --debug: the same code, the debug key) it also drives the WebView over the
+// Chrome DevTools protocol (on GitHub's emulator the emulator itself went away under that, so CI does
+// not use it; the Chromium smoke part `partner` checks the same in a browser): the app gets ready, everything is open
+// (the class partner-full; in every game's first screen no locked choice and no "Volledige versie"
+// fold), Settings offers nothing to buy and no code, Over Bazibo names the partner, no buying words and
+// no page error. Node 22 (its own fetch and WebSocket); no other dependency.
+import { execFileSync } from 'node:child_process';
+
+const args = process.argv.slice(2);
+const opt = (name, fallback = '') => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const APK = opt('--apk');
+const DRIVE = args.includes('--drive');
+const NAME = opt('--partner-name');
+const PKG = 'work.westerweel.bazibo.partner';
+const ACTIVITY = `${PKG}/work.westerweel.bazibo.MainActivity`;
+if (!APK) {
+  console.error('usage: node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]');
+  process.exit(2);
+}
+
+const problems = [];
+const T0 = Date.now();
+const say = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1)} s]`, ...a);
+// never longer than 20 minutes in all: then say what was found so far
+setTimeout(() => {
+  console.error('The partner APK on the emulator is not OK: the test took more than 20 minutes');
+  for (const x of [...new Set(problems)]) console.error(` - ${x}`);
+  process.exit(1);
+}, 20 * 60 * 1000).unref();
+// every adb call ends within 90 s (a hung one would block the deadline above)
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 90000 });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pid = () => adb('shell', 'pidof', PKG).trim();
+
+// no Google Play here: the test only means something on an image without it
+const packages = adb('shell', 'pm', 'list', 'packages');
+for (const p of ['com.android.vending', 'com.google.android.gms']) {
+  if (packages.includes(`package:${p}\n`) || packages.trim().endsWith(`package:${p}`)) problems.push(`this emulator has ${p}: use an image without Google APIs`);
+}
+console.log(`device: Android ${adb('shell', 'getprop', 'ro.build.version.release').trim()} (API ${adb('shell', 'getprop', 'ro.build.version.sdk').trim()}), WebView ${(adb('shell', 'dumpsys', 'package', 'com.android.webview').match(/versionName=(\S+)/) || [])[1] || '?'}`);
+
+try {
+  adb('uninstall', PKG);
+} catch {
+  /* not installed yet */
+}
+adb('install', '-r', APK);
+adb('logcat', '-c');
+adb('shell', 'am', 'start', '-W', '-n', ACTIVITY);
+
+let p = '';
+for (let i = 0; i < 30 && !p; i++) {
+  await sleep(1000);
+  try {
+    p = pid();
+  } catch {
+    p = '';
+  }
+}
+if (!p) problems.push('the app did not start');
+
+if (p && DRIVE) await drive(p).catch((e) => problems.push(`the WebView test stopped: ${e.message || e}`));
+else if (p) {
+  await sleep(20000);
+  // what the screen shows, through the accessibility tree (the WebView's text included)
+  try {
+    adb('shell', 'uiautomator', 'dump', '/sdcard/bz-ui.xml');
+    const ui = adb('shell', 'cat', '/sdcard/bz-ui.xml');
+    const texts = [...ui.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).filter(Boolean);
+    say(`on screen: ${texts.slice(0, 25).join(' | ')}`);
+    for (const w of ['via Google Play', 'Aankoop herstellen', 'Restore purchase', 'Google Play is', 'Al een code', 'Already have a code']) if (texts.some((t) => t.includes(w))) problems.push(`${JSON.stringify(w)} is on the screen`);
+  } catch (e) {
+    say(`no screen dump: ${String(e.message || e).split('\n')[0]}`);
+  }
+}
+
+// still running, no crash, nothing about Google Play in its log
+let alive = '';
+try {
+  alive = pid();
+} catch {
+  alive = '';
+}
+if (p && alive !== p) problems.push(`the app stopped (pid ${p}, now ${alive || 'none'})`);
+let log = '';
+try {
+  log = adb('logcat', '-d', '-v', 'brief');
+} catch (e) {
+  problems.push(`the emulator went away (${String(e.message || e).split('\n')[0]})`);
+}
+const ours = log.split('\n').filter((l) => p && l.includes(`(${p.padStart(5)})`));
+// a crash of our app (the line after FATAL EXCEPTION names the process), not of another one on the emulator
+const lines = log.split('\n');
+lines.forEach((l, i) => {
+  if (/FATAL EXCEPTION/.test(l) && lines.slice(i, i + 3).some((n) => n.includes(`Process: ${PKG}`))) problems.push(`crash: ${lines.slice(i, i + 4).join(' | ').trim()}`);
+});
+// (the shell's own modules are served by name, billing-native.js among them: those lines are not Google's)
+for (const l of ours) {
+  if (/Handling local request/.test(l)) continue;
+  if (/billing|vending|GooglePlay|com\.google\.android\.gms|GoogleApiAvailability|Firebase/i.test(l)) problems.push(`the app's log names Google Play: ${l.trim()}`);
+  // a page error, as Capacitor logs the WebView's console
+  if (/^E\/Capacitor\/Console/.test(l)) problems.push(`page error: ${l.trim().slice(0, 200)}`);
+}
+console.log(`${ours.length} log lines of the app`);
+
+if (problems.length) {
+  console.error('The partner APK on the emulator is not OK (docs/how-to/partner-apk.md):');
+  for (const x of [...new Set(problems)]) console.error(` - ${x}`);
+  process.exit(1);
+}
+console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}`);
+
+// ---------- the WebView, over the DevTools protocol (the debuggable twin only) ----------
+
+async function drive(appPid) {
+  let socket = '';
+  for (let i = 0; i < 30 && !socket; i++) {
+    socket = (adb('shell', 'cat', '/proc/net/unix').match(new RegExp(`@(webview_devtools_remote_${appPid})\\b`)) || [])[1] || '';
+    if (!socket) await sleep(1000);
+  }
+  if (!socket) return problems.push('no WebView DevTools socket (is this the debuggable twin?)');
+  adb('forward', 'tcp:9333', `localabstract:${socket}`);
+  // the page's DevTools target, (re)connected when the WebView closes the socket (a reload may)
+  let ws = null;
+  let id = 0;
+  const waiting = new Map();
+  const errors = [];
+  const connect = async () => {
+    let target;
+    for (let i = 0; i < 30 && !target; i++) {
+      try {
+        const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+        target = list.find((t) => t.type === 'page' && /^https?:\/\/localhost\//.test(t.url));
+      } catch {
+        /* not yet */
+      }
+      if (!target) await sleep(1000);
+    }
+    if (!target) throw new Error('no page in the WebView');
+    // WebView names no host in its socket address (ws:///devtools/...): the forwarded port is it
+    const url = target.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*\//, 'ws://127.0.0.1:9333/');
+    say(`DevTools: ${target.url} via ${url}`);
+    const sock = new WebSocket(url);
+    await new Promise((ok, bad) => {
+      sock.onopen = ok;
+      sock.onerror = () => bad(new Error(`cannot open ${url}`));
+    });
+    sock.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.id && waiting.has(m.id)) {
+        waiting.get(m.id).ok(m);
+        waiting.delete(m.id);
+      } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    };
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      for (const [n, w] of waiting) {
+        w.bad(new Error('the DevTools socket closed'));
+        waiting.delete(n);
+      }
+    };
+    ws = sock;
+    await send('Runtime.enable');
+  };
+  // every call has an answer within 8 s, or fails (never a promise left hanging)
+  const send = (method, params = {}) =>
+    new Promise((ok, bad) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return bad(new Error('no DevTools socket'));
+      const n = ++id;
+      const timer = setTimeout(() => {
+        waiting.delete(n);
+        bad(new Error(`${method}: no answer`));
+      }, 8000);
+      waiting.set(n, { ok: (m) => (clearTimeout(timer), ok(m)), bad: (e) => (clearTimeout(timer), bad(e)) });
+      ws.send(JSON.stringify({ id: n, method, params }));
+    });
+  const call = async (method, params) => {
+    try {
+      return await send(method, params);
+    } catch {
+      await sleep(1000);
+      await connect(); // once more, on a fresh socket
+      return send(method, params);
+    }
+  };
+  const js = async (expr) => {
+    const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    if (r.result?.exceptionDetails) throw new Error(`${expr}: ${r.result.exceptionDetails.text}`);
+    return r.result?.result?.value;
+  };
+  const ready = async (what) => {
+    const until = Date.now() + 60000;
+    let last = '';
+    while (Date.now() < until) {
+      // data-home: the home screen takes taps (data-ready waits for every game's code, slow on an emulator)
+      const home = await js("document.documentElement.hasAttribute('data-home')").catch((e) => ((last = String(e.message || e)), false));
+      if (home) return true;
+      await sleep(500);
+    }
+    say(`not ready (${what}): ${last}`);
+    problems.push(`not ready: ${what}`);
+    return false;
+  };
+  // a fresh start before each game: the protocol's own reload (answered at once; never retried, so
+  // never two), then wait for the app; a socket the reload closed is reconnected by the next call
+  const reload = async (what) => {
+    await send('Page.reload', { ignoreCache: false }).catch(() => {});
+    await sleep(1000);
+    return ready(what);
+  };
+  try {
+    await connect();
+    say('connected:', await js('location.href + " " + document.readyState + " " + [...document.documentElement.attributes].map((a) => a.name).join(",")'));
+  } catch (e) {
+    return problems.push(String(e.message || e));
+  }
+  if (!(await ready('the first start'))) return;
+  if (!(await js("document.documentElement.classList.contains('partner-full')"))) problems.push('not the partner build (no class partner-full)');
+
+  const ids = await js("[...document.querySelectorAll('#tile-groups .tile[data-game]')].filter((t) => t.offsetParent).map((t) => t.dataset.game)");
+  if (!ids?.length) problems.push('no game tiles');
+  let opened = 0;
+  for (const gid of ids || []) {
+    if (!(await reload(`before ${gid}`))) continue;
+    await js(`document.getElementById('tile-${gid}').click()`);
+    // the game's code comes on the tap (a calm loading card first): wait for its screen
+    for (let i = 0; i < 40; i++) {
+      if (await js("(document.querySelector('.screen.active')?.id || 'screen-home') !== 'screen-home'").catch(() => false)) break;
+      await sleep(250);
+    }
+    await sleep(300);
+    // a how-to card first: its first button
+    await js("(() => { const o = document.getElementById('overlay'); if (o && !o.hidden) document.querySelector('#ov-buttons button')?.click(); })()");
+    await sleep(300);
+    const shown = await js("document.querySelector('.screen.active')?.id || ''");
+    if (!shown || shown === 'screen-home') problems.push(`${gid}: its screen did not open`);
+    const locked = await js("document.querySelectorAll('.screen.active .locked, .screen.active details.full-fold').length");
+    if (locked) problems.push(`${gid}: ${locked} locked choices or a fold`);
+    const offer = await js("(() => { const o = document.getElementById('overlay'); return o && !o.hidden ? o.innerText : ''; })()");
+    if (/Volledige versie|via Google Play|Al een code/.test(offer)) problems.push(`${gid}: a card offers the full version: ${offer.slice(0, 80)}`);
+    opened++;
+    console.log(`${gid}: ${shown}, ${locked} locked`);
+  }
+  console.log(`${opened} of ${ids?.length || 0} games opened`);
+
+  await reload('settings');
+  await js("document.getElementById('btn-settings').click()");
+  await sleep(500);
+  if (await js("!document.getElementById('btn-full').closest('.setting').hidden || !!document.getElementById('btn-app-code')")) problems.push('Settings offers the full version or a code');
+  await js("document.getElementById('btn-about').click()");
+  await sleep(500);
+  const line = await js("document.getElementById('about-partner')?.textContent || ''");
+  const lang = await js('document.documentElement.lang');
+  const words = {
+    nl: NAME ? `Partnerversie voor ${NAME}: alle spellen zijn open.` : 'Partnerversie: alle spellen zijn open.',
+    en: NAME ? `Partner edition for ${NAME}: every game is open.` : 'Partner edition: every game is open.',
+    de: NAME ? `Partnerversion für ${NAME}: Alle Spiele sind offen.` : 'Partnerversion: Alle Spiele sind offen.',
+  };
+  if (line !== words[lang]) problems.push(`Over Bazibo (${lang}) says ${JSON.stringify(line)}, not ${JSON.stringify(words[lang])}`);
+  const text = await js('document.body.innerText');
+  for (const w of ['via Google Play', 'Aankoop herstellen', 'Voor ouders: kopen', 'Al een code', 'Restore purchase', 'Already have a code']) if (text.includes(w)) problems.push(`${JSON.stringify(w)} is on the page`);
+  for (const e of errors) problems.push(`page error: ${String(e).slice(0, 160)}`);
+  ws?.close();
+  adb('forward', '--remove', 'tcp:9333');
+}

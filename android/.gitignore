@@ -104,3 +104,6 @@ app/src/main/res/xml/config.xml
 keystore.properties
 *.jks
 *.keystore
+
+# The partner flavour's js/partner-build.js: written by tools/build-partner-apk.sh at build time only
+app/src/partner/assets/
