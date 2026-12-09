@@ -7,15 +7,18 @@ work without Google Play ("dit moet zonder google playstore he?"); and once the 
 and paid, the partner version has everything: "dan geen unlock: die partner versie heeft alles".
 
 So the partner APK is the Android app with the **full version built in**: every game open from the
-first start, no offer, no code entry, no purchase, no Google library of any kind. It reaches the
-partner only when Mark publishes it, after the contract and the payment.
+first start, no offer, no code entry, no purchase, no Google library of any kind. Since Mark's mail of
+9 Dec 2026 ("ja, geef een release uit. wat geautomatiseerd kan worden, automatiseren") every promote
+publishes a new release in a private repository; it reaches the partner only when Mark gives them
+access to it (or sends the APK himself), after the contract and the payment.
 
 The page for the partner itself (what Bazibo is, the privacy promise, preloading, updates, support)
 is its own document, [Bazibo for hardware partners](partner-apk-partner.md), in Dutch and English.
 
 **Tested how**: by the checks below and on an Android emulator without Google APIs in CI (AOSP
-`default` image, API 34). Not yet on a real device of the partner: ask Mark or the partner to try
-the first APK on one of their devices before they preload it.
+`default` image, API 34); the releases built on the agent host (below) by the checks only. Not yet
+on a real device of the partner: ask Mark or the partner to try the first APK on one of their
+devices before they preload it.
 
 ## What is in it, and what is not
 
@@ -128,35 +131,69 @@ GitHub has no API to make a fine-grained token, so Mark makes it once:
    `partner`, Add environment secret: name `PARTNER_RELEASES_TOKEN`, the token as value.
 
 Until then the release job stops with "No PARTNER_RELEASES_TOKEN" before it builds (red run, in the
-digest); the agent can build and make the draft from the agent host meanwhile
-(`tools/build-partner-apk.sh` with the key in `~/.config/bubbels/`, then `gh release create --draft`
-in the private repository).
+digest). The token is optional now: the agent host builds and publishes instead (below).
 
-## Mark's control: nothing reaches the partner until he acts
+## From the agent host (the active path)
 
-1. A promote runs; the partner APK is built and checked; a **draft** appears in
-   https://github.com/MWest2020/bazibo-partner-releases/releases (only people with write access see
-   drafts: Mark).
-2. Mark gets the issue (digest mail): "Partner-APK <versie> klaar: uitgeven?". This APK has the
-   full version built in: publish it only once the contract is signed and paid.
-3. Mark releases it: on the draft, Edit, then **Publish release**. Or he answers `uitgeven` (mail
-   or on the issue) and the coding session publishes that one draft for him. Never anyone else,
-   never without his word: agents do not publish drafts on their own.
-4. The partner gets it:
+Mark, 9 Dec 2026, on the first partner APK: "ja, geef een release uit. wat geautomatiseerd kan
+worden, automatiseren. beter een fout maken, dan alles in eigen handen". So the agent host builds
+the partner APK after every promote and **publishes** it in the private repository, with the agent's
+own gh login (no token needed). The workflow above stays as it is, for when the token exists; both
+use the release tag `partner-<prod tag time>`, so one promote never gets two releases.
+
+- **The first release**, `partner-20261209T2324Z` (versionCode 493884), is built from main
+  `cbc9eee`, not from a production commit: production (`8e7b847`) was from before #294 and had no
+  `web/js/partner-build.js`. Its web bundle is what players get, because everything newer than
+  production is behind `'test'` flags, which are off in it (`check-no-test-build` passed). Not
+  tried on the emulator (the agent host has none) nor on a real partner device.
+- **After that**, `tools/partner-apk-local.sh`, every 15 minutes by the systemd user timer
+  `bazibo-partner-apk.timer` on the agent host:
+  1. one run at a time (`flock`), and none while another Gradle build runs on the host (the next
+     tick tries again); the service is capped at 5 GB of memory, no swap, at low priority;
+  2. the newest `prod/*` tag; versionCode and versionName from its time, as in the workflow;
+  3. idempotent: a published release with that tag, or a code not above the last release's
+     (`versionCode:` in the release bodies), is done and remembered in
+     `~/.local/state/partner-apk/done/`; a failed build is tried again on the next ticks, three times
+     at most, then Mark gets one ping;
+  4. `tools/build-partner-apk.sh` with the key in `~/.config/bubbels/` and all its checks
+     (`check-no-test-build`, aapt badging, the permission allowlist, dexdump, the certificate);
+  5. a draft first with `bazibo-partner.apk` and `SHA256SUMS`, the uploaded digest compared, then
+     **published** (latest); a draft of its own left by a run that stopped halfway is deleted and
+     made again;
+  6. a ratatoskr ping to Mark (`IDENT=odin CHAN=general`) with the link and the checksum.
+- **On the host**: the unit `~/.config/systemd/user/bazibo-partner-apk.{service,timer}` runs
+  `~/.local/state/experiments/partner-apk-auto.sh`, which checks out origin/main in
+  `~/.worktrees/bazibo-partner-auto-main` and runs `tools/partner-apk-local.sh` from there; log
+  `~/.local/state/partner-apk/run.log`. The partner name for Over Bazibo: `PARTNER_NAME=<name>` in
+  `~/.config/bubbels/partner-apk.env` (read by the service; none yet). By hand:
+  `~/.local/state/experiments/partner-apk-auto.sh --dry-run` says what it would do;
+  `systemctl --user start bazibo-partner-apk` runs it now; `systemctl --user disable --now
+  bazibo-partner-apk.timer` stops it.
+- **Not on the emulator.** CI's emulator step does not run for these; the pull requests that touch
+  the partner build still run the debuggable twin there.
+
+## Mark's control: who has access to the private repository
+
+The releases are published, but the repository is private: a release reaches nobody until Mark
+gives someone access. The full version is built in, so give the partner access only once the
+contract is signed and paid.
+
+1. A promote runs; within about 15 minutes the partner APK is built, checked and published in
+   https://github.com/MWest2020/bazibo-partner-releases/releases; Mark gets a ping with the link and
+   the checksum.
+2. The partner gets it:
    - **default: read access to the private repository.** Once: Settings, Collaborators, Add
-     people, the partner's GitHub account, role Read. They see published releases (never drafts) and
-     download `bazibo-partner.apk` and `SHA256SUMS`. Taking access away is one click.
-   - **or a link that expires**: the APK from the release, through a file share with an expiry date
-     (for example Nextcloud with a password and an expiry), mailed by Mark. No GitHub account
-     needed; the link stops working on the date.
-5. Close the issue.
+     people, the partner's GitHub account, role Read. They see the published releases and
+     download `bazibo-partner.apk` and `SHA256SUMS`. Taking access away is one click. From then on
+     every promote is a new release they can see.
+   - **or Mark sends the APK himself**: from the release, through a file share with an expiry date
+     (for example Nextcloud with a password and an expiry). No GitHub account needed.
+3. A workflow draft (once the token exists) is still only Mark's to publish.
 
-**Rolling back**: a draft that is not right stays a draft, or is deleted (nothing reached anyone).
-A published release that is not right: delete it (Edit, Delete) so it cannot be downloaded any more,
-and publish the previous one, or wait for the next promote's draft. A device that installed it
-keeps it until the next APK (a higher versionCode always installs over it). A rollback promote of
-bazibo.nl makes a new draft with the older web bundle and a higher versionCode, so that one can be
-installed over a broken one.
+**Rolling back**: a release that is not right: delete it (Edit, Delete) so it cannot be downloaded
+any more; the previous one is still there. A device that installed it keeps it until the next APK (a
+higher versionCode always installs over it). A rollback promote of bazibo.nl makes a new release
+with the older web bundle and a higher versionCode, so that one can be installed over a broken one.
 
 ## For the partner (what to send with the APK)
 
@@ -187,7 +224,8 @@ The details are in [Bazibo for hardware partners](partner-apk-partner.md). In sh
 - The leak risk: a fully open APK that leaks gives anyone the full Bazibo for free. Mitigations
   are Mark's choice (issue with `waiting-on-mark`): none (the contract covers it), a local check of
   the device brand and model (on the device only, nothing stored or sent), or the partner's name in
-  Over Bazibo (built: set the environment variable `PARTNER_NAME` in the environment `partner`).
+  Over Bazibo (built: set the environment variable `PARTNER_NAME` in the environment `partner`, and
+  in `~/.config/bubbels/partner-apk.env` on the agent host).
   Default: the name in About plus the contract.
 - The WebView version in the partner's image (105 or newer, above): ask for it.
 - The licence: the code is MIT, so the contract's "no passing it on" covers our signed partner build
