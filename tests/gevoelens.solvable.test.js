@@ -1,5 +1,5 @@
-// Completability (AGENTS.md, Hard rules): every Gevoelens round can be finished. Every question of
-// every menu round and of 300 seeded rounds per tier is played to its end through the game's own
+// Completability (AGENTS.md, Hard rules): every Gevoelens round can be finished, with the release flag
+// gevoelens-ok off and on. Every question of every menu round and of 300 seeded rounds per tier is played to its end through the game's own
 // rule (choose): first a tap on every option that does not fit (never counted; then what fits glows), then the options that fit, in the order the question wants (a face, two feelings at
 // once, the thermometer from a little to a lot); a help question ends with whichever helper is picked.
 import { test } from 'node:test';
@@ -39,9 +39,13 @@ function playRound(qs, where) {
   return true;
 }
 
-for (const tier of TIER_IDS) {
-  test(`${tier}: every menu round and 300 seeded rounds can be finished`, () => {
-    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`), `${tier}-${n}`));
-    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729 }), `${tier} seed ${seed}`));
-  });
+for (const ok of [false, true]) {
+  // ok: the release flag gevoelens-ok (oké as a fourth face in 3-5, and one oké story a round)
+  const flag = ok ? ' with oké' : '';
+  for (const tier of TIER_IDS) {
+    test(`${tier}${flag}: every menu round and 300 seeded rounds can be finished`, () => {
+      for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, ok), `${tier}-${n}${flag}`));
+      for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, ok }), `${tier} seed ${seed}${flag}`));
+    });
+  }
 }

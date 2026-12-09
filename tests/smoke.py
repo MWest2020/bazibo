@@ -14256,7 +14256,7 @@ def home_grid(browser, base, problems):
 def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
     """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
     turns release flags on for this page (web/js/release.js; main.js reads it only with ?test)."""
-    ctx = browser.new_context(bypass_csp=not csp, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h},
+    ctx = browser.new_context(bypass_csp=not csp, locale={"nl": "nl-NL", "de": "de-DE"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
                               device_scale_factor=2, is_mobile=touch, has_touch=touch)
     if owned:
         ctx.add_init_script(OWNED_APP)
@@ -15194,10 +15194,11 @@ def kralen_layouts(browser, base, problems):
 # the acceptance site and the PR previews, off here): the parts below turn the flag on for their page
 # (?test only), so the game is still played start to finish; gevoelens_hidden checks that without it
 # there is no way in.
-GEVOELENS_ON = {"gevoelens": True}
-GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots")
-# gevoelens_extras checks the six faces of before: oké (release flag gevoelens-ok) off there, on in gevoelens_ok
-GEVOELENS_SIX = {"gevoelens": True, "gevoelens-ok": False}
+# oké (release flag gevoelens-ok) off in the parts of before (three faces in 3-5, six to pick), so they keep
+# checking those after the flag goes live; on in gevoelens_ok and gevoelens_ok_rounds
+GEVOELENS_ON = {"gevoelens": True, "gevoelens-ok": False}
+GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots", "oke")
+GEVOELENS_SIX = GEVOELENS_ON
 
 
 def gevoelens_hidden(browser, base, problems):
@@ -15913,6 +15914,157 @@ def gevoelens_ok(browser, base, problems):
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
+
+GV_WORDS_WHOLE = "[...document.querySelectorAll('#gv-opts .gv-word')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); const b = e.closest('.gv-opt').getBoundingClientRect(); const t = r.getBoundingClientRect(); return r.getClientRects().length > 1 || t.left < b.left - 0.5 || t.right > b.right + 0.5; }).map(e => e.textContent)"
+
+
+def gevoelens_ok_rounds(browser, base, problems):
+    """Oké in the 3-5 rounds (release flag gevoelens-ok on; Mark's reply of 9 Dec 2026, 13:01: "Ik bedoelde
+    een vierde optie bij de spelletjes zelf"), at 390x844 by real touch under the real CSP: round t1-1 from
+    the menu shows four faces in every story, oké among them; oké tapped where it does not fit rests (greyed,
+    "Kijk nog eens naar het plaatje", nothing counted, no glow yet); the oké story (Blokje doet de jas aan) by
+    a tap on oké: Blokje with the oké face and "Er gebeurt niks bijzonders, dan voel je je gewoon oké."; the
+    round to its end card with 3 stars, the save holding the stars only; axe on the four faces and the oké
+    story. Then the four faces on screen, 48 px or more, clear of the story card, every word whole on one
+    line inside its face, Verder on screen, no sideways scroll, at 320x568, 568x320, 844x390 (English),
+    390x844 and 320x568 in German ("ganz okay") and 768x1024; 6-7 keeps its four faces without oké.
+    Screenshots shots/gevoelens-ok-ronde-*."""
+    label = "gevoelens-ok rounds"
+    on = {"gevoelens": True, "gevoelens-ok": True}
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
+    page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+    page.locator("#tile-gevoelens").tap()
+    page.wait_for_timeout(150)
+    before = gv_save_text(page)
+    page.locator("#gevoelens-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = gv_state(page)
+    q = st["q"]
+    words = page.eval_on_selector_all("#gv-opts .gv-opt", "els => els.map((e) => e.textContent.trim())")
+    if q["kind"] != "face" or len(q["options"]) != 4 or "oke" not in q["options"] or q["right"] == "oke" or "oké" not in words or len(words) != 4:
+        problems.append(f"{label}: the first story: {q}, the faces say {words}")
+    if page.evaluate("getComputedStyle(document.querySelector('#gv-opts')).gridTemplateColumns.split(' ').length") != 2:
+        problems.append(f"{label}: four faces are not two by two on a phone")
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-390x844.png"))
+    vm_axe(page, "gevoelens-ok-ronde", problems)
+    gv_tap(page, cdp, "oke")
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if st["st"]["tried"] != ["oke"] or st["st"]["done"] or st["st"]["help"] or "Kijk nog eens naar het plaatje" not in status or page.locator("#gv-opts .gv-opt.glow").count():
+        problems.append(f"{label}: oké where it does not fit: {st['st']}, says {status!r}")
+    if not page.locator("#gv-opts .gv-opt.tried[data-opt='oke']:disabled").count():
+        problems.append(f"{label}: oké does not rest after a tap where it does not fit")
+    if re.search(r"\b(fout|wrong|verkeerd)\b", status, re.I):
+        problems.append(f"{label}: the line says {status!r}")
+    page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-niet-390x844.png"))
+    gv_tap(page, cdp, q["right"])
+    if not gv_state(page)["st"]["done"]:
+        problems.append(f"{label}: {q['right']} did not end the first story")
+    gv_next(page, cdp)
+    seen_ok = False
+    for i in range(1, 6):
+        st = gv_state(page)
+        q = st["q"]
+        if len(q["options"]) != 4 or q["options"].count("oke") != 1:
+            problems.append(f"{label}: story {i} has the faces {q['options']}")
+        if q["right"] == "oke":
+            seen_ok = True
+            story = page.inner_text("#gv-story")
+            if story != "Blokje doet de jas aan, zoals elke dag." or "blij" in q["options"] or "trots" in q["options"]:
+                problems.append(f"{label}: the oké story says {story!r} with {q['options']}")
+            if not page.is_hidden("#gv-friend"):
+                problems.append(f"{label}: the friend shows before oké is picked")
+            page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-390x844.png"))
+            gv_tap(page, cdp, "oke")
+            status = page.inner_text("#gv-status")
+            if not gv_state(page)["st"]["done"] or status != "Ja, Blokje voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.":
+                problems.append(f"{label}: after oké in its story: {gv_state(page)['st']}, says {status!r}")
+            if not page.is_visible("#gv-friend") or not page.locator("#gv-friend .gv-friend-svg").count() or not page.is_visible("#gv-next"):
+                problems.append(f"{label}: after oké no friend or no Verder")
+            if not page.locator("#gv-opts .gv-opt.on[data-opt='oke']").count():
+                problems.append(f"{label}: oké is not lit once it fits")
+            page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-ja-390x844.png"))
+            vm_axe(page, "gevoelens-ok-ronde-oke", problems)
+        else:
+            gv_finish_question(page, cdp)
+        gv_next(page, cdp)
+    if not seen_ok:
+        problems.append(f"{label}: no oké story in t1-1")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Super!" or page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r}")
+    saved = page.evaluate("window.__bubbels.gevoelens.saved()")
+    if saved["stars"] != {"t1-1": 3}:
+        problems.append(f"{label}: saved {saved}")
+    gv_check_private(page, label, problems)
+    sec = json.dumps(gv_saved_section(page))
+    if "oke" in sec or "oké" in sec or gv_save_text(page) == before:
+        problems.append(f"{label}: Gevoelens' save after the round: {sec[:200]!r}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the layouts: four faces fit, the words stay whole (German "ganz okay" too)
+    for w, h, lang in ((320, 568, "nl"), (568, 320, "nl"), (844, 390, "en"), (390, 844, "de"), (320, 568, "de"), (768, 1024, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=on)
+        page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+        page.locator("#tile-gevoelens").tap()
+        page.wait_for_timeout(150)
+        page.evaluate("window.__bubbels.gevoelens.start('t1-1')")
+        page.wait_for_timeout(150)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        okword = {"nl": "oké", "en": "okay", "de": "ganz okay"}[lang]
+        for i in range(6):
+            st = gv_state(page)
+            name = f"q{i}"
+            scene = page.locator("#gv-scene").bounding_box()
+            if not bz_on_screen(scene, w, h):
+                problems.append(f"{lab} {name}: the story card is off screen ({scene})")
+            for opt in st["q"]["options"]:
+                b = page.locator(f"#gv-opts .gv-opt[data-opt='{opt}']").bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{lab} {name}: option {opt} is {b}")
+                elif bz_overlap(b, scene):
+                    problems.append(f"{lab} {name}: option {opt} covers the story card")
+            if page.inner_text("#gv-opts .gv-opt[data-opt='oke']").strip() != okword:
+                problems.append(f"{lab} {name}: oké says {page.inner_text('#gv-opts .gv-opt[data-opt=oke]')!r}")
+            broken = page.evaluate(GV_WORDS_WHOLE)
+            if broken:
+                problems.append(f"{lab} {name}: words broken or outside their face: {broken}")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{lab} {name}: the page scrolls sideways")
+            if i in (0, 1):
+                page.screenshot(path=str(SHOTS / f"gevoelens-ok-ronde-q{i}-{w}x{h}-{lang}.png"))
+            if i == 0 and (w, h) == (568, 320):
+                vm_axe(page, "gevoelens-ok-ronde-568x320", problems)
+            gv_finish_question(page, cdp)
+            b = page.locator("#gv-next").bounding_box()
+            if not bz_on_screen(b, w, h) or b["height"] < 48:
+                problems.append(f"{lab} {name}: Verder is {b}")
+            # the whole line after the story in sight with Verder (Bol's oké line is the longest)
+            sb, gb = page.locator("#gv-status").bounding_box(), page.locator("#gv-stage").bounding_box()
+            if not bz_on_screen(sb, w, h) or sb["y"] < gb["y"] - 0.5:
+                problems.append(f"{lab} {name}: the line after the story is cut off ({sb}, the stage at {gb['y']})")
+            if i == 1:
+                page.screenshot(path=str(SHOTS / f"gevoelens-ok-ronde-q1-ja-{w}x{h}-{lang}.png"))
+            gv_next(page, cdp)
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+        if (w, h, lang) == (390, 844, "de"):
+            # 6-7 keeps its four faces, without oké
+            page.evaluate("window.__bubbels.gevoelens.start('t2-1')")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            q = gv_state(page)["q"]
+            if q["kind"] != "face" or len(q["options"]) != 4 or "oke" in q["options"]:
+                problems.append(f"{lab}: 6-7's first story has {q['options']}")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
 
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
@@ -21854,8 +22006,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
-         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok),
-         "gevoelens-ok": (gevoelens_ok,),
+         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds),
+         "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
@@ -21981,6 +22133,7 @@ FULL_RUN = [
     ("gevoelens_layouts", gevoelens_layouts),
     ("gevoelens_extras", gevoelens_extras),
     ("gevoelens_ok", gevoelens_ok),
+    ("gevoelens_ok_rounds", gevoelens_ok_rounds),
     ("verf_hidden", verf_hidden),
     ("verf_flow", verf_flow),
     ("verf_full", verf_full),

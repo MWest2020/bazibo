@@ -45,10 +45,11 @@ ${cheeks(cheek, 0.6)}<ellipse cx="${cx}" cy="${cy + 14 * s}" rx="${4.5 * s}" ry=
     case 'trots':
       return `${line(`M${L - 5 * s} ${cy + 1 * s}Q${L} ${cy - 5 * s} ${L + 5 * s} ${cy + 1 * s}`, w)}${line(`M${R - 5 * s} ${cy + 1 * s}Q${R} ${cy - 5 * s} ${R + 5 * s} ${cy + 1 * s}`, w)}
 ${cheeks(cheek, 0.8)}<path d="M${cx - 10 * s} ${cy + 9 * s}Q${cx} ${cy + 21 * s} ${cx + 10 * s} ${cy + 9 * s}Z" fill="${INK}" stroke="${INK}" stroke-width="${2 * s}" stroke-linejoin="round"/>`;
-    case 'oke': // gewoon oké: open eyes, soft brows, light cheeks and a small, flat, gentle smile
+    case 'oke': // gewoon oké: open eyes, soft brows, light cheeks and a small, flat, gentle smile (blij: a big
+      // curved smile with round cheeks; the two stand side by side in the 3-5 rounds with gevoelens-ok)
       return `${eye(L, cy + s, 4.5 * s)}${eye(R, cy + s, 4.5 * s)}
 ${line(`M${cx - 15 * s} ${cy - 8 * s}Q${cx - 11 * s} ${cy - 10 * s} ${cx - 7 * s} ${cy - 8 * s}`, bw * 0.8)}${line(`M${cx + 7 * s} ${cy - 8 * s}Q${cx + 11 * s} ${cy - 10 * s} ${cx + 15 * s} ${cy - 8 * s}`, bw * 0.8)}
-${cheeks(cheek, 0.4)}${line(`M${cx - 8 * s} ${cy + 12 * s}Q${cx} ${cy + 15 * s} ${cx + 8 * s} ${cy + 12 * s}`, 3.2 * s)}`;
+${cheeks(cheek, 0.4)}${line(`M${cx - 7 * s} ${cy + 12.5 * s}Q${cx} ${cy + 14.5 * s} ${cx + 7 * s} ${cy + 12.5 * s}`, 3.2 * s)}`;
     case 'rustig':
       return `${eye(L, cy, 4.5 * s)}${eye(R, cy, 4.5 * s)}${cheeks(cheek, 0.55)}${line(`M${cx - 6 * s} ${cy + 11 * s}Q${cx} ${cy + 15 * s} ${cx + 6 * s} ${cy + 11 * s}`, 3.2 * s)}`;
     default: // blij
