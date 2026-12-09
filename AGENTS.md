@@ -133,7 +133,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   friendly. Big touch targets. Brand name and tagline only in `web/js/brand.js`.
 - One purchase opens every game; each game declares its free part in its `meta.js` (Bubbels:
   levels 1-10) and offers the full version at the end of it through the shell's `offerUnlock`.
-  Never fake a purchase. The full version is owned through a store purchase in the app
+  Never fake a purchase. (The one exception: the partner APK, the Android `partner` flavour for a
+  hardware partner's devices without Google Play, has the full version built in by the build-time
+  constant in its own `js/partner-build.js`, `fullBuiltIn` in `web/js/unlock.js`, Mark 9 Dec 2026:
+  "die partner versie heeft alles"; null everywhere else, [partner APK](docs/how-to/partner-apk.md).)
+  The full version is owned through a store purchase in the app
   (`unlock_all`, `web/js/billing-native.js`); on the web also a signed code bought through a
   Stripe Payment Link (Mark, 27 Nov 2026; `PAY_URL`, the live link; empty = "binnenkort"; never a test-mode link;
   price in `WEB_PRICE`; `web/js/unlock-code.js`, checked offline with WebCrypto Ed25519,

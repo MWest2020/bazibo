@@ -54,6 +54,9 @@ EXTRA_WEB = {"cordova.js", "cordova_plugins.js"}  # what cap sync adds to the we
 def tool(name):
     home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
     bt = Path(home, "build-tools")
+    # the build's own build-tools (36.0.0, docs/release.md) first: the output formats differ between versions
+    if (bt / "36.0.0" / name).exists():
+        return str(bt / "36.0.0" / name)
     versions = sorted((p for p in bt.glob("*") if (p / name).exists()), key=lambda p: [int(x) if x.isdigit() else 0 for x in p.name.split(".")])
     if not versions:
         sys.exit(f"no {name} in {bt} (set ANDROID_HOME)")
@@ -106,7 +109,7 @@ def main():
         problems.append("the APK is debuggable")
 
     # permissions
-    perms = set(re.findall(r"^uses-permission: name='([^']*)'", badging, re.M))
+    perms = set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']*)'", badging, re.M))
     facts["permissions"] = sorted(perms)
     for p in sorted(perms - PERMISSIONS):
         problems.append(f"permission not allowed in the partner APK: {p}")
@@ -140,6 +143,18 @@ def main():
             if hits:
                 problems.append(f"{len(hits)} classes under {prefix[1:]} (e.g. {hits[0]})")
 
+        # Capacitor's config: the bundled pages only, never a remote server
+        if "assets/capacitor.config.json" in names:
+            server = json.loads(z.read("assets/capacitor.config.json")).get("server") or {}
+            config = json.loads(z.read("assets/capacitor.config.json"))
+            if (config.get("android") or {}).get("webContentsDebuggingEnabled") is True and not a.debug:
+                problems.append("capacitor.config.json turns WebView debugging on")
+            for key in ("url", "hostname"):
+                if key in server:
+                    problems.append(f"capacitor.config.json sets server.{key}: the APK would load something else than its own pages")
+        else:
+            problems.append("no assets/capacitor.config.json")
+
         # the web bundle
         bundled = {n[len("assets/public/"):]: n for n in names if n.startswith("assets/public/") and not n.endswith("/")}
         ours = {str(p.relative_to(web)): p for p in web.rglob("*") if p.is_file()}
@@ -153,7 +168,7 @@ def main():
         for rel in sorted(set(bundled) - set(ours) - EXTRA_WEB):
             problems.append(f"assets/public/{rel} is not part of the web bundle")
         flag = z.read(bundled["js/partner-build.js"]).decode() if "js/partner-build.js" in bundled else ""
-        want = f"export const PARTNER_BUILD = {{ full: true, name: {json.dumps(a.partner_name)} }};"
+        want = f"export const PARTNER_BUILD = {{ full: true, name: {json.dumps(a.partner_name, ensure_ascii=False)} }};"
         if want not in flag.splitlines():
             problems.append(f"assets/public/js/partner-build.js does not turn the full version on for {a.partner_name!r}")
         if "cordova_plugins.js" in bundled:
@@ -171,10 +186,10 @@ def main():
         if not re.search(r"Verified using v[23] scheme \(APK Signature Scheme v[23]\): true", certs):
             problems.append("not signed with APK Signature Scheme v2 or v3")
         # "Signer #1 certificate ..." or, from newer apksigner, "Signer (minSdkVersion=24, ...) certificate ..."
-        digests = sorted(set(re.findall(r"^Signer[^\n]*? certificate SHA-256 digest: ([0-9a-f]{64})$", certs, re.M)))
+        digests = sorted(set(re.findall(r"^Signer[^\n]*?certificate SHA-256 digest: ([0-9a-f]{64})\s*$", certs, re.M)))
         facts["cert"] = digests
         if len(digests) != 1:
-            head = " | ".join(l for l in certs.splitlines() if "Signer" in l or "Verified" in l)[:600]
+            head = " | ".join(l for l in certs.splitlines() if "Signer" in l or "SHA-256" in l)[:900]
             problems.append(f"{len(digests)} signers, not one (apksigner: {head})")
         if a.expect_cert:
             want_cert = a.expect_cert.replace(":", "").lower()

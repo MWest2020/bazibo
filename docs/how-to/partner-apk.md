@@ -64,7 +64,8 @@ the partner's devices update in place.
 - keystore: `~/.config/bubbels/partner-release.jks` on the agent host (alias `partner`, PKCS12,
   RSA 4096, valid until 2054), made 9 Dec 2026;
 - Gradle properties: `~/.config/bubbels/partner-keystore.properties` (mode 600: `storeFile`,
-  `storePassword`, `keyAlias`, `keyPassword`); `build.gradle` reads
+  `storePassword`, `keyAlias`, `keyPassword`; the password is 40 random letters and digits, the same
+  for store and key as PKCS12 wants); `build.gradle` reads
   `$BAZIBO_PARTNER_KEYSTORE_PROPERTIES`, else that file;
 - backup: OpenBao KV v2 at `kv/bubbels/partner-release` (fields `keystore_b64`, `store_password`,
   `key_alias`, `key_password`), also in the nightly OpenBao snapshot;

@@ -70,7 +70,11 @@ try {
 if (p && alive !== p) problems.push(`the app stopped (pid ${p}, now ${alive || 'none'})`);
 const log = adb('logcat', '-d', '-v', 'brief');
 const ours = log.split('\n').filter((l) => p && l.includes(`(${p.padStart(5)})`));
-for (const l of log.split('\n')) if (/FATAL EXCEPTION|AndroidRuntime.*work\.westerweel/.test(l)) problems.push(`crash: ${l.trim()}`);
+// a crash of our app (the line after FATAL EXCEPTION names the process), not of another one on the emulator
+const lines = log.split('\n');
+lines.forEach((l, i) => {
+  if (/FATAL EXCEPTION/.test(l) && lines.slice(i, i + 3).some((n) => n.includes(`Process: ${PKG}`))) problems.push(`crash: ${lines.slice(i, i + 4).join(' | ').trim()}`);
+});
 for (const l of ours) if (/billing|vending|GooglePlay|com\.google\.android\.gms|GoogleApiAvailability|Firebase/i.test(l)) problems.push(`the app's log names Google Play: ${l.trim()}`);
 console.log(`${ours.length} log lines of the app`);
 

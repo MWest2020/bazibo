@@ -29,8 +29,11 @@ on:
   pull_request:
     paths:
       - 'android/**'
-      - 'web/js/partner-build.js'
-      - 'web/js/unlock.js'
+      - 'web/js/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'tools/check-no-test-build.mjs'
       - 'tools/build-partner-apk.sh'
       - 'tools/check-partner-apk.py'
       - 'tools/partner-emulator.mjs'
@@ -46,15 +49,18 @@ env:
   PARTNER_CERT: 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
 jobs:
   pick:
-    # which production commit, its tag, and the version
+    # which production commit, its tag, the version, and whether its draft exists already
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
+    environment: partner # for the releases token; its secrets exist for the branch main only
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
       tag: ${{ steps.pick.outputs.tag }}
       release: ${{ steps.pick.outputs.release }}
       code: ${{ steps.pick.outputs.code }}
       name: ${{ steps.pick.outputs.name }}
+      exists: ${{ steps.last.outputs.exists }}
+      min: ${{ steps.last.outputs.min }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,10 +94,25 @@ jobs:
             echo "name=$name"
           } >> "$GITHUB_OUTPUT"
           echo "### Partner APK from production \`$sha\` ($prod): version $name ($code)" >> "$GITHUB_STEP_SUMMARY"
+      - name: the last partner release, and whether this one exists already
+        id: last
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+          RELEASE: ${{ steps.pick.outputs.release }}
+          GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
+        run: |
+          if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "exists=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): no draft can be made. Run by hand with release off to only build and check."; exit 1; }
+          gh api "repos/$RELEASES_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          exists=$(jq --arg t "$TAG" '[.[] | select(.tag_name == $t)] | length > 0' "$RUNNER_TEMP/releases.json")
+          min=$(jq '[.[] | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+          echo "min=$min" >> "$GITHUB_OUTPUT"
+          [ "$exists" = false ] || echo "::notice::$TAG is in $RELEASES_REPO already: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
 
   test:
     # the debuggable twin on an emulator without Google APIs: the PR's own commit, or the production commit
-    if: ${{ always() && (github.event_name == 'pull_request' || needs.pick.result == 'success') }}
+    if: ${{ always() && (github.event_name == 'pull_request' || (needs.pick.result == 'success' && needs.pick.outputs.exists != 'true')) }}
     needs: [pick]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -118,7 +139,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: every game on an AOSP emulator (no Google Play, no Google services)
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: default
@@ -129,7 +150,7 @@ jobs:
 
   release:
     # the signed APK, its checks, a start on the emulator, then the draft for Mark
-    if: ${{ always() && needs.pick.result == 'success' && needs.test.result == 'success' }}
+    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.exists != 'true' && needs.test.result == 'success' }}
     needs: [pick, test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -141,7 +162,6 @@ jobs:
       NAME: ${{ needs.pick.outputs.name }}
       RELEASE: ${{ needs.pick.outputs.release }}
       PARTNER_NAME: ${{ vars.PARTNER_NAME }}
-      GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -155,29 +175,18 @@ jobs:
           java-version: 21
       - name: Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
-      - name: the last partner release, and whether this one exists already
-        id: last
-        run: |
-          if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "exists=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): the APK can be built, but there is no draft to put it in. Run again with release off to only build and check."; exit 1; }
-          gh api "repos/$RELEASES_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          exists=$(jq --arg t "$TAG" '[.[] | select(.tag_name == $t)] | length > 0' "$RUNNER_TEMP/releases.json")
-          min=$(jq '[.[] | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
-          echo "exists=$exists" >> "$GITHUB_OUTPUT"
-          echo "min=$min" >> "$GITHUB_OUTPUT"
-          [ "$exists" = false ] || echo "::notice::$TAG is in $RELEASES_REPO already: nothing to do"
       - name: build and check the signed APK
-        if: steps.last.outputs.exists == 'false'
         env:
           KEYSTORE_B64: ${{ secrets.PARTNER_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.PARTNER_KEYSTORE_PASSWORD }}
-          MIN: ${{ steps.last.outputs.min }}
+          MIN: ${{ needs.pick.outputs.min }}
         run: |
           [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::no partner key in the environment partner"; exit 1; }
           umask 077
           key="$RUNNER_TEMP/key"
           mkdir -p "$key"
           echo "$KEYSTORE_B64" | base64 -d > "$key/partner-release.jks"
+          # the password is letters and digits only (docs/how-to/partner-apk.md), so Java's Properties reads it as written
           printf 'storeFile=partner-release.jks\nstorePassword=%s\nkeyAlias=partner\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$key/partner-keystore.properties"
           [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last partner release's $MIN"; exit 1; }
           BAZIBO_PARTNER_KEYSTORE_PROPERTIES="$key/partner-keystore.properties" tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/out" \
@@ -191,14 +200,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: KVM for the emulator
-        if: steps.last.outputs.exists == 'false'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: the signed APK starts on an AOSP emulator
-        if: steps.last.outputs.exists == 'false'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: default
@@ -207,7 +214,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner.apk"
       - name: the draft release for Mark (never published here)
-        if: steps.last.outputs.exists == 'false' && env.RELEASE == 'true'
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
         run: |
           sum=$(cut -d' ' -f1 "$RUNNER_TEMP/out/SHA256SUMS")
           prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | head -1)
@@ -236,5 +245,9 @@ jobs:
 
           Default: niet uitgeven (the draft stays a draft; nothing reaches the partner).
           EOF
+          gh label create waiting-on-mark --repo "$RELEASES_REPO" --color D93F0B --description "A decision only Mark can take" --force > /dev/null
+          # one question at a time: an older draft that was never released is replaced by this one
+          gh issue list --repo "$RELEASES_REPO" --label waiting-on-mark --state open --search 'Partner-APK in:title' --json number,title --jq '.[] | select(.title | startswith("Partner-APK ")) | .number' |
+            while read -r n; do gh issue close "$n" --repo "$RELEASES_REPO" --comment "A newer partner APK ($NAME) is ready; this one stays a draft." > /dev/null; done
           gh issue create --repo "$RELEASES_REPO" --label waiting-on-mark --title "Partner-APK $NAME klaar: uitgeven?" --body-file "$RUNNER_TEMP/issue.md"
           echo "Draft release: $url (only Mark sees it; waiting-on-mark issue opened in $RELEASES_REPO)" >> "$GITHUB_STEP_SUMMARY"

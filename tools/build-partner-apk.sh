@@ -11,7 +11,7 @@
 #   1. this checkout's partner flavour (android/app/build.gradle, android/app/src/partner/) laid over
 #      it: the build tooling comes from the workflow's commit, the web bundle from <commit>, as
 #      promote.yml stages production with its own tools;
-#   2. npm ci, then cordova-plugin-purchase taken out (the plugin and with it Google Play Billing are
+#   2. npm ci (--ignore-scripts), then cordova-plugin-purchase taken out (the plugin and with it Google Play Billing are
 #      not in the partner APK at all, not just unused), then `npx cap sync android`;
 #   3. the guard that no test build ships (tools/check-no-test-build.mjs) on what cap sync copied;
 #   4. js/partner-build.js for the partner flavour only (android/app/src/partner/assets, gitignored):
@@ -59,8 +59,12 @@ rm -rf "$SRC/android/app/src/partner"
 mkdir -p "$SRC/android/app/src/partner"
 cp "$TOOLS/android/app/src/partner/AndroidManifest.xml" "$SRC/android/app/src/partner/"
 
-# 2. dependencies without the purchase plugin, then cap sync
-(cd "$SRC" && npm ci --no-audit --no-fund --loglevel=error && npm uninstall --no-audit --no-fund --loglevel=error cordova-plugin-purchase)
+# 2. dependencies without the purchase plugin (no install scripts: nothing of theirs runs beside the
+#    key), then cap sync; the debuggable twin also lets the emulator test reach its WebView
+(cd "$SRC" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm uninstall --ignore-scripts --no-audit --no-fund --loglevel=error cordova-plugin-purchase)
+if [ "$DEBUG" = true ]; then
+  node -e 'const f = process.argv[1], fs = require("node:fs"); const c = JSON.parse(fs.readFileSync(f, "utf8")); c.android = { ...c.android, webContentsDebuggingEnabled: true }; fs.writeFileSync(f, JSON.stringify(c, null, 2));' "$SRC/capacitor.config.json"
+fi
 if grep -q 'cordova-plugin-purchase' "$SRC/package.json"; then echo "::error::cordova-plugin-purchase is still in package.json" >&2; exit 1; fi
 (cd "$SRC" && npx cap sync android)
 
