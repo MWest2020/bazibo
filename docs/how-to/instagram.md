@@ -105,7 +105,10 @@ word puzzles, Aankleden and German in 8 slides, so the separate posts `dec-13-wo
 (Instagram allows 20). `npm run social` makes 1 to 3 games; for a longer carousel, render extra slides
 with the same `tools/social/layout.mjs` (cover, then one slide per game). The stale `dec-2-update`
 and `dec-2-limonade` (seeded 2 Dec, never asked, by now old news) were dropped the same day, on Mark's
-default "weghalen" (he did not object).
+default "weghalen" (he did not object). On 9 Dec Mark asked for German first ("Misschien in het duits als eerste, dan
+nederland, woordzoekers de rest goed"): the slides are now Duits, the overview (the old cover, the only
+slide with Planeten, so it stays near the front), Kaartpuzzel, Woordzoeker, Zweedse puzzel, Gevoelens,
+Aankleden, Disco, and the caption follows that order. "de rest goed" was his akkoord for this version.
 
 ### Status
 
