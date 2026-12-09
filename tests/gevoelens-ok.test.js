@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import {
   OK, FEELINGS, POSITIVE, HARD, isPositive, PICK_ORDER, PICK_ORDER_OK, pickOrder, TIER_IDS, makeRound, fixedRound,
   ROUNDS_PER_TIER, balance, moments, MIN_RATIO, MIXED, METERS, STORIES, FRIENDS, OK_STORIES, OK_STORY_IDS, OK_AWAY,
-  TIERS, ROUND_LEN, STORY_IDS, close, startQuestion, choose, expected, accepted, okAlways, starsFor,
+  TIERS, ROUND_LEN, STORY_IDS, close, startQuestion, choose, expected, accepted, okAlways,
 } from '../web/games/gevoelens/rules.js';
 import { PICS } from '../web/games/gevoelens/pics.js';
 import { FACES, friendSvg, headSvg, feelingFace } from '../web/games/gevoelens/art.js';
@@ -221,7 +221,6 @@ test('a child who always picks oké finishes every 3-5 round, with its three sta
       finished++;
     }
     assert.equal(finished, ROUND_LEN, where);
-    assert.equal(starsFor(), 3, 'every finished round: three stars, nothing counted');
   }
 });
 

@@ -3,7 +3,7 @@
 // feel like that. For 8-10 two feelings at once and the feelings thermometer (rules.js).
 //
 // Calm and never wrong: a face that does not fit only asks to look again (greyed, nothing counted);
-// after one try the face most children pick glows. Oké is always good (Mark, 9 Dec 2026: "het is een
+// after two tries the face most children pick glows. Oké is always good (Mark, 9 Dec 2026: "het is een
 // safe-space voor die kleine"): picked in any story it ends the question with a warm line, no hint. Every finished round gets its three stars. The
 // child sets the pace: the next story comes with Verder, never by a clock. No voice; the shell's
 // sounds only.

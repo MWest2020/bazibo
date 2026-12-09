@@ -15993,8 +15993,10 @@ def gevoelens_ok_rounds(browser, base, problems):
             faded = page.evaluate("getComputedStyle(document.querySelector(\"#gv-opts .gv-opt[data-opt='oke'] svg\")).opacity")
             if faded != "1":
                 problems.append(f"{label}: oké is drawn faded ({faded})")
-            if not page.is_visible("#gv-friend") or page.evaluate("document.querySelector('#gv-friend').dataset.key").split(":")[-2] != "oke" or not page.is_visible("#gv-next"):
-                problems.append(f"{label}: after oké in the {q['right']} story no oké friend or no Verder")
+            # the friend drawn is the oké face (the game's own drawing of it), never the story's feeling
+            drawn, oke_face, right_face = page.evaluate("([f, r]) => import('./games/gevoelens/art.js').then((m) => { const html = (x) => { const d = document.createElement('div'); d.innerHTML = x; return d.innerHTML; }; return [document.querySelector('#gv-friend').innerHTML, html(m.friendSvg(f, 'oke')), html(m.friendSvg(f, r))]; })", [q["friend"], q["right"]])
+            if not page.is_visible("#gv-friend") or drawn != oke_face or drawn == right_face or not page.is_visible("#gv-next"):
+                problems.append(f"{label}: after oké in the {q['right']} story the friend is not drawn with the oké face, or no Verder")
             if page.locator("#gv-dots i.on").count() != i + 1:
                 problems.append(f"{label}: oké in the {q['right']} story does not count for the dots")
             page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-altijd-390x844.png"))
@@ -16038,9 +16040,14 @@ def gevoelens_ok_rounds(browser, base, problems):
     for i in range(6):
         gv_tap(page, cdp, "oke")
         st = gv_state(page)
-        if not st["st"]["done"] or st["st"]["tried"]:
+        if not st["st"]["done"] or st["st"]["tried"] or page.locator("#gv-opts .gv-opt.glow").count():
             problems.append(f"{label}: t1-2 story {i} ({st['q']['right']}) did not end with oké: {st['st']}")
             break
+        # the warm line after every story, and the oké story's own line (it names its friend)
+        line = page.inner_text("#gv-status")
+        ok_story = st["q"]["right"] == "oke"
+        if (ok_story and not (line.startswith("Ja, ") and line.endswith("Er gebeurt niks bijzonders, dan voel je je gewoon oké."))) or (not ok_story and line != "Oké is ook goed. Je mag je gewoon oké voelen."):
+            problems.append(f"{label}: t1-2 story {i} ({st['q']['right']}) after oké says {line!r}")
         gv_next(page, cdp)
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
     if page.inner_text("#ov-title") != "Super!" or page.locator("#ov-art .star.on").count() != 3:

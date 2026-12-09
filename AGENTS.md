@@ -1374,7 +1374,7 @@ verdrietig, boos, bang, verrast or trots, each with its own face and pose (`art.
 a picture, the feeling most children name), `HELPERS` (only for verdrietig, boos and bang; every helper offered
 helps, so any pick is good), `MIXED` (two feelings at once; `away` lists feelings that fit for some children and
 are never offered), `METERS` (three stories of one feeling from a little to a lot); `CLOSE` pairs never stand
-side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; `starsFor` is
+side by side as options; `choose` never counts anything, after `MAX_TRIES` (2), or once only what fits is left, what fits glows; oké, where it is a face (3-5 with `gevoelens-ok`), is always accepted (`okAlways`, `accepted`; Mark, 9 Dec 2026: a safe choice, never a hint); `starsFor` is
 always 3 (progress only). More on the positive side (Mark, 8 Dec 2026, "ratio 2:1"): a round has 6 stories,
 each with a mood from `TIERS[tier].moods`, so it holds at least two nice moments (blij, trots, verrast,
 rustig) for every difficult one (verdrietig, boos, bang). It never has two difficult moments in a row and
