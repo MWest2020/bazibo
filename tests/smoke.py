@@ -11001,6 +11001,129 @@ def maker_and_help(browser, base, problems):
         ctx.close()
 
 
+INSTAGRAM_URL = "https://www.instagram.com/bazibo_app/"
+OUDERS_ON = {"ouders-instagram": True}
+OUDERS = {"nl": ("Voor ouders", "Nieuwe spelletjes en updates, voor ouders.", "Volg Bazibo op Instagram"),
+          "en": ("For parents", "New games and updates, for parents.", "Follow Bazibo on Instagram"),
+          "de": ("Für Eltern", "Neue Spiele und Updates, für Eltern.", "Folge Bazibo auf Instagram")}
+# Instagram's and Meta's hosts: nothing of them may be asked for, on load or after the tap (the tap only hands the address on)
+META_HOSTS = re.compile(r"^https?://([^/]*\.)?(instagram\.com|cdninstagram\.com|facebook\.com|facebook\.net|fbcdn\.net|fbsbx\.com)(/|$)")
+
+
+def ouders_instagram(browser, base, problems):
+    """Settings › Voor ouders: "Volg Bazibo op Instagram" (Mark, 9 Dec 2026; flag 'ouders-instagram').
+    With the flag off (as for players) there is no block. With it on, under the real CSP, at 390x844
+    (Dutch), 320x568 (English), 390x844 (German) and in a stand-in Android app: no request to Instagram
+    or Meta on load or in Settings, no link to it anywhere in the page, the block in Settings with its
+    words, a button 44 px or more that fits; a tap opens the parental gate and nothing else, a cancelled
+    gate opens nothing, a wrong answer neither; after the right answer exactly
+    https://www.instagram.com/bazibo_app/ is opened: a new tab on the website (window.open, '_blank'),
+    a top-level navigation in the app (handed to the system by Capacitor), never both.
+    Axe finds nothing serious in the block. Screenshots `shots/ouders-instagram-*`."""
+    # off: as for players (no ?test flags)
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", "ouders off")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.is_visible("#setting-parents") or page.is_visible("#btn-instagram"):
+        problems.append("ouders-instagram off: Voor ouders shows while its flag is off")
+    ctx.close()
+    try:
+        axe = axe_source()
+    except Exception as e:
+        axe = None
+        problems.append(f"ouders-instagram: could not get axe-core {AXE_VERSION}: {e}")
+    for label, w, h, lang, app in (("390x844", 390, 844, "nl", False), ("320x568-en", 320, 568, "en", False),
+                                   ("390x844-de", 390, 844, "de", False), ("app-390x844", 390, 844, "nl", True)):
+        name = f"ouders-instagram {label}"
+        ctx = browser.new_context(locale={"nl": "nl-NL", "en": "en-GB", "de": "de-DE"}[lang], viewport={"width": w, "height": h},
+                                  device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(CSP_WATCH)
+        ctx.add_init_script(release_on(OUDERS_ON))
+        if app:
+            ctx.add_init_script(APP_ONLY)
+        meta = []
+        # a 204 answer cancels a navigation, so the page stays and what it did can be read
+        ctx.route(META_HOSTS, lambda route: (meta.append(route.request.url), route.fulfill(status=204, body="")))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", "ouders start")
+        page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(300)
+        if meta:
+            problems.append(f"{name}: asked Instagram or Meta on load {meta[:3]}")
+        links = page.evaluate("""() => [...document.querySelectorAll('[href], [src], [srcset], [data], [action]')]
+            .map((e) => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset') || e.getAttribute('data') || e.getAttribute('action') || '')
+            .filter((u) => /instagram|facebook|fbcdn|gofund/i.test(u))""")
+        if links:
+            problems.append(f"{name}: the page links {links[:3]}")
+        head, line, label_ = OUDERS[lang]
+        got = page.evaluate("""() => { const b = document.querySelector('#setting-parents');
+            return b && { shown: !!b.getClientRects().length, head: b.querySelector('h3').textContent.trim(),
+              line: b.querySelector('.setting-text').textContent.trim(), tag: b.querySelector('#btn-instagram').tagName,
+              btn: b.querySelector('#btn-instagram').textContent.trim() }; }""")
+        if not got or not got["shown"] or (got["head"], got["line"], got["btn"]) != (head, line, label_) or got["tag"] != "BUTTON":
+            problems.append(f"{name}: the block is {got}")
+            ctx.close()
+            continue
+        btn = page.locator("#btn-instagram")
+        btn.scroll_into_view_if_needed()
+        box = btn.bounding_box()
+        wide = page.evaluate("document.querySelector('#screen-settings .settings-scroll').scrollWidth - document.querySelector('#screen-settings .settings-scroll').clientWidth")
+        if not box or box["height"] < 44 or box["x"] < 0 or box["x"] + box["width"] > w or wide > 0:
+            problems.append(f"{name}: the button is {box}, {wide}px sideways scroll")
+        page.screenshot(path=str(SHOTS / f"ouders-instagram-{label}.png"))
+        if axe and lang == "nl" and not app:
+            found = {}
+            axe_check(page, "settings", axe, found)
+            bad = [v for v in found["settings"] if v["impact"] in ("serious", "critical") and any("parents" in n or "instagram" in n for n in v["nodes"])]
+            if bad:
+                problems.append(f"{name}: axe on the block {bad[:2]}")
+        # the tap: only the gate
+        btn.tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#overlay") or not page.locator(".gate-input").count() or page.evaluate("window.__opened.length") or meta:
+            problems.append(f"{name}: the tap did not ask the parental gate first (opened {page.evaluate('window.__opened')}, {meta})")
+            ctx.close()
+            continue
+        page.screenshot(path=str(SHOTS / f"ouders-instagram-{label}-gate.png"))
+        page.click("#ov-buttons .btn.secondary")  # cancel: nothing opens
+        page.wait_for_timeout(250)
+        if page.evaluate("window.__opened.length") or meta or page.is_visible("#overlay"):
+            problems.append(f"{name}: a cancelled gate still opened {page.evaluate('window.__opened')} {meta}")
+        # a wrong answer opens nothing either
+        btn.tap()
+        page.wait_for_selector(".gate-input")
+        page.fill(".gate-input", "1000")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(250)
+        if page.evaluate("window.__opened.length") or meta:
+            problems.append(f"{name}: a wrong answer opened {page.evaluate('window.__opened')} {meta}")
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons .btn.secondary")
+            page.wait_for_timeout(200)
+        # the right answer: exactly the account, once
+        btn.tap()
+        solve_gate(page, lang)
+        page.wait_for_timeout(500)
+        opened = page.evaluate("window.__opened")
+        if app:
+            if meta != [INSTAGRAM_URL] or opened or page.is_visible("#overlay"):
+                problems.append(f"{name}: after the gate the app went to {meta} (window.open {opened}, overlay {page.is_visible('#overlay')})")
+        elif opened != [[INSTAGRAM_URL, "_blank"]] or meta or page.is_visible("#overlay"):
+            problems.append(f"{name}: after the gate {opened!r}, requests {meta}, overlay {page.is_visible('#overlay')}")
+        csp = page.evaluate("window.__csp || []")
+        if csp:
+            problems.append(f"{name}: CSP violations {csp[:2]}")
+        if errors:
+            problems.append(f"{name}: page errors {errors[:2]}")
+        ctx.close()
+
+
 def store_links(browser, base, problems):
     """The Google Play link and "App Store: coming soon" on the home screen and the parents' pages of
     the website, in Dutch and English and at 320 px; the home link asks the parental gate first.
@@ -21629,6 +21752,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),
+         "ouders_instagram": (ouders_instagram,),
          "ios": (ios_app,),
          "a11y": (a11y,)}
 
@@ -21795,6 +21919,7 @@ FULL_RUN = [
     ("beweeg_flow", beweeg_flow),
     ("about_flow", about_flow),
     ("maker_and_help", maker_and_help),
+    ("ouders_instagram", ouders_instagram),
     ("ios_app", ios_app),
     ("a11y", a11y),
     ("deutsch_off", deutsch_off),

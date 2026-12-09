@@ -15,6 +15,12 @@ import { showReleased } from './release.js';
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
 
+// Settings › Voor ouders: "Volg Bazibo op Instagram" (Mark, 9 Dec 2026: "misschien in de settings
+// pagina doorverwijzen naar onze instagram? eventueel achter ouder lock?"; flag 'ouders-instagram').
+// The website and the apps both have it, always behind the parental gate (main.js): a plain address,
+// nothing loaded from Instagram, no tracking parameters (tests/ouders-instagram.test.js).
+export const INSTAGRAM_URL = 'https://www.instagram.com/bazibo_app/';
+
 /** True inside the Android or iOS app (pure: pass a stand-in window in the tests). */
 export function inApp(win) {
   if (!win) return false;

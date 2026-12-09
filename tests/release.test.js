@@ -11,10 +11,10 @@ import { LANGS } from '../web/js/i18n.js';
 
 const WEB = new URL('../web/', import.meta.url);
 
-test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, taal-<lang> for a language), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || lang(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen or a language`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders or a language`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
