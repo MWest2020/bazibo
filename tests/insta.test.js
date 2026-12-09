@@ -30,10 +30,12 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post, the 8 Dec update, the word puzzles and Aankleden before 03-ouders), then the two updates; every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'dec-13-woorden', 'dec-16-aankleden', '03-ouders', '04-denkspellen', '05-muziek', '06-afval', 'dec-2-update', 'dec-2-limonade']);
-  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 3, 2, 2, 1, 1, 3, 2, 3, 1]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', '03-ouders', '04-denkspellen', '05-muziek', '06-afval']);
+  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 8, 1, 1, 3, 2]);
+  // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
+  assert.ok(Q.posts.every((p) => p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
   // approval lives on the host, never in git: every post stays draft in the file
   assert.ok(Q.posts.every((p) => p.status === 'draft'), 'status in git is draft');
@@ -55,7 +57,7 @@ test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App S
 });
 
 test('the updates are written for parents, not as instructions to the child', () => {
-  for (const id of ['dec-2-update', 'dec-2-limonade', 'dec-8-update', 'dec-13-woorden', 'dec-16-aankleden']) {
+  for (const id of ['dec-8-update']) {
     const cap = Q.posts.find((p) => p.id === id).caption;
     assert.match(cap, /je kind/);
     assert.doesNotMatch(cap, /^(Sleep|Tik) /m, id);
@@ -204,7 +206,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', 'dec-8-update', 'dec-13-woorden', 'dec-16-aankleden', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', '03-ouders']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -226,10 +228,10 @@ test('a media id in git counts as posted, whatever the host state says', () => {
 
 test('plan: earliest dates follow the pacing (one a day, weekends too) and not_before', () => {
   const dates = plan(F, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
-  // dec-7-appstore waits for its not_before (7 Dec), dec-8-update for its own (10 Dec, three days after
-  // the 7 Dec post), the word puzzles and Aankleden for theirs (13 and 16 Dec, three days apart on
-  // bazibo_app); the posts after them follow one a day
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-13', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22']);
+  // dec-7-appstore waits for its not_before (7 Dec), dec-8-update (the update carousel with the word
+  // puzzles, Aankleden and German folded in, Mark 8 Dec) for its own (Thursday 10 Dec); the posts after
+  // them follow one a day
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -243,7 +245,7 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   assert.match(nextToAsk(q, s).reason, /approved and not posted yet/);
   assert.throws(() => transition(q, s, '01-welkom', 'approved', { by: 'mark', hash: 'x' }), /ask Mark first/);
   assert.throws(() => transition(q, s, '01-welkom', 'posted'), /draft; it cannot become posted/);
-  const rel = q.posts.find((p) => p.id === 'dec-2-limonade');
+  const rel = q.posts.find((p) => p.id === 'dec-8-update');
   assert.equal(autoApproves(q, rel), false);
   assert.throws(() => transition(q, s, rel.id, 'approved', { by: 'auto', hash: 'x' }), /ask Mark first/);
   q.auto_approve_releases = true;

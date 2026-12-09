@@ -42,8 +42,7 @@ device's keyboard.
   `tests/zweeds.solvable.test.js` proves it for every menu puzzle and 200 random puzzles per age and
   language with checks of its own, types each to the end with the game's rules, and has random
   children type random keys and then only tap Help: every puzzle ends with every word right.
-- **More words** (release flag `zweeds-meer`, `'test'`: on the acceptance site, off for players until
-  Mark says live; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
+- **More words** (release flag `zweeds-meer`, live on Mark's "mag live" of 8 Dec 2026, 22:09; Mark's mail of 8 Dec 2026: "Ja, top. En ik snap dat er meer tekeningen gemaakt
   moeten worden. Het is wel nodig voor de speelbaarheid"): 4-5 takes Letters' tier-1 words with the
   bank's `BUILD_MORE` ([Letters](letters.md#letters)), 39 Dutch and 40 English words instead of 12 and
   14, each with its own picture (44 new drawings); 6-7 83 and 84 instead of 48; 8-10 139 and 132
