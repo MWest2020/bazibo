@@ -2,12 +2,14 @@
 // The partner APK on an Android emulator WITHOUT Google APIs (an AOSP "default" system image: no Google
 // Play, no Google Play services, as on the partner's devices; docs/how-to/partner-apk.md).
 //
-//   node tools/partner-emulator.mjs --apk <apk> [--debug] [--partner-name <name>]
+//   node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]
 //
 // Needs `adb` with one emulator (or device) attached. Always: install, start, and after a while the app
-// still runs, with no crash and no complaint about Google Play, billing or Google services in its log.
-// With --debug (the debuggable twin, tools/build-partner-apk.sh --debug: the same code, the debug key)
-// it also drives the WebView over the Chrome DevTools protocol: the app gets ready, everything is open
+// still runs, with no crash and no complaint about Google Play, billing or Google services in its log;
+// what the screen shows (uiautomator) is printed. With --drive (only for the debuggable twin,
+// tools/build-partner-apk.sh --debug: the same code, the debug key) it also drives the WebView over the
+// Chrome DevTools protocol (on GitHub's emulator the emulator itself went away under that, so CI does
+// not use it; the Chromium smoke part `partner` checks the same in a browser): the app gets ready, everything is open
 // (the class partner-full; in every game's first screen no locked choice and no "Volledige versie"
 // fold), Settings offers nothing to buy and no code, Over Bazibo names the partner, no buying words and
 // no page error. Node 22 (its own fetch and WebSocket); no other dependency.
@@ -16,12 +18,12 @@ import { execFileSync } from 'node:child_process';
 const args = process.argv.slice(2);
 const opt = (name, fallback = '') => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const APK = opt('--apk');
-const DEBUG = args.includes('--debug');
+const DRIVE = args.includes('--drive');
 const NAME = opt('--partner-name');
 const PKG = 'work.westerweel.bazibo.partner';
 const ACTIVITY = `${PKG}/work.westerweel.bazibo.MainActivity`;
 if (!APK) {
-  console.error('usage: node tools/partner-emulator.mjs --apk <apk> [--debug] [--partner-name <name>]');
+  console.error('usage: node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]');
   process.exit(2);
 }
 
@@ -34,7 +36,8 @@ setTimeout(() => {
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
   process.exit(1);
 }, 20 * 60 * 1000).unref();
-const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+// every adb call ends within 90 s (a hung one would block the deadline above)
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 90000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pid = () => adb('shell', 'pidof', PKG).trim();
 
@@ -65,8 +68,20 @@ for (let i = 0; i < 30 && !p; i++) {
 }
 if (!p) problems.push('the app did not start');
 
-if (p && DEBUG) await drive(p).catch((e) => problems.push(`the WebView test stopped: ${e.message || e}`));
-else await sleep(20000);
+if (p && DRIVE) await drive(p).catch((e) => problems.push(`the WebView test stopped: ${e.message || e}`));
+else if (p) {
+  await sleep(20000);
+  // what the screen shows, through the accessibility tree (the WebView's text included)
+  try {
+    adb('shell', 'uiautomator', 'dump', '/sdcard/bz-ui.xml');
+    const ui = adb('shell', 'cat', '/sdcard/bz-ui.xml');
+    const texts = [...ui.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).filter(Boolean);
+    say(`on screen: ${texts.slice(0, 25).join(' | ')}`);
+    for (const w of ['via Google Play', 'Aankoop herstellen', 'Restore purchase', 'Google Play is', 'Al een code', 'Already have a code']) if (texts.some((t) => t.includes(w))) problems.push(`${JSON.stringify(w)} is on the screen`);
+  } catch (e) {
+    say(`no screen dump: ${String(e.message || e).split('\n')[0]}`);
+  }
+}
 
 // still running, no crash, nothing about Google Play in its log
 let alive = '';
@@ -91,7 +106,7 @@ if (problems.length) {
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
   process.exit(1);
 }
-console.log(`partner APK OK on the emulator${DEBUG ? ' (every game opened, everything open)' : ' (started, kept running)'}`);
+console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}`);
 
 // ---------- the WebView, over the DevTools protocol (the debuggable twin only) ----------
 

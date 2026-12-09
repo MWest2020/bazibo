@@ -8,7 +8,8 @@
 # Nothing of the APK is ever uploaded here: this repository is public, and so are its Actions artifacts.
 #
 # On a pull request that touches the partner build: the debuggable twin (same code, debug key, no
-# secrets) built from the PR, checked, and driven on the emulator: every game opens with everything open.
+# secrets) built from the PR, checked, and started on the emulator (what every game shows is the smoke
+# part `partner`, in ci.yml).
 name: partner-apk
 run-name: "${{ github.event_name == 'pull_request' && 'partner APK test' || format('partner APK from {0}', github.event_name == 'workflow_run' && 'production after promote' || inputs.sha || 'production') }}"
 on:
@@ -138,7 +139,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: every game on an AOSP emulator (no Google Play, no Google services)
+      - name: the twin starts on an AOSP emulator (no Google Play, no Google services)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -146,7 +147,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --debug --partner-name Testpartner
+          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --partner-name Testpartner
 
   release:
     # the signed APK, its checks, a start on the emulator, then the draft for Mark

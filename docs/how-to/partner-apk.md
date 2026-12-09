@@ -98,12 +98,14 @@ the device) and installs the new one. Restore it from OpenBao instead.
    Billing, Google Play services, Firebase, Play Core or the purchase plugin in the dex files, and
    nothing in the manifest or `config.xml` naming them; the web bundle equal to the commit's `web/`;
    the v2/v3 signature with exactly the partner certificate.
-5. **Emulator, without Google APIs** (an AOSP `default` system image, API 34): first the
-   debuggable twin (same code, debug key) driven over the DevTools protocol
-   (`tools/partner-emulator.mjs --debug`): every game's first screen opens with nothing locked,
-   Settings offers nothing, the About line, no page error, nothing about Google Play in the log;
-   then the signed APK itself is installed, started and still running after 20 s, no crash. Pull
-   requests that touch the partner build run the twin too.
+5. **Emulator, without Google APIs** (an AOSP `default` system image, API 34, WebView 113):
+   `tools/partner-emulator.mjs` installs and starts first the debuggable twin (same code, debug
+   key), then the signed APK itself: it must still run after 20 s, with no crash and nothing about
+   Google Play, billing or Google services in its log, and no buying words on the screen (what the
+   screen shows is printed). Pull requests that touch the partner build run the twin too. What every
+   game shows (everything open, nothing to buy, the About line) is checked in a browser by the smoke
+   part `partner`; `--drive` does the same in the emulator's WebView over the DevTools protocol, but
+   GitHub's emulator went away under it (9 Dec 2026), so CI does not use it.
 6. **Private output.** This repository is public, and so are its Actions artifacts: nothing of the
    APK is uploaded here. The workflow makes a **draft release** `partner-<prod tag time>` (for
    example `partner-2026-12-09T025137Z`) with `bazibo-partner.apk` and `SHA256SUMS` in the
