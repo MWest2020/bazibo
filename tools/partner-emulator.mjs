@@ -165,7 +165,8 @@ async function drive(appPid) {
   };
   const ready = async (what) => {
     for (let i = 0; i < 60; i++) {
-      if (await js("document.documentElement.dataset.ready === '1'").catch(() => false)) return true;
+      // data-home: the home screen takes taps (data-ready waits for every game's code, slow on an emulator)
+      if (await js("document.documentElement.hasAttribute('data-home')").catch(() => false)) return true;
       await sleep(500);
     }
     problems.push(`not ready: ${what}`);
@@ -192,7 +193,12 @@ async function drive(appPid) {
   for (const gid of ids || []) {
     if (!(await reload(`before ${gid}`))) continue;
     await js(`document.getElementById('tile-${gid}').click()`);
-    await sleep(900);
+    // the game's code comes on the tap: wait for its screen (or its how-to card)
+    for (let i = 0; i < 40; i++) {
+      if (await js("document.querySelector('.screen.active')?.id !== 'screen-home' || !document.getElementById('overlay').hidden").catch(() => false)) break;
+      await sleep(250);
+    }
+    await sleep(300);
     // a how-to card first: its first button
     await js("(() => { const o = document.getElementById('overlay'); if (o && !o.hidden) document.querySelector('#ov-buttons button')?.click(); })()");
     await sleep(300);
@@ -203,6 +209,7 @@ async function drive(appPid) {
     const offer = await js("(() => { const o = document.getElementById('overlay'); return o && !o.hidden ? o.innerText : ''; })()");
     if (/Volledige versie|via Google Play|Al een code/.test(offer)) problems.push(`${gid}: a card offers the full version: ${offer.slice(0, 80)}`);
     opened++;
+    console.log(`${gid}: ${shown}, ${locked} locked`);
   }
   console.log(`${opened} of ${ids?.length || 0} games opened`);
 
