@@ -193,9 +193,9 @@ async function drive(appPid) {
   for (const gid of ids || []) {
     if (!(await reload(`before ${gid}`))) continue;
     await js(`document.getElementById('tile-${gid}').click()`);
-    // the game's code comes on the tap: wait for its screen (or its how-to card)
+    // the game's code comes on the tap (a calm loading card first): wait for its screen
     for (let i = 0; i < 40; i++) {
-      if (await js("document.querySelector('.screen.active')?.id !== 'screen-home' || !document.getElementById('overlay').hidden").catch(() => false)) break;
+      if (await js("(document.querySelector('.screen.active')?.id || 'screen-home') !== 'screen-home'").catch(() => false)) break;
       await sleep(250);
     }
     await sleep(300);
