@@ -120,11 +120,12 @@ test('schema.org: one VideoGame per game page, free with a €1 full version, it
       assert.deepEqual(ld.offers.map((o) => [o.price, o.priceCurrency]), [['0', 'EUR'], ['1.00', 'EUR']]);
       assert.deepEqual(ld.inLanguage, g.langs);
       assert.equal(ld.audience['@type'], 'PeopleAudience');
-      if (g.ages) {
-        assert.equal(ld.typicalAgeRange, `${g.ages[0]}-${g.ages[1]}`);
-        assert.equal(ld.audience.suggestedMinAge, g.ages[0]);
+      const a = (lang === 'en' && g.agesEn) || g.ages;
+      if (a) {
+        assert.equal(ld.typicalAgeRange, `${a[0]}-${a[1]}`);
+        assert.equal(ld.audience.suggestedMinAge, a[0]);
       }
-      assert.deepEqual(ld.gamePlatform, ['Web browser', 'Android'], 'no App Store yet');
+      assert.deepEqual(ld.gamePlatform, ['Web browser', 'Android'], 'the App Store app is not in the EU yet');
       if (ld.image) assert.ok(existsSync(join(WEB, ld.image.replace('https://bazibo.nl/', ''))), ld.image);
     }
   }

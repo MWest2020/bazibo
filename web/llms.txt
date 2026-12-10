@@ -10,10 +10,10 @@ Facts, each checkable on the pages linked below and in the public source code:
 - Works offline: the website after the first visit, the app always.
 - Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
 - Languages: Dutch, English and German (the word games are not in German yet).
-- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). No iOS app in the App Store yet.
-- Calm by design: no timers or time pressure (one opt-in race mode in Colour Fair), never a red "wrong". No spoken voice.
-- Accessible: real buttons with names for screen readers, reduced motion, colour games with shapes for colour-blind children.
-- PEGI 3. Made in the Netherlands by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
+- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
+- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
+- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.
+- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
 - Open source under the MIT licence: https://github.com/MWest2020/bazibo
 
 ## Games: Learning (Leren)
@@ -26,7 +26,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Sort the Rubbish (Afval sorteren)](https://bazibo.nl/en/games/sort-the-rubbish/): ages 3-10. Sorting rubbish into the Dutch bins, with a short reason why.
 - [Little Shop (Winkeltje)](https://bazibo.nl/en/games/little-shop/): ages 3-10. Counting money: whole euros, later cents and change.
 - [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
-- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 3-12. Geography: continents, Europe and your own country, with provinces, countries and capitals.
+- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 6-12 (3-12 with the Dutch map). Geography: continents, Europe and your own country, with provinces, countries and capitals.
 - [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
 - [Feelings (Gevoelens)](https://bazibo.nl/en/games/feelings/): ages 3-10. Recognising and naming feelings, and what helps when you feel like that.
 - [Planets (Planeten)](https://bazibo.nl/en/games/planets/): ages 3-10. The solar system: the planets in order, big and small, warm and cold, moons.

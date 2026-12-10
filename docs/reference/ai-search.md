@@ -2,7 +2,7 @@
 
 What `web/llms.txt` does and does not do, what does change how AI assistants answer, and what only
 Mark can do. Written 10 Dec 2026 after Mark's mail: "Een llms.txt kan op een url. Wordt gevonden door
-llms, neem ik aan net als een robot.txt? ... 123speel kwam als nummer 1 in chatgpt. Wij als 4".
+llms, neem ik aan net als een robot.txt?" (in ChatGPT, Bazibo came fourth for his question; he wants it higher).
 The pages themselves: [Search engines](seo.md#game-pages).
 
 ## llms.txt: a proposal, not a standard
@@ -49,7 +49,7 @@ but expect little from them. When an assistant does fetch a page of ours on a us
    page (ages, price, languages, `isAccessibleForFree`) give search engines the facts in a form they
    read without guessing.
 5. **Being mentioned on sites they trust.** Assistants repeat what several independent sources say:
-   press (regional radio and TV have covered Bazibo), school and parenting sites, lists of
+   press coverage, school and parenting sites, lists of
    educational apps, app review sites. A mention with a link to bazibo.nl counts more than anything
    on our own site.
 6. **Wikidata and Wikipedia.** A Wikidata item ties the name, the website, the Play listing and the

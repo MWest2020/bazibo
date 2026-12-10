@@ -5,7 +5,8 @@
 //     visitor whose worker kept an older copy (tools/sw-version.mjs);
 //   - not in the Android and iOS apps: after every `npx cap copy` / `cap sync` the npm hook
 //     `capacitor:copy:after` (tools/strip-site-only.mjs) removes them from the app's copy of web/,
-//     so the apps ship byte for byte what they did before these pages.
+//     so the apps never carry them (their own files changed only by the hidden
+//     data-web-only links and the stamp; nothing a player sees in the app changes).
 // No page inside the app links to them, except through `data-web-only` (hidden in the app).
 export const SITE_ONLY = Object.freeze([
   'nl/spellen/',

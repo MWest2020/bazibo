@@ -3,7 +3,8 @@
 // parents' pages Plannen / Roadmap (which give what the child does and what is free).
 // `area`: the learning area of the Dutch kerndoelen it fits by topic, only where the game is about
 // that topic itself; our own reading, never reviewed by SLO, and no kerndoel numbers
-// (docs/reference/ai-search.md#kerndoelen). tests/site.test.js: every game in js/games.js has a line.
+// (docs/reference/ai-search.md#kerndoelen). `agesEn`: the ages for an English reader where they differ
+// from the README's. tests/site.test.js: every game in js/games.js has a line.
 export const AREAS = Object.freeze({
   rekenen: { nl: 'Rekenen/wiskunde', en: 'Mathematics' },
   taal: { nl: 'Nederlands', en: 'Dutch language' },
@@ -53,7 +54,8 @@ export const LEARN = Object.freeze({
   afval: { nl: 'Afval scheiden in de Nederlandse bakken, met een korte uitleg waarom.', en: 'Sorting rubbish into the Dutch bins, with a short reason why.', area: 'orientatie' },
   winkel: { nl: 'Rekenen met geld: euro\'s tellen, later centen en wisselgeld.', en: 'Counting money: whole euros, later cents and change.', area: 'rekenen' },
   kermis: { nl: 'Kleuren en kleurwoorden; vanaf 8 jaar de kleur van de letters en niet het woord.', en: 'Colours and colour words; from age 8 the colour of the letters, not the word.' },
-  kaart: { nl: 'Topografie: werelddelen, Europa en je eigen land, met provincies, landen en hoofdsteden.', en: 'Geography: continents, Europe and your own country, with provinces, countries and capitals.', area: 'orientatie' },
+  // the 3-5 tier with pictures is for the Dutch map only (kaart's PICTURE_PACKS): an English reader's country starts at 6
+  kaart: { nl: 'Topografie: werelddelen, Europa en je eigen land, met provincies, landen en hoofdsteden.', en: 'Geography: continents, Europe and your own country, with provinces, countries and capitals.', area: 'orientatie', agesEn: [6, 12] },
   kralen: { nl: 'Patronen zien en afmaken: kleuren, vormen, grootte en getallen.', en: 'Seeing and finishing patterns: colours, shapes, sizes and numbers.', area: 'rekenen' },
   gevoelens: { nl: 'Gevoelens herkennen en benoemen, en wat helpt als je je zo voelt.', en: 'Recognising and naming feelings, and what helps when you feel like that.', area: 'orientatie' },
   planeten: { nl: 'Het zonnestelsel: de planeten op volgorde, groot en klein, warm en koud, manen.', en: 'The solar system: the planets in order, big and small, warm and cold, moons.', area: 'orientatie' },

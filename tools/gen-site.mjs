@@ -30,6 +30,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WEB = join(ROOT, 'web');
 for (const g of GAMES) await import(`../web/games/${g.id}/strings.js`);
 
+// bump when the text of the pages changes (not for a new game: its page says what Plannen says)
 export const UPDATED = { nl: '10 december 2026', en: '10 December 2026' };
 const LANGS = ['nl', 'en'];
 const OTHER = { nl: 'en', en: 'nl' };
@@ -94,6 +95,8 @@ function ageLine(ages, lang) {
 }
 
 const AGES = readmeAges();
+/** The ages of game `g` for a reader of `lang`. */
+export const agesOf = (g, lang) => (lang === 'en' && g.agesEn) || g.ages;
 const LINES = plannenLines();
 
 /** Every game a player can see now (its release flag on), in the order of the home screen. */
@@ -114,6 +117,7 @@ export function siteGames() {
       title,
       slug: { nl: slugOf(title.nl), en: slugOf(title.en) },
       ages: AGES[g.id],
+      agesEn: learn.agesEn ?? null, // where an English reader's country has no young tier (Kaartpuzzel)
       learn,
       does,
       langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : ['nl', 'en', 'de'],
@@ -266,7 +270,8 @@ const gameDir = (g, lang) => `${DIRS.games[lang]}${g.slug[lang]}/`;
 
 function gameTitle(g, lang) {
   const kind = g.group === 'learning' ? (lang === 'nl' ? 'leerspel' : 'learning game') : lang === 'nl' ? 'kinderspel' : "kids' game";
-  const ages = g.ages ? (lang === 'nl' ? ` voor ${g.ages[0]}–${g.ages[1]} jaar` : ` for ages ${g.ages[0]}–${g.ages[1]}`) : lang === 'nl' ? ' zonder reclame' : ' with no ads';
+  const a = agesOf(g, lang);
+  const ages = a ? (lang === 'nl' ? ` voor ${a[0]}–${a[1]} jaar` : ` for ages ${a[0]}–${a[1]}`) : lang === 'nl' ? ' zonder reclame' : ' with no ads';
   const long = `${g.title[lang]}: ${kind}${ages} – ${BRAND.name}`;
   return long.length <= 65 ? long : `${g.title[lang]}: ${kind} – ${BRAND.name}`;
 }
@@ -279,7 +284,7 @@ function gameDescription(g, lang) {
 }
 
 function gameLd(g, lang, dir, img) {
-  const audience = g.ages ?? [3, 10];
+  const audience = agesOf(g, lang) ?? [3, 10];
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -302,7 +307,7 @@ function gameLd(g, lang, dir, img) {
     isPartOf: { '@type': 'MobileApplication', name: BRAND.name, url: SITE },
     publisher: { '@type': 'Organization', name: 'Westerweel Work', url: 'https://westerweel.work/' },
   };
-  if (g.ages) ld.typicalAgeRange = `${g.ages[0]}-${g.ages[1]}`;
+  if (agesOf(g, lang)) ld.typicalAgeRange = `${audience[0]}-${audience[1]}`;
   return ld;
 }
 
@@ -317,7 +322,7 @@ function gamePage(g, lang, games) {
   const area = g.learn.area ? `\n  <h2>${u.area}</h2>\n  <p>${AREAS[g.learn.area][lang]}. <span class="note">${u.areaNote}</span></p>` : '';
   const others = games.filter((o) => o.group === g.group && o.id !== g.id);
   const body = `  <h1>${esc(g.title[lang])}</h1>
-  <p class="meta">${esc(gr)} · ${ageLine(g.ages, lang)}</p>
+  <p class="meta">${esc(gr)} · ${ageLine(agesOf(g, lang), lang)}</p>
   <div class="game">
 ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" height="${h}" alt="${esc(u.shot(g.title[lang]))}"></figure>\n` : ''}    <div class="game-text">
   <h2>${u.learns}</h2>
@@ -332,7 +337,7 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   </div>
   <h2>${u.more} ${esc(gr)}</h2>
   <ul class="game-list">
-${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.title[lang])}</a> <span class="meta">${ageLine(o.ages, lang)}</span></li>`).join('\n')}
+${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.title[lang])}</a> <span class="meta">${ageLine(agesOf(o, lang), lang)}</span></li>`).join('\n')}
   </ul>`;
   return page({ dir, lang, twin: gameDir(g, OTHER[lang]), title: gameTitle(g, lang), description: gameDescription(g, lang), body, ld: gameLd(g, lang, dir, img) });
 }
@@ -346,7 +351,7 @@ function indexPage(lang, games) {
     if (!list.length) return '';
     return `  <h2>${esc(groupTitle(gr.id, lang))}</h2>
   <ul class="game-list">
-${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(g.ages, lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
+${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(agesOf(g, lang), lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
   </ul>`;
   }).join('\n');
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
@@ -369,7 +374,10 @@ const BANDS = [
   { ages: [6, 7], nl: 'Groep 3–4 (6–7 jaar)', en: 'Groep 3–4 (ages 6–7)' },
   { ages: [8, 10], nl: 'Groep 5–7 (8–10 jaar)', en: 'Groep 5–7 (ages 8–10)' },
 ];
-export const inBand = (g, band) => !!g.ages && g.ages[0] <= band.ages[1] && g.ages[1] >= band.ages[0];
+export const inBand = (g, band, lang = 'nl') => {
+  const a = agesOf(g, lang);
+  return !!a && a[0] <= band.ages[1] && a[1] >= band.ages[0];
+};
 
 function teachersPage(lang, games) {
   const nl = lang === 'nl';
@@ -379,11 +387,11 @@ function teachersPage(lang, games) {
     const l = list.filter((g) => g.group === gr.id);
     return l.length ? `<li><strong>${esc(groupTitle(gr.id, lang))}</strong>: ${l.map(link).join(', ')}</li>` : '';
   }).filter(Boolean).join('\n    ');
-  const bands = BANDS.map((b) => `  <h3>${b[lang]}</h3>\n  <ul>\n    ${byGroup(games.filter((g) => inBand(g, b)))}\n  </ul>`).join('\n');
+  const bands = BANDS.map((b) => `  <h3>${b[lang]}</h3>\n  <ul>\n    ${byGroup(games.filter((g) => inBand(g, b, lang)))}\n  </ul>`).join('\n');
   const noBand = games.filter((g) => !g.ages);
   const areas = Object.entries(AREAS).map(([k, a]) => {
     const l = games.filter((g) => g.learn.area === k);
-    return l.length ? `    <li><strong>${a[lang]}</strong>: ${l.map((g) => `${link(g)} (${esc(g.learn[lang].replace(/[.:].*$/, '').toLowerCase())})`).join(', ')}</li>` : '';
+    return l.length ? `    <li><strong>${a[lang]}</strong>: ${l.map((g) => `${link(g)} (${esc(g.learn[lang].replace(/[.:].*$/, '').replace(/^./, (c) => c.toLowerCase()))})`).join(', ')}</li>` : '';
   }).filter(Boolean).join('\n');
   const privacyLink = `<a href="${rel(dir, DIRS.privacy[lang])}">${nl ? 'Privacy voor scholen op één A4' : 'Privacy for schools on one page'}</a>`;
   const body = nl
@@ -397,8 +405,8 @@ function teachersPage(lang, games) {
     <li><strong>Geen reclame, geen tracking.</strong> Geen analytics, geen trackers, geen cookies en geen software van derden die meekijkt.</li>
     <li><strong>Geen gegevens van leerlingen.</strong> De spellen sturen niets over internet. Sterren, instellingen en tekeningen blijven in de browser van dat apparaat; op een gedeeld digibord zijn ze van de hele klas.</li>
     <li><strong>Werkt zonder internet.</strong> Na het eerste bezoek werkt de website ook als de wifi wegvalt; de app werkt altijd offline.</li>
-    <li><strong>Rustig.</strong> Geen timers en geen tijdsdruk, en nooit een rood "fout". De enige race (in Kleurenkermis) moet je zelf kiezen.</li>
-    <li><strong>Toegankelijk.</strong> Echte knoppen met namen voor een schermlezer, minder beweging als het apparaat daarom vraagt, en kleuren met een eigen vorm of teken.</li>
+    <li><strong>Rustig.</strong> Geen timers en nooit "fout". De enige race (in Kleurenkermis) moet je zelf kiezen.</li>
+    <li><strong>Toegankelijk.</strong> Echte knoppen met namen voor een schermlezer, minder beweging als het apparaat daarom vraagt, en een vorm of teken naast de kleur waar kleur ertoe doet.</li>
     <li><strong>Drie talen.</strong> Nederlands, Engels en Duits (in het Duits nog zonder de woordspellen).</li>
     <li><strong>Open source.</strong> De code is openbaar (MIT), dus iedereen kan nakijken wat de app doet.</li>
   </ul>
@@ -439,8 +447,8 @@ ${areas}
     <li><strong>No ads, no tracking.</strong> No analytics, no trackers, no cookies and no third-party software watching along.</li>
     <li><strong>No pupil data.</strong> The games send nothing over the internet. Stars, settings and drawings stay in the browser of that device; on a shared whiteboard they belong to the whole class.</li>
     <li><strong>Works offline.</strong> After the first visit the website works when the wifi drops; the app always works offline.</li>
-    <li><strong>Calm.</strong> No timers and no time pressure, and never a red "wrong". The one race (in Colour Fair) has to be chosen.</li>
-    <li><strong>Accessible.</strong> Real buttons with names for a screen reader, less motion when the device asks for it, and colours with a shape or sign of their own.</li>
+    <li><strong>Calm.</strong> No timers and never "wrong". The one race (in Colour Fair) has to be chosen.</li>
+    <li><strong>Accessible.</strong> Real buttons with names for a screen reader, less motion when the device asks for it, and a shape or sign beside the colour where colour matters.</li>
     <li><strong>Three languages.</strong> Dutch, English and German (in German still without the word games).</li>
     <li><strong>Open source.</strong> The code is public (MIT), so anyone can check what the app does.</li>
   </ul>
@@ -495,13 +503,15 @@ function privacyPage(lang) {
     <li>De spellen sturen niets over internet: geen gegevens naar ons en niet naar anderen. Een strenge Content Security Policy laat de pagina alleen met de eigen website praten, plus het ene adres voor een code (zie hieronder).</li>
   </ul>
   <h2>Wat op het apparaat blijft</h2>
-  <p>Sterren per level, spelinstellingen, kleurplaten en tekeningen, de taal en of het geluid aan staat. Dat staat in de browser (of de app) van dat apparaat en komt nooit bij ons. Wissen: de websitegegevens van bazibo.nl in de browser wissen, of de app verwijderen.</p>
+  <p>Sterren per level, spelinstellingen, kleurplaten en tekeningen, de taal en of het geluid aan staat. Dat staat in de browser (of de app) van dat apparaat en komt nooit bij ons. In de Android- en iPhone-app gaat het mee in de gewone back-up van de telefoon (Google of iCloud, onder het eigen account; wij kunnen er niet bij). Wissen: de websitegegevens van bazibo.nl in de browser wissen, of de app verwijderen.</p>
   <h2>Camera en microfoon</h2>
   <p>Papegaai gebruikt de microfoon alleen terwijl een kind opneemt (hooguit 10 seconden), na een vraag voor volwassenen; het geluid blijft in het werkgeheugen en wordt nooit bewaard of verstuurd. Voortgang overzetten gebruikt de camera alleen om een QR-code te lezen, achter dezelfde vraag; er worden geen beelden bewaard of verstuurd.</p>
   <h2>De website</h2>
-  <p>bazibo.nl staat bij Yourhosting (Nederland), met een kopie bij Cloudflare Pages. Zoals elke webserver houden die in logbestanden technische gegevens bij: het IP-adres (op school meestal dat van de school), het tijdstip en de opgevraagde pagina. Die zijn er voor beveiliging en storingen, worden kort bewaard en worden niet gebruikt om bezoekers te volgen.</p>
+  <p>bazibo.nl staat bij Yourhosting (Nederland), met een kopie bij Cloudflare Pages. Zoals elke webserver houden die in logbestanden technische gegevens bij: het IP-adres, het tijdstip en de opgevraagde pagina. Die zijn er voor beveiliging en storingen, worden kort bewaard en worden niet gebruikt om bezoekers te volgen.</p>
   <h2>Eén uitzondering: een code voor de volledige versie</h2>
-  <p>Alleen als een volwassene een code voor de volledige versie invult, kan Bazibo die code en een willekeurig apparaatnummer één keer naar onze server sturen, om te tellen op hoeveel apparaten de code werkt (hooguit 10). Daarbij bewaren we geen naam, geen e-mailadres en geen IP-adres. Niets over een kind. Kopen staat achter een vraag voor volwassenen en is bedoeld voor ouders.</p>
+  <p>Alleen als een volwassene een code voor de volledige versie invult, kan Bazibo die code en een willekeurig apparaatnummer één keer naar onze server sturen, om te tellen op hoeveel apparaten de code werkt (hooguit 10). Bij die code bewaren we geen naam, geen e-mailadres en geen IP-adres; ons verkeer loopt via Cloudflare, dat zoals bij elke website het IP-adres ziet. Niets over een kind.</p>
+  <h2>Kopen (voor ouders)</h2>
+  <p>Kopen staat achter een vraag voor volwassenen. In de app loopt het via Google Play of de App Store; wij zien geen naam of betaalgegevens. Wie op de website een code koopt, betaalt via Stripe met een e-mailadres; dat adres gebruiken we alleen om de code te sturen en voor vragen over de betaling (zie de privacyverklaring).</p>
   <h2>Zelf nakijken</h2>
   <p>De broncode is openbaar: github.com/MWest2020/bazibo (MIT). Vragen van de school of de privacyfunctionaris: hallo@bazibo.nl.</p>`
     : `  <h1>Bazibo and the GDPR: a summary for schools</h1>
@@ -516,13 +526,15 @@ function privacyPage(lang) {
     <li>The games send nothing over the internet: no data to us and none to anyone else. A strict Content Security Policy lets the page talk only to its own website, plus the one address for a code (see below).</li>
   </ul>
   <h2>What stays on the device</h2>
-  <p>Stars per level, game settings, coloured pictures and drawings, the language and whether the sound is on. That is kept in the browser (or the app) on that device and never reaches us. To erase it: clear bazibo.nl's site data in the browser, or remove the app.</p>
+  <p>Stars per level, game settings, coloured pictures and drawings, the language and whether the sound is on. That is kept in the browser (or the app) on that device and never reaches us. In the Android and iPhone app it goes along in the phone's ordinary backup (Google or iCloud, under the device owner's account; we cannot reach it). To erase it: clear bazibo.nl's site data in the browser, or remove the app.</p>
   <h2>Camera and microphone</h2>
   <p>Parrot uses the microphone only while a child records (at most 10 seconds), after a question for adults; the sound stays in memory and is never stored or sent. Transfer progress uses the camera only to read a QR code, behind the same question; no images are stored or sent.</p>
   <h2>The website</h2>
-  <p>bazibo.nl is hosted by Yourhosting (the Netherlands), with a copy on Cloudflare Pages. Like any web server, these keep technical data in log files: the IP address (at school usually the school's), the time and the page requested. Those exist for security and troubleshooting, are kept only briefly and are not used to track visitors.</p>
+  <p>bazibo.nl is hosted by Yourhosting (the Netherlands), with a copy on Cloudflare Pages. Like any web server, these keep technical data in log files: the IP address, the time and the page requested. Those exist for security and troubleshooting, are kept only briefly and are not used to track visitors.</p>
   <h2>One exception: a code for the full version</h2>
-  <p>Only when an adult enters a code for the full version may Bazibo send that code and a random device number to our server once, to count on how many devices the code works (at most 10). We keep no name, no email address and no IP address with it. Nothing about a child. Buying sits behind a question for adults and is meant for parents.</p>
+  <p>Only when an adult enters a code for the full version may Bazibo send that code and a random device number to our server once, to count on how many devices the code works (at most 10). We keep no name, no email address and no IP address with the code; our traffic goes through Cloudflare, which sees the IP address as with any website. Nothing about a child.</p>
+  <h2>Buying (for parents)</h2>
+  <p>Buying sits behind a question for adults. In the app it goes through Google Play or the App Store; we see no name or payment details. Whoever buys a code on the website pays through Stripe with an email address; we use that address only to send the code and for questions about the payment (see the privacy policy).</p>
   <h2>Check it yourself</h2>
   <p>The source code is public: github.com/MWest2020/bazibo (MIT). Questions from the school or its data protection officer: hallo@bazibo.nl.</p>`;
   const title = nl ? `Privacy voor scholen (AVG) op één A4 – ${BRAND.name}` : `Privacy for schools (GDPR) on one page – ${BRAND.name}`;
@@ -536,7 +548,10 @@ function privacyPage(lang) {
 
 function llms(games, full) {
   const en = (g) => `${SITE}${gameDir(g, 'en')}`;
-  const ageText = (g) => (g.ages ? `ages ${g.ages[0]}-${g.ages[1]}` : 'no age levels of its own');
+  const ageText = (g) => {
+    const a = agesOf(g, 'en');
+    return a ? `ages ${a[0]}-${a[1]}${g.agesEn ? ` (${g.ages[0]}-${g.ages[1]} with the Dutch map)` : ''}` : 'no age levels of its own';
+  };
   const lines = [
     `# ${BRAND.name}`,
     '',
@@ -550,10 +565,10 @@ function llms(games, full) {
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
     '- Languages: Dutch, English and German (the word games are not in German yet).',
-    `- Apps: Android on Google Play (${PLAY_URL}). No iOS app in the App Store yet.`,
-    '- Calm by design: no timers or time pressure (one opt-in race mode in Colour Fair), never a red "wrong". No spoken voice.',
-    '- Accessible: real buttons with names for screen readers, reduced motion, colour games with shapes for colour-blind children.',
-    '- PEGI 3. Made in the Netherlands by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.',
+    `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.`,
+    '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
+    '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',
+    '- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.',
     '- Open source under the MIT licence: https://github.com/MWest2020/bazibo',
     '',
   ];

@@ -10,10 +10,10 @@ Facts, each checkable on the pages linked below and in the public source code:
 - Works offline: the website after the first visit, the app always.
 - Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
 - Languages: Dutch, English and German (the word games are not in German yet).
-- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). No iOS app in the App Store yet.
-- Calm by design: no timers or time pressure (one opt-in race mode in Colour Fair), never a red "wrong". No spoken voice.
-- Accessible: real buttons with names for screen readers, reduced motion, colour games with shapes for colour-blind children.
-- PEGI 3. Made in the Netherlands by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
+- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
+- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
+- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.
+- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
 - Open source under the MIT licence: https://github.com/MWest2020/bazibo
 
 ## Games: Learning (Leren)
@@ -42,7 +42,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
   Is it the right colour? A banana in blue, the word ‘red’ in green letters: your child says whether word and colour match, and from age 8 taps the colour of the letters, not the word (the Stroop effect, trickier than it looks). Calm, with no time, alone or together on one tablet taking turns. Free for ages 3-5; the full version adds the words for ages 6-7 and 8-10, and a race: each child a corner of their own, whoever taps it right first gets a star. Colour-blind friendly too: every colour button has its own shape.
   NL: Klopt de kleur? Een banaan in het blauw, het woord ‘rood’ in groene letters: je kind zegt of woord en kleur bij elkaar passen, en vanaf 8 jaar tikt het de kleur van de letters en niet het woord (het Stroop-effect, lastiger dan het lijkt). Rustig, zonder tijd, alleen of samen op één tablet om de beurt. Voor 3-5 jaar gratis; de volledige versie voegt de woorden voor 6-7 en 8-10 jaar toe, en een race: elk kind een eigen hoek, wie het eerst goed tikt krijgt een ster. Ook geschikt voor kleurenblinde kinderen: elke kleurknop heeft een eigen vorm.
-- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 3-12. Geography: continents, Europe and your own country, with provinces, countries and capitals.
+- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 6-12 (3-12 with the Dutch map). Geography: continents, Europe and your own country, with provinces, countries and capitals.
   Topography. Piece together the continents, Europe or your own country (the Netherlands, the United States or the United Kingdom), and find where a state, country, capital or ocean is. The continents and every map's puzzle are free; the full version adds "where is it?", the capitals and the maps without borders.
   NL: Topografie. Leg de werelddelen, Europa of je eigen land (Nederland, de Verenigde Staten of het Verenigd Koninkrijk) als puzzel, en zoek waar een provincie, land, hoofdstad of oceaan ligt. De werelddelen helemaal en van elke kaart het leggen zijn gratis; de volledige versie voegt "waar ligt het?", de hoofdsteden en de kaarten zonder lijnen toe.
 - [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
