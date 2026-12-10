@@ -69,11 +69,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   The parents' pages Plannen and Roadmap carry both Kwartet lines, each a whole `<li>` so a kill hides the new one (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
   The website's Kwartet pages and `llms-full.txt` (`tools/gen-site.mjs`) say "6, 8 of 10" from the flag too, so a kill rewrites them
   with the stamp; the kill job lets those generated pages change (#329).
-  `'test'` too, waiting for his "live" (a parent's tip he forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin
-  verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
+  On since his "top. even eventueel de zet ook terug kunnen doen. mag dan door live." (mail of 10 Dec 2026, 18:58, on
+  a parent's tip he forwarded that morning, "Goede tip. Kunnen we dat erin verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
   over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
   older parts of the four games force it off with `EINDBORD_OFF`).
+  On with it, the same mail: `'schaak-terug'`, Schaken's Zet terugnemen also after the end (against the computer
+  the child's move and its answer, together the last move; one win a game; [Schaken](../games/schaak.md); smoke
+  part `schaak-terug`, `schaak_flow` forces it off with `SCHAAK_TERUG_OFF`).
   `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
   `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an

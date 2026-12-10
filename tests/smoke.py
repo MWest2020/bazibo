@@ -4669,6 +4669,7 @@ def schaak_flow(browser, base, problems):
     playing, a king in check glowing with only its saving moves, and a mate that is counted."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
     ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
+    ctx.add_init_script(release_on(SCHAAK_TERUG_OFF))  # no take-back after the end, as before (schaak-terug off)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -17271,6 +17272,132 @@ def eindbord(browser, base, problems):
     ctx.close()
 
 
+
+# ---------- Schaken: Zet terugnemen after the end ----------
+# Mark's mail of 10 Dec 2026 on the end board: "top. even eventueel de zet ook terug kunnen doen. mag dan door
+# live." With the release flag schaak-terug the take-back also works once the game is over.
+SCHAAK_TERUG_OFF = {"schaak-terug": False}
+SCHAAK_TERUG_ON = {"schaak-terug": True}
+
+
+def st_move(page, text):
+    """One move ('f2f3') by real taps under the real CSP (sk_move waits with wait_for_function, which it blocks)."""
+    before = sk_state(page)["history"]
+    for sq in (text[:2], text[2:4]):
+        page.locator(f".ssq[data-sq='{sq}']").tap()
+        page.wait_for_timeout(60)
+    return bz_wait(page, f"(() => {{ const s = window.__bubbels.schaak.state(); return (s.history !== {before} || !!s.over) && (!s.busy || !!s.over); }})()", 8000)
+
+
+def schaak_terug(browser, base, problems):
+    """Zet terugnemen after the end (release flag schaak-terug, with eindbord), at 390x844 under the real CSP
+    by real taps. Together: Mark's quick mate from his mail (f2-f3, e7-e5, g2-g4, d8-h4), the end line, then the
+    take-back: the game goes on with black to move and the queen back on d8, no end line or Verder; the mate
+    again. Against easy: the child's own mate (Ra1-a8) counted once, the win card without a take-back, the
+    take-back in the side panel brings the rook back to a1, the same mate again is not counted twice. In
+    English at 320x568 the button's name and a take-back after the mate together. With the flag off: no
+    take-back after a mate together, as before. Screenshots shots/schaak-terug-*."""
+    label = "schaak-terug"
+    on = {**EINDBORD_ON, **SCHAAK_TERUG_ON}
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
+    eb_open(page, "schaak", (".schaak-opt.mode-duo",))
+    for mv in ("f2f3", "e7e5", "g2g4", "d8h4"):
+        st_move(page, mv)
+    st = sk_state(page)
+    if st["over"] != {"winner": 2, "reason": "mate"}:
+        problems.append(f"{label}: the quick mate ended {st['over']}")
+    page.wait_for_timeout(1200)
+    if where(page)[1]:
+        problems.append(f"{label}: a card came over the board after the mate")
+    if not st["canUndo"] or page.locator("#schaak-undo").is_disabled():
+        problems.append(f"{label}: no take-back after the mate together")
+    page.screenshot(path=str(SHOTS / "schaak-terug-1-mate.png"))
+    page.locator("#schaak-undo").tap()
+    page.wait_for_timeout(250)
+    st = sk_state(page)
+    if st["over"] or st["turn"] != 2 or st["history"] != 3 or st["board"][sk_sq("d8")] == 0 or st["board"][sk_sq("h4")] != 0:
+        problems.append(f"{label}: after the take-back: over {st['over']}, turn {st['turn']}, history {st['history']}")
+    if page.is_visible("#schaak-end") or "Bekijk" in page.inner_text("#schaak-status") or page.locator("#schaak-board.endboard").count():
+        problems.append(f"{label}: the end line or Verder stayed after the take-back ({page.inner_text('#schaak-status')!r})")
+    if any(w in page.inner_text("#schaak-status").lower() for w in ("fout", "wrong")):
+        problems.append(f"{label}: the line after the take-back says {page.inner_text('#schaak-status')!r}")
+    page.screenshot(path=str(SHOTS / "schaak-terug-2-back.png"))
+    st_move(page, "d8h4")
+    if sk_state(page)["over"] != {"winner": 2, "reason": "mate"}:
+        problems.append(f"{label}: the mate again ended {sk_state(page)['over']}")
+    if page.evaluate("(window.__bubbels.save().games.schaak || {}).stars || {}"):
+        problems.append(f"{label}: a game played together was counted")
+    page.evaluate("document.querySelector('#schaak-back').click()")
+    page.wait_for_timeout(300)
+    # against easy (from the menu Terug leads to): the child's own mate, counted once
+    for sel in (".schaak-level[data-level='1']", "#schaak-play"):
+        page.locator(sel).first.scroll_into_view_if_needed()
+        page.locator(sel).first.tap()
+        page.wait_for_timeout(200)
+    page.evaluate("window.__bubbels.schaak.setFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')")
+    page.wait_for_timeout(150)
+    st_move(page, "a1a8")
+    page.wait_for_timeout(400)
+    stars = page.evaluate("(window.__bubbels.save().games.schaak || {}).stars || {}")
+    if stars.get("cpu-1") != 1:
+        problems.append(f"{label}: the child's mate was not counted once: {stars}")
+    page.locator("#schaak-end").tap()
+    page.wait_for_timeout(250)
+    labels = card_buttons(page)
+    if "Zet terugnemen" in labels:
+        problems.append(f"{label}: the win card offers a take-back: {labels}")
+    page.locator("#ov-buttons button >> text=Bekijk het bord").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#schaak-undo").is_disabled():
+        problems.append(f"{label}: no take-back in the side panel after the child's mate")
+    page.locator("#schaak-undo").tap()
+    page.wait_for_timeout(250)
+    st = sk_state(page)
+    if st["over"] or st["turn"] != 1 or st["board"][sk_sq("a1")] == 0:
+        problems.append(f"{label}: after taking back the child's mate: over {st['over']}, turn {st['turn']}")
+    page.wait_for_timeout(800)  # past the computer's delay: it must not move now
+    later = sk_state(page)
+    if later["turn"] != 1 or later["history"] != st["history"] or later["thinking"]:
+        problems.append(f"{label}: the computer moved after the take-back: turn {later['turn']}, history {st['history']} -> {later['history']}")
+    st_move(page, "a1a8")
+    page.wait_for_timeout(400)
+    if sk_state(page)["over"] != {"winner": 1, "reason": "mate"}:
+        problems.append(f"{label}: the child's mate again ended {sk_state(page)['over']}")
+    stars = page.evaluate("(window.__bubbels.save().games.schaak || {}).stars || {}")
+    if stars.get("cpu-1") != 1:
+        problems.append(f"{label}: the same game was counted twice: {stars}")
+    page.screenshot(path=str(SHOTS / "schaak-terug-3-win-again.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # English at 320x568: the button's name, a take-back after the mate together
+    lab = f"{label} 320x568 en"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, "en", csp=True, release=on)
+    eb_open(page, "schaak", (".schaak-opt.mode-duo",))
+    for mv in ("f2f3", "e7e5", "g2g4", "d8h4"):
+        st_move(page, mv)
+    if page.get_attribute("#schaak-undo", "aria-label") != "Take back a move":
+        problems.append(f"{lab}: the button is called {page.get_attribute('#schaak-undo', 'aria-label')!r}")
+    box = page.locator("#schaak-undo").bounding_box()
+    if not box or not bz_on_screen(box, 320, 568):
+        problems.append(f"{lab}: the take-back is off screen ({box})")
+    page.locator("#schaak-undo").tap()
+    page.wait_for_timeout(250)
+    if sk_state(page)["over"]:
+        problems.append(f"{lab}: the take-back did nothing")
+    page.screenshot(path=str(SHOTS / "schaak-terug-4-320x568-en.png"))
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+    # the flag off: no take-back after a mate together, as before
+    lab = f"{label} off"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**EINDBORD_ON, **SCHAAK_TERUG_OFF})
+    eb_open(page, "schaak", (".schaak-opt.mode-duo",))
+    for mv in ("f2f3", "e7e5", "g2g4", "d8h4"):
+        st_move(page, mv)
+    if sk_state(page)["canUndo"] or not page.locator("#schaak-undo").is_disabled():
+        problems.append(f"{lab}: a take-back after the mate with the flag off")
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
 # turn the flag on for their page (?test only), so the game is still played start to finish;
@@ -23726,8 +23853,9 @@ def groot_scherm_4k(browser, base, problems):
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
-         "schaak": (schaak_flow, schaak_layouts, eindbord),
+         "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
+         "schaak-terug": (schaak_terug,),
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
          "pachisi": (pachisi_flow, pachisi_back_mid_walk, pachisi_layouts),
@@ -23840,6 +23968,7 @@ FULL_RUN = [
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
+    ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
     ("ludo_flow", ludo_flow),
