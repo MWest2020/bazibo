@@ -22,6 +22,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -609,7 +610,7 @@ export function createDoolhof(shell) {
     const { cols, rows } = game.s;
     const w = wrap.clientWidth - 8;
     const h = wrap.clientHeight - 8;
-    cell = Math.max(16, Math.floor(Math.min(w / cols, h / rows, 96)));
+    cell = Math.max(16, Math.floor(Math.min(w / cols, h / rows, 96 * uiScale()))); // larger on a classroom display
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = `${cols * cell}px`;
     canvas.style.height = `${rows * cell}px`;

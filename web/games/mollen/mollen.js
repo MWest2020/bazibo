@@ -19,6 +19,7 @@ import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -268,7 +269,7 @@ export function createMollen(shell) {
     const w = box.clientWidth - 4;
     const h = box.clientHeight - 4;
     if (w <= 0 || h <= 0) return;
-    cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(Math.min(w / game.w, h / game.h))));
+    cell = Math.max(MIN_CELL, Math.min(MAX_CELL * uiScale(), Math.floor(Math.min(w / game.w, h / game.h))));
     $('#ml-board').style.setProperty('--ml-cell', `${cell}px`);
   }
 

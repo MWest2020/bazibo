@@ -18,6 +18,7 @@ import { generate, makeRandom, newSeed, randomCard } from '../../js/random.js';
 import { RANDOM_TIERS } from './generate.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -488,7 +489,8 @@ export function createDogudoku(shell) {
     stage.classList.toggle('side', side);
     const w = stage.clientWidth - 24 - (side ? rules.offsetWidth + 16 : 0);
     const h = stage.clientHeight - 16 - (side ? 0 : rules.offsetHeight + $('#dogu-status').offsetHeight + 16);
-    const size = Math.max(160, Math.floor(Math.min(w, h, 640)));
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
+    const size = Math.max(160 * k, Math.floor(Math.min(w, h, 640 * k)));
     board.style.width = `${size}px`;
     board.style.height = `${size}px`;
   }
