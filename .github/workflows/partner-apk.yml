@@ -38,6 +38,7 @@ on:
       - 'tools/build-partner-apk.sh'
       - 'tools/check-partner-apk.py'
       - 'tools/partner-emulator.mjs'
+      - 'tools/partner-log.mjs'
       - '.github/workflows/partner-apk.yml'
 permissions:
   contents: read
@@ -130,6 +131,17 @@ jobs:
           java-version: 21
       - name: Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      # Gradle's downloads kept between runs, so Maven Central is asked little (its 429s failed a
+      # run now and then, Dec 2026; tools/build-partner-apk.sh also tries again on a download error). The test
+      # job only: the signed build in `release` keeps fetching fresh.
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: partner-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'package-lock.json') }}
+          restore-keys: partner-gradle-${{ runner.os }}-
       - name: build the debuggable twin
         env:
           SHA: ${{ needs.pick.outputs.sha || github.sha }}

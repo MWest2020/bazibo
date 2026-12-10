@@ -83,7 +83,19 @@ node -e '
 # 5. Gradle
 task=assemblePartnerRelease variant=release
 if [ "$DEBUG" = true ]; then task=assemblePartnerDebug variant=debug; fi
-(cd "$SRC/android" && ./gradlew -q --no-daemon "$task" -PbubbelsVersionCode="$CODE" -PbubbelsVersionName="$NAME")
+# Up to 3 tries, again only when dependencies could not be downloaded (Maven Central answering 429 Too
+# Many Requests to GitHub's runners, Dec 2026; a 5xx or a timeout): a build or compile error fails at
+# once. Gradle keeps what it did download, so a try again fetches only the rest.
+for try in 1 2 3; do
+  # (pipefail, set above: the pipeline fails when Gradle does)
+  if (cd "$SRC/android" && ./gradlew -q --no-daemon "$task" -PbubbelsVersionCode="$CODE" -PbubbelsVersionName="$NAME") 2>&1 | tee "$WORK/gradle.log"; then break; fi
+  if [ "$try" = 3 ] || ! grep -qE 'Received status code (429|5[0-9][0-9])|Could not (GET|HEAD) .https?://|Read timed out|Connect timed out|Connection reset|Remote host terminated the handshake' "$WORK/gradle.log"; then
+    echo "::error::Gradle failed (try $try of 3)" >&2
+    exit 1
+  fi
+  echo "::warning::Gradle could not download its dependencies (try $try of 3; e.g. Maven Central's 429): again in $((try * 45)) s" >&2
+  sleep $((try * 45))
+done
 apk=$(ls "$SRC/android/app/build/outputs/apk/partner/$variant/"*.apk)
 [ "$(echo "$apk" | wc -l)" = 1 ] || { echo "::error::expected one APK, got: $apk" >&2; exit 1; }
 case "$apk" in *unsigned*) [ "$DEBUG" = true ] || { echo "::error::the partner APK is unsigned: no partner key (BAZIBO_PARTNER_KEYSTORE_PROPERTIES)" >&2; exit 1; };; esac

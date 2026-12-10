@@ -108,3 +108,27 @@ test('the Play flavour is the app as before; the partner flavour has its own pac
   assert.match(script, /npm uninstall [^\n]*cordova-plugin-purchase/);
   assert.equal(script.match(/full: true/g).length, 1);
 });
+
+test("the emulator check excepts exactly one console line of Capacitor's own (tools/partner-log.mjs)", async () => {
+  const { CAPACITOR_BENIGN, isConsoleError, isBenignConsole } = await import('../tools/partner-log.mjs');
+  // one entry, Capacitor's SystemBars race (ionic-team/capacitor#8530); a new one needs its own reason
+  assert.equal(CAPACITOR_BENIGN.size, 1);
+  const known = "File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')";
+  assert.ok(isBenignConsole(`E/Capacitor/Console( 2138): ${known}`));
+  assert.ok(isBenignConsole(`E/Capacitor/Console(12345): ${known}\r`));
+  // anything else is still a page error: other errors, the same words with more, our own files
+  for (const l of [
+    `E/Capacitor/Console( 2138): ${known} and more`,
+    `E/Capacitor/Console( 2138): File: https://localhost/js/main.js - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')`,
+    "E/Capacitor/Console( 2138): File: https://localhost/js/main.js - Line 12 - Msg: TypeError: Cannot read properties of null (reading 'style')",
+    'E/Capacitor/Console( 2138): File:  - Line 6 - Msg: Error injecting safe area CSS: ReferenceError: x is not defined',
+    'E/Capacitor/Console: Uncaught Error',
+  ]) {
+    assert.ok(isConsoleError(l), l);
+    assert.ok(!isBenignConsole(l), l);
+  }
+  // only an error line is ever excepted, and the emulator check uses these two
+  assert.ok(!isBenignConsole(`I/Capacitor/Console( 2138): ${known}`));
+  const tool = read('tools/partner-emulator.mjs');
+  assert.match(tool, /if \(isConsoleError\(l\)\) \{\n\s+if \(isBenignConsole\(l\)\) benign\+\+;\n\s+else problems\.push\(`page error:/);
+});
