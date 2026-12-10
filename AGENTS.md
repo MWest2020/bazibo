@@ -297,7 +297,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
   goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
-  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 08:44: the tower knocked over, the child picked
+  On since his "ja, live" (mail of 10 Dec 2026, 11:28; asked in his mail of 08:44: the tower knocked over, the child picked
   verrast, "wat ook een legitieme reactie is"): `'gevoelens-meer'`, more than one face fits a story (`also` in
   `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
   the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
