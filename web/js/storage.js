@@ -697,14 +697,18 @@ const isWebUnlock = (v) => isObj(v) && typeof v.code === 'string' && v.code.leng
  *  verifies the signature at every start. */
 export function loadWebUnlock() {
   const w = save.webUnlock;
-  return isWebUnlock(w) ? { code: w.code, activated: w.activated === true, retried: w.retried === true } : null;
+  // `pending` (the apps, #174): a code this version still has to count once; only ever true or absent
+  return isWebUnlock(w) ? { code: w.code, activated: w.activated === true, retried: w.retried === true, ...(w.pending === true ? { pending: true } : {}) } : null;
 }
 
 /** Keep a code that passed (or clear it with null: tampered, revoked, over the device limit). */
 export function saveWebUnlock(entry) {
   // the same code again: fields a newer version kept with it stay (a rollback must not wipe them)
   const rest = isWebUnlock(save.webUnlock) && isWebUnlock(entry) && save.webUnlock.code === entry.code ? save.webUnlock : {};
-  if (isWebUnlock(entry)) save.webUnlock = { ...rest, code: entry.code, activated: entry.activated === true, retried: entry.retried === true };
+  if (isWebUnlock(entry)) {
+    const { pending: _was, ...keepRest } = rest;
+    save.webUnlock = { ...keepRest, code: entry.code, activated: entry.activated === true, retried: entry.retried === true, ...(entry.pending === true ? { pending: true } : {}) };
+  }
   else delete save.webUnlock;
   persist();
 }

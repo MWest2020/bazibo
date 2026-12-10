@@ -79,9 +79,9 @@ code (fraud prevention); the code id is the one the website's purchase made. In 
   - Is all of the user data collected by your app encrypted in transit? **Yes.**
   - Which of the following methods of account creation does your app support? **My app does not
     allow users to create an account.**
-  - Do you provide a way for users to request that their data is deleted? **No** (no account, and
-    the server holds only a salted hash of a random number per code; a parent who asks by mail can
-    still have a code's devices cleared).
+  - Do you provide a way for users to request that their data is deleted? **Yes**: by mail to
+    hallo@bazibo.nl; we then remove that code's device rows on the server (code id, hash, dates).
+    There is no account, so no account-deletion URL.
 - Data types to tick:
   - **Device or other IDs** › Device or other IDs (the random install id).
   - **Financial info** › Purchase history (the code: it stands for a purchase made on the website).

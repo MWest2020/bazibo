@@ -1124,6 +1124,24 @@ async function redeemCode(text, { again = null, after = null } = {}) {
   return r;
 }
 
+/** The late count of a kept code was refused (over the device limit, or revoked): say so kindly, but
+ *  only when that closed the full version (a store purchase keeps it open: nothing to say), and never
+ *  over a game or a card: then at the next calm moment on the home screen. */
+let refusedReason = null;
+function refusedLater(reason) {
+  if (unlock.owned) return;
+  refusedReason = reason;
+  sayRefused();
+}
+function sayRefused() {
+  const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
+  if (!refusedReason || !calm || unlock.owned) return;
+  const reason = refusedReason;
+  refusedReason = null;
+  showCodeRefused(reason);
+}
+showHooks.push((name) => name === 'home' && setTimeout(sayRefused, 0));
+
 /** A kept code that no longer opens anything (revoked, or over the device limit): say so kindly. */
 function showCodeRefused(reason) {
   showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(codeProblem(reason)), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
@@ -1304,11 +1322,13 @@ async function boot() {
   const counted = {
     activate: (code) => activate(code, deviceId()),
     online: () => navigator.onLine !== false,
-    onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
+    onRefused: (reason) => whenReady(() => refusedLater(reason)),
   };
   const offlineOnly = { activate: async () => 'offline', online: () => false };
+  // the app counts only codes this version marked (`pending`), never one kept before counting (#174)
+  const appCounted = { ...counted, onlyPending: true };
   const appStore = () =>
-    appCodeAllowed(window, isOn('app-code-ios')) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? counted : offlineOnly)) : createNativeBilling();
+    appCodeAllowed(window, isOn('app-code-ios')) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? appCounted : offlineOnly)) : createNativeBilling();
   // the partner build (partner-build.js, the Android app only): the full version built in, no store at all
   const billing = PARTNER_FULL
     ? fullBuiltIn

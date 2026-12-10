@@ -145,7 +145,8 @@ second policy with that same one address (both policies are enforced), and while
 off main.js adds a third, `connect-src 'self'`, so the app then reaches nothing outside at all
 ([the device count in the app](#the-device-count-in-the-app-174)).
 
-**Storage.** The code itself is kept in the save (`webUnlock: {code, activated, retried}`,
+**Storage.** The code itself is kept in the save (`webUnlock: {code, activated, retried}`, plus
+`pending: true` for a code an app still has to count, #174;
 `storage.loadWebUnlock`/`saveWebUnlock`), never a bare "owned" flag: the website's `createUnlock`
 gets a cache that always says no, and every start verifies the kept code again before the games
 draw their menus. A tampered, forged or revoked kept code is cleared and opens nothing (a revoked
@@ -279,14 +280,25 @@ server away": the code opens and the count is tried once more).
 `limit`, 403 `revoked` and 400 `invalid` refuse a code at entry. No network, a timeout (5 s), 429,
 503, 5xx or 403 `origin`: the code opens anyway, kept with `activated: false`, and the next start
 that is online tries once more in the background (`retried: true` after that, whatever it answers);
-only a 409 or 403 `revoked` on that retry closes the code again, with the message, and never a Play
-purchase. A code kept by an app from before this change (1.17, 1.18: `activated: false`,
-`retried: false`) is counted once at the first online start of the version that has the flag on.
+only a 409 or 403 `revoked` on that retry closes the code again, with the message (only when nothing
+else keeps the full version open, and only on the home screen with no card, never over a game:
+`refusedLater` in main.js), and never a Play purchase: in the app the retry waits for the store's own
+answer at that start (`withCodeEntry` passes `after` to the code's start), so a refusal can only
+close a full version the store did not confirm. Only codes this version marks `pending` are counted
+(`onlyPending`): a code that could not be counted at entry, and a code that came with Voortgang
+overzetten (`withCode` in `transfer.js`). A code kept by an app from before counting (1.17, 1.18: no
+`pending`) is never sent: it was entered when the app promised to send nothing (review of #307).
 
-**The flag.** `'app-code-tellen'` in `web/js/release.js`. A `'test'` flag is never on in an app (no
-test build ships), so the app counts only from the store version built after the flag is `true`.
-The kill switch writes `false`: main.js then adds `connect-src 'self'` again and passes the code
-adapter `activate: async () => 'offline'`, `online: () => false` (what the app did before).
+**The flag and the order.** `'app-code-tellen'` in `web/js/release.js`. A `'test'` flag is never on
+in an app (no test build ships), so the app counts only from the store version built after the flag
+is `true`. The order on Mark's word: the flag `true` on `main`, promote (bazibo.nl's privacy pages
+say it from then on, before any app counts), fill in the new Data safety answers, then build the
+store version from production and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
+reaches the website at once but an app only with its next store version: main.js then adds
+`connect-src 'self'` again and passes the code adapter `activate: async () => 'offline'`,
+`online: () => false` (what the app did before). The instant stop for apps already out is the
+server: the issuer's activation switched off answers 503 `off` (homelab runbook `bazibo-nl`), which
+the app treats as "our server away", so every code keeps opening and nothing is counted.
 
 **Privacy and the stores.** The privacy pages (NL, EN) say it in a `data-release="app-code-tellen"`
 line in "Wat we niet doen" / "What we don't do" (shown in the app too) and in the web-only device
