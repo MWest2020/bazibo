@@ -46,7 +46,8 @@ export const FEELINGS = Object.freeze(['blij', 'verdrietig', 'boos', 'bang', 've
  * (POSITIVE: never a difficult feeling), like rustig.
  */
 export const OK = 'oke';
-/** The feelings that feel good (verrast: only nice surprises in this game; oké and rustig: neutral and
+/** The feelings that feel good (verrast: the stories where it is the face most children name are nice
+ *  surprises; with gevoelens-meer it is also accepted after a sudden mishap, but it never counts there; oké and rustig: neutral and
  *  calm, so never difficult) and the difficult ones. */
 export const POSITIVE = Object.freeze(['blij', 'trots', 'verrast', 'rustig', OK]);
 export const HARD = Object.freeze(['verdrietig', 'boos', 'bang']);
@@ -120,7 +121,7 @@ export const alsoFor = (id) => (STORIES.find((s) => s.id === id)?.also || []).sl
  * so in the story ("zoals elke avond"). One of them a round, never the first or the last story. Their other
  * faces are never blij or trots (`OK_AWAY`): those lie close to oké (a smile; doing something alone can feel
  * proud), so oké is clearly the face that fits. Strings: `gevoelens.story.<id>`; the line after is one for
- * all of them, `gevoelens.why.oke` ("Er gebeurt niks bijzonders, dan voel je je gewoon oké.").
+ * all of them, `gevoelens.why.oke` ("Er gebeurt niks bijzonders. Dat voelt vaak gewoon oké.").
  */
 export const OK_STORIES = Object.freeze([
   { id: 'bus', friend: 'bol', pic: 'bushalte', feeling: OK },
@@ -469,6 +470,9 @@ export function choose(q, st, opt) {
   }
   const tried = st.tried.includes(opt) ? st.tried : [...st.tried, opt];
   const tries = st.tries + 1;
-  const left = q.options.filter((o) => !want.includes(o) && !tried.includes(o) && !st.picked.includes(o)).length;
+  // the glow comes after MAX_TRIES, or once only faces that surely fit are left: a face that fits for some
+  // children too (gevoelens-meer) still counts as left, so it never brings the glow after one miss
+  const sure = want.filter((o) => !alsoFits(q, o));
+  const left = q.options.filter((o) => !sure.includes(o) && !tried.includes(o) && !st.picked.includes(o)).length;
   return { st: { ...st, tried, tries, help: tries >= MAX_TRIES || left === 0 }, fits: false, done: false };
 }

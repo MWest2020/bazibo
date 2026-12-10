@@ -107,6 +107,35 @@ test('another face that fits is accepted like the face that fits: straight away,
   assert.ok(seen > 50, `another face that fits is on screen often enough (${seen})`);
 });
 
+test('what a child can pick now, pinned: verrast in the ice cream, balloon, tower and grabbed-toy stories (widening it is a choice)', () => {
+  const onScreen = new Set();
+  for (const tier of TIER_IDS) {
+    for (const ok of [false, true]) {
+      for (const [, qs] of rounds(tier, ok, true)) for (const q of qs) for (const f of q.options) if (alsoFits(q, f)) onScreen.add(`${q.story}:${f}`);
+    }
+  }
+  assert.deepEqual([...onScreen].sort(), ['afpakken:verrast', 'ballon:verrast', 'ijsje:verrast', 'toren:verrast']);
+});
+
+test('one miss never brings the glow while a face that fits for some children is still on screen (Mark: the glow after two)', () => {
+  let checked = 0;
+  for (const tier of TIER_IDS) {
+    for (const ok of [false, true]) {
+      for (const [where, qs] of rounds(tier, ok, true)) {
+        for (const q of qs) {
+          if (!q.options.some((o) => alsoFits(q, o))) continue;
+          const miss = q.options.find((o) => !accepted(q, startQuestion()).includes(o));
+          if (!miss) continue;
+          const st = choose(q, startQuestion(), miss).st;
+          assert.ok(!st.help, `${where} ${q.story}: no glow after one miss`);
+          checked++;
+        }
+      }
+    }
+  }
+  assert.ok(checked > 20, `checked ${checked}`);
+});
+
 test('a face close to the one that fits never stands beside it, even when it fits too (the rounds do not change)', () => {
   for (const tier of TIER_IDS) {
     for (const [where, qs] of rounds(tier, true, true)) {

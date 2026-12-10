@@ -165,7 +165,8 @@ brief, checked by hand); the screens in `gevoelens.js`.
   them is accepted like the face that fits (`alsoFits`, `accepted`): never greyed, the line "Ja, dat kan
   ook! Blokje is verrast. Iedereen voelt het een beetje anders." (EN "Yes, that works too! ...", DE "Ja, das
   kann auch sein! ..."), the friend shows that face, Verder. Everything else stays: what glows after two
-  tries is the face most children name (`expected`), the 2:1 rule counts that face, oké stays always good,
+  tries is the face most children name (`expected`; a face that fits for some children still counts as
+  left, so one miss never brings the glow), the 2:1 rule counts that face, oké stays always good,
   the faces that do not fit rest, and nothing is stored. The rounds do not change (the same seed gives the
   same round, only `also` is added), so a feeling close to the one that fits (`CLOSE`: boos and verdrietig,
   blij and verrast or trots, bang and verrast) is listed but still never on screen beside it; in practice

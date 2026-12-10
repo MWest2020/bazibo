@@ -15950,7 +15950,7 @@ def gevoelens_ok_rounds(browser, base, problems):
     9 Dec 2026: "het is een safe-space voor die kleine"): tapped in a sad, angry or scary story it is
     accepted, never greyed, with "Oké is ook goed. Iedereen mag zich gewoon oké voelen.", the friend with the oké face,
     no glow and Verder; the oké story (Bol wacht op de bus) by a tap on oké: Bol with the oké face and "Er
-    gebeurt niks bijzonders, dan voel je je gewoon oké."; the round to its end card with 3 stars, the save
+    gebeurt niks bijzonders. Dat voelt vaak gewoon oké."; the round to its end card with 3 stars, the save
     holding the stars only; then round t1-2 played with oké only, to its end card with 3 stars; axe on the
     four faces, oké in a difficult story and the oké story. Then the four faces on screen, 48 px or more, clear of the story card, every word whole on one
     line inside its face, Verder on screen, no sideways scroll, at 320x568, 568x320, 844x390 (English),
@@ -16166,7 +16166,8 @@ def gevoelens_meer(browser, base, problems):
     knocked over, the child picked verrast, "wat ook een legitieme reactie is"), at 390x844 by real touch
     under the real CSP, with oké on as on the acceptance site: round t1-3 from the menu, its third story
     the tower (Iemand gooit expres de toren van Blokje om) with boos, verrast, oké and trots; trots does not
-    fit and rests, and what glows is boos only (the face most children name, not verrast or oké); then
+    fit and rests with "Kijk nog eens" and no glow yet (verrast still counts as a face left, so one miss
+    never brings the glow); then
     verrast is accepted like the face that fits: never greyed, "Ja, dat kan ook! Blokje is verrast. Iedereen
     voelt het een beetje anders.", Blokje drawn with the verrast face, Verder; the round to its end card with
     3 stars and nothing but the stars saved. Round t1-3 again with boos: the why line says "iemand", never
@@ -16197,9 +16198,10 @@ def gevoelens_meer(browser, base, problems):
     gv_tap(page, cdp, miss)
     st = gv_state(page)
     glow = page.eval_on_selector_all("#gv-opts .gv-opt.glow", "els => els.map((e) => e.dataset.opt)")
-    if st["st"]["tried"] != [miss] or st["st"]["done"] or glow != ["boos"]:
-        problems.append(f"{label}: {miss} in the tower story: {st['st']}, glowing {glow} (only boos should glow)")
-    page.screenshot(path=str(SHOTS / "gevoelens-meer-glow-390x844.png"))
+    status = page.inner_text("#gv-status")
+    if st["st"]["tried"] != [miss] or st["st"]["done"] or st["st"]["help"] or glow or "Kijk nog eens naar het plaatje" not in status:
+        problems.append(f"{label}: {miss} in the tower story: {st['st']}, glowing {glow}, says {status!r} (one miss: look again, no glow)")
+    page.screenshot(path=str(SHOTS / "gevoelens-meer-miss-390x844.png"))
     gv_tap(page, cdp, "verrast")
     st = gv_state(page)
     status = page.inner_text("#gv-status")

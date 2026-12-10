@@ -5,8 +5,9 @@
 // Calm and never wrong: a face that does not fit only asks to look again (greyed, nothing counted);
 // after two tries the face most children pick glows. Oké is always good (Mark, 9 Dec 2026: "het is een
 // safe-space voor die kleine"): picked in any story it ends the question with a warm line, no hint. With
-// gevoelens-meer a face that fits the story for some children too (rules.js `also`, Mark's mail of 10 Dec
-// 2026) is accepted the same way: "Ja, dat kan ook!" and the friend shows that face. Every finished round gets its three stars. The
+// gevoelens-meer a face that fits the story for some children too (rules.js `also`, Mark's mail of 10
+// Dec 2026) is accepted the same way: "Ja, dat kan ook!" and the friend shows that face. Every finished
+// round gets its three stars. The
 // child sets the pace: the next story comes with Verder, never by a clock. No voice; the shell's
 // sounds only.
 //

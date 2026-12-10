@@ -6,7 +6,7 @@
 // With gevoelens-meer, every other face that fits a story and is on screen ends its question too (Mark 10 Dec 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, OK, fixedRound, makeRound, startQuestion, choose, expected, accepted } from '../web/games/gevoelens/rules.js';
+import { TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, OK, fixedRound, makeRound, startQuestion, choose, expected, accepted, alsoFits } from '../web/games/gevoelens/rules.js';
 
 function playQuestion(q, where, pickLast = false) {
   let st = startQuestion();
@@ -25,7 +25,10 @@ function playQuestion(q, where, pickLast = false) {
       st = r.st;
       assert.deepEqual(expected(q, st), want, `${where}: what fits stays the same`);
     }
-    if (rest.length) assert.ok(st.help, `${where}: once only what fits is left, it glows`);
+    // once only what fits is left it glows; a face that fits for some children too (gevoelens-meer) still
+    // counts as left, so then only after MAX_TRIES
+    const alsoLeft = q.options.some((o) => alsoFits(q, o) && !st.picked.includes(o));
+    if (rest.length) assert.equal(st.help, !alsoLeft || st.tries >= MAX_TRIES, `${where}: the glow after ${st.tries} tries`);
     const r = choose(q, st, pickLast ? want[want.length - 1] : want[0]);
     assert.ok(r.fits, `${where}: ${want[0]} fits`);
     st = r.st;
