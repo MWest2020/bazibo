@@ -54,6 +54,7 @@ export const RELEASE = Object.freeze({
   'gevoelens-meer': 'test', // Gevoelens: more than one face fits a story (Mark's mail of 10 Dec 2026: the tower knocked over, the child picked verrast, "wat ook een legitieme reactie is"): the other faces that fit are accepted with "Ja, dat kan ook!"
   eindbord: 'test', // Schaken, Dammen, Tijgers en geitjes, Vier op een rij: the final board stays in sight, the end card on Verder (a parent's tip Mark forwarded, 10 Dec 2026: "Goede tip. Kunnen we dat erin verwerken?")
   'app-code-tellen': 'test', // the Android app counts a code like the website: one POST to /bazibo/activate with the code and a random install id, retried once (#174; Mark's mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander verhaal"); off: the app checks a code offline only and its CSP allows nothing outside
+  'app-code-ios': 'test', // the iOS app takes a code a parent already has too (Settings › Al een code?), next to Apple's own purchase (#163; Mark's mail of 10 Dec 2026: "Ja, dit willen we"; App Store guideline 3.1.3(b)); counted like the Android app with 'app-code-tellen'
 });
 
 /** The value that shows a flag in the test builds only (see above). */

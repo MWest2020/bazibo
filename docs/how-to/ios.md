@@ -74,7 +74,8 @@ at Apple's price point closest to € 1.
 
 - A digital unlock in an iOS app must use Apple's In-App Purchase. The Stripe link is web only and
   never in any app (`webCodeAllowed`, `app-csp.js`). The Android app takes a code a parent already
-  has (3 Dec 2026, `appCodeAllowed`); the iOS app does not (issue #163, default no).
+  has (3 Dec 2026, `appCodeAllowed`); the iOS app too, behind the release flag `'app-code-ios'`
+  ([the code in the iOS app](#the-code-in-the-ios-app-163)).
 - The purchase code is already there. `web/js/billing-native.js` uses `cordova-plugin-purchase`
   (MIT), which talks to StoreKit on iOS:
   - the product is `APPLE_APPSTORE`, `unlock_all`, `NON_CONSUMABLE`;
@@ -93,8 +94,8 @@ at Apple's price point closest to € 1.
     herstellen" and "Later", with the price from the App Store (`unlock.price()`);
   - buying and restoring go through the parental gate; Settings has "Meer over de volledige
     versie", which leads to the same card, so restoring is always within reach (Apple requires it);
-  - there is no code entry and no link to buying outside the app (`webCodeAllowed`, the Play link
-    is `data-store-links` and hidden in the app).
+  - there is no link to buying outside the app (`webCodeAllowed`, the Play link is
+    `data-store-links` and hidden in the app); code entry only with `'app-code-ios'`, in Settings.
   - `tests/purchase.test.js` and the smoke part `ios` (`tests/smoke.py ios`) check this.
   - The App Store listing names the full version again: `store/listing-*.md` has no separate App
     Store description any more, so `tools/store-to-fastlane.mjs` gives iOS the normal description.
@@ -121,10 +122,56 @@ at Apple's price point closest to € 1.
   tester's own Apple ID. Buy, close the app fully and open it again (the full version stays), then
   delete and reinstall it and use "Aankoop herstellen".
 
-- Rule 3.1.3(b) (multiplatform services) would let a code bought on the website also open the
-  iOS app, but only if the app offers the in-app purchase too and never links to buying outside
-  the app. Today no app accepts a code at all (AGENTS.md hard rule). Changing that is Mark's
-  decision and a separate change.
+### The code in the iOS app (#163)
+
+Mark's mail of 10 Dec 2026 on issue #163: "Ja, dit willen we". Behind the release flag
+`'app-code-ios'` (`web/js/release.js`; a `'test'` flag is never on in an app, so it ships with the
+first iOS version built after it is `true`, planned as 1.19: the website's texts name that version).
+
+- **The rule.** App Store Review Guideline 3.1.3(b), multiplatform services: an app may let users
+  access content they acquired on the developer's website, provided those items are also available
+  as in-app purchases within the app. 3.1.1 still forbids buttons, external links or other calls to
+  action that direct customers to purchasing mechanisms other than in-app purchase. So:
+  - the iOS app keeps Apple's purchase exactly as it was: the offer card (buy, restore, later), the
+    price from the App Store, restoring in Settings;
+  - code entry is only there while the iOS app sells the full version itself
+    (`appCodeAllowed(win, iosOn)` also wants `storePurchaseAllowed`, so never with
+    `IOS_STORE_PURCHASE = false`);
+  - the only way in is Settings › "Al een code? Vul hem hier in" / "Already have a code? Enter it
+    here" (`#btn-app-code`), behind the parental gate. Not under the offer card and not after a
+    restore that found nothing (on Android both have it: `playCode()` in main.js is Android only),
+    so nothing stands next to Apple's buy button;
+  - the code card is the Android one: a field, "Scan de QR-code", "Annuleren"; no price, no
+    payment link, no steps, no website (`tests/unlock-code.test.js` forbids those words in every
+    `appCode.*` string);
+  - a code that came with Voortgang overzetten is kept like a typed one (`withCode` follows the
+    code entry).
+- **The check.** Offline, as on Android: the Ed25519 signature in WKWebView's WebCrypto (iOS 17 or
+  newer; the app's deployment target is 15.0, so an older iOS gets `appCode.oldIos`, "Werk je iPhone
+  of iPad bij naar iOS 17 of nieuwer"), and the revocation list.
+- **Counting.** With `'app-code-tellen'` on as well, the iOS app counts the code like the Android
+  app ([the device count in the app](../reference/full-version.md#the-device-count-in-the-app-174)): its
+  origin is `capacitor://localhost`, allowed by the issuer since internetnl-cli #25. Check on a
+  TestFlight build that the call reaches the server: `limitsNavigationsToAppBoundDomains` is on in
+  `capacitor.config.json` and limits navigations, not a `fetch`, but this has not been tried on a
+  device yet. If it does not get through, the code still opens (the app treats it as "our server
+  away") and nothing is counted.
+- **The privacy label and manifest.** With both flags on, the iOS app collects two data types:
+  `ios/App/App/PrivacyInfo.xcprivacy` must then declare them (`tests/native.test.js` fails
+  otherwise), and the App Privacy answers in App Store Connect change (`store/forms.md`).
+- **App Review.** The review notes for that version explain the code (`store/forms.md`, text ready).
+- **Checked.** `tests/unlock-code.test.js`, the smoke part `web_unlock_ios_code` (an iOS stand-in:
+  no code entry without the flag; with it the Settings button, Apple's offer and restore unchanged,
+  nowhere a word or link about buying outside the app, the parents' pages without web-only blocks,
+  and one counted POST with `'app-code-tellen'`), and a grep of the files the iOS build ships
+  (below).
+- **What the iOS build ships** (`npx cap copy ios` copies `web/` into `ios/App/App/public`): the
+  files name bazibo.nl and the Stripe link only where the app never shows them: `PAY_URL` in
+  `js/unlock-code.js` (used only by the website's adapter, `webCodeAllowed` is false in the app), the
+  website's strings in `js/i18n.js` (`code.*`, shown only by that adapter), `data-web-only` and
+  `data-store-links` blocks on the parents' pages (hidden in the app by `store-links.js`), and
+  metadata (canonical links, `sitemap.xml`, `robots.txt`). The smoke part above checks what the app
+  actually shows.
 
 ## Privacy and export compliance
 

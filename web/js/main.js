@@ -10,7 +10,7 @@ import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
 import { createUnlock, noBilling, withCodeEntry, partnerFullOn, partnerName, fullBuiltIn } from './unlock.js';
-import { isNativeApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
+import { isNativeApp, isIosApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
 import { enterFreeOnly } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
@@ -953,9 +953,10 @@ function offerUnlock(lead = '') {
     showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web')), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
-  // the Android app: a small way in for a parent who already has a code (never a price or a link)
-  const codeLink = unlock.codeEntry ? [t('appCode.link'), () => askParent(() => askAppCode())] : null;
-  if (unlock.codeEntry && storeDown) {
+  // the Android app: a small way in for a parent who already has a code (never a price or a link);
+  // the iOS app has its way in only in Settings, never next to Apple's purchase (#163)
+  const codeLink = playCode() ? [t('appCode.link'), () => askParent(() => askAppCode())] : null;
+  if (playCode() && storeDown) {
     // Google Play did not answer at startup (a restricted profile without Play, or offline): no buy
     // button that can only fail; the code instead, and the store is asked again for next time
     refreshStore();
@@ -993,6 +994,10 @@ function offerUnlock(lead = '') {
 // A start that took longer than START_TIMEOUT_MS ('timeout') counts when a parent waited for it
 // (buy, restore), not at startup, where a slow first setup would otherwise hide the buy button.
 let storeDown = false;
+// Code entry around Google Play's offer (the offer's link, "Code invullen" when Play is away or an
+// order fails, after a restore that found nothing): the Android app only. The iOS app takes a code in
+// Settings only (#163): its offer, buy and restore stay Apple's own, word for word.
+const playCode = () => unlock.codeEntry && !isIosApp();
 const STORE_DOWN = new Set(['no-plugin', 'error', 'no-product', 'not-available', 'timeout']);
 function noteStore(r, { boot = false } = {}) {
   const s = r?.store ?? r;
@@ -1055,7 +1060,7 @@ function showWebFull() {
     title: t('offer.title'),
     text: t('code.buyText'),
     steps: [t('code.step1'), t('code.step2', price), t('code.step3'), t('code.step4')],
-    note: t('code.where'), // where the code works, before paying (Mark, 3 Dec 2026)
+    note: t(isOn('app-code-ios') ? 'code.whereIos' : 'code.where'), // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19, #163)
     buttons: [[t('code.buy', price), 'big primary', openPayPage], [t('code.have'), 'big secondary', () => askCode()], later],
   });
 }
@@ -1084,8 +1089,8 @@ function askCode(lead = '') {
 }
 
 const CODE_PROBLEM = { revoked: 'code.revoked', limit: 'code.limit', unsupported: 'code.old', invalid: 'code.retry' };
-// in the Android app "too old" is its WebView, not a browser to switch
-const codeProblem = (reason) => (reason === 'unsupported' && unlock.codeEntry ? 'appCode.old' : CODE_PROBLEM[reason] || 'code.bad');
+// in the apps "too old" is the WebView (Android) or iOS before 17, not a browser to switch
+const codeProblem = (reason) => (reason === 'unsupported' && unlock.codeEntry ? (isIosApp() ? 'appCode.oldIos' : 'appCode.old') : CODE_PROBLEM[reason] || 'code.bad');
 
 /**
  * Check a code (offline, then the one activation call) and open everything like a purchase.
@@ -1147,7 +1152,7 @@ async function buyFullVersion() {
   if (r.ok && (r.owned || unlock.owned)) showUnlocked(t('unlocked.bought'));
   else if (r.ok && r.pending) showOverlay({ title: t('pending.title'), text: t('pending.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   else if (r.reason === 'cancelled') hideOverlay();
-  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.buyFailed'));
+  else if (playCode()) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.buyFailed'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -1155,9 +1160,9 @@ async function restoreFullVersion() {
   showBusy();
   const r = noteStore(await unlock.restore());
   if (r.ok && r.owned) showUnlocked(t('unlocked.restored'));
-  else if (r.ok && unlock.codeEntry) showStoreDown(t('problem.noPurchase'), t('appCode.restoreNone'));
+  else if (r.ok && playCode()) showStoreDown(t('problem.noPurchase'), t('appCode.restoreNone'));
   else if (r.ok) showStoreProblem(t('problem.noPurchase'));
-  else if (unlock.codeEntry) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
+  else if (playCode()) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.restoreFailed'));
   else showStoreProblem(t('problem.noAnswer'));
 }
 
@@ -1303,7 +1308,7 @@ async function boot() {
   };
   const offlineOnly = { activate: async () => 'offline', online: () => false };
   const appStore = () =>
-    appCodeAllowed(window) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? counted : offlineOnly)) : createNativeBilling();
+    appCodeAllowed(window, isOn('app-code-ios')) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? counted : offlineOnly)) : createNativeBilling();
   // the partner build (partner-build.js, the Android app only): the full version built in, no store at all
   const billing = PARTNER_FULL
     ? fullBuiltIn

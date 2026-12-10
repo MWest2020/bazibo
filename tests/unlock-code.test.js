@@ -266,7 +266,7 @@ test('native hidden: main.js builds the website\'s code adapter only on the webs
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
   // the Android app: the same offline check, only next to its store purchase; the activation call only
   // with the release flag 'app-code-tellen' (#174), otherwise none
-  assert.match(main, /appCodeAllowed\(window\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(APP_COUNTS \? counted : offlineOnly\)\) : createNativeBilling\(\)/);
+  assert.match(main, /appCodeAllowed\(window, isOn\('app-code-ios'\)\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(APP_COUNTS \? counted : offlineOnly\)\) : createNativeBilling\(\)/);
   assert.match(main, /const offlineOnly = \{ activate: async \(\) => 'offline', online: \(\) => false \};/);
   assert.match(main, /const APP_COUNTS = isOn\('app-code-tellen'\);/);
   assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'one activation call, shared by the website and the app');
@@ -660,11 +660,15 @@ test('sanitizePayload: only a code of the exact shape gets through; a forged one
 
 // ---------- the Android app: a code a parent already has (Mark, 3 Dec 2026) ----------
 
-test('app code: only the Android app takes a code; iOS and the website do not (issue #163)', async () => {
-  const { appCodeAllowed } = await import('../web/js/billing-native.js');
+test('app code: the Android app takes a code; the iOS app only with its flag and its own purchase (issue #163); the website not', async () => {
+  const { appCodeAllowed, IOS_STORE_PURCHASE } = await import('../web/js/billing-native.js');
   const app = (platform) => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => platform } });
   assert.equal(appCodeAllowed(app('android')), true);
-  assert.equal(appCodeAllowed(app('ios')), false);
+  assert.equal(appCodeAllowed(app('android'), false), true);
+  assert.equal(appCodeAllowed(app('ios')), false, 'iOS: off without the flag');
+  assert.equal(appCodeAllowed(app('ios'), 'test'), false, "a 'test' flag that was not resolved is off");
+  assert.equal(appCodeAllowed(app('ios'), true), IOS_STORE_PURCHASE === true, "iOS: only next to Apple's own purchase (3.1.3(b))");
+  assert.equal(appCodeAllowed({ location: { protocol: 'https:', hostname: 'bazibo.nl' } }, true), false);
   assert.equal(appCodeAllowed(app(undefined)), false);
   assert.equal(appCodeAllowed({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'android' } }), false);
   assert.equal(appCodeAllowed({ location: { protocol: 'https:', hostname: 'bazibo.nl' } }), false);
@@ -836,7 +840,12 @@ test('app code: a revoked kept code closes at the next start, unless the store s
 test('app code: main.js shows it only through codeEntry, behind the gate, with no price or payment link', () => {
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   assert.match(main, /if \(unlock\.codeEntry\) appCodeButton\(\)\.hidden = unlock\.owned;/);
-  assert.match(main, /const codeLink = unlock\.codeEntry \? \[t\('appCode\.link'\), \(\) => askParent\(\(\) => askAppCode\(\)\)\] : null;/);
+  assert.match(main, /const codeLink = playCode\(\) \? \[t\('appCode\.link'\), \(\) => askParent\(\(\) => askAppCode\(\)\)\] : null;/);
+  // the iOS app (#163): the way in only in Settings; nothing around Apple's offer, buy or restore
+  assert.match(main, /const playCode = \(\) => unlock\.codeEntry && !isIosApp\(\);/);
+  assert.equal((main.match(/showStoreDown\(/g) || []).length, 4, 'showStoreDown: defined once, reached three times');
+  for (const m of main.matchAll(/^.*showStoreDown\(t\(.*$/gm)) assert.match(m[0], /playCode\(\)/, m[0]);
+  assert.match(main, /if \(playCode\(\) && storeDown\) \{/);
   // the app's code card: the code, the scanner, cancel; never the website's steps, price or payment page
   const card = main.slice(main.indexOf('function askAppCode('), main.indexOf('/** Buying or restoring did not work'));
   assert.ok(card.length > 100);
@@ -851,7 +860,7 @@ test('app code: main.js shows it only through codeEntry, behind the gate, with n
   assert.ok(strings.includes("'appCode.restoreNone': 'Heb je al een Bazibo-code? Vul hem hier in.'"));
   assert.ok(strings.includes("'appCode.restoreNone': 'Already have a Bazibo code? Enter it here.'"));
   assert.doesNotMatch(strings, /appCode\.webBought|Gekocht op de website|Bought on the website/);
-  assert.match(main, /else if \(r\.ok && unlock\.codeEntry\) showStoreDown\(t\('problem\.noPurchase'\), t\('appCode\.restoreNone'\)\);/);
+  assert.match(main, /else if \(r\.ok && playCode\(\)\) showStoreDown\(t\('problem\.noPurchase'\), t\('appCode\.restoreNone'\)\);/);
   const html = readFileSync(join(WEB, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /btn-app-code|appCode\./);
 });

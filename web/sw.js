@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0cf7724c1f';
+const VERSION = 'bubbels-8bee76ffa8';
 const ASSETS = [
   './',
   'index.html',
@@ -434,12 +434,12 @@ const HASHES = {
   'css/splash.css': 'd2a02b003b20a46c',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
-  'js/main.js': 'e85989e2f2f96da8',
+  'js/main.js': 'aec2072dfb140c9b',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '0c5a36a27ed74cee',
+  'js/i18n.js': '458c1cc88aeff26f',
   'js/games.js': 'b819f2406ec0d223',
-  'js/release.js': '2ac1f8b936b0d582',
+  'js/release.js': 'c65c6629a292b0fd',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
@@ -448,7 +448,7 @@ const HASHES = {
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '9e6001ec64e20686',
   'js/unlock.js': 'ea22e27b2292a1f5',
-  'js/billing-native.js': 'a8425b8ee1a4b255',
+  'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
   'js/parental-gate.js': '76c77d298194457f',
   'js/back.js': '2bb494301a9faed0',
@@ -833,12 +833,12 @@ const HASHES = {
   'css/legal.css': 'd8902ac8526d475d',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': '07e769837c286085',
-  'nl/privacy/index.html': '61988d6cd78f4c6d',
-  'en/privacy/index.html': '74a7bb91caddd464',
-  'nl/voorwaarden/index.html': '422d2e6a4a2ed814',
-  'en/terms/index.html': 'd74a718d5facb21c',
-  'nl/vragen/index.html': 'a5f79b402db171da',
-  'en/help/index.html': 'c7210f0eddace013',
+  'nl/privacy/index.html': '2fec5de7928526c4',
+  'en/privacy/index.html': 'f234497925ee7eec',
+  'nl/voorwaarden/index.html': 'eba67cadf4944163',
+  'en/terms/index.html': '7229209e4aae42f8',
+  'nl/vragen/index.html': 'aab3671a87ef7dd3',
+  'en/help/index.html': '9d10da6cbe42ee66',
   'privacy/index.html': '3435d2adb3cc6c74',
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
