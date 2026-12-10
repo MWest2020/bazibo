@@ -288,7 +288,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
   `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](docs/reference/i18n-de.md)).
-  `'test'` too: the game `gevoelens` (Gevoelens, Mark 7 Dec 2026: "mag altijd via accept").
+  On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
   `'test'` too: Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
   `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
@@ -310,7 +310,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
   goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
-  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 08:44: the tower knocked over, the child picked
+  On since his "ja, live" (mail of 10 Dec 2026, 11:28; asked in his mail of 08:44: the tower knocked over, the child picked
   verrast, "wat ook een legitieme reactie is"): `'gevoelens-meer'`, more than one face fits a story (`also` in
   `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
   the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
