@@ -60,6 +60,7 @@ export const RELEASE = Object.freeze({
   'app-code-ios': 'test', // the iOS app takes a code a parent already has too (Settings › Al een code?), next to Apple's own purchase (#163; Mark's mail of 10 Dec 2026: "Ja, dit willen we"; App Store guideline 3.1.3(b)); counted like the Android app with 'app-code-tellen'
   'app-code-ios-site': 'test', // the website says the code works in the iPhone and iPad app from 1.19 (code.whereIos, terms, Vragen en klachten, privacy): on only once Apple approved that version (#163)
   'kwartet-tien': true, // Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the full version, no age on the set choices (Mark's chat of 10 Dec 2026: "kwartet mag 10 set hebben voor alle leeftijden"); off: the eight sets and 4, 6 or 8 of before; live on Mark's "kwartet-tien live" (mail of 10 Dec 2026)
+  'instellingen-tegels': 'test', // Settings as tiles, Variant A: Taal and Geluid on top, then two groups of tiles that press the buttons Settings already has, the parental gate unchanged (Mark's mail of 10 Dec 2026, "Doe een voorstel", and his answer to issue #326: "Variant A")
   verhalen: 'test', // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?")
 });
 

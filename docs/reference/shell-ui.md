@@ -62,6 +62,30 @@ puts a small second line under the name (Ludo); a section's name stands beside i
 step by step on acceptance first. Only the data stays: `settings.favorites` in a save is kept as
 it is and still travels (`keptList` in `web/js/transfer.js`; [save data](save-data.md)).
 
+## Settings as tiles
+
+Behind the release flag `instellingen-tegels` (`'test'`; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings
+we kunnen gaan werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk. Doe een voorstel", and his
+answer "Variant A" to the proposal, issue #326, with the mockups). `web/js/settings-tiles.js`, started from
+`main.js` when the flag is on:
+
+- **Taal and Geluid** stay buttons on top, as their own blocks moved into one row (`.set-quick`; side by side
+  from 700 px): a child changes them, with one tap.
+- **Two groups of tiles** below, in the style of the home screen: the brand's name (Volledige versie,
+  Voortgang overzetten, Over Bazibo, Vragen en klachten) and Voor ouders (Ik heb een code, Instagram, Privacy,
+  Voorwaarden, Plannen). Two tiles a row on a phone (a last tile alone takes the row), four from 700 px.
+- **A tile presses the button or link Settings already has** (hidden while the tiles show), so the parental
+  gate, the offer, the code card, the transfer and every way out stay exactly as they were. A tile shows only
+  while what it presses is there: the code where a code can be entered, Instagram with `ouders-instagram`,
+  the full version not in the partner build, Plannen not where `[data-sales]` is hidden. Once the full version
+  is owned its tile says "Alles open" and shows the status in a card.
+- **"ouder"**: the tiles whose tap asks a grown-up first (Voortgang overzetten, Ik heb een code, Instagram)
+  carry a small label with a person, part of the button's name, and the group says what it means.
+- **Accessibility**: real buttons with their words as the name, drawings `aria-hidden`, each group a
+  `section` named by its heading, the focus order the reading order, 48 px and more, no sideways scroll from
+  320 px; `tests/smoke.py instellingen-tegels`. With the flag off Settings is exactly as before; every other
+  smoke part starts with the flag off (`DEFAULTS_OFF`).
+
 ## Home grid
 
 Each section is a CSS grid of balanced rows (Mark, 27 Nov 2026: "Should be 2*4 tiles"): `web/js/home-grid.js` (pure, `tests/home-grid.test.js`) takes the room for c tiles of at least `--tile-min` and gives n tiles rows = ceil(n/c), columns = ceil(n/rows) (8 where 7 fit: 2 rows of 4), and when one tile would still stand alone in the last row (7 in 3 columns), or the last row would be two or more short (16 in 6 columns), the last rows take one tile less and stand centred (3, 2, 2; 6, 5, 5; `.tiles.brick`); `main.js` (`layoutTiles`, on load and on every resize) sets `--cols`/`--tracks` per section and `--tile`/`--groups-w` on `#tile-groups`. 3 tiles a row on most phones (filling the row; a section with fewer tiles keeps that row's columns, left-aligned), 2 at 320 px (an odd count ends in one centred tile there: 3 columns would be under `--tile-min`), tiles of exactly `--tile-min` on wider screens; the sections are stacked and all as wide as the widest, never wider than the screen, so there is never sideways scroll from 320 px up (`tests/smoke.py home`).

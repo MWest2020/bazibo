@@ -1,0 +1,135 @@
+// Settings as tiles (release flag 'instellingen-tegels'; Mark's mail of 10 Dec 2026: "ik denk wel dat in
+// settings we kunnen gaan werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk. Doe een
+// voorstel", and his answer to the proposal, issue #326: "Variant A").
+//
+// Variant A: one screen. Taal and Geluid stay buttons at the top (a child changes them, one tap). Under them
+// two groups of tiles in the style of the home screen: the brand's group (Volledige versie, Overzetten,
+// Over Bazibo, Vragen en klachten) and Voor ouders (a code, Instagram, Privacy, Voorwaarden, Plannen).
+//
+// A tile does nothing of its own: it presses the button or link that Settings already has (hidden while the
+// tiles show), so the parental gate, the offer, the code card and every check stay exactly as they are. A
+// tile whose action asks a grown-up first (the gate) carries a small "ouder" label, part of its name for a
+// screen reader. A tile shows only while the thing it presses is there (the code only where a code can be
+// entered, Instagram only with 'ouders-instagram', Volledige versie not in the partner build, Plannen not
+// where `[data-sales]` is hidden).
+//
+// The drawings: line icons in currentColor, aria-hidden, no ids, url(#), <use>, styles or text.
+
+const icon = (d) => `<svg class="stile-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const ICONS = Object.freeze({
+  full: icon('<path d="M24 7l5 10 11 1.6-8 7.8 1.9 11L24 32l-9.9 5.4L16 26.4 8 18.6 19 17z"/>'),
+  transfer: icon('<rect x="6" y="9" width="14" height="26" rx="3"/><rect x="28" y="13" width="14" height="26" rx="3"/><path d="M20 20h7l-3-3M28 28h-7l3 3"/>'),
+  about: icon('<path d="M24 39s-14-8.5-14-18a8 8 0 0 1 14-5.3A8 8 0 0 1 38 21c0 9.5-14 18-14 18z"/>'),
+  help: icon('<path d="M9 11h30v20H22l-8 7v-7H9z"/><path d="M21 17.5a3.5 3.5 0 1 1 4.5 3.4c-1 .3-1.5 1-1.5 2v.6M24 27v.5"/>'),
+  code: icon('<circle cx="16" cy="24" r="7"/><path d="M23 24h18M35 24v6M40 24v4"/>'),
+  insta: icon('<rect x="8" y="10" width="32" height="28" rx="5"/><circle cx="24" cy="24" r="7"/><path d="M33 15h.5"/>'),
+  privacy: icon('<path d="M24 6l14 5v10c0 9-6 16-14 20-8-4-14-11-14-20V11z"/><path d="M18 24l4 4 8-8"/>'),
+  terms: icon('<path d="M13 6h16l7 7v29H13z"/><path d="M29 6v7h7M18 21h13M18 27h13M18 33h9"/>'),
+  plans: icon('<path d="M8 38V10M8 38h32"/><path d="M14 30l7-8 6 5 10-12"/>'),
+});
+const PERSON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="8" cy="4" r="3"/><path d="M2.5 15c0-3.6 2.4-6 5.5-6s5.5 2.4 5.5 6z"/></svg>';
+
+/**
+ * The tiles, in order, per group. `name` and `sub` are string keys; `press` the selector of the element
+ * Settings already has (a function of `$` for the code, whose button exists only where a code can be
+ * entered); `gate`: its action asks a grown-up first. `sales`: hidden where the shell hides `[data-sales]`.
+ */
+export const GROUPS = Object.freeze([
+  Object.freeze({ id: 'app', tiles: Object.freeze([
+    { id: 'full', name: 'settings.full', press: '#btn-full' },
+    { id: 'transfer', name: 'settings.transfer', sub: 'settings.tile.transferSub', press: '#btn-transfer', gate: true },
+    { id: 'about', name: 'settings.about', sub: 'settings.tile.aboutSub', press: '#btn-about' },
+    { id: 'help', name: 'settings.help', sub: 'settings.tile.helpSub', press: '#help-link' },
+  ]) }),
+  Object.freeze({ id: 'parents', tiles: Object.freeze([
+    { id: 'code', name: 'settings.tile.code', sub: 'settings.tile.codeSub', press: ($) => $('#btn-code') || $('#btn-app-code'), gate: true },
+    { id: 'insta', name: 'settings.tile.insta', sub: 'settings.tile.instaSub', press: '#btn-instagram', gate: true },
+    { id: 'privacy', name: 'settings.privacy', sub: 'settings.tile.privacySub', press: '#privacy-link' },
+    { id: 'terms', name: 'settings.terms', press: '#terms-link' },
+    { id: 'plans', name: 'settings.roadmap', sub: 'settings.tile.plansSub', press: '#roadmap-link', sales: true },
+  ]) }),
+]);
+
+const target = ($, tile) => (typeof tile.press === 'function' ? tile.press($) : $(tile.press));
+
+/** Whether the element a tile presses is there now: in the page, and neither it nor a block around it
+ *  hidden (the full version's block in the partner build, Voor ouders without its flag, the code button
+ *  once owned, Plannen's `[data-sales]` in an app that sells nothing). */
+function available($, tile) {
+  const el = target($, tile);
+  // the full version's tile stays once owned (its button goes): then it shows the status
+  return !!el && !(tile.id === 'full' ? el.closest('.setting') : el).closest('[hidden]');
+}
+
+/**
+ * Turn Settings into tiles. `scroll`: the screen's `.settings-scroll`. Returns `render()`, to be called
+ * whenever Settings is shown or the language or the full version changes.
+ */
+export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
+  scroll.classList.add('tiles-on');
+  // Taal and Geluid side by side on a wide screen: their blocks, moved (never copied, so their ids and
+  // handlers stay) into one row
+  const quick = document.createElement('div');
+  quick.className = 'set-quick';
+  const lang = $('[data-lang]').closest('.setting');
+  const sound = $('[data-sound]').closest('.setting');
+  lang.before(quick);
+  quick.append(lang, sound);
+
+  const sections = GROUPS.map((group) => {
+    const section = document.createElement('section');
+    section.className = `stile-group stile-${group.id}`;
+    const head = document.createElement('h3');
+    head.id = `stile-head-${group.id}`;
+    section.setAttribute('aria-labelledby', head.id);
+    section.append(head);
+    if (group.id === 'parents') {
+      const hint = document.createElement('p');
+      hint.className = 'stile-hint';
+      section.append(hint);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'stiles';
+    for (const tile of group.tiles) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stile';
+      b.dataset.tile = tile.id;
+      if (tile.sales) b.dataset.sales = '';
+      b.innerHTML = `${tile.gate ? `<span class="stile-gate">${PERSON}<span class="stile-gate-text"></span></span>` : ''}${ICONS[tile.id]}<span class="stile-name"></span><span class="stile-sub"></span>`;
+      b.addEventListener('click', () => {
+        // the full version once owned: nothing to buy, so its status (the button it would press is gone)
+        if (tile.id === 'full' && owned()) return showStatus();
+        target($, tile)?.click();
+      });
+      grid.append(b);
+    }
+    section.append(grid);
+    return section;
+  });
+  quick.after(...sections);
+
+  return function render() {
+    sections[0].querySelector('h3').textContent = brandName;
+    sections[1].querySelector('h3').textContent = t('settings.parents');
+    sections[1].querySelector('.stile-hint').textContent = t('settings.tile.gateHint', { brand: brandName });
+    for (const group of GROUPS) {
+      for (const tile of group.tiles) {
+        const b = scroll.querySelector(`.stile[data-tile="${tile.id}"]`);
+        b.hidden = !available($, tile);
+        b.querySelector('.stile-name').textContent = t(tile.name, { brand: brandName });
+        const sub = tile.id === 'full' ? t(owned() ? 'settings.tile.fullOwned' : 'settings.tile.fullFree') : tile.sub ? t(tile.sub) : '';
+        b.querySelector('.stile-sub').textContent = sub;
+        b.querySelector('.stile-sub').hidden = !sub;
+        const gate = b.querySelector('.stile-gate-text');
+        if (gate) gate.textContent = t('settings.tile.gate');
+      }
+    }
+    for (const s of sections) {
+      const shown = [...s.querySelectorAll('.stile:not([hidden])')];
+      s.hidden = !shown.length;
+      // two to a row on a phone: a last tile alone takes the whole row (style.css)
+      for (const b of shown) b.classList.toggle('wide', b === shown.at(-1) && shown.length % 2 === 1);
+    }
+  };
+}

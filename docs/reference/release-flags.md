@@ -45,6 +45,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
   (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
   part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his answer "Variant A" of 10 Dec 2026 to the proposal of issue #326):
+  `'instellingen-tegels'`, Settings as tiles: Taal and Geluid on top, then two groups of tiles that press the
+  buttons Settings already has, so the parental gate is unchanged ([shell UI](shell-ui.md#settings-as-tiles);
+  smoke part `instellingen-tegels`; every other part starts with it off, `DEFAULTS_OFF` in `tests/smoke.py`).
+  A flag of the whole app (`APP` in `tests/release.test.js`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
