@@ -35,6 +35,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
+import { uiScale } from '../../js/groot.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -978,7 +979,8 @@ export function createSchaak(shell) {
     const w = stage.clientWidth - 4 - (side ? panel.offsetWidth + 12 : 0);
     const h = stage.clientHeight - 6 - (side ? 0 : panel.offsetHeight + 8);
     const frame = 0.1; // the frame around the squares, in squares
-    const cell = Math.max(24, Math.floor(Math.min(w / (8 + frame * 2), h / (8 + frame * 2), 80)));
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
+    const cell = Math.max(24 * k, Math.floor(Math.min(w / (8 + frame * 2), h / (8 + frame * 2), 80 * k)));
     board.style.setProperty('--cell', `${cell}px`);
   }
 

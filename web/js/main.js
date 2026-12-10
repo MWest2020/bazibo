@@ -4,6 +4,7 @@ import { BRAND } from './brand.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
+import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { homeLayout } from './home-grid.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
@@ -83,7 +84,7 @@ for (const link of APP_STYLES) link.media = 'all';
 
 /** Resolves when the app's stylesheets are in, or failed (at most 15 s: never a splash for ever). The
  *  home needs them all: the games' sheets also draw their tiles' pictures (.mini-board, ...). */
-function stylesIn(links = APP_STYLES) {
+function stylesIn(links = [...APP_STYLES, ...largeSheets()]) {
   // a sheet whose fetch already ended (also one that failed, whose error event has passed) is not waited for
   const ended = new Set(performance.getEntriesByType?.('resource').map((e) => e.name) || []);
   const waits = links.map((link) => {
@@ -150,6 +151,8 @@ if (inApp(window) && !APP_COUNTS) {
   meta.setAttribute('data-app-csp-offline', '');
   document.head.appendChild(meta);
 }
+// Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.
+useLargeScreens(isOn('groot-scherm'));
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
@@ -511,7 +514,8 @@ function buildTiles() {
       tile.dataset.game = game.id;
       // Bubbels paints its bubbles on a canvas; the other games put their own drawing in a span
       const art = document.createElement(game.id === 'bubbels' ? 'canvas' : 'span');
-      if (art instanceof HTMLCanvasElement) art.width = art.height = 160;
+      // 160 px for its 88 CSS px; on a classroom display (js/groot.js) as many as it is shown at
+      if (art instanceof HTMLCanvasElement) art.width = art.height = uiScale() > 1 ? Math.ceil(88 * uiScale() * Math.min(window.devicePixelRatio || 1, 2)) : 160;
       art.className = 'tile-art';
       art.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span');
@@ -544,13 +548,24 @@ function layoutTiles() {
   const box = $('#tile-groups');
   const screen = $('#screen-home');
   if (!screen.clientWidth) return; // hidden: the observer calls again when it shows
-  const px = (el, prop) => parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0;
+  // a length as px; on a large screen (css/groot.css) a custom property is calc(… * var(--bz-ui)), which a probe resolves
+  const px = (el, prop) => {
+    const v = getComputedStyle(el).getPropertyValue(prop).trim();
+    if (!v.startsWith('calc(')) return parseFloat(v) || 0;
+    const probe = document.createElement('div');
+    probe.style.cssText = `position:absolute;visibility:hidden;width:${v}`;
+    el.appendChild(probe);
+    const w = probe.getBoundingClientRect().width;
+    probe.remove();
+    return w;
+  };
   if (!px(box, '--tile-min')) return; // style.css not in yet (boot calls again once it is: stylesIn)
   const inner = box.parentElement;
   // the real width, not clientWidth's rounded one: a phone 392.73 px wide must not get half a pixel too much
   const room = Math.floor(screen.getBoundingClientRect().width - (screen.offsetWidth - screen.clientWidth)) - px(screen, 'padding-left') - px(screen, 'padding-right') - px(inner, 'padding-left') - px(inner, 'padding-right');
   const max = px(box, 'max-width') || Infinity;
-  const tileMax = parseFloat(getComputedStyle(box).getPropertyValue('--tile-max')); // "none" on phones: the tiles fill the row
+  const rawMax = getComputedStyle(box).getPropertyValue('--tile-max').trim();
+  const tileMax = rawMax.startsWith('calc(') ? px(box, '--tile-max') : parseFloat(rawMax); // "none" on phones: the tiles fill the row
   const groups = [...box.querySelectorAll('.tile-group:not([hidden]) .tiles')];
   const shown = (g) => [...g.children].filter((tile) => !tile.hidden); // a word game hidden for the language takes no place
   const lay = homeLayout(groups.map((g) => shown(g).length), {
@@ -605,7 +620,9 @@ markGroups();
 function drawTileArt() {
   const c = tileArt('bubbels', 'canvas');
   const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, c.width, c.height);
+  ctx.setTransform(c.width / 160, 0, 0, c.width / 160, 0, 0); // drawn for 160 px (larger on a classroom display)
   for (const [x, y, r, col] of [
     [54, 58, 32, 0],
     [110, 50, 27, 3],

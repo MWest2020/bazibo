@@ -21,6 +21,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 // two arrows going round: tap to change
@@ -669,7 +670,8 @@ export function createGanzen(shell) {
     const w = stage.clientWidth - 12 - border - (side ? panel.offsetWidth + 12 : 0);
     const h = stage.clientHeight - 10 - border - (side ? 0 : panel.offsetHeight + 10);
     // the stones sit on a winding path that fills the space (board.js), at most 72 px apart
-    lay = boardLayout(Math.floor(w), Math.floor(h), 72);
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
+    lay = boardLayout(Math.floor(w), Math.floor(h), 72 * k);
     const key = `${game.setup.board} ${lay.w}x${lay.h}`;
     if (key !== drawn) {
       drawn = key;
@@ -678,7 +680,7 @@ export function createGanzen(shell) {
       el.style.setProperty('--step', `${lay.step}px`);
       el.style.setProperty('--stone', `${lay.size}px`);
       // every stone's button is at least 44 px (and a step) wide, centred on its stone
-      const hit = Math.max(44, lay.step);
+      const hit = Math.max(44 * k, lay.step);
       el.style.setProperty('--hit', `${hit}px`);
       cells.forEach((b, sq) => {
         const [x, y] = lay.stones[sq];

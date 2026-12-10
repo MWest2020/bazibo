@@ -24,6 +24,7 @@ import { newSeed, generate, makeRandom } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const MIN_CELL = 44; // px: every square stays a big enough target
@@ -294,7 +295,7 @@ export function createTreintje(shell) {
     else h -= side.offsetHeight + gap;
     if (w <= 0 || h <= 0) return;
     const { p } = game;
-    cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(Math.min(w / p.w, h / p.h))));
+    cell = Math.max(MIN_CELL, Math.min(MAX_CELL * uiScale(), Math.floor(Math.min(w / p.w, h / p.h))));
     svg().style.width = `${cell * p.w}px`;
     svg().style.height = `${cell * p.h}px`;
   }

@@ -23,6 +23,7 @@ import { getLang } from '../../js/i18n.js';
 import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
 
 export { tileSvg };
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -395,7 +396,7 @@ export function createZweeds(shell) {
     const w = box.clientWidth;
     const h = box.clientHeight;
     if (w <= 0 || h <= 0) return;
-    const s = Math.floor(Math.min(w / game.p.w, h / game.p.h, MAX_CELL[game.tier] || 96));
+    const s = Math.floor(Math.min(w / game.p.w, h / game.p.h, (MAX_CELL[game.tier] || 96) * uiScale())); // larger on a classroom display
     $('#zw-grid').style.setProperty('--s', `${s}px`);
     // a picture clue's word goes above it, or under it when there is no room above (off the stage)
     const top = $('#zw-stage').getBoundingClientRect().top;

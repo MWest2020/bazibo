@@ -23,6 +23,7 @@ import * as sfx from '../../js/audio.js';
 import { withTrash, askThrowAway, TRASH } from '../../js/menu.js';
 import { isFreeOnly } from '../../js/free-only.js';
 import { isOn } from '../../js/release.js';
+import { uiScale } from '../../js/groot.js';
 
 /**
  * The paint bucket and "Gladde lijnen" (Mark, 5 Dec 2026: "hebben we al de bucket en no stabilizer
@@ -283,7 +284,8 @@ export function createTekenen(shell) {
     const panel = $('#teken-stage .teken-side');
     const w = stage.clientWidth - 24 - (side ? panel.offsetWidth + 16 : 0);
     const h = stage.clientHeight - 16 - (side ? 0 : panel.offsetHeight + 12);
-    const cssSize = Math.max(160, Math.floor(Math.min(w, h, 720)));
+    const k = uiScale(); // larger on a classroom display (js/groot.js); the page's pixels below stay within 2x of it
+    const cssSize = Math.max(160 * k, Math.floor(Math.min(w, h, 720 * k)));
     const page = $('#teken-page');
     page.style.width = `${cssSize}px`;
     page.style.height = `${cssSize}px`;
