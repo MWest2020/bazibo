@@ -60,6 +60,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
   the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
   Gevoelens parts force it off with `GEVOELENS_ON`).
+  On since his "kwartet-tien live" (mail of 10 Dec 2026; built on his chat of that day, "kwartet mag 10 set hebben
+  voor alle leeftijden"): `'kwartet-tien'`, Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10
+  kwartetten in the full version (two players 8 cards each), the 6 and 8 picked from all ten, no age on the set
+  choices; free stays 4 sets and up to 3 players; killed, a saved 10 opens as 8 ([Kwartet](../games/kwartet.md);
+  smoke part `kwartet-tien`; `kwartet_flow` and `kwartet_layouts` force it off with `KWARTET_EIGHT`). The store
+  listings name no set count since #319 (Kwartet named without one), so there is no "6 en 8" to change.
+  The parents' pages Plannen and Roadmap carry both Kwartet lines, each a whole `<li>` so a kill hides the new one (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
+  The website's Kwartet pages and `llms-full.txt` (`tools/gen-site.mjs`) say "6, 8 of 10" from the flag too, so a kill rewrites them
+  with the stamp; the kill job lets those generated pages change (#329).
   On since his "top. even eventueel de zet ook terug kunnen doen. mag dan door live." (mail of 10 Dec 2026, 18:58, on
   a parent's tip he forwarded that morning, "Goede tip. Kunnen we dat erin verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
@@ -68,13 +77,6 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   On with it, the same mail: `'schaak-terug'`, Schaken's Zet terugnemen also after the end (against the computer
   the child's move and its answer, together the last move; one win a game; [Schaken](../games/schaak.md); smoke
   part `schaak-terug`, `schaak_flow` forces it off with `SCHAAK_TERUG_OFF`).
-  `'test'` too, waiting for his "live" (his chat of 10 Dec 2026, "kwartet mag 10 set hebben voor alle leeftijden"):
-  `'kwartet-tien'`, Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the
-  full version (two players 8 cards each), the 6 and 8 picked from all ten, no age on the set choices; free stays 4
-  sets and up to 3 players; off, a saved 10 opens as 8 ([Kwartet](../games/kwartet.md); smoke part `kwartet-tien`;
-  `kwartet_flow` and `kwartet_layouts` force it off with `KWARTET_EIGHT`). On "live", the store listings' Kwartet
-  line (`store/listing-*.md`: "6 en 8") becomes "6, 8 en 10" with the next store texts.
-  The parents' pages Plannen and Roadmap carry both Kwartet lines, each a whole `<li>` so a kill hides the new one (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
   `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
   `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
