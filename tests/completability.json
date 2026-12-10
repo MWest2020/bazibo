@@ -46,6 +46,7 @@
     "schaak": "a board game against a person or the computer; no shipped levels",
     "sps": "rock, paper, scissors against an animal; no shipped levels",
     "tekenen": "free drawing; no goal to reach",
+    "verhalen": "picture stories read page by page; nothing to win or lose, and every story reaches its end page by turning forward (tests/verhalen.test.js)",
     "vier": "a board game against a person or the computer; no shipped levels"
   },
   "pending": [

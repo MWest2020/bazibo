@@ -1,0 +1,365 @@
+// Verhalen (Stories): short picture stories from around the world, read page by page (Mark's mail
+// of 10 Dec 2026: "Kunnen we een proef doen met ... stories? ... korte verhaaltjes van over de
+// wereld. Slide right voor een page turn of zo.").
+//
+// A story picker with covers; a book that turns its page by a swipe (from right to left the next
+// page, as in a book; the other way back) or by the big arrow buttons (keyboard and screen readers
+// too, and the arrow keys); the last page shows where the story comes from on a world map, with
+// "Nog een verhaal" and "Terug". Nothing to win or lose, no timer, no voice: the child reads, or a
+// grown-up reads aloud. The page slides calmly; with reduced motion it simply changes.
+//
+// Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
+import { meta } from './meta.js';
+import { STORIES, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
+import { sceneSvg, coverSvg, worldSvg } from './art.js';
+import { optionCard, menuLine } from '../../js/menu.js';
+import { foldLocked } from '../../js/fold.js';
+
+const $ = (sel) => document.querySelector(sel);
+const TURN_MS = 260; // one calm slide out and in
+
+export function createVerhalen(shell) {
+  const { t, tap } = shell;
+  const owned = () => shell.unlock.owned;
+  const locked = (id) => meta.isLocked({ story: id }, owned());
+  const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
+  let book = null;
+  let turning = null; // the running page turn: { anims, swap }; finished at once by the next one (finishTurn)
+
+  shell.unlock.onChange(() => {
+    if (onScreen('verhalen-menu')) renderMenu();
+  });
+  shell.onShow((name) => {
+    if (name === 'verhalen-menu') renderMenu();
+  });
+  shell.onLangChange(() => {
+    if (onScreen('verhalen-menu')) renderMenu();
+    if (book) render();
+  });
+
+  // ---------- the story picker ----------
+
+  const title = (s) => t(`verhalen.${s.id}.title`);
+  const place = (s) => t(`verhalen.${s.id}.place`);
+
+  function renderMenu(focusId = null) {
+    const box = $('#verhalen-menu');
+    box.textContent = '';
+    const s = book && storyById(book.id);
+    if (s && book.page > 0 && book.page < s.pages) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'verhalen-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('verhalen.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        shell.show('verhalen');
+        render();
+        $('#vh-next').focus({ preventScroll: true });
+      });
+      box.appendChild(cont);
+    }
+    box.appendChild(menuLine(t('verhalen.lead'), { cls: 'vh-lead' }));
+    const grid = document.createElement('div');
+    grid.className = 'pic-grid vh-covers';
+    for (const st of STORIES) {
+      const isLocked = locked(st.id);
+      const card = optionCard({
+        art: coverSvg(st),
+        title: title(st),
+        sub: t('verhalen.from', { place: place(st) }),
+        locked: isLocked,
+        cls: 'pic vh-cover',
+        label: isLocked ? t('verhalen.coverLocked', { title: title(st), from: t('verhalen.from', { place: place(st) }) }) : '',
+      });
+      card.dataset.story = st.id;
+      card.addEventListener('click', () => {
+        tap();
+        if (locked(st.id)) offer();
+        else openStory(st.id);
+      });
+      grid.appendChild(card);
+    }
+    box.appendChild(grid);
+    foldLocked(box);
+    if (focusId) box.querySelector(`[data-story="${focusId}"]`)?.focus({ preventScroll: false });
+  }
+
+  $('#verhalen-menu-back').addEventListener('click', () => {
+    tap();
+    shell.show('home');
+  });
+
+  function offer() {
+    shell.offerUnlock(t('verhalen.lockedLead'));
+  }
+
+  // ---------- the book ----------
+
+  function openStory(id) {
+    const s = storyById(id);
+    if (!s) return;
+    if (locked(id)) return offer();
+    finishTurn();
+    book = { id, page: 0 };
+    shell.show('verhalen');
+    render();
+    $('#vh-next').focus({ preventScroll: true });
+  }
+
+  function leave(focusId = null) {
+    finishTurn();
+    shell.hideOverlay();
+    shell.show('verhalen-menu');
+    if (focusId) renderMenu(focusId);
+  }
+  $('#verhalen-back').addEventListener('click', () => {
+    tap();
+    leave(book?.id);
+  });
+
+  /** Draw the page in hand: its picture and text, or the end page with the map and the two buttons. */
+  function render() {
+    if (!book) return;
+    const s = storyById(book.id);
+    const end = book.page >= s.pages;
+    const screen = $('#screen-verhalen');
+    screen.dataset.story = s.id;
+    screen.classList.toggle('vh-at-end', end);
+    $('#vh-title').textContent = title(s);
+    $('#vh-sub').textContent = end ? '' : t('verhalen.page', { n: book.page + 1, total: s.pages }); // the end page says "Het einde" itself
+    const scene = $('#vh-scene');
+    const text = $('#vh-text');
+    if (end) {
+      scene.innerHTML = `<div class="vh-frame vh-map">${worldSvg(s)}</div>`;
+      scene.setAttribute('role', 'img');
+      scene.setAttribute('aria-label', t('verhalen.map', { place: place(s) }));
+      text.textContent = '';
+      const head = document.createElement('strong');
+      head.className = 'vh-end-title';
+      head.textContent = t('verhalen.end');
+      const from = document.createElement('span');
+      from.className = 'vh-from';
+      from.textContent = t(`verhalen.${s.id}.from`);
+      text.append(head, from);
+    } else {
+      scene.innerHTML = `<div class="vh-frame">${sceneSvg(`${s.id}.${book.page + 1}`)}</div>`;
+      scene.removeAttribute('role');
+      scene.removeAttribute('aria-label');
+      text.textContent = t(pageKey(s.id, book.page + 1));
+    }
+    $('#vh-end').hidden = !end;
+    $('#vh-prev').disabled = book.page <= 0;
+    $('#vh-next').disabled = end;
+    renderDots(s);
+  }
+
+  function renderDots(s) {
+    const dots = $('#vh-dots');
+    const total = s.pages + 1;
+    if (dots.childElementCount !== total) {
+      dots.textContent = '';
+      for (let k = 0; k < total; k++) {
+        const i = document.createElement('i');
+        if (k === s.pages) i.className = 'vh-dot-end';
+        dots.appendChild(i);
+      }
+    }
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === book.page));
+    dots.setAttribute('aria-label', book.page >= s.pages ? t('verhalen.end') : t('verhalen.page', { n: book.page + 1, total: s.pages }));
+  }
+
+  /** The page turn in hand, done at once (a new turn, a drag, leaving the book): its page lands. */
+  function finishTurn() {
+    if (!turning) return;
+    const job = turning;
+    turning = null;
+    if (job.swap) job.swap();
+    for (const a of job.anims) a.cancel();
+    $('#vh-page').style.transform = '';
+  }
+
+  /**
+   * Turn the page by `dir` (+1 forward, -1 back). `from`: how far (px) a finger already dragged the
+   * page, so the slide goes on from there. Never past the first page or the end page.
+   */
+  function go(dir, { from = 0, by = 'button' } = {}) {
+    if (!book) return false;
+    finishTurn();
+    const s = storyById(book.id);
+    const to = turn(book.page, dir, s.pages);
+    const page = $('#vh-page');
+    if (to === book.page) {
+      settle(page, from);
+      return false;
+    }
+    const job = { anims: [], swap: null };
+    job.swap = () => {
+      job.swap = null;
+      book.page = to;
+      render();
+      if (by === 'button') {
+        // a disabled arrow loses the focus: give it to what comes next
+        if (to >= s.pages) $('#vh-another').focus({ preventScroll: true });
+        else if (to === 0) $('#vh-next').focus({ preventScroll: true });
+      }
+    };
+    page.style.transform = '';
+    if (still() || typeof page.animate !== 'function') {
+      job.swap();
+      return true;
+    }
+    const w = page.getBoundingClientRect().width || 300;
+    const out = page.animate(
+      [
+        { transform: `translateX(${from}px)`, opacity: 1 },
+        { transform: `translateX(${-dir * w * 0.35}px)`, opacity: 0 },
+      ],
+      { duration: TURN_MS * 0.45, easing: 'ease-in', fill: 'forwards' },
+    );
+    job.anims = [out];
+    turning = job;
+    out.finished.then(
+      () => {
+        if (turning !== job) return;
+        job.swap();
+        out.cancel();
+        const inn = page.animate(
+          [
+            { transform: `translateX(${dir * w * 0.35}px)`, opacity: 0 },
+            { transform: 'translateX(0)', opacity: 1 },
+          ],
+          { duration: TURN_MS * 0.55, easing: 'ease-out' },
+        );
+        job.anims = [inn];
+        inn.finished.then(
+          () => {
+            if (turning === job) turning = null;
+          },
+          () => {},
+        );
+      },
+      () => {},
+    );
+    return true;
+  }
+
+  /** A drag that was not a turn: the page slides back to its place. */
+  function settle(page, from) {
+    if (!from || still() || typeof page.animate !== 'function') {
+      page.style.transform = '';
+      return;
+    }
+    page.style.transform = '';
+    page.animate([{ transform: `translateX(${from}px)` }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out' });
+  }
+
+  $('#vh-prev').addEventListener('click', () => {
+    tap();
+    go(-1);
+  });
+  $('#vh-next').addEventListener('click', () => {
+    tap();
+    go(1);
+  });
+  $('#vh-another').addEventListener('click', () => {
+    tap();
+    const next = book && nextStory(book.id);
+    if (!next) return leave();
+    if (locked(next)) {
+      // the end of the free part: the offer over the story list (never over the book)
+      leave(book.id);
+      offer();
+      return;
+    }
+    openStory(next);
+  });
+  $('#vh-done').addEventListener('click', () => {
+    tap();
+    leave(book?.id);
+  });
+
+  // ---------- the swipe ----------
+
+  // One finger (or the mouse) across the page: the page follows it sideways, and when it went far
+  // enough the page turns (stories.js swipeDir). The page has touch-action: none (nothing in it scrolls),
+  // so the browser starts no scroll or fling that would swallow the next tap on an arrow.
+  const pageEl = $('#vh-page');
+  let drag = null; // { id, x0, y0, dx, dy, on }
+  // and a touch that starts on the page (not on a button) is ours from the start: the browser makes no
+  // gesture of it, whose end would swallow the next tap on an arrow as a "stop the fling" tap
+  pageEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!e.target.closest('button')) e.preventDefault();
+    },
+    { passive: false },
+  );
+  pageEl.addEventListener('pointerdown', (e) => {
+    if (!book || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, on: false };
+  });
+  pageEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.dx = e.clientX - drag.x0;
+    drag.dy = e.clientY - drag.y0;
+    if (!drag.on && Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(drag.dy)) {
+      drag.on = true;
+      finishTurn();
+      try {
+        pageEl.setPointerCapture(e.pointerId);
+      } catch {
+        /* a pointer already gone */
+      }
+    }
+    if (drag.on && !still()) {
+      const s = storyById(book.id);
+      const edge = (drag.dx > 0 && book.page === 0) || (drag.dx < 0 && book.page >= s.pages);
+      pageEl.style.transform = `translateX(${Math.round(drag.dx * (edge ? 0.2 : 0.6))}px)`; // a page with nothing beyond it hardly moves
+    }
+  });
+  const endDrag = (e, cancelled) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    const moved = pageEl.style.transform ? Math.round(d.dx * 0.6) : 0;
+    const dir = cancelled || !d.on ? 0 : swipeDir(d.dx, d.dy, pageEl.getBoundingClientRect().width);
+    if (dir) {
+      tap();
+      go(dir, { from: moved, by: 'swipe' });
+    } else settle(pageEl, moved);
+  };
+  pageEl.addEventListener('pointerup', (e) => endDrag(e, false));
+  pageEl.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+  // the arrow keys turn the page too (a keyboard, a remote, a classroom display with a keyboard)
+  document.addEventListener('keydown', (e) => {
+    if (!book || !onScreen('verhalen') || !$('#overlay').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      go(e.key === 'ArrowRight' ? 1 : -1, { by: 'key' });
+    }
+  });
+
+  return {
+    async init() {
+      return true;
+    },
+    open() {
+      shell.show('verhalen-menu');
+    },
+    leave: () => leave(book?.id),
+    testHook() {
+      return {
+        state: () => book && { id: book.id, page: book.page, pages: storyById(book.id).pages, end: book.page >= storyById(book.id).pages, turning: !!turning },
+        open: (id) => openStory(id),
+        go: (dir) => go(dir, { by: 'key' }),
+        stories: () => STORIES.map((s) => ({ id: s.id, pages: s.pages, locked: locked(s.id) })),
+      };
+    },
+  };
+}

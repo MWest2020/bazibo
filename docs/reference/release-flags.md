@@ -85,3 +85,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tools/gen-groot-css.mjs` from every stylesheet: `npm run stamp` runs it, so after any CSS change it comes along;
   a px cap a game sets from JavaScript multiplies by `uiScale()`; px inside an SVG are its own units (`USER_UNITS`); smoke parts `groot`;
   [large screens](large-screens.md)).
+  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
+  korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
+  Geschichten, in Leren): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
+  page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
+  `verhalen_hidden` checks nothing shows while it is off; [Verhalen](../games/verhalen.md)). No other smoke part needs it
+  off: no game or screen of today changes with it, only Leren gets one tile more.

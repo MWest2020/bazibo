@@ -18112,6 +18112,337 @@ def planeten_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Verhalen (Stories), a trial on Mark's mail of 10 Dec 2026 ----------
+
+VERHALEN_ON = {"verhalen": True}
+VH_STORIES = ["schildpad", "anansi", "rijstbal", "olifanten", "feest"]
+
+
+def vh_state(page):
+    return page.evaluate("window.__bubbels.verhalen.state()")
+
+
+def vh_calm(page):
+    """Wait until a page turn has landed."""
+    bz_wait(page, "!(window.__bubbels.verhalen.state() || {}).turning", 3000)
+    page.wait_for_timeout(40)
+
+
+def vh_swipe(page, cdp, way="next", length=0.6, dy=0):
+    """A real finger across the page: `next` from right to left (as in a book), `back` from left to right."""
+    b = page.locator("#vh-page").bounding_box()
+    y = b["y"] + b["height"] * 0.35
+    a, z = (b["x"] + b["width"] * (0.5 + length / 2), b["x"] + b["width"] * (0.5 - length / 2))
+    if way == "back":
+        a, z = z, a
+    bz_finger(cdp, page, [(a, y), (z, y + dy)], steps=10)
+    vh_calm(page)
+
+
+def vh_page_ok(page, label, w, h, problems, shot=None):
+    """A page on screen: the picture or the map, the text, the arrows (48 px or more), the bar; nothing
+    off screen or overlapping the arrows, no sideways scroll."""
+    st = vh_state(page)
+    sel_art = "#vh-scene .vh-map-art" if st["end"] else "#vh-scene .vh-art"
+    art = page.locator(sel_art).bounding_box() if page.locator(sel_art).count() else None
+    if not art or not bz_on_screen(art, w, h) or art["height"] < 60:
+        problems.append(f"{label}: the picture is {art}")
+    text = page.locator("#vh-text").bounding_box()
+    # the text inside its own box: nothing cut off or running under the buttons
+    clipped = page.evaluate("(() => { const p = document.querySelector('#vh-text'); return p.scrollHeight > p.clientHeight + 1; })()")
+    if clipped:
+        problems.append(f"{label}: the text does not fit its box")
+    if not text or not bz_on_screen(text, w, h) or not page.inner_text("#vh-text").strip():
+        problems.append(f"{label}: the text is {text} {page.inner_text('#vh-text')[:40]!r}")
+    if art and text and bz_overlap(art, text):
+        problems.append(f"{label}: the text covers the picture")
+    for sel in ("#vh-prev", "#vh-next", "#verhalen-back"):
+        b = page.locator(sel).bounding_box()
+        if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+            problems.append(f"{label}: {sel} is {b}")
+        elif text and bz_overlap(b, text):
+            problems.append(f"{label}: {sel} covers the text")
+    pg = page.locator("#vh-page").bounding_box()
+    if text and text["y"] + text["height"] > pg["y"] + pg["height"] + 0.5:
+        problems.append(f"{label}: the text runs past the page ({text} in {pg})")
+    if st["end"]:
+        for sel in ("#vh-another", "#vh-done"):
+            b = page.locator(sel).bounding_box()
+            if not bz_on_screen(b, w, h) or b["height"] < 48:
+                problems.append(f"{label}: {sel} on the end page is {b}")
+            elif text and bz_overlap(b, text):
+                problems.append(f"{label}: {sel} covers the text")
+    if page.evaluate("document.documentElement.scrollWidth") > w + 0.5:
+        problems.append(f"{label}: the page scrolls sideways")
+    if shot:
+        page.screenshot(path=str(SHOTS / shot))
+
+
+def verhalen_hidden(browser, base, problems):
+    """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile in Leren (Planeten
+    beside it shows), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
+    ?test, and its line on Plannen and Roadmap stays hidden."""
+    label = "verhalen hidden"
+    if not flag_off("verhalen"):
+        print("verhalen hidden: RELEASE.verhalen is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html?test#verhalen", "/index.html?game=verhalen#verhalen", "/index.html#verhalen-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(VERHALEN_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='verhalen']").count():
+            problems.append(f"{label} {url}: a Verhalen tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "verhalen" in learning or "planeten" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        if "Verhalen" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Verhalen")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Verhalen", "Planeten"), ("en/roadmap/index.html", "Stories", "Planets")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if f"{name}:" in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name + ':' in text}, {other!r}: {other in text}")
+    ctx.close()
+
+
+def verhalen_flow(browser, base, problems):
+    """Verhalen at 390x844 by real touch under the real CSP: the tile in Leren; five covers, the first two
+    open and the other three in the fold offering only OK on the web; De schildpad en de haas from its
+    cover: page 1 with its picture and text, no way back; a real swipe from right to left turns to page 2
+    (the page slides), one from left to right back to page 1; a short swipe and an up-and-down one turn
+    nothing; the arrow button and the arrow keys; then swipes to the end page: "Het einde", the world map
+    with the pin, "Dit verhaal komt uit Griekenland", no next page (a swipe there stays); axe on the menu,
+    a page and the end page; Nog een verhaal opens Anansi; the Android back keeps the page (Verder
+    lezen); Anansi read to its end by the arrow button; Nog een verhaal there is the end of the free part:
+    the story list with the offer (only OK on the web); Terug lands on the story list; with reduced
+    motion a page changes at once; no voice, nothing from outside, nothing saved."""
+    label = "verhalen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=VERHALEN_ON)
+    save_before = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))")
+    bz_tile(page, "verhalen", "Verhalen", "Leren", label, problems)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)]
+    if sorted(covers) != sorted(want):
+        problems.append(f"{label}: the covers are {covers}")
+    page.screenshot(path=str(SHOTS / "verhalen-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verhalen-menu", problems)
+    bz_locked_offers_ok(page, "#verhalen-menu [data-story='rijstbal']", "verhalen-menu", label, problems)
+    # De schildpad en de haas
+    page.locator("#verhalen-menu [data-story='schildpad']").tap()
+    page.wait_for_timeout(200)
+    st = vh_state(page)
+    if where(page) != ["verhalen", False] or not st or st["id"] != "schildpad" or st["page"] != 0:
+        problems.append(f"{label}: the cover opened {where(page)} {st}")
+    if not page.is_disabled("#vh-prev") or page.is_disabled("#vh-next"):
+        problems.append(f"{label}: on page 1 the arrows are prev {page.is_disabled('#vh-prev')} next {page.is_disabled('#vh-next')} (disabled)")
+    first = page.inner_text("#vh-text")
+    if "Haas" not in first or page.inner_text("#vh-sub") != "Bladzijde 1 van 9":
+        problems.append(f"{label}: page 1 says {first!r} / {page.inner_text('#vh-sub')!r}")
+    vh_page_ok(page, f"{label} page 1", 390, 844, problems, "verhalen-page-1-390x844.png")
+    vm_axe(page, "verhalen-page", problems)
+    # a swipe as in a book, and back; during the turn the page moves
+    b = page.locator("#vh-page").bounding_box()
+    y = b["y"] + b["height"] * 0.35
+    pi_touch(cdp, "touchStart", [{"x": b["x"] + b["width"] * 0.8, "y": y}])
+    for k in range(1, 7):
+        pi_touch(cdp, "touchMove", [{"x": b["x"] + b["width"] * (0.8 - 0.1 * k), "y": y}])
+    moved = page.evaluate("getComputedStyle(document.querySelector('#vh-page')).transform")
+    pi_touch(cdp, "touchEnd", [])
+    vh_calm(page)
+    if moved in ("none", "", "matrix(1, 0, 0, 1, 0, 0)") or vh_state(page)["page"] != 1:
+        problems.append(f"{label}: a swipe from right to left: the page moved {moved!r}, now on page {vh_state(page)['page'] + 1}")
+    if page.inner_text("#vh-text") == first or page.inner_text("#vh-sub") != "Bladzijde 2 van 9":
+        problems.append(f"{label}: page 2 says {page.inner_text('#vh-text')!r}")
+    vh_swipe(page, cdp, "back")
+    if vh_state(page)["page"] != 0:
+        problems.append(f"{label}: a swipe from left to right did not go back: page {vh_state(page)['page'] + 1}")
+    vh_swipe(page, cdp, "back")
+    if vh_state(page)["page"] != 0:
+        problems.append(f"{label}: a swipe back on page 1 went to {vh_state(page)['page'] + 1}")
+    vh_swipe(page, cdp, "next", length=0.08)
+    vh_swipe(page, cdp, "next", length=0.3, dy=300)
+    if vh_state(page)["page"] != 0:
+        problems.append(f"{label}: a short or up-and-down swipe turned the page: {vh_state(page)['page'] + 1}")
+    # the arrows and the keys
+    page.locator("#vh-next").tap()
+    vh_calm(page)
+    page.keyboard.press("ArrowRight")
+    vh_calm(page)
+    page.keyboard.press("ArrowLeft")
+    vh_calm(page)
+    if vh_state(page)["page"] != 1:
+        problems.append(f"{label}: after the arrow, ArrowRight and ArrowLeft: page {vh_state(page)['page'] + 1}, not 2")
+    for n in range(2, 9):
+        vh_swipe(page, cdp, "next")
+        if vh_state(page)["page"] != n:
+            problems.append(f"{label}: swiping on, page {vh_state(page)['page'] + 1} instead of {n + 1}")
+            break
+    page.screenshot(path=str(SHOTS / "verhalen-page-9-390x844.png"))
+    vh_swipe(page, cdp, "next")
+    st = vh_state(page)
+    if not st["end"]:
+        problems.append(f"{label}: the last swipe did not reach the end page: {st}")
+    vh_page_ok(page, f"{label} end", 390, 844, problems, "verhalen-end-390x844.png")
+    end_text = page.inner_text("#vh-text")
+    if "Het einde" not in end_text or "Griekenland" not in end_text or "Aesopus" not in end_text:
+        problems.append(f"{label}: the end page says {end_text!r}")
+    if page.get_attribute("#vh-scene", "aria-label") != "Een kaart van de wereld, met een speld in Griekenland":
+        problems.append(f"{label}: the map is named {page.get_attribute('#vh-scene', 'aria-label')!r}")
+    if not page.is_disabled("#vh-next") or page.is_disabled("#vh-prev"):
+        problems.append(f"{label}: on the end page the arrows are wrong")
+    vh_swipe(page, cdp, "next")
+    if not vh_state(page)["end"]:
+        problems.append(f"{label}: a swipe on the end page went somewhere: {vh_state(page)}")
+    vm_axe(page, "verhalen-end", problems)
+    # Nog een verhaal: Anansi
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    st = vh_state(page)
+    if where(page) != ["verhalen", False] or st["id"] != "anansi" or st["page"] != 0 or "Anansi" not in page.inner_text("#vh-title"):
+        problems.append(f"{label}: Nog een verhaal opened {where(page)} {st}")
+    page.locator("#vh-next").tap()
+    vh_calm(page)
+    page.locator("#vh-next").tap()
+    vh_calm(page)
+    page.evaluate("window.__bubbels.back()")  # the Android back button
+    page.wait_for_timeout(150)
+    if where(page) != ["verhalen-menu", False] or not page.locator("#verhalen-continue").count():
+        problems.append(f"{label}: the Android back went to {where(page)}, Verder lezen {page.locator('#verhalen-continue').count()}")
+    else:
+        page.locator("#verhalen-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["verhalen", False] or vh_state(page)["page"] != 2:
+            problems.append(f"{label}: Verder lezen opened {where(page)} {vh_state(page)}")
+    for _ in range(12):
+        if vh_state(page)["end"]:
+            break
+        page.locator("#vh-next").tap()
+        vh_calm(page)
+    if not vh_state(page)["end"] or "Ghana" not in page.inner_text("#vh-text"):
+        problems.append(f"{label}: Anansi's end page: {vh_state(page)} {page.inner_text('#vh-text')!r}")
+    focused = page.evaluate("document.activeElement && document.activeElement.id")
+    if focused != "vh-another":
+        problems.append(f"{label}: after the arrow to the end page the focus is on {focused!r}, not Nog een verhaal")
+    # the end of the free part: the next story is locked
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["verhalen-menu", True] or card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Nog een verhaal after the last free story: {where(page)}, {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "verhalen-offer-390x844.png"))
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label}: after OK: {where(page)}")
+    # Terug on an end page lands on the story list
+    page.locator("#verhalen-menu [data-story='schildpad']").tap()
+    page.wait_for_timeout(150)
+    for _ in range(9):
+        page.keyboard.press("ArrowRight")
+        vh_calm(page)
+    page.locator("#vh-done").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label}: Terug went to {where(page)}")
+    page.locator("#verhalen-menu-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the menu's back went to {where(page)}")
+    save_after = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))")
+    if "verhalen" in save_after or "schildpad" in save_after:
+        problems.append(f"{label}: something was saved: {save_after[:200]}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: the page changes at once, nothing slides
+    ctx = browser.new_context(locale="en-GB", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(VERHALEN_ON))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", "verhalen still")
+    if page.inner_text("#tile-verhalen .tile-name").strip() != "Stories":
+        problems.append(f"{label} still: the English tile says {page.inner_text('#tile-verhalen .tile-name')!r}")
+    page.evaluate("window.__bubbels.verhalen.open('anansi')")
+    page.wait_for_timeout(150)
+    page.click("#vh-next")
+    st = page.evaluate("window.__bubbels.verhalen.state()")
+    anims = page.evaluate("document.querySelector('#vh-page').getAnimations().length")
+    if st["page"] != 1 or st["turning"] or anims:
+        problems.append(f"{label} still: with reduced motion the turn is {st}, {anims} animations")
+    if "clever ideas" not in page.inner_text("#vh-text"):
+        problems.append(f"{label} still: page 2 in English says {page.inner_text('#vh-text')!r}")
+    ctx.close()
+
+
+def verhalen_layouts(browser, base, problems):
+    """Every page and the end page of one story on phones (360x640, 320x568 in German, 844x390 and 568x320
+    on their side), a tablet (768x1024 in English) and a 1080p touch display with the large-screen tier
+    on, and every story's end page at 360x640: the picture, the text and the arrows on screen, the arrows
+    48 px or more and clear of the text, no sideways scroll; the covers on screen; groot's own check on
+    1080p (big enough text and targets)."""
+    sizes = ((360, 640, "nl", "rijstbal"), (320, 568, "de", "olifanten"), (844, 390, "nl", "anansi"), (568, 320, "en", "feest"), (768, 1024, "en", "schildpad"), (1920, 1080, "nl", "feest"))
+    for w, h, lang, story in sizes:
+        label = f"verhalen {w}x{h} {lang}"
+        big = w >= 1600
+        if big:
+            ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=1, has_touch=True, locale="nl-NL", reduced_motion="reduce")
+            ctx.add_init_script(OWNED_APP)
+            ctx.add_init_script(release_on({**VERHALEN_ON, **GROOT_ON}))
+            page = ctx.new_page()
+            watch_requests(page)
+            cdp = ctx.new_cdp_session(page)
+            start_page(page, base + "/index.html?test", label)
+            errors, foreign = page._bz_errors, []
+        else:
+            ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=VERHALEN_ON)
+        page.locator("#tile-verhalen").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen").tap()
+        page.wait_for_timeout(200)
+        for s in VH_STORIES:
+            b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
+            if not b or b["x"] < -0.5 or b["x"] + b["width"] > w + 0.5 or b["height"] < 48:
+                problems.append(f"{label}: the cover of {s} is {b}")
+        page.screenshot(path=str(SHOTS / f"verhalen-menu-{w}x{h}-{lang}.png"))
+        if big:
+            groot_check(page, f"verhalen menu {w}x{h}", 1, problems)
+        page.locator(f"#verhalen-menu [data-story='{story}']").tap()
+        page.wait_for_timeout(200)
+        n = vh_state(page)["pages"]
+        for k in range(n + 1):
+            shot = f"verhalen-{story}-{k + 1}-{w}x{h}-{lang}.png" if k in (0, n - 1, n) or w == 360 else None
+            vh_page_ok(page, f"{label} {story} page {k + 1}", w, h, problems, shot)
+            if big:
+                groot_check(page, f"verhalen {story} page {k + 1}", 1, problems)
+            if k < n:
+                vh_swipe(page, cdp, "next") if k % 2 == 0 else page.locator("#vh-next").tap()
+                vh_calm(page)
+        if w == 360:
+            for s in VH_STORIES:
+                page.evaluate(f"window.__bubbels.verhalen.open('{s}')")
+                page.wait_for_timeout(100)
+                for _ in range(10):
+                    page.evaluate("window.__bubbels.verhalen.go(1)")
+                    vh_calm(page)
+                vh_page_ok(page, f"{label} {s} end", w, h, problems, f"verhalen-end-{s}-{w}x{h}.png")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -21638,7 +21969,7 @@ def a11y(browser, base, problems):
     for lang in ("nl", "en"):
         ctx = browser.new_context(bypass_csp=True, locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": 390, "height": 844},
                                   device_scale_factor=1, is_mobile=True, has_touch=True, reduced_motion="reduce")
-        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON, **GEVOELENS_ON, **OUDERS_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
+        ctx.add_init_script(release_on({**AK_PRINT_ON, **TEKEN_TOOLS_ON, **PLANETEN_ON, **TEKEN_NEW_ON, **GEVOELENS_ON, **OUDERS_ON, **VERHALEN_ON}))  # axe on Uit mijn tekeningen and Tekenen's bucket and Meer kleuren too while they wait for "live"
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: errors.append(f"request {r.url}") if not r.url.startswith(base) and not r.url.startswith("data:") else None)
@@ -23153,6 +23484,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
+         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
@@ -23293,6 +23625,9 @@ FULL_RUN = [
     ("planeten_full", planeten_full),
     ("planeten_turn", planeten_turn),
     ("planeten_layouts", planeten_layouts),
+    ("verhalen_hidden", verhalen_hidden),
+    ("verhalen_flow", verhalen_flow),
+    ("verhalen_layouts", verhalen_layouts),
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),
