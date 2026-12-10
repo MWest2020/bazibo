@@ -144,3 +144,35 @@ Run it again:
 uv run --with playwright python tools/load-timing.py                                   # local web/
 uv run --with playwright python tools/load-timing.py https://bazibo-accept.pages.dev/  # acceptance
 ```
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+**First load** (Mark, 7 Dec 2026: "we laden veel js files. wachten we daar op?";
+[first load](first-load.md)): main.js imports no game's code. The home screen needs
+only the shell, each game's `meta.js` and `strings.js`, and the tiles' pictures in `web/js/tile-art.js`
+(written by `tools/gen-tile-art.mjs`, `npm run tiles`, from each game's own art), all of them
+preloaded by `<link rel="modulepreload">` in `index.html` (`tools/gen-preload.mjs`, also `npm run
+tiles`); `tests/tile-art.test.js` fails when either is stale: run it after changing a tile's art or
+main.js's imports, then `npm run stamp`. `data-home` on
+`<html>` means a tap works (and main.js fades out the splash of `index.html`: the mark on paper from
+`css/splash.css`, the only stylesheet that blocks the first paint: `style.css` and the games' sheets
+are `media="print"` until main.js makes them the page's and waits for them, `stylesIn`; a spinner only after 300 ms); a game's code (`web/js/game-loaders.js`) comes on its tile's tap
+(`startGame`: a calm "Even laden…" card only after 300 ms) or at idle (`prefetchGames`); then the
+service worker registers, then `data-ready` (every game in; the smoke test waits for it and loads
+everything at once with `?test`). A new game adds a line to `game-loaders.js`, its tile picture to
+`tools/gen-tile-art.mjs` and its extras (sound, the gate) to `shellFor` in main.js.
+
+**When code does not come** (issue #221; Mark, 10 Dec 2026: "Bouwen. geen risico en better quality zou
+de default moeten zijn. Kind verliest huidig spel dan niet?"; [first load](first-load.md#when-code-does-not-come)):
+a child never loses a game in progress. Before `data-home` only, `web/js/herstart.js` (a classic script
+in the head, before main.js) reloads a start whose script did not load (an `error` event, an unhandled
+"Failed to fetch dynamically imported module" / `ChunkLoadError`, or main.js not running after 20 s with
+the splash up; main.js sets `data-boot`) exactly once per session (`sessionStorage` `bazibo-herstart`;
+none without it), then shows a calm card on the splash with "Opnieuw proberen". From `data-home` on it
+does nothing. A game's code that does not come is asked once more at once (`loadCode` in
+`game-loaders.js`), then the "Opnieuw" card, which loads it again in the page: never a reload from a
+game (only a second Opnieuw for the same game on the home screen starts anew, for a browser that keeps a
+failed module). The card's three lines are the one exception to `t()` (i18n.js may be what failed). Release flag `herstart-vangnet` (`true`, built as quality by default; only a kill switch).
+Tests: `tests/herstart.test.js`, smoke part `herstart`. Keep any new `location.reload()` out of play.

@@ -127,3 +127,35 @@ without a screen; the screen in `tekenen.js`).
   there after a reload; `shots/teken-stempels2*`) and `tekenen_new_hidden` (while the flags are off
   for players: no button, five stamps, and a drawing with a sheet colour and a circle still drawn),
   and the `a11y` part checks the drawing page with the bucket and the toggle, and the sheet of Meer kleuren.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Tekenen: a drawing is a list of strokes and stamps (`web/games/tekenen/drawing.js`, pure, with a
+test), saved as a short text through `saveDrawing`/`loadDrawings` only (never `saveGameOption`);
+the text stays under `DRAWING_MAX` (coarser strokes first, then "the page is full") and must be
+`isDrawingText`, which storage.js and `sanitizePayload` check too (drawings only in the `tekenen`
+section, at most `DRAWINGS_BUDGET` characters per code). What is kept when lives in `session.js`
+(tested without a screen): undo never goes back past the drawing as it was opened, a drawing that
+was kept when opened may always be kept again, and an empty page deletes a drawing only when the
+child leaves, never from the autosave. The bin in "my drawings" goes through `session.remove`, which
+uses storage.js `deleteDrawing` (a `{t, gone}` marker newer than the drawing, unknown fields kept);
+if the page still holds that drawing it forgets it, so no autosave, leaving or undo brings it back,
+and its place in the album is free at once (a 4th drawing after a delete on the free version). A merge or transfer never pushes the receiver's own
+drawings out: the oldest incoming ones are left out and the card says how many. The mirror maths
+is in `symmetry.js` (the dihedral group of 2, 4, 6 or 8 lines, tested); stamps are vectors in
+`render.js` (the puppy keeps floppy ears); the stroke under the finger is drawn only by its new
+points. The paint bucket (Verfemmer) is a fill item, a point and a colour, drawn by a scanline
+flood fill (`fill.js`, pure, tested) always on a 1024 px raster of the page as drawn up to it
+(`render.js` `prepareFills`), so every canvas that shows the drawing (page, thumbnails, Aankleden's
+print) fills the same pixels; with mirror lines on it fills every copy. "Gladde lijnen" (on by
+default, `games.tekenen.smooth`) is per stroke: off, the stroke is stored with its raw points
+(`RAW_TOLERANCE`) and an `R` item after it (an older app draws it as an ordinary stroke) and drawn
+straight; strokes without the flag stay smoothed, so old
+drawings never change. Both hang on `isOn('tekenen-tools')` (`'test'` in `release.js`: on on acceptance only;
+details in [the game's page](tekenen.md)). Free: every colour, brush, the eraser, the
+bucket, Gladde lijnen, undo and `FREE_DRAWINGS` (3) kept drawings; the full
+version adds mirror mode, stamps and up to `MAX_DRAWINGS` (100). Touch targets stay 44 px or more.
+
+The bin in the list of the child's own pictures: [throwing away a picture](../reference/shell-ui.md#throwing-away-a-picture).

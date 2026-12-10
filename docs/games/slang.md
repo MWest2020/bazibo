@@ -45,3 +45,20 @@ snake on a grass board, everything drawn in code.
   10, 9, 8 …), and the oldest tier says that bumping into a fence, a stone or yourself counts.
 - Leaving a round for the menu keeps it while the app stays open ("keep playing"); it is not saved.
   A kept letters round spells the new language's word after a language switch.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Slangetje: rules in `web/games/slang/rules.js` (pure; `pathDirection` is the path finder the tests
+and the smoke test play with), 30 levels in `levels.json` (`size` is [short, long]; walls are
+given for the upright board and turned on a sideways one). `npm test` plays every level to the
+end in both languages and orientations; a new level or word must pass that. The youngest tiers
+must never be losable (wrap-around, no bump into yourself, no walls). `WORDS` is the first eleven
+plus `MORE_WORDS`, ids from the word bank (`letters/bank.js`, in capitals, at most 7 letters, no
+lange ij); the random rounds pick by length (`WORDS_BY_TIER`: up to 4 letters for the youngest, up
+to 6, then all), and `tests/slang.solvable.test.js` eats every word up. That file is also the
+always-finishable proof (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): every level
+and `SOLVABLE_SEEDS` random rounds per kind and tier on every board eaten up (the oldest tier by a
+guide that keeps its tail in reach), and random children on all of them: the next thing always on
+the board where the head can get to it, and every round ending, won or bumped (the try-again card).

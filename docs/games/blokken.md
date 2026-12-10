@@ -22,3 +22,24 @@ bridge of five; never the classic T, S, Z, L or J), no classic colour set and no
   long. A careful player reaches the goal in every age (tested over 200 seeds per age).
 - No voice; the shell's sounds (a tick per square, a soft thud, a chime for a row).
 - Saved under `games.blokken`: rounds finished per age, the how-to card seen and the last age.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Blokkenregen (Block Rain, id `blokken`; Mark, 1 Dec 2026, issue #136: "Tetris"): an original
+falling-shapes puzzle. Never use the names "Tetris", "Tetromino" or any of its trademarks, its
+seven-colour set, its 10x20 well or its music (code, strings, store texts). Our own shapes (`SHAPES`
+in `rules.js`: twos and threes for 3-5, then the square, the long four, the five-square chair and
+bridge; never the classic T, S, Z, L or J, tested), cushion blocks in Bazibo's colours with one face per shape (`art.js`). Rules pure
+and tested (`tests/blokken.test.js`: turning, moving, landing, full rows, the seeded bag, a careful
+player reaching the goal in 200 seeds per age). Calm: the fall is `FALL_MS` (one row a second) for
+every age and never speeds up (a falling shape needs a pace, like Slangetje's snake; it is never a
+timer on the child and never faster with progress); it stops on any card, the menu and in the
+background. Never lost: a shape with no room gently empties the well (`lock` `emptied`, `helps`), and
+only that costs a star. A tap turns, a slide moves, a swipe down drops; the buttons act on
+`pointerdown`; the well prevents touch defaults so no fling eats the next tap's click. The
+completability proof is `tests/blokken.solvable.test.js`: the careful player over `SOLVABLE_SEEDS` seeds
+per age, and random children tapping, swiping and dropping: never a stuck well, and the goal from
+wherever they stop. Free: ages 3-5
+(`meta.freeAges`). Saved: rounds finished per age (`random`), `howSeen`, `lastAge`.

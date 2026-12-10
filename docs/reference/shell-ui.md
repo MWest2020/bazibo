@@ -1,0 +1,78 @@
+# Shell UI: tokens, menus and the home screen
+
+The design tokens, the shared menu components, the fold for locked choices, the home screen and the shared bin for a child's pictures.
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+## Design tokens, menus and the fold
+
+**What this is:** Bazibo (repo and package still called bubbels), one app of play-and-learn
+games for children of 3 to 10, with one €1 purchase for everything. Static web app in `web/` (plain HTML/CSS/JS, canvas, ES modules): the
+shell in `web/js/` (home tiles in sections, settings with Over Bazibo, offer, parental gate, save data), each game in
+`web/games/<id>/` (the bubble shooter `bubbels`, the puppy puzzle `dogudoku`, the picture sudoku `picturedoku`, finding pairs `memory` (shown as Paartjes / Pairs), the jigsaw `legpuzzel`, hide and seek `verstop` (shown as Verstoppertje / Hide and Seek), the railway path puzzle `treintje` (shown as Treintje / Train Tracks), four in a row `vier`, checkers `dammen`, tigers and goats `baghchal` (shown as Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)), chess `schaak` (shown as Schaken / Chess), the game of the goose `ganzen`, the race game `pachisi` (shown as Ludo with the line "met één dobbelsteen" / "with one die" under it; Ludo is the default mode, Pachisi, the original from India, the second), the quartets card game `kwartet`, the learning snake `slang`, colouring pages and mandalas `kleuren`, free drawing with a mirror mode `tekenen`, how paint colours mix `verf` (shown as Verf mengen / Mixing Paint), the toy piano `piano`, the drum kit `drums` (shown as Drumstel / Drums), telling time `klok`, learning the letters by sight `letters`, the garden maze `doolhof` (shown as Egeltje / Little Hedgehog), adding and taking away on a number line `kangoeroe` (shown as Kangoeroe op de getallenlijn / Kangaroo Hops), what goes into bread and other dishes `keuken` (shown as Keukentje / Little Kitchen), counting money in a little shop `winkel` (shown as Winkeltje / Little Shop), a colour game about the Stroop effect with an optional race `kermis` (shown as Kleurenkermis / Colour Fair), topography with map packs `kaart` (shown as Kaartpuzzel / Map Puzzle), recording your voice for a parrot to say back `papegaai` (shown as Papegaai / Parrot), a little disco with songs, dancers and lights `disco` (shown as Disco / Disco), a kids' DJ desk with loops, sliders and a recorded set `dj` (shown as DJ-set / DJ Set), sorting rubbish into the Dutch bins `afval` (shown as Afval sorteren / Sort the Rubbish), the lemonade pouring puzzle `schenken` (shown as Limonade / Lemonade, the falling-shapes puzzle `blokken` (shown as Blokkenregen / Block Rain), the mole logic garden `mollen` (shown as Mollentuin / Mole Garden), rock, paper, scissors `sps` (shown as Steen, papier, schaar / Rock, Paper, Scissors), continuing a pattern of beads `kralen` (shown as Kralenketting / Bead Patterns), Disco's fitness variant `beweeg` (shown as Beweegdisco / Move Disco, in Actie), the word search `woordzoeker` (shown as Woordzoeker / Word Search, in Puzzels), the picture crossword `zweeds` (shown as Zweedse puzzel / Picture Crossword, in Puzzels), dressing up Disco's three friends `aankleden` (shown as Aankleden / Dress Up, in Creatief), decorating a garden `tuintje` (shown as Mijn tuintje / My Garden, in Creatief), a touchable solar system `planeten` (shown as Planeten / Planets, in Leren), recognising feelings with Disco's friends `gevoelens` (shown as Gevoelens / Feelings, in Leren)). Wrapped with Capacitor as Android and iOS
+apps (`android/`, `ios/`; release steps in `docs/release.md`). Roadmap:
+`docs/reference/roadmap.yml` (shown on westerweel.work/nu/; mark an item done only with
+evidence, in the same PR). Design: `docs/design/` (the style audit and the 2.0 proposal, approved by
+Mark 21 Nov 2026 and built in phases; `tools/design_audit.py` re-measures contrast and touch targets
+with screenshots). The design tokens are the `--bz-*` custom properties at the top of
+`web/css/style.css`: colours (the brand of round 3 from `design/brand/tokens.json`, Mark 24 Nov
+2026: paper `--bz-base` page, ink, soft ink, brand violet; `tests/brand.test.js` checks them against
+that file and the contrast rules below), type scale, spacing, radii, touch sizes, depth. New CSS uses the `--bz-*` names; the old ones
+(`--primary`, `--ink`, `--gold`, `--sky`...) are aliases. Text never sits white on the warm accent (ink
+instead), locked text is `--bz-ink-quiet`, an empty star is an outline (`--bz-star-empty`), and
+Bubbels shows no points. Every game menu is built from the shell's menu components (phase 2):
+`web/js/menu.js` makes them (`menuHead`, `menuLine`, `optionCard`, `optionBox`, `segCard`,
+`levelCell`, `starsHtml`, and for a list of the child's own pictures `withTrash` and `askThrowAway`) and `web/css/style.css` styles them (`.menu`, `.option-card` with its
+`.wide`, `.pic` and `.lead` forms, `.option-box` and `.seg-card` for the computer's levels,
+`.player-slot` for who plays, `.level-cell` in a `.level-grid`, the random card, `.menu-actions` for
+the Play bar with `.with-actions` on its scroll area, `.bar-title` for a bar with a line under its
+title). Use the helpers; a few parts are still built in the game with the same classes (the
+computer's level segments and the player slots of the board games, Kwartet's set counts,
+Paartjes' cards, Ganzenbord's counting cards): keep their picture `aria-hidden="true"`, so a
+button's name is its words only. A game adds its own hook classes (`puzzel-opt size-p9`) and art,
+never its own button look. Every option has a picture from the
+game's own art; a level cell shows its stars only once played (quiet stars). The selected option,
+segment, player and the next level are the group's tint with a 3 px border in the group's accent:
+each group has three colours in `style.css` (`--bz-learning-acc`, `-tint`, `-ink`, and the same for
+puzzles, board, creative, action, the five scraps of the logo; an accent is 3:1 or more on white and
+on the paper page, the ink 4.5:1 or more on its tint, text sits on the tint or in the ink, never on
+the accent), and
+`main.js` gives every game screen its group (`data-group`, from `meta.group`), which sets
+`--bz-group-acc/-tint/-ink`. Touch targets in a menu are 48 px or more. Locked choices never sit between the free ones: every game menu ends its
+render with `foldLocked(box)` (`web/js/fold.js`), which moves each button with the class `locked`
+into one closed "Volledige versie" fold at the end of the menu, under a copy of its section's
+heading (or the `data-fold-head` name of a group inside a card, like the computer's levels). The
+buttons are moved, not copied, so their own click still offers the full version (OK on the web,
+`offerUnlock` in the app); with the full version nothing is locked and there is no fold. A new menu
+choice that is locked gets the class `locked` and nothing else. Exceptions: the play screens of
+Tekenen (mirror, stamps) and Papegaai (voices), which are tools, not menus. The smoke test opens
+the fold by a real tap (`choose`, `unfold` in `tests/smoke.py`). What the fold empties gets the class
+`fold-emptied` (display none) and comes back on the next call, so a menu kept in the page shows
+again after a purchase or a restore; the smoke test buys in the session and checks Bubbels and Dogudoku.
+
+## Home screen sections
+
+The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
+`meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
+audience: Leren first for teachers, then Puzzels, Bordspellen, Creatief, Actie; a new game picks
+one); each section sits on its group's tint with its name in the group's ink; an optional `subKey`
+puts a small second line under the name (Ludo); a section's name stands beside its group mark.
+**Mijn spelletjes** (starred games on top, #194) is parked: taken out of the code completely on 7 Dec
+2026 (Mark: "niet commented out, maar tijdelijk volledig weg"), to come back in a controlled way,
+step by step on acceptance first. Only the data stays: `settings.favorites` in a save is kept as
+it is and still travels (`keptList` in `web/js/transfer.js`; [save data](save-data.md)).
+
+## Home grid
+
+Each section is a CSS grid of balanced rows (Mark, 27 Nov 2026: "Should be 2*4 tiles"): `web/js/home-grid.js` (pure, `tests/home-grid.test.js`) takes the room for c tiles of at least `--tile-min` and gives n tiles rows = ceil(n/c), columns = ceil(n/rows) (8 where 7 fit: 2 rows of 4), and when one tile would still stand alone in the last row (7 in 3 columns), or the last row would be two or more short (16 in 6 columns), the last rows take one tile less and stand centred (3, 2, 2; 6, 5, 5; `.tiles.brick`); `main.js` (`layoutTiles`, on load and on every resize) sets `--cols`/`--tracks` per section and `--tile`/`--groups-w` on `#tile-groups`. 3 tiles a row on most phones (filling the row; a section with fewer tiles keeps that row's columns, left-aligned), 2 at 320 px (an odd count ends in one centred tile there: 3 columns would be under `--tile-min`), tiles of exactly `--tile-min` on wider screens; the sections are stacked and all as wide as the widest, never wider than the screen, so there is never sideways scroll from 320 px up (`tests/smoke.py home`).
+
+## Throwing away a picture
+
+Throwing away (Mark, 24 Nov 2026): Tekenen's "my drawings" and Kleurplaten's "my pictures" give each
+picture a small separate bin of 48 px on its corner (`withTrash`), hanging out below the card into
+the wider row gap of `.keep-grid` and a little to the right, so the card's middle third (88 px cards
+at 320 wide) stays free for opening it and the bin never reaches the next card; it asks a short
+card with the picture, "Weggooien?" and big Nee / Ja (`askThrowAway`): Nee first, where a second
+tap on the bin lands, and focused, so a second or held Enter only closes the card; "Ja" does
+nothing in its first `THROW_AWAY_WAIT` ms, so a double tap never deletes. No parental gate: it is
+the child's own.

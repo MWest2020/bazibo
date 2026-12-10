@@ -36,3 +36,64 @@ own, drawn in code.
 - Saved under `games.verstop`: stars per round, random rounds per tier, the how-to cards seen,
   the last place and the last tier. A round in progress is kept while the app stays open ("keep
   playing").
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Verstoppertje (Hide and Seek, id `verstop`): Mark's search game (20 Nov 2026: "find a little animal
+and where it can be, lift a little stone or look behind a little tree; if it is not there another
+little figure waves"). "Verstoppertje" / "Hide and Seek" are generic words; never use "Waar is
+Wally", "Where's Waldo/Wally", "Kiekeboe" or any other franchise name (code, strings, store texts),
+and never draw a striped red-and-white figure with glasses and a bobble hat or anything like that
+franchise. All art is ours, in `art.js`: every animal, creature and spot differs by shape and colour
+(`COLORS`, tested), no ids or `url(#)` in the drawings; a figure's `vz-arm` group is drawn from the
+shoulder up and to the right (CSS waves it round that corner); a door's or flap's figure is shrunk
+into its doorway (`figureFit`) and grows back to full size once found. The rounds and what a tap
+means are pure in `rules.js` (tested in `tests/verstop.test.js`, 200 seeds per scene and tier: the
+animal behind exactly one spot, no occupant twice in a round, look-alikes the same animal with
+another feature or none, never a feature close to the animal's own colour (`NOT_WORN`; every
+feature an animal may wear 90 or more apart in RGB, at least two per animal), every round ends when every spot is opened in any order, straight to the
+animal is 3 stars). The animal moves on (Mark's playtest, 20 Nov 2026: the hedgehog 5 times in the
+same spot, because every round was seeded alone and "again" replayed it exactly): `placeAnimals`
+never hides an animal behind the kind of spot or in the place on screen (`samePlace`, judged in
+`PLACE_BOXES`) of an animal of the round before, and no kind or cell more than `MAX_SAME_SPOT` (2)
+times in a tier's 6 rounds (tested over the menu's rounds and 200 seeded runs per scene and tier,
+the centres apart in every measured box); a round played again (`fixedRound(id, after)`, the same
+friends) and a random round avoid the round just played too. A round id keeps its number and
+animal, so saved stars stay with it. Tiers are harder by what the child must do, never by speed: t1 4-5 spots and
+one animal, t2 6-7 spots and two animals, t3 7-8 spots with two look-alikes and on even rounds the
+memory question (`memoryAsk`: the first creature met; none met, no question). Never "wrong": a
+look is a hello ('friend' or 'lookalike'), the spot settles back ajar so the child sees where they
+looked, the memory question closes every spot. Hints (Mark's playtest, 23 Nov 2026: "otherwise it is
+just guessing"): a bit of the animal peeks out over the top of its own spot (`clueFor`/`cluesOf` in
+`rules.js`, tested over the same 200 seeds per scene and tier: every animal's spot gives its own
+clue, never a friend's spot; the peeks are `PEEKS` in `art.js`, the head-top that tells it apart
+(spines, long ears, floppy ears, tufts, eye stalks...), all about as high, drawn behind the cover at
+the spot's `PEEK_AT` (for a door out of the stump's hollow, under the stump's `front`, which every
+door draws with or without a hint), in its own colours; a whole peek stays inside its spot's box, and
+`vz-clue` holds nothing but the peek, so between two peeks a spot with a hint draws exactly the same
+pixels as one without). The sandcastle's flag is `CASTLE_FLAG` (sky blue): never a feature's colour
+(a red flag read as the red scarf) and far from every animal's (tested). Harder by tier (`TIERS[t].clue`), never by speed: t1 `always` (a
+little of it from the start, still), t2 `sometimes` (each animal's head comes up now and then and
+goes back, each clue spot on its own beat), t3 `rarely` (less often, only a little) and the
+look-alikes peek too, each with a glimpse of its own feature's colour (or none), so "a hedgehog is
+here" is not enough and the colour tells the real one apart (the glimpses in `PEEK_FEATURES` sit as
+high as the head, so they show over every kind of spot). Slow CSS slides only, no flash, no arrow or
+glow; gone once the spot is opened, in the memory question and at the end; with
+`prefers-reduced-motion` every clue stands still and in sight, as far out as at its peak. Seen is
+measured in pixels, not CSS state (`verstop_hint_pixels`, `tests/smoke.py verstop-pixels`): every
+animal over every kind of spot with every feature, still, at the peak and with reduced motion, adds
+at least `VZ_HINT_MIN` pixels to a spot drawn 200 px wide (t1 400, t2 600, t3 200), a feature at
+least `VZ_FEATURE_MIN` (150) in its colour, and nothing outside the spot; with the peek slid away,
+every kind of spot with a hint draws 0 pixels different from one without (a hint must never give
+the spot away by itself); a new animal, spot or feature must pass it. `starsFor` counts extra looks only, each spot once
+in a round (a second look at a spot counts nothing, also in the memory question), never time; a hint changes nothing there. No timers, no voice; sounds are the shell's
+`plink` and `chime`. Spots are buttons placed by `spotLayout` (pure, tested over every box from 260 x
+290 up and the measured smoke-test boxes: `MIN_SPOT` 64 px or more, inside the box, never
+overlapping); only CSS transforms move the cover and the figure inside them. Free: tier 1 in the
+garden (`meta.freeScenes`, `meta.freeTiers`); the full version adds the forest, beach and farm,
+tiers 2-3 and random rounds. Saved: stars per round (`<scene>-<tier>-<n>`), random rounds per tier,
+`howSeen`, `lastScene` and `lastTier` (all shapes `sanitizePayload` already knows). New animals or
+creatures need a drawing, a unique colour and `verstop.the.<id>` (animals also `verstop.an.<id>`)
+in both languages.

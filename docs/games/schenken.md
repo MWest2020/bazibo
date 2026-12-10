@@ -61,3 +61,24 @@ spoken.
   else 1. Undone pours still count. Never time.
 - Free: the 12 levels for 3-5 (`meta.freeTiers`). The full version adds 6-7 and 8-10.
 - Saved under `games.schenken`: stars per level, the how-to card seen and the last tier.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Limonade's menu levels (seed and kinds) come from `tools/gen-schenken.mjs` into `web/games/schenken/levels.js`, never by hand; the curve and the colour-blind check are in `tests/schenken.test.js`.
+
+Limonade (Lemonade, id `schenken`; Mark: "Pouring glasses"): our own lemonade glasses (`art.js`; every
+flavour a colour 60+ apart in RGB and its own sign on every layer, tested). The rules, the solver and
+the levels are pure in `rules.js`: a pour moves the whole top colour as far as it fits, onto the same
+colour or into an empty glass; done when every glass is empty or full of one kind; `solve` is a
+depth-first search over positions with pruning (a one-colour glass into an empty one, a second empty
+glass) and a node budget; `makeLevel` shuffles, refuses a glass done at the start or too many equal
+neighbours, and keeps only solvable ones (tested: every menu level and 200 seeds per tier solvable
+without a budget, in time). `TIERS`: 3-5 three kinds in glasses of three, 6-7 four and five, 8-10 six
+to eight, always two empty glasses, 12 levels each. A tap picks up, puts down or pours (`tapGlass`;
+a pour that cannot happen says why); undo by history, always; after every pour `stepsBack` says how
+many undos lead back to a position that can still be finished, and while that is 1 or more the undo
+button glows and the line says how often to tap it (Mark, 3 Dec 2026: "games moeten altijd
+uitspeelbaar zijn"; tested in `tests/schenken.solvable.test.js` from positions random children reach); `starsFor` by pours against the
+solver's `par` (undone pours count), never time. Free: t1. Saved: stars per level, `howSeen`, `lastTier`.

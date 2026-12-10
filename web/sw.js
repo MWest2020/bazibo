@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-04fc3200c9';
+const VERSION = 'bubbels-0ad4407f81';
 const ASSETS = [
   './',
   'index.html',
@@ -572,7 +572,7 @@ const HASHES = {
   'games/pachisi/modes.js': '60d97507c0b525a5',
   'games/pachisi/pachisi.css': 'dc33c16ffeb5f4fe',
   'games/pachisi/pachisi.js': 'f2f6a94e57e6a0ee',
-  'games/pachisi/rules.js': '576cb249b1336657',
+  'games/pachisi/rules.js': 'bebdabb7f12bfd8d',
   'games/pachisi/strings.js': '6e3325988f83bc4c',
   'games/kwartet/ai.js': 'e350828c71ff2de9',
   'games/kwartet/art.js': 'b22e8cb6e26b065e',
@@ -640,7 +640,7 @@ const HASHES = {
   'games/verstop/verstop.js': '7e39bed17819218f',
   'games/treintje/art.js': '29309c9b1921d6d0',
   'games/treintje/check.js': 'cdbdf57f8db42cf0',
-  'games/treintje/generate.js': 'e4a41fedb2386b4e',
+  'games/treintje/generate.js': '09bee807ab4ad177',
   'games/treintje/meta.js': '96ea485f7a5a3c22',
   'games/treintje/rules.js': '73af879b37abaea4',
   'games/treintje/strings.js': 'aac96f32d553799c',

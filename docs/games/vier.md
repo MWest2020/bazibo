@@ -33,3 +33,20 @@ with round holes and picture tokens, never "Connect Four" or its blue frame with
   the line and Verder again. The same in Schaken, Dammen, Tijgers en geitjes and Vier op een rij
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
   844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Vier op een rij: rules in `web/games/vier/rules.js`, the computer in `ai.js` (pure, seeded in the
+tests: hard and medium never miss a win or a block, easy loses often to a simple strategy, every
+level plays only legal moves). Never call it "Connect Four" and never use its blue frame with red
+and yellow discs. Win counters go through `recordStars` (they only go up).
+
+Spike "Samen op twee telefoons" (Mark, 26 Nov 2026; `docs/design/coop-qr-webrtc.md`): two phones in
+one room over WebRTC, signalled by two QR codes, only with `?test&coop` in the address. No server,
+no STUN or TURN (`iceServers: []`; `tests/vier-coop.test.js` fails on any other), nothing saved.
+The code is untrusted (`coop-codec.js` `decodeSignal`: only local host candidates, every field
+checked); only moves travel, judged by both phones (`coop-proto.js`); everything closes on leaving
+and in the background (`coop.js`). Two browsers play it in `tests/coop.py` (own network namespace,
+no internet; not in CI yet).

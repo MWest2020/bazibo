@@ -26,3 +26,17 @@ Ravensburger trademark, as "Connect Four" is for Vier op een rij).
 - Saved under `games.memory`: the best stars alone per board and set, the child's wins against the
   computer per board (counters that only go up), and the last menu choice. A game in progress is
   kept while the app stays open ("keep playing").
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Paartjes (Memory, id `memory`): never call it "Memory" on screen (a Ravensburger trademark). Rules in
+`web/games/memory/rules.js` (pure, tested: a deal has every picture exactly twice, a pair keeps the
+turn, a miss waits for `hide` and passes the turn, most pairs wins, `starsFor` counts turns and
+never time, `bestGrid` turns the grid to fit). The computer in `ai.js` (pure, seeded in the tests:
+only legal cards, every game ends, a child who remembers beats it in at least 85% of games and one
+who remembers a third of the cards in at least 30%); keep it gentle. Cards in `art.js`: every set
+needs at least as many pictures as the biggest board has pairs, each different by shape and colour
+within its set, with a name `memory.pic.<id>` in both languages. Free: 2×3 and 3×4 with the fruit;
+the full version adds 4×4, 4×5 and the picture-book and shapes cards.

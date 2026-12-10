@@ -41,3 +41,68 @@ cloth, the pawns and the cowrie shells drawn as SVG in `art.js`). Rules as on Wi
   that square and it walks there, with the count on every square. The last move can be taken back.
 - Free, in both modes: two players, a child against the easy computer or two children. Full
   version: a 3rd and 4th player and the medium computer.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Ludo (id `pachisi`, kept so saves, transfer codes and older app versions keep working; never rename
+it): one race game in two modes, played by `pachisi.js` through `modes.js` (pure: each mode's rules,
+geometry, board, computer and what the child counts); Ludo is the default, Pachisi the second mode,
+picked in the game's menu (`setup.mode`; a setup saved without a mode opens Ludo). Mark (19 Nov 2026,
+after playtesting Pachisi): the main game is Ludo, with the rules Dutch children know. "Ludo" is a
+generic public-domain name and may be used; never use the names "Mens erger je niet", "Mensch
+ärgere Dich nicht" or "Parcheesi" anywhere (code, strings, store texts), and never copy a
+publisher's board or artwork (no yellow board with round holes, no red/yellow/green/blue corners).
+Players are Zon, Maan, Ster, Lotus (Sun, Moon, Star, Lotus) in both modes: beehive pawns in saffron,
+violet, teal and rose, each with its own symbol (`art.js`).
+Ludo: rules in `web/games/pachisi/ludo-rules.js` (pure, source cited there: Wikipedia's "Ludo",
+played the way Dutch families play; tested in `tests/ludo.test.js`: a cross of 40 squares on an
+11×11 grid with 4 home squares per player and a free middle, every step a neighbour, starts 10
+apart; one die; only a 6 brings a pawn onto its start square and throws again; a 6 must bring a
+pawn out when the yard has pawns and the start square is free of your own (Schmidt's official
+rules and Wikipedia NL); while pawns wait in the yard, your own pawn on the start square must move
+first whenever it can (`whyNot` 'clear', also on the throw right after it came out); every 6 throws
+again (no three-sixes rule); three tries (`TRIES`) only when no pawn can move at all (`canMoveAtAll`:
+all in the yard, or only pawns in the home squares that cannot move up; one that can means one
+ordinary throw);
+landing on an opponent sends it to its yard, no safe squares (start squares neither); never onto
+your own pawn (walking past is fine; no blockades); the home squares need an exact throw; a throw
+nobody can use is lost; 200 seeded games with 2-4 players and 2 or 4 pawns all end, never two pawns
+on one square; `MAX_THROWS` as the fallback). The board in `ludo-art.js`: our own, rounded squares
+on a pale sky, soft yards with nests, a flower in the middle. The die: one face with tappable pips;
+"Zelf tellen" taps the pips (a tap anywhere on the die counts the nearest pip not counted yet).
+The computer in `ludo-ai.js` (pure, seeded: only legal moves; easy picks at random and takes a
+capture only now and then, so a sensible child wins at least 3 in 4 games with 4 pawns; medium
+weighs captures, the home squares, a new pawn out, danger (a pawn 1-6 behind) and progress, and
+beats easy in at least 70 of 100). Saved wins: `ludo-cpu-<level>`.
+Pachisi (mode `pachisi`): the traditional race game from India (public domain), our own version made
+for children. Our board is an
+Indian-inspired cloth drawn in code (`art.js`: madder cloth, gold stitching, cream squares, saffron
+castles with the stitched cross, paisleys, a lotus on the Charkoni). Rules in `web/games/pachisi/rules.js` (pure, source cited there: Wikipedia's "Pachisi";
+tested: the 3×8 arms round the Charkoni, the 84-step path down the own middle column, round
+counter-clockwise and back up, the 12 castles (the 25-from-home one too), the six-shell table
+(2-6 open shells = 2-6 steps, 1 open = 10, none = 25; 6, 10 and 25 throw again), captures outside a
+castle sending every opponent pawn there back, no landing on a castle an opponent holds, a lost
+throw, the win, 200 seeded games with 2-4 players and 2 or 4 pawns that all end). Made simpler for
+children, each in `rules.js`: a pawn leaves the Charkoni with any throw (no grace needed); coming
+home needs no exact throw; a usable throw must be used; no extra throw for a capture; no
+partnerships; 2 pawns each as a short game besides the traditional 4; after `MAX_THROWS` the
+player furthest along wins (never reached in the tests). "Zelf tellen": the child taps
+the open shells one by one (a closed one only wiggles). The computer in `ai.js` (pure, seeded
+in the tests: only legal moves; easy picks at random and takes a capture only now and then, so a
+sensible child wins at least 3 in 4 games with 4 pawns; medium weighs captures, home, castles and
+danger and beats easy in at least 80 of 100). Saved wins: `cpu-<level>` (its keys from before Ludo).
+Both modes: keep it calm: a captured pawn walks back and starts again, nothing is beaten; no timers,
+no voice. After the count the steps show; a tap on a glowing pawn makes its target square glow with
+dots on the way, a tap there walks it with the count on every square; with one possible move it is
+picked already. The squares are small on a phone (Pachisi 12-20 px), so taps go to the nearest thing
+that can be tapped now (`buildHits`/`pickHit`, pure and tested for both modes: each movable pawn
+where the mode's `pawnSpots` draws it, so two pawns on one square are two hits; the selected pawn's
+glowing target wins over a pawn standing on or next to it; a second tap on the selected pawn switches
+to one beside it on the same square; invisible buttons of `MIN_HIT` 44 px or more for the keyboard and
+screen readers). The smoke test taps where a pawn is drawn, never a hit centre. Inline `style`
+attributes are blocked by the CSP: position things through `el.style`, never in an HTML string.
+Take-back: the child's last move with the same throw. Free (both modes): two players (a child
+against easy, or two children) with 2 or 4 pawns; the full version adds a 3rd and 4th player and
+medium. Saved: wins against the computer per mode and level and the last setup (with its mode).

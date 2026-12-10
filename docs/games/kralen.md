@@ -31,3 +31,19 @@ Harder by what must be seen, never by speed:
 - No timers, no voice; the shell's sounds.
 - Saved under `games.kralen`: stars per round, random rounds per tier, the how-to cards seen and the
   last tier.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Kralenketting (Bead Patterns, id `kralen`; Mark, 1 Dec 2026: "Pattern recognition"): the patterns
+are data (`KINDS` per tier) and one pure generator (`makeQuestion`, tested over 200 seeds per tier
+and kind: exactly one option continues the rule, two whole repeats before the gap, numbers 0-100).
+A bead is dragged to the empty place or tapped; taps are handled on pointerup. Tiers by what must be
+seen, never by speed. Pip (Mark: "een blij diertje"; `birdSvg` in `art.js`, a bird so it differs
+from Egeltje's hedgehog and Afval's Bloempje; no ids/url(#)/styles/text, tested) sits beside the line:
+it hops and claps on a right bead and gets a bead on its own necklace for every string finished
+(`BIRD_BEADS`), looks curious (round eyes, one brow up; never sad or cross) on one that does not fit,
+and has a party (wings up, sparkles) at the end and on the end card; still with reduced motion, its
+face and pose still changing. Free: tier 1 (`meta.freeTiers`). Saved: stars per round, random per tier,
+`howSeen`, `lastTier`.
