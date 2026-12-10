@@ -18,7 +18,7 @@
 <main>
   <nav><a href="../../index.html">← Back to Bazibo</a><a href="../../nl/privacy/index.html" lang="nl">Nederlands</a><a href="../terms/index.html">Terms</a><a href="../help/index.html">Questions and complaints</a><span data-sales><a href="../roadmap/index.html">Roadmap</a></span></nav>
   <h1>Bazibo privacy policy</h1>
-  <p class="meta">Last updated: 7 December 2026 (where the website is hosted; before that: questions and complaints; before that: a code in the Android app; before that: the opening sentence; before that: email and the code mail; before that: your code right after paying; before that: the website; before that: Parrot and the microphone; before that: Letters without the read-aloud voice; before that: Letters and the read-aloud voice; before that: Move progress and the camera; before that: Telling Time and the roadmap page; before that: Colouring; the website at bazibo.nl; before that: Snake, save data and backup, the name Bazibo, Dogudoku, Picturedoku and Four in a Row)</p>
+  <p class="meta">Last updated: 10 December 2026 (counting a code in the app; before that: where the website is hosted; before that: questions and complaints; before that: a code in the Android app; before that: the opening sentence; before that: email and the code mail; before that: your code right after paying; before that: the website; before that: Parrot and the microphone; before that: Letters without the read-aloud voice; before that: Letters and the read-aloud voice; before that: Move progress and the camera; before that: Telling Time and the roadmap page; before that: Colouring; the website at bazibo.nl; before that: Snake, save data and backup, the name Bazibo, Dogudoku, Picturedoku and Four in a Row)</p>
 
   <p>Bazibo is an app of games for children (Bubble Shooter, Dogudoku, Picturedoku, Four in a Row, Snake, Colouring, Telling Time, Letters, Parrot and more), made by Mark Westerweel (westerweel.work). In short: <strong>Bazibo collects no data about your child.</strong> <span data-web-only hidden>If you buy the full version on the website, we only use your email address, to send you the code.</span></p>
 
@@ -28,6 +28,7 @@
     <li>No account, no sign-in, no name or email address needed.</li>
     <li>No analytics, no trackers, no third-party software watching along.</li>
     <li>The app itself sends nothing over the internet: no data to us and none to anyone else.</li>
+    <li data-release="app-code-tellen" hidden>One exception in the app: when you enter a code for the full version (or one comes along with Move progress), the app sends that code and a random number to our server once, to count on how many devices the code works. Nothing about your child. That number is picked at random, says nothing about your device and stays in the app. If that one message does not get through (no internet), everything opens anyway and the app tries once more on a later start.</li>
     <li data-web-only hidden>On the website there is one exception, only when a parent enters a code for the full version: then the code and a random device number go to our server, once (see "The full version on the website").</li>
   </ul>
 
@@ -36,7 +37,7 @@
   <p>In the Android and iPhone app this save data is kept in the app's own settings storage, so it is part of the phone's own backup: Android backup to your Google account (and the transfer to a new Android phone), or the iPhone's iCloud or computer backup, depending on how you set up your phone. That way the progress comes along to a new phone, without an account. Google or Apple handle that backup under your own account; we cannot see it. Delete the app (or clear the site data in your browser) and the data on the device is gone.</p>
 
   <h2>Moving progress and the camera</h2>
-  <p>Under Settings › Move progress (behind the question for parents) you can take the progress from one device to another. One device shows the stars, colouring pages and game settings as QR codes; the other scans them with its camera, or you paste the code as text. Nothing goes over the internet and nothing comes to us. <span data-sales>The purchase does not travel: on the other device you get it back with "Restore purchase".</span></p>
+  <p>Under Settings › Move progress (behind the question for parents) you can take the progress from one device to another. One device shows the stars, colouring pages and game settings as QR codes; the other scans them with its camera, or you paste the code as text. Nothing goes over the internet and nothing comes to us. <span data-release="app-code-tellen" hidden>Only when a code for the full version comes along does the app count it once at its next start (see "What we don't do").</span> <span data-sales>The purchase does not travel: on the other device you get it back with "Restore purchase".</span></p>
   <p>For this the app asks permission to use the camera. The camera is only on while the "Receive" screen is open, and is only used to read the QR code. No photos or images are kept or sent. If you do not give permission, moving progress still works by pasting the code.</p>
 
   <h2>Parrot and the microphone</h2>
@@ -69,7 +70,8 @@
   <ul>
     <li>When you enter a code, Bazibo sends the code and a random device number to our server (api.westerweel.work), once. That number is picked at random and says nothing about your device; it is kept in your browser next to the save data.</li>
     <li>When the code comes to another device with "Move progress", that device also sends the code and its own random number once, at its next start: it counts as one more device.</li>
-    <li>You can also enter a code in the Android app. There the app checks the code on the device only: it sends nothing to our server and counts no devices.</li>
+    <li data-release-off="app-code-tellen">You can also enter a code in the Android app. There the app checks the code on the device only: it sends nothing to our server and counts no devices.</li>
+    <li data-release="app-code-tellen" hidden>You can also enter a code in the Android app. The app then also sends the code and its own random number to our server once: it counts as one more device. Nothing about your child.</li>
     <li>We count on how many devices a code is used. A code works on at most 10 devices.</li>
     <li>We store no name, no email address and no IP address with it. Our traffic goes through Cloudflare, which sees your IP address like any website does. Our server stores no IP address with the code.</li>
     <li>After that, Bazibo works without the internet. If that one message did not get through (no internet, or our server was away for a moment), everything opens anyway and Bazibo tries once more on a later start.</li>
@@ -81,7 +83,7 @@
   <p>The web version of Bazibo is hosted at bazibo.nl by the hosting company Yourhosting (the Netherlands), with a copy on Cloudflare Pages (bazibo-prod.pages.dev). The old address on GitHub Pages only sends visitors on to bazibo.nl. Like any web server, these keep technical data such as your IP address, the time and the page requested in log files. Those exist for security and troubleshooting; we use them for nothing else, not even to track visitors, and they are kept only for a short time. The site has no analytics, no trackers and no cookies. For Cloudflare and GitHub, their own privacy statements apply. The app itself uses none of them.</p>
 
   <h2>Children</h2>
-  <p>Bazibo is made for children. Because the app collects nothing, no children's data is processed either.</p>
+  <p>Bazibo is made for children. Because the app collects nothing about your child, no children's data is processed either.</p>
 
   <h2>Questions</h2>
   <p>Email hallo@bazibo.nl. Frequently asked questions and how a complaint works are at <a href="../help/index.html">Questions and complaints</a>. If this policy changes, the new version appears on this page with a new date.</p>

@@ -16,11 +16,11 @@ const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier'
 // Flags of the whole app, no game of its own, each named here with what it switches.
 const APP = Object.freeze({ 'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)' });
 
-test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
   const shared = (id) => Object.hasOwn(SHARED, id) && SHARED[id].length > 1 && SHARED[id].every((g) => ids.has(g)) && !ids.has(id);
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, a language, a shared flag or one of the whole app`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || id.startsWith('app-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, of the apps' full version, a language, a shared flag or one of the whole app`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 
@@ -46,6 +46,29 @@ test('showReleased shows a parents-page line only for a released game', () => {
   assert.deepEqual(els.map((e) => e.hidden), [true, false]);
   assert.equal(showReleased(doc, { verf: true }), 2);
   assert.equal(showReleased(null), 0);
+});
+
+test('showReleased: a data-release-off block is what a page says while its flag is off (#174)', () => {
+  const on = { dataset: { release: 'app-code-tellen' }, hidden: true };
+  const off = { dataset: { releaseOff: 'app-code-tellen' }, hidden: false };
+  const doc = { querySelectorAll: (sel) => (sel === '[data-release]' ? [on] : sel === '[data-release-off]' ? [off] : []) };
+  showReleased(doc, { 'app-code-tellen': 'test' }); // 'test' is off where showReleased runs (no resolveFlags)
+  assert.deepEqual([on.hidden, off.hidden], [true, false]);
+  showReleased(doc, { 'app-code-tellen': true });
+  assert.deepEqual([on.hidden, off.hidden], [false, true]);
+  showReleased(doc, { 'app-code-tellen': false }); // a kill
+  assert.deepEqual([on.hidden, off.hidden], [true, false]);
+  // the privacy pages: each says both, the "on" text ships hidden, the "off" text ships visible
+  for (const page of ['nl/privacy/index.html', 'en/privacy/index.html']) {
+    const html = readFileSync(new URL(page, WEB), 'utf8');
+    const ons = html.match(/<li[^>]*data-release="app-code-tellen"[^>]*>/g) || [];
+    const offs = html.match(/<li[^>]*data-release-off="app-code-tellen"[^>]*>/g) || [];
+    assert.equal(ons.length, 2, page);
+    assert.equal(offs.length, 1, page);
+    for (const l of ons) assert.match(l, /\shidden[\s>]/, `${page}: ${l}`);
+    for (const l of offs) assert.doesNotMatch(l, /\shidden[\s>]/, `${page}: ${l}`);
+    for (const m of html.matchAll(/data-release(?:-off)?="([^"]+)"/g)) assert.ok(m[1] in RELEASE, `${page}: ${m[1]} is no release flag`);
+  }
 });
 
 test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: still hidden)', () => {

@@ -119,12 +119,15 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
 **Hard rules**
 - No ads, no trackers, no analytics, no accounts, no third-party SDKs. Ever. Zero network
   requests outside the game's own origin; the CSP in `web/index.html` stays strict. One documented
-  exception, web only: when a parent enters a code, one POST to api.westerweel.work/bazibo/activate
-  with the code and a random device id (Mark, 27 Nov 2026); if that could not reach the server, it
+  exception: when a parent enters a code, one POST to api.westerweel.work/bazibo/activate
+  with the code and a random device id (Mark, 27 Nov 2026, for the website); if that could not reach the server, it
   is tried once more on a later start, and a code that came in through Voortgang overzetten is
-  activated once at the next start of the receiving device (one more device). Never in the app
-  (`web/js/app-csp.js` adds `connect-src 'self'` there; the Android app checks a code offline only,
-  issue #174), never at any other moment. The CSP names that one address, not the whole host. The only
+  activated once at the next start of the receiving device (one more device). The Android app
+  does the same, and nothing else, behind the release flag `'app-code-tellen'` (issue #174; Mark's
+  mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander
+  verhaal"): `web/js/app-csp.js` allows the app that one address, and while the flag is off main.js
+  narrows the app to `connect-src 'self'` again (the app then checks a code offline only). No
+  device information, no advertising id, never at any other moment. The CSP names that one address, not the whole host. The only
   native additions are Capacitor, `@capacitor/preferences`, `@capacitor/app` (back button) and
   `cordova-plugin-purchase` (all MIT), with the store's own billing library. Never add a receipt server, RevenueCat or anything like it.
 - No CDN and no build step. Any library is vendored with its licence and listed in `CREDITS.md`.
@@ -161,8 +164,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   with a web code whose child uses an Android restricted profile, where Google Play cannot buy):
   the **Android app only** also takes a code a parent already has ("Al een code? Vul hem hier in",
   behind the gate, under the offer and in Settings), next to its Play purchase (`appCodeAllowed`,
-  `withCodeEntry`; its UI hangs on `unlock.codeEntry`), checked offline only with no activation
-  call; when Google Play cannot be reached the offer shows the code and a calm line instead of a
+  `withCodeEntry`; its UI hangs on `unlock.codeEntry`), checked offline and, with `'app-code-tellen'`,
+  counted by the same one activation call as the website (#174); when Google Play cannot be reached the offer shows the code and a calm line instead of a
   buy button. The iOS app takes no code (issue #163). Details and how to revoke a code:
   `docs/reference/full-version.md`; for parents and support: `docs/how-to/app-code.md`.
 - Buying, restoring and any link that leaves the app go through the parental gate
@@ -320,6 +323,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
   over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
   older parts of the four games force it off with `EINDBORD_OFF`).
+  `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
+  `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
+  install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
+  app, so it ships only once it is `true` (smoke part `unlock`: `web_unlock_app_counted`). The privacy
+  pages say both versions: `data-release="app-code-tellen"` for on, `data-release-off` for off.
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
