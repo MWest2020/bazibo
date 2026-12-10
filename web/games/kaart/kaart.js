@@ -27,6 +27,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -430,7 +431,7 @@ export function createKaart(shell) {
       for (const id of game.items) {
         if (!hasIcon(id)) continue;
         // as big as its province allows (never under 30 px, never over 56), so two small ones side by side stay apart
-        const d = Math.max(30, Math.min(56, 0.16 * Math.min(geo.w, geo.h), 0.75 * shapeOf(region(id)).size * sc));
+        const d = Math.max(30 * uiScale(), Math.min(56 * uiScale(), 0.16 * Math.min(geo.w, geo.h), 0.75 * shapeOf(region(id)).size * sc));
         const [x, y] = toBox(region(id).c);
         const on = placed.has(id);
         out.push(`<g class="km-pic${on ? ' on' : ''}" data-id="${id}" transform="translate(${sw(x - d / 2)} ${sw(y - d / 2)}) scale(${(d / 100).toFixed(3)})">${on ? '' : '<circle cx="50" cy="50" r="54" class="km-pic-halo"/>'}${iconInner(id)}</g>`);

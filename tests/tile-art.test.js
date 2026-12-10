@@ -49,6 +49,11 @@ test('the splash: the mark from logo.js in index.html before any script, its sty
   // no stylesheet holds back the first paint but the splash's own: every other one is print media until main.js
   for (const m of html.matchAll(/<link [^>]*rel="stylesheet"[^>]*>/g)) {
     if (m[0].includes('css/splash.css')) continue;
+    // the large-screen sheet: print media too, until js/groot.js gives it the large-screen query (docs/reference/large-screens.md)
+    if (m[0].includes('id="groot-styles"')) {
+      assert.match(m[0], /media="print"/);
+      continue;
+    }
     assert.match(m[0], /media="print" data-app-styles/, `${m[0]}: would hold back the splash`);
   }
   assert.ok(body.indexOf('id="splash"') < body.indexOf('<main id="app">'), 'the splash first in the body');

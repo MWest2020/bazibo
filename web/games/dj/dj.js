@@ -16,6 +16,7 @@ import { angleOf, deltaAngle, scratchRate, smooth, FX, KEYS, fillEvents, TURN_BE
 import { clampBpm, nextOnGrid } from '../../js/beat.js';
 import * as music from '../../js/music.js';
 import * as store from '../../js/storage.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -248,10 +249,11 @@ export function createDj(shell) {
     if (w <= 0 || h <= 0) return;
     const rows = cs.gridTemplateRows.split(' ').length > 1 && cs.gridTemplateColumns.split(' ').length === 1;
     const head = heads.beat.offsetParent ? heads.beat.offsetHeight : 0;
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
     let size;
-    if (rows) size = Math.min(64, (h - 3 * 4) / 4, (w - (heads.beat.offsetParent ? heads.beat.offsetWidth : 0) - 4 * (parseFloat(getComputedStyle(heads.beat.parentElement).columnGap) || 8) - 100) / 3); // the volume slider keeps 100 px
-    else size = Math.min(84, (w - 3 * 8) / 4, (h - head - (head ? 4 : 3) * 8 - MIN_SLIDER) / 3);
-    deck.style.setProperty('--dj-size', `${Math.max(48, Math.floor(size))}px`);
+    if (rows) size = Math.min(64 * k, (h - 3 * 4) / 4, (w - (heads.beat.offsetParent ? heads.beat.offsetWidth : 0) - 4 * (parseFloat(getComputedStyle(heads.beat.parentElement).columnGap) || 8) - 100 * k) / 3); // the volume slider keeps 100 px
+    else size = Math.min(84 * k, (w - 3 * 8) / 4, (h - head - (head ? 4 : 3) * 8 - MIN_SLIDER) / 3);
+    deck.style.setProperty('--dj-size', `${Math.max(48 * k, Math.floor(size))}px`);
   }
   window.addEventListener('resize', () => {
     if (onScreen()) layout();

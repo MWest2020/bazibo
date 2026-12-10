@@ -52,6 +52,7 @@ export const RELEASE = Object.freeze({
   'ouders-instagram': 'test', // Settings › Voor ouders: Volg Bazibo op Instagram, behind the parental gate (Mark's chat, 9 Dec 2026)
   'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze"), and the fourth face in the 3-5 rounds with its ordinary-moment stories (his reply of 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf")
   'gevoelens-meer': 'test', // Gevoelens: more than one face fits a story (Mark's mail of 10 Dec 2026: the tower knocked over, the child picked verrast, "wat ook een legitieme reactie is"): the other faces that fit are accepted with "Ja, dat kan ook!"
+  'groot-scherm': 'test', // classroom touch displays of 24" and up, 1080p and 4K: the whole app larger, as if on a 1280x720 screen (Mark's mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch displaying?"; docs/reference/large-screens.md)
   eindbord: 'test', // Schaken, Dammen, Tijgers en geitjes, Vier op een rij: the final board stays in sight, the end card on Verder (a parent's tip Mark forwarded, 10 Dec 2026: "Goede tip. Kunnen we dat erin verwerken?")
 });
 

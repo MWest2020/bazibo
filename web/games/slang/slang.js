@@ -20,6 +20,7 @@ import { makeRandom, newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead, menuLine } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -566,7 +567,7 @@ export function createSlang(shell) {
     const { cols, rows } = game.state;
     const w = wrap.clientWidth - 8;
     const h = wrap.clientHeight - 8;
-    cell = Math.max(10, Math.floor(Math.min(w / cols, h / rows, 60)));
+    cell = Math.max(10, Math.floor(Math.min(w / cols, h / rows, 60 * uiScale()))); // larger on a classroom display
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = `${cols * cell}px`;
     canvas.style.height = `${rows * cell}px`;

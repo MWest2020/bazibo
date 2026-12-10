@@ -22470,7 +22470,133 @@ def letters_45(browser, base, problems):
     ctx.close()
 
 
+# ---------- classroom displays (flag 'groot-scherm'; docs/reference/large-screens.md) ----------
+sys.path.insert(0, str(ROOT / "tools"))
+import large_screens  # noqa: E402  (the measuring script of tools/large_screens.py, shared)
+
+GROOT_ON = {"groot-scherm": True}
+# the main targets a child taps: tiles, the shell's icon buttons, menu choices, level cells, the Play
+# bar and the card's buttons
+GROOT_TARGETS = ("#btn-settings, .btn.icon, .tile, .option-card, .seg-card, .level-cell, .menu-actions .btn, "
+                 "#ov-buttons .btn, .btn.big, .btn.wide")
+GROOT_TARGETS_JS = """(sel) => [...document.querySelectorAll(sel)].filter((el) => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth
+    && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden], .fold-body');
+}).map((el) => { const r = el.getBoundingClientRect(); return [Math.round(Math.min(r.width, r.height)), el.id || el.className]; })"""
+
+
+def groot_check(page, label, k, problems, min_text=17, min_target=64):
+    """One screen on a large display: nothing past the edge, the main targets and the text big
+    enough for 2-3 metres (scaled by k: 1 on 1080p, 2 on 4K at 1x), every canvas crisp."""
+    m = large_screens.measure(page)
+    if m["sideways"] or m["over"]:
+        problems.append(f"groot {label}: past the screen's edge {m['over'][:3]} (sideways scroll {m['sideways']})")
+    small = [t for t in page.evaluate(GROOT_TARGETS_JS, GROOT_TARGETS) if t[0] < min_target * k]
+    if small:
+        problems.append(f"groot {label}: main targets under {min_target * k} px: {small[:4]}")
+    if m["minText"] is not None and m["minText"] < min_text * k:
+        problems.append(f"groot {label}: text of {m['minText']} px (under {min_text * k}): {[t for t in m['texts'] if t[0] < min_text * k][:3]}")
+    for c in m["canvases"]:
+        if c["store"][0] < c["css"][0] * m["dpr"] * 0.98 - 1 or c["store"][1] < c["css"][1] * m["dpr"] * 0.98 - 1:
+            problems.append(f"groot {label}: canvas {c['name']} {c['store']} for {c['css']} CSS px at {m['dpr']}x: not crisp")
+    return m
+
+
+def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
+    """Classroom displays with the flag 'groot-scherm' on: the home screen (top and end), Settings, the
+    parental gate and every game's menu and play screen (entered by the first open choice, as a child
+    taps), each checked with groot_check; screenshots in shots/groot-<tag>-*.png."""
+    w, h, dpr = size
+    k = h / 1080 if h < w else w / 1080
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
+                              has_touch=True, locale="nl-NL", reduced_motion="reduce")
+    ctx.add_init_script(release_on(GROOT_ON))
+    page = ctx.new_page()
+    watch_requests(page)
+
+    def home():
+        start_page(page, base + "/index.html?test", f"groot {tag}")
+        page.wait_for_timeout(300)
+
+    home()
+    if not page.evaluate("document.documentElement.classList.contains('groot-scherm')"):
+        problems.append(f"groot {tag}: no html.groot-scherm on a {w}x{h} screen with the flag on")
+        ctx.close()
+        return
+    ui = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bz-ui').trim()")
+    groot_check(page, f"{tag} home", k, problems)
+    page.screenshot(path=str(SHOTS / f"groot-{tag}-home.png"))
+    page.evaluate("document.querySelector('#screen-home').scrollTop = 1e6")
+    page.wait_for_timeout(200)
+    groot_check(page, f"{tag} home end", k, problems)
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.wait_for_timeout(200)
+    groot_check(page, f"{tag} settings", k, problems)
+    page.click("#btn-transfer")
+    page.wait_for_selector(".gate-input")
+    page.wait_for_timeout(200)
+    groot_check(page, f"{tag} gate", k, problems)
+    page.screenshot(path=str(SHOTS / f"groot-{tag}-gate.png"))
+    home()
+    ids = page.eval_on_selector_all("#tile-groups .tile[data-game]:not([hidden])", "els => els.map((e) => e.dataset.game)")
+    for gid in ids:
+        home()
+        page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+        page.locator(f"#tile-{gid}").click()
+        page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=10000)
+        large_screens.close_card(page)
+        page.wait_for_timeout(300)
+        groot_check(page, f"{tag} {gid} menu", k, problems)
+        large_screens.enter_play(page)
+        page.wait_for_timeout(300)
+        groot_check(page, f"{tag} {gid} play", k, problems)
+        page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
+    errs = real_errors(page, page._bz_errors)
+    if errs:
+        problems.append(f"groot {tag}: page errors {errs[:3]}")
+    print(f"groot {tag}: {len(ids)} games, --bz-ui {ui}")
+    ctx.close()
+
+
+def groot_scherm_unchanged(browser, base, problems):
+    """Phones, tablets and laptops never get the large tier, flag on or off: no html.groot-scherm, the
+    root font at 16 px, the sheet not applied; and with the flag off (players now) not on 1080p either."""
+    for (w, h, dpr), flag in [((390, 844, 2), True), ((320, 568, 2), True), ((844, 390, 2), True), ((768, 1024, 2), True),
+                              ((1024, 768, 2), True), ((1024, 1366, 2), True), ((1366, 1024, 2), True), ((1440, 900, 1), True),
+                              ((1280, 800, 1), True), ((1920, 1080, 1), False)]:
+        ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
+                                  has_touch=True, is_mobile=w < 900, locale="nl-NL")
+        if flag:
+            ctx.add_init_script(release_on(GROOT_ON))
+        page = ctx.new_page()
+        start_page(page, base + "/index.html?test", f"groot unchanged {w}x{h}")
+        st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm'),
+          font: getComputedStyle(document.documentElement).fontSize,
+          applied: [...document.styleSheets].some((s) => s.href && s.href.endsWith('css/groot.css') && matchMedia(s.media.mediaText || 'all').matches && s.media.mediaText !== 'print') })""")
+        if st["cls"] or st["font"] != "16px" or st["applied"]:
+            problems.append(f"groot unchanged: {w}x{h} (flag {'on' if flag else 'off'}) got the large tier: {st}")
+        ctx.close()
+    print("groot unchanged: phones, tablets and laptops as before")
+
+
+def groot_scherm_1080p(browser, base, problems):
+    groot_scherm(browser, base, problems, (1920, 1080, 1), "1080p")
+
+
+def groot_scherm_4k_2x(browser, base, problems):
+    """A 4K panel at density 2 (how Android runs most of them): 1920x1080 CSS px at 2x."""
+    groot_scherm(browser, base, problems, (1920, 1080, 2), "4k-2x")
+
+
+def groot_scherm_4k(browser, base, problems):
+    """A 4K panel at 1x (a PC browser without scaling): 3840x2160 CSS px."""
+    groot_scherm(browser, base, problems, (3840, 2160, 1), "4k")
+
+
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
+         "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
          "schaak": (schaak_flow, schaak_layouts, eindbord),
          "eindbord": (eindbord,),
@@ -22708,6 +22834,10 @@ FULL_RUN = [
     ("deutsch_off", deutsch_off),
     ("deutsch_layouts", deutsch_layouts),
     ("deutsch_a11y", deutsch_a11y),
+    ("groot_scherm_unchanged", groot_scherm_unchanged),
+    ("groot_scherm_1080p", groot_scherm_1080p),
+    ("groot_scherm_4k_2x", groot_scherm_4k_2x),
+    ("groot_scherm_4k", groot_scherm_4k),
     # selectable by name (PARTS) but missing from the full run until the shards (9 Dec 2026)
     ("piano_bars", piano_bars),
     ("drums_bars", drums_bars),

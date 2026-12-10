@@ -25,6 +25,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -439,7 +440,7 @@ export function createSchenken(shell) {
       const cols = Math.ceil(n / rows);
       const byW = (w - gap * (cols - 1)) / cols;
       const byH = ((h - lift - gap * (rows - 1)) / rows) * (60 / 150);
-      const gw = Math.min(byW, byH, 96);
+      const gw = Math.min(byW, byH, 96 * uiScale());
       if (gw > best.gw + 0.5) best = { rows, gw };
     }
     const gw = Math.max(MIN_GLASS, Math.floor(best.gw));
@@ -457,7 +458,8 @@ export function createSchenken(shell) {
     const { cols } = seatRows(n, sideways ? 4 : 8);
     const w = side.clientWidth || 300;
     const most = sideways ? 56 : (globalThis.innerHeight || 0) >= 740 ? 84 : 64; // bigger where there is room
-    const seat = Math.max(28, Math.min(most, Math.floor(w / Math.max(1, cols))));
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
+    const seat = Math.max(28 * k, Math.min(most * k, Math.floor(w / Math.max(1, cols))));
     table.style.setProperty('--sk-seat', `${seat}px`);
     table.style.setProperty('--sk-cols', String(Math.max(1, cols)));
   }
