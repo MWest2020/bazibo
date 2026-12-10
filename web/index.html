@@ -7,6 +7,8 @@
   <!-- In the Android and iOS app this adds a second policy with connect-src 'self' only, before any
        other script runs, so the app can never reach api.westerweel.work (js/app-csp.js). -->
   <script src="js/app-csp.js"></script>
+  <!-- the safety net of a start whose code did not come: one reload, then a calm card (js/herstart.js, #221) -->
+  <script src="js/herstart.js"></script>
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fbf7f0">
   <!-- light from the first byte: no dark default canvas before the styles arrive (css/splash.css) -->

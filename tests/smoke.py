@@ -69,7 +69,9 @@ class TestServer(http.server.ThreadingHTTPServer):
 def watch_requests(page):
     """Keeps the page's requests that are still open or failed, for start_page's report, and its errors
     (for the ones of a start that start_page tried again: `real_errors`)."""
-    page._bz_open, page._bz_failed, page._bz_errors, page._bz_forgiven = {}, [], [], []
+    page._bz_open, page._bz_failed, page._bz_errors, page._bz_forgiven, page._bz_navs = {}, [], [], [], []
+    # each load of the page: how many errors there were when it began (start_page: js/herstart.js's reload)
+    page.on("framenavigated", lambda f: f == page.main_frame and page._bz_navs.append(len(page._bz_errors)))
     page.on("pageerror", lambda e: page._bz_errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and page._bz_errors.append(m.text))
     page.on("request", lambda r: page._bz_open.__setitem__(id(r), r.url))
@@ -101,7 +103,14 @@ def start_page(page, url, label, timeout=30000):
             if hasattr(page, "_bz_open"):  # from here on, what this start asks for
                 page._bz_open.clear()
                 page._bz_failed.clear()
+            navs = len(page._bz_navs)
             page.wait_for_selector("html[data-ready='1']", timeout=timeout)
+            if len(page._bz_navs) > navs and page._bz_navs[-1] > mark:
+                # js/herstart.js reloaded this start once (#221: a startup module that did not come):
+                # the errors of the start before its reload are forgiven, and it is printed
+                cut = page._bz_navs[-1]
+                print(f"WARNING {label}: the start's safety net reloaded it once; failed before: {[u.split('/', 3)[-1] for u in page._bz_failed][:10]}")
+                page._bz_forgiven.extend(page._bz_errors[mark:cut])
             return
         except PlaywrightTimeout:
             still = [u.split("/", 3)[-1] for u in getattr(page, "_bz_open", {}).values()][:10]
@@ -14099,7 +14108,8 @@ def fastload(browser, base, problems):
     the game opens once its code comes; Terug on that card stays home, and the game does not open
     when its code comes later; then every game at idle (`data-ready`), the service worker only after
     that, and offline the next start works with a game opened by a tap; a game whose code cannot come
-    says so with Opnieuw (a new start), after which it opens. Screenshot `shots/fastload-card.png`."""
+    is asked once more at once, then says so with Opnieuw, which loads it again in the page (never a
+    reload, #221), after which it opens. Screenshot `shots/fastload-card.png`."""
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(FASTLOAD_INIT)
     page = ctx.new_page()
@@ -14202,26 +14212,293 @@ def fastload(browser, base, problems):
         problems.append(f"fastload: page errors: {errors}")
     ctx.close()
 
-    # a game whose code cannot come (a fresh visitor whose connection broke): the card, then a new start
+    # a game whose code cannot come (a fresh visitor whose connection broke): asked once more at once,
+    # then the card; Opnieuw loads it again in this page (#221: never a reload), after which it opens
     print("[fastload] fail", flush=True)
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, service_workers="block")
     page = ctx.new_page()
-    page.route("**/games/schaak/schaak.js", lambda r: r.abort())
+    asked = []
+    page.route("**/games/schaak/schaak.js", lambda r: (asked.append(r.request.url), r.abort()))
     page.goto(base + "/index.html")
     page.wait_for_selector("html[data-home='1']", timeout=30000)
+    page.evaluate("window.__keep = 1")
     page.locator("#tile-schaak").click()
     try:
         page.wait_for_selector("#ov-text:has-text('kon niet laden')", timeout=10000)
+        if len(asked) < 2:
+            problems.append(f"fastload: a failed game's code was asked {len(asked)} times before the card, expected once more")
         page.unroute("**/games/schaak/schaak.js")
-        with page.expect_navigation():
-            page.locator("#ov-buttons button", has_text="Opnieuw").click()
-        page.wait_for_selector("html[data-home='1']", timeout=30000)
-        page.locator("#tile-schaak").click()
+        page.locator("#ov-buttons button", has_text="Opnieuw").click()
         page.wait_for_selector("#screen-schaak-menu.active", timeout=15000)
+        if page.evaluate("window.__keep") != 1:
+            problems.append("fastload: Opnieuw reloaded the page (it loads the game in the page, #221)")
     except PlaywrightTimeout:
         problems.append("fastload: a game whose code failed did not say so, or did not open after Opnieuw")
     ctx.close()
     print("[fastload] done")
+
+
+# ---------- the safety net when a piece of code does not load (#221) ----------
+# Mark, 10 Dec 2026: "Bouwen. geen risico en better quality zou de default moeten zijn. Kind verliest
+# huidig spel dan niet?" A start whose code did not come reloads once (js/herstart.js), then a calm
+# card; a game's code that did not come during play never reloads the page (main.js loadGame, Opnieuw).
+
+HERSTART_KEY = "bazibo-herstart"
+
+
+def herstart_ctx(browser, lang="nl", w=390, h=844):
+    """A fresh tab (its own sessionStorage) without the service worker, counting the page's own loads."""
+    ctx = browser.new_context(locale={"nl": "nl-NL", "de": "de-DE"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+                              device_scale_factor=2, is_mobile=True, has_touch=True, service_workers="block")
+    page = ctx.new_page()
+    page._hs_loads = 0
+
+    def nav(r):
+        if r.is_navigation_request() and r.frame == page.main_frame:
+            page._hs_loads += 1
+
+    page.on("request", nav)
+    return ctx, page
+
+
+def herstart_break(page, path, which):
+    """Every request for `path` fails while `which(load)` says so (load: 1 for the first start, 2 for
+    the reload, ...): a startup module that did not come in that start. Returns the failed URLs."""
+    failed = []
+
+    def handler(route):
+        if which(page._hs_loads):
+            failed.append(route.request.url)
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route(path, handler)
+    return failed
+
+
+def herstart_card_shown(page):
+    return page.evaluate("(() => { const c = document.querySelector('#splash .herstart-card'); return c ? [c.querySelector('h2').textContent, c.querySelector('p').textContent, c.querySelector('button').textContent] : null; })()")
+
+
+def herstart_start(browser, base, problems):
+    """A startup module that does not come (storage.js, a static import of main.js, aborted in the first
+    start only, as Chromium cancels a batch of the worker's scripts now and then, #245): the page reloads
+    itself exactly once, by the failed script and not by the 20 s backstop, and that second start works:
+    the home screen, every game (data-ready), no card, the session's mark set."""
+    label = "herstart start"
+    ctx, page = herstart_ctx(browser)
+    failed = herstart_break(page, "**/js/storage.js", lambda load: load <= 1)
+    t0 = time.time()
+    page.goto(base + "/index.html?test", wait_until="commit")
+    try:
+        page.wait_for_selector("html[data-ready='1']", timeout=30000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: the start never got ready after its module failed ({page._hs_loads} loads)")
+        ctx.close()
+        return
+    took = time.time() - t0
+    print(f"[herstart] start: {len(failed)} aborted, {page._hs_loads} loads, ready after {took:.1f} s")
+    if not failed:
+        problems.append(f"{label}: nothing was aborted (the route did not catch storage.js)")
+    if page._hs_loads != 2:
+        problems.append(f"{label}: {page._hs_loads} loads of the page, expected 2 (one reload)")
+    if took > 18:
+        problems.append(f"{label}: ready only after {took:.1f} s: the reload came from the backstop, not from the failed script")
+    if page.evaluate(f"sessionStorage.getItem('{HERSTART_KEY}')") != "1":
+        problems.append(f"{label}: the session's mark of the one reload is not set")
+    if herstart_card_shown(page) or page.locator("#splash").count():
+        problems.append(f"{label}: the splash or the card is still there after a good second start")
+    if page.locator("#tile-groups .tile").count() < 40:
+        problems.append(f"{label}: the home screen has {page.locator('#tile-groups .tile').count()} tiles")
+    ctx.close()
+
+
+def herstart_card(browser, base, problems):
+    """A startup module that does not come in any start: one reload, then the calm card on the splash
+    ("Opnieuw proberen", no third start by itself, axe clean), at 390x844 in Dutch and 320x568 in English
+    and German; its button reloads, and with the module back that start works. Screenshots
+    `shots/herstart-card-*`."""
+    for lang, w, h, want in (("nl", 390, 844, "Opnieuw proberen"), ("en", 320, 568, "Try again"), ("de", 320, 568, "Nochmal versuchen")):
+        label = f"herstart card {lang} {w}x{h}"
+        ctx, page = herstart_ctx(browser, lang, w, h)
+        failed = herstart_break(page, "**/js/storage.js", lambda load: True)
+        page.goto(base + "/index.html?test", wait_until="commit")
+        try:
+            page.wait_for_selector("#splash .herstart-card button", timeout=20000)
+        except PlaywrightTimeout:
+            problems.append(f"{label}: no card after the reload ({page._hs_loads} loads, {len(failed)} aborted)")
+            ctx.close()
+            continue
+        page.wait_for_timeout(2500)  # no third start by itself
+        if page._hs_loads != 2:
+            problems.append(f"{label}: {page._hs_loads} loads, expected exactly 2 (one reload, never a loop)")
+        got = herstart_card_shown(page)
+        if not got or got[2] != want:
+            problems.append(f"{label}: the card says {got}")
+        b = page.locator("#splash .herstart-retry").bounding_box()
+        if not b or b["height"] < 48 or not bz_on_screen(b, w, h):
+            problems.append(f"{label}: the button {b}")
+        if page.evaluate("document.activeElement && document.activeElement.className") != "herstart-retry":
+            problems.append(f"{label}: the button does not have the focus")
+        page.screenshot(path=str(SHOTS / f"herstart-card-{lang}-{w}x{h}.png"))
+        vm_axe(page, f"herstart-card-{lang}", problems)
+        if lang == "nl":
+            page.unroute("**/js/storage.js")
+            page.locator("#splash .herstart-retry").tap()
+            try:
+                page.wait_for_selector("html[data-ready='1']", timeout=30000)
+                if page._hs_loads != 3 or page.locator("#splash").count():
+                    problems.append(f"{label}: after Opnieuw proberen {page._hs_loads} loads, splash {page.locator('#splash').count()}")
+            except PlaywrightTimeout:
+                problems.append(f"{label}: Opnieuw proberen with the module back did not start")
+        ctx.close()
+
+
+def herstart_wait(browser, base, problems):
+    """The backstop: a startup module that hangs (no error at all) in the first start; with the wait
+    shortened to 1.5 s (`__baziboHerstartMs`, only with ?test) the page reloads once and the second start
+    works. With the release flag herstart-vangnet off (the kill switch) nothing reloads."""
+    label = "herstart wait"
+    ctx, page = herstart_ctx(browser)
+    ctx.add_init_script("window.__baziboHerstartMs = 1500;")
+    held = []
+    page.route("**/js/storage.js", lambda route: held.append(route) if page._hs_loads <= 1 else route.continue_())
+    page.goto(base + "/index.html?test", wait_until="commit")
+    try:
+        page.wait_for_selector("html[data-ready='1']", timeout=30000)
+        if page._hs_loads != 2 or not held:
+            problems.append(f"{label}: {page._hs_loads} loads, {len(held)} held")
+        page.wait_for_timeout(300)
+        if herstart_card_shown(page) or page.evaluate("(() => { const a = document.getElementById('app'); return a.inert || a.hasAttribute('aria-hidden'); })()"):
+            problems.append(f"{label}: after the good second start the card is there or the app is inert")
+    except PlaywrightTimeout:
+        problems.append(f"{label}: a hanging start was not reloaded ({page._hs_loads} loads, {len(held)} held)")
+    ctx.close()
+    # slow in every start: one reload, the card, then the start comes after all: the app is usable (not inert)
+    ctx, page = herstart_ctx(browser)
+    ctx.add_init_script("window.__baziboHerstartMs = 1500;")
+    held = []
+    page.route("**/js/storage.js", lambda route: held.append(route))
+    page.goto(base + "/index.html?test", wait_until="commit")
+    try:
+        page.wait_for_selector("#splash .herstart-card button", timeout=20000)
+        page.unroute("**/js/storage.js")
+        for r in held:
+            try:
+                r.continue_()
+            except Exception:
+                pass
+        page.wait_for_selector("html[data-home='1']", timeout=30000)
+        page.wait_for_timeout(400)
+        stuck = page.evaluate("(() => { const a = document.getElementById('app'); return [a.inert, a.getAttribute('aria-hidden'), !!document.getElementById('splash')]; })()")
+        if stuck != [False, None, False]:
+            problems.append(f"{label}: a late start after the card: #app inert/aria-hidden/splash {stuck}")
+        page.locator("#tile-memory").scroll_into_view_if_needed()
+        page.locator("#tile-memory").tap()
+        page.wait_for_selector("#screen-memory-menu.active, #screen-memory.active", timeout=15000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: a late start after the card: no card, or the app did not work ({page._hs_loads} loads)")
+    ctx.close()
+    # killed: the same hang, and no reload, no card
+    ctx, page = herstart_ctx(browser)
+    ctx.add_init_script("window.__baziboHerstartMs = 1500;" + release_on({"herstart-vangnet": False}))
+    held = []
+    page.route("**/js/storage.js", lambda route: held.append(route))
+    page.goto(base + "/index.html?test", wait_until="commit")
+    page.wait_for_timeout(4000)
+    if page._hs_loads != 1 or herstart_card_shown(page):
+        problems.append(f"{label}: with herstart-vangnet off: {page._hs_loads} loads, card {herstart_card_shown(page)}")
+    ctx.close()
+
+
+def herstart_game(browser, base, problems):
+    """During play a game's code that does not come never reloads the page (Mark: "Kind verliest huidig
+    spel dan niet?"). As a player starts (no ?test), with Tekenen's code aborted: Aankleden opened by its
+    tile, Bol wearing the T-shirt, then Naar Tekenen from inside the game (Kleur zelf › Uit mijn
+    tekeningen): the code is asked twice (one more try at once), then the "Opnieuw" card over Aankleden.
+    Terug: still Aankleden, Bol still in the T-shirt, the next piece goes on (the game goes on), the
+    same page (no reload, a mark in the page kept, no load of the page). With the code back Opnieuw opens
+    Tekenen in the same page; the start's safety net did nothing (no mark, no card). (A tile tapped on the home
+    screen whose code does not come: `fastload`.) Screenshot `shots/herstart-game-card-390x844.png`."""
+    label = "herstart game"
+    ctx, page = herstart_ctx(browser)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    asked = []
+
+    def tekenen(route):
+        asked.append(route.request.url)
+        route.abort()
+
+    page.route("**/games/tekenen/tekenen.js", tekenen)
+    page.goto(base + "/index.html")
+    try:
+        page.wait_for_selector("html[data-ready='1']", timeout=60000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: the player's start never got every game in")
+        ctx.close()
+        return
+    if len(asked) < 2:
+        problems.append(f"{label}: Tekenen's code was asked {len(asked)} times at idle, expected once more after it failed")
+    page.evaluate("window.__keep = 'dezelfde pagina'")
+    loads = page._hs_loads
+    page.locator("#tile-aankleden").scroll_into_view_if_needed()
+    page.locator("#tile-aankleden").tap()
+    page.wait_for_selector("#screen-aankleden-menu.active", timeout=10000)
+    page.locator("#aankleden-menu .ak-friend[data-friend='bol']").tap()
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")  # the how-to card
+        page.wait_for_timeout(150)
+    ak_item(page, "tshirt").tap()
+    page.wait_for_timeout(100)
+    if ak_drawn(page) != ["tshirt"]:
+        problems.append(f"{label}: Bol wears {ak_drawn(page)} before the failed load")
+    ak_tab(page, "own")
+    page.locator("#ak-fromdrawings").tap()
+    page.wait_for_timeout(150)
+    before = len(asked)
+    page.locator("#ak-print-go").tap()
+    try:
+        page.wait_for_selector("#ov-text:has-text('kon niet laden')", timeout=10000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: no card after Naar Tekenen with Tekenen's code gone ({where(page)})")
+    if len(asked) - before != 2:
+        problems.append(f"{label}: Naar Tekenen asked for the code {len(asked) - before} times, expected 2 (one more try at once)")
+    if where(page) != ["aankleden-print", True] or card_buttons(page) != ["Opnieuw", "Terug"]:
+        problems.append(f"{label}: over the game {where(page)} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "herstart-game-card-390x844.png"))
+    page.locator("#ov-buttons button", has_text="Terug").click()
+    page.wait_for_timeout(200)
+    if where(page) != ["aankleden-print", False] or ak_drawn(page) != ["tshirt"]:
+        problems.append(f"{label}: after Terug {where(page)}, Bol wears {ak_drawn(page)}")
+    page.locator("#ak-print-back").tap()  # back to the room with Bol
+    page.wait_for_timeout(300)
+    ak_tab(page, "tops")
+    ak_item(page, "streep").tap()
+    page.wait_for_timeout(100)
+    if where(page) != ["aankleden", False] or ak_drawn(page) != ["streep"]:
+        problems.append(f"{label}: the game does not go on after the failed load: {where(page)}, Bol wears {ak_drawn(page)}")
+    # Opnieuw with the code back: Tekenen in the same page
+    ak_tab(page, "own")
+    page.locator("#ak-fromdrawings").tap()
+    page.wait_for_timeout(150)
+    page.locator("#ak-print-go").tap()
+    page.wait_for_selector("#ov-text:has-text('kon niet laden')", timeout=10000)
+    page.unroute("**/games/tekenen/tekenen.js")
+    page.locator("#ov-buttons button", has_text="Opnieuw").click()
+    try:
+        page.wait_for_selector("#screen-tekenen-list.active", timeout=15000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: Opnieuw with the code back did not open Tekenen ({where(page)})")
+    if page.evaluate("window.__keep") != "dezelfde pagina" or page._hs_loads != loads:
+        problems.append(f"{label}: the page was reloaded during play ({page._hs_loads - loads} loads)")
+    if page.evaluate(f"sessionStorage.getItem('{HERSTART_KEY}')") is not None or herstart_card_shown(page):
+        problems.append(f"{label}: the start's safety net acted during play")
+    if real_errors(page, errors):
+        problems.append(f"{label}: page errors {errors[:3]}")
+    ctx.close()
 
 
 def home_grid(browser, base, problems):
@@ -15679,7 +15956,7 @@ def gevoelens_extras(browser, base, problems):
     after = gv_save_text(page)
     if after != before or "verdrietig" in after:
         problems.append(f"{label}: the save changed after a pick of today's feeling: {before[:120]!r} -> {after[:120]!r}")
-    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage).filter((k) => k !== 'bazibo-herstart'))") != "[]":  # js/herstart.js's one-bit mark of a start it reloaded (#221) is not the child's
         problems.append(f"{label}: something in sessionStorage")
     page.locator("#gevoelens-today").tap()
     page.wait_for_timeout(120)
@@ -15871,7 +16148,7 @@ def gevoelens_ok(browser, base, problems):
     after = gv_save_text(page)
     if after != before:
         problems.append(f"{label}: the save changed after a pick of oké: {before[:120]!r} -> {after[:120]!r}")
-    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage).filter((k) => k !== 'bazibo-herstart'))") != "[]":  # js/herstart.js's one-bit mark of a start it reloaded (#221) is not the child's
         problems.append(f"{label}: something in sessionStorage")
     # Teken een gevoel
     page.locator("#gevoelens-draw").tap()
@@ -22520,6 +22797,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "verify-prod": (verify_prod,),
          "home": (home_grid,),
          "fastload": (fastload,),
+         "herstart": (herstart_start, herstart_card, herstart_wait, herstart_game),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden, tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "tekenen_kleur": (tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
@@ -22692,6 +22970,10 @@ FULL_RUN = [
     ("verify_prod", verify_prod),
     ("home_grid", home_grid),
     ("fastload", fastload),
+    ("herstart_start", herstart_start),
+    ("herstart_card", herstart_card),
+    ("herstart_wait", herstart_wait),
+    ("herstart_game", herstart_game),
     ("disco_flow", disco_flow),
     ("dj_flow", dj_flow),
     ("afval_flow", afval_flow),
