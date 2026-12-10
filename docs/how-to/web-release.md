@@ -197,11 +197,13 @@ What it does (the `kill` job in `.github/workflows/promote.yml`):
    and puts `hidden` on a game's line on Plannen / Roadmap. Kill only: it never writes `true`, refuses
    a name that is no flag or game of that commit, and checks afterwards with the module itself that
    only this flag changed. Then `npm run stamp`, and the job fails if anything else changed than
-   `release.js`, `sw.js`, Plannen / Roadmap and the website's own pages that the stamp writes from
-   the flags (`tools/gen-site.mjs`: the game and teachers' pages, `llms.txt`, `llms-full.txt`,
-   `sitemap.xml`; a killed game leaves them, a killed part such as `kwartet-tien` changes its game's
-   page back). Allowed since 10 Dec 2026: before, a kill of a game, or of a part whose text the
-   website pages carry, stopped here (review of #325).
+   `release.js`, `sw.js`, Plannen / Roadmap and the pages the stamp writes from the flags
+   (`tools/gen-site.mjs`): the website's game and teachers' pages and `llms.txt` / `llms-full.txt`
+   (website only, `tools/site-only.mjs`), and `sitemap.xml` (the one of them players also precache).
+   A killed game's own pages are removed and the others lose their links to it; a killed part such as
+   `kwartet-tien` changes its game's page back. A new, untracked file is refused. Allowed since
+   10 Dec 2026: before, a kill of a game, or of a part whose text the website pages carry, stopped
+   here (review of #325).
 3. That commit's own unit tests (`npm test`), `check-no-test-build`, and `tools/kill-check.py`: the
    home screen starts in a phone-sized Chromium under the real CSP in Dutch and English, with no page
    error, and a killed game has no tile. Every tile is drawn through `tileArt()` in `main.js`, so
