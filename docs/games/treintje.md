@@ -51,3 +51,42 @@ a step that is not allowed simply does not happen, and a short line says why. No
   tap on the track takes it back to there; a fast finger walks the squares in between. Squares are
   44 px or more on every screen. "Andere puzzel" gives a new puzzle of the same age.
 - Saved under `games.treintje`: puzzles solved per age, the how-to cards seen and the last age.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Treintje (Train Tracks, id `treintje`; Mark, 25 Nov 2026): a path puzzle of our own. The child lays ONE railway with a
+finger that starts on station 1, goes through every square exactly once and passes the numbered
+stations in order (the last station is the last square); then the little train (a locomotive and two
+wagons, side view) rides it to the last station. Never use the names "Zip", "Zip Unlimited",
+"LinkedIn" or any LinkedIn game name (code, strings, store texts) and never copy their look: grass
+squares, a railway with sleepers and rails, round station signs and wooden fences, all drawn in code
+(`art.js`). Only random puzzles, per age (Mark: "per leeftijd enkel een randomized versie"); the menu
+is three age cards, each an endless stream. The puzzles come from `generate.js` (pure, seeded; in the
+shell's worker through `random.js`, one made ahead while the child plays): a random Hamiltonian path
+by backbiting, fences in every age (Mark, 1 Dec 2026: "trains need walls"; `placeWalls`: straight walls of 1 to the age's `wallLen` pieces along one grid line, across squares the railway does not join, no square beside two walls, never two walls end to end in a line), stations about every
+second square, a solver (`countSolutions`: parity, dead ends and connectivity pruning, a node budget
+per count and per puzzle) that adds a station where another way differs until there is one way only,
+then takes stations away while it stays unique down to `keep`. `AGES` (tuned for fun): 3-5 4x4
+with 2 single fences, 4 to 6 stations (enough to show the way); 6-7 5x5 with 3 or 6x6 with 4 fence
+pieces (walls of up to 2), at least 5 stations; 8-10 6x6 with 5 or 7x7 with 7 pieces (walls of up to
+3), as few stations as stay unique (about 4 to 13). Tested in
+`tests/treintje.test.js` over 200 seeds per age: solvable, exactly one way (checked again without a
+budget), the age's sizes and its exact fence count, every fence off the way through, no square beside two
+fences, every wall straight and at most `wallLen`, within `PUZZLE_BUDGET` and in time. Can a child always finish (Mark, 1 Dec 2026: "veel zijn nu onmogelijk op te lossen")? `check.js` answers with the game's own rules: `solve` searches a way through with `whyNot` only (never the stored solution), `problems` checks the stations, every fence (between neighbours, never across the railway, never shutting a square in) and lays the solution square by square with `step`; `makePuzzle` runs `problems` on every puzzle (a fence that would block is dropped; a failing puzzle becomes the railway with every square a station, never seen). When the finger lets go, `check.js`'s `goodUpTo` says how much of the track can still get round; if not all of it, an orange ring marks the square to take it back to (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn": an allowed step beside a fence could leave a track that never gets round, 20+ squares before the child got stuck). The completability proof is `tests/treintje.solvable.test.js`: 500 more seeds per age (`SOLVABLE_SEEDS` for more), random children's tracks with the ring checked exactly and finished from there (the checker finds the generator's one way, never past a fence), a fence across the only way and a fenced-in square, the old 8-10 age card (a fence across its own track) as a regression, and every fence drawn on the side its two squares share. The rules and what a finger means are
+pure in `rules.js` (tested): a step only to a side neighbour, never through a fence, never onto track,
+a station only in its turn, the last station only as the last square (`whyNot`); dragging back onto
+the square before the end takes one back, a finger put down on the track takes it back to there
+(`pressAt`), a fast finger walks the squares in between and across a corner (`dragAlong`), only
+points well inside a square count (`cellsOnMove`, so a finger on a line between squares does not
+flicker). Nothing is ever wrong and there are no timers: a step that is not allowed just does not
+happen (into a fence: the fences beside the track's end shake, `.tj-fence.bump`, still with reduced motion), with a short line why ("Eerst station 3!", made from the path after the move, so a fast move
+over station 2 onto station 4 names 3; a new puzzle clears it). "Andere puzzel" (the round arrow in
+the HUD; at the bottom of the HUD column on short sideways phones, away from the back button) gives
+a new puzzle of the same age at any time: nothing is counted or lost by it, there is nothing to
+gain by it either. Pointer events on the whole board with
+`touch-action: none`; squares 44 px or more on every screen (88 at most), the HUD a column on short
+sideways phones. No voice; the shell's `plink` at a station and `chime` at the end. Free: ages 3-5
+(`meta.freeAges`); 6-7 and 8-10 in the full version. Saved: puzzles solved per age (`random`,
+`recordRandomSolved`), `howSeen` and `lastAge` (all shapes `sanitizePayload` already knows; tested).

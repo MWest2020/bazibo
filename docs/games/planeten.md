@@ -168,3 +168,43 @@ number played to the end through `dropSpot`, turned to a random angle before eve
 first. Smoke part `planeten` (`tests/smoke.py`: real drags and turns by a finger from the tile to the win
 card at 390x844 under the real CSP, the free part ending with only OK, 6-7 and 8-10 with their
 questions, the big Sun and the planets going round it when done (not with reduced motion), the moons of 6-7, the calm turning with and without reduced motion, five sizes; screenshots `shots/planeten-*`).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Planeten (Planets, id `planeten`, in Leren; proposed 5 Dec 2026, Mark's "Maak maar" of 7 Dec 2026; release
+flag `planeten`, `'test'`): every number is in `facts.js` (pure) from NASA's Planetary Fact Sheet, the moons
+from NASA Science as of 2025, sources in its header and in `docs/games/planeten.md`; `tests/planeten.test.js`
+checks them against a second copy. Real facts only, rounded for children: the giants' moons said as "meer
+dan 90 / 250 / 25 / 15 bekende manen", a lower bound (new ones keep being found) and never asked as a number;
+the jump is 50 cm × 9.8 / g to 5 cm, and for the giants the game says there is no solid ground ("als je op de
+wolken kon staan"); eight planets (no Pluto; the Moon only as a moon); never a question that hangs on a few percent
+(`clearlyApart`: not Venus against the Earth in size, not Uranus against Neptune). A new fact needs its
+source. Every round starts with a solar system that turns a little (Mark, 7 Dec 2026: "Planeten is zo veel te
+moeilijk voor 3-5. kunnen we een zonnestelsel maken dat een beetje te draaien is en dat de kleuter de planeten
+sleept?"): the Sun in the middle, a round orbit per planet, the child drags each planet from the tray to its
+spot (or taps it, then the spot; real buttons with names, the arrow keys turn it). The geometry is pure in
+`orbit.js`: `LAYOUTS` per number of planets (spot size, angles found by a search: no two spots closer than
+`SPACING` at any angle, all inside the square, clear of the Sun), `dropSpot` (near its own spot it snaps in,
+right on another empty spot it is a try, anywhere else nothing), the turn follows the finger (`turnBy`) and
+coasts a little on letting go (`releaseSpin`, capped at `MAX_SPIN`, gone within a second by `coast`), with
+reduced motion not at all; it never turns by itself. A try floats the planet gently back (at once with reduced
+motion), counted once per planet; after `ORBIT_TRIES` (counted per planet) its own spot glows stronger and shows its ghost; while a child carries or holds a planet, only that planet's own spot may glow stronger. The
+rounds are pure in `rules.js`: t1 (3-5) three or four planets that look nothing alike (`T1_SETS`), every spot
+glowing with its planet's ghost, round a big Sun clearly bigger than every planet (`BIG_SUN`; Mark, 8 Dec 2026:
+"de zon op de achtergrond. weten ze gelijk dat die veel groter is"), and when all are placed the planets go slowly
+round it, the inner ones faster (`showSpeeds`, `SHOW_MS`; with reduced motion nothing moves and the Sun glows); t2
+(6-7) the moons (Mark: "Age 6-7 drag the moons? leuker"): two or three planets in rows, a spot per moon beside each
+(`MOON_ROUNDS`, `MOONS` in `facts.js` from NASA's satellite fact sheets: the Moon, Phobos, Deimos, the four big
+moons of Jupiter, Titan, Enceladus, Triton; countable, a giant says "4 van de meer dan 90 manen"), each spot with
+its moon's ghost, dropped by `dropNear` on the spots as measured on screen, then three questions of three options
+(big or small, warm or cold, moons); t3 (8-10) all eight round a bigger Sun (`SUN_DISC`), then four questions
+starting with the jump, only where you jump clearly higher than on the Earth (`JUMP_BODIES`: Mercury, Mars, the
+Moon, Io, Europa, Ganymede, Titan; Mark: "lager hoeft niet"), Blokje jumping three times up to the height; every question exactly one clearly right, tested over 200 seeds per tier,
+every round played to the end at random angles in `tests/planeten.solvable.test.js`. The planets and the Sun
+are agy's drawings from our brief (`planet-art.js`, checked by hand); the Sun has Disco's kind of face and is
+never sad; Blokje jumps in the 8-10 scene (still under reduced motion). The play area is a calm night sky with
+stars, still (no twinkle: it kept the page drawing and made input lag), its text light. A question waits for "Volgende
+vraag" (time to read the fact), no timers. Free: Het zonnestelsel and t1. Saved: stars, `howSeen`,
+`lastTier`, `seen`. Smoke part `planeten`.

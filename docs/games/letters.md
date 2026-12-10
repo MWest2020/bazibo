@@ -147,3 +147,29 @@ the questions aloud; Mark dropped it because children did not like the robot voi
 - Completability: `tests/letters.solvable.test.js` plays every question of every menu round (both
   languages, small letters and capitals) and 300 random rounds per kind, tier and language by the
   game's own rules, and checks that together they ask every word of every list.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Letters: nothing is spoken, every question is seen (a big letter, a picture with its word and a
+gap at the start or inside it, a word to build); the rounds are pure in
+`web/games/letters/round.js`, tested per mode and tier. Four kinds: `tap`, `first`, `middle`,
+`build`. A tier is harder by what must be told apart (look-alikes in `SIMILAR`/`SIMILAR_UPPER`,
+mirrors in `LOOKALIKE` from tier 3, the other case) and how much of the word is given, never by
+the number of tiles (Mark, 18 Nov 2026). Keep `first` as it is (Mark's children like it). In `build` a right letter hops from its tile into
+its slot (`hopIn`, `HOP_MS`; the game never waits for it, a slot keeps `arriving` while its letter flies) and a
+whole word waves and the picture blooms (CSS, all off with reduced motion; smoke `letters_hop`). A word
+in `middle` needs its gaps in `MIDDLE` with the words a wrong letter would spell there. The Piper voice was removed on Mark's word (13 Nov 2026: children did not like the robot
+voice); do not add speech back, recorded or generated, without him. The words of all three word
+games (Letters, Egeltje, Slangetje) are one word bank, `web/games/letters/bank.js` (Mark, 3 Dec
+2026: "de woordspelletjes moeten meer woorden gaan bevatten"): one line per picture with its Dutch
+and English word, the build lists by tier, Egeltje's long words, the gap rules (`gapsOf`) and a
+`BLOCKLIST` (rude, scary or violent words and brand names never reach a screen). Every picture is
+an existing drawing of another game re-wrapped in `web/games/letters/pictures.js` (five new ones
+there: bed, bus, cap, mug, coat), checked on `tools/word-pictures.html`. A new word goes in `BANK` with a
+picture that plainly shows it, then `node tools/gen-word-pairs.mjs` (checks the spelling against
+OpenTaal and 12dicts, downloaded pinned into `~/.cache/bazibo-words/`, and writes `pairs.js`: the
+words a wrong letter in a gap would spell, never edited by hand). `tests/words.test.js` holds the
+rules (no doubles, length and difficulty per band, a-z only, no lange ij to build, the blocklist,
+NL and EN about as many per band, at least three times the words of 3 Dec 2026).

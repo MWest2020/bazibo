@@ -57,3 +57,16 @@ app the receive tab also takes an unlock code's QR or text directly. The iOS app
   runs only while the Receive tab is open. Android declares `CAMERA` (not required), iOS
   `NSCameraUsageDescription`.
 - `storage.applyTransfer()` stores the result, only when the save could be read at startup.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+The transfer keeps up to `MAX_GAMES` (96) game sections (`web/js/transfer.js`; 32 dropped the last games
+once the app had 32; 36 since batches 1 and 2; `tests/transfer.test.js` checks every game in `GAMES` travels).
+
+The music of both lives in `web/js/music.js` (its own audio context as in Drumstel's `sound.js`; a
+lookahead player on `beat.js`'s clock; instruments synthesised in code, no samples; `VOLUME` 0.5,
+lower than Drumstel's, a limiter `LIMIT` and the shell's soft clipper; follows the sound setting;
+`stopAll` and `suspend` for the background). `sanitizePayload` takes up to `MAX_GAMES` (96) game
+sections since batches 1 and 2 made 36 (it was 32: a 33rd game would have been dropped on transfer).

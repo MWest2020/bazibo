@@ -23,3 +23,16 @@ all in one ink.
   or more on the 9 by 9 garden on a small phone.
 - No timers, no voice; the shell's sounds.
 - Saved under `games.mollen`: gardens finished per age, the how-to cards seen and the last age.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Mollentuin (Mole Garden, id `mollen`; Mark, 1 Dec 2026: "Minesweeper"): an original logic garden.
+Never use the name "Minesweeper" or its look (no mines, bombs, explosions, flags, smiley button, grey
+raised tiles or coloured digits); our own: moles that sleep, signs with a moon, digits in one ink,
+dots for 3-5. The garden is made after the first tap (`makeGarden`: no mole on it or around it) and
+kept only if a child's reasoning solves it (`solvable`: single numbers and one number inside
+another; tested over 200 seeds per age), and never one the first tap finishes on its own. A tap on a mole only makes it peek (`peeks`, stars), never
+an end. Signs by holding a finger (`HOLD_MS`, 700 ms) or the sign tool; the spade on a sign takes it away, a peeked mole keeps its sign; signs are never needed to finish. Always finishable (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zijn"): with a sign on every closed square and the garden not done, one sign stands where no mole sleeps; `signsOnly` says so, the line asks to tap a sign away and the signs that can come away glow orange. The completability proof is `tests/mollen.solvable.test.js`: every first tap of every age over `SOLVABLE_SEEDS` seeds cleared by a looking child through `dig`, and random children with the sign line checked on every move and the garden finished from where they are. Free: 3-5.
+Saved: gardens per age (`random`), `howSeen`, `lastAge`.

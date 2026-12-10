@@ -246,3 +246,20 @@ vanuit daar verder. Anders werkt het gewoon niet. En schrijven we het naar plann
    detection model and try a third time? Decided by Mark on 8 Dec 2026: parked for now, and the
    next attempt starts at today's Meest with an on-device face model
    ([decision](#decision-8-december-2026-parked)).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Kleurplaten: every region must be one closed path with a unique id (`npm test` checks every
+picture and hundreds of mandala seeds); a mandala region's `g` is its symmetry group. New pictures
+go in `PICTURES` in difficulty order (few large parts first) with a name in `strings.js`. Pages are
+saved through `saveArt`/`loadArt` only (never `saveGameOption`). A page in "my pictures" has a bin
+(below); `deleteArt` in storage.js throws its colours away as a `{t, gone}` marker newer than the
+page (unknown fields kept), so a merge never brings it back; a picture or free mandala goes back to
+its section blank, a new mandala is gone; a locked page there (after a refund) has no bin.
+The palette, a tap on a part and undo for colouring one picture are shared in `web/games/kleuren/colour-in.js`
+(`renderPalette`, `markPalette`, `paintPart`, `undoPart`, `cleanFills`), which Kleurplaten, Aankleden's own clothes and Mijn tuintje's own flowers use;
+a game that lets a child colour something reuses it and `pageSvg`, never a palette of its own.
+
+The bin in the list of the child's own pictures: [throwing away a picture](../reference/shell-ui.md#throwing-away-a-picture).

@@ -18,7 +18,7 @@
 //     Charkoni; pawns of one player may share a square; one pawn moves per throw; a throw no
 //     pawn can use is lost
 //   - 2 to 4 players with 4 pawns each; the first to bring every pawn home wins
-// Made simpler and kinder for children (each one also in AGENTS.md):
+// Made simpler and kinder for children (each one also in docs/games/pachisi.md):
 //   - a pawn leaves the Charkoni with any throw (the source needs a grace throw for that: with
 //     six shells only 1 throw in 8, so a young child could wait many turns before moving at all)
 //   - coming home needs no exact throw: a throw that reaches or passes the Charkoni brings the

@@ -27,3 +27,18 @@ Checkers, in `web/games/dammen/` (rules in `rules.js`, the computer in `ai.js` a
   the line and Verder again. The same in Schaken, Dammen, Tijgers en geitjes and Vier op een rij
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
   844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Dammen: rules in `web/games/dammen/rules.js` (pure, with a test for every rule: compulsory capture,
+men capturing backwards, multi-captures that must go on, crowning only when a move ends on the far
+row, one-step kings on 8×8, flying kings and "take the most" on 10×10, a draw by repetition or by
+`QUIET_LIMIT` king moves, and a player who cannot move loses). The computer in `ai.js` (pure,
+seeded in the tests; easy loses most games to a child who looks one move ahead, medium and hard
+never give a piece away for nothing); medium and hard search with a node budget in
+`ai-worker.js`, and on the page with `PAGE_NODES` when a worker cannot start, so the screen never
+freezes. A tap goes to the nearest square that can be tapped right now (the 10×10 squares are
+under 44 px on a phone). Free: 8×8, together or against easy; the full version adds medium, hard
+and 10×10. Puppies keep floppy ears, kittens pointy ones.

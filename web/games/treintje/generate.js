@@ -24,7 +24,7 @@ import { gridNeighbours, wallKey, isValidPath } from './rules.js';
 import { problems } from './check.js';
 
 /**
- * The ages in the menu (tuned for fun, see AGENTS.md): the grid sizes as [columns, rows, fences]
+ * The ages in the menu (tuned for fun, see docs/games/treintje.md): the grid sizes as [columns, rows, fences]
  * (one picked per puzzle), the longest wall in fence pieces (`wallLen`) and the fewest stations to
  * keep. Since 1 Dec 2026 every age has fences (Mark: "trains need walls"; the path puzzle his
  * youngest knows has walls in most puzzles): the youngest a couple of single fences, 6-7 a few

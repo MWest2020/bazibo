@@ -20,3 +20,14 @@ in `art.js`; the screens in `sps.js`). The child plays a friendly animal.
   5 games.
 - No voice; the shell's sounds.
 - Saved under `games.sps`: matches won per friend, the last friend, the length and the count.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Steen, papier, schaar (Rock, Paper, Scissors, id `sps`; Mark, 1 Dec 2026): the traditional game,
+against the otter (random), the owl (loves the stone) or the frog (copies your last hand), habits in
+`pick` (pure, seeded, tested). Every outcome has its picture (`why`, `whySvg`), so non-readers see
+who won; the count runs only after the child has chosen. No "Lizard Spock" or other franchise
+variants. Free: the otter, 3 games (`meta.freeFriends`, `meta.freeBest`). Saved: wins per friend
+(`stars`, `wins-<friend>`, through `recordStars`), `lastFriend`, `best`, `count`.
