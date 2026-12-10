@@ -11,6 +11,10 @@
 // Saved (games.baghchal): the child's wins against the computer per side and level, as
 // non-decreasing counters in `stars` ('cpu-<side>-<level>'), and the last menu choice ('setup':
 // { mode, level, side }). Games played together are not counted.
+//
+// The end (release flag eindbord, js/endboard.js; a parent's tip, 10 Dec 2026): the final field stays in
+// sight, the last move still marked; the side panel says who won with "Bekijk hoe het afliep." and Verder
+// opens the end card, which has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
 import { GOAT, TIGER, POINTS, WIN_CAPTURES, legalMoves, newGame, play, sameMove, other } from './rules.js';
 import { chooseMove, mulberry32, PAGE_NODES } from './ai.js';
@@ -21,6 +25,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
+import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -277,8 +282,9 @@ export function createBaghchal(shell) {
     shell.show('baghchal');
     if (game.g.over) {
       // the game ended while the child was on the menu (back during the last move): its end card now
+      // (eindbord: the final field with its end line and Verder)
       cancelCard();
-      showEndCard();
+      if (!endBoardOn()) showEndCard();
       return;
     }
     if (isCpu() && game.g.turn === cpuPlayer()) cpuTurn();
@@ -381,8 +387,12 @@ export function createBaghchal(shell) {
       else if (isCpu()) text = t('bagh.yourTurn');
       else text = t('bagh.turn', { name: sideName(g.turn) });
     }
+    const atEnd = !!g.over && endBoardOn();
+    if (atEnd) text = endLine(t, endTitle()); // eindbord: the end line, the field in sight
+    const was = $('#baghchal-status').textContent;
     $('#baghchal-status').textContent = text;
     $('#baghchal-undo').disabled = !canUndo();
+    if (syncEnd(g.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
   }
 
   function canUndo() {
@@ -769,6 +779,11 @@ export function createBaghchal(shell) {
     updateBoard();
     const done = game;
     cancelCard();
+    if (endBoardOn()) {
+      // the field stays in sight: the end card only on Verder
+      $('#baghchal-end').focus({ preventScroll: true });
+      return;
+    }
     cardTimer = setTimeout(() => {
       cardTimer = null;
       if (game !== done || !done.g.over || !onScreen('baghchal')) return;
@@ -776,27 +791,34 @@ export function createBaghchal(shell) {
     }, 900);
   }
 
+  /** How the game in hand ended: the end card's title (also the end line with eindbord). */
+  function endTitle() {
+    const { g, setup } = game;
+    const over = g.over;
+    if (over.draw) return t('bagh.draw');
+    if (setup.mode === 'cpu' && over.winner !== kid()) return t('bagh.cpuWins');
+    return setup.mode === 'cpu' ? t('bagh.youWin') : t(over.winner === GOAT ? 'bagh.goatsWin' : 'bagh.tigersWin');
+  }
+
   function showEndCard() {
     const { g, setup } = game;
     const over = g.over;
-    let title;
+    const title = endTitle();
     let text;
     let art;
     if (over.draw) {
-      title = t('bagh.draw');
       text = t(over.reason === 'quiet' ? 'bagh.drawQuiet' : 'bagh.drawRepeat');
       art = `<span class="vier-ov bagh-ov">${pieceSvg('goat')}${pieceSvg('tiger')}</span>`;
     } else if (setup.mode === 'cpu' && over.winner !== kid()) {
-      title = t('bagh.cpuWins');
       text = t('bagh.cpuWinsText');
       art = `<span class="vier-ov">${robotSvg()}</span>`;
     } else {
-      title = setup.mode === 'cpu' ? t('bagh.youWin') : t(over.winner === GOAT ? 'bagh.goatsWin' : 'bagh.tigersWin');
       text = t(over.reason === 'trapped' ? 'bagh.trappedText' : over.reason === 'stuck' ? 'bagh.stuckText' : 'bagh.capturedText');
       art = `<span class="vier-ov won bagh-ov">${pieceSvg(kindOf(over.winner))}</span>`;
     }
     const buttons = [[t('bagh.again'), 'big primary', again]];
     if (canUndo()) buttons.push([t('bagh.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
+    if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#baghchal-end').focus({ preventScroll: true }))));
     buttons.push([t('bagh.menuBtn'), 'big secondary', () => shell.show('baghchal-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }
@@ -830,6 +852,7 @@ export function createBaghchal(shell) {
     tap();
     undoMove();
   });
+  const syncEnd = endButton($('#baghchal-end'), { tap, open: () => game?.g.over && (cancelCard(), showEndCard()) });
   $('#baghchal-back').addEventListener('click', () => {
     tap();
     leave();

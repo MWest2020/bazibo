@@ -257,6 +257,7 @@ def design_checks(page, name, problems):
 def run(browser, base, name, context_args, problems, lang="nl"):
     # bypass_csp: the page CSP forbids eval, which Playwright needs for wait_for_function
     ctx = browser.new_context(bypass_csp=True, locale={"nl": "nl-NL", "en": "en-GB"}[lang], **context_args)
+    ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
     say = TEXT[lang]
     page = ctx.new_page()
     errors, foreign = [], []
@@ -4044,6 +4045,7 @@ def dammen_flow(browser, base, problems):
     a take-back, back + keep playing; the glow on the pieces that must capture and a double jump
     by taps; a near tap goes to the nearest movable piece; the Android back button."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -4320,6 +4322,7 @@ def baghchal_flow(browser, base, problems):
     that keeps the piece picked up), a take-back, back + keep playing, the win counted; the Android
     back button."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -4480,6 +4483,7 @@ def baghchal_back_mid_move(browser, base, problems):
     """Back while the winning move is still on its way: the game ends on the menu, and "keep
     playing" opens the finished field with its end card (animations on, unlike baghchal_flow)."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -4655,6 +4659,7 @@ def schaak_flow(browser, base, problems):
     move, the computer's answer, the take-back of both, a move by drag, the hint, back + keep
     playing, a king in check glowing with only its saving moves, and a mate that is counted."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -16280,6 +16285,212 @@ def gevoelens_meer(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"gevoelens-meer-verrast-{w}x{h}-{lang}.png"))
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
+# ---------- Eindbord: the final board stays in sight ----------
+# A parent's tip that Mark forwarded on 10 Dec 2026: after the computer's mate the end card came over the
+# board at once (on a phone the board was gone). With the release flag eindbord the board stays in sight in
+# Schaken, Dammen, Tijgers en geitjes and Vier op een rij: the end line and Verder in the side panel, the card
+# on Verder, "Bekijk het bord" back. The parts of before force it off, so they keep checking the card.
+EINDBORD_OFF = {"eindbord": False}
+EINDBORD_ON = {"eindbord": True}
+EB_LOOK = {"nl": "Bekijk hoe het afliep.", "en": "See how it ended.", "de": "Schau dir an, wie es ausgegangen ist."}
+EB_BOARD = {"nl": "Bekijk het bord", "en": "See the board", "de": "Brett ansehen"}
+# the child (white) plays b2-b3; then the computer (black, easy) has one pawn left to move: c2-c1, a queen, mate
+# (tested over 200 seeds in tests/eindbord.test.js)
+EB_CPU_MATE = "7k/5P2/6PP/8/8/8/PPp5/K7 w - - 0 1"
+
+
+def eb_open(page, gid, mode_sel):
+    page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+    page.locator(f"#tile-{gid}").tap()
+    page.wait_for_timeout(250)
+    for sel in mode_sel:
+        loc = page.locator(sel).first
+        loc.scroll_into_view_if_needed()
+        loc.tap()
+        page.wait_for_timeout(80)
+    page.locator(f"#{gid}-play").scroll_into_view_if_needed()
+    page.locator(f"#{gid}-play").tap()
+    page.wait_for_timeout(350)
+
+
+def eb_play(page, gid):
+    """Play the game in hand to its end by real taps (a position put on the board first)."""
+    if gid == "schaak":
+        page.evaluate(f"window.__bubbels.schaak.setFen('{EB_CPU_MATE}')")
+        page.wait_for_timeout(150)
+        for sq in ("b2", "b3"):  # the child's move; the computer answers with mate
+            page.locator(f".ssq[data-sq='{sq}']").tap()
+            page.wait_for_timeout(60)
+        return bz_wait(page, "!!window.__bubbels.schaak.state().over && !window.__bubbels.schaak.state().busy", 8000)
+    if gid == "dammen":
+        board = [0] * 64
+        for r, c, v in ((5, 2, 1), (4, 3, 2), (7, 0, 1)):
+            board[r * 8 + c] = v
+        page.evaluate(f"window.__bubbels.dam.setBoard({board})")
+        page.wait_for_timeout(150)
+        for i in (42, 28):  # the last piece of the other side taken
+            page.locator(f".dsq[data-i='{i}']").tap()
+            page.wait_for_timeout(60)
+        return bz_wait(page, "!!window.__bubbels.dam.state().over", 6000)
+    if gid == "baghchal":
+        board = [2, 1, 0, 0, 2] + [0] * 5 + [0, 0, 1, 0, 0] + [0] * 5 + [2, 0, 0, 0, 2]
+        page.evaluate(f"window.__bubbels.bagh.setGame({board}, 2, 0, 4)")  # four goats asleep; the tiger takes the fifth
+        page.wait_for_timeout(150)
+        for i in (0, 2):
+            page.locator(f".bpt[data-i='{i}']").tap()
+            page.wait_for_timeout(60)
+        return bz_wait(page, "!!window.__bubbels.bagh.state().over", 6000)
+    for col in (0, 0, 1, 1, 2):  # vier, kleuterbord: three in a row along the bottom
+        page.locator(f".vcol[data-col='{col}']").tap()
+        bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
+    return bz_wait(page, "!!window.__bubbels.vier.state().over", 4000)
+
+
+def eb_check_end(page, gid, w, h, lab, lang, problems):
+    """After the end: no card over the board, also after the old card's delay; the end line and Verder in
+    the side panel, on screen, never over the board; the whole board on screen and on top. Returns the line."""
+    page.wait_for_timeout(1700)
+    if where(page)[1]:
+        problems.append(f"{lab}: a card came over the board after the end")
+    line = page.inner_text(f"#{gid}-status").strip()
+    if not line.endswith(EB_LOOK[lang]):
+        problems.append(f"{lab}: the end line says {line!r}")
+    board = page.locator(f"#{gid}-board").bounding_box()
+    if not bz_on_screen(board, w, h):
+        problems.append(f"{lab}: the board is off screen ({board})")
+    if not page.is_visible(f"#{gid}-end"):
+        problems.append(f"{lab}: no Verder after the end")
+    else:
+        end = page.locator(f"#{gid}-end").bounding_box()
+        if not bz_on_screen(end, w, h) or end["height"] < 48 or end["width"] < 48:
+            problems.append(f"{lab}: Verder is {end}")
+        for sel in (f"#{gid}-end", f"#{gid}-status", f"#{gid}-turn"):
+            b = page.locator(sel).bounding_box()
+            if b and bz_overlap(b, board):
+                problems.append(f"{lab}: {sel} covers the board")
+    # nothing on top of the board: the middle and the four corners are the board's own
+    covered = page.evaluate("""(sel) => { const b = document.querySelector(sel).getBoundingClientRect(); const pts = [[0.5, 0.5], [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]];
+      return pts.filter(([fx, fy]) => { const e = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy); return !e || !e.closest(sel); }).length; }""", f"#{gid}-board")
+    if covered:
+        problems.append(f"{lab}: {covered} point(s) of the board covered")
+    if page.evaluate("document.documentElement.scrollWidth") > w:
+        problems.append(f"{lab}: the page scrolls sideways")
+    return line
+
+
+def eb_card_and_back(page, gid, lab, lang, line, problems):
+    """Verder opens the end card (its title is the end line's start), Bekijk het bord brings the board back."""
+    page.locator(f"#{gid}-end").tap()
+    page.wait_for_timeout(250)
+    if not where(page)[1]:
+        problems.append(f"{lab}: Verder opened no end card")
+        return
+    title = page.inner_text("#ov-title").strip()
+    buttons = card_buttons(page)
+    if gid != "schaak" and line != f"{title} {EB_LOOK[lang]}":
+        problems.append(f"{lab}: the end line {line!r} does not start with the card's title {title!r}")
+    if EB_BOARD[lang] not in buttons:
+        problems.append(f"{lab}: the end card has {buttons}, no {EB_BOARD[lang]!r}")
+        return
+    page.locator(f"#ov-buttons button >> text={EB_BOARD[lang]}").tap()
+    page.wait_for_timeout(200)
+    if where(page) != [gid, False] or not page.is_visible(f"#{gid}-end"):
+        problems.append(f"{lab}: Bekijk het bord went to {where(page)}")
+    if page.evaluate("document.activeElement && document.activeElement.id") != f"{gid}-end":
+        problems.append(f"{lab}: the focus is not on Verder after Bekijk het bord")
+
+
+def eindbord(browser, base, problems):
+    """The final board stays in sight (release flag eindbord on; a parent's tip Mark forwarded on 10 Dec
+    2026). Schaken at 390x844 by real taps under the real CSP: against the easy computer, a position where
+    its only move gives mate; no card over the board (also after the old 0.9 s), the side panel says
+    "Schaakmat! Bekijk hoe het afliep." with Verder, the mating move ringed (c2, c1) and the king that is mate
+    (a1) ringed, axe; Verder opens the card ("De computer wint", with Bekijk het bord), Bekijk het bord brings
+    the board back with the focus on Verder; the take-back after the computer's mate hides the end line and
+    Verder; mate again, Nog een keer starts a fresh game without them. Then each of Schaken, Dammen,
+    Tijgers en geitjes and Vier op een rij played to its end by real taps (a position put on the board first:
+    a capture of the last piece, the fifth goat, three in a row on the kleuterbord) at 320x568, 390x844,
+    568x320 and 844x390 (English): the board whole on screen and uncovered, the end line and a 48 px Verder
+    beside or under it, the card and back. With the flag off Schaken's card comes over the board as before.
+    Screenshots shots/eindbord-*."""
+    label = "eindbord"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=EINDBORD_ON)
+    eb_open(page, "schaak", (".schaak-level[data-level='1']",))
+    if not eb_play(page, "schaak"):
+        problems.append(f"{label}: the computer gave no mate: {page.evaluate('window.__bubbels.schaak.state().over')}")
+    st = page.evaluate("window.__bubbels.schaak.state()")
+    if st["over"] != {"winner": 2, "reason": "mate"}:
+        problems.append(f"{label}: the game ended {st['over']}")
+    line = eb_check_end(page, "schaak", 390, 844, label, "nl", problems)
+    if line != "Schaakmat! Bekijk hoe het afliep.":
+        problems.append(f"{label}: the end line says {line!r}")
+    last = sorted(page.evaluate("[...document.querySelectorAll('#schaak-board.endboard .ssq.last')].map((e) => e.dataset.sq)"))
+    king = page.evaluate("[...document.querySelectorAll('#schaak-board.endboard .ssq.check')].map((e) => e.dataset.sq)")
+    if last != ["c1", "c2"] or king != ["a1"]:
+        problems.append(f"{label}: the mating move is marked on {last}, the king on {king}")
+    rings = page.evaluate("[...document.querySelectorAll('#schaak-board .ssq.last, #schaak-board .ssq.check')].map((e) => getComputedStyle(e).boxShadow)")
+    if any(r in ("", "none") for r in rings) or len(rings) != 3:
+        problems.append(f"{label}: the end squares have no ring: {rings}")
+    if page.is_visible("#schaak-hint"):
+        problems.append(f"{label}: the hint button still shows after the end")
+    page.screenshot(path=str(SHOTS / "eindbord-schaak-390x844.png"))
+    # axe on the end screen; the squares' own names (a square says "a1, ..." where it shows the letter of its
+    # file or rank, label-content-name-mismatch) are older than this and outside it: only the rest counts
+    found = {}
+    axe_check(page, "eindbord-schaak", axe_source(), found)
+    for v in found["eindbord-schaak"]:
+        if v["impact"] in AXE_FAILS and not (v["id"] == "label-content-name-mismatch" and all(n.startswith("button[data-i=") for n in v["nodes"])):
+            problems.append(f"a11y eindbord-schaak: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    eb_card_and_back(page, "schaak", label, "nl", line, problems)
+    # the take-back after the computer's mate: the game goes on, the end line and Verder go
+    page.locator("#schaak-undo").tap()
+    page.wait_for_timeout(250)
+    st = page.evaluate("window.__bubbels.schaak.state()")
+    if st["over"] or page.is_visible("#schaak-end") or "Bekijk" in page.inner_text("#schaak-status") or page.locator("#schaak-board.endboard").count():
+        problems.append(f"{label}: after the take-back: over {st['over']}, Verder {page.is_visible('#schaak-end')}, says {page.inner_text('#schaak-status')!r}")
+    # mate again, then Nog een keer from the card: a fresh game without the end line
+    eb_play(page, "schaak")
+    page.wait_for_timeout(300)
+    page.locator("#schaak-end").tap()
+    page.wait_for_timeout(250)
+    page.locator("#ov-buttons button >> text=Nog een keer").tap()
+    page.wait_for_timeout(300)
+    if page.evaluate("window.__bubbels.schaak.state().over") or page.is_visible("#schaak-end") or where(page)[1]:
+        problems.append(f"{label}: Nog een keer left the end line or the card ({where(page)})")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # every board game, every size
+    games = (
+        ("schaak", (".schaak-level[data-level='1']",)),
+        ("dammen", ("#dammen-menu .option-card.board-small", "#dammen-menu .option-card.mode-duo")),
+        ("baghchal", (".bagh-opt.mode-duo",)),
+        ("vier", ("#vier-menu .option-card.board-small", "#vier-menu .option-card.mode-duo")),
+    )
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "nl"), (568, 320, "nl"), (844, 390, "en")):
+        for gid, mode in games:
+            lab = f"{label} {gid} {w}x{h} {lang}"
+            ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=EINDBORD_ON)
+            eb_open(page, gid, mode)
+            if not eb_play(page, gid):
+                problems.append(f"{lab}: the game did not end")
+                ctx.close()
+                continue
+            line = eb_check_end(page, gid, w, h, lab, lang, problems)
+            page.screenshot(path=str(SHOTS / f"eindbord-{gid}-{w}x{h}-{lang}.png"))
+            eb_card_and_back(page, gid, lab, lang, line, problems)
+            bz_done(lab, page, errors, foreign, problems)
+            ctx.close()
+    # the flag off: the end card over the board after a moment, as before
+    lab = f"{label} off"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=EINDBORD_OFF)
+    eb_open(page, "schaak", (".schaak-level[data-level='1']",))
+    eb_play(page, "schaak")
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000) or page.inner_text("#ov-title").strip() != "De computer wint":
+        problems.append(f"{lab}: no end card after the computer's mate ({where(page)})")
+    if page.is_visible("#schaak-end") or EB_BOARD["nl"] in card_buttons(page):
+        problems.append(f"{lab}: Verder or Bekijk het bord with the flag off")
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
 
 
 # ---------- Verf mengen (Mixing Paint) ----------
@@ -22261,7 +22472,8 @@ def letters_45(browser, base, problems):
 
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
-         "schaak": (schaak_flow, schaak_layouts),
+         "schaak": (schaak_flow, schaak_layouts, eindbord),
+         "eindbord": (eindbord,),
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
          "pachisi": (pachisi_flow, pachisi_back_mid_walk, pachisi_layouts),
@@ -22368,6 +22580,7 @@ FULL_RUN = [
     ("baghchal_layouts", baghchal_layouts),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
+    ("eindbord", eindbord),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
     ("ludo_flow", ludo_flow),

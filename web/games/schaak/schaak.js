@@ -17,6 +17,10 @@
 // tap never plays a move by snapping to a neighbour. Only picking a piece up snaps: with nothing
 // picked up, a tap within a finger (TOUCH_REACH) of a piece that can move picks it up; and a tap
 // between the squares (on the frame) goes to the nearest tappable square within reach (resolveTap).
+//
+// The end (release flag eindbord, js/endboard.js; a parent's tip, 10 Dec 2026): the final board stays in
+// sight. The side panel says "Schaakmat! Bekijk hoe het afliep." with Verder for the end card, the move
+// that gave mate is ringed and the king that is mate glows; the card has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
 import {
   WHITE, BLACK, KING, FLAG_EP, FLAG_CASTLE_K, FLAG_CASTLE_Q, PROMOTIONS,
@@ -30,6 +34,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionBox } from '../../js/menu.js';
+import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -291,8 +296,9 @@ export function createSchaak(shell) {
     shell.show('schaak');
     if (game.g.over) {
       // the game ended while the child was on the menu (back during the last move): its end card now
+      // (eindbord: the final board with its end line and Verder)
       cancelCard();
-      showEndCard();
+      if (!endBoardOn()) showEndCard();
       return;
     }
     if (isCpu() && game.g.pos.turn === cpuPlayer()) cpuTurn();
@@ -378,10 +384,15 @@ export function createSchaak(shell) {
       else if (isCpu()) text = t('schaak.yourTurn');
       else text = t('schaak.turn', { name: sideName(turn) });
     }
+    // eindbord: the end line in the panel, the board in sight, Verder opens the end card
+    const atEnd = !!g.over && endBoardOn();
+    if (atEnd) text = endLine(t, t(g.over.winner ? 'schaak.mate' : 'schaak.draw'));
+    const was = $('#schaak-status').textContent;
     $('#schaak-status').textContent = text;
     $('#schaak-undo').disabled = !canUndo();
     const h = $('#schaak-hint');
-    h.hidden = !hintOn();
+    h.hidden = !hintOn() || atEnd;
+    if (syncEnd(g.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
     h.disabled = !humanTurn() || busy() || !!promo;
   }
 
@@ -415,6 +426,7 @@ export function createSchaak(shell) {
       b.disabled = !!g.over;
     }
     $('#schaak-board').classList.toggle('over', !!g.over);
+    $('#schaak-board').classList.toggle('endboard', !!g.over && endBoardOn());
     updateTurn();
   }
 
@@ -865,6 +877,11 @@ export function createSchaak(shell) {
     updateBoard();
     const done = game;
     cancelCard();
+    if (endBoardOn()) {
+      // the board stays in sight: the end card only on Verder
+      $('#schaak-end').focus({ preventScroll: true });
+      return;
+    }
     cardTimer = setTimeout(() => {
       cardTimer = null;
       if (game !== done || !done.g.over || !onScreen('schaak')) return;
@@ -893,6 +910,7 @@ export function createSchaak(shell) {
     }
     const buttons = [[t('schaak.again'), 'big primary', again]];
     if (canUndo()) buttons.push([t('schaak.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
+    if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#schaak-end').focus({ preventScroll: true }))));
     buttons.push([t('schaak.menuBtn'), 'big secondary', () => shell.show('schaak-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }
@@ -933,6 +951,7 @@ export function createSchaak(shell) {
     tap();
     showHint();
   });
+  const syncEnd = endButton($('#schaak-end'), { tap, open: () => game?.g.over && (cancelCard(), showEndCard()) });
   $('#schaak-back').addEventListener('click', () => {
     tap();
     leave();
