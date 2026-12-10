@@ -22,12 +22,12 @@ export const MAX_PLAYERS = 4;
 /** Only two players play with a pile; with three or more every card is dealt. */
 export const usesPile = (players) => players === 2;
 /**
- * The hand of each of two players: 5 cards with 4 sets, 6 with 6, 7 with 8. That leaves a pile at
- * least as big as a hand (6, 12 and 18 cards), so a "no" is common and drawing matters, while a
- * hand stays small enough to see whole on a small phone and to hold a set or two to ask for.
- * (Small test decks keep at least two cards on the pile.)
+ * The hand of each of two players: 5 cards with 4 sets, 6 with 6, 7 with 8, 8 with 10 (the release
+ * flag kwartet-tien). That leaves a pile at least as big as a hand (6, 12, 18 and 24 cards), so a
+ * "no" is common and drawing matters, while a hand stays small enough to see on a small phone and
+ * to hold a set or two to ask for. (Small test decks keep at least two cards on the pile.)
  */
-export const handSize = (sets) => Math.min(3 + Math.floor(sets / 2), 7, Math.floor((sets * PER_SET - 2) / 2));
+export const handSize = (sets) => Math.min(3 + Math.floor(sets / 2), 8, Math.floor((sets * PER_SET - 2) / 2));
 
 export const setOf = (card) => card.slice(0, card.lastIndexOf(':'));
 export const cardsOf = (set) => Array.from({ length: PER_SET }, (_, k) => `${set}:${k}`);

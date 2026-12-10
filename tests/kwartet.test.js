@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PER_SET, newGame, ask, draw, canDraw, handSize, usesPile, askable, opponents, canAsk, nextPlayer, winners, setOf, cardsOf, mulberry32 } from '../web/games/kwartet/rules.js';
 import { emptyMemory, observe, drew, laidDown, choose } from '../web/games/kwartet/ai.js';
-import { SETS, SET_IDS, pictureOf, pictureSvg } from '../web/games/kwartet/art.js';
+import { SETS, SET_IDS, BASE_SET_IDS, pictureOf, pictureSvg } from '../web/games/kwartet/art.js';
 import { pickSets } from '../web/games/kwartet/kwartet.js';
 import { meta } from '../web/games/kwartet/meta.js';
 
@@ -12,8 +12,9 @@ function table(hands, turn = 0, sets = null, pile = []) {
   return { sets: all, players: hands.length, hands: hands.map((h) => h.slice().sort()), quartets: hands.map(() => []), pile: pile.slice(), drawing: null, turn, over: null };
 }
 
-test('eight sets of four, every card its own picture and a drawing; the free four first', () => {
-  assert.equal(SETS.length, 8);
+test('eight sets of four (ten with kwartet-tien), every card its own picture and a drawing; the free four first', () => {
+  assert.equal(BASE_SET_IDS.length, 8);
+  assert.deepEqual(BASE_SET_IDS, SET_IDS.slice(0, 8), 'the two of kwartet-tien come last');
   const pics = new Set();
   for (const s of SETS) {
     assert.equal(s.cards.length, PER_SET);
@@ -38,7 +39,7 @@ test('which sets a game uses: the free four on the website, any of the eight wit
     s.forEach((id) => seen.add(id));
   }
   assert.equal(seen.size, 8);
-  assert.deepEqual(pickSets(8, true, mulberry32(1)), SET_IDS);
+  assert.deepEqual(pickSets(8, true, mulberry32(1)), BASE_SET_IDS);
 });
 
 test('the deal: every card once; three or four players share them all, as even as can be, and have no pile', () => {

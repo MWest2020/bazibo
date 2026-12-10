@@ -6412,6 +6412,7 @@ def kwartet_flow(browser, base, problems):
     while a question is on screen; two children: the pass-the-phone card hides each child's cards;
     the Android back button."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(KWARTET_EIGHT))  # Kwartet as before: eight sets, 4, 6 or 8
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -6712,6 +6713,7 @@ def kwartet_layouts(browser, base, problems):
         ctx = browser.new_context(bypass_csp=True, locale="en-GB" if english else "nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
         if owned:
             ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on(KWARTET_EIGHT))  # Kwartet as before
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -6771,6 +6773,260 @@ def kwartet_layouts(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"{name}-answer.png"))
         if errors:
             problems.append(f"kwartet {label}: page errors {errors[:2]}")
+        ctx.close()
+
+
+# kwartet-tien (Mark's chat of 10 Dec 2026: "kwartet mag 10 set hebben voor alle leeftijden"): the parts
+# above check Kwartet as before, with the flag off; kwartet_tien checks it on.
+KWARTET_EIGHT = {"kwartet-tien": False}
+KWARTET_TIEN = {"kwartet-tien": True}
+KW_TIEN_SEED = 4
+
+
+def kw_tien_layout(page, label, w, h, problems, min_card=44):
+    """The table with 10 sets: the players, the status, the back button on screen, the hand inside the
+    width (it may scroll in the table, never sideways), its last set reachable by scrolling, the cards to
+    ask for `min_card` px or more, no sideways scroll. Returns the first ask card's box."""
+    for sel in ("#kwartet-seats", "#kwartet-status", "#kwartet-back"):
+        if not bz_on_screen(page.locator(sel).bounding_box(), w, h):
+            problems.append(f"{label}: {sel} off screen ({page.locator(sel).bounding_box()})")
+    hand = page.locator("#kwartet-hand").bounding_box()
+    if not hand or hand["x"] < -0.5 or hand["x"] + hand["width"] > w + 0.5 or hand["y"] > h:
+        problems.append(f"{label}: the hand is {hand}")
+    if page.evaluate("document.documentElement.scrollWidth") > w or page.evaluate("document.querySelector('.kwartet-table').scrollWidth > document.querySelector('.kwartet-table').clientWidth + 1"):
+        problems.append(f"{label}: sideways scroll")
+    over = page.evaluate("""(() => [...document.querySelectorAll('#kwartet-hand .kcard, #kwartet-hand .kset-name')].filter((e) => {
+        const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length)()""")
+    if over:
+        problems.append(f"{label}: {over} cards or set names past the side")
+    b = page.locator("button.kcard.missing:not([disabled]) >> nth=0").bounding_box()
+    if not b or min(b["width"], b["height"]) < min_card:
+        problems.append(f"{label}: the first card to ask for is {b} (under {min_card} px)")
+    last = page.locator("#kwartet-hand .kset").last
+    if last.count():
+        last.scroll_into_view_if_needed()
+        page.wait_for_timeout(100)
+        if not bz_on_screen(last.bounding_box(), w, h):
+            problems.append(f"{label}: the last set of the hand cannot be scrolled into view ({last.bounding_box()})")
+        page.evaluate("document.querySelector('.kwartet-table').scrollTop = 0")
+    return b
+
+
+def kwartet_tien(browser, base, problems):
+    """Kwartet with the release flag kwartet-tien on: on the website (free) a fourth choice "10
+    kwartetten" that offers only OK with a line naming 6, 8 and 10, no age on any choice; in the full
+    version at 360x640 a 10-set game against two computers chosen by real taps, all ten sets dealt with
+    farm and sea, the hand per set inside the width and scrolling in the table, the cards to ask for at
+    least as big as in a 4-set game on the same phone, axe clean, played to the end (seeded, fast) and
+    the win counted as won-10; two players with 10 sets: 8 cards each and 24 on the pile, a "no" draws
+    from the glowing pile; the flag killed: the saved 10 opens as 8, no 10 on the menu, the wins kept;
+    320x568 (axe on the menu), sideways 640x360, and classroom displays (groot-scherm) of 1920x1080 and
+    upright 1080x1920 with four players, the ask cards never smaller than in an 8-set game there."""
+    label = "kwartet-tien"
+    # the website: 10 is the full version, OK only
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release=KWARTET_TIEN)
+    page.locator("#tile-kwartet").tap()
+    page.wait_for_timeout(200)
+    counts = page.evaluate("[...document.querySelectorAll('.kwartet-opt')].map((b) => [...b.classList].find((c) => c.startsWith('sets-')))")
+    if counts != ["sets-4", "sets-6", "sets-8", "sets-10"]:
+        problems.append(f"{label} web: the set choices are {counts}")
+    subs = page.locator(".kwartet-opt .option-sub").all_inner_texts()
+    if any(re.search(r"jaar|\d+\+", s) for s in subs):
+        problems.append(f"{label} web: an age on a set choice {subs}")
+    bz_locked_offers_ok(page, ".kwartet-opt.sets-10", "kwartet-menu", f"{label} web", problems)
+    choose(page, ".kwartet-opt.sets-10", tap=True)
+    page.wait_for_timeout(150)
+    if "10" not in page.inner_text("#ov-text"):
+        problems.append(f"{label} web: the offer says {page.inner_text('#ov-text')!r}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    page.screenshot(path=str(SHOTS / "kwartet-tien-1-web-menu.png"), full_page=True)
+    bz_done(f"{label} web", page, errors, foreign, problems)
+    ctx.close()
+
+    # the full version on a small phone: 10 sets against two computers, by real taps
+    w, h = 360, 640
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=KWARTET_TIEN)
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    page.locator("#tile-kwartet").tap()
+    page.wait_for_timeout(200)
+    # first a 4-set game on the same phone: the size of a card to ask for, as before
+    page.evaluate("window.__bubbels.kwartet.choose({ sets: 4, players: ['kid', 'cpu', 'cpu'] })")
+    page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+    page.locator("#kwartet-play").tap()
+    kw_wait(page, ("ask",))
+    four = page.locator("button.kcard.missing:not([disabled]) >> nth=0").bounding_box()
+    page.locator("#kwartet-back").tap()
+    page.wait_for_timeout(200)
+    page.locator(".kwartet-opt.sets-10").tap()
+    page.wait_for_timeout(120)
+    if page.locator(".kwartet-opt.sets-10").get_attribute("aria-pressed") != "true":
+        problems.append(f"{label}: tapping 10 kwartetten does not choose it")
+    sub = page.inner_text(".kwartet-opt.sets-10 .option-sub").strip()
+    if sub != "40 kaarten":
+        problems.append(f"{label}: 10 kwartetten says {sub!r}")
+    bad = page.evaluate("""[...document.querySelectorAll('.kwartet-opt')].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > innerWidth + 0.5 || [...b.querySelectorAll('.option-title, .option-sub')].some((t) => t.getBoundingClientRect().right > r.right - 2);
+    }).map((b) => b.className)""")
+    if bad:
+        problems.append(f"{label} {w}x{h}: menu texts overflow {bad}")
+    page.screenshot(path=str(SHOTS / "kwartet-tien-2-menu-360x640.png"), full_page=True)
+    page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+    page.locator("#kwartet-play").tap()
+    kw_wait(page, ("ask",))
+    st = kw_state(page)
+    if sorted(st["sets"]) != sorted(["fruit", "pets", "vehicles", "garden", "puppies", "zoo", "weather", "toys", "farm", "sea"]) or st["pile"]:
+        problems.append(f"{label}: a 10-set game with three plays {st['sets']}, pile {len(st['pile'])}")
+    if sum(len(x) for x in st["hands"]) + 4 * sum(len(q) for q in st["quartets"]) != 40:
+        problems.append(f"{label}: not all 40 cards dealt")
+    if page.inner_text("#kwartet-title").strip() != "10 kwartetten":
+        problems.append(f"{label}: the title says {page.inner_text('#kwartet-title')!r}")
+    b = kw_tien_layout(page, f"{label} {w}x{h}", w, h, problems, min_card=max(44, (min(four["width"], four["height"]) - 0.5) if four else 44))
+    print(f"[{label} {w}x{h}] ask card at 4 sets {four and round(four['width'])}x{four and round(four['height'])}, at 10 sets {b and round(b['width'])}x{b and round(b['height'])}, {page.locator('#kwartet-hand .kset').count()} sets in hand")
+    page.screenshot(path=str(SHOTS / "kwartet-tien-3-play-360x640.png"))
+    page.locator(".kwartet-table").screenshot(path=str(SHOTS / "kwartet-tien-3-hand.png"))
+    # axe on the table; label-content-name-mismatch is Kwartet's known one (tests/a11y-baseline.json: the
+    # seats' and the ask cards' labels say more than their visible name), the same with 4 sets
+    try:
+        found = {}
+        axe_check(page, "kwartet-tien-play", axe_source(), found)
+        for v in found["kwartet-tien-play"]:
+            if v["impact"] in AXE_FAILS and v["id"] != "label-content-name-mismatch":
+                problems.append(f"a11y kwartet-tien-play: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    except Exception as e:
+        problems.append(f"{label}: could not run axe: {e}")
+    # farm and sea cards drawn, named and ask-able
+    names = page.evaluate("[...document.querySelectorAll('#kwartet-hand .kset')].map((s) => s.dataset.set)")
+    page.evaluate("window.__bubbels.kwartet.fast(true)")
+    for _ in range(200):
+        kw_wait(page)
+        st = kw_state(page)
+        if st["phase"] == "over":
+            break
+        card = next((c for c in st["askable"] if kw_holder(st, c) > 0), st["askable"][0])
+        kw_ask(page, kw_holder(st, card) if kw_holder(st, card) > 0 else next(p for p in (1, 2) if st["hands"][p]), card)
+    st = kw_state(page)
+    if not st["over"] or sum(len(q) for q in st["quartets"]) != 10:
+        problems.append(f"{label}: the 10-set game did not end {st['over']} {st['quartets']}")
+    elif st["over"]["winners"] == [0] and page.evaluate("window.__bubbels.kwartet.wins()").get("won-10") != 1:
+        problems.append(f"{label}: the win was not counted as won-10: {page.evaluate('window.__bubbels.kwartet.wins()')}")
+    page.wait_for_selector("#overlay:not([hidden])", timeout=5000)
+    page.screenshot(path=str(SHOTS / "kwartet-tien-4-end.png"))
+    print(f"[{label}] sets in the first hand {names}; end {page.inner_text('#ov-title')!r} {[len(q) for q in st['quartets']]}")
+    if not any(s in names for s in ("farm", "sea")) and not any(s in ("farm", "sea") for q in st["quartets"] for s in q):
+        problems.append(f"{label}: farm and sea never showed")
+    page.locator("#ov-buttons button >> text=Menu").tap()
+    page.wait_for_timeout(150)
+
+    # two players with 10 sets: 8 cards each, 24 on the pile, a "no" draws
+    page.evaluate("window.__bubbels.kwartet.fast(false)")
+    page.evaluate("window.__bubbels.kwartet.choose({ sets: 10, players: ['kid', 'cpu'] })")
+    rule = page.inner_text(".kwartet-rule")
+    if "8 kaarten" not in rule:
+        problems.append(f"{label} 2p: the menu's rule says {rule!r}")
+    page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+    page.locator("#kwartet-play").tap()
+    kw_wait(page, ("ask",))
+    st = kw_state(page)
+    held = [len(x) + 4 * len(q) for x, q in zip(st["hands"], st["quartets"])]
+    if held != [8, 8] or len(st["pile"]) != 24 or page.inner_text("#kwartet-pile .kp-count").strip() != "24":
+        problems.append(f"{label} 2p: dealt {held} with {len(st['pile'])} on the pile")
+    kw_tien_layout(page, f"{label} {w}x{h} 2p", w, h, problems)
+    if not bz_on_screen(page.locator("#kwartet-pile").bounding_box(), w, h):
+        problems.append(f"{label} 2p: the pile is off screen")
+    page.screenshot(path=str(SHOTS / "kwartet-tien-5-pile.png"))
+    miss = next((c for c in st["askable"] if c not in st["hands"][1]), None)
+    if miss:
+        kw_ask(page, 1, miss)
+        page.wait_for_function("window.__bubbels.kwartet.state().phase === 'draw'", timeout=6000, polling=20)
+        top = kw_state(page)["pile"][0]
+        page.locator("#kwartet-pile").tap()
+        page.wait_for_function("window.__bubbels.kwartet.state().phase !== 'draw'", timeout=4000, polling=20)
+        st = kw_state(page)
+        if top not in st["hands"][0] and not any(top.split(":")[0] == q for q in st["quartets"][0]):
+            problems.append(f"{label} 2p: the top card {top} did not come to the child")
+        if len(st["pile"]) != 23:
+            problems.append(f"{label} 2p: after the draw the pile has {len(st['pile'])}")
+    else:
+        problems.append(f"{label} 2p: no card to ask that gets a no (try another KW_TIEN_SEED)")
+    bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+
+    # the flag killed: the saved 10 opens as 8, no 10 on the menu, the wins kept
+    wins = page.evaluate("window.__bubbels.kwartet.wins()")
+    ctx.add_init_script(release_on(KWARTET_EIGHT))
+    page.goto(base + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    page.locator("#tile-kwartet").tap()
+    page.wait_for_timeout(200)
+    counts = page.evaluate("[...document.querySelectorAll('.kwartet-opt')].map((b) => [...b.classList].find((c) => c.startsWith('sets-')))")
+    pressed = page.evaluate("[...document.querySelectorAll('.kwartet-opt[aria-pressed=\"true\"]')].map((b) => b.className)")
+    if counts != ["sets-4", "sets-6", "sets-8"] or len(pressed) != 1 or "sets-8" not in pressed[0]:
+        problems.append(f"{label} killed: choices {counts}, pressed {pressed}")
+    if "jaar" not in page.inner_text(".kwartet-opt.sets-4 .option-sub"):
+        problems.append(f"{label} killed: the age of before is gone: {page.inner_text('.kwartet-opt.sets-4 .option-sub')!r}")
+    if page.evaluate("window.__bubbels.kwartet.wins()") != wins:
+        problems.append(f"{label} killed: the wins changed {wins} -> {page.evaluate('window.__bubbels.kwartet.wins()')}")
+    page.evaluate("window.__bubbels.kwartet.seed(1)")
+    page.locator("#kwartet-play").tap()
+    kw_wait(page, ("ask",))
+    st = kw_state(page)
+    if len(st["sets"]) != 8 or "farm" in st["sets"] or "sea" in st["sets"]:
+        problems.append(f"{label} killed: the game has {st['sets']}")
+    page.screenshot(path=str(SHOTS / "kwartet-tien-6-killed.png"))
+    ctx.close()
+
+    # a small phone, sideways, and classroom displays (landscape and upright) with four players: the ask
+    # cards of a 10-set game at least as big as those of an 8-set game on the same screen
+    for w, h, players, extra in ((320, 568, "['kid', 'cpu', 'cpu']", {}), (640, 360, "['kid', 'cpu', 'cpu', 'cpu']", {}),
+                                 (1920, 1080, "['kid', 'cpu', 'cpu', 'cpu']", GROOT_ON), (1080, 1920, "['kid', 'cpu', 'cpu', 'cpu']", GROOT_ON)):
+        lab = f"{label} {w}x{h}"
+        if extra:
+            # a classroom touch display, as groot_scherm opens it (touch, not a phone)
+            ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, has_touch=True, locale="nl-NL")
+            ctx.add_init_script(OWNED_APP)
+            ctx.add_init_script(release_on({**KWARTET_TIEN, **extra}))
+            page = ctx.new_page()
+            errors, foreign = [], []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+            start_page(page, base + "/index.html?test", "start")
+            if not page.evaluate("document.documentElement.classList.contains('groot-scherm')"):
+                problems.append(f"{lab}: no html.groot-scherm")
+        else:
+            ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=KWARTET_TIEN)
+        page.wait_for_function("window.__bubbels.full()", timeout=8000)
+        page.locator("#tile-kwartet").click()
+        page.wait_for_timeout(200)
+        if (w, h) == (320, 568):
+            # axe on the menu with its four set choices (the full version: nothing in the fold)
+            try:
+                found = {}
+                axe_check(page, "kwartet-tien-menu", axe_source(), found)
+                for v in found["kwartet-tien-menu"]:
+                    if v["impact"] in AXE_FAILS and v["id"] != "label-content-name-mismatch":
+                        problems.append(f"a11y kwartet-tien-menu: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            except Exception as e:
+                problems.append(f"{lab}: could not run axe: {e}")
+        page.evaluate(f"window.__bubbels.kwartet.choose({{ sets: 8, players: {players} }})")
+        page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+        page.locator("#kwartet-play").click()
+        kw_wait(page, ("ask",))
+        eight = page.locator("button.kcard.missing:not([disabled]) >> nth=0").bounding_box()
+        page.locator("#kwartet-back").click()
+        page.wait_for_timeout(200)
+        page.evaluate(f"window.__bubbels.kwartet.choose({{ sets: 10, players: {players} }})")
+        page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+        page.locator("#kwartet-play").click()
+        kw_wait(page, ("ask",))
+        ref = min(eight["width"], eight["height"]) - 0.5 if eight else 44
+        b = kw_tien_layout(page, lab, w, h, problems, min_card=max(64 if extra else 44, ref))
+        print(f"[{lab}] ask card at 8 sets {eight and round(eight['width'])}x{eight and round(eight['height'])}, at 10 sets {b and round(b['width'])}x{b and round(b['height'])}")
+        if extra:
+            groot_check(page, lab, 1, problems)
+        page.screenshot(path=str(SHOTS / f"kwartet-tien-7-{w}x{h}.png"))
+        bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
 
@@ -23464,7 +23720,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "pachisi": (pachisi_flow, pachisi_back_mid_walk, pachisi_layouts),
          "offers": (offers_bubbels, offers_others), "bubbels": (offers_bubbels,),
          "memory": (memory_flow, memory_layouts),
-         "kwartet": (kwartet_flow, kwartet_layouts),
+         "kwartet": (kwartet_flow, kwartet_layouts, kwartet_tien),
+         "kwartet-tien": (kwartet_tien,),
          "legpuzzel": (legpuzzel_flow, legpuzzel_layouts, legpuzzel_big),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
          "drums": (drums_flow, drums_layouts, drums_bars),
@@ -23584,6 +23841,7 @@ FULL_RUN = [
     ("memory_layouts", memory_layouts),
     ("kwartet_flow", kwartet_flow),
     ("kwartet_layouts", kwartet_layouts),
+    ("kwartet_tien", kwartet_tien),
     ("legpuzzel_flow", legpuzzel_flow),
     ("legpuzzel_layouts", legpuzzel_layouts),
     ("legpuzzel_big", legpuzzel_big),

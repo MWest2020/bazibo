@@ -1004,6 +1004,9 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) .kbadge .kb-pic { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); }
 :where(html.groot-scherm) .kbadge .kb-pic svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ov-art .kwartet-ov svg, :where(html.groot-scherm) .ov-art .vier-ov .robot { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); }
+@media (min-width: 900px) and (min-height: 600px) { :where(html.groot-scherm) #kwartet-stage.many { max-width: calc(1000px * var(--bz-ui)); } }
+@media (min-width: 900px) and (min-height: 600px) { :where(html.groot-scherm) .kwartet-hand.many { grid-template-columns: repeat(auto-fit, minmax(calc(416px * var(--bz-ui)), 1fr)); column-gap: calc(20px * var(--bz-ui)); row-gap: calc(8px * var(--bz-ui)); } }
+@media (min-width: 900px) and (min-height: 600px) { :where(html.groot-scherm) .kwartet-hand.many > .kwartet-hidden { grid-column: 1 / -1; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-kwartet { flex-direction: row; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .kwartet-hud { flex-direction: column; padding: calc(10px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)); width: calc(100px * var(--bz-ui)); flex: none; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .kwartet-hud .hud-mid { flex: 0; max-width: calc(92px * var(--bz-ui)); } }

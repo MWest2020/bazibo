@@ -14,33 +14,59 @@
 // Saved (games.kwartet): the child's wins against the computer per number of sets, as counters in
 // `stars` ('won-<sets>'; only games with one child, only going up), and the last menu choice
 // ('setup': { sets, players }). Games between children are not counted.
+//
+// The release flag kwartet-tien (Mark's chat of 10 Dec 2026: "kwartet mag 10 set hebben voor alle
+// leeftijden"): two more sets (farm, sea), a game of 10 sets in the full version next to 4, 6 and 8,
+// the 6, 8 and 10 picked from all ten, and no age on the set choices. Off: exactly as before (eight
+// sets, a saved 10 opens as 8). The free part stays 4 sets and up to 3 players either way.
 import { meta } from './meta.js';
 import { newGame, ask as askRule, draw as drawRule, canDraw, usesPile, handSize, askable, opponents, setOf, cardsOf, shuffle, PER_SET, MAX_PLAYERS, mulberry32 } from './rules.js';
 import { emptyMemory, observe, drew, laidDown, choose } from './ai.js';
-import { SETS, SET_IDS, setById, pictureOf, pictureSvg, robotSvg, CPU_COLORS, CARD_BACK } from './art.js';
+import { SETS, setIds, setById, pictureOf, pictureSvg, robotSvg, CPU_COLORS, CARD_BACK } from './art.js';
 import { tokenSvg, TROPHY } from '../vier/art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { isFreeOnly } from '../../js/free-only.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const KID_TOKENS = Object.freeze(['pup', 'bubble', 'apple', 'flower']); // a child's face per seat
 
 export const SET_COUNTS = Object.freeze([4, 6, 8]);
+/** The kwartet-tien release flag: ten sets and a game of 10. */
+export const TIEN = 'kwartet-tien';
+export const SET_COUNTS_TIEN = Object.freeze([4, 6, 8, 10]);
+/** The numbers of sets on the menu: 4, 6 and 8, and 10 with kwartet-tien on. */
+export const setCounts = (tien = isOn(TIEN)) => (tien ? SET_COUNTS_TIEN : SET_COUNTS);
 export const AGES = Object.freeze({ 4: 4, 6: 6, 8: 7 });
+
+/**
+ * A saved menu choice of sets as the menu can offer it now: a number it offers stays; a saved 10
+ * while kwartet-tien is off (the flag killed, or a save from the acceptance site) is the biggest
+ * game of before, 8; anything else the default.
+ */
+export function savedSets(n, tien = isOn(TIEN)) {
+  if (setCounts(tien).includes(n)) return n;
+  if (n === 10) return 8;
+  return DEFAULT_SETUP.sets;
+}
 export const DEFAULT_SETUP = Object.freeze({ sets: 4, players: Object.freeze(['kid', 'cpu', 'cpu']) });
 // How long things take, in ms: slow enough for a young child to follow every question
 export const TIMES = Object.freeze({ think: 1000, question: 1400, answer: 1300, quartet: 1500, card: 900, draw: 800, fly: 650 });
 
 export const winKey = (sets) => `won-${sets}`;
 
-/** The sets of a game: the free four on the website; with the full version any of the eight. */
-export function pickSets(n, owned, rand = Math.random) {
+/**
+ * The sets of a game: the free four on the website; with the full version any of the eight (any of
+ * the ten with kwartet-tien on: `tien`).
+ */
+export function pickSets(n, owned, rand = Math.random, tien = false) {
   if (!owned) return SETS.filter((s) => s.free).map((s) => s.id).slice(0, n);
-  const picked = new Set(shuffle(SET_IDS, rand).slice(0, n));
-  return SET_IDS.filter((id) => picked.has(id)); // in the menu's order
+  const ids = setIds(tien);
+  const picked = new Set(shuffle(ids, rand).slice(0, n));
+  return ids.filter((id) => picked.has(id)); // in the menu's order
 }
 
 export function createKwartet(shell) {
@@ -48,7 +74,7 @@ export function createKwartet(shell) {
   const wins = () => store.loadProgress(meta.id).stars;
   const savedSetup = () => {
     const s = store.loadGameOption(meta.id, 'setup', null) || {};
-    const sets = SET_COUNTS.includes(s.sets) ? s.sets : DEFAULT_SETUP.sets;
+    const sets = savedSets(s.sets);
     let players = Array.isArray(s.players) ? s.players.filter((k) => k === 'kid' || k === 'cpu').slice(0, MAX_PLAYERS) : [];
     if (players[0] !== 'kid') players = DEFAULT_SETUP.players.slice();
     if (players.length < 2) players = DEFAULT_SETUP.players.slice();
@@ -73,6 +99,8 @@ export function createKwartet(shell) {
   let hopSet = null; // a set just laid down by the viewer
 
   const locked = (setup) => meta.isLocked(setup, shell.unlock.owned);
+  /** The offer's line for more sets: "6 en 8 …", or "6, 8 en 10 …" with kwartet-tien on. */
+  const lockedSetsKey = () => (isOn(TIEN) ? 'kwartet.lockedSetsTien' : 'kwartet.lockedSets');
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const wait = (ms) => (fast ? Math.min(ms, 25) : ms);
   const kids = () => game.kinds.filter((k) => k === 'kid').length;
@@ -138,6 +166,8 @@ export function createKwartet(shell) {
       if (choice.players.length > meta.freePlayers) choice.players = choice.players.slice(0, meta.freePlayers);
     }
     const owned = shell.unlock.owned;
+    const tien = isOn(TIEN);
+    if (!setCounts(tien).includes(choice.sets)) choice.sets = savedSets(choice.sets, tien);
     const box = $('#kwartet-menu');
     box.textContent = '';
     const lockIcon = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
@@ -152,7 +182,7 @@ export function createKwartet(shell) {
     head('kwartet.setsHead');
     const row = document.createElement('div');
     row.className = 'option-row kwartet-setcounts';
-    for (const n of SET_COUNTS) {
+    for (const n of setCounts(tien)) {
       const isLocked = !owned && n > meta.freeSets;
       const won = counts[winKey(n)] || 0;
       const b = document.createElement('button');
@@ -163,11 +193,13 @@ export function createKwartet(shell) {
       // the set colours through el.style: the CSP blocks style attributes in HTML
       b.querySelectorAll('.kwartet-stack i').forEach((i, k) => i.style.setProperty('--c', SETS[k].color));
       b.querySelector('.option-title').textContent = t('kwartet.sets', { n });
-      b.querySelector('.option-sub').textContent = isLocked ? t('kwartet.fullVersion') : won ? t('kwartet.wins', { n: won }) : t('kwartet.setsSub', { n: n * PER_SET, age: AGES[n] });
+      // kwartet-tien: every game for every age, so no age on any of them (Mark: "voor alle leeftijden")
+      const sub = tien ? t('kwartet.setsCards', { n: n * PER_SET }) : t('kwartet.setsSub', { n: n * PER_SET, age: AGES[n] });
+      b.querySelector('.option-sub').textContent = isLocked ? t('kwartet.fullVersion') : won ? t('kwartet.wins', { n: won }) : sub;
       b.addEventListener('click', () => {
         tap();
         if (isLocked) {
-          shell.offerUnlock(t('kwartet.lockedSets'));
+          shell.offerUnlock(t(lockedSetsKey()));
           return;
         }
         choice.sets = n;
@@ -267,16 +299,17 @@ export function createKwartet(shell) {
 
   function start() {
     if (!choice) choice = savedSetup();
-    const setup = { sets: choice.sets, players: choice.players.slice() };
+    const tien = isOn(TIEN);
+    const setup = { sets: savedSets(choice.sets, tien), players: choice.players.slice() };
     if (locked(setup)) {
-      shell.offerUnlock(t(setup.sets > meta.freeSets ? 'kwartet.lockedSets' : 'kwartet.lockedPlayers'));
+      shell.offerUnlock(t(setup.sets > meta.freeSets ? lockedSetsKey() : 'kwartet.lockedPlayers'));
       return;
     }
     store.saveGameOption(meta.id, 'setup', setup);
     cancelTimer();
     cancelCard();
     shell.hideOverlay();
-    const sets = pickSets(setup.sets, shell.unlock.owned, rand);
+    const sets = pickSets(setup.sets, shell.unlock.owned, rand, tien);
     const kinds = setup.players;
     game = { ...newGame({ sets, players: kinds.length, starter: 0, rand }), setup, kinds, names: namesFor(kinds), faces: facesFor(kinds) };
     memories = kinds.map(() => emptyMemory());
@@ -596,7 +629,7 @@ export function createKwartet(shell) {
     const art = `<span class="vier-ov ${winners.length === 1 ? 'won' : ''}">${winners.map((p) => game.faces[p]).join('')}</span>`;
     const buttons = [[t('kwartet.again'), 'big primary', start]];
     // the menu first, then the offer: whatever closes it, the child lands on the menu (as Bubbels since #36)
-    if (!shell.unlock.owned && !isFreeOnly()) buttons.push([t('kwartet.more'), 'big secondary', () => (shell.show('kwartet-menu'), shell.offerUnlock(t('kwartet.lockedSets')))]);
+    if (!shell.unlock.owned && !isFreeOnly()) buttons.push([t('kwartet.more'), 'big secondary', () => (shell.show('kwartet-menu'), shell.offerUnlock(t(lockedSetsKey())))]);
     buttons.push([t('kwartet.menuBtn'), 'big secondary', () => shell.show('kwartet-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }
@@ -689,6 +722,10 @@ export function createKwartet(shell) {
   function renderHand() {
     const box = $('#kwartet-hand');
     box.textContent = '';
+    // kwartet-tien: with 10 sets a wide screen shows the hand in two columns (kwartet.css); 8 or fewer as before
+    const many = game.sets.length > 8;
+    box.classList.toggle('many', many);
+    $('#kwartet-stage').classList.toggle('many', many);
     const mine = $('#kwartet-mine');
     mine.textContent = '';
     const own = $('#kwartet-own');
