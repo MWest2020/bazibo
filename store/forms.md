@@ -1,7 +1,8 @@
 # Store forms: what to answer
 
 These answers match what the app does today: no data collected, no ads, no accounts, no network
-requests by the game, one non-consumable purchase behind a parental gate. If the app changes,
+requests by the game, one non-consumable purchase behind a parental gate. One planned exception,
+behind a release flag: counting a code in the app (#174, see Data safety below). If the app changes,
 check these again. The store forms change wording now and then; the answers below are the facts
 to map onto them.
 
@@ -26,6 +27,11 @@ to map onto them.
 - Expected result: PEGI 3 / ESRB Everyone / USK 0, with the "In-app purchases" notice.
 
 ### Data safety
+
+Two versions. Until the Android app ships with the release flag `'app-code-tellen'` on
+(issue #174), the answers in the first list hold. From the first Play release built with that flag
+`true`, the form needs the answers under [When the app counts a code](#when-the-app-counts-a-code-174),
+filled in **before** that release is sent for review.
 
 - Does your app collect or share any of the required user data types? **No.**
 - That ends the form. The app has no account, so no account-deletion URL is needed.
@@ -58,6 +64,38 @@ to map onto them.
   repeats what the child says, in funny voices. The recording is made only while the child holds
   the button, stays in memory on the device, is never stored or sent, and is gone when the game is
   closed. A parent allows it once behind a parental gate."
+
+#### When the app counts a code (#174)
+
+What leaves the device: when a parent enters a Bazibo code in the app (behind the parental gate), one
+HTTPS request to our own server (`api.westerweel.work/bazibo/activate`, internetnl-cli) with the
+code and a random 128-bit install id made by the app (not derived from the device, not the
+advertising id). Nothing else, nothing at any other moment, nothing shared with anyone. The
+server keeps per code id an HMAC of the install id and two dates, to allow at most 10 devices per
+code (fraud prevention); the code id is the one the website's purchase made. In Google's taxonomy:
+
+- Data collection and security:
+  - Does your app collect or share any of the required user data types? **Yes.**
+  - Is all of the user data collected by your app encrypted in transit? **Yes.**
+  - Which of the following methods of account creation does your app support? **My app does not
+    allow users to create an account.**
+  - Do you provide a way for users to request that their data is deleted? **Yes**: by mail to
+    hallo@bazibo.nl; we then remove that code's device rows on the server (code id, hash, dates).
+    There is no account, so no account-deletion URL.
+- Data types to tick:
+  - **Device or other IDs** › Device or other IDs (the random install id).
+  - **Financial info** › Purchase history (the code: it stands for a purchase made on the website).
+- For each of the two, the same answers:
+  - Is this data collected, shared, or both? **Collected** (not shared).
+  - Is this data processed ephemerally? **No.**
+  - Is this data required for your app, or can users choose whether it's collected? **Users can
+    choose whether this data is collected** (only when a parent enters a code; buying through
+    Google Play sends nothing).
+  - Why is this user data collected? **App functionality** and **Fraud prevention, security, and
+    compliance.** Nothing else (no Analytics, no Advertising or marketing, no Personalization).
+- Families: a random install id is none of the identifiers the Families policy forbids sending from
+  children (AAID, SIM serial, build serial, BSSID, MAC, SSID, IMEI, IMSI), and it is sent only after
+  the parental gate.
 
 ### App access, ads, government apps, financial features, health
 

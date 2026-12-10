@@ -1,12 +1,14 @@
 // The full version on the website: a signed code bought through a Stripe Payment Link (Mark, 27 Nov
 // 2026: first "dat via een code doen en buy me a coffee? … ook 1 euro", then Stripe at €1, because
 // Buy Me a Coffee sent no webhook for its Extra and its coffee price cannot be €1). The payment
-// link, the price and the activation call are WEB ONLY: inside the Android or iOS app none of that is
-// shown or run (Google Play's payments policy: never lead to another way to pay for digital goods in
-// the app). main.js builds the website's code adapter only when `webCodeAllowed(window)` is true.
+// link and the price are WEB ONLY: inside the Android or iOS app none of that is shown or run
+// (Google Play's payments policy: never lead to another way to pay for digital goods in the app).
+// main.js builds the website's code adapter only when `webCodeAllowed(window)` is true.
 // The Android app (billing-native.js `appCodeAllowed`, Mark 3 Dec 2026) builds one too, for a code a
-// parent already has: the same offline check (parseCode, verifyCode, the revocation list), no
-// activation call (its CSP allows none), wrapped with its store purchase in unlock.js `withCodeEntry`.
+// parent already has: the same offline check (parseCode, verifyCode, the revocation list), wrapped
+// with its store purchase in unlock.js `withCodeEntry`; with the release flag 'app-code-tellen' (#174)
+// also the same one activation call (`onlyPending`: never for a code kept before counting), without
+// it none (main.js narrows the app's CSP to connect-src 'self').
 //
 // The code (format v1, shared with the issuer; FORMAT.md beside the private key, never in a repo):
 //   code    = "BZB1." + b64url(payload) + "." + b64url(sig)          (base64url, no padding)
@@ -45,7 +47,7 @@ export const UNLOCK_PUBLIC_KEY = 'Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4';
 export const PAY_URL = 'https://buy.stripe.com/7sY9AT9N0cZ26zn5Rv48000';
 /** The price shown to parents, in one place (the issuer's Stripe price is EUR 1.00). */
 export const WEB_PRICE = '€1';
-/** The one request outside the origin, web only: counts devices per code. */
+/** The one request outside the origin: counts devices per code (the website; the apps with 'app-code-tellen'). */
 export const ACTIVATE_URL = 'https://api.westerweel.work/bazibo/activate';
 export const ACTIVATE_TIMEOUT_MS = 5000;
 /** localStorage key of the random device id (next to the save; never in it, never transferred). */
@@ -299,7 +301,7 @@ export async function activate(code, device, { fetchFn = globalThis.fetch, timeo
  *   online() -> boolean                                 navigator.onLine
  *   onRefused(reason)                                   a kept code refused by the late retry
  */
-export function createCodeBilling({ load, keep, verify, activate: act, online = () => true, onRefused = () => {} }) {
+export function createCodeBilling({ load, keep, verify, activate: act, online = () => true, onRefused = () => {}, onlyPending = false }) {
   const listeners = [];
   let retrying = Promise.resolve();
 
@@ -322,8 +324,12 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
     available: true,
     kind: 'code',
     /** At every start: the kept code checked offline (no network). A code that was opened while our
-     *  server could not be reached is activated once more in the background, if online. */
-    async start() {
+     *  server could not be reached is activated once more in the background, if online, not before
+     *  `after` settled (the app: its store's own answer, so a refusal never relocks a purchase the
+     *  store has not confirmed yet). With `onlyPending` (the apps, #174) only a code this version
+     *  marked `pending` is counted: never one kept by an app from before counting (it promised to
+     *  send nothing). */
+    async start({ after = null } = {}) {
       const entry = load();
       if (!entry?.code) return { ok: true, owned: false };
       const r = await verify(entry.code);
@@ -332,9 +338,16 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
         keep(null); // tampered, garbled or revoked: never opens again
         return { ok: true, owned: false, reason: r.reason };
       }
-      if (entry.activated !== true && !entry.retried && online()) {
+      if (entry.activated !== true && !entry.retried && (!onlyPending || entry.pending === true) && online()) {
         // after this start has been answered (a macrotask later), so a refusal always comes last
-        retrying = new Promise((done) => setTimeout(done, 0)).then(() => retry(r.code)).catch(() => {});
+        // `after` resolving false (the app's store did not answer at this start): not now, and not marked
+        // as tried, so a later start whose store answers counts it (a refusal must never close a
+        // purchase that is only cached)
+        retrying = new Promise((done) => setTimeout(done, 0))
+          .then(() => after)
+          .catch(() => true)
+          .then((go) => (go === false ? null : retry(r.code)))
+          .catch(() => {});
       }
       return { ok: true, owned: true };
     },
@@ -359,7 +372,7 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
       if (had?.code && had.code !== r.code) return { ok: true, owned: true, already: true };
       const a = await act(r.code);
       if (a === 'limit' || a === 'revoked' || a === 'invalid') return { ok: false, reason: a };
-      keep({ code: r.code, activated: a === 'ok', retried: false });
+      keep({ code: r.code, activated: a === 'ok', retried: false, ...(onlyPending && a !== 'ok' ? { pending: true } : {}) });
       return { ok: true, owned: true, activated: a === 'ok' };
     },
     price() {

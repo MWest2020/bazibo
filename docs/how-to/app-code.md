@@ -58,10 +58,16 @@ If Google Play cannot be reached, the offer shows **"Code invullen"** instead of
 | "Deze code is ingetrokken…" | The code is in `web/js/revoked.js` | Check with Mark why; a mistake needs a PR that takes it off the list and a new app release |
 | "Dit apparaat kan de code nog niet controleren…" | Android System WebView is older than 137 (no Ed25519 in WebCrypto) | On the main profile, update "Android System WebView" in Google Play, then try again |
 | No "Al een code?" in Settings | An app version from before this change, or the full version is already open | Update the app on the main profile through Google Play |
+| "Deze code is al op 10 apparaten gebruikt…" | Only with the device count on (#174): the code has been used in 10 browsers or apps already | Check the code id with `netnl-admin bazibo show` (homelab runbook `bazibo-nl`); a family with more devices can get a second code from Mark |
 
-The code works on the device without our server. The app sends nothing, and it does not count
-devices (issue #174). A parent who lost the code can get their claim link again (homelab runbook
-`bazibo-nl`).
+The code works on the device without our server: the signature and the revocation list are checked
+in the app. From the store version with the release flag `'app-code-tellen'` on (issue #174, Mark
+10 Dec 2026) the app also counts the code once, like the website: one message to our server with the
+code and a random install number, nothing about the child or the device. A code works on at most 10
+devices (browsers and apps together). Without internet the code opens anyway and the app counts it
+once more at a later start; the parent never waits for our server. Details:
+[the device count in the app](../reference/full-version.md#the-device-count-in-the-app-174).
+A parent who lost the code can get their claim link again (homelab runbook `bazibo-nl`).
 
 ## For support
 

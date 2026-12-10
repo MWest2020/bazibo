@@ -14060,6 +14060,110 @@ def web_unlock_android_code(browser, base, problems):
     ctx.close()
 
 
+
+def web_unlock_app_counted(browser, base, problems):
+    """With the release flag 'app-code-tellen' (#174; Mark's mail of 10 Dec 2026: "Mag, we tracken geen
+    user-gebruik. codes voor unlock is een ander verhaal") the Android app counts a code like the website:
+    one POST to /bazibo/activate with exactly the code and a random 32-hex device id, nothing else, and
+    no other request outside the app. Our server away still opens everything, and the next start tries
+    once more (and never again); a code already used on 10 devices is refused kindly. With the flag off
+    (web_unlock_native, web_unlock_android_code) nothing leaves the app."""
+    codes = unlock_codes(browser, base)
+    mode = {"answer": 200}
+    bodies, foreign, errors = [], [], []
+
+    def activation(route):
+        req = route.request
+        cors = {"access-control-allow-origin": base, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type"}
+        if req.method == "OPTIONS":
+            route.fulfill(status=204, headers=cors)
+            return
+        bodies.append(json.loads(req.post_data or "{}"))
+        if mode["answer"] == "abort":
+            route.abort("internetdisconnected")
+            return
+        body = {200: {"status": "ok"}, 409: {"error": "limit"}}[mode["answer"]]
+        route.fulfill(status=mode["answer"], headers={**cors, "content-type": "application/json"}, body=json.dumps(body))
+
+    def install():
+        """A fresh install of the Android app (its own save and device id), with the flag on."""
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(CSP_WATCH)
+        ctx.add_init_script(UNOWNED_APP)
+        ctx.add_init_script(release_on({"app-code-tellen": True}))
+        ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
+        ctx.route(ACTIVATE_URL, activation)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and r.url != ACTIVATE_URL and foreign.append(r.url))
+        return ctx, page
+
+    def start(page):
+        page.goto(f"{base}/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(500)
+
+    def enter(page, code):
+        page.click("#btn-settings")
+        page.click("#btn-app-code")
+        solve_gate(page, "nl")
+        page.wait_for_selector(".code-input")
+        page.fill(".code-input", code)
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(600)
+
+    full = lambda page: page.evaluate("window.__bubbels.full()")  # noqa: E731
+
+    # 1. counted: one call with the code and a random device id only; open; no call at the next start
+    ctx, page = install()
+    start(page)
+    if page.evaluate("!!document.querySelector('meta[data-app-csp-offline]')"):
+        problems.append("unlock app counted: the offline-only CSP is there with the flag on")
+    enter(page, codes["a"])
+    if not full(page) or page.inner_text("#ov-title").strip() != "Gelukt!":
+        problems.append(f"unlock app counted: the code did not open everything ({page.inner_text('#ov-title')!r})")
+    if len(bodies) != 1 or set(bodies[0]) != {"code", "device"} or bodies[0]["code"] != codes["a"] or not re.fullmatch(r"[0-9a-f]{32}", bodies[0].get("device", "")):
+        problems.append(f"unlock app counted: the activation sent {bodies}")
+    device = bodies[0].get("device") if bodies else None
+    start(page)
+    if len(bodies) != 1 or not full(page):
+        problems.append(f"unlock app counted: after a restart {len(bodies)} calls, full {full(page)}")
+    ctx.close()
+
+    # 2. our server away: open anyway; the next start tries once more, the one after that does not
+    bodies.clear()
+    mode["answer"] = "abort"
+    ctx, page = install()
+    start(page)
+    enter(page, codes["b"])
+    if not full(page) or len(bodies) != 1:
+        problems.append(f"unlock app counted offline: full {full(page)}, calls {len(bodies)}")
+    if device and bodies and bodies[0].get("device") == device:
+        problems.append("unlock app counted: another install sent the same device id")
+    mode["answer"] = 200
+    start(page)
+    page.wait_for_timeout(400)
+    if len(bodies) != 2 or not full(page):
+        problems.append(f"unlock app counted offline: the next start made {len(bodies) - 1} more calls (want 1), full {full(page)}")
+    start(page)
+    page.wait_for_timeout(400)
+    if len(bodies) != 2:
+        problems.append(f"unlock app counted offline: a third start called again ({len(bodies)} calls)")
+    ctx.close()
+
+    # 3. used on 10 devices already: not open, a kind card
+    mode["answer"] = 409
+    ctx, page = install()
+    start(page)
+    enter(page, codes["c"])
+    if full(page) or "10 apparaten" not in page.inner_text("#ov-text"):
+        problems.append(f"unlock app counted limit: full {full(page)}, card {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "unlock-app-counted-limit.png"))
+    csp = page.evaluate("window.__csp || []")
+    if foreign or csp or errors:
+        problems.append(f"unlock app counted: other requests {foreign[:3]}, CSP {csp[:3]}, page errors {errors[:3]}")
+    ctx.close()
+
 HOME_GRID_JS = """() => {
   const groups = [...document.querySelectorAll('#tile-groups .tile-group')].map((g) => {
     const box = g.getBoundingClientRect();
@@ -22924,7 +23028,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
-         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, sw_update, test_build),
+         "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted),
+         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "home": (home_grid,),
@@ -23096,6 +23201,7 @@ FULL_RUN = [
     ("web_unlock_soon", web_unlock_soon),
     ("web_unlock_native", web_unlock_native),
     ("web_unlock_android_code", web_unlock_android_code),
+    ("web_unlock_app_counted", web_unlock_app_counted),
     ("partner_app", partner_app),
     ("sw_update", sw_update),
     ("test_build", test_build),

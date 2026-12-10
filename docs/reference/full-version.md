@@ -11,7 +11,8 @@ purchase opens everything in every game:
   external payment link, a price for the code or a way to buy it inside the app: Google Play's
   Payments policy forbids leading users to another way to pay for digital goods in the app;
 - **a code a parent already has, in the Android app** (Mark, 3 Dec 2026): entered behind the gate,
-  checked offline, next to the Play purchase. See [the code in the Android app](#the-code-in-the-android-app).
+  checked offline, next to the Play purchase, and counted like on the website behind the release flag
+  `'app-code-tellen'` (#174, Mark 10 Dec 2026). See [the code in the Android app](#the-code-in-the-android-app).
 - **built in, in the partner APK** (Mark, 9 Dec 2026: "die partner versie heeft alles"): the
   partner flavour for a hardware partner's devices without Google Play opens everything from the
   first start, with no offer, code or store (`fullBuiltIn` in `web/js/unlock.js`, only with the
@@ -139,9 +140,12 @@ device that already keeps a valid code keeps it: a different code from a link (n
 replaces it and sends nothing ("Je hebt de volledige versie al"). After a successful activation there are no more calls: every start checks the kept code
 offline only. The CSP of `web/index.html` allows exactly `connect-src 'self'
 https://api.westerweel.work/bazibo/activate` (that one address, not the whole host); in the apps `web/js/app-csp.js`, the first script of the page, adds a
-second policy `connect-src 'self'` (both policies are enforced), so the app can never reach it.
+second policy with that same one address (both policies are enforced), and while `'app-code-tellen'` is
+off main.js adds a third, `connect-src 'self'`, so the app then reaches nothing outside at all
+([the device count in the app](#the-device-count-in-the-app-174)).
 
-**Storage.** The code itself is kept in the save (`webUnlock: {code, activated, retried}`,
+**Storage.** The code itself is kept in the save (`webUnlock: {code, activated, retried}`, plus
+`pending: true` for a code an app still has to count, #174;
 `storage.loadWebUnlock`/`saveWebUnlock`), never a bare "owned" flag: the website's `createUnlock`
 gets a cache that always says no, and every start verifies the kept code again before the games
 draw their menus. A tampered, forged or revoked kept code is cleared and opens nothing (a revoked
@@ -150,7 +154,8 @@ shape passes `sanitizePayload`; the activation state stays behind): on the other
 as not yet activated, checked offline at the next start and activated there once, as one more
 device. A device that has its own code keeps it. The iOS app neither keeps nor sends on a code that
 reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The Android app
-keeps it like a code typed in (checked offline at its next start, never counted), and sends its own
+keeps it like a code typed in (checked offline at its next start; with `'app-code-tellen'` counted
+once there, as one more device), and sends its own
 kept code on in a transfer; a website that receives it activates it there as one more device. The store
 purchase never travels.
 
@@ -196,12 +201,10 @@ issue #163, default no.
   offline, in the WebView's WebCrypto (Android System WebView 137 or newer). An older WebView
   gets "Werk op het hoofdprofiel 'Android System WebView' bij via Google Play" (`appCode.old`)
   instead of the website's "probeer Chrome".
-- **No device count in the app.** The app never sends the code anywhere:
-  - `app-csp.js` keeps `connect-src 'self'`;
-  - the issuer would refuse the app's origin anyway;
-  - the Data safety form says the app sends nothing.
-  The code is kept in the save as `webUnlock` with `activated: false`, and is never retried
-  (`online: () => false`). Whether the app should count devices too is issue #174 (default no).
+- **The device count in the app**: see [below](#the-device-count-in-the-app-174). Off (the release
+  flag `'app-code-tellen'` not `true`), the app never sends the code anywhere: main.js narrows the
+  app to `connect-src 'self'`, the code is kept in the save as `webUnlock` with `activated: false`,
+  and is never retried (`online: () => false`). On, the app counts like the website.
   A code that is shared widely is revoked in `revoked.js`. It closes at the first start after the
   next app release, also when Google Play cannot be reached. A device with both a Play purchase
   and a revoked code then stays closed until Play answers again.
@@ -244,8 +247,66 @@ issue #163, default no.
   allows apps where users "access content paid for somewhere else", and says "We do not require
   parity across platforms". The Play purchase stays in the app as before.
 - **Tests.** `tests/unlock-code.test.js` (the `app code:` tests) and the smoke parts
-  `web_unlock_native` and `web_unlock_android_code` (`tests/smoke.py unlock`) cover it. The iOS
+  `web_unlock_native`, `web_unlock_android_code` and `web_unlock_app_counted` (`tests/smoke.py unlock`) cover it. The iOS
   stand-in in `ios_free_only` checks that iOS has no code entry.
+
+### The device count in the app (#174)
+
+**Why** (Mark's mail of 10 Dec 2026, on issue #174): "Mag, we tracken geen user-gebruik. codes voor
+unlock is een ander verhaal". A code works on at most 10 devices; on the website that was counted,
+in the app not, so a widely shared code could open any number of Android apps.
+
+**What the app sends.** When a parent enters a `BZB1.` code in the app (Settings or the offer's
+"Al een code?", a scanned QR code, or a code that came with Voortgang overzetten), the app sends
+exactly what the website sends: one `POST https://api.westerweel.work/bazibo/activate` with
+`{"code", "device"}`. `device` is a random 128-bit id made once on that install and kept in the
+WebView's localStorage under `bubbels.device` (`deviceId` in `unlock-code.js`): not derived from the
+device, never in the save, never transferred, gone with the app. Nothing else: no device model, no
+OS version, no advertising id, no language, no progress. The request carries no cookies or referrer
+(`credentials: 'omit'`, `referrerPolicy: 'no-referrer'`); the WebView sends its own `Origin`
+(`https://localhost` on Android, `capacitor://localhost` on iOS) and user agent, which the server does not store.
+
+**What the server does with it** (internetnl-cli `netnl.bazibo_activation`, the same for the website
+and the app): checks the signature, refuses a revoked code, and keeps per code id an HMAC of the device
+id with the first and last day it was seen; no IP, no user agent. Up to 10 devices per code answer
+`ok`; the 11th gets 409 `limit`; at 100 devices the code is revoked. The apps' origins are allowed
+since internetnl-cli #25 (before that the server answered 403 `origin`, which the app treats as "our
+server away": the code opens and the count is tried once more).
+
+**Never a parent locked out by the network.** The answers are the website's (table above): only 409
+`limit`, 403 `revoked` and 400 `invalid` refuse a code at entry. No network, a timeout (5 s), 429,
+503, 5xx or 403 `origin`: the code opens anyway, kept with `activated: false`, and the next start
+that is online tries once more in the background (`retried: true` after that, whatever it answers);
+only a 409 or 403 `revoked` on that retry closes the code again, with the message (only when nothing
+else keeps the full version open, and only on the home screen with no card, never over a game:
+`refusedLater` in main.js), and never a Play purchase: in the app the retry waits for the store's own
+answer at that start (`withCodeEntry` passes `after` to the code's start) and runs only when the
+store did answer, so a refusal can only close a full version the store said it does not own. A start
+without the store (offline from Play, a restricted profile without Play) leaves the count for a later
+start that has it; on a profile that never reaches Play the code is therefore never counted. Only codes this version marks `pending` are counted
+(`onlyPending`): a code that could not be counted at entry, and a code that came with Voortgang
+overzetten (`withCode` in `transfer.js`). A code kept by an app from before counting (1.17, 1.18: no
+`pending`) is never sent: it was entered when the app promised to send nothing (review of #307).
+
+**The flag and the order.** `'app-code-tellen'` in `web/js/release.js`. A `'test'` flag is never on
+in an app (no test build ships), so the app counts only from the store version built after the flag
+is `true`. The order on Mark's word: the flag `true` on `main`, promote (bazibo.nl's privacy pages
+say it from then on, before any app counts), fill in the new Data safety answers, then build the
+store version from production and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
+reaches the website at once but an app only with its next store version: main.js then adds
+`connect-src 'self'` again and passes the code adapter `activate: async () => 'offline'`,
+`online: () => false` (what the app did before). The instant stop for apps already out is the
+server: the issuer's activation switched off answers 503 `off` (homelab runbook `bazibo-nl`), which
+the app treats as "our server away", so every code keeps opening and nothing is counted.
+
+**Privacy and the stores.** The privacy pages (NL, EN) say it in a `data-release="app-code-tellen"`
+line in "Wat we niet doen" / "What we don't do" (shown in the app too) and in the web-only device
+count list; the line for "off" is `data-release-off` (`showReleased`). The Google Play Data safety
+form changes once the app with the flag on is in a release: `store/forms.md` has the answers.
+
+**Tests.** `tests/unlock-code.test.js` (`app code counted (#174)`), `tests/release.test.js`
+(`data-release-off`), the smoke part `web_unlock_app_counted` (`tests/smoke.py unlock`: one POST with
+exactly the code and a 32-hex id, no other request; offline open and one retry; 409 refused).
 
 ## Random play (full version)
 

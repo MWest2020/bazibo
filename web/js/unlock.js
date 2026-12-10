@@ -115,13 +115,18 @@ export function withCodeEntry(store, code) {
      *  seconds (billing-native.js gives up after START_TIMEOUT_MS). The answer carries the store's
      *  own as `store` and a refused kept code's reason as `code`, for main.js. */
     async start() {
-      const c = await code.start().catch(fail);
+      // the code's one late count (#174) waits for the store's answer: a refusal must never relock a
+      // purchase that the store was about to confirm
+      let storeAnswered;
+      const answered = new Promise((done) => (storeAnswered = done));
+      const c = await code.start({ after: answered }).catch(fail);
       if (c.ok) codeOwned = !!c.owned;
       if (codeOwned) emit();
       const s = await store.start().catch(fail);
+      if (s.ok) storeOwned = !!s.owned;
+      storeAnswered(s.ok); // no answer from the store: the code's count waits for a start that has one
       const extra = { store: s, ...(c.ok && c.reason ? { code: c.reason } : {}) };
       if (s.ok) {
-        storeOwned = !!s.owned;
         return { ok: true, owned: storeOwned || codeOwned, ...extra };
       }
       // no store (no Google Play on this profile, offline): a valid code still opens, and a kept
