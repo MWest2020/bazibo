@@ -135,10 +135,23 @@
       "posted_at": "2026-12-10T18:07:40.217Z"
     },
     {
+      "id": "reel-kaart-nl",
+      "title": "De provincies op hun plek",
+      "kind": "reel",
+      "not_before": "2026-12-11",
+      "status": "draft",
+      "note": "Opgenomen door het script (record-reel) op een kopie van productie, dus alleen wat live staat op bazibo.nl; geen kinderen, geen echte gebruikers. Geluid: de spelletjes zelf, geen andere muziek. Ronde 1 voor 6-8 jaar zit in het gratis deel.",
+      "caption": "De provincies van Nederland op hun plek.\n\nIn Kaartpuzzel sleept je kind elke provincie naar de goede plek op de kaart. Bij elke provincie hoort een weetje: de kaasmarkt in Alkmaar, de molens bij Kinderdijk, de Elfstedentocht in Friesland. Voor 6 tot 8 jaar staan alle grenzen erop; de jongsten puzzelen met plaatjes.\n\nSpeel gratis op bazibo.nl.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #kaartpuzzel #topografie #provincies #aardrijkskunde #leerspelletjes #spelenderwijsleren #kinderspelletjes #zonderreclame",
+      "video": "reel-kaart-nl/reel.mp4",
+      "cover": "reel-kaart-nl/cover.jpg",
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-aankleden-disco",
       "title": "Bol aankleden, en dan dansen",
       "kind": "reel",
-      "not_before": "2026-12-11",
+      "not_before": "2026-12-14",
       "status": "draft",
       "note": "Opgenomen door het script (record-reel) op een kopie van productie, dus alleen wat live staat op bazibo.nl; geen kinderen, geen echte gebruikers. Geluid: de spelletjes zelf, geen andere muziek. Met de volledige versie, zoals bij de carrousels: het sterrenshirt en de regenlaarzen horen bij het betaalde deel; dat staat er in één zin bij.",
       "caption": "Bol aankleden, en dan dansen.\n\nIn Aankleden kiest je kind een shirt, een rokje, een kroon en laarzen voor Bol. Slepen of tikken, alles mag en niets is fout. Daarna danst Bol in Disco in dezelfde kleren, met muziek, lichtjes en confetti.\n\nIn het filmpje speelt de volledige versie; elk spel heeft ook een gratis deel. Het geluid komt van de spelletjes zelf.\n\nSpeel gratis op bazibo.nl.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #aankleden #disco #dansen #creatief #kleuters #kinderspelletjes #leerspelletjes #zonderreclame",
@@ -163,19 +176,6 @@
           "alt": "Donkerblauwe afbeelding met de kop: Rustig spelen, zonder gedoe. Drie regels met icoontjes: Geen reclame, geen advertenties en geen pop-ups. Geen tracking, de app verzamelt geen gegevens. Geen account, openen en spelen, geen e-mail nodig. Daaronder: Elk spel heeft een gratis deel. Alles openen kost één keer €1, ook voor latere spellen. Geen abonnement. En klein: PEGI 3, open source, werkt ook offline."
         }
       ],
-      "ig_media_id": null,
-      "posted_at": null
-    },
-    {
-      "id": "reel-kaart-nl",
-      "title": "De provincies op hun plek",
-      "kind": "reel",
-      "not_before": null,
-      "status": "draft",
-      "note": "Opgenomen door het script (record-reel) op een kopie van productie, dus alleen wat live staat op bazibo.nl; geen kinderen, geen echte gebruikers. Geluid: de spelletjes zelf, geen andere muziek. Ronde 1 voor 6-8 jaar zit in het gratis deel.",
-      "caption": "De provincies van Nederland op hun plek.\n\nIn Kaartpuzzel sleept je kind elke provincie naar de goede plek op de kaart. Bij elke provincie hoort een weetje: de kaasmarkt in Alkmaar, de molens bij Kinderdijk, de Elfstedentocht in Friesland. Voor 6 tot 8 jaar staan alle grenzen erop; de jongsten puzzelen met plaatjes.\n\nSpeel gratis op bazibo.nl.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #kaartpuzzel #topografie #provincies #aardrijkskunde #leerspelletjes #spelenderwijsleren #kinderspelletjes #zonderreclame",
-      "video": "reel-kaart-nl/reel.mp4",
-      "cover": "reel-kaart-nl/cover.jpg",
       "ig_media_id": null,
       "posted_at": null
     },
