@@ -33,6 +33,7 @@ import { tileSvg as sps } from '../web/games/sps/art.js';
 import { tileSvg as verf } from '../web/games/verf/art.js';
 import { tileSvg as kralen } from '../web/games/kralen/art.js';
 import { tileSvg as planeten } from '../web/games/planeten/art.js';
+import { tileSvg as verhalen } from '../web/games/verhalen/art.js';
 import { tileSvg as woordzoeker } from '../web/games/woordzoeker/art.js';
 import { tileSvg as zweeds } from '../web/games/zweeds/art.js';
 import { tileSvg as kermis } from '../web/games/kermis/art.js';
@@ -93,6 +94,7 @@ export function tilePictures() {
     verf: verf(),
     kralen: kralen(),
     planeten: planeten(),
+    verhalen: verhalen(),
     woordzoeker: woordzoeker(),
     zweeds: zweeds(),
     kermis: kermis(),
