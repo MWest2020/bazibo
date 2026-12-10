@@ -287,7 +287,7 @@ export function createSchaak(shell) {
     store.saveGameOption(meta.id, 'setup', setup);
     plays++;
     reset();
-    game = { setup, g: newGame(), history: [], last: null };
+    game = { setup, g: newGame(), history: [], last: null, counted: false };
     buildBoard();
     renderHud();
     renderTurn();
@@ -921,7 +921,7 @@ export function createSchaak(shell) {
       art = `<span class="vier-ov won schaak-ov">${pieceSvg(over.winner, KING)}</span>`;
     }
     const buttons = [[t('schaak.again'), 'big primary', again]];
-    // a child who beat the computer gets no take-back on the win card (it stays in the side panel)
+    // a child who beat the computer gets no take-back on the win card (the button top right stays)
     if (canUndo() && !(setup.mode === 'cpu' && over.winner === KID)) buttons.push([t('schaak.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
     if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#schaak-end').focus({ preventScroll: true }))));
     buttons.push([t('schaak.menuBtn'), 'big secondary', () => shell.show('schaak-menu')]);

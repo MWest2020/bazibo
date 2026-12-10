@@ -28,11 +28,11 @@ screens in `schaak.js`).
   board: "eventueel de zet ook terug kunnen doen. mag dan door live."). The take-back button (top right, and on
   the end card) also works once the game is over, so a child can look at the mate and then try it another way.
   Against the computer it takes back the child's move and the computer's answer (after the child's own mate:
-  only that move, the rook back where it was); together it takes back the last move, so the side that was
+  only that move, the mating piece back where it was); together it takes back the last move, so the side that was
   mated is to move again. The end line and Verder go, the status says whose turn it is: calm, nothing about
   a mistake. A game counts one win against the computer at most: taking the winning move back and mating
-  again does not count twice (`game.counted`). The win card against the computer has no take-back (it stays
-  in the side panel). Nothing new is saved. Off: as before (a take-back after a mate only against the
+  again does not count twice (`game.counted`). The win card against the computer has no take-back (the button
+  top right stays); with `eindbord` killed that card covers the button, so after a win there is no take-back, as before. Nothing new is saved. Off: as before (a take-back after a mate only against the
   computer when it won; after a draw always). Smoke part `schaak-terug` (`schaak_terug`: Mark's quick mate
   from his mail together, taken back and mated again; the child's mate against easy counted once; English at
   320x568; the flag off); `schaak_flow` forces it off.

@@ -17355,8 +17355,14 @@ def schaak_terug(browser, base, problems):
     st = sk_state(page)
     if st["over"] or st["turn"] != 1 or st["board"][sk_sq("a1")] == 0:
         problems.append(f"{label}: after taking back the child's mate: over {st['over']}, turn {st['turn']}")
+    page.wait_for_timeout(800)  # past the computer's delay: it must not move now
+    later = sk_state(page)
+    if later["turn"] != 1 or later["history"] != st["history"] or later["thinking"]:
+        problems.append(f"{label}: the computer moved after the take-back: turn {later['turn']}, history {st['history']} -> {later['history']}")
     st_move(page, "a1a8")
     page.wait_for_timeout(400)
+    if sk_state(page)["over"] != {"winner": 1, "reason": "mate"}:
+        problems.append(f"{label}: the child's mate again ended {sk_state(page)['over']}")
     stars = page.evaluate("(window.__bubbels.save().games.schaak || {}).stars || {}")
     if stars.get("cpu-1") != 1:
         problems.append(f"{label}: the same game was counted twice: {stars}")
@@ -17365,7 +17371,7 @@ def schaak_terug(browser, base, problems):
     ctx.close()
     # English at 320x568: the button's name, a take-back after the mate together
     lab = f"{label} 320x568 en"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, "en", release=on)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, "en", csp=True, release=on)
     eb_open(page, "schaak", (".schaak-opt.mode-duo",))
     for mv in ("f2f3", "e7e5", "g2g4", "d8h4"):
         st_move(page, mv)
@@ -17383,7 +17389,7 @@ def schaak_terug(browser, base, problems):
     ctx.close()
     # the flag off: no take-back after a mate together, as before
     lab = f"{label} off"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={**EINDBORD_ON, **SCHAAK_TERUG_OFF})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**EINDBORD_ON, **SCHAAK_TERUG_OFF})
     eb_open(page, "schaak", (".schaak-opt.mode-duo",))
     for mv in ("f2f3", "e7e5", "g2g4", "d8h4"):
         st_move(page, mv)
