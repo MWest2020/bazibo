@@ -19,13 +19,14 @@ How it works and why it is allowed: [Full version › The code in the Android ap
   - the mail's link (`https://bazibo.nl/#unlock=…`), pasted whole.
 - On a restricted profile, the camera must be allowed for Bazibo if they want to scan.
 
-The iOS app does not take a code (issue #163).
+The iOS app takes a code only from the version built with the release flag `'app-code-ios'` on (issue #163,
+planned as 1.19), in Settings only: [the code in the iOS app](ios.md#the-code-in-the-ios-app-163).
 
 ## Where each purchase works
 
 | Bought | Works | Does not work |
 | --- | --- | --- |
-| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?") | The iPhone and iPad app |
+| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?"); with `'app-code-ios'` the iPhone and iPad app from version 1.19 (Settings only, iOS 17+) | The iPhone and iPad app before that |
 | On Google Play (€1) | The app on every Android device with the same Google account ("Aankoop herstellen") | The browser, iPhone and iPad |
 | On the App Store (€0,99) | The app on every iPhone and iPad with the same Apple account ("Aankoop herstellen") | The browser, Android |
 
@@ -47,7 +48,8 @@ On the device and profile the child plays on:
    - type or paste the code into the field and tap **"Ontgrendelen"**.
 6. "Gelukt! Alles is open." The full version stays open after a restart and offline.
 
-The same link sits under the offer card ("Volledige versie") that appears at the end of a free part.
+The same link sits under the offer card ("Volledige versie") that appears at the end of a free part
+(Android only; on iPhone and iPad only Settings has it).
 If Google Play cannot be reached, the offer shows **"Code invullen"** instead of the buy button.
 
 ## When it does not work

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { RELEASE } from '../web/js/release.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -69,7 +70,20 @@ test('iOS declares no encryption, no tracking, and ships its privacy manifest', 
   const manifest = read('ios/App/App/PrivacyInfo.xcprivacy');
   assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
   assert.match(manifest, /<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
-  assert.match(manifest, /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  // Nothing collected, unless the iOS app counts a code (#163 with #174): then the code (Purchase
+  // History) and the random install id (Device ID), for App Functionality, never tracking. A kill
+  // (a flag false) may leave the declaration in place: over-declaring is allowed, under-declaring not.
+  if (RELEASE['app-code-ios'] === true && RELEASE['app-code-tellen'] === true) {
+    for (const type of ['DeviceID', 'PurchaseHistory']) {
+      const entry = manifest.match(new RegExp(`<dict>\\s*<key>NSPrivacyCollectedDataType<\\/key>\\s*<string>NSPrivacyCollectedDataType${type}<\\/string>[\\s\\S]*?<\\/dict>`));
+      assert.ok(entry, `PrivacyInfo.xcprivacy declares ${type} once the iOS app counts a code`);
+      assert.match(entry[0], /<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>/);
+      assert.match(entry[0], /<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<true\/>/, 'linked, as store/forms.md answers in App Privacy');
+      assert.match(entry[0], /<key>NSPrivacyCollectedDataTypePurposes<\/key>\s*<array>\s*<string>NSPrivacyCollectedDataTypePurposeAppFunctionality<\/string>\s*<\/array>/);
+    }
+  } else if (!/NSPrivacyCollectedDataTypeDeviceID/.test(manifest)) {
+    assert.match(manifest, /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  }
   assert.match(manifest, /NSPrivacyAccessedAPICategoryUserDefaults<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>CA92\.1<\/string>/);
   // in the App target's resources, or it never reaches the build
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');

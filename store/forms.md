@@ -138,6 +138,29 @@ https://bazibo.nl/en/terms/ (Dutch: https://bazibo.nl/nl/voorwaarden/)
   https://bazibo.nl/en/terms/ (can go in the app description or as a custom EULA).
 - Trader status (EU DSA): **trader**, with the same business details and hallo@bazibo.nl.
 
+#### When the iOS app takes and counts a code (#163, #174)
+
+With `'app-code-ios'` and `'app-code-tellen'` both `true` in the version that goes to review, the
+iOS app sends, once per code a parent enters, the code and a random install id to our server
+(`api.westerweel.work`), for at most 10 devices per code. Then, before that version is submitted:
+
+- App Store Connect › App Privacy › Get Started / Edit:
+  - Do you or your third-party partners collect data from this app? **Yes, we collect data from
+    this app.**
+  - Data types: **Identifiers › Device ID** (the random install id) and **Purchases › Purchase
+    History** (the code, which stands for a purchase on the website).
+  - For each: purpose **App Functionality** only (Apple counts fraud prevention under it); linked to
+    the user's identity: **Yes** (conservative: the code id leads back to the Stripe payment, which
+    has the buyer's email); used for tracking: **No**.
+  - The label then reads "Data Linked to You: Identifiers, Purchases" and no "Data Used to Track You".
+- `ios/App/App/PrivacyInfo.xcprivacy`, `NSPrivacyCollectedDataTypes`: one `dict` per type,
+  `NSPrivacyCollectedDataTypeDeviceID` and `NSPrivacyCollectedDataTypePurchaseHistory`, each with
+  `NSPrivacyCollectedDataTypeLinked` true, `NSPrivacyCollectedDataTypeTracking` false and
+  `NSPrivacyCollectedDataTypePurposes` = `NSPrivacyCollectedDataTypePurposeAppFunctionality`
+  (`tests/native.test.js` fails when the flags are both on without them).
+- With `'app-code-ios'` on but `'app-code-tellen'` off the code is checked on the device only and
+  the label stays **Data Not Collected**.
+
 ### Age rating
 
 - Answer **None / No** to every content question: violence, horror, mature themes, medical,
@@ -185,6 +208,23 @@ https://bazibo.nl/en/terms/ (Dutch: https://bazibo.nl/nl/voorwaarden/)
   camera only by Settings > Move progress to read a QR code; both sit behind the parental gate (a
   multiplication written in words, for example 'seven times eight' = 56) and nothing leaves the
   device."
+- With `'app-code-ios'` on (#163), add this to the version's review notes (App Review Information ›
+  Notes), and give a working code in the same box (Mark mints one for review:
+  `netnl-admin bazibo mint --mail mark@westerweel.work --ref app-review-<version>`, homelab runbook
+  `bazibo-nl`):
+  "Bazibo is a multiplatform service: the same full version is also sold on our own website,
+  bazibo.nl, where a parent who buys it receives a receipt code. Under guideline 3.1.3(b)
+  (Multiplatform Services) the app lets that parent use the content they already bought; the code is
+  not a separate license key or a way to unlock features that are not for sale in the app (3.1.1): it
+  only proves the purchase of exactly the item the app sells as its in-app purchase. Settings >
+  'Already have a code? Enter it here' (Dutch: 'Al een code? Vul hem hier in'), behind the parental
+  gate. The same full version remains available in the app as the in-app purchase 'Full version'
+  (unlock_all, Non-Consumable, EUR 0.99), with Buy and Restore exactly as before. The app does not
+  mention the website, a price for the code or any other way to buy, and has no link or button to a
+  purchase outside the app; the code field is only for a code the parent already has (typed or
+  pasted; there is no QR scanner for it). To check a
+  code, the app sends the code and a random install number to our own server once, to allow at most
+  10 devices per code; nothing about the child, no tracking. Test code: <the code>."
 - The purchase's own review note (on the in-app purchase in App Store Connect): "Open Bubble
   Shooter, tap a locked level (11+), then 'For parents: buy'. The parental gate asks a
   multiplication written in words, for example 'seven times eight' = 56 (in Dutch: 'zeven keer
