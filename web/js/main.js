@@ -502,7 +502,8 @@ function buildTiles() {
     head.id = `group-${group.id}`;
     head.dataset.i18n = group.titleKey;
     head.textContent = t(group.titleKey);
-    // the section's name beside its own mark: the b on this group's scrap (design/brand/logo/mark-<group>.svg)
+    // the section's name beside its own mark: the b on this group's scrap (design/brand/logo/mark-<group>.svg);
+    // Boekenplank, no group of the logo's ring, has its three books (SHELF_MARK)
     const top = document.createElement('div');
     top.className = 'group-head';
     if (group !== OTHER_GROUP) {

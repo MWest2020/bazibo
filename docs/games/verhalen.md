@@ -81,16 +81,17 @@ as Planeten's facts do.
 
 - `meta.js`: the free part (`freeStories`). `stories.js` (pure): `STORIES`, `MAX_WORDS`, `turn` (never
   before the first page or past the end page), `swipeDir` (right to left is next), `nextStory`,
-  `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map).
+  `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map),
+  `SHELVES` (the Boekenplank's rows, each story on exactly one).
   `scenes.js`: every page's picture as data. `art.js`: the backgrounds and the things (hare, tortoise,
   spider, pot, mice, elephant, people, toad, heron, guitar, birds, trees and small marks), the cover,
   the map and the tile; no ids, `url(#)`, `<use>`, styles or text. `verhalen.js`: the screens.
-- A new story: its entry in `STORIES` (and `meta.freeStories` only if Mark wants it free), its scenes
+- A new story: its entry in `STORIES` and on one shelf in `SHELVES` (and `meta.freeStories` only if Mark wants it free), its scenes
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
 - Tests: `tests/verhalen.test.js`; `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_hidden`:
-  nothing while the flag is off; `verhalen_flow`: the tile in Leren, the covers and the fold, a story
+  nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
   the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,
   320x568, 844x390, 768x1024 and on a 1080p touch display with the large-screen tier, nothing off
