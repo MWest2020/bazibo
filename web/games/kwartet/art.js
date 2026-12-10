@@ -1,6 +1,6 @@
 // Kwartet's cards, drawn in code (SVG). Ten sets of four, each card with its own picture:
 // the Picturedoku fruit, the coloured-in Kleurplaten pictures (as Letters uses them), the
-// Dogudoku puppies, Keukentje's cow and hen, Kleurenkermis' pig, Verstoppertje's crab and shell,
+// Dogudoku puppies, Keukentje's cow, Kleurenkermis' pig and chick, Verstoppertje's crab and shell,
 // and new pictures drawn here in the Picturedoku style (viewBox 48×48, a soft dark outline).
 // Within a set the pictures differ by shape and colour; every set has its own colour and its name
 // on the card, so colour is never the only cue. The last two sets (farm, sea) are the release flag
@@ -161,7 +161,7 @@ export const SETS = Object.freeze([
   { id: 'weather', color: '#1f9e93', free: false, cards: ['sun', 'cloud', 'rainbow', 'snowman'] },
   { id: 'toys', color: '#8e5bd6', free: false, cards: ['teddy', 'kite', 'blocks', 'ball'] },
   // kwartet-tien: raspberry and navy, far from the eight under every colour-blindness (tests/kwartet-tien.test.js)
-  { id: 'farm', color: '#b8327f', free: false, tien: true, cards: ['cow', 'sheep', 'pig', 'hen'] },
+  { id: 'farm', color: '#b8327f', free: false, tien: true, cards: ['cow', 'sheep', 'pig', 'chick'] },
   { id: 'sea', color: '#263b80', free: false, tien: true, cards: ['crab', 'starfish', 'shell', 'octopus'] },
 ].map((s) => Object.freeze({ tien: false, ...s, cards: Object.freeze(s.cards) })));
 /** Every set's id, the ten. */
@@ -182,7 +182,7 @@ const shellSpot = () => {
 const BORROWED = {
   cow: () => sourceSvg('koe'),
   pig: () => thingSvg('varken', 'roze'),
-  hen: () => sourceSvg('kip'),
+  chick: () => thingSvg('kuiken', 'geel'), // yellow: cow and sheep are white, so the farm's four differ by colour too
   crab: () => figureSvg({ kind: 'animal', id: 'crab' }),
   shell: shellSpot,
 };

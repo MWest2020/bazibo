@@ -26,7 +26,7 @@ test('ten sets: the eight of before first and unchanged, then farm and sea, each
   assert.deepEqual(SET_IDS, [...BASE_SET_IDS, 'farm', 'sea']);
   assert.deepEqual(setIds(false), BASE_SET_IDS);
   assert.deepEqual(setIds(true), SET_IDS);
-  assert.deepEqual(setById('farm').cards, ['cow', 'sheep', 'pig', 'hen']);
+  assert.deepEqual(setById('farm').cards, ['cow', 'sheep', 'pig', 'chick']);
   assert.deepEqual(setById('sea').cards, ['crab', 'starfish', 'shell', 'octopus']);
   assert.deepEqual(SETS.filter((s) => s.tien).map((s) => s.id), ['farm', 'sea']);
   assert.ok(SETS.filter((s) => s.tien).every((s) => !s.free), 'the new sets are not in the free game');
@@ -190,7 +190,6 @@ test('10 sets, two players: a "no" draws the top card of the pile, the pile runs
   let g = newGame({ sets: SET_IDS, players: 2, starter: 0, rand: mulberry32(11) });
   const rand = mulberry32(12);
   let draws = 0;
-  let empties = 0;
   for (let n = 0; !g.over && n < 3000; n++) {
     const c = choose(g, g.turn, emptyMemory(), rand);
     const before = g.pile.length;
@@ -206,14 +205,12 @@ test('10 sets, two players: a "no" draws the top card of the pile, the pile runs
       g = d.game;
     } else if (!r.got) {
       assert.equal(g.pile.length, 0, 'a "no" without drawing only with an empty pile');
-      empties++;
     }
   }
   assert.ok(g.over, 'the game ended');
   assert.deepEqual(g.pile, []);
   assert.equal(g.quartets.flat().length, 10);
   assert.ok(draws >= 10, `${draws} draws`);
-  assert.ok(empties >= 0);
 });
 
 /** A whole game with 10 sets: player 0 a child who remembers everything it saw, the others the computers. */
@@ -252,7 +249,11 @@ test('10 sets: a child who pays attention wins or shares at least half the games
   }
   // three players: a fair share is a third; the computers stay gentle (about 3 in 4 at 10 sets)
   assert.ok(three >= 100, `against two computers an attentive child won (or shared) only ${three} of 200`);
-  assert.ok(two >= 110, `against one computer an attentive child won (or shared) only ${two} of 200`);
+  assert.ok(two >= 115, `against one computer an attentive child won (or shared) only ${two} of 200`);
+  // a guessing child still wins or shares sometimes against one computer with the pile
+  let guess = 0;
+  for (let seed = 1; seed <= 200; seed++) if (playOut(seed + 1000, 2, false).includes(0)) guess++;
+  assert.ok(guess >= 80, `a guessing child won (or shared) only ${guess} of 200 against one computer`);
   // every game with four ends too
   for (let seed = 1; seed <= 30; seed++) playOut(seed + 2000, 4, seed % 2 === 0);
 });

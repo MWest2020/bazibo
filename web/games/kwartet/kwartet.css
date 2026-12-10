@@ -207,7 +207,9 @@ button.kcard:focus-visible { outline: 4px solid var(--bz-focus); outline-offset:
    display) stands in two columns, so more of it is in view; phones keep one column and scroll */
 @media (min-width: 900px) and (min-height: 600px) {
   #kwartet-stage.many { max-width: 1000px; }
-  .kwartet-hand.many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 20px; row-gap: 8px; }
+  /* a column only as wide as a row of four full-size cards (4 x 92 + 3 x 8 + 24): an upright display keeps one */
+  .kwartet-hand.many { display: grid; grid-template-columns: repeat(auto-fit, minmax(416px, 1fr)); align-items: start; column-gap: 20px; row-gap: 8px; }
+  .kwartet-hand.many > .kwartet-hidden { grid-column: 1 / -1; }
 }
 
 /* short sideways phones: the HUD a column on the left, the players beside the hand */

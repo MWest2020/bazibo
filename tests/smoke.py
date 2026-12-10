@@ -6820,7 +6820,8 @@ def kwartet_tien(browser, base, problems):
     least as big as in a 4-set game on the same phone, axe clean, played to the end (seeded, fast) and
     the win counted as won-10; two players with 10 sets: 8 cards each and 24 on the pile, a "no" draws
     from the glowing pile; the flag killed: the saved 10 opens as 8, no 10 on the menu, the wins kept;
-    sideways 640x360, and a classroom display (1920x1080, groot-scherm) with four players."""
+    320x568 (axe on the menu), sideways 640x360, and classroom displays (groot-scherm) of 1920x1080 and
+    upright 1080x1920 with four players, the ask cards never smaller than in an 8-set game there."""
     label = "kwartet-tien"
     # the website: 10 is the full version, OK only
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release=KWARTET_TIEN)
@@ -6976,8 +6977,10 @@ def kwartet_tien(browser, base, problems):
     page.screenshot(path=str(SHOTS / "kwartet-tien-6-killed.png"))
     ctx.close()
 
-    # sideways, and a classroom display with four players
-    for w, h, players, extra in ((640, 360, "['kid', 'cpu', 'cpu', 'cpu']", {}), (1920, 1080, "['kid', 'cpu', 'cpu', 'cpu']", GROOT_ON)):
+    # a small phone, sideways, and classroom displays (landscape and upright) with four players: the ask
+    # cards of a 10-set game at least as big as those of an 8-set game on the same screen
+    for w, h, players, extra in ((320, 568, "['kid', 'cpu', 'cpu']", {}), (640, 360, "['kid', 'cpu', 'cpu', 'cpu']", {}),
+                                 (1920, 1080, "['kid', 'cpu', 'cpu', 'cpu']", GROOT_ON), (1080, 1920, "['kid', 'cpu', 'cpu', 'cpu']", GROOT_ON)):
         lab = f"{label} {w}x{h}"
         if extra:
             # a classroom touch display, as groot_scherm opens it (touch, not a phone)
@@ -6996,11 +6999,30 @@ def kwartet_tien(browser, base, problems):
         page.wait_for_function("window.__bubbels.full()", timeout=8000)
         page.locator("#tile-kwartet").click()
         page.wait_for_timeout(200)
+        if (w, h) == (320, 568):
+            # axe on the menu with its four set choices (the full version: nothing in the fold)
+            try:
+                found = {}
+                axe_check(page, "kwartet-tien-menu", axe_source(), found)
+                for v in found["kwartet-tien-menu"]:
+                    if v["impact"] in AXE_FAILS and v["id"] != "label-content-name-mismatch":
+                        problems.append(f"a11y kwartet-tien-menu: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            except Exception as e:
+                problems.append(f"{lab}: could not run axe: {e}")
+        page.evaluate(f"window.__bubbels.kwartet.choose({{ sets: 8, players: {players} }})")
+        page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
+        page.locator("#kwartet-play").click()
+        kw_wait(page, ("ask",))
+        eight = page.locator("button.kcard.missing:not([disabled]) >> nth=0").bounding_box()
+        page.locator("#kwartet-back").click()
+        page.wait_for_timeout(200)
         page.evaluate(f"window.__bubbels.kwartet.choose({{ sets: 10, players: {players} }})")
         page.evaluate(f"window.__bubbels.kwartet.seed({KW_TIEN_SEED})")
         page.locator("#kwartet-play").click()
         kw_wait(page, ("ask",))
-        kw_tien_layout(page, lab, w, h, problems, min_card=64 if extra else 44)
+        ref = min(eight["width"], eight["height"]) - 0.5 if eight else 44
+        b = kw_tien_layout(page, lab, w, h, problems, min_card=max(64 if extra else 44, ref))
+        print(f"[{lab}] ask card at 8 sets {eight and round(eight['width'])}x{eight and round(eight['height'])}, at 10 sets {b and round(b['width'])}x{b and round(b['height'])}")
         if extra:
             groot_check(page, lab, 1, problems)
         page.screenshot(path=str(SHOTS / f"kwartet-tien-7-{w}x{h}.png"))

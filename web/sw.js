@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b0441d4132';
+const VERSION = 'bubbels-20e16bd57b';
 const ASSETS = [
   './',
   'index.html',
@@ -434,7 +434,7 @@ const HASHES = {
   './': '702ef26ecf440e99',
   'index.html': '702ef26ecf440e99',
   'css/style.css': '601af9d31181ecb7',
-  'css/groot.css': '548bf3677028f898',
+  'css/groot.css': 'd8c2c6ae0b54d074',
   'css/splash.css': '0b863f3600cf1ec8',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -575,12 +575,12 @@ const HASHES = {
   'games/pachisi/rules.js': 'bebdabb7f12bfd8d',
   'games/pachisi/strings.js': '6e3325988f83bc4c',
   'games/kwartet/ai.js': 'e350828c71ff2de9',
-  'games/kwartet/art.js': '78c07ffb97a10ee7',
-  'games/kwartet/kwartet.css': 'a99901a83697ec62',
+  'games/kwartet/art.js': '5c98136400a8c2ef',
+  'games/kwartet/kwartet.css': 'a7825f277e964a2e',
   'games/kwartet/kwartet.js': 'b4dac36268c4312a',
   'games/kwartet/meta.js': '031337ef9732310d',
   'games/kwartet/rules.js': '8cc8c0d7bb88355a',
-  'games/kwartet/strings.js': 'b74a2cd5eefed7fc',
+  'games/kwartet/strings.js': 'def9efc72a984a9d',
   'games/slang/art.js': '40b4d2dd1de4f401',
   'games/slang/levels.json': 'dfb60690233cf07e',
   'games/slang/meta.js': '6c9f5bf875e29426',
@@ -849,8 +849,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '4ce4239d574caf29',
-  'en/roadmap/index.html': '9d7c6182ccd6718b',
+  'nl/plannen/index.html': '804455dc851c5146',
+  'en/roadmap/index.html': '1de77c5ac6528982',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

@@ -34,8 +34,8 @@ The Dutch quartets card game, in `web/games/kwartet/` (rules in `rules.js`, the 
   sets. The end card offers "More sets" on a device without the full version.
 - Ten sets (release flag `kwartet-tien`, `'test'` until Mark's "live"; his chat of 10 Dec 2026:
   "kwartet mag 10 set hebben voor alle leeftijden"): two more sets, the farm (koe, schaap, varken,
-  kip) and the sea (krab, zeester, schelp, octopus), in raspberry `#b8327f` and navy `#263b80`. The
-  cow and hen are Keukentje's, the pig Kleurenkermis's, the crab and shell Verstoppertje's; the
+  kuiken) and the sea (krab, zeester, schelp, octopus), in raspberry `#b8327f` and navy `#263b80`. The
+  cow is Keukentje's, the pig and the chick Kleurenkermis's, the crab and shell Verstoppertje's; the
   sheep, starfish and octopus are new in the Picturedoku style. The full version gets a fourth
   choice, 10 kwartetten (40 cards), and its 6 and 8 are picked from all ten. Two players get 8
   cards each with 10 sets (24 on the pile); three or four share all 40. For every age: no age band
@@ -64,7 +64,7 @@ share every card, no pile. The computers in `ai.js` use only what the table saw 
 or the pile: who asked for what, who gave what, who said no, a lucky draw), remember it only now and
 then, and stay gentle: 200 seeded games check that every ask is legal, every game ends, an attentive
 child wins or shares at least 95 of 200 against two computers and 115 of 200 against one with the
-pile (with 10 sets, `tests/kwartet-tien.test.js`: at least 100 of 200 against two, 110 against one;
+pile (with 10 sets, `tests/kwartet-tien.test.js`: at least 100 of 200 against two, 115 against one;
 measured 155 and 126). Sets in `art.js`: four cards each, each picture unique, a name and an ask
 form (`kwartet.card.<id>`, `kwartet.the.<id>`: "de appel", "het lieveheersbeestje") in both
 languages; long Dutch names get a soft hyphen. With more than one child the hands stay hidden
