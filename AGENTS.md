@@ -295,6 +295,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
   goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
+  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 08:44: the tower knocked over, the child picked
+  verrast, "wat ook een legitieme reactie is"): `'gevoelens-meer'`, more than one face fits a story (`also` in
+  `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
+  the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
+  Gevoelens parts force it off with `GEVOELENS_ON`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
@@ -1392,7 +1397,7 @@ rustig) for every difficult one (verdrietig, boos, bang). It never has two diffi
 it starts and ends nice. A thermometer counts as three moments (`moments`, `balance`, tested over every
 round). The pool has twice as many nice stories as difficult ones. The child goes on with Verder, never by a clock. The story and helper pictures are
 drawn by agy in `pics.js`; a new story needs an entry, a picture, `gevoelens.story.<id>` and `gevoelens.why.<id>`
-in both languages and must pass `tests/gevoelens.test.js`. Questions are about a friend, never about the child.
+in both languages and must pass `tests/gevoelens.test.js`. Questions are about a friend, never about the child, and so is every line around a story (no "je", "you" or "du"; Mark, 10 Dec 2026; `tests/gevoelens-meer.test.js`).
 **Nothing about how the child feels, or what the child picked, is stored or sent**: saved are only `stars` and
 `howSeen`; the test reads every `store.` call in `gevoelens.js` and fails on browser storage,
 network or analytics in the folder. Never "zijn"/"haar"/he/she for a friend (tested). Free: t1. Release flag
