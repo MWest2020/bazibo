@@ -1,0 +1,95 @@
+# Bazibo
+
+> Bazibo (bazibo.nl) is a collection of 44 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+
+Facts, each checkable on the pages linked below and in the public source code:
+
+- Ages 3 to 10. Many games have levels for ages 3-5, 6-7 and 8-10. Dutch: kinderspelletjes en leerspelletjes voor peuters, kleuters en groep 1 tot 7.
+- No ads, no analytics, no trackers, no cookies, no account. The games make no network requests outside the site itself; a Content Security Policy enforces it. The one exception, on the website: when an adult enters a code for the full version, the code and a random device number are sent once, to count on how many devices it works.
+- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.
+- Works offline: the website after the first visit, the app always.
+- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
+- Languages: Dutch, English and German (the word games are not in German yet).
+- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
+- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
+- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.
+- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
+- Open source under the MIT licence: https://github.com/MWest2020/bazibo
+
+## Games: Learning (Leren)
+
+- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
+- [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.
+- [Little Hedgehog (Egeltje)](https://bazibo.nl/en/games/little-hedgehog/): ages 4-8. The alphabet, the letters of a word and numbers in order.
+- [Kangaroo Hops (Kangoeroe op de getallenlijn)](https://bazibo.nl/en/games/kangaroo-hops/): ages 5-8. Adding and taking away on the number line, up to 10, 20 and 100.
+- [Little Kitchen (Keukentje)](https://bazibo.nl/en/games/little-kitchen/): ages 3-10. What goes into a dish, where it comes from and the steps of a recipe.
+- [Sort the Rubbish (Afval sorteren)](https://bazibo.nl/en/games/sort-the-rubbish/): ages 3-10. Sorting rubbish into the Dutch bins, with a short reason why.
+- [Little Shop (Winkeltje)](https://bazibo.nl/en/games/little-shop/): ages 3-10. Counting money: whole euros, later cents and change.
+- [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
+- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 6-12 (3-12 with the Dutch map). Geography: continents, Europe and your own country, with provinces, countries and capitals.
+- [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
+- [Feelings (Gevoelens)](https://bazibo.nl/en/games/feelings/): ages 3-10. Recognising and naming feelings, and what helps when you feel like that.
+- [Planets (Planeten)](https://bazibo.nl/en/games/planets/): ages 3-10. The solar system: the planets in order, big and small, warm and cold, moons.
+
+## Games: Puzzles (Puzzels)
+
+- [Dogudoku](https://bazibo.nl/en/games/dogudoku/): ages 3-10. Logical reasoning: one puppy in every row and column, never side by side.
+- [Picturedoku](https://bazibo.nl/en/games/picturedoku/): ages 3-10. Logical reasoning with pictures, for children who cannot read or count yet too.
+- [Pairs (Paartjes)](https://bazibo.nl/en/games/pairs/): ages 3-10. Remembering, taking turns and keeping track of what was turned over.
+- [Jigsaw (Legpuzzel)](https://bazibo.nl/en/games/jigsaw/): ages 3-10. Fitting shapes and pictures, seeing in space and keeping at it.
+- [Hide and Seek (Verstoppertje)](https://bazibo.nl/en/games/hide-and-seek/): ages 3-7. Looking carefully and remembering where you already searched.
+- [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
+- [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
+- [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
+- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Reading words and finding letters in a grid.
+- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Spelling words for a picture, later for a short sentence.
+
+## Games: Board games (Bordspellen)
+
+- [Four in a Row (Vier op een rij)](https://bazibo.nl/en/games/four-in-a-row/): ages 3-10. Thinking ahead and taking turns.
+- [Checkers (Dammen)](https://bazibo.nl/en/games/checkers/): no age levels of its own. A board game with real rules: thinking ahead, capturing and taking turns.
+- [Tigers and Goats (Bagh-Chal) (Tijgers en geitjes (Bagh-Chal))](https://bazibo.nl/en/games/tigers-and-goats-bagh-chal/): no age levels of its own. Hemming in or jumping: two sides with rules of their own.
+- [Chess (Schaken)](https://bazibo.nl/en/games/chess/): no age levels of its own. Chess with every rule: each piece shows where it may go.
+- [Game of the Goose (Ganzenbord)](https://bazibo.nl/en/games/game-of-the-goose/): no age levels of its own. Counting two dice and counting the squares.
+- [Ludo](https://bazibo.nl/en/games/ludo/): no age levels of its own. Counting the dots on a die, taking turns and being a good sport.
+- [Quartets (Kwartet)](https://bazibo.nl/en/games/quartets/): no age levels of its own. Grouping into sets, asking for what you miss and remembering who has what.
+- [Rock, Paper, Scissors (Steen, papier, schaar)](https://bazibo.nl/en/games/rock-paper-scissors/): no age levels of its own. Who beats whom: a picture shows why.
+
+## Games: Creative (Creatief)
+
+- [Colouring (Kleurplaten)](https://bazibo.nl/en/games/colouring/): ages 3-10. Choosing colours and filling shapes; mandalas for older children.
+- [Drawing (Tekenen)](https://bazibo.nl/en/games/drawing/): no age levels of its own. Free drawing with a finger.
+- [Mixing Paint (Verf mengen)](https://bazibo.nl/en/games/mixing-paint/): ages 3-10. How paint mixes: two colours make a third, lighter with white, darker with black.
+- [Dress Up (Aankleden)](https://bazibo.nl/en/games/dress-up/): ages 3-10. Combining and designing: pick clothes and colour your own top.
+- [My Garden (Mijn tuintje)](https://bazibo.nl/en/games/my-garden/): ages 3-10. Making your own garden with plants and animals.
+- [Piano](https://bazibo.nl/en/games/piano/): ages 4-10. Playing songs: the next key lights up.
+- [Drums (Drumstel)](https://bazibo.nl/en/games/drums/): ages 4-10. Rhythm: play along with a rhythm, first at your own pace, later on the beat.
+- [Parrot (Papegaai)](https://bazibo.nl/en/games/parrot/): no age levels of its own. Playing with your own voice: the parrot says it back.
+- [Disco](https://bazibo.nl/en/games/disco/): no age levels of its own. Choosing music and moves: songs, dances and lights.
+- [DJ Set (DJ-set)](https://bazibo.nl/en/games/dj-set/): no age levels of its own. Building music in layers: beat, bass and melody that stay in time.
+
+## Games: Action (Actie)
+
+- [Bubble Shooter (Bubbels schieten)](https://bazibo.nl/en/games/bubble-shooter/): no age levels of its own. Aiming, matching colours and thinking ahead.
+- [Snake (Slangetje)](https://bazibo.nl/en/games/snake/): ages 3-10. Numbers in order, the letters of a word and recognising colours.
+- [Block Rain (Blokkenregen)](https://bazibo.nl/en/games/block-rain/): ages 3-10. Turning shapes and fitting them into a row.
+- [Move Disco (Beweegdisco)](https://bazibo.nl/en/games/move-disco/): ages 3-10. Moving to music: copying what Cube shows, with a warm-up and a cool-down.
+
+## For teachers and schools
+
+- [Bazibo in the classroom](https://bazibo.nl/en/teachers/): no account, no tracking, works offline on a whiteboard; games by school year (groep) and by learning area.
+- [Privacy for schools (GDPR) on one page](https://bazibo.nl/en/teachers/gdpr/): what Bazibo does and does not do with data.
+- [Voor leerkrachten](https://bazibo.nl/nl/leerkrachten/) and [AVG-samenvatting](https://bazibo.nl/nl/leerkrachten/avg/) in Dutch.
+
+## Policies
+
+- [Privacy policy](https://bazibo.nl/en/privacy/) ([Dutch](https://bazibo.nl/nl/privacy/))
+- [Terms](https://bazibo.nl/en/terms/) ([Dutch](https://bazibo.nl/nl/voorwaarden/))
+- [Questions and complaints](https://bazibo.nl/en/help/) ([Dutch](https://bazibo.nl/nl/vragen/))
+
+## Optional
+
+- [All games in Dutch](https://bazibo.nl/nl/spellen/)
+- [Roadmap](https://bazibo.nl/en/roadmap/) ([Dutch](https://bazibo.nl/nl/plannen/))
+- [Longer version of this file, with every game described](https://bazibo.nl/llms-full.txt)
+- [Source code](https://github.com/MWest2020/bazibo)

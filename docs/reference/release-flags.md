@@ -65,6 +65,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
   over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
   older parts of the four games force it off with `EINDBORD_OFF`).
+  `'test'` too, waiting for his "live" (his chat of 10 Dec 2026, "kwartet mag 10 set hebben voor alle leeftijden"):
+  `'kwartet-tien'`, Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the
+  full version (two players 8 cards each), the 6 and 8 picked from all ten, no age on the set choices; free stays 4
+  sets and up to 3 players; off, a saved 10 opens as 8 ([Kwartet](../games/kwartet.md); smoke part `kwartet-tien`;
+  `kwartet_flow` and `kwartet_layouts` force it off with `KWARTET_EIGHT`). On "live", the store listings' Kwartet
+  line (`store/listing-*.md`: "6 en 8") becomes "6, 8 en 10" with the next store texts.
+  The parents' pages Plannen and Roadmap carry both Kwartet lines, each a whole `<li>` so a kill hides the new one (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
   `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
   `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
@@ -85,3 +92,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tools/gen-groot-css.mjs` from every stylesheet: `npm run stamp` runs it, so after any CSS change it comes along;
   a px cap a game sets from JavaScript multiplies by `uiScale()`; px inside an SVG are its own units (`USER_UNITS`); smoke parts `groot`;
   [large screens](large-screens.md)).
+  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
+  korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
+  Geschichten, in Leren): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
+  page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
+  `verhalen_hidden` checks nothing shows while it is off; [Verhalen](../games/verhalen.md)). No other smoke part needs it
+  off: no game or screen of today changes with it, only Leren gets one tile more.

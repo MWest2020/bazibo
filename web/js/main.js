@@ -50,6 +50,7 @@ import '../games/sps/strings.js';
 import '../games/verf/strings.js';
 import '../games/kralen/strings.js';
 import '../games/planeten/strings.js';
+import '../games/verhalen/strings.js';
 import '../games/woordzoeker/strings.js';
 import '../games/aankleden/strings.js';
 import '../games/tuintje/strings.js';
@@ -222,6 +223,8 @@ function renderLanguage() {
   $('#terms-link').href = nl ? 'nl/voorwaarden/index.html' : 'en/terms/index.html';
   $('#roadmap-link').href = nl ? 'nl/plannen/index.html' : 'en/roadmap/index.html';
   $('#help-link').href = nl ? 'nl/vragen/index.html' : 'en/help/index.html';
+  $('#games-link').href = nl ? 'nl/spellen/' : 'en/games/'; // the website's own pages (website only, data-web-only)
+  $('#teachers-link').href = nl ? 'nl/leerkrachten/' : 'en/teachers/';
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch only while German is on (release.js 'taal-de')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
@@ -729,6 +732,7 @@ function drawVerfTile() {
 function drawKralenTile() {
   tileArt('kralen').innerHTML = TILE_ART.kralen;
   tileArt('planeten').innerHTML = TILE_ART.planeten;
+  tileArt('verhalen').innerHTML = TILE_ART.verhalen;
   tileArt('woordzoeker').innerHTML = TILE_ART.woordzoeker;
   tileArt('zweeds').innerHTML = TILE_ART.zweeds;
 }
@@ -1491,6 +1495,7 @@ async function boot() {
       kermis: games.kermis.testHook(),
       kralen: games.kralen.testHook(),
       planeten: games.planeten.testHook(),
+      verhalen: games.verhalen.testHook(),
       verf: games.verf.testHook(),
       woordzoeker: games.woordzoeker.testHook(),
       zweeds: games.zweeds.testHook(),
@@ -1580,6 +1585,7 @@ function onBack() {
   else if (action === 'kermis-menu') games.kermis.leave();
   else if (action === 'kralen-menu') games.kralen.leave();
   else if (action === 'planeten-menu') games.planeten.leave();
+  else if (action === 'verhalen-menu') games.verhalen.leave();
   else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'woordzoeker-menu') games.woordzoeker.leave();
   else if (action === 'zweeds-menu') games.zweeds.leave();

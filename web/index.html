@@ -118,6 +118,7 @@
   <link rel="modulepreload" href="games/kralen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/gevoelens/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/planeten/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verhalen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verf/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/woordzoeker/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/meta.js" fetchpriority="low">
@@ -189,6 +190,7 @@
   <link rel="modulepreload" href="games/verf/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kralen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/planeten/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verhalen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/woordzoeker/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/aankleden/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/strings.js" fetchpriority="low">
@@ -243,6 +245,7 @@
   <link rel="stylesheet" href="games/gevoelens/gevoelens.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/verf/verf.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/planeten/planeten.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verhalen/verhalen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/zweeds/zweeds.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
@@ -286,6 +289,9 @@
           <a id="store-play" class="btn secondary store-btn" href="https://play.google.com/store/apps/details?id=work.westerweel.bazibo" target="_blank" rel="noopener" data-i18n="home.storePlay">Download in Google Play</a>
           <p class="store-soon" data-i18n="home.storeApple">App Store: binnenkort</p>
         </div>
+        <!-- for parents and teachers on the website only (store-links.js shows it, never in the app): the
+             website's own pages, which are not in the apps (tools/site-only.mjs); main.js sets the language -->
+        <p class="site-links" data-web-only hidden><a id="games-link" href="nl/spellen/" data-i18n="home.allGames">Alle spellen</a> · <a id="teachers-link" href="nl/leerkrachten/" data-i18n="home.teachers">Voor leerkrachten</a></p>
         <p class="lore" id="brand-lore">Bazibo: “bāzi” betekent spel</p>
         <!-- the maker (Mark, 4 Dec 2026): a way out of the app, so a button that asks the parental gate first (main.js), never a bare link (kids' store rules) -->
         <p class="made-by"><button id="made-by-home" class="made-by-link" type="button" data-i18n="footer.madeBy">© 2026 westerweel.work</button></p>
@@ -1997,6 +2003,53 @@
         <p id="pl-scale" class="pl-scale" data-i18n="planeten.notToScale">De zon en de planeten zijn niet op schaal getekend.</p>
       </div>
       <div id="pl-drag" class="pl-drag" aria-hidden="true" hidden></div>
+    </section>
+
+    <!-- Verhalen: the story picker, a cover per story -->
+    <section id="screen-verhalen-menu" class="screen" data-i18n-aria="games.verhalen" aria-label="Verhalen">
+      <header class="bar">
+        <button id="verhalen-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="verhalen.menu">Verhalen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="verhalen-menu" class="menu vh-menu"></div></div>
+    </section>
+
+    <!-- Verhalen: the book, a page at a time (swipe or the arrows), the end page with the map -->
+    <section id="screen-verhalen" class="screen" data-i18n-aria="games.verhalen" aria-label="Verhalen">
+      <header class="bar">
+        <button id="verhalen-back" class="btn icon" type="button" data-i18n-aria="verhalen.menuBtn" aria-label="Alle verhalen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-title">
+          <h2 id="vh-title" class="vh-title"></h2>
+          <p id="vh-sub" class="bar-sub"></p>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="vh-stage" class="vh-stage">
+        <div id="vh-page" class="vh-page" role="group" data-i18n-aria="verhalen.book" aria-label="Het verhaal">
+          <div id="vh-scene" class="vh-scene"></div>
+          <div class="vh-words">
+            <p id="vh-text" class="vh-text" aria-live="polite"></p>
+            <div id="vh-end" class="vh-end" hidden>
+              <button id="vh-another" class="btn big primary" type="button" data-i18n="verhalen.another">Nog een verhaal</button>
+              <button id="vh-done" class="btn big secondary" type="button" data-i18n="verhalen.back">Terug</button>
+            </div>
+          </div>
+        </div>
+        <nav class="vh-nav" data-i18n-aria="verhalen.pages" aria-label="Bladeren">
+          <button id="vh-prev" class="btn icon vh-arrow" type="button" data-i18n-aria="verhalen.prev" aria-label="Vorige bladzijde">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p id="vh-dots" class="vh-dots" role="img"></p>
+          <button id="vh-next" class="btn icon vh-arrow" type="button" data-i18n-aria="verhalen.next" aria-label="Volgende bladzijde">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </nav>
+      </div>
     </section>
 
     <!-- Egeltje: choose a round (the alphabet, words, counting) -->

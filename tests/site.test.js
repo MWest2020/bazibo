@@ -1,0 +1,221 @@
+// The website's own pages (tools/gen-site.mjs): a page per game in Dutch and English, All games, For
+// teachers, the privacy summary for schools and llms.txt. They follow the games in the menu, load
+// nothing from elsewhere, run no script, and stay out of the service worker and the apps
+// (tools/site-only.mjs). The heads (titles, descriptions, canonical, hreflang, Open Graph) are checked
+// in seo.test.js with the other pages.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { join, dirname, posix } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { GAMES } from '../web/js/games.js';
+import { released } from '../web/js/release.js';
+import { siteFiles, siteGames, slugOf, groepen, readmeAges, rel } from '../tools/gen-site.mjs';
+import { SITE_ONLY, isSiteOnly } from '../tools/site-only.mjs';
+import { assets, webFiles, siteFiles as swSiteFiles } from '../tools/sw-version.mjs';
+import { strip } from '../tools/strip-site-only.mjs';
+import { LEARN, AREAS } from '../tools/site/learn.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const WEB = join(ROOT, 'web');
+const files = siteFiles();
+const pages = Object.keys(files).filter((p) => p.endsWith('.html'));
+const games = siteGames();
+
+test('the files under web/ are what tools/gen-site.mjs writes (npm run site, or npm run stamp)', () => {
+  for (const [p, content] of Object.entries(files)) {
+    assert.ok(existsSync(join(WEB, p)), `web/${p} is missing: run npm run site`);
+    assert.equal(readFileSync(join(WEB, p), 'utf8'), content, `web/${p} is out of date: run npm run site`);
+  }
+});
+
+test('every game in the menu has a page in Dutch and in English, and nothing else has one', () => {
+  const shown = GAMES.filter((g) => g.status === 'ready' && released(g.id)).map((g) => g.id);
+  assert.deepEqual(games.map((g) => g.id), shown);
+  assert.ok(shown.length >= 40);
+  for (const g of games) {
+    for (const lang of ['nl', 'en']) {
+      const dir = lang === 'nl' ? 'nl/spellen/' : 'en/games/';
+      assert.ok(files[`${dir}${g.slug[lang]}/index.html`], `${g.id}: no ${lang} page`);
+      assert.match(g.slug[lang], /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
+    assert.ok(LEARN[g.id]?.nl && LEARN[g.id]?.en, `${g.id}: no line in tools/site/learn.mjs`);
+    if (LEARN[g.id].area) assert.ok(AREAS[LEARN[g.id].area], g.id);
+  }
+  for (const lang of ['nl', 'en']) assert.equal(new Set(games.map((g) => g.slug[lang])).size, games.length, `${lang}: two games share a slug`);
+  assert.equal(pages.length, games.length * 2 + 6);
+});
+
+test('ages come from the README table, the groep from the age', () => {
+  const ages = readmeAges();
+  for (const g of GAMES) assert.ok(g.id in ages, `README.md has no row for ${g.id}`);
+  assert.deepEqual(readmeAges('| [K / T](docs/games/klok.md) | Learning | 5-10 | x |\n| [M / P](docs/games/memory.md) | Puzzles | 3+ | x |\n| [D / C](docs/games/dammen.md) | Board games | - | x |'), {
+    klok: [5, 10],
+    memory: [3, 10],
+    dammen: null,
+  });
+  assert.deepEqual(groepen([4, 6]), { peuters: false, from: 1, to: 3 });
+  assert.deepEqual(groepen([3, 10]), { peuters: true, from: 1, to: 7 });
+  assert.equal(slugOf('Kangoeroe op de getallen­lijn'.replace(/­/g, '')), 'kangoeroe-op-de-getallenlijn');
+  assert.equal(slugOf('Steen, papier, schaar'), 'steen-papier-schaar');
+  assert.equal(rel('nl/spellen/klok-kijken/', 'css/site.css'), '../../../css/site.css');
+});
+
+test('the pages load nothing from elsewhere, run no script and keep a strict CSP', () => {
+  for (const p of pages) {
+    const html = files[p];
+    const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1];
+    assert.equal(csp, "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'", p);
+    assert.doesNotMatch(html, /<script(?![^>]*type="application\/ld\+json")/, `${p}: a script that runs`);
+    assert.doesNotMatch(html, /\sstyle="/, `${p}: an inline style`);
+    assert.doesNotMatch(html, /<(?:iframe|object|embed|form|video|audio)\b/, p);
+    assert.doesNotMatch(html, /mailto:/, `${p}: email addresses are plain text`);
+    for (const m of html.matchAll(/<(?:img|link|script)\b[^>]*(?:src|href)="([^"]+)"[^>]*>/g)) {
+      if (/rel="(?:canonical|alternate)"/.test(m[0])) {
+        assert.ok(m[1].startsWith('https://bazibo.nl/'), `${p}: ${m[0]}`);
+        continue;
+      }
+      assert.doesNotMatch(m[1], /^[a-z]+:|^\/\//i, `${p}: loads ${m[1]}`);
+    }
+    // nothing named or looking like analytics, a counter, a pixel or a tracker
+    for (const m of html.matchAll(/\s(?:src|href|content)="([^"]*)"/g)) {
+      assert.doesNotMatch(m[1], /analytics|gtag|googletagmanager|umami|plausible|matomo|pixel|beacon|utm_/i, `${p}: ${m[1]}`);
+    }
+  }
+});
+
+test('every link on the pages leads somewhere: our own files, or a plain address that leaves', () => {
+  const exists = (from, href) => {
+    const path = href.split(/[?#]/)[0];
+    const target = posix.normalize(posix.join(posix.dirname(`/${from}`), path || '.'));
+    const file = target.endsWith('/') ? `${target}index.html` : target;
+    return files[file.slice(1)] !== undefined || existsSync(join(WEB, file));
+  };
+  for (const p of pages) {
+    for (const m of files[p].matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+      const href = m[1];
+      if (/^https:\/\//.test(href)) continue;
+      assert.ok(exists(p, href), `${p}: ${href} leads nowhere`);
+    }
+    for (const m of files[p].matchAll(/<img\b[^>]*src="([^"]+)"[^>]*>/g)) {
+      assert.ok(exists(p, m[1]), `${p}: ${m[1]} is missing`);
+      assert.match(m[0], /\salt="[^"]+"/, `${p}: an image without alt text`);
+      assert.match(m[0], /\swidth="\d+" height="\d+"/, `${p}: an image without its size`);
+    }
+  }
+});
+
+test('schema.org: one VideoGame per game page, free with a €1 full version, its ages and languages', () => {
+  for (const g of games) {
+    for (const lang of ['nl', 'en']) {
+      const p = `${lang === 'nl' ? 'nl/spellen/' : 'en/games/'}${g.slug[lang]}/index.html`;
+      const blocks = [...files[p].matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      assert.equal(blocks.length, 1, p);
+      const ld = JSON.parse(blocks[0][1]);
+      assert.equal(ld['@type'], 'VideoGame');
+      assert.equal(ld.name, g.title[lang]);
+      assert.equal(ld.url, `https://bazibo.nl/${p.replace(/index\.html$/, '')}`);
+      assert.equal(ld.isAccessibleForFree, true);
+      assert.deepEqual(ld.offers.map((o) => [o.price, o.priceCurrency]), [['0', 'EUR'], ['1.00', 'EUR']]);
+      assert.deepEqual(ld.inLanguage, g.langs);
+      assert.equal(ld.audience['@type'], 'PeopleAudience');
+      const a = (lang === 'en' && g.agesEn) || g.ages;
+      if (a) {
+        assert.equal(ld.typicalAgeRange, `${a[0]}-${a[1]}`);
+        assert.equal(ld.audience.suggestedMinAge, a[0]);
+      }
+      assert.deepEqual(ld.gamePlatform, ['Web browser', 'Android'], 'the App Store app is not in the EU yet');
+      if (ld.image) assert.ok(existsSync(join(WEB, ld.image.replace('https://bazibo.nl/', ''))), ld.image);
+    }
+  }
+});
+
+test('the pages say only what is true: no App Store, no deep link, no claims the privacy page does not make', () => {
+  const all = pages.map((p) => files[p]).join('\n') + files['llms.txt'] + files['llms-full.txt'];
+  assert.doesNotMatch(all, /apps\.apple\.com/);
+  assert.doesNotMatch(all, /\bMemory\b/, 'never "Memory" (AGENTS.md: names and looks)');
+  // the literal "no personal data" would not be true of the web server's logs (IP addresses)
+  assert.doesNotMatch(all, /geen persoonsgegevens|no personal data/i);
+  assert.doesNotMatch(all, /kerndoel \d|kerndoelen? \d|core objective \d/i, 'no kerndoel numbers: our reading is by topic only');
+  for (const p of ['nl/leerkrachten/index.html', 'en/teachers/index.html']) assert.match(files[p], /SLO/, `${p}: says SLO did not review it`);
+  // no link that opens one game: the app has none yet (no app code for it)
+  assert.doesNotMatch(all, /[?&](?:spel|game)=/);
+});
+
+test('the privacy summary for schools prints on paper without the site around it', () => {
+  for (const p of ['nl/leerkrachten/avg/index.html', 'en/teachers/gdpr/index.html']) assert.match(files[p], /<body class="print-page">/, p);
+  const css = readFileSync(join(WEB, 'css/site.css'), 'utf8');
+  assert.match(css, /@media print \{[\s\S]*@page \{ size: A4;[\s\S]*nav, footer[^{]*\{ display: none !important; \}/);
+});
+
+test('llms.txt follows llmstxt.org: a title, a summary, then sections of links on bazibo.nl', () => {
+  for (const f of ['llms.txt', 'llms-full.txt']) {
+    const txt = files[f];
+    const lines = txt.split('\n');
+    assert.equal(lines[0], '# Bazibo', f);
+    assert.match(lines[2], /^> \S/, `${f}: the summary blockquote`);
+    assert.equal((txt.match(/^# /gm) || []).length, 1, `${f}: one H1`);
+    for (const m of txt.matchAll(/\]\((https:\/\/bazibo\.nl\/[^)]*)\)/g)) {
+      const path = new URL(m[1]).pathname.slice(1);
+      const file = path === '' || path.endsWith('/') ? `${path}index.html` : path;
+      assert.ok(files[file] !== undefined || existsSync(join(WEB, file)), `${f}: ${m[1]} leads nowhere`);
+    }
+    for (const g of games) assert.ok(txt.includes(`(https://bazibo.nl/en/games/${g.slug.en}/)`), `${f}: ${g.id}`);
+  }
+  assert.ok(files['llms-full.txt'].length > files['llms.txt'].length * 2);
+});
+
+test('website only: not in the service worker\'s ASSETS, not in the apps, yet in its VERSION', () => {
+  for (const p of Object.keys(files)) {
+    if (p === 'sitemap.xml') continue; // the sitemap was there before and stays in ASSETS
+    assert.ok(isSiteOnly(p), `${p} is not listed in tools/site-only.mjs`);
+  }
+  assert.ok(isSiteOnly('img/site/klok-nl.webp') && isSiteOnly('css/site.css') && !isSiteOnly('css/style.css') && !isSiteOnly('nl/privacy/index.html'));
+  const listed = assets();
+  for (const a of listed) assert.ok(!isSiteOnly(a), `${a} is website only, not for the worker's cache`);
+  assert.ok(!webFiles().some(isSiteOnly));
+  assert.ok(swSiteFiles().length >= pages.length);
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['capacitor:copy:after'], 'node tools/strip-site-only.mjs');
+  assert.match(pkg.scripts.stamp, /^node tools\/gen-site\.mjs && /);
+  // strip on a small copy of web/: every website-only file goes, the rest stays
+  const dir = mkdtempSync(join(tmpdir(), 'bazibo-strip-'));
+  try {
+    for (const f of ['index.html', 'css/style.css', 'nl/privacy/index.html', 'nl/spellen/index.html', 'nl/spellen/klok-kijken/index.html', 'img/site/klok-nl.webp', 'css/site.css', 'llms.txt', 'llms-full.txt', 'en/teachers/gdpr/index.html']) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true });
+      writeFileSync(join(dir, f), 'x');
+    }
+    strip(dir);
+    for (const f of ['index.html', 'css/style.css', 'nl/privacy/index.html']) assert.ok(existsSync(join(dir, f)), f);
+    for (const p of SITE_ONLY) assert.ok(!existsSync(join(dir, p)), p);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the app\'s own pages reach the website\'s pages only on the website (data-web-only)', () => {
+  const home = readFileSync(join(WEB, 'index.html'), 'utf8');
+  const links = home.match(/<p class="site-links" data-web-only hidden>([\s\S]*?)<\/p>/);
+  assert.ok(links, 'the home screen\'s links ship hidden, website only');
+  assert.match(links[1], /id="games-link" href="nl\/spellen\/"/);
+  assert.match(links[1], /id="teachers-link" href="nl\/leerkrachten\/"/);
+  let count = 0;
+  for (const page of webFiles().filter((f) => f.endsWith('.html'))) {
+    const html = readFileSync(join(WEB, page), 'utf8');
+    for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+      const target = posix.normalize(posix.join(posix.dirname(`/${page}`), m[1].split(/[?#]/)[0])).slice(1);
+      if (!isSiteOnly(target) && !isSiteOnly(`${target}/`)) continue;
+      const before = html.slice(0, m.index);
+      const open = before.lastIndexOf('data-web-only');
+      assert.ok(open >= 0, `${page}: ${m[1]} outside a data-web-only block`);
+      const tagStart = before.lastIndexOf('<', open);
+      const tag = html.slice(tagStart, html.indexOf('>', open) + 1);
+      assert.match(tag, /\shidden[\s>]/, `${page}: the block does not ship hidden: ${tag}`);
+      const name = tag.match(/^<(\w+)/)[1];
+      assert.ok(!before.slice(tagStart).includes(`</${name}>`), `${page}: ${m[1]} outside its data-web-only block`);
+      count += 1;
+    }
+  }
+  assert.ok(count >= 2 + 8 * 2, 'the home screen and the eight parents\' pages link them');
+});

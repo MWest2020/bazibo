@@ -10,6 +10,7 @@ import { BRAND } from '../web/js/brand.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { PLAY_URL } from '../web/js/store-links.js';
 import { SITE, urlLang, canonicalHome, setCanonical } from '../web/js/seo.js';
+import { siteFiles } from '../tools/gen-site.mjs';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const read = (p) => readFileSync(join(WEB, p), 'utf8');
@@ -45,6 +46,10 @@ const PAGES = {
   'en/roadmap/': 'en',
   'nl/vragen/': 'nl',
   'en/help/': 'en',
+  // the website's own pages (tools/gen-site.mjs): the game pages, All games, For teachers, privacy for schools
+  ...Object.fromEntries(
+    Object.keys(siteFiles()).filter((p) => p.endsWith('/index.html')).map((p) => [p.replace(/index\.html$/, ''), p.slice(0, 2)]),
+  ),
 };
 const REDIRECTS = ['privacy/index.html', 'privacy/en.html', 'plannen/index.html', 'roadmap/index.html', 'terms/index.html', 'voorwaarden/index.html'];
 
@@ -59,7 +64,7 @@ test('robots.txt lets every crawler in and names the sitemap', () => {
 test('the sitemap lists every page once, on bazibo.nl, each with the same languages as the page', () => {
   const locs = entries.map((e) => e.loc);
   assert.equal(new Set(locs).size, locs.length, 'a page is listed twice');
-  assert.equal(entries.length, 11);
+  assert.equal(entries.length, 3 + Object.keys(PAGES).length, 'the home page three times, and every page of PAGES');
   for (const { loc, alt } of entries) {
     assert.ok(loc.startsWith(SITE), loc);
     assert.ok(existsSync(join(WEB, fileFor(loc))), `${loc}: no file ${fileFor(loc)}`);
@@ -140,7 +145,9 @@ test('Open Graph: a 1200x630 share image from our own site, on the home page and
   const png = readFileSync(join(WEB, 'img/share.png'));
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 630);
-  for (const page of ['index.html', 'nl/plannen/index.html', 'en/roadmap/index.html']) {
+  const og = Object.keys(PAGES).filter((p) => /^(nl\/spellen|en\/games)\/|^(nl\/leerkrachten|en\/teachers)\/$/.test(p)).map((p) => `${p}index.html`);
+  assert.ok(og.length > 80, 'the game and teachers\' pages carry Open Graph too');
+  for (const page of ['index.html', 'nl/plannen/index.html', 'en/roadmap/index.html', ...og]) {
     const html = read(page);
     assert.deepEqual(metaContent(html, 'property', 'og:image'), [`${SITE}img/share.png`], page);
     assert.deepEqual(metaContent(html, 'property', 'og:site_name'), [BRAND.name], page);

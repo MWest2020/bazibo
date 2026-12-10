@@ -1,6 +1,6 @@
 # Kaartpuzzel (Map Puzzle)
 
-Topography with map packs, in `web/games/kaart/` (id `kaart`, ages 6-12). The maps come from
+Topography with map packs, in `web/games/kaart/` (id `kaart`, ages 3-12: 3-5 only with the picture packs). The maps come from
 Natural Earth (public domain), projected, clipped and simplified by `tools/gen-kaart.mjs` into one
 small ES module per pack (`packs/<id>.js`: SVG paths, a centre per region, names in Dutch and
 English, capitals or oceans); the raw data is not committed (the tool's header says how to fetch

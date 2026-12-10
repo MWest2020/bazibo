@@ -49,6 +49,7 @@ row in the README's games table.
 - [Kralenketting / Bead Patterns](games/kralen.md) (`kralen`)
 - [Gevoelens / Feelings](games/gevoelens.md) (`gevoelens`)
 - [Planeten / Planets](games/planeten.md) (`planeten`)
+- [Verhalen / Stories](games/verhalen.md) (`verhalen`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
@@ -94,6 +95,7 @@ row in the README's games table.
 - [Brand assets](reference/brand-assets.md): the logo in code, icons, feature graphics, the link
   preview image and the store screenshots.
 - [Search engines](reference/seo.md): robots, sitemap, the pages' heads, structured data.
+- [AI search](reference/ai-search.md): what llms.txt does and does not do, what changes AI answers, steps for Mark.
 - [Smoke coverage](reference/smoke-coverage.md): what `npm test` and every `tests/smoke.py` part
   check, game by game.
 - [First load](reference/first-load.md): the home screen first, each game's code on demand or at
