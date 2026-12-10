@@ -18500,6 +18500,9 @@ def verhalen_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "verhalen-menu-390x844.png"), full_page=True)
     vm_axe(page, "verhalen-menu", problems)
     bz_locked_offers_ok(page, "#verhalen-menu [data-story='rijstbal']", "verhalen-menu", label, problems)
+    vm_axe(page, "verhalen-menu-fold", problems)  # the fold open: the locked covers too
+    if page.locator("#verhalen-menu details.full-fold .vh-lead").count():
+        problems.append(f"{label}: the reading line is copied into the fold")
     # De schildpad en de haas
     page.locator("#verhalen-menu [data-story='schildpad']").tap()
     page.wait_for_timeout(200)
@@ -18613,6 +18616,16 @@ def verhalen_flow(browser, base, problems):
     for _ in range(9):
         page.keyboard.press("ArrowRight")
         vh_calm(page)
+    focused = page.evaluate("document.activeElement && document.activeElement.id")
+    if focused != "vh-another":
+        problems.append(f"{label}: after the arrow keys to the end page the focus is on {focused!r}, not Nog een verhaal")
+    page.keyboard.press("ArrowLeft")
+    vh_calm(page)
+    focused = page.evaluate("document.activeElement && document.activeElement.id")
+    if focused != "vh-prev":
+        problems.append(f"{label}: back from the end page by a key the focus is on {focused!r}, not the back arrow")
+    page.keyboard.press("ArrowRight")
+    vh_calm(page)
     page.locator("#vh-done").tap()
     page.wait_for_timeout(150)
     if where(page) != ["verhalen-menu", False]:
