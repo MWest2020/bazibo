@@ -222,6 +222,8 @@ function renderLanguage() {
   $('#terms-link').href = nl ? 'nl/voorwaarden/index.html' : 'en/terms/index.html';
   $('#roadmap-link').href = nl ? 'nl/plannen/index.html' : 'en/roadmap/index.html';
   $('#help-link').href = nl ? 'nl/vragen/index.html' : 'en/help/index.html';
+  $('#games-link').href = nl ? 'nl/spellen/' : 'en/games/'; // the website's own pages (website only, data-web-only)
+  $('#teachers-link').href = nl ? 'nl/leerkrachten/' : 'en/teachers/';
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch only while German is on (release.js 'taal-de')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));

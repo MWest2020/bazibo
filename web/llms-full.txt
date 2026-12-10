@@ -1,0 +1,183 @@
+# Bazibo
+
+> Bazibo (bazibo.nl) is a collection of 44 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+
+Facts, each checkable on the pages linked below and in the public source code:
+
+- Ages 3 to 10. Many games have levels for ages 3-5, 6-7 and 8-10. Dutch: kinderspelletjes en leerspelletjes voor peuters, kleuters en groep 1 tot 7.
+- No ads, no analytics, no trackers, no cookies, no account. The games make no network requests outside the site itself; a Content Security Policy enforces it. The one exception, on the website: when an adult enters a code for the full version, the code and a random device number are sent once, to count on how many devices it works.
+- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.
+- Works offline: the website after the first visit, the app always.
+- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
+- Languages: Dutch, English and German (the word games are not in German yet).
+- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). No iOS app in the App Store yet.
+- Calm by design: no timers or time pressure (one opt-in race mode in Colour Fair), never a red "wrong". No spoken voice.
+- Accessible: real buttons with names for screen readers, reduced motion, colour games with shapes for colour-blind children.
+- PEGI 3. Made in the Netherlands by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
+- Open source under the MIT licence: https://github.com/MWest2020/bazibo
+
+## Games: Learning (Leren)
+
+- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
+  Set and read the clock, analogue and digital, from whole hours to the 24-hour clock.
+  NL: De klok zetten en aflezen, analoog en digitaal, van hele uren tot de 24-uursklok.
+- [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.
+  Find the same letter among look-alikes (a capital with its small letter too), the missing first or middle letter of a pictured word, and build a word.
+  NL: Dezelfde letter zoeken tussen letters die erop lijken (ook een hoofdletter bij zijn kleine letter), de ontbrekende eerste letter of een letter in het midden van een woord bij een plaatje, en zelf een woordje maken.
+- [Little Hedgehog (Egeltje)](https://bazibo.nl/en/games/little-hedgehog/): ages 4-8. The alphabet, the letters of a word and numbers in order.
+  A hedgehog walks through a garden maze and picks up the alphabet, the letters of a word or numbers in order. No hurry and no losing.
+  NL: Een egeltje loopt door een doolhof in de tuin en raapt het alfabet, de letters van een woordje of de getallen op volgorde op. Zonder haast en zonder af te gaan.
+- [Kangaroo Hops (Kangoeroe op de getallenlijn)](https://bazibo.nl/en/games/kangaroo-hops/): ages 5-8. Adding and taking away on the number line, up to 10, 20 and 100.
+  Adding and taking away as taught in Dutch schools. A kangaroo stands on a number line and your child picks the hops. Up to 10 is free; the full version goes up to 20 (back too, past 10) and up to 100 (hops of 10, counting by 2s and 5s).
+  NL: Plussen en minnen zoals op school. Een kangoeroe staat op de getallenlijn en je kind kiest de sprongen. Tot 10 is gratis; de volledige versie gaat tot 20 (ook terug, over de 10) en tot 100 (sprongen van 10, tellen met 2 en 5).
+- [Little Kitchen (Keukentje)](https://bazibo.nl/en/games/little-kitchen/): ages 3-10. What goes into a dish, where it comes from and the steps of a recipe.
+  What goes into bread, pancakes or a pizza? Your child cooks in a little kitchen: tap what goes in and each bowl fills up until the dish is ready. Sixteen dishes, with the ingredients the way children know them. Free for ages 3-5; the full version adds more ingredients for ages 6-7 (sugar or salt?) and "which dish can you make with these?", and for ages 8-10 where it comes from, the steps of a recipe and the odd one out.
+  NL: Wat zit er in brood, in pannenkoeken of in een pizza? Je kind kookt in een klein keukentje: tik wat erin hoort en elk kommetje vult zich, tot het gerecht klaar is. Zestien gerechten, met de ingrediënten zoals kinderen ze kennen. Voor 3-5 jaar gratis; de volledige versie voegt voor 6-7 jaar meer ingrediënten (suiker of zout?) en "welk gerecht maak je hiermee?" toe, en voor 8-10 jaar waar het vandaan komt, de stappen van een recept en wat er niet bij hoort.
+- [Sort the Rubbish (Afval sorteren)](https://bazibo.nl/en/games/sort-the-rubbish/): ages 3-10. Sorting rubbish into the Dutch bins, with a short reason why.
+  Drag each thing to the right Dutch bin: food and garden waste, paper, plastic and cans, the bottle bank or general waste, and batteries back to the shop. Every thing comes with a short why, as Milieu Centraal advises. Three bins for ages 3-5 are free; the full version adds all the bins at home (6-7) and tricky things (8-10).
+  NL: Sleep elk ding naar de goede bak: gft, papier, pmd, de glasbak of restafval, en batterijen terug naar de winkel. Bij elk ding een korte uitleg waarom, zoals Milieu Centraal het adviseert. Drie bakken voor 3-5 jaar zijn gratis; de volledige versie voegt alle bakken thuis (6-7 jaar) en lastige dingen (8-10 jaar) toe.
+- [Little Shop (Winkeltje)](https://bazibo.nl/en/games/little-shop/): ages 3-10. Counting money: whole euros, later cents and change.
+  Pay in a little shop with euro coins and later notes. Counting whole euros is free (ages 3-5); the full version goes up to 20 euros with as few coins as possible (ages 6-7) and adds cents, change and a budget (ages 8-10).
+  NL: Betaal in een winkeltje met euromunten en later briefjes. Hele euro’s tellen is gratis (3-5 jaar); de volledige versie gaat tot 20 euro met zo weinig mogelijk munten (6-7 jaar) en met centen, wisselgeld en een budget (8-10 jaar).
+- [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
+  Is it the right colour? A banana in blue, the word ‘red’ in green letters: your child says whether word and colour match, and from age 8 taps the colour of the letters, not the word (the Stroop effect, trickier than it looks). Calm, with no time, alone or together on one tablet taking turns. Free for ages 3-5; the full version adds the words for ages 6-7 and 8-10, and a race: each child a corner of their own, whoever taps it right first gets a star. Colour-blind friendly too: every colour button has its own shape.
+  NL: Klopt de kleur? Een banaan in het blauw, het woord ‘rood’ in groene letters: je kind zegt of woord en kleur bij elkaar passen, en vanaf 8 jaar tikt het de kleur van de letters en niet het woord (het Stroop-effect, lastiger dan het lijkt). Rustig, zonder tijd, alleen of samen op één tablet om de beurt. Voor 3-5 jaar gratis; de volledige versie voegt de woorden voor 6-7 en 8-10 jaar toe, en een race: elk kind een eigen hoek, wie het eerst goed tikt krijgt een ster. Ook geschikt voor kleurenblinde kinderen: elke kleurknop heeft een eigen vorm.
+- [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 3-12. Geography: continents, Europe and your own country, with provinces, countries and capitals.
+  Topography. Piece together the continents, Europe or your own country (the Netherlands, the United States or the United Kingdom), and find where a state, country, capital or ocean is. The continents and every map's puzzle are free; the full version adds "where is it?", the capitals and the maps without borders.
+  NL: Topografie. Leg de werelddelen, Europa of je eigen land (Nederland, de Verenigde Staten of het Verenigd Koninkrijk) als puzzel, en zoek waar een provincie, land, hoofdstad of oceaan ligt. De werelddelen helemaal en van elke kaart het leggen zijn gratis; de volledige versie voegt "waar ligt het?", de hoofdsteden en de kaarten zonder lijnen toe.
+- [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
+  Finish the pattern. Which bead goes in the empty place? Colours for ages 3-5 (free); in the full version shapes and sizes for ages 6-7 and numbers and growing patterns for ages 8-10.
+  NL: Maak het patroon af. Welke kraal hoort op het open plekje? Kleuren voor 3-5 jaar (gratis); in de volledige versie vormen en grootte voor 6-7 jaar en getallen en groeiende patronen voor 8-10 jaar.
+- [Feelings (Gevoelens)](https://bazibo.nl/en/games/feelings/): ages 3-10. Recognising and naming feelings, and what helps when you feel like that.
+  Cube, Ball and Tri from the disco show a feeling: happy, sad, angry, scared, surprised or proud. For ages 3-5: which face fits a little story (free); in the full version the word for a face and what helps when you feel like that (ages 6-7), two feelings at once and the feelings thermometer (ages 8-10). Also: how do you feel today, and draw a feeling yourself. Mostly nice feelings, calm and never wrong. Nothing about how your child feels is kept or sent.
+  NL: Blokje, Bol en Punt uit de disco laten een gevoel zien: blij, verdrietig, boos, bang, verrast of trots. Voor 3-5 jaar: welk gezichtje past bij een klein verhaaltje (gratis); in de volledige versie het woord bij een gezicht en wat helpt als je je zo voelt (6-7 jaar), twee gevoelens tegelijk en de gevoelensthermometer (8-10 jaar). Ook: hoe voel jij je vandaag, en teken zelf een gevoel. Vooral fijne gevoelens, rustig en nooit fout. Niets over hoe je kind zich voelt wordt bewaard of verstuurd.
+- [Planets (Planeten)](https://bazibo.nl/en/games/planets/): ages 3-10. The solar system: the planets in order, big and small, warm and cold, moons.
+  A solar system to touch. Tap a planet and read how big, warm or cold it is and how many moons it has. A solar system you turn a little with your finger: for ages 3-5, drag three or four planets to their place, which lights up with the planet in it (free); in the full version drag the moons to their planet (ages 6-7), and the whole Solar System with how high Cube jumps on Mars or the Moon and a quiz (ages 8-10). Under a starry sky, with the Sun. Every number comes from NASA.
+  NL: Een zonnestelsel om aan te raken. Tik op een planeet en lees hoe groot, warm of koud hij is en hoeveel manen hij heeft. Een zonnestelsel dat je met je vinger een beetje draait: voor 3-5 jaar sleep je drie of vier planeten naar hun plek, die oplicht met de planeet erin (gratis); in de volledige versie de manen naar hun planeet slepen (6-7 jaar), en het hele zonnestelsel met hoe hoog Blokje springt op Mars of de Maan en een quiz (8-10 jaar). Onder een sterrenhemel, met de zon erbij. Alle getallen komen van NASA.
+
+## Games: Puzzles (Puzzels)
+
+- [Dogudoku](https://bazibo.nl/en/games/dogudoku/): ages 3-10. Logical reasoning: one puppy in every row and column, never side by side.
+  A logic puzzle with puppies, from 4 by 4 to 8 by 8.
+  NL: Een logische puzzel met hondjes, van 4 bij 4 tot 8 bij 8.
+- [Picturedoku](https://bazibo.nl/en/games/picturedoku/): ages 3-10. Logical reasoning with pictures, for children who cannot read or count yet too.
+  Sudoku with pictures; older children can switch to numbers.
+  NL: Sudoku met plaatjes; oudere kinderen kunnen cijfers kiezen.
+- [Pairs (Paartjes)](https://bazibo.nl/en/games/pairs/): ages 3-10. Remembering, taking turns and keeping track of what was turned over.
+  Turn over cards and find the pairs, on your own, together or against a kind computer. The full version has more cards, and picture-book and shapes cards too.
+  NL: Kaarten omdraaien en de paartjes zoeken, alleen, samen of tegen een lieve computer. In de volledige versie meer kaarten en ook prentenboek- en vormenkaarten.
+- [Jigsaw (Legpuzzel)](https://bazibo.nl/en/games/jigsaw/): ages 3-10. Fitting shapes and pictures, seeing in space and keeping at it.
+  Drag the pieces to their places, 9, 16 and 25 pieces (age 3, 4 and 5) with three pictures. The full version adds 30, 48 and 60 pieces and more pictures.
+  NL: Stukjes naar hun plek slepen, 9, 16 en 25 stukjes (vanaf 3, 4 en 5 jaar) met drie plaatjes. In de volledige versie ook 30, 48 en 60 stukjes en meer plaatjes.
+- [Hide and Seek (Verstoppertje)](https://bazibo.nl/en/games/hide-and-seek/): ages 3-7. Looking carefully and remembering where you already searched.
+  Find the little animal shown at the top. Lift a stone, look behind a bush or open a little window; if it is not there, another little animal waves. No hurry and nothing is ever wrong. The garden is free; the full version adds the forest, the beach and the farm, two animals at once, look-alikes (the hedgehog with the red scarf) and a do-you-remember round.
+  NL: Zoek het diertje dat bovenaan staat. Til een steen op, kijk achter een struik of open een luikje; zit het er niet, dan zwaait er een ander diertje. Zonder haast, en nooit fout. De tuin is gratis; de volledige versie voegt het bos, het strand en de boerderij toe, twee dieren tegelijk, dieren die op elkaar lijken (de egel met de rode sjaal) en een weet-je-het-nog-ronde.
+- [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
+  Lay one railway through every square with a finger, past the numbered stations in order; then the little train rides from station 1 to the last. Every puzzle is new and has exactly one solution. Fences stand in the way: the track has to go round them. Free and endless for ages 3-5; the full version adds bigger puzzles for ages 6-7 and 8-10 (with long fences).
+  NL: Leg met je vinger één spoor door alle vakjes, langs de genummerde stations op volgorde; dan rijdt het treintje van station 1 naar het laatste. Elke puzzel is nieuw en heeft precies één oplossing. Hekjes staan in de weg: daar moet het spoor omheen. Voor 3-5 jaar gratis en eindeloos; de volledige versie voegt grotere puzzels voor 6-7 jaar en voor 8-10 jaar (met lange hekjes) toe.
+- [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
+  Little moles sleep under the grass. Lift the grass where no mole sleeps; the dots (later numbers) say how many moles sleep next to it. No bombs, no losing, and every garden can be solved by looking. The 5 by 5 garden is free; the full version adds 7 by 7 and 9 by 9 gardens.
+  NL: Onder het gras slapen molletjes. Til het gras op waar geen mol slaapt; de stippen (later cijfers) zeggen hoeveel mollen ernaast slapen. Geen bommen, nooit af, en elke tuin is op te lossen door goed te kijken. De tuin van 5 bij 5 is gratis; de volledige versie voegt tuinen van 7 bij 7 en 9 bij 9 toe.
+- [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
+  Pour lemonade from glass to glass until every glass holds one kind. Every level can be solved, and you can always go back. The levels with three kinds (ages 3-5) are free; the full version goes up to eight kinds.
+  NL: Schenk limonade van glas naar glas tot elk glas één soort heeft. Elk level kan opgelost worden, en terug kan altijd. De levels met drie soorten (3-5 jaar) zijn gratis; de volledige versie gaat tot acht soorten.
+- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Reading words and finding letters in a grid.
+  Find the words in a grid of letters. For ages 4-5 a small 5 by 5 grid with three pictures, the words left to right (free); the full version adds bigger grids with pictures and words, diagonal and backwards for the oldest. Help points at a word when your child is stuck.
+  NL: Zoek de woorden in een rooster van letters. Voor 4-5 jaar een klein rooster van 5 bij 5 met drie plaatjes, de woorden van links naar rechts (gratis); in de volledige versie grotere roosters met plaatjes en woorden, schuin en achterstevoren voor de oudsten. Help wijst een woord aan als het even niet lukt.
+- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Spelling words for a picture, later for a short sentence.
+  A small crossword with pictures in the clue squares. The arrow shows where the word goes, and your child taps the letters on big keys. For ages 4-5 two three-letter words and two puzzles for ages 6-7 (free); the full version adds more puzzles for 6-7 and, for ages 8-10, short sentences too. A right word turns green, and Help helps without penalty.
+  NL: Een kleine kruiswoordpuzzel met plaatjes in de vakjes. Het pijltje wijst waar het woord staat, en je kind tikt de letters op grote toetsen. Voor 4-5 jaar twee woordjes van drie letters en twee puzzels voor 6-7 jaar (gratis); in de volledige versie meer puzzels voor 6-7 en voor 8-10 jaar ook korte zinnetjes. Een goed woord wordt groen, en Help helpt zonder te straffen.
+
+## Games: Board games (Bordspellen)
+
+- [Four in a Row (Vier op een rij)](https://bazibo.nl/en/games/four-in-a-row/): ages 3-10. Thinking ahead and taking turns.
+  Together on one screen or against the computer.
+  NL: Samen op één scherm of tegen de computer.
+- [Checkers (Dammen)](https://bazibo.nl/en/games/checkers/): no age levels of its own. A board game with real rules: thinking ahead, capturing and taking turns.
+  Puppy against kitten on an 8 by 8 board; in the full version also the international 10 by 10 board and a smarter computer.
+  NL: Puppy tegen poes op een bord van 8 bij 8; in de volledige versie ook het internationale bord van 10 bij 10 en een slimmere computer.
+- [Tigers and Goats (Bagh-Chal) (Tijgers en geitjes (Bagh-Chal))](https://bazibo.nl/en/games/tigers-and-goats-bagh-chal/): no age levels of its own. Hemming in or jumping: two sides with rules of their own.
+  An old board game from Nepal. The goats try to hem the tigers in, the tigers jump over goats; a captured goat goes off for a nap in the meadow. Together on one screen, or against the computer as the goats or the tigers. The full version adds a smarter computer.
+  NL: Een oud bordspel uit Nepal. De geitjes proberen de tijgers in te sluiten, de tijgers springen over geitjes heen; een gevangen geitje gaat slapen in de wei. Samen op één scherm, of tegen de computer als geitjes of als tijgers. In de volledige versie een slimmere computer.
+- [Chess (Schaken)](https://bazibo.nl/en/games/chess/): no age levels of its own. Chess with every rule: each piece shows where it may go.
+  With all the real rules. Tap a piece to see where it may go; only legal moves light up. Together on one screen or against the computer, with a hint on Easy. The full version adds a smarter computer.
+  NL: Met alle echte regels. Tik op een stuk en je ziet waar het heen mag; alleen goede zetten lichten op. Samen op één scherm of tegen de computer, met een tip op Makkelijk. In de volledige versie een slimmere computer.
+- [Game of the Goose (Ganzenbord)](https://bazibo.nl/en/games/game-of-the-goose/): no age levels of its own. Counting two dice and counting the squares.
+  Our own board with the classic squares; your child can count the squares themselves. In the full version with four players and a winter and a sea board.
+  NL: Ons eigen bord met de klassieke vakjes; je kind kan zelf de vakjes tellen. In de volledige versie met vier spelers en een winter- en zeebord.
+- [Ludo](https://bazibo.nl/en/games/ludo/): no age levels of its own. Counting the dots on a die, taking turns and being a good sport.
+  The board game with one die, with the rules Dutch children know. A 6 brings a pawn onto the board and you throw again, you walk all the way round to your own four home squares, and landing on someone sends them (calmly) back to the start. Your child counts the dots. With a second game inside: Pachisi, the original game from India, with six shells on a cloth board. Against the computer or together. The full version has three or four players and a smarter computer.
+  NL: Het bordspel met één dobbelsteen, met de regels die Nederlandse kinderen kennen. Met een 6 kom je op het bord en gooi je nog eens, je loopt het hele bord rond naar je eigen vier huisjes, en wie op een ander komt, stuurt die (rustig) terug naar het begin. Je kind telt zelf de stippen. Met een tweede spel erin: Pachisi, het oorspronkelijke spel uit India, met zes schelpen op een stoffen bord. Tegen de computer of samen. In de volledige versie met drie of vier spelers en een slimmere computer.
+- [Quartets (Kwartet)](https://bazibo.nl/en/games/quartets/): no age levels of its own. Grouping into sets, asking for what you miss and remembering who has what.
+  The Dutch card game, against the computer or together on one phone; the cards you can ask for are big buttons. The full version has four players and 6 or 8 sets.
+  NL: Het kaartspel, tegen de computer of samen op één telefoon; de kaarten die je kunt vragen zijn grote knoppen. In de volledige versie met vier spelers en 6 of 8 kwartetten.
+- [Rock, Paper, Scissors (Steen, papier, schaar)](https://bazibo.nl/en/games/rock-paper-scissors/): no age levels of its own. Who beats whom: a picture shows why.
+  Against the otter, and in the full version also the owl (who loves rock) and the frog (who copies you). A picture shows who wins and why, so it works for children who cannot read yet.
+  NL: Tegen de otter, en in de volledige versie ook de uil (die houdt van steen) en de kikker (die doet je na). Een plaatje laat zien wie wint en waarom, dus ook voor kinderen die nog niet lezen.
+
+## Games: Creative (Creatief)
+
+- [Colouring (Kleurplaten)](https://bazibo.nl/en/games/colouring/): ages 3-10. Choosing colours and filling shapes; mandalas for older children.
+  Tap to colour, and mandalas for older children.
+  NL: Tikken om te kleuren, en mandala’s voor oudere kinderen.
+- [Drawing (Tekenen)](https://bazibo.nl/en/games/drawing/): no age levels of its own. Free drawing with a finger.
+  Free drawing with a finger; in the full version also mirroring into a mandala, and stamps.
+  NL: Vrij tekenen met je vinger; in de volledige versie ook spiegelen tot een mandala en stempels.
+- [Mixing Paint (Verf mengen)](https://bazibo.nl/en/games/mixing-paint/): ages 3-10. How paint mixes: two colours make a third, lighter with white, darker with black.
+  How does paint mix? Red and yellow make orange, yellow and blue make green. For ages 3-5 two colours and a goal card (free); in the full version counting drops, lighter with white and darker with black (ages 6-7), the colour wheel and brown (ages 8-10) and a mixing studio. Every colour has its name, and with Patterns also a pattern for children who find colours hard to tell apart.
+  NL: Hoe mengt verf? Rood en geel worden oranje, geel en blauw groen. Voor 3-5 jaar twee kleuren en een doelkaart (gratis); in de volledige versie druppels tellen, lichter met wit en donkerder met zwart (6-7 jaar), de kleurencirkel en bruin (8-10 jaar) en vrij mengen. Elke kleur heeft zijn naam, en met Patronen ook een patroon voor kinderen die kleuren lastig uit elkaar houden.
+- [Dress Up (Aankleden)](https://bazibo.nl/en/games/dress-up/): ages 3-10. Combining and designing: pick clothes and colour your own top.
+  Dress Cube, Ball and Tri from a catalogue: tops, trousers, skirts, dresses, bows, hair clips, wings, tails and more. Tap or drag, anything goes. Colour your own top, trousers or dress. Free with 13 pieces and your own clothes; the full version has 34.
+  NL: Kleed Blokje, Bol en Punt aan uit een catalogus: shirts, broeken, rokjes, jurken, strikjes, haarclipjes, vleugels, staarten en meer. Tik of sleep, alles mag. Kleur je eigen shirt, broek of jurk in. Gratis met 13 kledingstukken en je eigen kleren; de volledige versie heeft er 34.
+- [My Garden (Mijn tuintje)](https://bazibo.nl/en/games/my-garden/): ages 3-10. Making your own garden with plants and animals.
+  Decorate your own garden with flowers, bushes, trees, little birds and animals. Tap or drag, move and take away what you like; the birds hop now and then. Colour your own flowers. Free with 10 things and your own flowers; the full version has 26.
+  NL: Versier je eigen tuin met bloemen, struiken, bomen, vogeltjes en diertjes. Tik of sleep, verplaats en haal weg wat je wilt; de vogeltjes huppen af en toe. Kleur je eigen bloemen in. Gratis met 10 dingen en je eigen bloemen; de volledige versie heeft er 26.
+- [Piano](https://bazibo.nl/en/games/piano/): ages 4-10. Playing songs: the next key lights up.
+  A toy piano with coloured keys, two fingers at once too. Play along with Frère Jacques: the next key lights up, and Listen plays the song to you. The full version adds Twinkle Twinkle, Au clair de la lune and Ode to Joy. For ages 7-10 a two-octave piano with black keys: the whole Ode to Joy free, and in the full version the Wilhelmus, In the Hall of the Mountain King, the Turkish March and Für Elise. On an upright phone the keyboard slides along with the song.
+  NL: Een speelgoedpiano met gekleurde toetsen, ook met twee vingers tegelijk. Speel Vader Jacob mee: de volgende toets licht op, en met Luister speelt het liedje zichzelf voor. In de volledige versie ook Altijd is Kortjakje ziek, Au clair de la lune en Ode aan de vreugde. Voor 7-10 jaar een piano van twee octaven met zwarte toetsen: de hele Ode aan de vreugde gratis, en in de volledige versie het Wilhelmus, In de hal van de bergkoning, de Turkse mars en Für Elise. Op een rechtopstaande telefoon schuift het toetsenbord mee met het liedje.
+- [Drums (Drumstel)](https://bazibo.nl/en/games/drums/): ages 4-10. Rhythm: play along with a rhythm, first at your own pace, later on the beat.
+  A colourful drum kit with eight drums and cymbals, two fingers at once too. Play along with a rhythm: after the count-in the next drum lights up. At your own pace for ages 4-6, on the beat for ages 7-10. Rock is free; the full version adds a march, Frère Jacques, a pony gallop and disco.
+  NL: Een vrolijk drumstel met acht trommels en bekkens, ook met twee vingers tegelijk. Speel een ritme mee: na het aftellen licht de volgende trommel op. Voor 4-6 jaar in je eigen tempo, voor 7-10 jaar op de maat. Rock is gratis; in de volledige versie ook een mars, Vader Jacob, Hop paardje en disco.
+- [Parrot (Papegaai)](https://bazibo.nl/en/games/parrot/): no age levels of its own. Playing with your own voice: the parrot says it back.
+  Record something with the big button and the parrot says it back, its beak moving along. Then the same recording as a mouse or a bear; in the full version also backwards, with an echo, as a choir of three parrots and as a helium balloon. The microphone is on only while recording (after a question for parents), and the sound stays on the device and is never stored or sent.
+  NL: Neem iets op met de grote knop en de papegaai zegt het na, met een snavel die meebeweegt. Daarna dezelfde opname als muis of beer; in de volledige versie ook achteruit, met echo, als koor van drie papegaaien en als heliumballon. De microfoon staat alleen aan tijdens het opnemen (eerst een vraag voor ouders), het geluid blijft op het toestel en wordt nooit bewaard of verstuurd.
+- [Disco](https://bazibo.nl/en/games/disco/): no age levels of its own. Choosing music and moves: songs, dances and lights.
+  A little disco with a disco ball, lights and three dancers. Pick a song, tap a dancer or have them jump, spin and wave together, and throw confetti. Two songs are free; the full version adds two more.
+  NL: Een kleine disco met een discobal, lichtjes en drie dansertjes. Kies een liedje, tik op een danser of laat ze samen springen, draaien en zwaaien, en strooi confetti. Twee liedjes zijn gratis; de volledige versie voegt er twee toe.
+- [DJ Set (DJ-set)](https://bazibo.nl/en/games/dj-set/): no age levels of its own. Building music in layers: beat, bass and melody that stay in time.
+  A DJ desk with pads for beat, bass, melody and funny sounds that always stay in time. With a slider per track, a tempo from turtle to hare, and record your set and play it back (on your own device only). Two loops per track are free; the full version adds the third.
+  NL: Een DJ-tafel met vakjes voor ritme, bas, melodie en gekke geluiden, die altijd in de maat lopen. Met een schuif per spoor, een tempo van schildpad tot haas, en neem je set op en speel hem terug (alleen op je eigen apparaat). Twee stukjes per spoor zijn gratis; de volledige versie voegt het derde toe.
+
+## Games: Action (Actie)
+
+- [Bubble Shooter (Bubbels schieten)](https://bazibo.nl/en/games/bubble-shooter/): no age levels of its own. Aiming, matching colours and thinking ahead.
+  Aim and pop, 30 levels.
+  NL: Mikken en knallen, 30 levels.
+- [Snake (Slangetje)](https://bazibo.nl/en/games/snake/): ages 3-10. Numbers in order, the letters of a word and recognising colours.
+  Counting, letters and colours with a cheerful snake.
+  NL: Tellen, letters en kleuren met een vrolijke slang.
+- [Block Rain (Blokkenregen)](https://bazibo.nl/en/games/block-rain/): ages 3-10. Turning shapes and fitting them into a row.
+  Cheerful blocks fall slowly into a well; tap to turn, swipe to slide. A full row floats away, and you can never lose: when the well is full, we tidy it up together. Free for ages 3-5; the full version adds bigger shapes for ages 6-7 and 8-10.
+  NL: Vrolijke blokjes vallen langzaam in een put; tik om te draaien, veeg om te schuiven. Een volle rij zweeft weg, en je kunt nooit af: is de put vol, dan ruimen we hem samen op. Voor 3-5 jaar gratis; de volledige versie voegt grotere vormen voor 6-7 en 8-10 jaar toe.
+- [Move Disco (Beweegdisco)](https://bazibo.nl/en/games/move-disco/): ages 3-10. Moving to music: copying what Cube shows, with a warm-up and a cool-down.
+  Cube from the disco shows a move to the music, and your child joins in: marching, clapping, a star jump, dance and freeze. With a warm-up, a cool-down and a calm mode without jumping; no scores. The short one is free; the full version adds a long session and more songs.
+  NL: Blokje uit de disco doet een beweging voor op de muziek, en je kind doet mee: marcheren, klappen, een stersprong, dansen en bevriezen. Met opwarmen, rustig afbouwen en een rustige stand zonder springen; geen scores. Kort is gratis; de volledige versie voegt een lange sessie en meer liedjes toe.
+
+## For teachers and schools
+
+- [Bazibo in the classroom](https://bazibo.nl/en/teachers/): no account, no tracking, works offline on a whiteboard; games by school year (groep) and by learning area.
+- [Privacy for schools (GDPR) on one page](https://bazibo.nl/en/teachers/gdpr/): what Bazibo does and does not do with data.
+- [Voor leerkrachten](https://bazibo.nl/nl/leerkrachten/) and [AVG-samenvatting](https://bazibo.nl/nl/leerkrachten/avg/) in Dutch.
+
+## Policies
+
+- [Privacy policy](https://bazibo.nl/en/privacy/) ([Dutch](https://bazibo.nl/nl/privacy/))
+- [Terms](https://bazibo.nl/en/terms/) ([Dutch](https://bazibo.nl/nl/voorwaarden/))
+- [Questions and complaints](https://bazibo.nl/en/help/) ([Dutch](https://bazibo.nl/nl/vragen/))
+
+## Optional
+
+- [All games in Dutch](https://bazibo.nl/nl/spellen/)
+- [Roadmap](https://bazibo.nl/en/roadmap/) ([Dutch](https://bazibo.nl/nl/plannen/))
+- [Short version of this file](https://bazibo.nl/llms.txt)
+- [Source code](https://github.com/MWest2020/bazibo)

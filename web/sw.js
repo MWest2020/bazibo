@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0ad4407f81';
+const VERSION = 'bubbels-5abca747b6';
 const ASSETS = [
   './',
   'index.html',
@@ -431,18 +431,18 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '702ef26ecf440e99',
-  'index.html': '702ef26ecf440e99',
-  'css/style.css': '601af9d31181ecb7',
-  'css/groot.css': '5456c3a58056cd87',
+  './': '7b9ab6ceabb8f269',
+  'index.html': '7b9ab6ceabb8f269',
+  'css/style.css': '178104cd0b7b9030',
+  'css/groot.css': '18198315f8951c41',
   'css/splash.css': '0b863f3600cf1ec8',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': 'a23a303319290578',
+  'js/main.js': '6fd61827839122af',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '2753cf8f694f2c6a',
+  'js/i18n.js': 'fdb3078698d3a7f8',
   'js/games.js': 'b819f2406ec0d223',
   'js/release.js': '89b8725f6ea96946',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -835,22 +835,22 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': 'bbf0bd4d4a203da4',
-  'css/legal.css': 'd8902ac8526d475d',
+  'sitemap.xml': 'c6d6477c5c8204cc',
+  'css/legal.css': 'f032055e532336ec',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': '07e769837c286085',
-  'nl/privacy/index.html': '8c48faed9370aa54',
-  'en/privacy/index.html': '76b5b0915de0fea5',
-  'nl/voorwaarden/index.html': 'ff86608eb68e0fb6',
-  'en/terms/index.html': 'f8cbeee14bf4a33f',
-  'nl/vragen/index.html': '2831becadea48385',
-  'en/help/index.html': 'c17c48341791c0b7',
+  'nl/privacy/index.html': '2f3e9aebc030f38f',
+  'en/privacy/index.html': 'ae96211bdc907639',
+  'nl/voorwaarden/index.html': '425aa29a0a57292c',
+  'en/terms/index.html': '35bc0b9451f11e33',
+  'nl/vragen/index.html': '92027f37bf5307b2',
+  'en/help/index.html': '9341741f8bf4e276',
   'privacy/index.html': '3435d2adb3cc6c74',
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '4ce4239d574caf29',
-  'en/roadmap/index.html': '9d7c6182ccd6718b',
+  'nl/plannen/index.html': '309e895193179c3c',
+  'en/roadmap/index.html': '07036833bf6133a1',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

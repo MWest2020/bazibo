@@ -286,6 +286,9 @@
           <a id="store-play" class="btn secondary store-btn" href="https://play.google.com/store/apps/details?id=work.westerweel.bazibo" target="_blank" rel="noopener" data-i18n="home.storePlay">Download in Google Play</a>
           <p class="store-soon" data-i18n="home.storeApple">App Store: binnenkort</p>
         </div>
+        <!-- for parents and teachers on the website only (store-links.js shows it, never in the app): the
+             website's own pages, which are not in the apps (tools/site-only.mjs); main.js sets the language -->
+        <p class="site-links" data-web-only hidden><a id="games-link" href="nl/spellen/" data-i18n="home.allGames">Alle spellen</a> · <a id="teachers-link" href="nl/leerkrachten/" data-i18n="home.teachers">Voor leerkrachten</a></p>
         <p class="lore" id="brand-lore">Bazibo: “bāzi” betekent spel</p>
         <!-- the maker (Mark, 4 Dec 2026): a way out of the app, so a button that asks the parental gate first (main.js), never a bare link (kids' store rules) -->
         <p class="made-by"><button id="made-by-home" class="made-by-link" type="button" data-i18n="footer.madeBy">© 2026 westerweel.work</button></p>

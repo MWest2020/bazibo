@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { isSiteOnly } from './site-only.mjs';
 
 export const WEB = new URL('../web/', import.meta.url).pathname;
 export const SW = join(WEB, 'sw.js');
@@ -19,13 +20,19 @@ export function currentVersion(src = readFileSync(SW, 'utf8')) {
   return src.match(/const VERSION = '([^']*)';/)?.[1];
 }
 
-/** 'bubbels-' + the first 10 hex characters of a sha256 over all cached files. */
-export function expectedVersion(list = assets()) {
+/** 'bubbels-' + the first 10 hex characters of a sha256 over all cached files, and over the
+ *  website-only files (tools/site-only.mjs): never precached, but a page of them that a visit put in
+ *  the worker's cache must not outlive a change to it. */
+export function expectedVersion(list = assets(), site = siteFiles()) {
   const h = createHash('sha256');
   for (const a of [...list].sort()) {
     const file = a === './' ? 'index.html' : a;
     h.update(a + '\0');
     h.update(readFileSync(join(WEB, file)));
+  }
+  for (const f of site) {
+    h.update(`site:${f}\0`);
+    h.update(readFileSync(join(WEB, f)));
   }
   return `bubbels-${h.digest('hex').slice(0, 10)}`;
 }
@@ -55,13 +62,23 @@ export function withHashes(src, hashes) {
   return out;
 }
 
-/** Every file under web/ except sw.js itself, as paths relative to web/. */
-export function webFiles(dir = WEB) {
+/** Every file under web/, as paths relative to web/. */
+function allFiles(dir = WEB) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...webFiles(p));
+    if (statSync(p).isDirectory()) out.push(...allFiles(p));
     else out.push(relative(WEB, p));
   }
-  return out.filter((f) => f !== 'sw.js').sort();
+  return out;
+}
+
+/** Every file under web/ the game ships (all but sw.js itself and the website-only files), sorted. */
+export function webFiles(dir = WEB) {
+  return allFiles(dir).filter((f) => f !== 'sw.js' && !isSiteOnly(f)).sort();
+}
+
+/** The website-only files under web/ (tools/site-only.mjs), sorted. */
+export function siteFiles(dir = WEB) {
+  return allFiles(dir).filter((f) => isSiteOnly(f)).sort();
 }

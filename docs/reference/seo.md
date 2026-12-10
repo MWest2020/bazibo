@@ -20,3 +20,36 @@ in `index.html` must equal them, and the brand name in these static copies must 
 `brand.js` (the test checks both). The redirect pages (`/privacy/`, `/plannen/`, ...) are `noindex`
 and stay out of the sitemap. A new parents' page gets the same head and a sitemap entry.
 Search Console is verified by a DNS record, never a script (`docs/marketing/search-console.md`).
+
+## Game pages
+
+**The website's own pages** (Mark's mail of 10 Dec 2026: "Wat kunnen we toevoegen, zonder de app aan te
+passen"; `tools/gen-site.mjs`, `tests/site.test.js`): static pages outside the game shell, generated, never
+edited by hand (`npm run site`; `npm run stamp` runs it too):
+
+- `/nl/spellen/<slug>/` and `/en/games/<slug>/`: one page per game a player can see (its release flag on),
+  with what a child practises (`tools/site/learn.mjs`), what it does and what is free (the game's line on
+  Plannen / Roadmap), its group, its ages (the README's games table) and the Dutch school groep (age minus
+  3: a child of 4 starts in groep 1), a real screenshot (`web/img/site/<id>-<lang>.webp`, shot from
+  production's free version by `tools/site_shots.py`), "Speel nu" to the home screen, and one schema.org
+  `VideoGame` block. A new game needs its line in `learn.mjs`, its README row and its Plannen / Roadmap line
+  before its flag turns on, or the generator stops; its screenshot may follow (the page shows none until then).
+- `/nl/spellen/` and `/en/games/`: every game by group.
+- `/nl/leerkrachten/` and `/en/teachers/`: why it suits a school, opening a game on the whiteboard (there is
+  no link that opens one game: the app has none), the games per groep, the learning areas by topic (no
+  kerndoel numbers, "niet door SLO beoordeeld"; [AI search](ai-search.md#kerndoelen)).
+- `/nl/leerkrachten/avg/` and `/en/teachers/gdpr/`: the privacy summary for schools on one printed A4
+  (`@media print` in `css/site.css`). It says only what the privacy pages say. It says "Bazibo verzamelt geen
+  gegevens van leerlingen", never "verwerkt geen persoonsgegevens": the web server's logs hold IP addresses.
+  When a change alters the privacy pages (a camera, a microphone, a code), change this summary too.
+- `web/llms.txt` and `web/llms-full.txt` (llmstxt.org): the facts and a link per game; what they do and do
+  not do is in [AI search](ai-search.md).
+
+They have the same head as the parents' pages (title with the brand, description, canonical, hreflang
+nl/en/x-default, Open Graph except the print page), the strict CSP and no script at all. They are **website
+only** (`tools/site-only.mjs`): not in the service worker's ASSETS (players do not download them for offline
+play; they still count in its VERSION so a changed page is never served stale), and not in the apps (the
+npm hook `capacitor:copy:after` runs `tools/strip-site-only.mjs` after every `cap copy` / `cap sync`). The
+app's own pages link them only inside `data-web-only` blocks (the home screen's "Alle spellen · Voor
+leerkrachten", the parents' pages' nav). German pages wait for step 3 of German, like the parents' pages
+([Deutsch](i18n-de.md)).

@@ -9,6 +9,7 @@
 | `web/js/game-loaders.js` | each game's code, loaded on demand or at idle ([first load](first-load.md)) |
 | `web/css/splash.css` | the first paint: the paper page, the mark and a late spinner, before the app's styles ([first load](first-load.md)) |
 | `web/js/tile-art.js` | the home tiles' pictures, written by `tools/gen-tile-art.mjs` (`npm run tiles`) from each game's art |
+| `web/nl/spellen/`, `web/en/games/`, `web/nl/leerkrachten/`, `web/en/teachers/`, `web/img/site/`, `web/css/site.css`, `web/llms.txt`, `web/llms-full.txt` | the website's own pages (a page per game, for teachers, privacy for schools, llms.txt), website only: written by `tools/gen-site.mjs` (`npm run site`), screenshots by `tools/site_shots.py`, kept out of the worker and the apps by `tools/site-only.mjs` and `tools/strip-site-only.mjs` ([seo](seo.md#game-pages)) |
 | `web/js/groot.js`, `web/css/groot.css` | the large-screen tier for classroom displays: the tiers, the class `groot-scherm`, `uiScale()`; the sheet is made by `tools/gen-groot-css.mjs` (`npm run stamp`), [large screens](large-screens.md) |
 | `web/js/home-grid.js` | the home screen's tile grid (pure): balanced rows per section, every section as wide as the widest |
 | `web/js/i18n.js` | Dutch and English strings, language choice |
