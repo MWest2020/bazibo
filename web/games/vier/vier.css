@@ -164,6 +164,9 @@
 }
 .vier-chip.thinking .token { animation: vier-think 1s ease-in-out infinite; }
 .vier-status { margin: 0; min-height: 1.4em; font-weight: 800; color: var(--primary-dark); text-align: center; }
+/* eindbord (js/endboard.js): Verder under the end line, in the side panel of every board game; never over the board */
+.vier-end { min-height: 48px; padding: 0 22px; }
+.vier-end[hidden] { display: none; }
 
 /* the end card shows the winning token */
 .vier-ov { display: inline-flex; gap: 8px; }

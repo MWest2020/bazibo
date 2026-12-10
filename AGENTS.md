@@ -295,6 +295,11 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
   goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
   the other Gevoelens parts force it off with `GEVOELENS_ON`).
+  `'test'` too, waiting for his "live" (a parent's tip he forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin
+  verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
+  rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
+  over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
+  older parts of the four games force it off with `EINDBORD_OFF`).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that

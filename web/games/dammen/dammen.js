@@ -14,6 +14,10 @@
 // Small squares: on a 10×10 board on a small phone a square is under 44 px, so a tap goes to the
 // nearest square that can be tapped right now (a piece that can move, or a dot), up to almost a
 // square away. That gives every useful target a finger-sized area.
+//
+// The end (release flag eindbord, js/endboard.js; a parent's tip, 10 Dec 2026): the final board stays in
+// sight, the last move still marked; the side panel says who won with "Bekijk hoe het afliep." and Verder
+// opens the end card, which has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
 import { VARIANTS, legalMoves, newGame, play, owner, isKing, isDark, sameMove } from './rules.js';
 import { chooseMove, mulberry32, PAGE_NODES } from './ai.js';
@@ -24,6 +28,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
+import { endBoardOn, endButton, boardButton } from '../../js/endboard.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -392,7 +397,10 @@ export function createDammen(shell) {
       if (isCpu()) text = g.turn === 1 ? t('dam.yourTurn') : t('dam.thinking');
       else text = t('dam.turn', { name: name(g.turn) });
     }
+    const atEnd = !!g.over && endBoardOn();
+    if (atEnd) text = `${endTitle()} ${t('end.look')}`; // eindbord: the end line, the board in sight
     $('#dammen-status').textContent = text;
+    if (syncEnd(g.over)) fitBoard();
     const canUndo = isCpu() && !moving && game.history.some((h) => h.player === 1) && (!g.over || !g.over.winner || g.over.winner === 2);
     $('#dammen-undo').disabled = !canUndo;
   }
@@ -741,6 +749,11 @@ export function createDammen(shell) {
     updateBoard();
     const done = game;
     cancelCard();
+    if (endBoardOn()) {
+      // the board stays in sight: the end card only on Verder
+      $('#dammen-end').focus({ preventScroll: true });
+      return;
+    }
     cardTimer = setTimeout(() => {
       cardTimer = null;
       if (game !== done || !done.g.over || !onScreen('dammen')) return;
@@ -748,27 +761,34 @@ export function createDammen(shell) {
     }, 900);
   }
 
+  /** How the game in hand ended: the end card's title (also the end line with eindbord). */
+  function endTitle() {
+    const { g, setup } = game;
+    const over = g.over;
+    if (over.draw) return t('dam.draw');
+    if (setup.mode === 'cpu' && over.winner === 2) return t('dam.cpuWins');
+    return setup.mode === 'cpu' ? t('dam.youWin') : t('dam.nameWins', { name: name(over.winner) });
+  }
+
   function showEndCard() {
     const { g, setup, look } = game;
     const over = g.over;
-    let title;
+    const title = endTitle();
     let text;
     let art;
     if (over.draw) {
-      title = t('dam.draw');
       text = t(over.reason === 'quiet' ? 'dam.drawQuiet' : 'dam.drawRepeat');
       art = `<span class="vier-ov dam-ov">${pieceSvg(1, false, look)}${pieceSvg(2, false, look)}</span>`;
     } else if (setup.mode === 'cpu' && over.winner === 2) {
-      title = t('dam.cpuWins');
       text = t('dam.cpuWinsText');
       art = `<span class="vier-ov">${robotSvg()}</span>`;
     } else {
-      title = setup.mode === 'cpu' ? t('dam.youWin') : t('dam.nameWins', { name: name(over.winner) });
       text = t('dam.winText');
       art = `<span class="vier-ov won dam-ov">${pieceSvg(over.winner, true, look)}</span>`;
     }
     const buttons = [[t('dam.again'), 'big primary', again]];
     if (setup.mode === 'cpu' && over.winner !== 1) buttons.push([t('dam.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
+    if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#dammen-end').focus({ preventScroll: true }))));
     buttons.push([t('dam.menuBtn'), 'big secondary', () => shell.show('dammen-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }
@@ -797,6 +817,7 @@ export function createDammen(shell) {
     tap();
     undoMove();
   });
+  const syncEnd = endButton($('#dammen-end'), { tap, open: () => game?.g.over && (cancelCard(), showEndCard()) });
   $('#dammen-back').addEventListener('click', () => {
     tap();
     leave();

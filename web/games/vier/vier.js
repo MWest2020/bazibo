@@ -14,6 +14,10 @@
 // on the kleuterbord, where the child always starts (three in a row on 5×4 is a forced win for
 // whoever begins, and the hard computer plays it perfectly). Together, the starter alternates per
 // board, also across visits to the menu.
+//
+// The end (release flag eindbord, js/endboard.js; a parent's tip, 10 Dec 2026): the final board stays in
+// sight with the winning row glowing; the side panel says who won with "Bekijk hoe het afliep." and Verder
+// opens the end card, which has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
 import { BOARDS, emptyBoard, drop, winAt, isFull, other, landingRow } from './rules.js';
 import { chooseMove } from './ai.js';
@@ -22,6 +26,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
+import { endBoardOn, endButton, boardButton } from '../../js/endboard.js';
 import { parseMessage, routeNet, starterFor, moveMessage, againMessage, createGuard } from './coop-proto.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -401,7 +406,10 @@ export function createVier(shell) {
       else if (isCpu()) text = game.turn === 1 ? t('vier.yourTurn') : t('vier.thinking');
       else text = t('vier.turn', { name: tokenName(game.tokens[game.turn - 1]) });
     }
+    const atEnd = !!game.over && endBoardOn();
+    if (atEnd) text = `${endTitle()} ${t('end.look')}`; // eindbord: the end line, the board in sight
     $('#vier-status').textContent = text;
+    if (syncEnd(game.over)) fitBoard();
     // a take-back also works while the computer is still thinking (it cancels that move)
     const canUndo = isCpu() && !dropping && game.history.some((h) => h.player === 1) && (!game.over || game.over.winner === 2);
     $('#vier-undo').disabled = !canUndo;
@@ -555,6 +563,11 @@ export function createVier(shell) {
     else sfx.lid();
     const done = game;
     cancelCard();
+    if (endBoardOn()) {
+      // the board stays in sight: the end card only on Verder
+      $('#vier-end').focus({ preventScroll: true });
+      return;
+    }
     cardTimer = setTimeout(() => {
       cardTimer = null;
       if (game !== done || !done.over || !onScreen('vier')) return;
@@ -562,31 +575,37 @@ export function createVier(shell) {
     }, over.winner ? 1300 : 700);
   }
 
+  /** How the game in hand ended: the end card's title (also the end line with eindbord). */
+  function endTitle() {
+    const { over, setup } = game;
+    if (over.draw) return t('vier.draw');
+    if (setup.mode === 'net') return over.winner === game.net.me ? t('vier.youWin') : t('vier.coop.friendWins');
+    if (setup.mode === 'cpu' && over.winner === 2) return t('vier.cpuWins');
+    return setup.mode === 'cpu' ? t('vier.youWin') : t('vier.nameWins', { name: tokenName(game.tokens[over.winner - 1]) });
+  }
+
   function showEndCard() {
     const { over, setup, cfg } = game;
-    let title;
+    const title = endTitle();
     let text;
     let art;
     if (over.draw) {
-      title = t('vier.draw');
       text = t('vier.drawText');
       art = `<span class="vier-ov">${tokenSvg(game.tokens[0])}${tokenSvg(game.tokens[1])}</span>`;
     } else if (setup.mode === 'net') {
       const me = over.winner === game.net.me;
-      title = me ? t('vier.youWin') : t('vier.coop.friendWins');
       text = t(`vier.row${cfg.need}`);
       art = `<span class="vier-ov${me ? ' won' : ''}">${tokenSvg(game.tokens[over.winner - 1])}</span>`;
     } else if (setup.mode === 'cpu' && over.winner === 2) {
-      title = t('vier.cpuWins');
       text = t('vier.cpuWinsText');
       art = `<span class="vier-ov">${robotSvg()}</span>`;
     } else {
-      title = setup.mode === 'cpu' ? t('vier.youWin') : t('vier.nameWins', { name: tokenName(game.tokens[over.winner - 1]) });
       text = t(`vier.row${cfg.need}`);
       art = `<span class="vier-ov won">${tokenSvg(game.tokens[over.winner - 1])}</span>`;
     }
     const buttons = [[t('vier.again'), 'big primary', setup.mode === 'net' ? netAgain : again]];
     if (setup.mode === 'cpu' && over.winner === 2) buttons.push([t('vier.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
+    if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#vier-end').focus({ preventScroll: true }))));
     buttons.push([t('vier.menuBtn'), 'big secondary', setup.mode === 'net' ? leave : () => shell.show('vier-menu')]);
     shell.showOverlay({ art, title, text, buttons });
   }
@@ -613,6 +632,7 @@ export function createVier(shell) {
     tap();
     undoMove();
   });
+  const syncEnd = endButton($('#vier-end'), { tap, open: () => game?.over && (cancelCard(), showEndCard()) });
   $('#vier-back').addEventListener('click', () => {
     tap();
     leave();

@@ -26,3 +26,10 @@ with round holes and picture tokens, never "Connect Four" or its blue frame with
 - Free: playing together on both boards and the easy and medium computer. Hard is in the full
   version (`meta.js`). The child's wins against the computer are counted per board and level
   (never lowered, `storage.js`); games played together are not counted.
+- **The final board stays in sight** (release flag `eindbord`, `'test'`; a parent's tip that Mark forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin verwerken?": "Als de computer je schaakmat heeft gezet, zie je (in ieder geval mobiel) het speelveld niet meer door het menu dat meteen in beeld komt! Het zou leerzaam zijn voor de kids als je nog kunt kijken hoe het geëindigd is."). The end card no
+  longer comes up by itself over the board: the side panel (beside the board sideways, under it upright,
+  never over it) says who won with "Bekijk hoe het afliep." with **Verder** (`#vier-end`, 48 px), which opens the end card;
+  the card has **Bekijk het bord** to come back. The winning row keeps its gold rings. Nothing is timed. A take-back after the end hides
+  the line and Verder again. The same in Schaken, Dammen, Tijgers en geitjes and Vier op een rij
+  (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
+  844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.

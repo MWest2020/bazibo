@@ -126,6 +126,9 @@
   animation: schaak-check 1.4s ease-in-out infinite;
   pointer-events: none;
 }
+/* eindbord (js/endboard.js): the final board stays in sight; the move that ended it ringed, the king that is mate ringed too */
+.schaak-board.endboard .ssq.last { box-shadow: inset 0 0 0 calc(var(--cell) * 0.08) #ff8a3d; }
+.schaak-board.endboard .ssq.check { box-shadow: inset 0 0 0 calc(var(--cell) * 0.1) #e5383b; }
 /* the hint (easy): the two squares of a good move glow green */
 .ssq.hint { box-shadow: inset 0 0 0 calc(var(--cell) * 0.08) #4cc38a; }
 .ssq.hint:not(.sel)::before { content: ""; position: absolute; inset: 0; z-index: 0; background: rgba(76, 195, 138, 0.35); pointer-events: none; }
