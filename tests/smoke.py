@@ -22525,6 +22525,9 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         ctx.close()
         return
     ui = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bz-ui').trim()")
+    want = {1080: "1.5", 2160: "3"}.get(h)
+    if want and ui != want:
+        problems.append(f"groot {tag}: --bz-ui {ui!r}, not {want} on a {w}x{h} screen")
     groot_check(page, f"{tag} home", k, problems)
     page.screenshot(path=str(SHOTS / f"groot-{tag}-home.png"))
     page.evaluate("document.querySelector('#screen-home').scrollTop = 1e6")
@@ -22561,22 +22564,25 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
 
 
 def groot_scherm_unchanged(browser, base, problems):
-    """Phones, tablets and laptops never get the large tier, flag on or off: no html.groot-scherm, the
-    root font at 16 px, the sheet not applied; and with the flag off (players now) not on 1080p either."""
+    """Phones, tablets and laptops never get the large tier: no html.groot-scherm, the root font at 16 px,
+    the sheet not loaded; with the flag on, a 1080p monitor or a MacBook without a touch screen neither,
+    and with the flag off (players now) not a 1080p touch screen."""
     for (w, h, dpr), flag in [((390, 844, 2), True), ((320, 568, 2), True), ((844, 390, 2), True), ((768, 1024, 2), True),
                               ((1024, 768, 2), True), ((1024, 1366, 2), True), ((1366, 1024, 2), True), ((1440, 900, 1), True),
-                              ((1280, 800, 1), True), ((1920, 1080, 1), False)]:
+                              ((1280, 800, 1), True), ((1920, 1080, 1), False), ((1920, 1080, 1), "mouse"),
+                              ((1728, 1117, 2), "mouse")]:
+        # "mouse": a laptop or desktop monitor without a touch screen (a 1080p monitor, a MacBook Pro 16"), flag on
         ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
-                                  has_touch=True, is_mobile=w < 900, locale="nl-NL")
+                                  has_touch=flag != "mouse", is_mobile=w < 900, locale="nl-NL")
         if flag:
             ctx.add_init_script(release_on(GROOT_ON))
         page = ctx.new_page()
         start_page(page, base + "/index.html?test", f"groot unchanged {w}x{h}")
         st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm'),
           font: getComputedStyle(document.documentElement).fontSize,
-          applied: [...document.styleSheets].some((s) => s.href && s.href.endsWith('css/groot.css') && matchMedia(s.media.mediaText || 'all').matches && s.media.mediaText !== 'print') })""")
+          applied: !!document.querySelector('link[href$="css/groot.css"]') })""")
         if st["cls"] or st["font"] != "16px" or st["applied"]:
-            problems.append(f"groot unchanged: {w}x{h} (flag {'on' if flag else 'off'}) got the large tier: {st}")
+            problems.append(f"groot unchanged: {w}x{h} (flag {flag}) got the large tier: {st}")
         ctx.close()
     print("groot unchanged: phones, tablets and laptops as before")
 

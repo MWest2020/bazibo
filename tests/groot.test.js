@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, generateFrom, scale, scope, family, parse, TIERS, LARGE_QUERY as GEN_QUERY } from '../tools/gen-groot-css.mjs';
+import { generate, generateFrom, userUnits, scale, scope, family, parse, TIERS, LARGE_QUERY as GEN_QUERY } from '../tools/gen-groot-css.mjs';
 import { LARGE_QUERY, useLargeScreens, uiScale } from '../web/js/groot.js';
 import { RELEASE } from '../web/js/release.js';
 
@@ -27,12 +27,13 @@ test('the page and the generator agree on the smallest large screen; the tiers g
   }
 });
 
-test('every rule of groot.css sits behind html.groot-scherm, and no px is left unscaled', () => {
+test('every rule of groot.css sits behind html.groot-scherm, and no px is left unscaled (but a drawing\'s own units)', () => {
   const css = read('web/css/groot.css');
   for (const r of parse(css)) {
     for (const sel of r.selector.split(/,(?![^(]*\))/)) {
       assert.match(sel.trim(), /^(:root|html)[^ ]*:where\(\.groot-scherm\)|^:where\(html\.groot-scherm\) /, `not scoped: ${sel}`);
     }
+    if (r.selector.split(/,(?![^(]*\))/).every((sel) => userUnits(sel.replace(':where(html.groot-scherm) ', '')))) continue;
     for (const [p, v] of r.decls) {
       const bare = v.replace(/calc\(-?\d*\.?\d+px \* var\(--bz-ui\)\)/g, '').replace(/url\([^)]*\)/g, '');
       assert.doesNotMatch(bare, /[1-9]\d*(\.\d+)?px|\.\d+px/, `${r.selector} { ${p}: ${v} }: an unscaled px`);
@@ -78,48 +79,94 @@ test('the cascade between rules is kept: a later rule without px still wins over
   ]);
 });
 
-test('the sheet is last in index.html, print until groot.js gives it the large-screen media; the flag is in release.js', () => {
-  const html = read('web/index.html');
-  const links = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)].map((m) => m[0]);
-  assert.match(links.at(-1), /id="groot-styles"[^>]*href="css\/groot\.css"[^>]*media="print"/);
-  assert.doesNotMatch(links.at(-1), /data-app-styles/, 'the large sheet is not one of the sheets main.js makes the page\'s on every screen');
+test('the sheet is not in index.html (groot.js adds it on a large screen only); the flag is in release.js; the worker has it for offline', () => {
+  assert.doesNotMatch(read('web/index.html'), /groot\.css/, 'a phone must never load the large sheet');
   assert.ok(Object.prototype.hasOwnProperty.call(RELEASE, 'groot-scherm'));
   assert.match(read('web/sw.js'), /'css\/groot\.css'/);
+  for (const t of TIERS) for (const part of t.query.split(', ')) assert.match(part, /and \(any-pointer: coarse\)$/, 'only touch screens get the tier');
 });
 
-function fakePage(matches) {
+function fakePage(matches, tiers = []) {
   const classes = new Set();
-  const link = { media: 'print' };
+  const added = [];
   const listeners = [];
   const mq = { matches, addEventListener: (_, f) => listeners.push(f) };
+  const last = { after: (el) => added.push(el) };
   return {
-    doc: { getElementById: (id) => (id === 'groot-styles' ? link : null), documentElement: { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) } } },
-    win: { matchMedia: (q) => (assert.equal(q, LARGE_QUERY), mq) },
-    link, classes, mq, fire: () => listeners.forEach((f) => f()),
+    doc: {
+      createElement: () => ({}),
+      querySelectorAll: () => [{}, last],
+      head: { append: (el) => added.push(el) },
+      documentElement: { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) } },
+    },
+    win: { matchMedia: (q) => (q === LARGE_QUERY ? mq : { matches: tiers.includes(q) }) },
+    added, classes, mq, fire: () => listeners.forEach((f) => f()),
   };
 }
 
-test('groot.js: off, nothing changes; on, the class follows the screen', () => {
+test('groot.js: off, nothing changes; on, the class follows the screen and the sheet comes once, after the games\' sheets', () => {
   const off = fakePage(true);
   assert.equal(useLargeScreens(false, off.doc, off.win), false);
-  assert.equal(off.link.media, 'print');
+  assert.equal(off.added.length, 0);
   assert.equal(off.classes.size, 0);
+  assert.equal(uiScale(off.win), 1, 'flag off: never larger');
   const small = fakePage(false);
   useLargeScreens(true, small.doc, small.win);
   assert.equal(small.classes.has('groot-scherm'), false, 'a phone or tablet never gets the class');
-  const big = fakePage(true);
+  assert.equal(small.added.length, 0, 'nor the sheet');
+  assert.equal(uiScale(small.win), 1);
+  const big = fakePage(true, [TIERS[0].query]);
   assert.equal(useLargeScreens(true, big.doc, big.win), true);
-  assert.equal(big.link.media, LARGE_QUERY);
+  assert.equal(big.added.length, 1);
+  assert.equal(big.added[0].href, 'css/groot.css');
+  assert.equal(big.added[0].media, LARGE_QUERY);
   assert.equal(big.classes.has('groot-scherm'), true);
+  assert.equal(uiScale(big.win), 1.5);
   big.mq.matches = false;
   big.fire();
   assert.equal(big.classes.has('groot-scherm'), false, 'a window made smaller drops the tier');
-  assert.equal(uiScale({ documentElement: { classList: { contains: () => false } } }, big.win), 1);
-  const on = { documentElement: { classList: { contains: () => true } } };
-  const screen = (w, h) => ({ matchMedia: (q) => ({ matches: q.split(', ').some((c) => { const [, mw, mh] = c.match(/min-width: (\d+)px\) and \(min-height: (\d+)px/); return w >= +mw && h >= +mh; }) }) });
-  assert.equal(uiScale(on, screen(1920, 1080)), 1.5);
-  assert.equal(uiScale(on, screen(1080, 1920)), 1.5);
-  assert.equal(uiScale(on, screen(2560, 1440)), 2);
-  assert.equal(uiScale(on, screen(3840, 2160)), 3);
-  assert.equal(uiScale(on, screen(1280, 800)), 1);
+  big.mq.matches = true;
+  big.fire();
+  assert.equal(big.added.length, 1, 'the sheet is added once');
+  const k4 = fakePage(true, TIERS.map((t) => t.query));
+  useLargeScreens(true, k4.doc, k4.win);
+  assert.equal(uiScale(k4.win), 3);
+});
+
+test('a part of a drawing keeps its own units (the SVG already grows with its box): every class the games put on an SVG element is listed', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { sheets, USER_UNITS, SCALED_ON_PURPOSE, userUnits } = await import('../tools/gen-groot-css.mjs');
+  const web = new URL('../web/', import.meta.url).pathname;
+  const svgClasses = new Set();
+  const walk = (d) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (p.endsWith('.js')) {
+        for (const m of readFileSync(p, 'utf8').matchAll(/<(g|path|circle|ellipse|rect|line|polyline|polygon|text|tspan|use)\b[^>]*?class="([^"$]*)/g)) {
+          for (const c of m[2].split(/\s+/).filter(Boolean)) svgClasses.add(c);
+        }
+      }
+    }
+  };
+  walk(web);
+  const missed = new Set();
+  for (const f of sheets()) {
+    for (const r of parse(readFileSync(f, 'utf8'))) {
+      if (!r.decls.some(([, v]) => /\d(\.\d+)?px\b/.test(v))) continue;
+      for (const sel of r.selector.split(/,(?![^(]*\))/)) {
+        if (userUnits(sel)) continue;
+        const subject = sel.trim().split(/\s*[\s>+~]\s*/).pop();
+        // the subject's own class (its first; a second like .hint or .right is a state shared with HTML)
+        const own = subject.match(/^[\w-]*\.([\w-]+)/);
+        if (own && svgClasses.has(own[1]) && !SCALED_ON_PURPOSE.includes(own[1])) missed.add(`${own[1]} (${sel.trim()})`);
+      }
+    }
+  }
+  assert.deepEqual([...missed], [], 'add each class to USER_UNITS (its px are SVG units) or SCALED_ON_PURPOSE (CSS px) in tools/gen-groot-css.mjs');
+  assert.ok(USER_UNITS.includes('dn-arm-l') && userUnits('.bz-cameo .dn-arm-l') && userUnits('.letters-trace text') && !userUnits('.ov-art .bz-cameo'));
+  const css = read('web/css/groot.css');
+  assert.match(css, /\.bz-cameo \.dn-arm-l \{ transform-origin: 20px 56px;/);
+  assert.match(css, /\.letters-trace text \{ font: 900 70px\/1 var\(--font\); \}/);
 });

@@ -163,6 +163,31 @@ export function scope(sel) {
 
 export { TIERS, LARGE_QUERY };
 
+/** Lengths inside an SVG are its own user units (the viewBox), not CSS pixels: the drawing already grows
+ *  with its box, so scaling them again would move a pivot or a lifted cover twice as far. A rule whose
+ *  subject is an SVG element (`.letters-trace text`, `path`) or one of these classes on a part of a
+ *  drawing comes again in its place but unscaled. tests/groot.test.js finds every class that the games'
+ *  JavaScript puts on an SVG element and fails when a px rule on it is in neither list. */
+export const USER_UNITS = Object.freeze([
+  'vz-cover', 'vz-who', 'vz-peek', 'vz-frame', // Verstoppertje: the cover lifted, the creature peeking (viewBox 0 0 100 100)
+  'dn-body', 'dn-arm-l', 'dn-arm-r', 'dn-leg-l', 'dn-leg-r', // Disco's friends: pivots (viewBox 0 0 100 140), also the cameo and Beweegdisco
+  'pl-sun-rays', // Planeten: the Sun's rays turn round its middle (viewBox 0 0 100 100)
+]);
+/** Classes on SVG elements whose px rules are CSS pixels after all: their viewBox is measured in CSS px
+ *  (Kaartpuzzel's labels), or the rule targets an HTML element of the same name in another game. */
+export const SCALED_ON_PURPOSE = Object.freeze([
+  'km-name', 'km-sea-name', 'kg-map-num', 'kg-arc-label', // labels in an SVG whose viewBox is its CSS size: scaled once, right
+  'klok-hand', 'klok-daypart', 'klok-dig-part', // a glow (drop-shadow) round a part of the clock: a little wider, either is fine
+]);
+const SVG_TAGS = /^(svg|g|path|circle|ellipse|rect|line|polyline|polygon|text|tspan|use)(?![\w-])/;
+
+/** Whether the subject (the last compound) of selector `sel` is a part of a drawing. */
+export function userUnits(sel) {
+  const subject = sel.trim().split(/\s*[\s>+~]\s*/).pop().replace(/::?[\w-]+(\([^)]*\))?$/, '');
+  if (SVG_TAGS.test(subject) && !subject.startsWith('svg')) return true;
+  return [...subject.matchAll(/\.([\w-]+)/g)].some((m) => USER_UNITS.includes(m[1]));
+}
+
 export function generate(files = sheets()) {
   return generateFrom(files.map((f) => ({ name: relative(join(ROOT, 'web'), f), css: readFileSync(f, 'utf8') })));
 }
@@ -183,7 +208,9 @@ export function generateFrom(sources) {
     for (const r of rules) {
       const decls = r.decls.filter(([p]) => families.has(family(p)));
       if (!decls.length) continue;
-      const body = decls.map(([p, v]) => `${p}: ${scale(v)}`).join('; ');
+      // a selector list mixing drawing parts and boxes does not occur; a drawing part keeps its user units
+      const keep = splitTop(r.selector, ',').every(userUnits);
+      const body = decls.map(([p, v]) => `${p}: ${keep ? v : scale(v)}`).join('; ');
       let rule = `${scope(r.selector)} { ${body}; }`;
       for (const at of [...r.at].reverse()) rule = `${at} { ${rule} }`;
       out.push(rule);

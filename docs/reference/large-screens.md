@@ -57,7 +57,8 @@ the app looks exactly as on a 1280x720 laptop, only larger.
 | 2400x1300 and up (1440p), portrait 1400x2400 | 2 | 1280x720 |
 | 3200x1750 and up (4K at 1x), portrait 2000x3200 | 3 | 1280x720 |
 
-A 4K panel under Android usually runs at density 2: 1920x1080 CSS px at 2x, the first tier, with
+Only on a touch screen (`any-pointer: coarse` in every tier): a 1080p monitor or a MacBook Pro 16"
+(1728x1117) with a mouse keeps its layout. A 4K panel under Android usually runs at density 2: 1920x1080 CSS px at 2x, the first tier, with
 canvases at the panel's real pixels. A PC browser on a 4K panel without scaling gets the third.
 
 Why not CSS `zoom`: it would have been one line, but `getBoundingClientRect`, `clientWidth` and
@@ -65,29 +66,41 @@ pointer coordinates disagree inside a zoomed element in WebViews before Chromium
 without Google Play (the partner APK) keep the WebView they shipped with. The generated sheet keeps
 the layout in real CSS pixels, so every game's measuring and hit-testing stays as it is.
 
+Lengths inside an SVG are the drawing's own units (its viewBox), and the drawing already grows with
+its box, so those are not scaled twice: a rule whose subject is an SVG element or a part of a drawing
+(`USER_UNITS` in the generator: Disco's friends' pivots, Verstoppertje's cover and creature,
+Planeten's Sun rays) comes again unscaled; `tests/groot.test.js` fails on a new class that the games
+put on an SVG element and that is in neither list.
+
+What it does not do: media and container queries stay at the real screen's size (a 1080p panel picks
+the layouts of a tall screen, with content 1.5x), and `@keyframes` keep their own px (a hop is a
+little smaller). The smoke parts check the result at 1920x1080 and 3840x2160.
+
 How the sheet keeps the cascade: every selector is wrapped in `:where(html.groot-scherm)`, so it
 keeps its own specificity; for every property family that has a px length somewhere (`padding` with
 `padding-left`, `font` with `font-size`, `top`/`left` with `inset`...), every rule that sets that
 family comes again in its own order, px scaled and the rest as it was. Media and container queries
 come along unchanged; `@keyframes` keep their own px.
 
-The few sizes a game sets from JavaScript use `uiScale()` from `web/js/groot.js` (1 outside the
-tier): the caps above, and the pixels of Tekenen's thumbnails and stamp icons.
+The size caps a game sets from JavaScript use `uiScale()` from `web/js/groot.js` (1 outside the
+tier, read from the screen itself, so it is right in a resize handler too): the caps above, the
+board games' cells, and the pixels of the Bubbels tile and Tekenen's thumbnails and stamp icons. A few
+small px offsets in JavaScript (a count badge, a label's offset) stay as they were.
 
 ## Phones and tablets unchanged
 
 The class `groot-scherm` is set only by `web/js/groot.js`, only while the release flag is on and the
-screen matches the first tier's query; the sheet ships with `media="print"` and gets that query only
-then. No phone, no tablet (the largest, an iPad Pro at 1024x1366, is neither 1600 wide nor 1600
+screen matches the first tier's query; only then does it add `css/groot.css` to the page (after the
+games' sheets), so a phone never loads it (the service worker keeps a copy for offline classrooms). No phone, no tablet (the largest, an iPad Pro at 1024x1366, is neither 1600 wide nor 1600
 high) and no 1280x800 or 1440x900 laptop matches; `tests/groot.test.js` checks the sizes and the smoke part `groot_scherm_unchanged` checks them in a
 browser (no class, root font 16 px, the sheet not applied).
 
 ## The flag
 
 `'groot-scherm': 'test'` in `web/js/release.js`: on on the acceptance site and the PR previews, off
-for players until Mark's "live". It is a flag because it changes how bazibo.nl looks on any
-full-HD desktop browser too, not only on classroom displays. The kill switch (`kill=groot-scherm`)
-turns it off; the partner APK is built from production, so it gets the tier with the promote after
+for players until Mark's "live". It is a flag because it changes how the app looks on every large
+touch screen (a touch PC or an all-in-one too), not only on the partner's displays. The kill switch
+(`kill=groot-scherm`) turns it off; the partner APK is built from production, so it gets the tier with the promote after
 that "live".
 
 ## Tests
@@ -101,7 +114,8 @@ that "live".
   option cards, level cells, the Play bar, the card's buttons) at least 64 CSS px on 1080p (128 on
   4K at 1x); no text under 17 px on 1080p (34 on 4K at 1x); every canvas at least its CSS size times
   `devicePixelRatio`. Screenshots in `shots/groot-<size>-*.png`.
-- `groot_scherm_unchanged`: phones, tablets and laptops with the flag on, and 1920x1080 with it off.
+- `groot_scherm_unchanged`: phones, tablets and laptops with the flag on, a 1080p monitor and a
+  MacBook Pro 16" without touch with the flag on, and a 1080p touch screen with it off.
 
 The audit itself, for a report like this one: `tools/large_screens.py` (its header has the command;
 one browser at a time under a 3000 MB memory cap, 4K pages are heavy).
