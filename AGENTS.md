@@ -98,7 +98,11 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - Never an external payment link, a price for the code, or any way to buy the code inside the app
   (Google Play Payments policy, section 4). Only the Android app also takes a code a parent already
   has (`appCodeAllowed`, `withCodeEntry`), behind the gate, checked offline, counted only with
-  `'app-code-tellen'`. The iOS app takes no code (#163).
+  `'app-code-tellen'`. The iOS app takes a code only with `'app-code-ios'` (#163; App Store guideline
+  3.1.3(b)): in Settings only, next to Apple's own purchase, never a word, link or button about buying
+  outside the app; its offer, buy and restore stay Apple's own (the Play fallbacks stay Android-only).
+  The website says the code works on iPhone and iPad only through `'app-code-ios-site'`, turned on only
+  once Apple has approved that version ([iOS](docs/how-to/ios.md)).
 - The partner APK (flavour `partner`) is the one build with the full version built in;
   `web/js/partner-build.js` is null in everything else we ship (`tools/check-no-test-build.mjs`). Build
   it only through `tools/build-partner-apk.sh` / `partner-apk.yml`, as a draft in the private release
@@ -183,7 +187,7 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - Voortgang overzetten (`web/js/transfer.js`): everything that comes in is untrusted and checked
   (size, checksum, the shape of every value; `sanitizePayload`) before it reaches the save. The store
   purchase never travels; the website's code travels as `unlockCode` (exact shape, verified again; the
-  iOS app does not keep it, the Android app keeps it unactivated). A new game section with new kinds
+  iOS app keeps it only with `'app-code-ios'`, the Android app keeps it unactivated). A new game section with new kinds
   of values needs a rule in `sanitizePayload`, or it is dropped. Every game in `GAMES` must travel
   (`MAX_GAMES`, `tests/transfer.test.js`). A transfer never pushes the receiver's own drawings out.
 - Ids that saves are keyed by never change meaning: a round id keeps its number and content (stars

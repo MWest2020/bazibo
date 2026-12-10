@@ -75,3 +75,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
   share a prefix (Treintje and Tuintje are both `tj-`) once shared `tj-title`, and Tuintje's English
   title went into Treintje's bar.
+  `'test'` too, waiting for his word and the next iOS version (his mail of 10 Dec 2026, #163): `'app-code-ios'`,
+  the iOS app takes a code a parent already has, in Settings only (smoke part `unlock`: `web_unlock_ios_code`);
+  the website's "where the code works" (`code.whereIos`, the terms, Vragen en klachten, privacy) has its own
+  flag `'app-code-ios-site'`, turned on only once Apple has approved that version (docs/how-to/ios.md).

@@ -13912,13 +13912,14 @@ NO_PLAY_APP = UNOWNED_APP.replace("initialize: async () => []", "initialize: asy
 PLAY_FAILS_APP = UNOWNED_APP.replace("order: async () => null", "order: async () => ({ code: 6777003, message: 'purchase not allowed' })")
 
 
-def app_code_flow(page, code, problems, where):
-    """From the gate on: the app's code card, a wrong code first, then the right one."""
+def app_code_flow(page, code, problems, where, want=("Ontgrendelen", "Scan de QR-code", "Annuleren")):
+    """From the gate on: the app's code card, a wrong code first, then the right one. `want`: the
+    card's buttons (the iOS app has no QR scanner on it, #163)."""
     solve_gate(page, "nl")
     page.wait_for_selector(".code-input")
     labels = page.locator("#ov-buttons button").all_inner_texts()
     text = page.inner_text("#ov-text")
-    if labels != ["Ontgrendelen", "Scan de QR-code", "Annuleren"] or page.is_visible("#ov-steps") or re.search(r"€|stripe|betalen|bazibo\.nl", text, re.I):
+    if labels != list(want) or re.search(r"QR", text) and "Scan de QR-code" not in want or page.is_visible("#ov-steps") or re.search(r"€|stripe|betalen|bazibo\.nl", text, re.I):
         problems.append(f"{where}: the code card shows {labels}, steps {page.is_visible('#ov-steps')}, text {text!r}")
     page.screenshot(path=str(SHOTS / f"{where.replace(' ', '-')}-card.png"))
     page.fill(".code-input", "BZB1.nietgoed")
@@ -14060,6 +14061,146 @@ def web_unlock_android_code(browser, base, problems):
     ctx.close()
 
 
+
+# the iOS app selling the full version through Apple (IOS_STORE_PURCHASE): the same stand-in store
+IOS_UNOWNED_APP = UNOWNED_APP.replace("getPlatform: () => 'android'", "getPlatform: () => 'ios'")
+assert IOS_UNOWNED_APP != UNOWNED_APP
+
+
+def web_unlock_ios_code(browser, base, problems):
+    """The iOS app takes a code a parent already has (#163; Mark's mail of 10 Dec 2026: "Ja, dit willen
+    we"; App Store guideline 3.1.3(b)) only with its release flag 'app-code-ios': then Settings has
+    "Al een code? Vul hem hier in" behind the gate, the code card (no price, no payment link, no steps,
+    no website) opens everything; Apple's offer, buy and restore stay exactly as they were (no code link
+    under the offer, no "Code invullen" after a restore that found nothing); nowhere in the app a word
+    about buying outside it. Without the flag the iOS app has no code entry at all. With
+    'app-code-tellen' too, the code is counted with one POST, like the Android app."""
+    codes = unlock_codes(browser, base)
+    calls = []
+
+    def activation(route):
+        cors = {"access-control-allow-origin": base, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type"}
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers=cors)
+            return
+        calls.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(status=200, headers={**cors, "content-type": "application/json"}, body='{"status": "ok"}')
+
+    def app(flags):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(CSP_WATCH)
+        ctx.add_init_script(IOS_UNOWNED_APP)
+        if flags:
+            ctx.add_init_script(release_on(flags))
+        ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
+        ctx.route(ACTIVATE_URL, activation)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"{base}/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(400)
+        return ctx, page, errors
+
+    # what the iOS app must never say: a place, a price or a way to buy outside Apple's purchase
+    outside = re.compile(r"bazibo\.nl|website|webshop|stripe|naar betalen|koop (een|de) code|code kopen|€ ?1\b|ik heb al een code|voor ouders: volledige versie", re.I)
+
+    def no_outside(page, where):
+        text = page.evaluate("document.body.innerText")
+        hrefs = page.evaluate("[...document.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length).map((a) => a.href)")
+        bad = [m.group(0) for m in outside.finditer(text)] + [h for h in hrefs if re.search(r"bazibo\.nl|stripe|buy\.", h)]
+        if bad:
+            problems.append(f"ios code {where}: the iOS app points outside its own purchase: {bad[:4]}")
+
+    # 1. without the flag: no code entry anywhere
+    ctx, page, errors = app(None)
+    page.click("#btn-settings")
+    if page.locator("#btn-app-code").count() or "Al een code" in page.inner_text("body"):
+        problems.append("ios code off: the iOS app offers to enter a code without its release flag")
+    ctx.close()
+
+    # 2. with the flag: Settings › Al een code?, the gate, the card, open
+    ctx, page, errors = app({"app-code-ios": True})
+    if page.evaluate("window.__bubbels.unlockKind()") != "store":
+        problems.append(f"ios code: kind {page.evaluate('window.__bubbels.unlockKind()')}")
+    page.click("#btn-settings")
+    if not page.is_visible("#btn-app-code") or page.inner_text("#btn-app-code").strip() != "Al een code? Vul hem hier in":
+        problems.append("ios code: Settings has no \"Al een code? Vul hem hier in\"")
+    no_outside(page, "settings")
+    # Apple's offer as before: buy, restore, later; no code link under it
+    page.click("#btn-full")
+    page.wait_for_timeout(200)
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or page.is_visible("#ov-parents"):
+        problems.append(f"ios code: the offer shows {labels}, a parents' link {page.is_visible('#ov-parents')}")
+    no_outside(page, "offer")
+    page.screenshot(path=str(SHOTS / "unlock-ios-offer.png"))
+    # a restore that finds nothing: Apple's plain answer, no "Code invullen"
+    page.click("#ov-buttons button >> nth=1")
+    solve_gate(page, "nl")
+    page.wait_for_timeout(400)
+    labels = page.locator("#ov-buttons button").all_inner_texts()
+    if labels != ["Oké"] or "Bazibo-code" in page.inner_text("#ov-text"):
+        problems.append(f"ios code: a restore that found nothing shows {labels} with {page.inner_text('#ov-text')!r}")
+    page.click("#ov-buttons button >> nth=0")
+    page.click("#btn-app-code")
+    app_code_flow(page, codes["a"], problems, "unlock ios settings", want=("Ontgrendelen", "Annuleren"))
+    if page.is_visible("#btn-app-code") or page.is_visible("#btn-full"):
+        problems.append("ios code: the code and buy buttons still show with the full version")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(400)
+    if not page.evaluate("window.__bubbels.full()"):
+        problems.append("ios code: the code did not keep the full version open after a restart")
+    if calls or page.evaluate("window.__csp || []") or errors:
+        problems.append(f"ios code: calls {calls}, CSP {page.evaluate('window.__csp || []')[:3]}, page errors {errors[:3]}")
+    ctx.close()
+
+    # 2b. a code never comes into the iOS app through Voortgang overzetten (only typed or pasted in Settings)
+    ctx, page, errors = app({"app-code-ios": True})
+    page.click("#btn-settings")
+    page.click("#btn-transfer")
+    solve_gate(page, "nl")
+    page.wait_for_timeout(200)
+    page.click("[data-transfer='receive']")
+    page.wait_for_timeout(200)
+    page.evaluate("(c) => window.__bubbels.transfer.take(c)", codes["d"])
+    page.wait_for_timeout(400)
+    kept = page.evaluate("() => Object.keys(localStorage).map((k) => localStorage.getItem(k) || '').join(' ')")  # the save (no Preferences plugin in the stand-in)
+    if page.evaluate("window.__bubbels.full()") or (kept and "BZB1." in kept):
+        problems.append(f"ios code: a code through Voortgang overzetten opened or was kept ({page.evaluate('window.__bubbels.full()')})")
+    page.goto(f"{base}/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(400)
+    if page.evaluate("window.__bubbels.full()"):
+        problems.append("ios code: a transferred code opened the app after a restart")
+
+    # the parents' pages the app opens: no web-only block, nothing about buying elsewhere
+    for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html", "nl/vragen/index.html", "en/help/index.html"):
+        page.goto(f"{base}/{path}")
+        page.wait_for_selector("h1")
+        page.wait_for_timeout(300)
+        if page.evaluate("[...document.querySelectorAll('[data-web-only]')].some((e) => e.getClientRects().length)"):
+            problems.append(f"ios code: {path} shows a web-only block in the app")
+        words = page.evaluate(r"() => document.body.innerText.match(/Stripe|naar betalen|op de website kopen|buy (it|a code) on the website|koop een code/gi) || []")
+        if words:
+            problems.append(f"ios code: {path} says {words[:4]}")
+    ctx.close()
+
+    # 3. with 'app-code-tellen' too: counted once, like the Android app
+    ctx, page, errors = app({"app-code-ios": True, "app-code-tellen": True})
+    page.click("#btn-settings")
+    page.click("#btn-app-code")
+    solve_gate(page, "nl")
+    page.wait_for_selector(".code-input")
+    page.fill(".code-input", codes["b"])
+    page.click("#ov-buttons button >> nth=0")
+    page.wait_for_timeout(600)
+    if not page.evaluate("window.__bubbels.full()") or len(calls) != 1 or set(calls[0]) != {"code", "device"} or calls[0]["code"] != codes["b"]:
+        problems.append(f"ios code counted: full {page.evaluate('window.__bubbels.full()')}, calls {calls}")
+    if errors:
+        problems.append(f"ios code counted: page errors {errors[:3]}")
+    ctx.close()
 
 def web_unlock_app_counted(browser, base, problems):
     """With the release flag 'app-code-tellen' (#174; Mark's mail of 10 Dec 2026: "Mag, we tracken geen
@@ -19242,7 +19383,7 @@ def ios_free_only(browser, base, problems):
     if page.is_visible("#roadmap-link"):
         problems.append("ios free-only: Settings links to Plannen (full of the full version)")
     if page.locator("#btn-app-code").count() or "Al een code" in page.inner_text("body"):
-        problems.append("ios free-only: the iOS app offers to enter a code (issue #163: web codes stay off iOS)")
+        problems.append("ios free-only: the iOS app offers to enter a code while it sells nothing (#163: only next to Apple's own purchase)")
     page.click("#btn-about")
     page.wait_for_selector("#screen-about.active")
     st = page.evaluate(seen)
@@ -22896,8 +23037,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
+         "unlock_ios": (web_unlock_ios_code,),
          "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted),
-         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, sw_update, test_build),
+         "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "home": (home_grid,),
@@ -23070,6 +23212,7 @@ FULL_RUN = [
     ("web_unlock_native", web_unlock_native),
     ("web_unlock_android_code", web_unlock_android_code),
     ("web_unlock_app_counted", web_unlock_app_counted),
+    ("web_unlock_ios_code", web_unlock_ios_code),
     ("partner_app", partner_app),
     ("sw_update", sw_update),
     ("test_build", test_build),

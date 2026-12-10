@@ -56,7 +56,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   behind the gate, under the offer and in Settings), next to its Play purchase (`appCodeAllowed`,
   `withCodeEntry`; its UI hangs on `unlock.codeEntry`), checked offline and, with `'app-code-tellen'`,
   counted by the same one activation call as the website (#174); when Google Play cannot be reached the offer shows the code and a calm line instead of a
-  buy button. The iOS app takes no code (issue #163). Details and how to revoke a code:
+  buy button. The iOS app takes one too only with the release flag `'app-code-ios'` (issue #163; Mark's mail of
+  10 Dec 2026: "Ja, dit willen we"; App Store guideline 3.1.3(b)): in Settings only, next to Apple's own
+  purchase, never a word, link or button about buying outside the app; its offer, buy and restore stay
+  Apple's own (`playCode()` in main.js keeps the Play fallbacks Android-only). Details and how to revoke a code:
   `docs/reference/full-version.md`; for parents and support: `docs/how-to/app-code.md`.
 - Buying, restoring and any link that leaves the app go through the parental gate
   (`askParent` in `main.js`, logic in `web/js/parental-gate.js`). Store rules for kids' apps
@@ -94,7 +97,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   text is untrusted. It is checked (size, checksum, the shape of every value; `sanitizePayload`)
   before it reaches the save, and the store purchase never travels (the website's unlock code
   does, as `unlockCode`, checked for its exact shape and verified again on the other device; the
-  iOS app does not keep it, the Android app keeps it unactivated and sends its own on). A new game section with new kinds
+  iOS app keeps it only with `'app-code-ios'`, the Android app keeps it unactivated and sends its own on). A new game section with new kinds
   of values needs a rule in `sanitizePayload`, or that part is dropped on transfer.
 - Papegaai's recording never leaves the device and is never saved (Mark, 20 Nov 2026). It lives in
   memory only (`web/games/papegaai/sound.js`) and is dropped when the child leaves the game or the
