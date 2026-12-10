@@ -12,7 +12,7 @@ for (const lang of Object.keys(LOCALES)) {
     // the App Store text while the iOS purchase is off: no word about a full version or buying,
     // and the note above it in the listing file is not part of it
     // (only while the switch is off; with it on, the section goes and iOS gets the normal text)
-    if (!IOS_STORE_PURCHASE) {
+    if (!IOS_STORE_PURCHASE && LOCALES[lang].apple) {
       assert.ok(f.ios.length > 200);
       assert.doesNotMatch(f.ios, /volledige versie|full version|betal|paying|kopen|buying|IOS_STORE_PURCHASE/i);
       assert.ok(f.ios.startsWith(lang === 'nl' ? 'Kinderspelletjes' : 'Kids games'), f.ios.slice(0, 60));
@@ -36,6 +36,11 @@ test('store: iPhone and iPad screenshots both survive in the App Store folder', 
     } finally {
       console.log = log;
     }
+    // German is on Google Play only (LOCALES.de.apple is null): its three Play sets, no App Store folder
+    for (const set of ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']) {
+      assert.equal(readdirSync(join(out, 'android', 'de-DE', 'images', set)).length, 8, `de-DE ${set}`);
+    }
+    assert.equal(readdirSync(join(out, 'ios')).includes('de-DE'), false);
     for (const loc of ['nl-NL', 'en-US']) {
       const files = readdirSync(join(out, 'ios-screenshots', loc));
       // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen,

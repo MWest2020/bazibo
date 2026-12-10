@@ -10,11 +10,13 @@
 // Play Store feature graphic (1024x500): the brand's own (design/brand/store/, round 3, CC0), the
 // cut-paper b above the drawn name, one line and the trust row, all type as outlines. Dutch is the
 // designer's feature-graphic.svg; English is feature-graphic-en.svg, the same with the English
-// caption and trust row of the English screenshot frame. Rendered by tools/store_shots.py.
-const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'nl';
+// caption and trust row of the English screenshot frame; German is feature-graphic-de.svg, made by
+// tools/store_captions.py --frames from the English one. Rendered by tools/store_shots.py.
+const asked = new URLSearchParams(location.search).get('lang');
+const lang = ['en', 'de'].includes(asked) ? asked : 'nl';
 document.documentElement.lang = lang;
 const img = document.querySelector('img');
 img.onload = () => { document.documentElement.dataset.ready = '1'; };
-img.src = `../design/brand/store/feature-graphic${lang === 'en' ? '-en' : ''}.svg`;
+img.src = `../design/brand/store/feature-graphic${lang === 'nl' ? '' : '-' + lang}.svg`;
 </script>
 </body></html>
