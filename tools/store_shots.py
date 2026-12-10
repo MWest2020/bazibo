@@ -11,10 +11,16 @@ are scaled as one (never stretched) and the screen area takes the rest. The game
 device's screen shape (360x640, 430x932, 768x1024) at the pixel ratio that makes it as large as
 fits in that area, so nothing is squeezed or stretched.
 
-Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review]
+Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review | --shots] [--from DIR]
 (--feature: only the two feature graphics, from design/brand/store/ through tools/feature.html,
 and then the share image; --share: only web/img/share.png, from the Dutch feature graphic as it is;
---review: only store/review-iap-en.png)
+--review: only store/review-iap-en.png; --shots: only the store screenshots.
+--from DIR: shoot the web/ of another checkout, e.g. a worktree at origin/production, so the
+screenshots show what the store build has and no part that is on 'test' on main; the frames,
+captions and output stay in this checkout.)
+
+The eight scenes: the home screen, Planeten, Gevoelens, Kaartpuzzel (the Dutch provinces),
+Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it.
 
 The share image (web/img/share.png, the Open Graph picture of bazibo.nl) is the Dutch feature
 graphic centred on 1200x630 on its own paper colour, so a link preview never drifts from the store.
@@ -43,13 +49,15 @@ CHROME = os.environ.get(
     "CHROME",
     "/home/agent/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell",
 )
-W, H = 400, 760  # the game's logical board, as in tests/smoke.py
-SHOOTER = (200, H - 86)
 
 # the store's pixel size and the CSS viewport of the device that is shown in the frame (a real
 # phone or tablet shape: the screen is scaled to fit the frame's screen area, never stretched)
 DEVICES = {
     "play-phone-1080x1920": ((1080, 1920), {"width": 360, "height": 640}),
+    # Play's tablet sets (9:16 like the phone; a 10" one at least 1080 px on each side): a 7" and a
+    # 10" Android tablet in portrait
+    "play-tablet-7-1080x1920": ((1080, 1920), {"width": 600, "height": 960}),
+    "play-tablet-10-1440x2560": ((1440, 2560), {"width": 800, "height": 1280}),
     "appstore-iphone-6.9-1290x2796": ((1290, 2796), {"width": 430, "height": 932}),
     # an iPad's 3:4 at 768x1024 CSS (the 13" one's own 1032x1376 makes every word tiny in the store)
     "appstore-ipad-13-2064x2752": ((2064, 2752), {"width": 768, "height": 1024}),
@@ -60,8 +68,8 @@ ET.register_namespace("", SVG_NS)
 PROGRESS = {"stars": {"1": 3, "2": 3, "3": 2, "4": 3, "5": 2, "6": 1}, "muted": True}
 
 
-# Screenshots only: a seeded Math.random so the bubble queue is reproducible and we can retry
-# with another seed until a shot pops something. The game itself is not changed.
+# Screenshots only: a seeded Math.random, so every run shows the same puzzles and stories. The game
+# itself is not changed.
 SEEDED_RANDOM = """
 (() => {
   let s = 1;
@@ -71,6 +79,56 @@ SEEDED_RANDOM = """
   window.__seed = (n) => { s = n; };
 })();
 """
+
+
+# The full version, as after the €1 purchase or a parent's code, so no shot shows a padlock (a locked
+# stamp in Tekenen, locked clothes in Aankleden): a code signed with a key of the screenshot run's
+# own (the smoke test's way, tests/smoke.py UNLOCK_KEYGEN_JS), which the page takes only with ?test,
+# redeemed through the mail's #unlock= link. The activation call is answered here; nothing leaves
+# the host. No 'test' flag is turned on by it (that is the acceptance build only, test-unlock.js).
+UNLOCK_KEYGEN_JS = """async () => {
+  const s = crypto.subtle, ED = { name: 'Ed25519' };
+  const enc = (b) => btoa(String.fromCharCode(...b)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  const k = await s.generateKey(ED, true, ['sign', 'verify']);
+  const ctx = new TextEncoder().encode('bazibo-unlock-v1');
+  const p = new Uint8Array(16); p[0] = 1; p[1] = 1; p[5] = 7; p.fill(1, 6);
+  const d = new Uint8Array(ctx.length + 16); d.set(ctx); d.set(p, ctx.length);
+  return { pub: enc(new Uint8Array(await s.exportKey('raw', k.publicKey))),
+    code: 'BZB1.' + enc(p) + '.' + enc(new Uint8Array(await s.sign(ED, k.privateKey, d))) };
+}"""
+ACTIVATE_URL = "https://api.westerweel.work/bazibo/activate"
+
+
+def unlock_code(browser, base):
+    """A test key and a code signed with it (WebCrypto wants a secure context: our own server)."""
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.goto(base + "/robots.txt")
+    codes = page.evaluate(UNLOCK_KEYGEN_JS)
+    ctx.close()
+    return codes
+
+
+def full_version(ctx, page, base, codes, name):
+    """Open the full version in `ctx` with the run's own code; it is kept for every later start."""
+    def activation(route):
+        cors = {"access-control-allow-origin": base.rsplit("/web", 1)[0], "access-control-allow-methods": "POST",
+                "access-control-allow-headers": "content-type"}
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers=cors)
+        else:
+            route.fulfill(status=200, headers={**cors, "content-type": "application/json"}, body='{"status": "ok"}')
+
+    ctx.route(ACTIVATE_URL, activation)
+    page.goto(f"{base}/index.html?test=1#unlock={codes['code']}")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_function("window.__bubbels && window.__bubbels.full()", timeout=10000)
+    page.wait_for_timeout(300)
+    if page.is_visible("#overlay"):  # "Alles is open"
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(200)
+    if not page.evaluate("window.__bubbels.full()"):
+        sys.exit(f"[{name}] the full version did not open")
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -236,8 +294,9 @@ def make_review(browser, base, dst=REVIEW_IAP, strict=True):
     print("wrote", dst.relative_to(ROOT))
 
 
-def shoot(browser, base, name, size, viewport, lang):
-    """The eight scenes of `name` in `lang`: shot raw on the device's screen, then framed."""
+def shoot(browser, base, name, size, viewport, lang, codes):
+    """The eight scenes of `name` in `lang`, in the full version: shot raw on the device's screen,
+    then framed."""
     final = OUT / "screenshots" / lang / name
     final.mkdir(parents=True, exist_ok=True)
     frame = load_frame(lang)
@@ -252,7 +311,9 @@ def shoot(browser, base, name, size, viewport, lang):
     settings = {"muted": True, "lang": lang}
     ctx.add_init_script(f"localStorage.setItem('bubbels.settings.v1', {json.dumps(json.dumps(settings))})")
     ctx.add_init_script(SEEDED_RANDOM)
+    ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
     page = ctx.new_page()
+    full_version(ctx, page, base, codes, name)
 
     def home():
         """A fresh start on the home screen (every scene starts from there)."""
@@ -296,168 +357,133 @@ def shoot(browser, base, name, size, viewport, lang):
     page.wait_for_timeout(200)
     snap("1-start.png")
 
-    # 2. Winkeltje (3-5): the shopkeeper mouse asks € 3 for a toy car, three euros on the counter
+    # 2. Planeten (3-5): the solar system, Jupiter put on its own orbit, Mars and Neptune still to go
     home()
-    page.click("#tile-winkel")
+    page.click("#tile-planeten")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.winkel.start('t1-1')")
+    page.evaluate("window.__bubbels.planeten.start('t1-3')")
     how_to()
-    page.evaluate("window.__bubbels.winkel.show(4)")
+    page.wait_for_timeout(300)
+    page.touchscreen.tap(*page.evaluate("window.__bubbels.planeten.trayAt('jupiter')"))
     page.wait_for_timeout(200)
-    q = page.evaluate("window.__bubbels.winkel.state()")["q"]
-    for _ in range(q["target"] // 100):
-        page.evaluate("window.__bubbels.winkel.lay(100)")
+    page.touchscreen.tap(*page.evaluate("window.__bubbels.planeten.spotAt('jupiter')"))
+    page.wait_for_timeout(900)
+    if page.evaluate("window.__bubbels.planeten.state().orbit.placed") != ["jupiter"]:
+        sys.exit(f"[{name}] Planeten: Jupiter is not in its place")
+    snap("2-planeten.png")
+
+    # 3. Gevoelens (3-5): "how does Bol (Ball) feel?", a story and three faces to choose from
+    home()
+    page.click("#tile-gevoelens")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.gevoelens.start('t1-2')")
+    how_to()
     page.wait_for_timeout(400)
-    st = page.evaluate("window.__bubbels.winkel.state()")
-    if sum(st["laid"]) != q["target"] or not page.is_visible(".wk-bubble"):
-        sys.exit(f"[{name}] Winkeltje: {st['laid']} on the counter for {q['target']}, or no bubble")
-    snap("2-winkel.png")
+    if page.evaluate("window.__bubbels.gevoelens.state().q.kind") != "face":
+        sys.exit(f"[{name}] Gevoelens: round t1-2 does not start with a face to choose")
+    snap("3-gevoelens.png")
 
-    # 3. Bubbels schieten: level 7, caught the moment a shot pops bubbles
+    # 4. Kaartpuzzel (3-5): the Netherlands, four provinces laid, the fact about the last one shown
     home()
-    page.click("#tile-bubbels")
-    page.wait_for_timeout(400)
-    tmp = out / "3-pop.png"
-    caught = False
-    for seed in range(1, 9):
-        page.evaluate(f"window.__seed({seed}); window.__bubbels.play(6)")  # level 7: a colourful board
-        page.wait_for_timeout(900)
-        box = page.locator("#game").bounding_box()
-        k = box["width"] / W
-
-        def to_page(x, y):
-            return box["x"] + x * k, box["y"] + y * k
-
-        def aim(deg):
-            a = math.radians(deg)
-            sx, sy = to_page(*SHOOTER)
-            tx, ty = to_page(SHOOTER[0] + math.cos(a) * 260, SHOOTER[1] - math.sin(a) * 260)
-            page.mouse.move(sx, sy - 40 * k)
-            page.mouse.down()
-            page.mouse.move(tx, ty, steps=6)
-            page.wait_for_timeout(150)
-
-        # fire until a shot pops bubbles, and catch the moment the pop starts
-        for deg in (82, 98, 110, 70, 120, 90):
-            before = page.evaluate("window.__bubbels.state().bubbles")
-            aim(deg)
-            page.mouse.up()
-            for _ in range(30):
-                page.wait_for_timeout(50)
-                st = page.evaluate("window.__bubbels.state()")
-                if st["effects"] > 0 and st["bubbles"] < before:
-                    page.wait_for_timeout(70)
-                    page.screenshot(path=str(tmp))
-                    caught = True
-                    break
-            page.wait_for_function("['aim','won','lost'].includes(window.__bubbels.state().phase) && window.__bubbels.state().effects === 0", timeout=8000)
-            if caught or page.evaluate("window.__bubbels.state().phase") != "aim":
-                break
-        if caught:
-            break
-    if not caught:
-        page.screenshot(path=str(tmp))
-        print(f"[{name}] no popping shot caught; 3-pop.png shows the board")
-    shots.append(tmp)
-
-    # 4. Treintje (3-5): the track laid past every station, the little train riding along it
-    home()
-    page.click("#tile-treintje")
+    page.click("#tile-kaart")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.treintje.start('a3', 11)")
+    page.evaluate("window.__bubbels.kaart.start('nl-t1-2')")
     how_to()
-    sol = page.evaluate("window.__bubbels.treintje.state()")["solution"]
-    at = lambda i: page.evaluate(f"window.__bubbels.treintje.at({i})")
-    x, y = at(sol[0])
-    page.mouse.move(x, y)
-    page.mouse.down()
-    for c in sol[1:]:
-        x1, y1 = at(c)
-        for step in range(1, 6):
-            page.mouse.move(x + (x1 - x) * step / 5, y + (y1 - y) * step / 5)
-        x, y = x1, y1
-    page.mouse.up()
-    # the whole train on the bottom row, past station 1 and before it turns up the right side
-    page.wait_for_function("""(() => {
-      const b = document.querySelector('#tj-board').getBoundingClientRect();
-      const st = window.__bubbels.treintje.state(), cw = b.width / st.w, ch = b.height / st.h;
-      const cars = [...document.querySelectorAll('#tj-train .tj-car')].map((c) => c.getBoundingClientRect());
-      return cars.length > 0 && cars.every((r) => r.top + r.height / 2 > b.top + (st.h - 1) * ch + ch * 0.2
-        && r.left + r.width / 2 > b.left + cw * 0.5 && r.left + r.width / 2 < b.left + (st.w - 1) * cw);
-    })()""", polling=20, timeout=10000)
-    st = page.evaluate("window.__bubbels.treintje.state()")
-    if not st["riding"] or page.is_visible("#overlay"):
-        sys.exit(f"[{name}] Treintje: the train is not riding ({st['path']} of {sol})")
-    snap("4-treintje.png")
-    if not page.evaluate("window.__bubbels.treintje.state().riding"):
-        sys.exit(f"[{name}] Treintje: the train arrived before the shot")
-
-    # 5. Klok kijken (6-7): "set the clock" with half hours, the hand to look at glowing
-    home()
-    page.click("#tile-klok")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.klok.start('set-t2-1')")
+    items = page.evaluate("window.__bubbels.kaart.state()")["items"]
+    for rid in items[:-2]:
+        page.evaluate(f"window.__bubbels.kaart.place('{rid}')")
+        page.wait_for_timeout(300)
+    page.wait_for_timeout(900)
+    st = page.evaluate("window.__bubbels.kaart.state()")
+    if len(st["placed"]) != len(items) - 2 or st["done"] or page.is_visible("#overlay"):
+        sys.exit(f"[{name}] Kaartpuzzel: {st['placed']} of {items}, or the round ended")
+    snap("4-kaart.png")
+
+    # 5. Kleurenkermis (3-5): one player, calm, "is this the right colour?" (a blue cherry)
+    home()
+    page.click("#tile-kermis")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.kermis.setup({mode: 'calm', players: 1})")
+    page.evaluate("window.__bubbels.kermis.start('t1-3')")
     how_to()
-    page.click("#klok-hint")
+    page.wait_for_timeout(700)
+    snap("5-kermis.png")
+
+    # 6. Tekenen: a child's drawing with the pen only (the tools every player has: no stamps, no
+    # paint bucket, nothing behind a flag), a house, the sun, a cloud, grass and flowers
+    home()
+    page.click("#tile-tekenen")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.teken.open()")
+    how_to()
+    page.evaluate("window.__bubbels.teken.size(2)")
+
+    def stroke(c, pts):
+        pts = [[round(x, 3), round(y, 3)] for x, y in pts]
+        page.evaluate(f"window.__bubbels.teken.pick({c}); window.__bubbels.teken.stroke({json.dumps(pts)})")
+
+    def ring(cx, cy, r, n=28):
+        return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
+
+    stroke(2, ring(0.8, 0.2, 0.08))  # the sun, with eight rays
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        stroke(1, [(0.8 + 0.11 * math.cos(a), 0.2 + 0.11 * math.sin(a)), (0.8 + 0.16 * math.cos(a), 0.2 + 0.16 * math.sin(a))])
+    stroke(6, [(0.12 + 0.03 * k + 0.02 * math.sin(k), 0.18 - 0.04 * abs(math.sin(k * 0.9))) for k in range(9)])  # a cloud
+    stroke(0, [(0.22, 0.82), (0.22, 0.52), (0.58, 0.52), (0.58, 0.82)])  # the house, its roof, door, windows
+    stroke(14, [(0.17, 0.55), (0.4, 0.32), (0.63, 0.55)])
+    stroke(10, [(0.34, 0.82), (0.34, 0.66), (0.44, 0.66), (0.44, 0.82)])
+    for wx in (0.27, 0.48):
+        stroke(7, [(wx, 0.58), (wx + 0.05, 0.58), (wx + 0.05, 0.63), (wx, 0.63), (wx, 0.58)])
+    stroke(4, [(0.04 + 0.92 * k / 24, 0.84 + 0.015 * math.sin(k * 1.3)) for k in range(25)])  # grass
+    for fx, c in ((0.72, 9), (0.84, 8), (0.94, 0)):  # three flowers
+        stroke(4, [(fx, 0.84), (fx, 0.72)])
+        stroke(c, ring(fx, 0.69, 0.025, 16))
     page.wait_for_timeout(500)
-    snap("5-klok.png")
+    st = page.evaluate("window.__bubbels.teken.state()")
+    if st["items"] != 22 or st["tool"] != "pen":
+        sys.exit(f"[{name}] Tekenen: {st['items']} strokes with the {st['tool']}")
+    snap("6-tekenen.png")
 
-    # 6. Keukentje (3-5): every ingredient in its bowl, the cook bear with the dish ready
+    # 7. Woordzoeker (4-5): two of the three words found, the third still to find
     home()
-    page.click("#tile-keuken")
+    page.click("#tile-woordzoeker")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.keuken.start('t1-1')")
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-3')")
     how_to()
-    for ingredient in page.evaluate("window.__bubbels.keuken.state()")["todo"]:
-        page.evaluate(f"window.__bubbels.keuken.tap({json.dumps(ingredient)})")
-        page.wait_for_timeout(250)
-    page.wait_for_timeout(500)
-    st = page.evaluate("window.__bubbels.keuken.state()")
-    if (st["line"] or {}).get("key") != "keuken.ready" or page.is_visible("#overlay"):
-        sys.exit(f"[{name}] Keukentje: the dish is not ready ({st['line']})")
-    snap("6-keuken.png")
-    st = page.evaluate("window.__bubbels.keuken.state()")  # the game moves on 1.9 s after the dish
-    if (st["line"] or {}).get("key") != "keuken.ready" or st["i"] != 0:
-        sys.exit(f"[{name}] Keukentje: the next question came before the shot ({st['line']})")
-
-    # 7. Picturedoku (8-10): a 9×9 with pictures and pencil notes
-    home()
-    page.click("#tile-picturedoku")
     page.wait_for_timeout(300)
-    fill = 14
-    page.evaluate("window.__bubbels.pdoku.play(43)")
+    for w in page.evaluate("window.__bubbels.woordzoeker.state()")["words"][:2]:
+        (r0, c0), (r1, c1) = w["cells"][0], w["cells"][-1]
+        x0, y0 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r0}, {c0})")
+        x1, y1 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r1}, {c1})")
+        page.mouse.move(x0, y0)
+        page.mouse.down()
+        for step in range(1, 7):
+            page.mouse.move(x0 + (x1 - x0) * step / 6, y0 + (y1 - y0) * step / 6)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+    st = page.evaluate("window.__bubbels.woordzoeker.state()")
+    if st["found"] != [0, 1] or st["done"]:
+        sys.exit(f"[{name}] Woordzoeker: found {st['found']} of {len(st['words'])}")
+    snap("7-woordzoeker.png")
+
+    # 8. Aankleden: Bol (Ball) in a striped shirt, a skirt, a crown, glasses, trainers and butterfly wings
+    home()
+    page.click("#tile-aankleden")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.aankleden.open('bol')")
     how_to()
-    pz = page.evaluate("window.__bubbels.pdoku.puzzle()")
-    empties = [i for i, ch in enumerate(pz["givens"]) if ch == "."]
-    for i in empties[:fill]:
-        page.evaluate(f"window.__bubbels.pdoku.tapCell({i}); window.__bubbels.pdoku.tapPalette({pz['solution'][i]})")
-    page.click("#pdoku-pencil")  # a few pencil notes, then a chosen square
-    for i in empties[fill:fill + 3]:
-        page.evaluate(f"window.__bubbels.pdoku.tapCell({i})")
-        for v in page.evaluate(f"window.__bubbels.pdoku.candidates({i})")[:3]:
-            page.evaluate(f"window.__bubbels.pdoku.tapPalette({v})")
-        page.evaluate(f"window.__bubbels.pdoku.tapCell({i})")
-    page.click("#pdoku-pencil")
-    page.evaluate(f"window.__bubbels.pdoku.tapCell({empties[-1]})")
-    page.wait_for_timeout(500)
-    snap("7-picturedoku-9x9.png")
-
-    # 8. Kleurplaten: a free mandala, coloured ring by ring with the mirror on
-    home()
-    page.click("#tile-kleuren")
     page.wait_for_timeout(300)
-    page.evaluate("""(() => {
-      const k = window.__bubbels.kleur;
-      k.open('f:m1:2207');
-      const ids = k.state().regions;
-      const groups = [...new Set(ids.map((id) => id.replace(/\\d+$/, '')))];
-      const colours = [0, 2, 9, 7, 3, 1, 8, 5, 6, 4, 11];
-      k.mirror(true);
-      groups.forEach((g, i) => { k.pick(colours[i % colours.length]); k.paint(ids.find((id) => id.replace(/\\d+$/, '') === g)); });
-      k.pick(9);
-    })()""")
-    page.wait_for_timeout(400)
-    snap("8-kleurplaat.png")
+    outfit = ["streep", "rok", "kroon", "vlinder", "gympen", "bril"]
+    for item in outfit:
+        page.evaluate(f"window.__bubbels.aankleden.toggle('{item}')")
+        page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.aankleden.tab('wings')")
+    page.wait_for_timeout(500)
+    if sorted(page.evaluate("window.__bubbels.aankleden.state().worn")) != sorted(outfit):
+        sys.exit(f"[{name}] Aankleden: Bol wears {page.evaluate('window.__bubbels.aankleden.state().worn')}")
+    snap("8-aankleden.png")
     ctx.close()
     caps = captions(frame, lang)
     framer = browser.new_page()
@@ -479,10 +505,22 @@ def main():
     if "--share" in sys.argv:
         make_share()
         return
+    src = ROOT
+    if "--from" in sys.argv:
+        src = Path(sys.argv[sys.argv.index("--from") + 1]).resolve()
+        if not (src / "web" / "index.html").is_file():
+            sys.exit(f"--from {src}: no web/index.html there")
     port = free_port()
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{port}/web"
+    servers = [httpd]
+    if src != ROOT:  # the game from the other checkout; tools/feature.html stays this checkout's
+        gport = free_port()
+        games = http.server.ThreadingHTTPServer(("127.0.0.1", gport), functools.partial(Quiet, directory=str(src)))
+        threading.Thread(target=games.serve_forever, daemon=True).start()
+        servers.append(games)
+        base = f"http://127.0.0.1:{gport}/web"
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=CHROME)
@@ -490,12 +528,16 @@ def main():
                 make_review(browser, base)
                 browser.close()
                 return
-            if "--feature" not in sys.argv:
+            if "--feature" not in sys.argv and "--shots" not in sys.argv:
                 make_review(browser, base, strict=False)
+            codes = None if "--feature" in sys.argv else unlock_code(browser, base)
             for lang in () if "--feature" in sys.argv else ("nl", "en"):
                 for name, (size, viewport) in DEVICES.items():
-                    for s in shoot(browser, base, name, size, viewport, lang):
+                    for s in shoot(browser, base, name, size, viewport, lang, codes):
                         print("wrote", s.relative_to(ROOT))
+            if "--shots" in sys.argv:
+                browser.close()
+                return
             page = browser.new_page(viewport={"width": 1024, "height": 500})
             for lang, fg in (("nl", OUT / "feature-graphic-1024x500.png"), ("en", OUT / "feature-graphic-en-1024x500.png")):
                 page.goto(f"http://127.0.0.1:{port}/tools/feature.html?lang={lang}")
@@ -507,7 +549,8 @@ def main():
             browser.close()
         make_share()
     finally:
-        httpd.shutdown()
+        for server in servers:
+            server.shutdown()
 
 
 if __name__ == "__main__":

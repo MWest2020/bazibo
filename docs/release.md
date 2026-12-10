@@ -60,12 +60,20 @@ Android Studio brings the JDK and the SDK.
    branch is no longer used.)
 
 Store texts, form answers and screenshots are in `store/` (screenshots per language in
-`store/screenshots/nl/` and `store/screenshots/en/`, each in the brand's screenshot frame from
+`store/screenshots/nl/` and `store/screenshots/en/`, one folder per device: Play's phone and its 7"
+and 10" tablets, the App Store's iPhone 6.9" and iPad 13"; each in the brand's screenshot frame from
 `design/brand/store/`, each shot after the first with its own caption from
 `design/brand/store/captions.json`; after changing a caption in `tools/store_captions.py`, rerun it
-as its docstring says). To regenerate the screenshots and the
-feature graphics, run `timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 uv run -q --with playwright==1.65.2 --with pillow python tools/store_shots.py`, then
-`node tools/store-to-fastlane.mjs` and `npm test` (the store limits). To
+as its docstring says). The eight scenes are the home screen, Planeten, Gevoelens, Kaartpuzzel (the
+provinces), Kleurenkermis, Tekenen, Woordzoeker and Aankleden, in the full version so no padlock
+shows. Shoot what the store build has, not main: a worktree at `origin/production` and
+`--from <that worktree>`, so nothing on `'test'` gets in. To regenerate the screenshots alone, run
+`timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 uv run -q --with playwright==1.65.2 --with pillow python tools/store_shots.py --shots --from ~/.worktrees/<production worktree>`
+(about four minutes); without `--shots` it also remakes the review picture, the feature graphics and the share image. Then
+`node tools/store-to-fastlane.mjs` and `npm test` (the store limits). `fastlane android metadata`
+pushes the texts too; to change only the screenshots on Play, use an edit with
+`edits.images.deleteall` and `upload` per language and image type (`phoneScreenshots`,
+`sevenInchScreenshots`, `tenInchScreenshots`), then validate and commit. To
 regenerate the app icons and launch screens, run
 `uv run --with playwright --with pillow python tools/make_icons.py --native`: it renders them from
 the brand files in `design/brand/` (`icon/icon.svg`, `adaptive/*.svg`, `logo/mark.svg`). The

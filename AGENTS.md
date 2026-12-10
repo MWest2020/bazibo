@@ -96,8 +96,8 @@ Dutch frame: "Spelen en leren, zonder reclame", never a game count that goes sta
 `tools/feature.html` (`tools/store_shots.py --feature`), which also writes `web/img/share.png`, the
 link-preview image of bazibo.nl (the Dutch feature graphic centred on 1200x630); `--share` remakes
 only that one. After either, `npm run stamp`; never edit `share.png` by hand. The store
-screenshots (`store/screenshots/<nl|en>/<size>/`, the same 8 per size) are the real app, shot by
-`tools/store_shots.py` on a real device's shape (360x640, 430x932, 768x1024) scaled into the frame's screen area and set in the brand's screenshot
+screenshots (`store/screenshots/<nl|en>/<size>/`, the same 8 per size: home, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen, Woordzoeker, Aankleden) are the real app in the full version, shot by
+`tools/store_shots.py --from <a worktree at origin/production>` on a real device's shape (360x640, the Play tablets 600x960 and 800x1280, 430x932, 768x1024) scaled into the frame's screen area and set in the brand's screenshot
 frame of that language (`design/brand/store/screenshot-frame-{nl,en}.svg`: the mark and the caption
 on top, the trust row below, on paper); every shot after the first has its own caption naming the game as the app does
 (`tools/store_captions.py` sets them in Fredoka as outlines into `design/brand/store/captions.json`; run it before

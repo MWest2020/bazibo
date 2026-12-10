@@ -80,6 +80,8 @@ export function main(out = join(ROOT, 'fastlane', 'metadata')) {
     const play = join(out, 'android', loc.play);
     write(play, { 'title.txt': f.name, 'short_description.txt': f.short, 'full_description.txt': f.full });
     copyShots(join(shots, 'play-phone-1080x1920'), join(play, 'images', 'phoneScreenshots'));
+    copyShots(join(shots, 'play-tablet-7-1080x1920'), join(play, 'images', 'sevenInchScreenshots'));
+    copyShots(join(shots, 'play-tablet-10-1440x2560'), join(play, 'images', 'tenInchScreenshots'));
     const feature = join(ROOT, 'store', lang === 'en' ? 'feature-graphic-en-1024x500.png' : 'feature-graphic-1024x500.png');
     copyFileSync(existsSync(feature) ? feature : join(ROOT, 'store', 'feature-graphic-1024x500.png'), join(play, 'images', 'featureGraphic.png'));
     copyFileSync(join(ROOT, 'store', 'play-icon-512.png'), join(play, 'images', 'icon.png'));
