@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500" role="img" aria-labelledby="feat-t">
-  <title id="feat-t">Bazibo — Play and learn, with no ads</title>
-  <desc>English feature graphic on paper, made from the Dutch one with the English caption and trust row of the English screenshot frame: the cut-paper b on its coloured scraps above the drawn name bazibo, one line of text and the trust row. All type is drawn as outlines; no font is loaded.</desc>
+  <title id="feat-t">Bazibo — Spielen und lernen, ohne Werbung</title>
+  <desc>German feature graphic on paper: the cut-paper b, the drawn name, the German line and trust row (outlines made by tools/store_captions.py --frames from the English one).</desc>
   <defs>
     <path id="feat-u2" d="M9.2 0C9.2 6.19 5.08 11.2 0 11.2C-6.08 11.2-11 6.19-11 0C-11-5.14-6.08-9.3 0-9.3C5.08-9.3 9.2-5.14 9.2 0Z"/>
     <g id="feat-mark">

@@ -40,10 +40,14 @@ def fields(lang):
     """The listing's store fields and Play's language code, read by store-to-fastlane.mjs."""
     js = (
         "import { listing, check, LOCALES } from './tools/store-to-fastlane.mjs';"
+        f"if (!LOCALES[{json.dumps(lang)}]) {{ console.error('--lang: one of ' + Object.keys(LOCALES).join(', ')); process.exit(2); }}"
         f"const f = listing({json.dumps(lang)});"
         f"console.log(JSON.stringify({{ f, problems: check(f, {json.dumps(lang)}), loc: LOCALES[{json.dumps(lang)}] }}));"
     )
-    out = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    run = subprocess.run(["node", "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True)
+    if run.returncode:
+        sys.exit(run.stderr.strip())
+    out = json.loads(run.stdout)
     if out["problems"]:
         sys.exit("over the store's limits: " + "; ".join(out["problems"]))
     return out["f"], out["loc"]["play"]
@@ -89,9 +93,10 @@ def snapshot(s, edit, skip):
 
 
 def main():
-    if "--lang" not in sys.argv:
+    at = sys.argv.index("--lang") + 1 if "--lang" in sys.argv else len(sys.argv)
+    if at >= len(sys.argv):
         sys.exit(__doc__)
-    lang = sys.argv[sys.argv.index("--lang") + 1]
+    lang = sys.argv[at]
     commit = "--commit" in sys.argv
     f, play = fields(lang)
     shots = ROOT / "store" / "screenshots" / lang
@@ -99,13 +104,13 @@ def main():
     for t, files in uploads.items():
         if len(files) != 8:
             sys.exit(f"{lang} {t}: {len(files)} screenshots, want 8")
-    feature = ROOT / "store" / f"feature-graphic-{lang}-1024x500.png"
-    if lang != "nl" and feature.is_file():
+    feature = ROOT / "store" / ("feature-graphic-1024x500.png" if lang == "nl" else f"feature-graphic-{lang}-1024x500.png")
+    if feature.is_file():
         uploads["featureGraphic"] = [feature]
 
     creds = service_account.Credentials.from_service_account_file(str(KEY), scopes=["https://www.googleapis.com/auth/androidpublisher"])
     s = idempotent(AuthorizedSession(creds))
-    edit = ok(s.post(f"{API}/edits"))["id"]
+    edit = ok(s.post(f"{API}/edits", timeout=300))["id"]
     print("edit", edit)
     done = False
     try:
@@ -132,8 +137,12 @@ def main():
             print("committed", edit)
     finally:
         if not done:
-            s.delete(f"{API}/edits/{edit}")
-            print("edit deleted (nothing committed)")
+            try:
+                r = s.delete(f"{API}/edits/{edit}")
+                print("edit deleted (nothing committed)" if r.status_code < 300 else
+                      f"edit {edit} not deleted ({r.status_code}): check in Play Console whether it was committed")
+            except Exception as e:  # never hide the error that brought us here
+                print(f"edit {edit} not deleted ({type(e).__name__}): check in Play Console whether it was committed")
 
 
 if __name__ == "__main__":

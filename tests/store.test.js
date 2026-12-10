@@ -12,7 +12,7 @@ for (const lang of Object.keys(LOCALES)) {
     // the App Store text while the iOS purchase is off: no word about a full version or buying,
     // and the note above it in the listing file is not part of it
     // (only while the switch is off; with it on, the section goes and iOS gets the normal text)
-    if (!IOS_STORE_PURCHASE) {
+    if (!IOS_STORE_PURCHASE && LOCALES[lang].apple) {
       assert.ok(f.ios.length > 200);
       assert.doesNotMatch(f.ios, /volledige versie|full version|betal|paying|kopen|buying|IOS_STORE_PURCHASE/i);
       assert.ok(f.ios.startsWith(lang === 'nl' ? 'Kinderspelletjes' : 'Kids games'), f.ios.slice(0, 60));

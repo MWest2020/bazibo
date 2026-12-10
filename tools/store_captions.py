@@ -61,8 +61,8 @@ CAPTIONS = {
         "kaart": "Kartenpuzzle: Europa",
         "kermis": "Farbenkirmes: stimmt die Farbe?",
         "tekenen": "Malen: dein eigenes Bild",
-        "tuintje": "Mein Garten: ganz nach dir",
-        "aankleden": "Anziehen: wähl die Kleider aus",
+        "tuintje": "Mein Garten: ganz wie du willst",
+        "aankleden": "Anziehen: wähl die Sachen aus",
     },
 }
 
@@ -74,6 +74,7 @@ FRAME_LINES = {
     },
 }
 EN_TRUST = "PEGI 3 · no data collected · no ads · open source"
+FRAME_DESC = {"de": "German feature graphic on paper: the cut-paper b, the drawn name, the German line and trust row (outlines made by tools/store_captions.py --frames from the English one)."}
 
 
 def setter(src, axes=None):
@@ -134,6 +135,8 @@ def write_frames(fredoka, nunito_src):
                     f'<g transform="translate({(1024 - cap["advance"] * 0.03) / 2:.1f} 400) scale(0.03)" fill="#28245c">\n    {path(cap)}\n  </g>', fg, count=1, flags=re.S)
         fg = re.sub(r'<g transform="translate\([\d.]+ 468\) scale\(0\.024\)" fill="#5a5585">.*?</g>',
                     f'<g transform="translate({(1024 - trust["advance"] * 0.024) / 2:.1f} 468) scale(0.024)" fill="#5a5585">\n    {path(trust)}\n  </g>', fg, count=1, flags=re.S)
+        fg = re.sub(r"<title([^>]*)>[^<]*</title>", lambda m: f"<title{m.group(1)}>Bazibo — {lines['caption']}</title>", fg, count=1)
+        fg = re.sub(r"<desc([^>]*)>[^<]*</desc>", lambda m: f"<desc{m.group(1)}>{FRAME_DESC[lang]}</desc>", fg, count=1)
         fg = fg.replace("the English caption of design/brand/store/screenshot-frame-en.svg", f"the {lang.upper()} caption of design/brand/store/screenshot-frame-{lang}.svg")
         fg = fg.replace("the English one of design/brand/store/screenshot-frame-en.svg", f"the {lang.upper()} one of design/brand/store/screenshot-frame-{lang}.svg")
         (store / f"feature-graphic-{lang}.svg").write_text(fg)

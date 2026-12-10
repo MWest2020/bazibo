@@ -2,7 +2,7 @@
 
 The German store listing (step 4 of the plan in [Deutsch](../docs/reference/i18n-de.md)). Google
 Play takes the name, the short description and the description (`tools/play_listing.py --lang
-de-DE`); the App Store fields below are a proposal only, for when App Store Connect gets a German
+de`); the App Store fields below are a proposal only, for when App Store Connect gets a German
 localization (Mark decides). The store's limit is in brackets. Always "du", never "Sie"; the game
 names exactly as the app shows them in German. The word games (Buchstaben, Wortsuche,
 Schwedenrätsel and the word parts of Schlange and Kleiner Igel) are hidden while the app speaks
@@ -69,7 +69,7 @@ KREATIV
 • Malen: mit dem Finger, allen Farben und einem Radiergummi.
 • Farben mischen: Wie wird aus Gelb und Blau Grün?
 • Anziehen und Mein Garten: Zieh Discos Freunde an und gestalte deinen eigenen Garten.
-• Klavier und Schlagzeug: Spiel mit, die nächste Taste leuchtet auf.
+• Klavier und Schlagzeug: Spiel mit, die nächste Taste oder Trommel leuchtet auf.
 • Papagei: Sag etwas, und der Papagei spricht es nach. Deine Stimme bleibt auf dem Gerät.
 • Disco und DJ-Pult: Lieder, Tänzer, Lichter, Loops und Regler.
 
