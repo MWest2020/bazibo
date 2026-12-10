@@ -29,6 +29,15 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+# the website-only files of web/ (tools/site-only.mjs, the one list): stripped from every app by the npm
+# hook capacitor:copy:after, so the APK must not carry them
+SITE_ONLY = re.findall(r"'([^']+)'", re.search(r"SITE_ONLY = Object\.freeze\(\[([\s\S]*?)\]\)", (ROOT / "tools" / "site-only.mjs").read_text()).group(1))
+
+
+def site_only(rel):
+    return any(rel.startswith(p) if p.endswith("/") else rel == p for p in SITE_ONLY)
+
 PACKAGE = "work.westerweel.bazibo.partner"
 MIN_SDK = "24"
 PERMISSIONS = {
@@ -160,6 +169,10 @@ def main():
         ours = {str(p.relative_to(web)): p for p in web.rglob("*") if p.is_file()}
         for rel, p in sorted(ours.items()):
             if rel == "js/partner-build.js":
+                continue
+            if site_only(rel):  # the website's own pages: never in an app (tools/site-only.mjs)
+                if rel in bundled:
+                    problems.append(f"assets/public/{rel} is website only and must not be in the APK (tools/strip-site-only.mjs)")
                 continue
             if rel not in bundled:
                 problems.append(f"web/{rel} is not in the APK")
