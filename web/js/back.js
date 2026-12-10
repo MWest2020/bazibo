@@ -37,6 +37,7 @@
 //   a Kralenketting round (or its card) -> its menu (the round is kept: "keep playing")
 //   a Verf mengen round, the studio (or its card) -> its menu (a round is kept: "keep playing")
 //   a Planeten round, Het zonnestelsel (or a card) -> its menu (a round is kept: "keep playing")
+//   a Verhalen story (or a card)       -> the story picker (the page is kept: "keep reading")
 //   an Egeltje garden (or its card)    -> its menu (the round is kept: "keep playing")
 //   the Egeltje menu                   -> from one kind of round to the kinds, then home
 //   the piano                        -> a song goes to the song list, free play to the home screen
@@ -63,7 +64,7 @@
 //   the home screen                    -> leave the app
 export function backAction({ screen, overlay = 'none' }) {
   if (overlay === 'busy') return 'ignore';
-  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
+  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
   if (screen === 'game') return 'pause';
   if (screen === 'dogudoku') return 'dogudoku-levels';
   if (screen === 'picturedoku') return 'picturedoku-levels';
@@ -94,6 +95,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'kermis') return 'kermis-menu';
   if (screen === 'kralen') return 'kralen-menu';
   if (screen === 'planeten') return 'planeten-menu';
+  if (screen === 'verhalen') return 'verhalen-menu';
   if (screen === 'verf') return 'verf-menu';
   if (screen === 'woordzoeker') return 'woordzoeker-menu';
   if (screen === 'zweeds') return 'zweeds-menu';

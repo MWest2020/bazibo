@@ -1,0 +1,86 @@
+# Verhalen (Stories)
+
+Short picture stories from around the world, read page by page. A trial on Mark's mail of 10 Dec
+2026: "Kunnen we een proef doen met onder action stories? Zullen vast genoeg stories zijn zonder
+license. Voorkeur korte verhaaltjes van over de wereld. Slide right voor een page turn of zo. Als dat
+werkt, ook feitenverhaaltjes maken". In `web/games/verhalen/` (id `verhalen`, ages 3-8, read aloud by a
+grown-up or read by the child), behind the release flag `verhalen: 'test'`: on the acceptance site
+and the PR previews, off for players until Mark says live.
+
+- **Where on the home screen: Leren**, beside Gevoelens and Planeten. Mark wrote "onder action";
+  Actie holds the games that move fast (Bubbels, Slangetje, Blokkenregen, Beweegdisco), and a calm
+  reading game sits better with the learning games. Moving it is one line: `group` in `meta.js`.
+- **The story picker**: a cover per story (the scene of one of its pages, the shell's picture cards),
+  its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
+  "Verder lezen" opens the page where the child left off (memory only).
+- **The book**: a picture and one to three short sentences per page (sometimes a fourth of one word,
+  "Verrassing!"); at most `MAX_WORDS` (24) words on a page in any language. The text is large (20 to
+  28 px, 1.35 line height) and centred under the picture; on a phone held sideways the picture stands
+  beside it. The bar names the story and "Bladzijde 3 van 9"; dots under the page show where you are.
+- **Turning the page**: a swipe from right to left is the next page, as in a book; from left to right
+  the page before (Mark: "slide right"; both directions work). The page follows the finger a little
+  and slides calmly out and in (about a quarter of a second); with reduced motion it simply changes.
+  Two big arrow buttons under the page do the same (84 x 64 px; keyboard and screen readers), and so
+  do the arrow keys. The page has `touch-action: none`, as every pointer-driven board: with `pan-y` a
+  quick swipe left Chrome flinging, and the next tap only stopped the fling (the smoke test caught it:
+  Nog een verhaal right after a swipe did nothing). The first page has no "back", the end page no "next" (the arrow is quiet, not faded).
+- **The end page**: "Het einde", Kaartpuzzel's world map (Natural Earth, public domain) with a pin
+  where the story comes from, and one line: "Dit verhaal komt uit Japan. Daar heet het “Omusubi
+  kororin”." No national flags. Then **Nog een verhaal** (the next story; after the last free story
+  without the full version: the story list with the offer over it, the end of the free part) and
+  **Terug** (the story list, on this story's cover).
+- **No voice** (the app's rule, and Mark's default for this trial: visual only), no sound but the
+  shell's tap, no timer, nothing to win or lose, no stars. A word-by-word highlight was left out: with
+  no voice there is nothing to follow.
+- **Free part**: the first two stories (De schildpad en de haas, Anansi). The full version opens all
+  five. That is the same split as the other games: a real taste for free, the rest for the €1.
+- **Saved: nothing.** No section in the save, nothing in Voortgang overzetten; the page in hand lives
+  in memory until the app closes (`tests/verhalen.test.js` reads the folder: no storage or network).
+- **Offline**: every file is in `sw.js`'s `ASSETS` (`npm run stamp`), loaded on demand like every game
+  (`web/js/game-loaders.js`) and precached by the worker.
+
+## The stories and where they come from
+
+Every text is **our own short retelling**, written for this app in Dutch, English and German. The
+tales themselves are old folk tales and fables in the public domain; no sentence of any modern
+translation, adaptation or picture book was used or followed. The pictures are drawn in code for this
+app (`art.js`, `scenes.js`).
+
+| Story (id) | From | Source | What we changed |
+|---|---|---|---|
+| De schildpad en de haas (`schildpad`) | Greece | A fable attributed to Aesop (6th century BC), among the best known of all fables | Ends kindly: the hare laughs and asks to walk back together; the moral in our own words ("Rustig doorgaan helpt ook") |
+| Anansi en de pot vol slimme ideeën (`anansi`) | Ghana (the Akan / Asante) | The Anansi folk tale of the pot of wisdom; Ntikuma is Anansi's child in the tradition | The sky god of some tellings is left out (a secular telling: Anansi gathers the ideas himself); the pot is not thrown in anger: Anansi laughs, it wobbles and cracks open |
+| De rollende rijstbal (`rijstbal`) | Japan | The folk tale *Omusubi kororin* ("kororin" is the sound of the rolling rice ball) | The greedy neighbour and the cat of some tellings are left out; the box holds rice cakes that the old couple share with the village (in some tellings, gold) |
+| De olifanten en de muizen (`olifanten`) | India | The Panchatantra (written down roughly between 200 BC and 300 AD), the fable of the mice who set the elephants free | No hunters and no traps: the elephants get tangled in thick creepers; the mice nibble them free |
+| Het feest in de wolken (`feest`) | Brazil | The folk tale *A festa no céu* (the party in the sky) | A heron carries the guitar (in many tellings a vulture with a viola); the toad does not land on stones: it floats into the lake, laughs and says next time it will just ask |
+
+Cultural care: the stories are secular folk tales, not sacred stories; Anansi is a spider and the
+other stories are about animals, so nobody's people are drawn as a joke; the old couple and their
+neighbour in Rijstbal are plain and friendly people, no costume. The place is a pin on a map, never a flag.
+
+## Later: true stories ("feitenverhaaltjes")
+
+Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
+it shows: a story is data (`stories.js`: an id, a place on the map and a number of pages), each page a
+scene (`scenes.js`) and a text (`strings.js`). A true story is one more entry, its scenes and its
+strings; a section "Echt gebeurd" in the picker would be one more list. Facts need a source per page,
+as Planeten's facts do.
+
+## Rules and internals
+
+- `meta.js`: the free part (`freeStories`). `stories.js` (pure): `STORIES`, `MAX_WORDS`, `turn` (never
+  before the first page or past the end page), `swipeDir` (right to left is next), `nextStory`,
+  `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map).
+  `scenes.js`: every page's picture as data. `art.js`: the backgrounds and the things (hare, tortoise,
+  spider, pot, mice, elephant, people, toad, heron, guitar, birds, trees and small marks), the cover,
+  the map and the tile; no ids, `url(#)`, `<use>`, styles or text. `verhalen.js`: the screens.
+- A new story: its entry in `STORIES` (and `meta.freeStories` only if Mark wants it free), its scenes
+  `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
+  languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
+  thing, a pin off its continent, scary words, or a drawing against the house rules.
+- Tests: `tests/verhalen.test.js`; `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_hidden`:
+  nothing while the flag is off; `verhalen_flow`: the tile in Leren, the covers and the fold, a story
+  read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
+  the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,
+  320x568, 844x390, 768x1024 and on a 1080p touch display with the large-screen tier, nothing off
+  screen and no sideways scroll, every story's end page).
