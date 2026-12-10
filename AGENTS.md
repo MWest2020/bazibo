@@ -150,8 +150,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   motion (moving things stand still), inactive text in `--bz-ink-quiet` (never faded). A new game or screen passes the smoke part `a11y` (axe-core)
   without an entry in `tests/a11y-baseline.json`, which only shrinks.
 - Touch targets 48 px or more (44 where a game's page says so). Where squares are smaller, a tap goes
-  to the nearest target that can be tapped now, with invisible hit buttons of 44 px for keyboard and
-  screen readers; but in Schaken, with a piece picked up, a tap inside a square is that square (never
+  to the nearest target that can be tapped now (Ludo/Pachisi also have invisible `MIN_HIT` 44 px
+  buttons for keyboard and screen readers); but in Schaken, with a piece picked up, a tap inside a square is that square (never
   a snap to a neighbour; only picking up or a tap on the frame snaps). Never sideways scroll from 320 px up.
 - Pictures in a set differ by shape and colour; colour games pass their colour-blind tests
   (Kleurenkermis, Verf mengen).
@@ -263,8 +263,8 @@ board or artwork:
   game; lights change at most once a beat (never a strobe).
 - Characters: nothing from a franchise (no famous chef rat or bear in a hat, Winkeltje's mouse never
   black round ears, shorts or gloves); dogs never look like cats (floppy or rounded ears; kittens
-  pointy ones); tigers are friendly cartoons (round ears, a smile, no teeth or claws); helper
-  characters (Pip, Bloempje, the Sun, the cook, the shopkeeper) are never sad or cross, at most curious
+  pointy ones); tigers are friendly cartoons (round ears, a smile, no teeth or claws); the games'
+  guide characters (Pip, Bloempje, the Sun, the cook, the shopkeeper) are never sad or cross, at most curious
   or puzzled; Papegaai's Beer is cuddly, never a monster. Chess pieces keep the classic shapes.
 - Money: never a real coin, note or bill design (no national side, map, stars, banknote architecture,
   ECB marks, portrait, seal or words of a real bill).
@@ -302,13 +302,21 @@ board or artwork:
 - Steen, papier, schaar: the count runs only after the child has chosen. Planeten: the solar system
   never turns by itself. Egeltje: only a step the child chooses can bump or touch, and a crow never
   steps next to the hedgehog. Ganzenbord: never more than `WAIT_TURNS` (2) missed turns. Kleurenkermis:
-  a race saves no stars.
+  a race saves no stars; Ja is a tick in a circle and Nee a cross in a square, ink on white (never
+  green and red), and nothing but the question has a colour that could hint at an answer; tiers 1-2
+  have as many Ja as Nee, never four of one in a row; tier 3 congruent words never more than a third.
+- Kangoeroe: a tap on the line never answers by itself. Mollentuin: the first tap is safe (no mole on
+  or around it) and never finishes the garden on its own. Woordzoeker: a drag that finds nothing is
+  never counted. Verf mengen: paint mixes subtractively, never by RGB averaging. Blokkenregen: the fall
+  stops on any card, the menu and in the background; only emptying the well costs a star.
+- Afval's bins carry a sign as well as their colour; each Limonade flavour has its own sign on every
+  layer. The home screen stays calm: no `#home-bg` canvas, no animation frames while it shows.
 - Verstoppertje: with the peek slid away a spot with a hint draws 0 pixels different from one without
   (a new animal, spot or feature must pass `verstop_hint_pixels`); an animal never hides behind the kind of spot or in the
   place of an animal of the round before, and no kind or cell more than `MAX_SAME_SPOT` (2) times in a
   tier's 6 rounds.
-- Letters: a tier is harder by what must be told apart, never by the number of tiles. Word-bank words:
-  capitals, at most 7 letters, no lange ij to build. Zweedse puzzel: a written clue never holds its answer.
+- Letters: a tier is harder by what must be told apart, never by the number of tiles. The word bank is
+  a-z only with no lange ij to build; Slangetje's words: capitals, at most 7 letters, no lange ij. Zweedse puzzel: a written clue never holds its answer.
 - Klok kijken: options never show the same clock twice; analogue and digital always agree.
 - Ludo/Pachisi: the smoke test taps where a pawn is drawn, never a hit centre.
 
