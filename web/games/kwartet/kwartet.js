@@ -722,6 +722,10 @@ export function createKwartet(shell) {
   function renderHand() {
     const box = $('#kwartet-hand');
     box.textContent = '';
+    // kwartet-tien: with 10 sets a wide screen shows the hand in two columns (kwartet.css); 8 or fewer as before
+    const many = game.sets.length > 8;
+    box.classList.toggle('many', many);
+    $('#kwartet-stage').classList.toggle('many', many);
     const mine = $('#kwartet-mine');
     mine.textContent = '';
     const own = $('#kwartet-own');

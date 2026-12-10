@@ -65,6 +65,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
   over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
   older parts of the four games force it off with `EINDBORD_OFF`).
+  `'test'` too, waiting for his "live" (his chat of 10 Dec 2026, "kwartet mag 10 set hebben voor alle leeftijden"):
+  `'kwartet-tien'`, Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the
+  full version (two players 8 cards each), the 6 and 8 picked from all ten, no age on the set choices; free stays 4
+  sets and up to 3 players; off, a saved 10 opens as 8 ([Kwartet](../games/kwartet.md); smoke part `kwartet-tien`;
+  `kwartet_flow` and `kwartet_layouts` force it off with `KWARTET_EIGHT`). On "live", the store listings' Kwartet
+  line (`store/listing-*.md`: "6 en 8") becomes "6, 8 en 10" with the next store texts.
   `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
   `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an

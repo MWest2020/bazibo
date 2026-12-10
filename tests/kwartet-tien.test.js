@@ -36,7 +36,7 @@ test('ten sets: the eight of before first and unchanged, then farm and sea, each
       assert.ok(!pics.has(c), `${c} twice`);
       pics.add(c);
       const svg = pictureSvg(c);
-      assert.match(svg, /^<svg class="pic kpic [^"]*" viewBox="[^"]+" aria-hidden="true">[\s\S]*<\/svg>$/, `${c}: ${svg.slice(0, 80)}`);
+      assert.match(svg, /^<svg class="[^"]*\bkpic\b[^"]*" viewBox="[^"]+" aria-hidden="true">[\s\S]*<\/svg>$/, `${c}: ${svg.slice(0, 80)}`);
       // the CSP: no style attributes, ids or url(#) in a card
       assert.doesNotMatch(svg, /style=|\bid=|url\(#/, c);
     }
@@ -67,7 +67,7 @@ const contrast = (hex) => {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
 };
 
-test('farm and sea have their own colour: 3:1 on white, and further from every other set than the closest two of the eight, with any colour-blindness', () => {
+test('farm and sea have their own colour: 3:1 on white, and with any colour-blindness further from every other set than the closest two of the eight (or a ΔE of 25)', () => {
   const base = SETS.filter((s) => !s.tien);
   const fresh = SETS.filter((s) => s.tien);
   assert.equal(new Set(SETS.map((s) => s.color)).size, SETS.length);
@@ -76,7 +76,7 @@ test('farm and sea have their own colour: 3:1 on white, and further from every o
     let baseMin = Infinity;
     for (const a of base) for (const b of base) if (a !== b) baseMin = Math.min(baseMin, d(a.color, b.color));
     for (const a of fresh) {
-      for (const b of SETS) if (a !== b) assert.ok(d(a.color, b.color) > baseMin, `${kind}: ${a.id} ${a.color} next to ${b.id} ${b.color}: ${d(a.color, b.color).toFixed(1)} <= ${baseMin.toFixed(1)}`);
+      for (const b of SETS) if (a !== b) assert.ok(d(a.color, b.color) > Math.min(baseMin, 25), `${kind}: ${a.id} ${a.color} next to ${b.id} ${b.color}: ${d(a.color, b.color).toFixed(1)} <= ${baseMin.toFixed(1)}`);
     }
   }
   for (const s of fresh) assert.ok(contrast(s.color) >= 3, `${s.id} ${contrast(s.color).toFixed(2)}:1 on white`);

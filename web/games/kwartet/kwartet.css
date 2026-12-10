@@ -203,6 +203,13 @@ button.kcard:focus-visible { outline: 4px solid var(--bz-focus); outline-offset:
 .kwartet-ov { display: inline-flex; }
 .ov-art .kwartet-ov svg, .ov-art .vier-ov .robot { width: 84px; height: 84px; }
 
+/* kwartet-tien: a hand of 10 sets on a wide, tall screen (a laptop, a tablet sideways, a classroom
+   display) stands in two columns, so more of it is in view; phones keep one column and scroll */
+@media (min-width: 900px) and (min-height: 600px) {
+  #kwartet-stage.many { max-width: 1000px; }
+  .kwartet-hand.many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 20px; row-gap: 8px; }
+}
+
 /* short sideways phones: the HUD a column on the left, the players beside the hand */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-kwartet { flex-direction: row; }

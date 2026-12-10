@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0ad4407f81';
+const VERSION = 'bubbels-b0441d4132';
 const ASSETS = [
   './',
   'index.html',
@@ -434,7 +434,7 @@ const HASHES = {
   './': '702ef26ecf440e99',
   'index.html': '702ef26ecf440e99',
   'css/style.css': '601af9d31181ecb7',
-  'css/groot.css': '5456c3a58056cd87',
+  'css/groot.css': '548bf3677028f898',
   'css/splash.css': '0b863f3600cf1ec8',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -444,14 +444,14 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '2753cf8f694f2c6a',
   'js/games.js': 'b819f2406ec0d223',
-  'js/release.js': '89b8725f6ea96946',
+  'js/release.js': '5ffc358bcb14beb7',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'c237479ef9a44fff',
+  'js/storage.js': '4bb2bf663b71406d',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
@@ -575,12 +575,12 @@ const HASHES = {
   'games/pachisi/rules.js': 'bebdabb7f12bfd8d',
   'games/pachisi/strings.js': '6e3325988f83bc4c',
   'games/kwartet/ai.js': 'e350828c71ff2de9',
-  'games/kwartet/art.js': 'b22e8cb6e26b065e',
-  'games/kwartet/kwartet.css': '2e2c3a1cf1c8ae0b',
-  'games/kwartet/kwartet.js': '54eca448cf327ec9',
-  'games/kwartet/meta.js': 'dcd37565559c7546',
-  'games/kwartet/rules.js': '83ed750571cb5f84',
-  'games/kwartet/strings.js': '9f8d02d0b7ac7e7b',
+  'games/kwartet/art.js': '78c07ffb97a10ee7',
+  'games/kwartet/kwartet.css': 'a99901a83697ec62',
+  'games/kwartet/kwartet.js': 'b4dac36268c4312a',
+  'games/kwartet/meta.js': '031337ef9732310d',
+  'games/kwartet/rules.js': '8cc8c0d7bb88355a',
+  'games/kwartet/strings.js': 'b74a2cd5eefed7fc',
   'games/slang/art.js': '40b4d2dd1de4f401',
   'games/slang/levels.json': 'dfb60690233cf07e',
   'games/slang/meta.js': '6c9f5bf875e29426',
