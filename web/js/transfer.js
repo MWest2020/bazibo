@@ -518,7 +518,7 @@ export function sanitizePayload(doc) {
  *  it where no code can be entered). The Android app keeps it (Mark, 3 Dec 2026) and checks it
  *  offline at its next start, like a code typed in. */
 function withCode(out, stored, payload, keep = true) {
-  if (keep && typeof payload.unlockCode === 'string' && !(typeof stored?.webUnlock?.code === 'string')) out.webUnlock = { code: payload.unlockCode, activated: false, retried: false };
+  if (keep && typeof payload.unlockCode === 'string' && !(typeof stored?.webUnlock?.code === 'string')) out.webUnlock = { code: payload.unlockCode, activated: false, retried: false, pending: true }; // still to be counted here (pending: the apps, #174)
   return out;
 }
 
