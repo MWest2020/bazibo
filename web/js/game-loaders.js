@@ -50,3 +50,25 @@ export const LOADERS = Object.freeze({
   schenken: () => import('../games/schenken/schenken.js').then((m) => m.createSchenken),
   beweeg: () => import('../games/beweeg/beweeg.js').then((m) => m.createBeweeg),
 });
+
+// A piece of code that did not come (issue #221): a browser cancelled the request (Chromium, a module
+// served by the service worker: net::ERR_ABORTED, #245) or the connection dropped. The same words as
+// js/herstart.js's (tests/herstart.test.js keeps the two equal).
+const LOAD_FAILURE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk [^ ]+ failed|Failed to load module script/i;
+
+/** Whether an error says that a piece of code did not load (and not that it loaded and broke). */
+export function isLoadFailure(err) {
+  if (!err) return false;
+  if (err.name === 'ChunkLoadError') return true;
+  return LOAD_FAILURE.test(typeof err === 'string' ? err : String(err.message || ''));
+}
+
+/**
+ * Load a game's code (`load`: its LOADERS entry); with `retry` (the release flag herstart-vangnet)
+ * a load that did not come is asked once more at once, before anyone sees a card. Today's browsers
+ * fetch a failed module again on a new import (Chromium and Firefox, checked 10 Dec 2026), so this
+ * helps without a reload; an error of the code itself is never retried.
+ */
+export function loadCode(load, retry) {
+  return load().catch((err) => (retry && isLoadFailure(err) ? load() : Promise.reject(err)));
+}

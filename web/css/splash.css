@@ -36,3 +36,29 @@ html, body { margin: 0; background: #fbf7f0; }
   #splash { transition: none; }
   .splash-spin { animation: splash-show 0.2s ease-out 0.3s forwards; }
 }
+/* The card of js/herstart.js: a start whose code did not come, after its one reload (#221). Only
+   this sheet is sure to be in then, so the card is styled here: calm, ink on paper, one big button. */
+.herstart-card {
+  max-width: min(22rem, calc(100vw - 48px));
+  padding: 20px 24px 24px;
+  border-radius: 20px;
+  background: #fff;
+  color: #28245c;
+  text-align: center;
+  font: 18px/1.4 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgba(40, 36, 92, 0.12);
+}
+.herstart-card h2 { margin: 0 0 8px; font-size: 22px; }
+.herstart-card p { margin: 0 0 18px; }
+.herstart-retry {
+  min-height: 56px;
+  min-width: 200px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #4f43c4;
+  color: #fff;
+  font: 700 19px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.herstart-retry:focus-visible { outline: 3px solid #28245c; outline-offset: 3px; }

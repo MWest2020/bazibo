@@ -21,7 +21,7 @@ import { REVOKED } from './revoked.js';
 import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
 import { testBuildOn, withTestUnlock } from './test-unlock.js';
 import { TILE_ART } from './tile-art.js'; // the tiles' pictures, made from each game's art by tools/gen-tile-art.mjs
-import { LOADERS } from './game-loaders.js'; // each game's code, loaded on demand (loadGame)
+import { LOADERS, loadCode } from './game-loaders.js'; // each game's code, loaded on demand (loadGame)
 import { urlLang, setCanonical } from './seo.js';
 import '../games/bubbels/strings.js';
 import '../games/dogudoku/strings.js';
@@ -70,6 +70,9 @@ import '../games/schenken/strings.js';
 import '../games/beweeg/strings.js';
 
 const $ = (sel) => document.querySelector(sel);
+
+// main.js runs, so every static import came: js/herstart.js's backstop (no start after 20 s) stands down
+document.documentElement.dataset.boot = '1';
 
 // The app's stylesheets (css/style.css and every game's, `data-app-styles` in index.html) are linked
 // as print media, so the splash (css/splash.css) paints before them; here they become the page's
@@ -806,10 +809,11 @@ function shellFor(gameId) {
 const loading = {}; // id -> the promise of that game, made and loaded (init) once
 const loaded = {}; // id -> true once the game is made and its init has run (it can open)
 
-/** Load a game's code, make it (once) and run its init; a failed load is tried again next time. */
+/** Load a game's code, make it (once) and run its init; a failed load is tried again next time. A load
+ *  that did not come is asked once more at once (loadCode, release flag herstart-vangnet, #221). */
 function loadGame(id) {
   if (!loading[id]) {
-    loading[id] = LOADERS[id]()
+    loading[id] = loadCode(LOADERS[id], isOn('herstart-vangnet'))
       .then(async (make) => {
         const game = games[id] || (games[id] = make(shellFor(id))); // made once, also when its init is tried again
         // a game whose data did not load says so itself when it is opened (Bubbels, Dogudoku, ...);
@@ -869,7 +873,7 @@ function startGame(id) {
       if (opening !== want) return;
       const ours = loadingCardOf(want);
       clearOpening();
-      if ((ours || $('#overlay').hidden) && currentScreen() === want.screen) showLoadFailed();
+      if ((ours || $('#overlay').hidden) && currentScreen() === want.screen) showLoadFailed(id);
     },
   );
   return true;
@@ -883,14 +887,29 @@ function cancelOpening() {
   if (id) document.querySelector(`#tile-groups [data-game="${id}"]`)?.focus({ preventScroll: true });
 }
 
-/** A game's code did not come (offline on the first visit, a connection that broke): try again (a new
- *  start, since the browser keeps a failed module import for the page), or back. */
-function showLoadFailed() {
+/** A game's code did not come (offline on the first visit, a connection that broke): try again, or back.
+ *  With the release flag herstart-vangnet (#221; Mark, 10 Dec 2026: "Kind verliest huidig spel dan niet?")
+ *  Opnieuw loads it again in this page: the game the child is in (Aankleden's "Naar Tekenen" asks for
+ *  Tekenen from inside a game) and everything in memory stay as they are. Today's Chromium and Firefox
+ *  fetch a failed module again; for a browser that keeps it, a second Opnieuw for the same game on the
+ *  home screen (no game open, the update reload's calm moment) starts anew. Never a reload from a game.
+ *  With the flag killed Opnieuw is a new start, as before. */
+const failedInPage = new Set(); // games whose Opnieuw in the page failed too (a browser that keeps a failed import)
+function showLoadFailed(id) {
+  const inPage = () => {
+    failedInPage.add(id);
+    $('#overlay').hidden = true; // not hideOverlay(): no update reload between Opnieuw and its game
+    startGame(id);
+  };
+  // the second Opnieuw for the same game, tapped on the home screen (the calm moment of the update reload:
+  // no game open), may start anew, for a browser that keeps a failed module for the page; never in a game
+  const calmRestart = () => currentScreen() === 'home' && failedInPage.has(id);
+  const again = isOn('herstart-vangnet') ? () => (calmRestart() ? location.reload() : inPage()) : () => location.reload();
   showOverlay({
     title: t('error.title'),
     text: t('home.loadFailed'),
     buttons: [
-      [t('error.retry'), 'big primary', () => location.reload()],
+      [t('error.retry'), 'big primary', again],
       [t('common.back'), 'big secondary', hideOverlay],
     ],
   });
@@ -1573,6 +1592,12 @@ function listenForBack() {
 // the home tiles are drawn; then a short fade and it is gone. Also when the start fails, so a card
 // that explains it is never hidden behind the splash.
 function hideSplash() {
+  // js/herstart.js's card (a slow start it gave up on) made the app inert behind the splash: give it back
+  const app = document.getElementById('app');
+  if (app?.inert || app?.hasAttribute('aria-hidden')) {
+    app.inert = false;
+    app.removeAttribute('aria-hidden');
+  }
   const el = document.getElementById('splash');
   if (!el || el.classList.contains('out')) return;
   el.classList.add('out');
