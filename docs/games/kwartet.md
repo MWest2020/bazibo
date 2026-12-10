@@ -36,3 +36,25 @@ The Dutch quartets card game, in `web/games/kwartet/` (rules in `rules.js`, the 
   games with one child, counters that only go up) and the last menu choice. A game in progress is
   kept while the app stays open ("keep playing"); a question on screen when the child leaves is
   answered at once on return.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Kwartet: rules in `web/games/kwartet/rules.js` (pure, tested: every card dealt once, asking only
+for a missing card of a set you hold and only someone with cards, a yes keeps the turn and a no
+passes it round the table, a whole set is laid down at once (also after the deal), players without
+cards are skipped, most kwartetten wins). Two players play with a pile (Mark, 17 Nov 2026: without
+one every question gets a yes): `handSize` cards each (5, 6, 7 for 4, 6, 8 sets), the rest face
+down; a no means `draw` (the top card; the very card asked for keeps the turn), a hand that runs
+empty takes a card from the pile at once, an empty pile just passes the turn. Three or four players
+share every card, no pile. The computers in `ai.js` use only what the table saw (never hidden cards
+or the pile: who asked for what, who gave what, who said no, a lucky draw), remember it only now and
+then, and stay gentle: 200 seeded games check that every ask is legal, every game ends, an attentive
+child wins or shares at least 95 of 200 against two computers and 115 of 200 against one with the
+pile. Sets in `art.js`: four cards each, each picture unique, a name and an ask
+form (`kwartet.card.<id>`, `kwartet.the.<id>`: "de appel", "het lieveheersbeestje") in both
+languages; long Dutch names get a soft hyphen. With more than one child the hands stay hidden
+between turns (the pass card); never show one child's cards to the next (a child who draws sees
+the new card until the pass card, the card is not named in the status). Free: 4 sets, up to 3
+players; the full version adds 6 and 8 sets and a 4th player.

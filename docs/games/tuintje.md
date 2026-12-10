@@ -70,3 +70,24 @@ nothing wrong, no timers, nothing spoken.
 - **Saved** under `games.tuintje`: `plants` (`{ p0: 'tulp:30:70', ... }`, one option of at most 32
   small values, so it travels through Voortgang overzetten as it is; a female blackbird is `merelv`),
   `ownKinds` (which kind each own flower is), `howSeen`, `night` (the night garden is on), and the own flowers' colours as colouring pages (`art`, through `saveArt`).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Mijn tuintje (My Garden, id `tuintje`, in Creatief; Mark, 4 Dec 2026: "een tuintje die je kan versieren met
+bloemen, struiken, bomen, vogeltjes en diertjes, etc. En dat er ook een optie is om je bloemen zelf in te
+kleuren"): the rules are pure in `garden.js` (a place is x, y in percent, on the lawn from `GROUND_TOP`, a
+butterfly in the air; `plant`, `move`, `remove`, `freeSpot`, `drawOrder`; at most `MAX_PLANTS` (32), so the
+garden is one option of 32 small values (`encode`/`decode`, `{ p0: 'id:x:y' }`) and travels through
+`sanitizePayload` as it is). The things are drawn by agy in `garden-art.js`, each standing on its ground point
+with a measured frame; a new one needs an entry in `ITEMS` (its size), a drawing and frame,
+`tuintje.item.<id>` and `tuintje.the.<id>` in both languages, and must pass `tests/tuintje.test.js`. Every
+thing in the garden is a button of 44 px or more (`MIN_TARGET`), picked by a tap, then dragged, moved with the
+arrow keys or taken away with the bin or Delete; a drag back into the catalog takes it away. The catalog
+looks like Aankleden's (its `ak-` classes; the rooms share `.ak-room`). Birds hop, the butterfly flutters,
+flowers sway: CSS on the drawing only, under `prefers-reduced-motion: no-preference`. Own flowers
+(`eigen1`..`eigen6`, `OWN_KINDS` tulip, daisy, round flower) are colouring pages through `colour-in.js`; a new
+one is kept once it has a colour (`ownKinds`, `saveArt`). `tests/tuintje.solvable.test.js`: every thing in by
+a tap and a drop, moved, out, and random children. Free: `FREE_ITEMS` (10) and the own flowers. Saved:
+`plants`, `ownKinds`, `howSeen`, `art`.

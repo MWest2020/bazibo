@@ -45,3 +45,86 @@ every line in a speech bubble. Harder by what must be told apart, never by speed
 words, four (six with `kermis-meer`), on purpose: the game is about a colour word in another ink, so
 it gets no more words. Its things are pictures, and `kermis-meer` (#251) already gave 3-5 nine more
 and other things every play.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Kleurenkermis (Colour Fair, id `kermis`; Mark, 26 Nov 2026, after a C64 mini-game: a colour word in
+another ink, does the word match the colour?): the Stroop effect, a generic psychology principle,
+made our own. Never use the original's name ("Red is Blue") or its look or art, in code, strings or
+store texts. "Kleurenkermis" / "Colour Fair" were checked: no game, app or brand by those names (26 Nov
+2026). At a calm fair stall drawn in code (a cream and wood awning, no bright colours) a chameleon
+(`hostSvg`, teal, a colour no answer has, tested ΔE 20+ from every ink; nothing from a franchise) says
+every line in a speech bubble (`hostLine`/`lineText`, pure, tested in both languages over every line
+of 200 rounds per tier, never "fout"). The rounds, a tap and the race are pure in `rules.js` (tested in
+`tests/kermis.test.js`, 200 seeds per tier); the colours and things in `colours.js`; every drawing in
+`art.js`. Tiers are harder by what must be told apart, never by speed: t1 (3-5) a thing in a colour,
+"Klopt deze kleur?", Ja or Nee with big buttons (`THINGS`: things with one clear colour, each with a
+`not` list of colours that are plainly wrong for it, never one it really comes in, like green or red
+bananas, purple carrots, autumn leaves or a copper beech's purple leaves; things with many real
+colours or none stay out: no tomatoes (pink, purple, brown kinds), aubergines (yellow, white) or a
+drop of water (no colour, and a red drop reads as blood); Mark checks it); t2 (6-7) `rood`, `blauw`, `geel`, `groen` in their
+own or another ink, Ja or Nee; t3 (8-10) the real Stroop task, "tik de kleur van de letters, niet het
+woord", four colour buttons (of `STROOP_COLOURS`) that always hold the ink and the word's colour. Tiers
+1 and 2 have as many Ja as Nee in every round (never four of one in a row); in tier 3 the word is its
+own ink in `CONGRUENT` (2) of 8, never more than a third. A thing is drawn with `kk-body`/`kk-line`
+and coloured by `--kk-ink` on its box; after the answer it turns slowly to its own colour; its details
+(a stalk, spots) are never close to its own colour (tested), so a "Nee" picture never shows the right
+one. The word is HTML text with a dark outline (yellow too), sized to its sign (`cqi`/`cqb`).
+Colour-blind safe (tested): every pair of inks a question can put side by side (tier 2's four, tier
+3's six, a thing's own colour against each of its `not` colours) is CIE76 ΔE 18 or more apart for
+normal vision and simulated protanopia and deuteranopia (Machado 2009) and 15 or more for
+tritanopia; red is dark and green light (20+ apart in lightness), so they never differ by hue
+alone; tier 3 has pink instead of purple (blue and purple merge for many colour-blind children);
+every colour button has its own shape (`SHAPES`: circle, square, triangle, diamond, hexagon, star)
+and its name; Ja is a tick in a circle and Nee a cross in a square, ink on white, never green and
+red; the players' corners and symbols are ink only, so nothing on screen but the question has a
+colour that could hint at an answer.
+Rustig (`calm`, the default): no time; alone, Ja/Nee or the colours big at the bottom; together (2
+children on one tablet, Mark: "elk een hoek, om de beurt"; `PLAYER_COUNTS` is 1 or 2 since Mark's
+playtest of 5 Dec 2026, "Hou het bij 1-2 mensen", and `cleanPlayers` makes a saved 3 or 4 into 2;
+the code for Wolk and Bloem in the other corners stays but no menu offers it) each has a corner, Zon
+bottom left, Maan top right (`SLOTS`: two children always diagonal), the top corner
+turned 180 degrees and the sign shown twice (one copy upside down, `kk-faces`); they take turns, the
+corner whose turn it is in the group's tint, the others dimmed and disabled; on short screens the
+chameleon keeps quiet there and the lit corner says whose turn it is. A tap that does not fit is
+greyed with a short line ("Kijk nog eens..."), counted once per question; when one answer is left,
+or after `MAX_TRIES` in tier 3, the answer glows; `starsFor` counts mistakes only.
+Race (`race`, the full version; the one documented exception to "no timers / never by speed" in the
+hard rules): 1 or 2 children at once, each in their own corner, touch at once (answers on
+`pointerdown`, every finger its own; the keyboard's click too). The first right tap wins the
+question's point (`raceTap`, time passed in); a wrong tap pauses only that child for `PAUSE_MS` (a
+quiet ring, the buttons dimmed; no sound, no red, no point lost), and after `triesFor` wrong taps (one
+on Ja/Nee, two of four colours) that child is out of the question (`isOut`), so guessing never wins by
+elimination: tested over 200 rounds per tier, a child tapping at once never beats one who answers
+right after 2 s more than about half the time, and loses the rest. When every child is out the
+answer is shown and nobody gets the point (`allOut`, "Niemand dit keer..."). `NEXT_MS` between
+questions. Alone, the child ("Jij") races the little turtle (`turtlePlan`, seeded: 2.6-6 s, mostly
+right; on four colours it waits out its pause and tries again, on Ja/Nee one wrong tap puts it out
+like a child). Back or the app going to the background leaves a race for the menu; "Verder spelen"
+goes on with the question as it was (who is out, what was tried), the turtle planning only the taps
+it has not made. The end card places everyone (`places`: the same points share a
+place) with "Goed gespeeld, allemaal!". A race card with Start! comes before every race. A race saves
+no stars. No voice; the shell's `plink`, `boop` and `chime`. Every target 48 px or more. Free: tier 1
+in Rustig, alone or together (`meta.freeTiers`, `meta.freeModes`); the full version adds tiers 2 and
+3, random rounds and the race. Saved: stars per round (Rustig), random rounds per tier, `howSeen`
+(per tier and `race`), `lastTier`, `lastMode` and `lastPlayers` (all shapes `sanitizePayload` already
+knows; a transfer round trip is tested). A new thing needs a drawing in `THING_ART`, an entry in
+`THINGS` (with `not`), `kermis.thing.<id>` and `kermis.an.<id>` in both languages, and must pass the
+colour tests.
+Mark's mail of 7 Dec 2026 ("colour fair bij 2 spelers dezelfde items toont: dat haalt de twee-speler
+modus onderuit. Verder, meer verschillende items natuurlijk goed"), two release flags, both `'test'`:
+`kermis-eigen`: two children each get a round of their own (`makeRounds`, one seeded stream per child,
+just as fair: the same tier and count, each half Ja and half Nee, in tier 3 each `CONGRUENT` words in
+their own ink; in tier 1 never a shared thing, in tiers 2 and 3 never the same word at the same
+moment). Racing, each corner has its own question at the same time and the sign copy facing each child
+(Zon below, Maan upside down) shows theirs, named "Zon: ..." for a screen reader; the first right tap
+on your own question wins; when both are out, "Niemand dit keer. Kijk wat er oplicht" and each corner
+lights its own answer. Taking turns (Rustig), each child gets half a round of their own, Zon, Maan,
+Zon... (`takeTurns`); the sign shows the question of whose turn it is. Racing the turtle is unchanged.
+`kermis-meer`: nine more things for 3-5 (`more: true` in `THINGS`: zonnebloem, bij, kers,
+paddenstoel, brandweerauto, pompoen, goudvis, krokodil, egel; `THING_IDS_MORE`), oranje and roze for
+6-7 too (`WORD_COLOURS_MORE`, the six of tier 3, so just as far apart), every play of a menu round
+with other things (a fresh seed), and the things shown lately in the game come last (`avoid`, kept
+while the app is open). With both flags off every round is exactly as before (tested).

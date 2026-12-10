@@ -46,3 +46,23 @@ nothing spoken.
   back to the shop), textiles. The list is data in `items.js`; Mark checks it.
 - Free: every round for 3-5 (`meta.freeTiers`). The full version adds 6-7 and 8-10.
 - Saved under `games.afval`: stars per round, the how-to cards seen and the last tier.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Afval sorteren (Sort the Rubbish, id `afval`; Mark: "Afval sorteren"): the bins and things are data
+in `items.js` after Milieu Centraal's national guidance (sources in its header and in
+`docs/games/afval.md`): gft, papier, pmd (with drink cartons), glas (jars and bottles; a drinking
+glass is rest), rest, and for 8-10 `winkel` (batteries and anything with a plug or battery back to
+the shop). Regional differences (nascheiding, drink cartons) are named in the docs; things whose bin
+depends on the town or on dirt stay out (plastic bags, tissues, a greasy pizza box, deposit bottles
+and cans, textiles; tested that they are absent). Every thing needs a picture in `ITEM_ART`, a tier,
+`afval.item.<id>` and `afval.why.<id>` in both languages (tested); Mark checks the list. Rounds and a
+choice are pure in `rules.js` (200 seeds per tier: the tier's bins and things only, every bin in a
+round, no thing twice, from 6-7 on at least half new things; the menu's rounds show every thing new
+at that age). Drag the thing to a bin or tap the bin (pointer events on the thing, `touch-action:
+none`); right: the why line; not right: the bin greys, the line names it, counted once per thing,
+after `MAX_TRIES` the right bin glows. `starsFor` counts mistakes only. Bins carry a sign as well as
+their colour, and are big (Mark's playtest: "mogen de prullenbakken iets groter"; pictures 76 px or more on phones, 120 on tablets, never over the thing or its line, smoke-tested at five sizes). Bloempje (Mark: "iets van een blij diertje of blije bloem"; `flowerSvg` in `art.js`, no ids/url(#)/styles/text, tested) grows a stage per thing sorted, hops on a right bin, looks puzzled (never sad or cross) on one that does not fit, and dances in full bloom at the end and on the end card; still with reduced motion, its face still changing. No timers, no voice; the shell's `plink`, `boop`, `chime`. Free: t1 (`meta.freeTiers`).
+Saved: stars per round, `howSeen`, `lastTier`.

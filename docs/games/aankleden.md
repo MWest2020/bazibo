@@ -82,3 +82,42 @@ no timers, nothing spoken.
   with Tekenen, up to `DRAWINGS_BUDGET` characters per code, newest first. When the drawings do not
   all fit the codes the oldest are left out and the card says how many; a print whose drawing stayed
   behind is not drawn on the other device (tested in `tests/aankleden.test.js` through a whole code).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Aankleden (Dress Up, id `aankleden`, in Creatief; Mark, 4 Dec 2026: "Die ene poppetjes die je hebt kan je
+kleren voor maken ... broekjes, shirts, jurken of accessoires (stropdas, strikjes, haarclipjes, vleugels,
+staarten, etc)" and "een optie om je eigen shirt of broek in te kleuren"): the child dresses Disco's three
+friends, drawn from Disco's own parts (`dancerParts`, `BUILD` in `disco/art.js`; keep `dancerSvg`'s output the
+same when you touch them). The catalog and its rules are pure in `catalog.js` (one piece per slot, a dress
+instead of a top and trousers, `toggle`/`wear`/`cleanOutfit`); body-fitted pieces are cut by `fit.js` from
+each friend's outline (`halfWidth`; a shirt from the arm line with the neckline under the face, sleeves from
+the body edge, trousers on the legs); accessories are drawn in their own frame in `items-art.js` (drawn by
+agy from our brief, checked by hand) and placed at `ANCHORS`. A new piece needs an entry in `ITEMS`, a drawing
+(a case in `garmentLayers` or a fragment with its frame), `aankleden.item.<id>` and `aankleden.the.<id>` in
+both languages, and must pass `tests/aankleden.test.js` (inside the window, glasses on the eyes, hats on the
+head, no ids/url(#)/styles/text). For everyone: never "boys" or "girls", never "zijn" or "haar" for a friend
+(tested). The own clothes (`mijnshirt`, `mijnbroek`, `mijnjurk`) are colouring pages coloured through
+`colour-in.js`, the same part ids on the page and on every friend, saved with `saveArt`. Tap or drag a piece
+on (taps on click; a drag starts after `DRAG_START` px, `touch-action` pan-x upright and pan-y sideways so the
+catalog still scrolls, the click after a drag eaten), a tap again takes it off; every piece a button with its
+name visible and `aria-pressed`, a live line for every change. `tests/aankleden.solvable.test.js`: every
+piece on and off on every friend, over every other piece, and random children. Free: `FREE_ITEMS` (13
+pieces) and the own clothes; locked pieces come after the free ones in their tab with a padlock (a tool on
+the play screen, no fold). Saved: `outfits` (per friend), `lastFriend`, `howSeen`, `art` (the own clothes),
+`prints`. "Uit mijn tekeningen" (Mark, 5 Dec 2026: "overbrengen, na opslaan in vrij tekenen"; its release flag
+`RELEASE['aankleden-print']` in `web/js/release.js`, checked with `isOn`, on since his "live"), the last card
+under Kleur zelf, puts a drawing from Tekenen's album on `mijnshirt` (below the neckline, `printBox`) or
+`mijnjurk` (the skirt) as a print (`PRINT_ON`): `prints` keeps only the drawing's id; `print.js` draws the
+drawn part (`contentBox`) scaled by `placement` (fill, at most `GROW` times "all fits") on a canvas clipped to
+the garment path and hands art.js an `<image>` with a `data:` URL (never a clipPath or id); art.js redraws the
+outline over it. Without a canvas (the tests) nothing is drawn. The friend in other games (Mark, 5 Dec 2026: "ook
+leuk terug te zien in sommige games (maar nooit tamagotchi achtige dingen)"; its release flag
+`RELEASE['aankleden-friend']` in `web/js/release.js`, on since his "live"; while off every friend is drawn as before and no cameo): `wardrobe.js` (read only: no writes,
+no clock, no words or buttons, tested) gives Disco's three dancers and Beweegdisco's Blokje their saved outfit
+(`dressedDancerSvg`: sleeves in `dn-arm-*`, trouser legs and shoes in `dn-leg-*`, the rest in `dn-body`; with
+nothing on exactly `dancerSvg`) and the friend dressed last a cheering cameo on the end cards of Woordzoeker,
+Zweedse puzzel and Legpuzzel (`cameoSvg`, aria-hidden, `.bz-cameo` in style.css, still with reduced motion; none
+when nobody is dressed). Never a care mechanic: no needs, hunger, moods, reminders or streaks. Smoke part `friend`.

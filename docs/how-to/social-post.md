@@ -132,3 +132,13 @@ memory cap above):
 ```sh
 SOCIAL_BROWSER_TEST=1 node --test tests/social.test.js
 ```
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+**Social posts** (Mark, 2 Dec 2026): after each promote with changes parents can see, `npm run social`
+(`tools/social/`) shoots the named games on the acceptance site and makes the Instagram post in the
+kit's style (one image or a carousel of 2-3, 1080x1350) with a draft `caption.md`, into the
+gitignored `tools/social/out/`. Mark posts it by hand; talk to parents, no hype, no pressure to buy,
+only our own art and screenshots, never real children ([social post](social-post.md)).

@@ -45,3 +45,28 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   version adds the third loop of every track. The pads are a tool like Tekenen's: a locked pad stays
   in its row with a padlock and offers the full version.
 - Saved under `games.dj`: the recorded set (`set`) and the last tempo (`bpm`).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+DJ-set (id `dj`; Mark: "Djset"): four tracks (beat, bass, melody, fun) of three loops in `mix.js`,
+written for this app; the pitched ones keep to C major pentatonic on the beat so any mix sounds good
+(tested). Everything runs on one beat clock (`web/js/beat.js`): a loop is phase-locked to the global
+clock (`loopEvents`), a tap switches on the next half beat (`tapLoop`, `SWITCH_GRID`), the old loop
+plays until then; a scheduler that walks on window by window plays every note exactly once (tested
+with odd windows). Volumes per track (0-10, `music.setVolume` per channel, never above 1) and a tempo
+of 80-140 for all, on sliders of our own (role slider, a 44 px thumb, the keyboard too). A recorded
+set is the start mix and every change by beat (`newSet`/`record`/`endSet`, at most `MAX_SET_BEATS`
+and `MAX_SET_EVENTS`), kept as a short text (`setText`, `D1|bpm|loops|vols|length|q:change,...`)
+in `games.dj.set` through `saveGameOption`; `isSetText` checks its exact shape, and
+`sanitizePayload` takes it only in DJ-set and only when it passes (tested). It is stored on the
+device only, never sent anywhere. `playSet` plays it back applying each change at its beat (tested:
+the notes equal the live mix's, beat for beat). Free: two loops per track, the sliders and recording
+(`meta.freeLoops`); the scratch record and the toetjes (Mark, 1 Dec 2026; `scratch.js` pure and tested: angles, the short way round, `scratchRate` (one turn a bar is normal, at most `MAX_RATE`), `restAngle`, the pads `FX` (after Mark's playtest: a snare build-up, a drum roll, a laser, a ta-da and a formant-synthesised "oh yeah!"; the horn and rewind gone) and pentatonic `KEYS` that play the pad tapped last (`keySound`, `keyNote`), and a crossfader from the loops to the record and pads (`crossfade`: both full in the middle, one side fading to its end, never below `FADER_FLOOR`); the sound `music.scratchVoice`: our own sample made on the device, forwards and backwards, quiet, stopped on lift, leaving and the background) are free too; the pads are a tool, a locked one keeps its place with a padlock. Saved: `set`, `bpm`.
+
+The music of both lives in `web/js/music.js` (its own audio context as in Drumstel's `sound.js`; a
+lookahead player on `beat.js`'s clock; instruments synthesised in code, no samples; `VOLUME` 0.5,
+lower than Drumstel's, a limiter `LIMIT` and the shell's soft clipper; follows the sound setting;
+`stopAll` and `suspend` for the background). `sanitizePayload` takes up to `MAX_GAMES` (96) game
+sections since batches 1 and 2 made 36 (it was 32: a 33rd game would have been dropped on transfer).

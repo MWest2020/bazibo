@@ -84,3 +84,38 @@ means the live line read by a screen reader.
 
 Saved under `games.verf`: stars per round, random rounds per tier, the how-to cards seen (per tier
 and `studio`), the last tier and `patterns`.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Verf mengen (Mixing Paint, id `verf`; Mark, 4 Dec 2026: "iets van een verf meng spelletje. leren
+kinderen hoe dat werkt."), in Creatief: paint mixes subtractively, never by RGB averaging (yellow +
+blue would be grey). `mix.js` is our own model (no library): each coloured pot is a point in a
+red-yellow-blue cube, a mix the drop-weighted average scaled so its strongest pigment is 1 (only the
+ratio counts), turned into a colour between eight hand-picked `CORNERS` (brown where all three are
+full, so complementary pairs and all three primaries head for brown); white and black mixed in by
+amount, black twice as strong. Every colour has a name (`nameOf`: the step of the 12-step wheel or
+bruin only when all three pigments are ¾ or more, greyish below that, with licht/donker/grijsachtig, black weighed by its strength, roze for light red, wit/zwart/grijs; the patterns follow the name); a target matches only
+within ΔE `TOLERANCE` and with the same name. `tests/verf.test.js` checks the key mixes by hue
+(red + yellow orange, yellow + blue green, red + blue purple, all three and every complementary pair
+brown, 2 yellow + 1 red between orange and yellow, white lighter, black darker) and that every match
+has the target's name; change a corner or the model only with those tests green. Rounds in
+`rules.js` (5 questions, 6 rounds per age): t1 (3-5, free) two pots to see what they make and goal
+cards ("Maak groen" with a frog that colours in), the three primary mixes only; t2 (6-7) a target
+drop by drop with red, yellow, blue, white and black, the calm meter (`meterLevel`, five steps with
+words), the line naming the mix and the next step (`nextStep`: add, or take a pot away, or start
+again), the tip (the recipe) after `TIP_AFTER` drops or a clean; t3 (8-10) the tertiaries with the
+wheel, "which two colours made this brown?" (one complementary pair among `BRIGHT_PAIRS`) and the
+empty place on the wheel; the studio (full version). Never wrong: a pair or option that is not it
+is named and counted once; after `MAX_TRIES` the right pots or option glow; stars count mistakes
+(a wrong pair, Eentje terug, Schoonmaken, the tip). Colour-blind playable: every colour named on
+screen and in the live line (no voice: "spoken" is the screen reader), every target in words, and
+Patronen (menu, `patterns`) marks each pigment (red dots, yellow /, blue \, bold or thin by
+strength; every wheel step its own pattern, tested). The swirl and the colouring-in are still with
+reduced motion. Drawings in `art.js` (no ids, `url(#)`, style attributes or text; the goal
+pictures are Kleurenkermis's `thingSvg` plus our grapes and violet; the CSP allows no style
+attribute, so `--kk-ink` is set from code). The completability proof is `tests/verf.solvable.test.js`.
+Free: t1 (`meta.freeTiers`); the full version adds t2, t3, the studio and random rounds. Saved:
+stars per round, random rounds per tier, `howSeen` (per tier and `studio`), `lastTier`, `patterns`
+(shapes `sanitizePayload` already knows; a transfer round trip is tested).
