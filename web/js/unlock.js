@@ -124,7 +124,7 @@ export function withCodeEntry(store, code) {
       if (codeOwned) emit();
       const s = await store.start().catch(fail);
       if (s.ok) storeOwned = !!s.owned;
-      storeAnswered();
+      storeAnswered(s.ok); // no answer from the store: the code's count waits for a start that has one
       const extra = { store: s, ...(c.ok && c.reason ? { code: c.reason } : {}) };
       if (s.ok) {
         return { ok: true, owned: storeOwned || codeOwned, ...extra };

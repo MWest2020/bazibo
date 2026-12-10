@@ -280,8 +280,10 @@ that is online tries once more in the background (`retried: true` after that, wh
 only a 409 or 403 `revoked` on that retry closes the code again, with the message (only when nothing
 else keeps the full version open, and only on the home screen with no card, never over a game:
 `refusedLater` in main.js), and never a Play purchase: in the app the retry waits for the store's own
-answer at that start (`withCodeEntry` passes `after` to the code's start), so a refusal can only
-close a full version the store did not confirm. Only codes this version marks `pending` are counted
+answer at that start (`withCodeEntry` passes `after` to the code's start) and runs only when the
+store did answer, so a refusal can only close a full version the store said it does not own. A start
+without the store (offline from Play, a restricted profile without Play) leaves the count for a later
+start that has it; on a profile that never reaches Play the code is therefore never counted. Only codes this version marks `pending` are counted
 (`onlyPending`): a code that could not be counted at entry, and a code that came with Voortgang
 overzetten (`withCode` in `transfer.js`). A code kept by an app from before counting (1.17, 1.18: no
 `pending`) is never sent: it was entered when the app promised to send nothing (review of #307).

@@ -340,10 +340,13 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
       }
       if (entry.activated !== true && !entry.retried && (!onlyPending || entry.pending === true) && online()) {
         // after this start has been answered (a macrotask later), so a refusal always comes last
+        // `after` resolving false (the app's store did not answer at this start): not now, and not marked
+        // as tried, so a later start whose store answers counts it (a refusal must never close a
+        // purchase that is only cached)
         retrying = new Promise((done) => setTimeout(done, 0))
           .then(() => after)
-          .catch(() => {})
-          .then(() => retry(r.code))
+          .catch(() => true)
+          .then((go) => (go === false ? null : retry(r.code)))
           .catch(() => {});
       }
       return { ok: true, owned: true };

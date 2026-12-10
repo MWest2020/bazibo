@@ -799,6 +799,23 @@ test('app code counted (#174): a code opened offline is counted once more at a l
   assert.equal(late.cache(), true);
 });
 
+test('app code counted (#174): no count while the store has not answered, so a cached purchase is never closed', async () => {
+  const kept = { code: VALID, activated: false, retried: false, pending: true };
+  const away = await countedApp({ answer: 'limit', online: true, kept, cached: true, store: fakeStore({ start: { ok: false, reason: 'timeout' } }) });
+  await away.unlock.start();
+  await away.code.retrying;
+  assert.deepEqual(away.acts, [], 'not counted at a start without the store');
+  assert.equal(away.unlock.owned, true);
+  assert.equal(away.cache(), true);
+  assert.deepEqual(away.entry(), kept, 'still to be counted, not marked as tried');
+  // the next start with the store's answer counts it
+  const back = await countedApp({ answer: 'ok', online: true, kept: away.entry(), store: fakeStore({ start: { ok: true, owned: false } }) });
+  await back.unlock.start();
+  await back.code.retrying;
+  assert.deepEqual(back.acts, [VALID]);
+  assert.equal(back.unlock.owned, true);
+});
+
 test('app code counted (#174): a code that came with Voortgang overzetten is marked to be counted', () => {
   const stored = { version: 1, games: {}, settings: {} };
   const out = mergeTransfer(stored, { unlockCode: VALID, games: {} }, { withCode: true });
