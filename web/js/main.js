@@ -345,9 +345,10 @@ function renderTestBuild() {
   }
 }
 
-// The Android app only (unlock.codeEntry): a parent who already has a Bazibo code enters it here,
-// behind the gate, under the full-version card. Built here, never in index.html, so the iOS app and
-// the website carry none of it. No price and no way to buy it: that would steer away from Google Play.
+// The apps with code entry (unlock.codeEntry: Android; iOS with 'app-code-ios', #163): a parent who
+// already has a Bazibo code enters it here, behind the gate, under the full-version card. Built here,
+// never in index.html, so the website carries none of it. No price and no way to buy it: that would
+// steer away from the store's own purchase (Play's Payments policy, Apple's 3.1.1).
 function appCodeButton() {
   let b = $('#btn-app-code');
   if (!b) {
@@ -1015,13 +1016,16 @@ function refreshStore() {
 function askAppCode(lead = '') {
   let input = null;
   const submit = () => redeemCode(input.value, { again: () => askAppCode() });
+  // the iOS app: typed or pasted only, no QR scanner (guideline 3.1.1 names QR codes among the
+  // unlock mechanisms it does not want; the code is only the receipt of the same item bought elsewhere)
+  const ios = isIosApp();
   input = showOverlay({
     title: t('code.title'),
-    text: [lead, t('appCode.text')].filter(Boolean).join(' '),
+    text: [lead, t(ios ? 'appCode.textIos' : 'appCode.text')].filter(Boolean).join(' '),
     field: { label: t('appCode.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
-      [t('code.scan'), 'big secondary', () => games.transfer.receive()],
+      ...(ios ? [] : [[t('code.scan'), 'big secondary', () => games.transfer.receive()]]),
       [t('common.cancel'), 'big secondary', hideOverlay],
     ],
   });
@@ -1060,7 +1064,7 @@ function showWebFull() {
     title: t('offer.title'),
     text: t('code.buyText'),
     steps: [t('code.step1'), t('code.step2', price), t('code.step3'), t('code.step4')],
-    note: t(isOn('app-code-ios') ? 'code.whereIos' : 'code.where'), // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19, #163)
+    note: t(isOn('app-code-ios-site') ? 'code.whereIos' : 'code.where'), // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19 once Apple approved it, #163)
     buttons: [[t('code.buy', price), 'big primary', openPayPage], [t('code.have'), 'big secondary', () => askCode()], later],
   });
 }
@@ -1359,7 +1363,8 @@ async function boot() {
     onShow: (fn) => showHooks.push(fn),
     tap,
     // the website and the Android app: a scanned or pasted unlock code (behind the same gate as this screen)
-    onCode: unlock.kind === 'code' || unlock.codeEntry ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
+    // (not the iOS app: there a code is only typed or pasted in Settings, so a transfer never carries one in)
+    onCode: unlock.kind === 'code' || playCode() ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
   });
   renderLanguage();
   drawTileArt();

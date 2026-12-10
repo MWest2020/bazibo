@@ -78,6 +78,7 @@ test('iOS declares no encryption, no tracking, and ships its privacy manifest', 
       const entry = manifest.match(new RegExp(`<dict>\\s*<key>NSPrivacyCollectedDataType<\\/key>\\s*<string>NSPrivacyCollectedDataType${type}<\\/string>[\\s\\S]*?<\\/dict>`));
       assert.ok(entry, `PrivacyInfo.xcprivacy declares ${type} once the iOS app counts a code`);
       assert.match(entry[0], /<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>/);
+      assert.match(entry[0], /<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<true\/>/, 'linked, as store/forms.md answers in App Privacy');
       assert.match(entry[0], /<key>NSPrivacyCollectedDataTypePurposes<\/key>\s*<array>\s*<string>NSPrivacyCollectedDataTypePurposeAppFunctionality<\/string>\s*<\/array>/);
     }
   } else if (!/NSPrivacyCollectedDataTypeDeviceID/.test(manifest)) {

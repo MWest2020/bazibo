@@ -213,13 +213,16 @@ iOS app sends, once per code a parent enters, the code and a random install id t
   `netnl-admin bazibo mint --mail mark@westerweel.work --ref app-review-<version>`, homelab runbook
   `bazibo-nl`):
   "Bazibo is a multiplatform service: the same full version is also sold on our own website,
-  bazibo.nl, where a parent who buys it receives an unlock code. Under guideline 3.1.3(b)
-  (Multiplatform Services) the app lets that parent use the content they already bought: Settings >
+  bazibo.nl, where a parent who buys it receives a receipt code. Under guideline 3.1.3(b)
+  (Multiplatform Services) the app lets that parent use the content they already bought; the code is
+  not a separate license key or a way to unlock features that are not for sale in the app (3.1.1): it
+  only proves the purchase of exactly the item the app sells as its in-app purchase. Settings >
   'Already have a code? Enter it here' (Dutch: 'Al een code? Vul hem hier in'), behind the parental
   gate. The same full version remains available in the app as the in-app purchase 'Full version'
   (unlock_all, Non-Consumable, EUR 0.99), with Buy and Restore exactly as before. The app does not
   mention the website, a price for the code or any other way to buy, and has no link or button to a
-  purchase outside the app; the code field is only for a code the parent already has. To check a
+  purchase outside the app; the code field is only for a code the parent already has (typed or
+  pasted; there is no QR scanner for it). To check a
   code, the app sends the code and a random install number to our own server once, to allow at most
   10 devices per code; nothing about the child, no tracking. Test code: <the code>."
 - The purchase's own review note (on the in-app purchase in App Store Connect): "Open Bubble

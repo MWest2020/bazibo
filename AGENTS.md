@@ -320,8 +320,8 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   pages say both versions: `data-release="app-code-tellen"` for on, `data-release-off` for off.
   `'test'` too, waiting for his word and the next iOS version (his mail of 10 Dec 2026, #163): `'app-code-ios'`,
   the iOS app takes a code a parent already has, in Settings only (smoke part `unlock`: `web_unlock_ios_code`);
-  the website's "where the code works" (`code.whereIos`, the terms, Vragen en klachten, privacy) says
-  "iPhone and iPad from version 1.19" with it on, so turn it on with that store version.
+  the website's "where the code works" (`code.whereIos`, the terms, Vragen en klachten, privacy) has its own
+  flag `'app-code-ios-site'`, turned on only once Apple has approved that version (docs/how-to/ios.md).
   `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that

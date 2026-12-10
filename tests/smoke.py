@@ -13903,13 +13903,14 @@ NO_PLAY_APP = UNOWNED_APP.replace("initialize: async () => []", "initialize: asy
 PLAY_FAILS_APP = UNOWNED_APP.replace("order: async () => null", "order: async () => ({ code: 6777003, message: 'purchase not allowed' })")
 
 
-def app_code_flow(page, code, problems, where):
-    """From the gate on: the app's code card, a wrong code first, then the right one."""
+def app_code_flow(page, code, problems, where, want=("Ontgrendelen", "Scan de QR-code", "Annuleren")):
+    """From the gate on: the app's code card, a wrong code first, then the right one. `want`: the
+    card's buttons (the iOS app has no QR scanner on it, #163)."""
     solve_gate(page, "nl")
     page.wait_for_selector(".code-input")
     labels = page.locator("#ov-buttons button").all_inner_texts()
     text = page.inner_text("#ov-text")
-    if labels != ["Ontgrendelen", "Scan de QR-code", "Annuleren"] or page.is_visible("#ov-steps") or re.search(r"€|stripe|betalen|bazibo\.nl", text, re.I):
+    if labels != list(want) or re.search(r"QR", text) and "Scan de QR-code" not in want or page.is_visible("#ov-steps") or re.search(r"€|stripe|betalen|bazibo\.nl", text, re.I):
         problems.append(f"{where}: the code card shows {labels}, steps {page.is_visible('#ov-steps')}, text {text!r}")
     page.screenshot(path=str(SHOTS / f"{where.replace(' ', '-')}-card.png"))
     page.fill(".code-input", "BZB1.nietgoed")
@@ -14098,7 +14099,7 @@ def web_unlock_ios_code(browser, base, problems):
     def no_outside(page, where):
         text = page.evaluate("document.body.innerText")
         hrefs = page.evaluate("[...document.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length).map((a) => a.href)")
-        bad = outside.findall(text) + [h for h in hrefs if re.search(r"bazibo\.nl|stripe|buy\.", h)]
+        bad = [m.group(0) for m in outside.finditer(text)] + [h for h in hrefs if re.search(r"bazibo\.nl|stripe|buy\.", h)]
         if bad:
             problems.append(f"ios code {where}: the iOS app points outside its own purchase: {bad[:4]}")
 
@@ -14134,7 +14135,7 @@ def web_unlock_ios_code(browser, base, problems):
         problems.append(f"ios code: a restore that found nothing shows {labels} with {page.inner_text('#ov-text')!r}")
     page.click("#ov-buttons button >> nth=0")
     page.click("#btn-app-code")
-    app_code_flow(page, codes["a"], problems, "unlock ios settings")
+    app_code_flow(page, codes["a"], problems, "unlock ios settings", want=("Ontgrendelen", "Annuleren"))
     if page.is_visible("#btn-app-code") or page.is_visible("#btn-full"):
         problems.append("ios code: the code and buy buttons still show with the full version")
     page.reload()

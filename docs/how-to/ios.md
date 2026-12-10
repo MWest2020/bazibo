@@ -126,7 +126,12 @@ at Apple's price point closest to € 1.
 
 Mark's mail of 10 Dec 2026 on issue #163: "Ja, dit willen we". Behind the release flag
 `'app-code-ios'` (`web/js/release.js`; a `'test'` flag is never on in an app, so it ships with the
-first iOS version built after it is `true`, planned as 1.19: the website's texts name that version).
+first iOS version built after it is `true`, planned as 1.19). What the website says about it (the
+card before paying `code.whereIos`, the terms' table, Vragen en klachten, the privacy page) has its
+own flag, `'app-code-ios-site'`: the order on Mark's word is `'app-code-ios'` `true`, promote, build
+the iOS version from production, submit it (only on his word), and only once Apple has approved it
+`'app-code-ios-site'` `true` and promote again. Then the issuer's code mail and claim page
+(internetnl-cli `mail.py`, `bazibo_claim.py`: "niet in de iPhone- en iPad-app") change too.
 
 - **The rule.** App Store Review Guideline 3.1.3(b), multiplatform services: an app may let users
   access content they acquired on the developer's website, provided those items are also available
@@ -141,11 +146,14 @@ first iOS version built after it is `true`, planned as 1.19: the website's texts
     here" (`#btn-app-code`), behind the parental gate. Not under the offer card and not after a
     restore that found nothing (on Android both have it: `playCode()` in main.js is Android only),
     so nothing stands next to Apple's buy button;
-  - the code card is the Android one: a field, "Scan de QR-code", "Annuleren"; no price, no
-    payment link, no steps, no website (`tests/unlock-code.test.js` forbids those words in every
-    `appCode.*` string);
-  - a code that came with Voortgang overzetten is kept like a typed one (`withCode` follows the
-    code entry).
+  - the code card is the Android one without the QR scanner: a field (typed or pasted, `appCode.textIos`)
+    and "Annuleren"; no price, no payment link, no steps, no website (`tests/unlock-code.test.js`
+    forbids those words in every `appCode.*` string). 3.1.1 names "license keys … QR codes" among
+    the unlock mechanisms Apple does not want; 3.1.3(b) is the exception for the same item bought on
+    the website, and the review note says so (`store/forms.md`). No scanner keeps the card from
+    looking like a QR unlock;
+  - for the same reason Voortgang overzetten never carries a code into the iOS app (`onCode` and
+    `withCode` follow `playCode()`, Android only): there a code is only typed or pasted in Settings.
 - **The check.** Offline, as on Android: the Ed25519 signature in WKWebView's WebCrypto (iOS 17 or
   newer; the app's deployment target is 15.0, so an older iOS gets `appCode.oldIos`, "Werk je iPhone
   of iPad bij naar iOS 17 of nieuwer"), and the revocation list.

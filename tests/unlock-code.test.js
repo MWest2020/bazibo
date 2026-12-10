@@ -273,7 +273,7 @@ test('native hidden: main.js builds the website\'s code adapter only on the webs
   assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'one activation call, shared by the website and the app');
   // every way to the website's code UI and the payment link hangs on the code adapter
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the website/);
-  assert.match(main, /onCode: unlock\.kind === 'code' \|\| unlock\.codeEntry \?/);
+  assert.match(main, /onCode: unlock\.kind === 'code' \|\| playCode\(\) \?/); // the iOS app: typed or pasted only (#163)
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the mail's link first/);
   assert.equal(main.match(/showWebFull\b/g).length, 2, 'showWebFull is defined once and reached once (behind askParent)');
   assert.match(main, /askParent\(showWebFull\)/);
