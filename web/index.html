@@ -8,6 +8,8 @@
        any other script runs (js/app-csp.js); while the release flag 'app-code-tellen' is off, main.js
        narrows the app to connect-src 'self' (#174). -->
   <script src="js/app-csp.js"></script>
+  <!-- the safety net of a start whose code did not come: one reload, then a calm card (js/herstart.js, #221) -->
+  <script src="js/herstart.js"></script>
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fbf7f0">
   <!-- light from the first byte: no dark default canvas before the styles arrive (css/splash.css) -->

@@ -157,7 +157,7 @@ brief, checked by hand); the screens in `gevoelens.js`.
   corners Hoe voel jij je vandaag? and Teken een gevoel, which are the child's own moment, and the lines
   that tell the child what to do or look at ("Zie je de traan?", "kies ze allebei"). No flag: a fix.
 - **More than one face fits** (the same mail: "Het kindje heeft net gekozen voor ik voel me ok. daarna
-  surprised (wat ook een legitieme reactie is)"; release flag `gevoelens-meer`, `'test'`). Each story lists
+  surprised (wat ook een legitieme reactie is)"; release flag `gevoelens-meer`, live for players since Mark's "ja, live" of 10 Dec 2026, 11:28). Each story lists
   the other feelings that fit it for some children too (`also` in `STORIES`, added conservatively, two at
   most): sudden things can surprise (the tower knocked over: boos, verdrietig, verrast; the ice cream, the
   balloon, the cuddly toy grabbed: verrast), a sad or angry moment is often both, a nice surprise or a thing
@@ -173,11 +173,15 @@ brief, checked by hand); the screens in `gevoelens.js`.
   verrast in the ice cream, balloon, tower and grabbed-toy stories is what a child can now pick. Round t1-3
   on the acceptance site has the tower with verrast (smoke part `gevoelens-meer`). 6-7 and 8-10: the same
   for their face questions; their words, helpers, mixed stories and thermometers are unchanged.
-  `gevoelens-meer live` puts it on for players.
+  Live: `gevoelens-meer` is `true` (#305), for players with the next promote; `kill=gevoelens-meer`
+  (promote.yml) switches it off in minutes. It does not depend on `gevoelens-ok` (still `'test'`):
+  `tests/gevoelens.solvable.test.js` plays every round with each of the four combinations. Without oké
+  (what players have) a face that fits too is on screen only in 3-5: in menu round t1-1 (the tower and the
+  balloon, verrast) and in about 40% of the random rounds; in 6-7 and 8-10 the faces close to the one that
+  fits never stand beside it, so there it does not show yet.
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
-- Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
-  previews, off for players until Mark says "live".
+- Release flag `gevoelens`: `true` since Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026, #255).
 
 Tests: `tests/gevoelens.test.js` (data, words in both languages, 200 seeds per tier, a tap, the drawings,
 the free part, a transfer, privacy), `tests/gevoelens-ok.test.js` (oké: the pick screens, the oké stories,
