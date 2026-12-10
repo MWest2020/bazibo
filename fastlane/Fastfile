@@ -5,7 +5,7 @@
 #   fastlane android build      signed release AAB (upload key from ~/.config/bubbels/keystore.properties)
 #   fastlane android internal   build with the next version code and upload to the internal track
 #   fastlane android promote    internal -> production, staged (rollout:0.2 = 20%)
-#   fastlane android metadata   listing texts, screenshots, feature graphic and icon, NL and EN
+#   fastlane android metadata   listing texts, screenshots, feature graphic and icon, NL, EN and DE
 #   fastlane ios beta           (Mac with Xcode) build and upload to TestFlight
 #   fastlane ios upload ipa:X   upload a built IPA to TestFlight (the iOS workflow); skips while there is no app record
 #   fastlane ios metadata       App Store texts and screenshots

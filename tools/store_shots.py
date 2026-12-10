@@ -1,6 +1,6 @@
 """Store screenshots and the Play feature graphic, rendered from the real game in headless
-Chromium. Writes store/screenshots/<lang>/<device>/*.png (Dutch and English),
-store/feature-graphic{,-en}-1024x500.png and store/review-iap-en.png (not a store shot: the App
+Chromium. Writes store/screenshots/<lang>/<device>/*.png (Dutch and English; German with --lang de),
+store/feature-graphic{,-en,-de}-1024x500.png and store/review-iap-en.png (not a store shot: the App
 Store review's picture of the in-app purchase, the offer card in Bubble Shooter on an iPhone 6.9"
 with the App Store's price, "For parents: buy" and "Restore purchase"; store/forms.md).
 
@@ -11,16 +11,21 @@ are scaled as one (never stretched) and the screen area takes the rest. The game
 device's screen shape (360x640, 430x932, 768x1024) at the pixel ratio that makes it as large as
 fits in that area, so nothing is squeezed or stretched.
 
-Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review | --shots] [--from DIR]
+Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review | --shots] [--from DIR] [--lang nl|en|de]
 (--feature: only the two feature graphics, from design/brand/store/ through tools/feature.html,
 and then the share image; --share: only web/img/share.png, from the Dutch feature graphic as it is;
 --review: only store/review-iap-en.png; --shots: only the store screenshots.
 --from DIR: shoot the web/ of another checkout, e.g. a worktree at origin/production, so the
 screenshots show what the store build has and no part that is on 'test' on main; the frames,
-captions and output stay in this checkout.)
+captions and output stay in this checkout.
+--lang: only that language (default Dutch and English). German (de) is on Google Play only: its three
+Play sets and its feature graphic, in design/brand/store/screenshot-frame-de.svg, made by
+tools/store_captions.py --frames; no review picture and no share image, which are English and Dutch.)
 
 The eight scenes: the home screen, Planeten, Gevoelens, Kaartpuzzel (the Dutch provinces),
-Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it.
+Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it. In German
+the word games are hidden (web/js/games.js hiddenForLang), so scene 7 is Mein Garten, and Kaartpuzzel
+shows Europe with its German names (a German device has no country pack of its own).
 
 The share image (web/img/share.png, the Open Graph picture of bazibo.nl) is the Dutch feature
 graphic centred on 1200x630 on its own paper colour, so a link preview never drifts from the store.
@@ -62,6 +67,9 @@ DEVICES = {
     # an iPad's 3:4 at 768x1024 CSS (the 13" one's own 1032x1376 makes every word tiny in the store)
     "appstore-ipad-13-2064x2752": ((2064, 2752), {"width": 768, "height": 1024}),
 }
+# the languages on Google Play only (no App Store localization yet): only the Play sets
+PLAY_ONLY = {"de"}
+LOCALE = {"nl": "nl-NL", "en": "en-GB", "de": "de-DE"}
 SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG_NS)
 # a few stars on the first levels so the level screen looks played
@@ -294,6 +302,54 @@ def make_review(browser, base, dst=REVIEW_IAP, strict=True):
     print("wrote", dst.relative_to(ROOT))
 
 
+# Kaartpuzzel's round per language (German: Europe, whose names are German in the app)
+KAART_ROUND = {"de": "europe-t1-1"}
+# Mein Garten, the German scene 7: a garden a child made (the free things and a few more)
+GARDEN = ["appelboom", "vijver", "zonnebloem", "tulp", "roos", "madelief", "lavendel", "struik", "eend", "merel", "konijn", "egel", "vlinder", "bankje"]
+
+
+def word_search_scene(page, home, how_to, name):
+    """Woordzoeker (4-5): two of the three words found, the third still to find."""
+    home()
+    page.click("#tile-woordzoeker")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.woordzoeker.start('t1-3')")
+    how_to()
+    page.wait_for_timeout(300)
+    for w in page.evaluate("window.__bubbels.woordzoeker.state()")["words"][:2]:
+        (r0, c0), (r1, c1) = w["cells"][0], w["cells"][-1]
+        x0, y0 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r0}, {c0})")
+        x1, y1 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r1}, {c1})")
+        page.mouse.move(x0, y0)
+        page.mouse.down()
+        for step in range(1, 7):
+            page.mouse.move(x0 + (x1 - x0) * step / 6, y0 + (y1 - y0) * step / 6)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+    st = page.evaluate("window.__bubbels.woordzoeker.state()")
+    if st["found"] != [0, 1] or st["done"]:
+        sys.exit(f"[{name}] Woordzoeker: found {st['found']} of {len(st['words'])}")
+
+
+def garden_scene(page, home, how_to, name):
+    """Mein Garten: the apple tree, the pond, flowers, a duck, a blackbird, a rabbit, a hedgehog, a
+    butterfly and a bench, each on the free spot the game picks (seeded, so every run the same)."""
+    home()
+    page.click("#tile-tuintje")
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.tuintje.open()")
+    how_to()
+    page.wait_for_timeout(300)
+    for item in GARDEN:
+        if not page.evaluate(f"window.__bubbels.tuintje.plant('{item}')"):
+            sys.exit(f"[{name}] Mein Garten: {item} could not be planted")
+        page.wait_for_timeout(120)
+    page.evaluate("window.__bubbels.tuintje.select(-1)")
+    page.wait_for_timeout(900)
+    if page.is_visible("#overlay"):
+        sys.exit(f"[{name}] Mein Garten: a card is open")
+
+
 def shoot(browser, base, name, size, viewport, lang, codes):
     """The eight scenes of `name` in `lang`, in the full version: shot raw on the device's screen,
     then framed."""
@@ -305,7 +361,7 @@ def shoot(browser, base, name, size, viewport, lang, codes):
     out = Path(tmp_dir.name)
     ctx = browser.new_context(
         bypass_csp=True, viewport=viewport, device_scale_factor=dpr, is_mobile=True, has_touch=True,
-        locale={"nl": "nl-NL", "en": "en-GB"}[lang],
+        locale=LOCALE[lang],
     )
     ctx.add_init_script(f"localStorage.setItem('bubbels.v1', {json.dumps(json.dumps(PROGRESS))})")
     settings = {"muted": True, "lang": lang}
@@ -384,10 +440,11 @@ def shoot(browser, base, name, size, viewport, lang, codes):
     snap("3-gevoelens.png")
 
     # 4. Kaartpuzzel (3-5): the Netherlands, four provinces laid, the fact about the last one shown
+    # (German: Europe with its German names, two countries still to lay)
     home()
     page.click("#tile-kaart")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.kaart.start('nl-t1-2')")
+    page.evaluate(f"window.__bubbels.kaart.start('{KAART_ROUND.get(lang, 'nl-t1-2')}')")
     how_to()
     page.wait_for_timeout(300)
     items = page.evaluate("window.__bubbels.kaart.state()")["items"]
@@ -446,27 +503,12 @@ def shoot(browser, base, name, size, viewport, lang, codes):
         sys.exit(f"[{name}] Tekenen: {st['items']} strokes with the {st['tool']}")
     snap("6-tekenen.png")
 
-    # 7. Woordzoeker (4-5): two of the three words found, the third still to find
-    home()
-    page.click("#tile-woordzoeker")
-    page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.woordzoeker.start('t1-3')")
-    how_to()
-    page.wait_for_timeout(300)
-    for w in page.evaluate("window.__bubbels.woordzoeker.state()")["words"][:2]:
-        (r0, c0), (r1, c1) = w["cells"][0], w["cells"][-1]
-        x0, y0 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r0}, {c0})")
-        x1, y1 = page.evaluate(f"window.__bubbels.woordzoeker.cellAt({r1}, {c1})")
-        page.mouse.move(x0, y0)
-        page.mouse.down()
-        for step in range(1, 7):
-            page.mouse.move(x0 + (x1 - x0) * step / 6, y0 + (y1 - y0) * step / 6)
-        page.mouse.up()
-        page.wait_for_timeout(500)
-    st = page.evaluate("window.__bubbels.woordzoeker.state()")
-    if st["found"] != [0, 1] or st["done"]:
-        sys.exit(f"[{name}] Woordzoeker: found {st['found']} of {len(st['words'])}")
-    snap("7-woordzoeker.png")
+    if lang == "de":  # 7. Mein Garten: the word games are hidden in German
+        garden_scene(page, home, how_to, name)
+        snap("7-tuintje.png")
+    else:
+        word_search_scene(page, home, how_to, name)
+        snap("7-woordzoeker.png")
 
     # 8. Aankleden: Bol (Ball) in a striped shirt, a skirt, a crown, glasses, trainers and butterfly wings
     home()
@@ -505,6 +547,11 @@ def main():
     if "--share" in sys.argv:
         make_share()
         return
+    langs = ("nl", "en")
+    if "--lang" in sys.argv:
+        langs = (sys.argv[sys.argv.index("--lang") + 1],)
+        if langs[0] not in LOCALE:
+            sys.exit(f"--lang {langs[0]}: one of {', '.join(LOCALE)}")
     src = ROOT
     if "--from" in sys.argv:
         src = Path(sys.argv[sys.argv.index("--from") + 1]).resolve()
@@ -528,18 +575,21 @@ def main():
                 make_review(browser, base)
                 browser.close()
                 return
-            if "--feature" not in sys.argv and "--shots" not in sys.argv:
+            if "--feature" not in sys.argv and "--shots" not in sys.argv and "en" in langs:
                 make_review(browser, base, strict=False)
             codes = None if "--feature" in sys.argv else unlock_code(browser, base)
-            for lang in () if "--feature" in sys.argv else ("nl", "en"):
+            for lang in () if "--feature" in sys.argv else langs:
                 for name, (size, viewport) in DEVICES.items():
+                    if lang in PLAY_ONLY and not name.startswith("play-"):
+                        continue
                     for s in shoot(browser, base, name, size, viewport, lang, codes):
                         print("wrote", s.relative_to(ROOT))
             if "--shots" in sys.argv:
                 browser.close()
                 return
             page = browser.new_page(viewport={"width": 1024, "height": 500})
-            for lang, fg in (("nl", OUT / "feature-graphic-1024x500.png"), ("en", OUT / "feature-graphic-en-1024x500.png")):
+            for lang in langs:
+                fg = OUT / ("feature-graphic-1024x500.png" if lang == "nl" else f"feature-graphic-{lang}-1024x500.png")
                 page.goto(f"http://127.0.0.1:{port}/tools/feature.html?lang={lang}")
                 page.wait_for_selector("html[data-ready='1']")
                 page.wait_for_timeout(300)
@@ -547,7 +597,8 @@ def main():
                 flatten(fg)
                 print("wrote", fg.relative_to(ROOT))
             browser.close()
-        make_share()
+        if "nl" in langs:
+            make_share()
     finally:
         for server in servers:
             server.shutdown()
