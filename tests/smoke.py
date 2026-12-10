@@ -14145,6 +14145,27 @@ def web_unlock_ios_code(browser, base, problems):
         problems.append("ios code: the code did not keep the full version open after a restart")
     if calls or page.evaluate("window.__csp || []") or errors:
         problems.append(f"ios code: calls {calls}, CSP {page.evaluate('window.__csp || []')[:3]}, page errors {errors[:3]}")
+    ctx.close()
+
+    # 2b. a code never comes into the iOS app through Voortgang overzetten (only typed or pasted in Settings)
+    ctx, page, errors = app({"app-code-ios": True})
+    page.click("#btn-settings")
+    page.click("#btn-transfer")
+    solve_gate(page, "nl")
+    page.wait_for_timeout(200)
+    page.click("[data-transfer='receive']")
+    page.wait_for_timeout(200)
+    page.evaluate("(c) => window.__bubbels.transfer.take(c)", codes["d"])
+    page.wait_for_timeout(400)
+    kept = page.evaluate("() => Object.keys(localStorage).map((k) => localStorage.getItem(k) || '').join(' ')")  # the save (no Preferences plugin in the stand-in)
+    if page.evaluate("window.__bubbels.full()") or (kept and "BZB1." in kept):
+        problems.append(f"ios code: a code through Voortgang overzetten opened or was kept ({page.evaluate('window.__bubbels.full()')})")
+    page.goto(f"{base}/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(400)
+    if page.evaluate("window.__bubbels.full()"):
+        problems.append("ios code: a transferred code opened the app after a restart")
+
     # the parents' pages the app opens: no web-only block, nothing about buying elsewhere
     for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html", "nl/vragen/index.html", "en/help/index.html"):
         page.goto(f"{base}/{path}")
@@ -22740,6 +22761,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
          "unlock_ios": (web_unlock_ios_code,),
+         "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),

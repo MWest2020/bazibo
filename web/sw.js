@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-5f6b8af6af';
+const VERSION = 'bubbels-70124ccbc8';
 const ASSETS = [
   './',
   'index.html',
@@ -447,7 +447,7 @@ const HASHES = {
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': 'c237479ef9a44fff',
-  'js/unlock.js': '724351839e943c2b',
+  'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
   'js/parental-gate.js': '76c77d298194457f',
@@ -458,7 +458,7 @@ const HASHES = {
   'js/transfer.js': 'a3127284e3bb8bed',
   'js/transfer-ui.js': '0252619e9fd21cb7',
   'js/seo.js': 'a7c724ed2885370c',
-  'js/unlock-code.js': 'cf345965a39ecfb5',
+  'js/unlock-code.js': '66659188605b174c',
   'js/revoked.js': '4c2488a00dc64785',
   'js/app-csp.js': 'b3b30923cb213960',
   'js/test-build.js': '47aec9bcd034c957',
