@@ -1,11 +1,16 @@
-// Kwartet's cards, drawn in code (SVG). Eight sets of four, each card with its own picture:
+// Kwartet's cards, drawn in code (SVG). Ten sets of four, each card with its own picture:
 // the Picturedoku fruit, the coloured-in Kleurplaten pictures (as Letters uses them), the
-// Dogudoku puppies, and new pictures drawn here in the Picturedoku style (viewBox 48×48, a soft
-// dark outline). Within a set the pictures differ by shape and colour; every set has its own
-// colour and its name on the card, so colour is never the only cue.
+// Dogudoku puppies, Keukentje's cow and hen, Kleurenkermis' pig, Verstoppertje's crab and shell,
+// and new pictures drawn here in the Picturedoku style (viewBox 48×48, a soft dark outline).
+// Within a set the pictures differ by shape and colour; every set has its own colour and its name
+// on the card, so colour is never the only cue. The last two sets (farm, sea) are the release flag
+// kwartet-tien's (Mark, 10 Dec 2026: "kwartet mag 10 set hebben voor alle leeftijden"): `tien`.
 import { pictureSvg as fruitSvg } from '../picturedoku/art.js';
 import { wordPictureSvg } from '../letters/art.js';
 import { dogSvg } from '../dogudoku/art.js';
+import { sourceSvg } from '../keuken/art.js';
+import { thingSvg } from '../kermis/art.js';
+import { figureSvg, SPOT_ART } from '../verstop/art.js';
 
 const INK = '#3b2a22';
 const LINE = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -84,11 +89,68 @@ const NEW = {
     `<path d="M24 9.5l2 4.2 4.6.6-3.4 3.2.9 4.5L24 19.8 19.9 22l.9-4.5-3.4-3.2 4.6-.6z" fill="#fff" opacity=".9"/>` +
     `<circle cx="14" cy="34" r="4.6" fill="#fff" opacity=".9"/>` +
     `<path d="M34 29.6 38.4 38h-8.8z" fill="#fff" opacity=".9"/>`,
+  // kwartet-tien: the farm's sheep, the sea's starfish and octopus
+  sheep:
+    `<g transform="translate(-1.6 0)">` +
+    `<path d="M14 34v8.5M20 35v8.5M29 35v8.5M35 34v8.5" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>` +
+    [[9, 27], [12, 20], [18.5, 16], [26, 15.5], [32, 19], [34, 27], [30, 33], [23, 34.5], [15.5, 33]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#fbf8f2" ${LINE}/>`)
+      .join('') +
+    `<ellipse cx="21.5" cy="25" rx="12.5" ry="9" fill="#fbf8f2"/>` +
+    `<path d="M15 21.5a4.5 4.5 0 0 1 6-3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M33.5 20 30 18l.8 4.6zM43.5 20l3.5-2-.8 4.6z" fill="#5a4640" ${LINE} stroke-width="1.6"/>` +
+    `<ellipse cx="38.5" cy="24" rx="6.5" ry="8" fill="#5a4640" ${LINE}/>` +
+    `<circle cx="35.6" cy="16.6" r="2.6" fill="#fbf8f2" ${LINE} stroke-width="1.6"/><circle cx="39" cy="15.6" r="2.8" fill="#fbf8f2" ${LINE} stroke-width="1.6"/><circle cx="42" cy="17" r="2.4" fill="#fbf8f2" ${LINE} stroke-width="1.6"/>` +
+    `<circle cx="36" cy="22.5" r="1.9" fill="#fff"/><circle cx="41" cy="22.5" r="1.9" fill="#fff"/><circle cx="36.2" cy="22.8" r="1" fill="${INK}"/><circle cx="41.2" cy="22.8" r="1" fill="${INK}"/>` +
+    `<path d="M36.6 28.2c1.2.9 2.6.9 3.8 0" fill="none" stroke="#f2b6c0" stroke-width="1.5" stroke-linecap="round"/>` +
+    `</g>`,
+  starfish: (() => {
+    const at = (r, deg) => {
+      const a = ((deg - 90) * Math.PI) / 180;
+      return [24 + Math.cos(a) * r, 26 + Math.sin(a) * r];
+    };
+    const f = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    let d = `M${f(at(9.5, -36))}`;
+    for (let k = 0; k < 5; k++) {
+      const tip = at(21.5, k * 72);
+      const l = at(9.5, k * 72 - 36);
+      const r = at(9.5, k * 72 + 36);
+      const near = (q) => [tip[0] + (q[0] - tip[0]) * 0.2, tip[1] + (q[1] - tip[1]) * 0.2];
+      d += `L${f(near(l))}Q${f(tip)} ${f(near(r))}L${f(r)}`;
+    }
+    const dots = [0, 72, 144, 216, 288].map((deg) => [at(14.5, deg), at(9.5, deg + 8)]).flat();
+    return (
+      `<path d="${d}z" fill="#ff8a3d" ${LINE}/>` +
+      dots.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.3" fill="#ffd0a8"/>`).join('') +
+      eyes(21, 27, 25, 1.7) +
+      `<path d="M21.5 29.2c1.4 1.4 3.6 1.4 5 0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`
+    );
+  })(),
+  octopus:
+    [
+      'M11 29c-4 3-6 7-4 11s6 2 5-1',
+      'M16 32c-2 4-3 8 0 11s6 1 4-2',
+      'M22 33c0 4-1 8 2 10s5-1 3-3',
+      'M27 33c1 4 3 7 6 8s4-3 1-4',
+      'M32 32c3 3 6 5 9 4s2-5-1-4',
+      'M36 29c4 1 7 0 8-3s-3-4-4-1',
+    ]
+      .map((t) => `<path d="${t}" fill="none" stroke="${INK}" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${t}" fill="none" stroke="#a070e0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`)
+      .join('') +
+    `<path d="M9 29c0-11 6.6-20 15-20s15 9 15 20c0 3-3 4.6-6 4.6H15c-3 0-6-1.6-6-4.6z" fill="#a070e0" ${LINE}/>` +
+    `<ellipse cx="17" cy="15.5" rx="3" ry="4.5" transform="rotate(25 17 15.5)" ${SHINE}/>` +
+    `<circle cx="19" cy="23" r="3.4" fill="#fff" ${LINE} stroke-width="1.6"/><circle cx="29" cy="23" r="3.4" fill="#fff" ${LINE} stroke-width="1.6"/>` +
+    `<circle cx="19.6" cy="23.6" r="1.6" fill="${INK}"/><circle cx="29.6" cy="23.6" r="1.6" fill="${INK}"/>` +
+    `<circle cx="14.5" cy="28" r="1.8" fill="#f2a0c8" opacity=".8"/><circle cx="33.5" cy="28" r="1.8" fill="#f2a0c8" opacity=".8"/>` +
+    `<path d="M22 28.4c1.2 1.1 2.8 1.1 4 0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,
 };
 
 const svg48 = (inner, cls) => `<svg class="pic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${inner}</svg>`;
 
-/** The sets in their order on the menu and in a hand. `free`: in the free game of 4 sets. */
+/**
+ * The sets in their order on the menu and in a hand. `free`: in the free game of 4 sets; `tien`:
+ * only with the release flag kwartet-tien on (farm and sea: the 9th and 10th set).
+ */
 export const SETS = Object.freeze([
   { id: 'fruit', color: '#e5484d', free: true, cards: ['apple', 'banana', 'grapes', 'pear'] },
   { id: 'pets', color: '#ff8a3d', free: true, cards: ['dog', 'cat', 'bird', 'fish'] },
@@ -98,12 +160,39 @@ export const SETS = Object.freeze([
   { id: 'zoo', color: '#d49b00', free: false, cards: ['elephant', 'lion', 'giraffe', 'turtle'] },
   { id: 'weather', color: '#1f9e93', free: false, cards: ['sun', 'cloud', 'rainbow', 'snowman'] },
   { id: 'toys', color: '#8e5bd6', free: false, cards: ['teddy', 'kite', 'blocks', 'ball'] },
-].map((s) => Object.freeze({ ...s, cards: Object.freeze(s.cards) })));
+  // kwartet-tien: raspberry and navy, far from the eight under every colour-blindness (tests/kwartet-tien.test.js)
+  { id: 'farm', color: '#b8327f', free: false, tien: true, cards: ['cow', 'sheep', 'pig', 'hen'] },
+  { id: 'sea', color: '#263b80', free: false, tien: true, cards: ['crab', 'starfish', 'shell', 'octopus'] },
+].map((s) => Object.freeze({ tien: false, ...s, cards: Object.freeze(s.cards) })));
+/** Every set's id, the ten. */
 export const SET_IDS = Object.freeze(SETS.map((s) => s.id));
+/** The eight sets of before: what a game picks from while kwartet-tien is off. */
+export const BASE_SET_IDS = Object.freeze(SETS.filter((s) => !s.tien).map((s) => s.id));
+/** The sets a game picks from: the ten with kwartet-tien on, else the eight. */
+export const setIds = (tien) => (tien ? SET_IDS : BASE_SET_IDS);
 export const setById = (id) => SETS.find((s) => s.id === id);
 
 const FRUIT = { apple: 1, banana: 2, grapes: 3, carrot: 4, pear: 5, mushroom: 6, flower: 7, ball: 9 };
 const DOGS = { beagle: 0, dalmatian: 1, pug: 4, poodle: 5 };
+/** Other games' drawings in the farm and sea sets (kwartet-tien), re-wrapped like a card picture. */
+const shellSpot = () => {
+  const a = SPOT_ART.shell.draw(1);
+  return `<svg viewBox="0 0 100 100">${a.frame}${a.cover}</svg>`;
+};
+const BORROWED = {
+  cow: () => sourceSvg('koe'),
+  pig: () => thingSvg('varken', 'roze'),
+  hen: () => sourceSvg('kip'),
+  crab: () => figureSvg({ kind: 'animal', id: 'crab' }),
+  shell: shellSpot,
+};
+/** An <svg> from another game as a card picture: its viewBox and inside, the card's own class. */
+function rewrap(svg, cls) {
+  const m = /^\s*<svg\b([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(svg || '');
+  if (!m) return '';
+  const vb = /viewBox="([^"]+)"/.exec(m[1]);
+  return `<svg class="pic ${cls}" viewBox="${vb ? vb[1] : '0 0 100 100'}" aria-hidden="true">${m[2]}</svg>`;
+}
 
 /** The picture id of a card ('fruit:2' -> 'grapes'). */
 export function pictureOf(card) {
@@ -114,6 +203,7 @@ export function pictureOf(card) {
 /** A picture as SVG (square). */
 export function pictureSvg(id, { cls = '' } = {}) {
   if (NEW[id]) return svg48(NEW[id], `kpic ${cls}`);
+  if (BORROWED[id]) return rewrap(BORROWED[id](), `kpic ${cls}`);
   if (id in DOGS) return dogSvg(DOGS[id], { cls: `kpic ${cls}` });
   // the Kleurplaten flower and fish go to the coloured pages; the Picturedoku ones elsewhere
   if (FRUIT[id] && id !== 'flower') return fruitSvg(FRUIT[id], { cls: `kpic ${cls}` });
