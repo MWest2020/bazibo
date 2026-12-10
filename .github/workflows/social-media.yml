@@ -1,5 +1,5 @@
 # The image host for Instagram posts (docs/how-to/instagram.md): Instagram's API fetches each image
-# from a public HTTPS URL, so the images of each account's queue go to their own branch alias of the
+# (and each reel's video and cover) from a public HTTPS URL, so the images of each account's queue go to their own branch alias of the
 # acceptance Pages project: social/queue.json (bazibo_app) to https://ig-media.bazibo-accept.pages.dev,
 # social/markwesterweel/queue.json to https://ig-markwesterweel.bazibo-accept.pages.dev. Each alias is
 # its own deployment: the acceptance site (bazibo-accept.pages.dev), bazibo.nl and the app are not
@@ -10,7 +10,7 @@ name: social-media
 on:
   push:
     branches: [main]
-    paths: ['social/**', 'tools/social/insta.mjs', 'tools/social/queue.mjs']
+    paths: ['social/**', 'tools/social/insta.mjs', 'tools/social/queue.mjs', 'tools/social/mp4.mjs']
   workflow_dispatch:
 permissions:
   contents: read
