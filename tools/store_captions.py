@@ -28,22 +28,22 @@ OUT = ROOT / "design" / "brand" / "store" / "captions.json"
 # Short, like the frame's own line; the games by the names they have in the app (web/games/*/strings.js)
 CAPTIONS = {
     "nl": {
-        "winkel": "Winkeltje: betalen met munten",
-        "pop": "Bubbels schieten: mik en knal",
-        "treintje": "Treintje: leg het spoor",
-        "klok": "Klok kijken: hoe laat is het?",
-        "keuken": "Keukentje: wat gaat erin?",
-        "picturedoku-9x9": "Picturedoku: plaatjespuzzels",
-        "kleurplaat": "Kleurplaten: mandala's kleuren",
+        "planeten": "Planeten: zet ze op hun plek",
+        "gevoelens": "Gevoelens: hoe voelt Bol zich?",
+        "kaart": "Kaartpuzzel: de provincies",
+        "kermis": "Kleurenkermis: klopt de kleur?",
+        "tekenen": "Tekenen: je eigen tekening",
+        "woordzoeker": "Woordzoeker: zoek de woorden",
+        "aankleden": "Aankleden: kies de kleren",
     },
     "en": {
-        "winkel": "Little Shop: pay with coins",
-        "pop": "Bubble Shooter: aim and pop",
-        "treintje": "Train Tracks: lead the train",
-        "klok": "Telling Time: what time is it?",
-        "keuken": "Little Kitchen: what goes in?",
-        "picturedoku-9x9": "Picturedoku: picture puzzles",
-        "kleurplaat": "Colouring: mandalas",
+        "planeten": "Planets: put them in place",
+        "gevoelens": "Feelings: how does Ball feel?",
+        "kaart": "Map Puzzle: the provinces",
+        "kermis": "Colour Fair: is it that colour?",
+        "tekenen": "Drawing: your own picture",
+        "woordzoeker": "Word Search: find the words",
+        "aankleden": "Dress Up: pick the clothes",
     },
 }
 
