@@ -111,6 +111,11 @@ nederland, woordzoekers de rest goed"): the slides are now Duits, the overview (
 slide with Planeten, so it stays near the front), Kaartpuzzel, Woordzoeker, Zweedse puzzel, Gevoelens,
 Aankleden, Disco, and the caption follows that order. "de rest goed" was his akkoord for this version.
 
+On 10 Dec Mark answered the mail for the first reel, `reel-aankleden-disco`: "ja denk ergens volgende
+week. kun je een andere reel klaarzetten?". His yes stands, for next week: it is approved on the
+host with `not_before` 2026-12-14, and `reel-kaart-nl` (Kaartpuzzel, `not_before` 2026-12-11) moved
+in front of it and was asked instead. The posts after the Aankleden reel wait until it is out.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
@@ -190,7 +195,9 @@ also looks at the account's last 25 posts: one from today (Amsterdam time) stops
 state file cannot make it two in a day (that stop prints "nothing to post" and exits 0, as on a
 day Mark posted by hand). `npm run insta -- status` shows the earliest date for each
 post if Mark answers in time. One mail at a time: the next is asked only once nothing awaits an
-answer and nothing approved is still unposted.
+answer and nothing approved is still unposted ahead of it in the queue. A post approved for later
+(further down the queue, with a later `not_before`) lets the draft before it be asked; the posts
+after it wait until it is out.
 
 ## The commands
 

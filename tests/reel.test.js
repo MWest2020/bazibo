@@ -87,10 +87,12 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
 });
 
 test('the three reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
-  assert.deepEqual(REELS.map((p) => p.id), ['reel-aankleden-disco', 'reel-kaart-nl', 'reel-tekenen-spiegel']);
+  assert.deepEqual(REELS.map((p) => p.id), ['reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
-  assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('dec-8-update') + 1, 'the first reel is next after the update carousel');
-  assert.equal(REELS[0].not_before, '2026-12-11', 'the first reel never goes out before 11 Dec');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-8-update') + 1, 'Kaartpuzzel\'s reel is next after the update carousel');
+  assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
+  assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-11', 'the first reel never goes out before 11 Dec');
+  assert.equal(REELS.find((p) => p.id === 'reel-aankleden-disco').not_before, '2026-12-14', 'Aankleden\'s reel next week (Mark, 10 Dec 2026)');
   for (const p of REELS) {
     assert.equal(p.status, 'draft');
     assert.deepEqual([p.video, p.cover], [`${p.id}/reel.mp4`, `${p.id}/cover.jpg`]);
@@ -327,17 +329,17 @@ async function withCli(post, opts, fn) {
 }
 
 test('the CLI with a reel: ask prints the video link, approve, a dry run shows the REELS call, --live posts once on 11 Dec and writes only the host state', async () => {
-  const post = REELS[0];
+  const post = REELS.find((p) => p.id === 'reel-kaart-nl'); // first in line since 10 Dec 2026
   await withCli(post, {}, async (c) => {
     await c.run(['ask'], '2026-12-10T20:00:00Z');
-    assert.match(c.log.join(''), /Subject: Instagram-post ter akkoord: Bol aankleden, en dan dansen \(reel\)/);
-    assert.match(c.log.join(''), /Bekijk het filmpje: https:\/\/ig-media\.bazibo-accept\.pages\.dev\/reel-aankleden-disco\/reel\.mp4/);
+    assert.match(c.log.join(''), /Subject: Instagram-post ter akkoord: De provincies op hun plek \(reel\)/);
+    assert.match(c.log.join(''), /Bekijk het filmpje: https:\/\/ig-media\.bazibo-accept\.pages\.dev\/reel-kaart-nl\/reel\.mp4/);
     await c.run(['approve', post.id], '2026-12-10T21:00:00Z');
     await c.run(['post-due', '--live'], '2026-12-10T21:30:00Z'); // 22:30 in Amsterdam: no window, and not_before is the 11th
     await c.run(['post-due', '--live'], '2026-12-11T09:00:00Z');
     assert.equal(c.env.published, 0);
     await c.run(['post-due', '--id', post.id], '2026-12-11T09:00:00Z');
-    assert.match(c.log.join(''), /would post reel-aankleden-disco .*\(reel, \d+\.\d s video, also in the feed\)/);
+    assert.match(c.log.join(''), /would post reel-kaart-nl .*\(reel, \d+\.\d s video, also in the feed\)/);
     assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, video_url, cover_url, share_to_feed=true, caption/);
     assert.equal(c.calls.length, 0, 'a dry run calls no API');
     // --live always checks the hosted copies: --offline is for a dry run only
@@ -358,17 +360,17 @@ test('the CLI with a reel: ask prints the video link, approve, a dry run shows t
 });
 
 test('the CLI never posts a reel that is not approved, or whose video changed since the akkoord, or whose hosted copy differs', async () => {
-  const post = REELS[1];
+  const post = REELS.find((p) => p.id === 'reel-aankleden-disco'); // not before 14 Dec
   await withCli(post, {}, async (c) => {
-    await c.run(['ask'], '2026-12-12T10:00:00Z');
-    await c.run(['post-due', '--live'], '2026-12-12T18:10:00Z');
+    await c.run(['ask'], '2026-12-14T10:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-14T18:10:00Z');
     assert.equal(c.env.published, 0);
     assert.match(c.log.join(''), /is next and is awaiting-approval, not approved/);
     // a forged approval with another hash (as if the video changed after the akkoord)
     const s = JSON.parse(readFileSync(c.state, 'utf8'));
     Object.assign(s.posts[post.id], { status: 'approved', approved_hash: 'f'.repeat(64) });
     writeFileSync(c.state, JSON.stringify(s));
-    await c.run(['post-due', '--live'], '2026-12-12T18:10:00Z');
+    await c.run(['post-due', '--live'], '2026-12-14T18:10:00Z');
     assert.match(c.log.join(''), /changed after it was approved/);
     assert.equal(c.env.published, 0);
     assert.equal(c.calls.length, 0, 'no API call at all');
@@ -376,9 +378,9 @@ test('the CLI never posts a reel that is not approved, or whose video changed si
   const url = `${Q.media_base}/${post.video}`;
   for (const [hosted, re] of [[{ [url]: { bytes: Buffer.from('old') } }, /differs from .*reel\.mp4/], [{ [url]: { type: 'application/octet-stream' } }, /content-type application\/octet-stream, not video\/mp4/]]) {
     await withCli(post, { hosted }, async (c) => {
-      await c.run(['ask'], '2026-12-12T10:00:00Z');
-      await c.run(['approve', post.id], '2026-12-12T10:05:00Z');
-      await assert.rejects(c.run(['post-due', '--live'], '2026-12-12T18:10:00Z'), re);
+      await c.run(['ask'], '2026-12-14T10:00:00Z');
+      await c.run(['approve', post.id], '2026-12-14T10:05:00Z');
+      await assert.rejects(c.run(['post-due', '--live'], '2026-12-14T18:10:00Z'), re);
       assert.equal(c.env.published, 0);
     });
   }
@@ -420,8 +422,10 @@ test('recordPosted: only posted ids from the state that the queue lacks; the que
 test('record-posted: a dry run lists them; --pr works in a fresh worktree of origin/main and opens a PR, never touching the checkout', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'record-posted-'));
   const state = join(dir, 'state.json');
-  writeFileSync(state, JSON.stringify({ posts: { 'dec-8-update': { status: 'posted', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' } } }));
   const before = readFileSync(QUEUE_FILE, 'utf8');
+  // a post the real queue has no media id for yet (the queue in git gains ids as posts go out, #323)
+  const id = JSON.parse(before).posts.find((p) => !p.ig_media_id).id;
+  writeFileSync(state, JSON.stringify({ posts: { [id]: { status: 'posted', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' } } }));
   const log = [];
   const write = process.stdout.write;
   const prev = process.env.BAZIBO_WORKTREES;
@@ -442,7 +446,7 @@ test('record-posted: a dry run lists them; --pr works in a fresh worktree of ori
   try {
     const go = (args) => main([...args, '--state', state], { now: at('2026-12-10T19:00:00Z'), run });
     await go(['record-posted']);
-    assert.match(log.join(''), /dec-8-update: ig_media_id 1800, posted_at 2026-12-10T18:05:00Z\ndry run/);
+    assert.match(log.join(''), new RegExp(`${id}: ig_media_id 1800, posted_at 2026-12-10T18:05:00Z\\ndry run`));
     assert.equal(cmds.length, 0);
     await go(['record-posted', '--pr']);
     const tree = join(dir, 'bazibo-record-posted-bazibo_app-20261210190000');
@@ -453,7 +457,7 @@ test('record-posted: a dry run lists them; --pr works in a fresh worktree of ori
     assert.match(cmds[1], /worktree add -q -b social\/record-posted-bazibo_app-20261210190000 .* origin\/main$/);
     assert.match(cmds.at(-2), /worktree remove --force/);
     assert.match(cmds.at(-1), /branch -D social\/record-posted-bazibo_app-20261210190000$/, 'the local branch goes too');
-    assert.equal(written.posts.find((p) => p.id === 'dec-8-update').ig_media_id, '1800');
+    assert.equal(written.posts.find((p) => p.id === id).ig_media_id, '1800');
     assert.match(log.join(''), /PR: https:\/\/github\.com\/MWest2020\/bazibo\/pull\/999/);
     assert.equal(readFileSync(QUEUE_FILE, 'utf8'), before, 'the checkout\'s queue is untouched');
     // a queue outside the repo cannot go into a PR
