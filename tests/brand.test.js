@@ -81,3 +81,15 @@ test('AGENTS.md contrast: accents 3:1 on white and the page, group ink 4.5:1 on 
   assert.ok(ratio('#ffffff', t.brand) >= 4.5, 'white on the brand button');
   assert.ok(ratio(t.ink, t.accent) >= 4.5, 'ink on the accent button');
 });
+
+test("Boekenplank's mark (SHELF_MARK in main.js, no scrap of the logo's ring) keeps the drawing rules and the brand's colours", () => {
+  const src = read('web/js/main.js');
+  const m = /const SHELF_MARK = ([\s\S]*?);\n/.exec(src);
+  assert.ok(m, 'SHELF_MARK in main.js');
+  const svg = [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]).join('');
+  assert.match(svg, /^<svg [^>]*aria-hidden="true"/);
+  assert.doesNotMatch(svg, /\sid=|url\(#|style=|<use|href=|<text/);
+  const tokens = read('web/css/style.css');
+  const allowed = new Set(['#fbf7f0', ...[...tokens.matchAll(/--bz-(?:brand|brand-dark|learning-acc|creative-acc):\s*(#[0-9a-f]{6})/g)].map((x) => x[1])]);
+  for (const [, c] of svg.matchAll(/fill="(#[0-9a-f]{6})"/g)) assert.ok(allowed.has(c), `${c} is no brand colour`);
+});

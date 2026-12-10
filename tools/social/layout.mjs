@@ -21,6 +21,8 @@ export const C = {
   inkDeep: '#1d1a47',
   learning: G.learning.accent, puzzles: G.puzzles.accent, board: G.board.accent, creative: G.creative.accent, action: G.action.accent,
   learningN: '#e9b43f', puzzlesN: '#4cc0b4', boardN: '#f08a5e', creativeN: '#ef84b6', actionN: '#74b4ea',
+  // Boekenplank (Verhalen) is no group of the logo's ring: the brand's purple, as on the home screen
+  books: tokens.color.brand, booksN: '#a79ef0',
 };
 export const GROUP_IDS = ['learning', 'puzzles', 'board', 'creative', 'action'];
 

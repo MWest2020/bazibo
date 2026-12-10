@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ROOT, FOOTER_PROMISE } from './layout.mjs';
 
-export const GROUP_NAMES = { learning: 'Leren', puzzles: 'Puzzels', board: 'Bordspellen', creative: 'Creatief', action: 'Actie' };
+export const GROUP_NAMES = { learning: 'Leren', books: 'Boekenplank', puzzles: 'Puzzels', board: 'Bordspellen', creative: 'Creatief', action: 'Actie' };
 
 // first one that exists wins: the how-to card (then any other how-to text, then the game's lead line)
 const DESC_KEYS = (id) => [`${id}.how`, `${id}.how.a3`, `${id}.how.t1`, `${id}.how.free`];

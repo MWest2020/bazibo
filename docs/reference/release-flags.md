@@ -104,7 +104,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   [large screens](large-screens.md)).
   `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
-  Geschichten, in Leren): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
+  Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
   page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
   `verhalen_hidden` checks nothing shows while it is off; [Verhalen](../games/verhalen.md)). No other smoke part needs it
-  off: no game or screen of today changes with it, only Leren gets one tile more.
+  off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its tile (off: no section at all).

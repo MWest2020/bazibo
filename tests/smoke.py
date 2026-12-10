@@ -18694,8 +18694,8 @@ def vh_page_ok(page, label, w, h, problems, shot=None):
 
 
 def verhalen_hidden(browser, base, problems):
-    """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile in Leren (Planeten
-    beside it shows), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
+    """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile and no Boekenplank
+    section (Leren as before, Planeten in it), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
     ?test, and its line on Plannen and Roadmap stays hidden."""
     label = "verhalen hidden"
     if not flag_off("verhalen"):
@@ -18719,6 +18719,8 @@ def verhalen_hidden(browser, base, problems):
         learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
         if "verhalen" in learning or "planeten" not in learning:
             problems.append(f"{label} {url}: Leren shows {learning}")
+        if page.locator(".tile-group[data-group=books]").count() or "Boekenplank" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: a Boekenplank section is shown")
         if "Verhalen" in page.inner_text("#screen-home"):
             problems.append(f"{label} {url}: the home screen names Verhalen")
         if errors:
@@ -18736,7 +18738,9 @@ def verhalen_hidden(browser, base, problems):
 
 
 def verhalen_flow(browser, base, problems):
-    """Verhalen at 390x844 by real touch under the real CSP: the tile in Leren; five covers, the first two
+    """Verhalen at 390x844 by real touch under the real CSP: the tile in its own section Boekenplank (Mark,
+    10 Dec 2026), right after Leren, with its own mark and Verhalen out of Leren; the shelf "Van over de
+    wereld" over five covers, the first two
     open and the other three in the fold offering only OK on the web; De schildpad en de haas from its
     cover: page 1 with its picture and text, no way back; a real swipe from right to left turns to page 2
     (the page slides), one from left to right back to page 1; a short swipe and an up-and-down one turn
@@ -18749,9 +18753,23 @@ def verhalen_flow(browser, base, problems):
     label = "verhalen"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=VERHALEN_ON)
     save_before = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))")
-    bz_tile(page, "verhalen", "Verhalen", "Leren", label, problems)
+    sections = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group:not([hidden])')].map((g) => [g.dataset.group, g.querySelector('.group-name').textContent, [...g.querySelectorAll('.tile:not([hidden])')].map((t) => t.dataset.game)])")
+    books = [x for x in sections if x[0] == "books"]
+    if [x[0] for x in sections][:2] != ["learning", "books"] or not books or books[0][1:] != ["Boekenplank", ["verhalen"]]:
+        problems.append(f"{label}: the home sections are {[(x[0], x[1]) for x in sections]}, Boekenplank {books}")
+    if any("verhalen" in x[2] for x in sections if x[0] != "books"):
+        problems.append(f"{label}: Verhalen is also in another section")
+    if not page.locator(".tile-group[data-group=books] .group-mark svg").count():
+        problems.append(f"{label}: Boekenplank has no mark")
+    page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
+    page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / "verhalen-boekenplank-390x844.png"))
+    page.screenshot(path=str(SHOTS / "verhalen-boekenplank-home-390x844.png"))
+    bz_tile(page, "verhalen", "Verhalen", "Boekenplank", label, problems)
     if where(page) != ["verhalen-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
+    shelf = page.inner_text("#vh-shelf-wereld").strip() if page.locator("#vh-shelf-wereld").count() else None
+    if shelf != "Van over de wereld":
+        problems.append(f"{label}: the shelf says {shelf!r}")
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
     want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)]
     if sorted(covers) != sorted(want):

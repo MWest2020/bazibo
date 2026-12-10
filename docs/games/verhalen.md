@@ -7,11 +7,20 @@ werkt, ook feitenverhaaltjes maken". In `web/games/verhalen/` (id `verhalen`, ag
 grown-up or read by the child), behind the release flag `verhalen: 'test'`: on the acceptance site
 and the PR previews, off for players until Mark says live.
 
-- **Where on the home screen: Leren**, beside Gevoelens and Planeten. Mark wrote "onder action";
-  Actie holds the games that move fast (Bubbels, Slangetje, Blokkenregen, Beweegdisco), and a calm
-  reading game sits better with the learning games. Moving it is one line: `group` in `meta.js`.
-- **The story picker**: a cover per story (the scene of one of its pages, the shell's picture cards),
-  its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
+- **Where on the home screen: its own section, Boekenplank** (EN Bookshelf, DE Bücherregal), right
+  after Leren. Mark's mail of 10 Dec 2026, on the trial in Leren: "Ja, top, maar ik denk dat we dit willen
+  uitwerken in een aparte sectie? Boekenplank? Bibliotheek?". Boekenplank, because it is concrete and a
+  child knows one (Bibliotheek is the alternative, one string per language: `home.group.books`). The
+  section (`books` in `GROUPS`) wears the brand's purple and a mark of three books on a shelf
+  (`SHELF_MARK` in main.js): it is no game group of the logo's ring, so it gets no scrap of its own. It
+  holds one tile, Verhalen, which opens the story picker. The covers are not tiles on the home screen
+  themselves: three of the five are behind the full version, and the home screen has no locks (a locked
+  choice lives in a menu's "Volledige versie" fold). While the flag is off there is no section at all.
+  (Until 10 Dec 2026 evening the tile stood in Leren, beside Gevoelens and Planeten; Mark had written "onder
+  action", and a calm reading game sat better with the learning games than with the fast ones.)
+- **The story picker**: the shelves of the Boekenplank (`SHELVES` in `stories.js`), each a heading
+  ("Van over de wereld") over a row of covers; a cover per story (the scene of one of its pages, the
+  shell's picture cards), its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
   "Verder lezen" opens the page where the child left off (memory only).
 - **The book**: a picture and one to three short sentences per page (sometimes a fourth of one word,
   "Verrassing!"); at most `MAX_WORDS` (24) words on a page in any language. The text is large (20 to
@@ -63,23 +72,26 @@ neighbour in Rijstbal are plain and friendly people, no costume. The place is a 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
 it shows: a story is data (`stories.js`: an id, a place on the map and a number of pages), each page a
 scene (`scenes.js`) and a text (`strings.js`). A true story is one more entry, its scenes and its
-strings; a section "Echt gebeurd" in the picker would be one more list. Facts need a source per page,
+strings; a shelf "Echt gebeurd" (or "Weetjes") is one more entry in `SHELVES`, `{ id: 'echt', stories:
+[...] }`, with its name `verhalen.shelf.echt`: the picker shows it as a second row of covers under its
+heading, and the fold keeps that heading above its locked covers. Facts need a source per page,
 as Planeten's facts do.
 
 ## Rules and internals
 
 - `meta.js`: the free part (`freeStories`). `stories.js` (pure): `STORIES`, `MAX_WORDS`, `turn` (never
   before the first page or past the end page), `swipeDir` (right to left is next), `nextStory`,
-  `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map).
+  `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map),
+  `SHELVES` (the Boekenplank's rows, each story on exactly one).
   `scenes.js`: every page's picture as data. `art.js`: the backgrounds and the things (hare, tortoise,
   spider, pot, mice, elephant, people, toad, heron, guitar, birds, trees and small marks), the cover,
   the map and the tile; no ids, `url(#)`, `<use>`, styles or text. `verhalen.js`: the screens.
-- A new story: its entry in `STORIES` (and `meta.freeStories` only if Mark wants it free), its scenes
+- A new story: its entry in `STORIES` and on one shelf in `SHELVES` (and `meta.freeStories` only if Mark wants it free), its scenes
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
 - Tests: `tests/verhalen.test.js`; `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_hidden`:
-  nothing while the flag is off; `verhalen_flow`: the tile in Leren, the covers and the fold, a story
+  nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
   the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,
   320x568, 844x390, 768x1024 and on a 1080p touch display with the large-screen tier, nothing off

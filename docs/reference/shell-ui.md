@@ -54,8 +54,11 @@ again after a purchase or a restore; the smoke test buys in the session and chec
 
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
 `meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
-audience: Leren first for teachers, then Puzzels, Bordspellen, Creatief, Actie; a new game picks
-one); each section sits on its group's tint with its name in the group's ink; an optional `subKey`
+audience: Leren first for teachers, then Boekenplank (reading, only Verhalen; Mark's mail of 10 Dec
+2026: "aparte sectie? Boekenplank? Bibliotheek?"), Puzzels, Bordspellen, Creatief, Actie; a new game picks
+one; a section with no game a player can see is not built); each section sits on its group's tint with its
+name in the group's ink (Boekenplank: the brand's purple, `--bz-brand-tint` and `--bz-brand-dark`, with a
+mark of three books, `SHELF_MARK` in main.js, as it is no scrap of the logo's ring); an optional `subKey`
 puts a small second line under the name (Ludo); a section's name stands beside its group mark.
 **Mijn spelletjes** (starred games on top, #194) is parked: taken out of the code completely on 7 Dec
 2026 (Mark: "niet commented out, maar tijdelijk volledig weg"), to come back in a controlled way,
