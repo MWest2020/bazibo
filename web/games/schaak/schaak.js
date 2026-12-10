@@ -21,6 +21,12 @@
 // The end (release flag eindbord, js/endboard.js; a parent's tip, 10 Dec 2026): the final board stays in
 // sight. The side panel says "Schaakmat! Bekijk hoe het afliep." with Verder for the end card, the move
 // that gave mate is ringed and the king that is mate glows; the card has "Bekijk het bord" to come back.
+//
+// Zet terugnemen after the end (release flag schaak-terug; Mark, 10 Dec 2026, on the end board: "eventueel de
+// zet ook terug kunnen doen"): the take-back also works once the game is over, so a child can look at the
+// mate and then try it differently. Against the computer it takes back the child's move and the computer's
+// answer (after the child's own mate: only that move); together it takes back the last move. A game counts
+// one win against the computer at most, also when the child takes the winning move back and wins again.
 import { meta } from './meta.js';
 import {
   WHITE, BLACK, KING, FLAG_EP, FLAG_CASTLE_K, FLAG_CASTLE_Q, PROMOTIONS,
@@ -35,6 +41,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
+import { isOn } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -280,7 +287,7 @@ export function createSchaak(shell) {
     store.saveGameOption(meta.id, 'setup', setup);
     plays++;
     reset();
-    game = { setup, g: newGame(), history: [], last: null };
+    game = { setup, g: newGame(), history: [], last: null, counted: false };
     buildBoard();
     renderHud();
     renderTurn();
@@ -359,11 +366,14 @@ export function createSchaak(shell) {
     updateTurn();
   }
 
+  /** Zet terugnemen also after the end (release flag schaak-terug). */
+  const terugOn = () => isOn('schaak-terug');
+
   function canUndo() {
     if (!game || moving) return false;
     const { g, history } = game;
-    if (isCpu()) return history.some((h) => h.player === KID) && (!g.over || !g.over.winner || g.over.winner !== KID);
-    return history.length > 0 && (!g.over || !!g.over.draw);
+    if (isCpu()) return history.some((h) => h.player === KID) && (!g.over || !g.over.winner || g.over.winner !== KID || terugOn());
+    return history.length > 0 && (!g.over || !!g.over.draw || terugOn());
   }
 
   function updateTurn() {
@@ -867,7 +877,8 @@ export function createSchaak(shell) {
     cancelCpu();
     sel = null;
     hint = null;
-    if (setup.mode === 'cpu' && over.winner === KID) {
+    if (setup.mode === 'cpu' && over.winner === KID && !game.counted) {
+      game.counted = true; // one win a game, also after a take-back of the winning move (schaak-terug)
       const key = winKey(setup);
       store.recordStars(meta.id, key, (wins()[key] || 0) + 1);
     }
@@ -910,7 +921,8 @@ export function createSchaak(shell) {
       art = `<span class="vier-ov won schaak-ov">${pieceSvg(over.winner, KING)}</span>`;
     }
     const buttons = [[t('schaak.again'), 'big primary', again]];
-    if (canUndo()) buttons.push([t('schaak.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
+    // a child who beat the computer gets no take-back on the win card (the button top right stays)
+    if (canUndo() && !(setup.mode === 'cpu' && over.winner === KID)) buttons.push([t('schaak.undo'), 'big secondary', () => (shell.hideOverlay(), undoMove())]);
     if (endBoardOn()) buttons.push(boardButton(t, () => (shell.hideOverlay(), $('#schaak-end').focus({ preventScroll: true }))));
     buttons.push([t('schaak.menuBtn'), 'big secondary', () => shell.show('schaak-menu')]);
     shell.showOverlay({ art, title, text, buttons });
@@ -1025,6 +1037,7 @@ export function createSchaak(shell) {
           plays++;
           reset();
           game.g = newGame(fen);
+          game.counted = false;
           game.history = [];
           game.last = null;
           updateBoard();

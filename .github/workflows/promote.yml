@@ -166,8 +166,11 @@ jobs:
             *) echo "changed=false" >> "$GITHUB_OUTPUT"; echo "### Kill $FLAG: already off in production ($base), nothing deployed" >> "$GITHUB_STEP_SUMMARY"; exit 0;;
           esac
           (cd prod && npm run -s stamp)
-          # kill only: nothing but the flag, its lines on Plannen / Roadmap and the worker's stamp
-          other=$(git -C prod status --porcelain | awk '{print $2}' | grep -vxE 'web/js/release.js|web/sw.js|web/nl/plannen/index.html|web/en/roadmap/index.html' || true)
+          # kill only: nothing but the flag, its lines on Plannen / Roadmap, the worker's stamp, and the
+          # pages `npm run stamp` writes from the flags (tools/gen-site.mjs): the website's game and
+          # teachers' pages and llms*.txt (SITE_ONLY in tools/site-only.mjs), and sitemap.xml. A kill only
+          # changes or removes those; a new (untracked) file is refused, as `commit -a` would leave it out.
+          other=$(git -C prod status --porcelain | awk '$1 == "??" {print "new: " $2; next} {print $2}' | grep -vxE 'web/js/release\.js|web/sw\.js|web/nl/plannen/index\.html|web/en/roadmap/index\.html|web/(nl/spellen|en/games|nl/leerkrachten|en/teachers)/.*|web/llms(-full)?\.txt|web/sitemap\.xml' || true)
           [ -z "$other" ] || { echo "::error::the kill changed more than the flag: $other"; exit 1; }
           git -C prod diff --stat
           echo "changed=true" >> "$GITHUB_OUTPUT"

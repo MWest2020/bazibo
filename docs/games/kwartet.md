@@ -32,8 +32,9 @@ The Dutch quartets card game, in `web/games/kwartet/` (rules in `rules.js`, the 
 - Free: 4 sets (fruit, pets, vehicles, garden) with up to 3 players, any mix of children and
   computers. The full version adds a 4th player and games with 6 and 8 sets, picked from all eight
   sets. The end card offers "More sets" on a device without the full version.
-- Ten sets (release flag `kwartet-tien`, `'test'` until Mark's "live"; his chat of 10 Dec 2026:
-  "kwartet mag 10 set hebben voor alle leeftijden"): two more sets, the farm (koe, schaap, varken,
+- Ten sets (release flag `kwartet-tien`, his chat of 10 Dec 2026: "kwartet mag 10 set hebben voor
+  alle leeftijden"; `true` since his mail of 10 Dec 2026, "kwartet-tien live", for players with the
+  next promote): two more sets, the farm (koe, schaap, varken,
   kuiken) and the sea (krab, zeester, schelp, octopus), in raspberry `#b8327f` and navy `#263b80`. The
   cow is Keukentje's, the pig and the chick Kleurenkermis's, the crab and shell Verstoppertje's; the
   sheep, starfish and octopus are new in the Picturedoku style. The full version gets a fourth

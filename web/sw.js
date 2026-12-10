@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-579842fbfb';
+const VERSION = 'bubbels-150e2aa8ec';
 const ASSETS = [
   './',
   'index.html',
@@ -451,7 +451,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'c77c36ae1e0c4109',
   'js/games.js': '7d3661e243fb9f41',
-  'js/release.js': '4368d446e39207f3',
+  'js/release.js': '320bc16224654a7e',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
@@ -560,7 +560,7 @@ const HASHES = {
   'games/schaak/meta.js': '71eb0e6a46ba14db',
   'games/schaak/rules.js': '058e39a35b483e46',
   'games/schaak/schaak.css': '7fe9ad3d78687141',
-  'games/schaak/schaak.js': 'def5fb9795dd725d',
+  'games/schaak/schaak.js': '346f035f1e3a6f26',
   'games/schaak/strings.js': 'b98e58d0d5947c36',
   'games/ganzen/art.js': '3a1a08ab6036c01c',
   'games/ganzen/board.js': '9e1a4b2ed9db6d5b',
