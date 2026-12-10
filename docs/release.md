@@ -76,7 +76,7 @@ pushes the texts too; to change only the screenshots on Play, use an edit with
 `sevenInchScreenshots`, `tenInchScreenshots`), then validate and commit. One language's whole Play
 listing (texts, the three screenshot sets, its feature graphic) and nothing else:
 `uv run --with google-auth --with requests python -I tools/play_listing.py --lang <de|en|nl> [--commit]`
-(without `--commit` a dry run; German: [Deutsch](reference/i18n-de.md#store-listing-step-4)). To
+(without `--commit` a dry run; German: [Deutsch](reference/i18n-de.md#store-listing-step-4)); only the texts of one or more languages, no image: `--lang nl,en --text-only`). To
 regenerate the app icons and launch screens, run
 `uv run --with playwright --with pillow python tools/make_icons.py --native`: it renders them from
 the brand files in `design/brand/` (`icon/icon.svg`, `adaptive/*.svg`, `logo/mark.svg`). The
