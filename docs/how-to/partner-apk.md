@@ -108,7 +108,13 @@ the device) and installs the new one. Restore it from OpenBao instead.
    screen shows is printed). Pull requests that touch the partner build run the twin too. What every
    game shows (everything open, nothing to buy, the About line) is checked in a browser by the smoke
    part `partner`; `--drive` does the same in the emulator's WebView over the DevTools protocol, but
-   GitHub's emulator went away under it (9 Dec 2026), so CI does not use it.
+   GitHub's emulator went away under it (9 Dec 2026), so CI does not use it. A console error in the
+   app's log is a page error, with one exception matched exactly: Capacitor's own "Error injecting
+   safe area CSS: TypeError: Cannot read properties of null (reading 'style')", its SystemBars script
+   running before the WebView has a page ([ionic-team/capacitor#8530](https://github.com/ionic-team/capacitor/issues/8530);
+   our CSS reads only `env(safe-area-inset-*)`), which failed about half the runs (`CAPACITOR_BENIGN` in `tools/partner-log.mjs`).
+   The Gradle build tries again (3 tries in all) only when a download fails, such as Maven Central's
+   429, and the PR job keeps Gradle's downloads in an Actions cache.
 6. **Private output.** This repository is public, and so are its Actions artifacts: nothing of the
    APK is uploaded here. The workflow makes a **draft release** `partner-<prod tag time>` (for
    example `partner-2026-12-09T025137Z`) with `bazibo-partner.apk` and `SHA256SUMS` in the
