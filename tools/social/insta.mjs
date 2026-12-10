@@ -34,7 +34,7 @@ const USAGE = `npm run insta -- <command>
   reopen <id>            back to draft after the content changed (rejected or approved)
   post-due               dry run (default): what would be posted now, with every check except the API
     --live               really publish the post that is due (needs the token)
-    --offline            skip the check of the hosted images
+    --offline            dry run only: skip the check of the hosted copies
     --id <id>            dry run only: check this post as if it were due
     --now <iso>          dry run only: pretend it is this time
   verify-token           check the token is for @<account> (system-user token: GET /<IG_USER_ID>,
@@ -112,6 +112,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   const need = (id) => findPost(q, id) || fail(`no post ${id || '(none given)'} in ${queueFile}`);
   if (o.now && (cmd !== 'post-due' || o.live)) fail('--now is for a post-due dry run only');
   if (o.id && (cmd !== 'post-due' || o.live)) fail('--id is for a post-due dry run only');
+  // --live always checks the hosted copies are the files Mark approved: Instagram fetches those
+  if (o.offline && (cmd !== 'post-due' || o.live)) fail('--offline is for a post-due dry run only');
   if (o.now) { now = new Date(o.now); if (Number.isNaN(+now)) fail(`--now is not a time: ${o.now}`); }
 
   switch (cmd) {
@@ -351,9 +353,9 @@ async function recordPostedCmd(q, state, queueFile, o, now, run) {
   if (!o.pr) { out(`dry run: with --pr these go into ${relative(ROOT, queueFile)} on a branch, in a PR`); return 0; }
   const rel = relative(ROOT, queueFile);
   if (rel.startsWith('..')) fail(`record-posted --pr works on a queue inside the repo, not ${queueFile}`);
-  const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const stamp = now.toISOString().slice(0, 19).replace(/[-:T]/g, '');
   const branch = `social/record-posted-${q.account}-${stamp}`;
-  const tree = join(process.env.BAZIBO_WORKTREES || join(homedir(), '.worktrees'), `bazibo-record-posted-${stamp}`);
+  const tree = join(process.env.BAZIBO_WORKTREES || join(homedir(), '.worktrees'), `bazibo-record-posted-${q.account}-${stamp}`);
   if (existsSync(tree)) fail(`${tree} exists already`);
   run('git', ['-C', ROOT, 'fetch', '-q', 'origin', 'main']);
   run('git', ['-C', ROOT, 'worktree', 'add', '-q', '-b', branch, tree, 'origin/main']);
@@ -371,7 +373,9 @@ async function recordPostedCmd(q, state, queueFile, o, now, run) {
     out(`PR: ${String(url).trim()}`);
     return 0;
   } finally {
+    // the worktree and its local branch go; a pushed branch lives on in the PR
     run('git', ['-C', ROOT, 'worktree', 'remove', '--force', tree]);
+    run('git', ['-C', ROOT, 'branch', '-D', branch]);
   }
 }
 

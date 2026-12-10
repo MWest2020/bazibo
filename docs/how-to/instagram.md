@@ -275,7 +275,10 @@ If it stops after step 2, the next run checks the saved container: `FINISHED` is
 `EXPIRED`/`ERROR` is made again, and `PUBLISHED` is never published again (look the post up and
 record its media id). A container still `IN_PROGRESS` after the 6 checks (a video can take a few
 minutes) prints `not online yet: …` and exits 0, so the timer's next run (21:05) goes on with that
-same container; nothing is published unfinished, and no second container is made.
+same container; nothing is published unfinished, and no second container is made. A saved container
+goes through the same checks as a new one before it is published (approved with the same hash, the
+hosted copies, no post on the account today, no twin caption), and one that turned `PUBLISHED`
+meanwhile is never published again. `--offline` (skip the hosted copies) is for a dry run only.
 
 Limits from the docs (2 Dec 2026): JPEG only, 4:5 to 1.91:1, 320-1440 px wide, 8 MB; caption 2200
 characters, 30 hashtags, 20 @-tags; alt text 1000 characters; up to 20 items in a carousel, which

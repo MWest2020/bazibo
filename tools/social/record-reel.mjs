@@ -167,26 +167,27 @@ export async function main(argv = process.argv.slice(2)) {
   mkdirSync(join(work, 'frames'), { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  let site;
+  let site = null;
   let tmpWeb = null;
-  if (o.base) site = { url: o.base.endsWith('/') ? o.base : `${o.base}/`, close: () => {} };
-  else {
-    let web = o.web && resolve(o.web);
-    if (!web) {
-      const ref = o.ref || 'origin/production';
-      tmpWeb = mkdtempSync(join(tmpdir(), 'bazibo-reel-web-'));
-      const tar = execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', ref, 'web'], { maxBuffer: 1 << 30 });
-      execFileSync('tar', ['-x', '-C', tmpWeb], { input: tar });
-      web = join(tmpWeb, 'web');
-      console.log(`playing ${ref} (${execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', ref], { encoding: 'utf8' }).trim()})`);
-    }
-    site = await serve(web);
-  }
-
-  // --force-device-scale-factor: without it the screencast films CSS pixels (360x640), not 1080x1920
-  const browser = await launch([`--force-device-scale-factor=${VIEW.scale}`, '--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=512']);
+  let browser = null;
   const notes = [];
   try {
+    if (o.base) site = { url: o.base.endsWith('/') ? o.base : `${o.base}/`, close: () => {} };
+    else {
+      let web = o.web && resolve(o.web);
+      if (!web) {
+        const ref = o.ref || 'origin/production';
+        tmpWeb = mkdtempSync(join(tmpdir(), 'bazibo-reel-web-'));
+        const tar = execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', ref, 'web'], { maxBuffer: 1 << 30 });
+        execFileSync('tar', ['-x', '-C', tmpWeb], { input: tar });
+        web = join(tmpWeb, 'web');
+        console.log(`playing ${ref} (${execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', ref], { encoding: 'utf8' }).trim()})`);
+      }
+      site = await serve(web);
+    }
+
+    // --force-device-scale-factor: without it the screencast films CSS pixels (360x640), not 1080x1920
+    browser = await launch([`--force-device-scale-factor=${VIEW.scale}`, '--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=512']);
     const ctx = await browser.newContext({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.scale, isMobile: true, hasTouch: true, locale: 'nl-NL', reducedMotion: 'no-preference' });
     if (!o.free) await ctx.addInitScript(OWNED_APP);
     await ctx.addInitScript(AUDIO_TAP);
@@ -250,7 +251,8 @@ export async function main(argv = process.argv.slice(2)) {
     const intro = cards ? { file: introFile, seconds: LENGTH.intro } : null;
     const outro = cards ? { file: outroFile, seconds: LENGTH.outro } : null;
     const { text, seconds } = concatList(frames, { start, end, intro, outro });
-    if (seconds < LENGTH.min || seconds > LENGTH.max) throw new Error(`${seconds.toFixed(1)} s in all: a reel here is ${LENGTH.min}-${LENGTH.max} s. Change the waits in the scene`);
+    // --no-cards is a look at the scene only: no length rule then
+    if (cards && (seconds < LENGTH.min || seconds > LENGTH.max)) throw new Error(`${seconds.toFixed(1)} s in all: a reel here is ${LENGTH.min}-${LENGTH.max} s. Change the waits in the scene`);
     const list = join(work, 'frames.ffconcat');
     writeFileSync(list, text);
 
@@ -262,7 +264,9 @@ export async function main(argv = process.argv.slice(2)) {
       const file = join(work, `audio-${k}.wav`);
       const pcm = Buffer.from(s.b64, 'base64');
       writeFileSync(file, wav(new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2), s.rate));
-      audio.push({ file, delay: Math.max(0, offset + s.first / 1000 - start) });
+      const at = s.first / 1000 - start; // s after the filming started (< 0: the sound began before it)
+      if (s.out) console.log(`audio ${k}: starts ${at.toFixed(3)} s into the filming (the output clock says ${(s.out / 1000 - start).toFixed(3)} s)`);
+      audio.push({ file, delay: offset + Math.max(0, at), skip: Math.max(0, -at) });
     }
     notes.push(audio.length ? `sound: the game's own (${audio.length} audio context${audio.length > 1 ? 's' : ''}, Web Audio), no other music` : 'sound: none (the game made no sound in this scene); a silent track');
     const out = join(outDir, 'reel.mp4');
@@ -276,8 +280,8 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`reel: ${out} (${seconds.toFixed(1)} s, ${size} MB)\ncover: ${cover}\n${notes.join('\n')}`);
     return 0;
   } finally {
-    await browser.close();
-    site.close();
+    await browser?.close();
+    site?.close();
     if (tmpWeb) rmSync(tmpWeb, { recursive: true, force: true });
   }
 }

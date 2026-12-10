@@ -38,12 +38,13 @@ function track({ handler, codec, width = 0, height = 0, timescale = 15360, secon
   const stbl = box('stbl', full('stsd', u32(1), entry), full('stsz', u32(0), u32(frames)));
   return box('trak', tkhd, ...(elst ? [box('edts', full('elst', u32(0)))] : []), box('mdia', mdhd, hdlr, box('minf', stbl)));
 }
-function mp4({ order = 'moov-first', seconds = 20, width = 1080, height = 1920, fps = 30, codec = 'avc1', audio = { codec: 'mp4a', rate: 48000, channels: 2 }, elst = false, pad = 0 } = {}) {
+function mp4({ order = 'moov-first', seconds = 20, width = 1080, height = 1920, fps = 30, codec = 'avc1', audio = { codec: 'mp4a', rate: 48000, channels: 2 }, elst = false, pad = 0, mdat: withMdat = true } = {}) {
   const mvhd = full('mvhd', u32(0), u32(0), u32(1000), u32(seconds * 1000), Buffer.alloc(80));
   const moov = box('moov', mvhd, track({ handler: 'vide', codec, width, height, seconds, frames: Math.round(fps * seconds), elst }),
-    ...(audio ? [track({ handler: 'soun', codec: audio.codec, seconds, frames: 100, channels: audio.channels, rate: audio.rate })] : []));
+    ...(audio ? [track({ handler: 'soun', codec: audio.codec, timescale: audio.timescale ?? audio.rate, seconds, frames: 100, channels: audio.channels, rate: audio.rate })] : []));
   const ftyp = box('ftyp', Buffer.from('isom', 'latin1'), u32(512));
   const mdat = box('mdat', Buffer.alloc(16 + pad));
+  if (!withMdat) return Buffer.concat([ftyp, moov]);
   return Buffer.concat(order === 'moov-first' ? [ftyp, moov, mdat] : [ftyp, mdat, moov]);
 }
 
@@ -55,6 +56,14 @@ test('mp4Info reads size, codec, length, frame rate, audio, box order and edit l
   assert.equal(mp4Info(mp4({ elst: true })).editList, true);
   assert.equal(mp4Info(Buffer.from('not a video at all')), null);
   assert.equal(mp4Info(Buffer.concat([mp4().subarray(0, 40)])), null, 'a cut-off file is not read');
+  assert.equal(mp4Info(mp4({ mdat: false })), null, 'no media data: not a video');
+  // a truncated box inside moov is not read past its end
+  const cut = mp4();
+  const at = cut.indexOf(Buffer.from('stsz'));
+  cut.writeUInt32BE(12, at - 4); // stsz claims 12 bytes: too short for its fields
+  assert.equal(mp4Info(cut), null);
+  // the sample rate comes from the track's timescale (the entry's 16.16 field stops at 65535 Hz)
+  assert.equal(mp4Info(mp4({ audio: { codec: 'mp4a', rate: 30464, timescale: 96000, channels: 2 } })).audio.sampleRate, 96000);
 });
 
 test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 s, 20 MB)', () => {
@@ -69,7 +78,9 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
   one({ seconds: 2 }, /2\.0 s duration/);
   one({ seconds: 61 }, /61\.0 s duration/);
   one({ audio: { codec: 'Opus', rate: 48000, channels: 2 } }, /not AAC/);
-  one({ audio: { codec: 'mp4a', rate: 64000, channels: 2 } }, /64000 Hz/);
+  one({ audio: { codec: 'mp4a', rate: 30464, timescale: 96000, channels: 2 } }, /96000 Hz/);
+  one({ audio: { codec: 'mp4a', rate: 0, timescale: 0, channels: 2 } }, /audio without a sample rate/);
+  one({ fps: 0 }, /no frames, or no frame rate/);
   one({ audio: { codec: 'mp4a', rate: 48000, channels: 6 } }, /6 audio channels/);
   one({ pad: REEL.maxBytes }, /more than 20 MB/);
   assert.deepEqual(videoProblems(Buffer.from('<html>'), 'v'), ['v: not an MP4']);
@@ -243,6 +254,31 @@ test('a reel still processing: NOT_FINISHED with the container saved, never publ
   assert.deepEqual([r.ig_media_id, made, published], ['77', 1, 1], 'the saved container is published, no second one made');
 });
 
+test('a saved container is published only after the same checks as a new one: no post from today, no twin caption; never one that turned PUBLISHED meanwhile', async () => {
+  const run = async (recent, statuses) => {
+    let n = 0;
+    const f = fakeGraph((m, path) => {
+      if (m === 'GET' && path === '42/media') return { data: recent };
+      if (path === 'r1') return { status_code: statuses[Math.min(n++, statuses.length - 1)] };
+      if (path === '42/media_publish') return { id: '5' };
+      if (m === 'POST') return { error: { message: 'no new container expected' } };
+      return { data: [] };
+    });
+    const isToday = (ts) => ts.startsWith('2026-12-11');
+    const out = await publish(f.g, '42', { reel: { video_url: 'https://h/v.mp4' }, caption: 'C' }, { sleep: noSleep, containerId: 'r1', isToday }).catch((e) => e);
+    return { out, published: f.calls.some((c) => c.path === '42/media_publish') };
+  };
+  const byHand = await run([{ id: '9', caption: 'by hand', timestamp: '2026-12-11T19:30:00+0000' }], ['IN_PROGRESS', 'FINISHED']);
+  assert.equal(byHand.out.code, 'POSTED_TODAY');
+  assert.equal(byHand.published, false);
+  const twin = await run([{ id: '8', caption: 'C', timestamp: '2026-12-10T19:30:00+0000' }], ['FINISHED']);
+  assert.match(twin.out.message, /already on Instagram as media 8/);
+  assert.equal(twin.published, false);
+  const raced = await run([], ['IN_PROGRESS', 'PUBLISHED']);
+  assert.match(raced.out.message, /already PUBLISHED/);
+  assert.equal(raced.published, false);
+});
+
 /** A CLI run of a queue that has only `post` (from the live queue, so its files are in social/img). */
 function cliSetup(post, { hosted = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'reel-cli-'));
@@ -304,6 +340,9 @@ test('the CLI with a reel: ask prints the video link, approve, a dry run shows t
     assert.match(c.log.join(''), /would post reel-aankleden-disco .*\(reel, \d+\.\d s video, also in the feed\)/);
     assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, video_url, cover_url, share_to_feed=true, caption/);
     assert.equal(c.calls.length, 0, 'a dry run calls no API');
+    // --live always checks the hosted copies: --offline is for a dry run only
+    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-11T18:10:00Z'), /--offline is for a post-due dry run only/);
+    assert.equal(c.env.published, 0);
     await c.run(['post-due', '--live'], '2026-12-11T18:10:00Z'); // 19:10 in Amsterdam
     assert.equal(c.env.published, 1);
     const create = c.calls.find((x) => x.method === 'POST' && x.path.endsWith('/media'));
@@ -406,12 +445,14 @@ test('record-posted: a dry run lists them; --pr works in a fresh worktree of ori
     assert.match(log.join(''), /dec-8-update: ig_media_id 1800, posted_at 2026-12-10T18:05:00Z\ndry run/);
     assert.equal(cmds.length, 0);
     await go(['record-posted', '--pr']);
+    const tree = join(dir, 'bazibo-record-posted-bazibo_app-20261210190000');
     assert.deepEqual(cmds.map((c) => c.split(' ').slice(0, 4).join(' ')), [
-      `git -C ${ROOT} fetch`, `git -C ${ROOT} worktree`, `git -C ${join(dir, 'bazibo-record-posted-202612101900')} add`,
-      `git -C ${join(dir, 'bazibo-record-posted-202612101900')} commit`, `git -C ${join(dir, 'bazibo-record-posted-202612101900')} push`, 'gh pr create --repo', `git -C ${ROOT} worktree`,
+      `git -C ${ROOT} fetch`, `git -C ${ROOT} worktree`, `git -C ${tree} add`,
+      `git -C ${tree} commit`, `git -C ${tree} push`, 'gh pr create --repo', `git -C ${ROOT} worktree`, `git -C ${ROOT} branch`,
     ]);
-    assert.match(cmds[1], /worktree add -q -b social\/record-posted-bazibo_app-202612101900 .* origin\/main$/);
-    assert.match(cmds.at(-1), /worktree remove --force/);
+    assert.match(cmds[1], /worktree add -q -b social\/record-posted-bazibo_app-20261210190000 .* origin\/main$/);
+    assert.match(cmds.at(-2), /worktree remove --force/);
+    assert.match(cmds.at(-1), /branch -D social\/record-posted-bazibo_app-20261210190000$/, 'the local branch goes too');
     assert.equal(written.posts.find((p) => p.id === 'dec-8-update').ig_media_id, '1800');
     assert.match(log.join(''), /PR: https:\/\/github\.com\/MWest2020\/bazibo\/pull\/999/);
     assert.equal(readFileSync(QUEUE_FILE, 'utf8'), before, 'the checkout\'s queue is untouched');
@@ -488,6 +529,8 @@ test('encodeArgs: H.264 High yuv420p 30 fps with closed GOPs, AAC 48 kHz stereo,
   for (const want of ['-f concat -safe 0 -i l.txt', '-i a0.wav', '-i a1.wav', '-c:v libx264', '-profile:v high', '-g 60', 'open-gop=0', '-r 30', '-c:a aac', '-b:a 128k', '-ar 48000', '-ac 2', '-movflags +faststart', '-use_editlist 0', '-t 25.000', '-color_range tv']) assert.ok(s.includes(want), want);
   assert.match(s, /adelay=2500:all=1\[a0\]/);
   assert.match(s, /adelay=2250:all=1\[a1\]/);
+  const cut = encodeArgs({ list: 'l.txt', audio: [{ file: 'a0.wav', delay: 2.2, skip: 0.4 }], seconds: 25, gameEnd: 22, out: 'o.mp4' }).join(' ');
+  assert.match(cut, /\[1:a\]atrim=start=0\.400,asetpts=PTS-STARTPTS,aresample/, 'sound from before the filming is cut');
   assert.match(s, /amix=inputs=2:normalize=0/);
   assert.match(s, /afade=t=out:st=21\.800:d=0\.6/);
   assert.match(s, /scale=1080:1920/);

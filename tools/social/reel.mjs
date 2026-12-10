@@ -106,7 +106,8 @@ export function encodeArgs({ list, audio = [], seconds, gameEnd, out }) {
   const fadeAt = Math.max(0, gameEnd - 0.6).toFixed(3);
   let filter;
   if (audio.length) {
-    const parts = audio.map((a, k) => `[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(a.delay * 1000)}:all=1[a${k}]`);
+    // skip: seconds of a track from before the filming started (cut, so the sound stays in step)
+    const parts = audio.map((a, k) => `[${k + 1}:a]${a.skip > 0 ? `atrim=start=${a.skip.toFixed(3)},asetpts=PTS-STARTPTS,` : ''}aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(a.delay * 1000)}:all=1[a${k}]`);
     const mix = audio.length > 1 ? `${audio.map((_, k) => `[a${k}]`).join('')}amix=inputs=${audio.length}:normalize=0:duration=longest` : '[a0]anull';
     filter = `${parts.join(';')};${mix},afade=t=out:st=${fadeAt}:d=0.6,apad,atrim=0:${seconds.toFixed(3)}[aout]`;
   } else {
@@ -177,10 +178,17 @@ export const AUDIO_TAP = `(() => {
       const mute = this.createGain();
       mute.gain.value = 0;
       connect.call(bus, this.destination); connect.call(bus, sp); connect.call(sp, mute); connect.call(mute, this.destination);
-      const cap = { rate: this.sampleRate, first: null, chunks: [] };
+      const cap = { rate: this.sampleRate, first: null, out: null, chunks: [] };
       caps.push(cap);
       sp.onaudioprocess = (e) => {
-        if (cap.first === null) { const ts = this.getOutputTimestamp(); cap.first = performance.timeOrigin + ts.performanceTime + (e.playbackTime - ts.contextTime) * 1000; }
+        // when this block plays, on the page's clock: now, plus how far ahead of the context's clock it
+        // is (getOutputTimestamp can still say 0 before the first block reached the output, so it is
+        // kept only to compare)
+        if (cap.first === null) {
+          cap.first = performance.timeOrigin + performance.now() + (e.playbackTime - this.currentTime) * 1000;
+          const ts = this.getOutputTimestamp();
+          if (ts.performanceTime > 0) cap.out = performance.timeOrigin + ts.performanceTime + (e.playbackTime - ts.contextTime) * 1000;
+        }
         const b = e.inputBuffer;
         cap.chunks.push([b.getChannelData(0).slice(), b.getChannelData(b.numberOfChannels > 1 ? 1 : 0).slice()]);
       };
@@ -206,7 +214,7 @@ export const AUDIO_TAP = `(() => {
     const bytes = new Uint8Array(pcm.buffer);
     let s = '';
     for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
-    return { rate: c.rate, first: c.first, peak, b64: btoa(s) };
+    return { rate: c.rate, first: c.first, out: c.out, peak, b64: btoa(s) };
   });
 })();`;
 

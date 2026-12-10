@@ -214,17 +214,20 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
     if (s === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
     if (s !== 'FINISHED' && s !== 'IN_PROGRESS') id = null; // EXPIRED or ERROR: make a new one
   }
+  // before a new container and before a saved one is published (a reel that was still processing
+  // goes on in a later run, maybe after a post by hand): a lost state file or a second run must not
+  // post it again, and never two posts on one day
+  const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
+  const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
+  if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
+  const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
+  if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
   if (!id) {
-    // a lost state file or a second run must not post it again: is this caption already on the account?
-    const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
-    const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
-    if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
-    const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
-    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
     id = await createContainer(g, igId, post);
     await onContainer(id);
   }
-  await waitFinished(g, id, { sleep, interval, tries });
+  // PUBLISHED while waiting (another run, or by hand): never publish it a second time
+  if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
   const quota = await g.get(`${igId}/content_publishing_limit`, { fields: 'quota_usage,config' });
   const q = Array.isArray(quota.data) ? quota.data[0] || {} : quota;
   const total = q.config?.quota_total;
