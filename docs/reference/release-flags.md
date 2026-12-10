@@ -71,7 +71,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   sets and up to 3 players; off, a saved 10 opens as 8 ([Kwartet](../games/kwartet.md); smoke part `kwartet-tien`;
   `kwartet_flow` and `kwartet_layouts` force it off with `KWARTET_EIGHT`). On "live", the store listings' Kwartet
   line (`store/listing-*.md`: "6 en 8") becomes "6, 8 en 10" with the next store texts.
-  The parents' pages Plannen and Roadmap carry both lines (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
+  The parents' pages Plannen and Roadmap carry both Kwartet lines, each a whole `<li>` so a kill hides the new one (`data-release-off` "6 of 8", `data-release` "6, 8 of 10").
   `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
   `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
