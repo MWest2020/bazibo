@@ -73,7 +73,10 @@ shows. Shoot what the store build has, not main: a worktree at `origin/productio
 `node tools/store-to-fastlane.mjs` and `npm test` (the store limits). `fastlane android metadata`
 pushes the texts too; to change only the screenshots on Play, use an edit with
 `edits.images.deleteall` and `upload` per language and image type (`phoneScreenshots`,
-`sevenInchScreenshots`, `tenInchScreenshots`), then validate and commit. To
+`sevenInchScreenshots`, `tenInchScreenshots`), then validate and commit. One language's whole Play
+listing (texts, the three screenshot sets, its feature graphic) and nothing else:
+`uv run --with google-auth --with requests python -I tools/play_listing.py --lang <de|en|nl> [--commit]`
+(without `--commit` a dry run; German: [Deutsch](reference/i18n-de.md#store-listing-step-4)). To
 regenerate the app icons and launch screens, run
 `uv run --with playwright --with pillow python tools/make_icons.py --native`: it renders them from
 the brand files in `design/brand/` (`icon/icon.svg`, `adaptive/*.svg`, `logo/mark.svg`). The

@@ -11,6 +11,14 @@ Run by hand when a caption changes, then tools/store_shots.py:
 
 `--check` (always use it) also sets the Dutch frame's caption and fails unless it comes out exactly as in
 design/brand/store/screenshot-frame-nl.svg (the same font, weight and setting as the brand).
+
+`--frames NUNITO.ttf` also writes the German frame and feature graphic (design/brand/store/
+screenshot-frame-de.svg, feature-graphic-de.svg) from the English ones, with the German line in
+Fredoka and the German trust row in Nunito Bold (wght 700), both as outlines; it fails unless the
+English trust row comes out exactly the same from that Nunito first. Nunito (SIL OFL 1.1):
+
+  curl -L -o /tmp/Nunito.ttf "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
+  uv run --with fonttools==4.68.0 python tools/store_captions.py --check /tmp/Fredoka.ttf --frames /tmp/Nunito.ttf
 """
 import json
 import re
@@ -45,11 +53,31 @@ CAPTIONS = {
         "woordzoeker": "Word Search: find the words",
         "aankleden": "Dress Up: pick the clothes",
     },
+    # German (Play only): Wortsuche is hidden while the app speaks German, so scene 7 is Mein Garten;
+    # Kartenpuzzle shows Europe with its German names (a German device has no country pack of its own)
+    "de": {
+        "planeten": "Planeten: alle an ihren Platz",
+        "gevoelens": "Gefühle: wie fühlt sich Kugel?",
+        "kaart": "Kartenpuzzle: Europa",
+        "kermis": "Farbenkirmes: stimmt die Farbe?",
+        "tekenen": "Malen: dein eigenes Bild",
+        "tuintje": "Mein Garten: ganz nach dir",
+        "aankleden": "Anziehen: wähl die Kleider aus",
+    },
 }
 
+# The German frame's own line (shot 1 and the feature graphic) and its trust row
+FRAME_LINES = {
+    "de": {
+        "caption": "Spielen und lernen, ohne Werbung",
+        "trust": "PEGI 3 · keine Daten gesammelt · keine Werbung · Open Source",
+    },
+}
+EN_TRUST = "PEGI 3 · no data collected · no ads · open source"
 
-def setter(src):
-    font = instantiateVariableFont(TTFont(src), {"wght": 600, "wdth": 100})
+
+def setter(src, axes=None):
+    font = instantiateVariableFont(TTFont(src), axes or {"wght": 600, "wdth": 100})
     glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
 
     def outline(text):
@@ -63,21 +91,75 @@ def setter(src):
     return outline
 
 
+def nums(s):
+    return [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", s)]
+
+
+def same(a, b, tol=0.06, prefix=False):
+    """Whether outlines `a` and `b` have the same numbers (with `prefix`: `a` is the start of `b`)."""
+    a, b = nums(a), nums(b)
+    if prefix:
+        b = b[: len(a)]
+    return len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) <= tol
+
+
+def write_frames(fredoka, nunito_src):
+    """The German frame and feature graphic: the English SVGs with the German line and trust row."""
+    store = ROOT / "design" / "brand" / "store"
+    nunito = setter(nunito_src, {"wght": 700})
+    # the English trust row, its words joined: our Nunito must set it exactly so
+    en = (store / "screenshot-frame-en.svg").read_text()
+    row = re.search(r'(<g transform="translate\(([\d.]+) 1810\) scale\(0\.03\)" fill="#5a5585">)(.*?)(</g>)', en, re.S)
+    first = re.search(r'<path d="([^"]+)"', row.group(3)).group(1)
+    word = nunito(EN_TRUST.split(" · ")[0])  # "PEGI 3", the start of the row's first path
+    # the glyphs exactly, the row's width within half a pixel (the design kit spaced it a hair wider)
+    if not same(word["d"], first, prefix=True) or abs(float(row.group(2)) - (1080 - nunito(EN_TRUST)["advance"] * 0.03) / 2) > 0.5:
+        sys.exit("the English trust row does not come out the same: another Nunito?")
+    print("the English trust row comes out the same")
+    for lang, lines in FRAME_LINES.items():
+        cap, trust = fredoka(lines["caption"]), nunito(lines["trust"])
+        path = lambda o: f'<path d="{o["d"]}"/>'
+        # the screenshot frame: the line at most the English size and no wider than the Dutch line (858)
+        cs = min(0.067, 858 / cap["advance"])
+        ts = 0.03
+        svg = re.sub(r'<g transform="translate\([\d.]+ 330\) scale\([\d.]+\)" fill="#28245c">.*?</g>',
+                     f'<g transform="translate({(1080 - cap["advance"] * cs) / 2:.1f} 330) scale({cs:.4f})" fill="#28245c">\n    {path(cap)}\n  </g>', en, count=1, flags=re.S)
+        svg = svg.replace(row.group(0), f'<g transform="translate({(1080 - trust["advance"] * ts) / 2:.1f} 1810) scale({ts})" fill="#5a5585">\n    {path(trust)}\n  </g>')
+        svg = svg.replace("fren-", f"fr{lang}-").replace("template EN", f"template {lang.upper()}")
+        (store / f"screenshot-frame-{lang}.svg").write_text(svg)
+        print("wrote", (store / f"screenshot-frame-{lang}.svg").relative_to(ROOT))
+        # the feature graphic (1024x500): the line at 0.03 on y 400, the trust row at 0.024 on y 468
+        fg = (store / "feature-graphic-en.svg").read_text()
+        fg = re.sub(r'<g transform="translate\([\d.]+ 400\) scale\(0\.03\)" fill="#28245c">.*?</g>',
+                    f'<g transform="translate({(1024 - cap["advance"] * 0.03) / 2:.1f} 400) scale(0.03)" fill="#28245c">\n    {path(cap)}\n  </g>', fg, count=1, flags=re.S)
+        fg = re.sub(r'<g transform="translate\([\d.]+ 468\) scale\(0\.024\)" fill="#5a5585">.*?</g>',
+                    f'<g transform="translate({(1024 - trust["advance"] * 0.024) / 2:.1f} 468) scale(0.024)" fill="#5a5585">\n    {path(trust)}\n  </g>', fg, count=1, flags=re.S)
+        fg = fg.replace("the English caption of design/brand/store/screenshot-frame-en.svg", f"the {lang.upper()} caption of design/brand/store/screenshot-frame-{lang}.svg")
+        fg = fg.replace("the English one of design/brand/store/screenshot-frame-en.svg", f"the {lang.upper()} one of design/brand/store/screenshot-frame-{lang}.svg")
+        (store / f"feature-graphic-{lang}.svg").write_text(fg)
+        print("wrote", (store / f"feature-graphic-{lang}.svg").relative_to(ROOT))
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    nunito_src = None
+    if "--frames" in argv:
+        nunito_src = argv[argv.index("--frames") + 1]
+        argv = argv[: argv.index("--frames")] + argv[argv.index("--frames") + 2 :]
+    args = [a for a in argv if not a.startswith("--")]
     src = args[0] if args else "/opt/habitat/fonts/fredoka/Fredoka[wdth,wght].ttf"
     outline = setter(src)
     if "--check" in sys.argv:
         svg = (ROOT / "design" / "brand" / "store" / "screenshot-frame-nl.svg").read_text()
         brand = re.search(r'scale\(0\.059\)" fill="#28245c">\s*<path d="([^"]+)"', svg).group(1)
-        nums = lambda s: [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", s)]
-        ours = nums(outline("Spelen en leren, zonder reclame")["d"])
-        if len(ours) != len(nums(brand)) or max(abs(a - b) for a, b in zip(ours, nums(brand))) > 0.06:
+        if not same(outline("Spelen en leren, zonder reclame")["d"], brand):
             sys.exit("the frame's caption does not come out the same: another Fredoka?")
         print("the frame's caption comes out the same")
     data = {lang: {scene: outline(text) for scene, text in scenes.items()} for lang, scenes in CAPTIONS.items()}
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     print("wrote", OUT.relative_to(ROOT))
+    if nunito_src:
+        write_frames(outline, nunito_src)
 
 
 if __name__ == "__main__":

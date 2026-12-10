@@ -7,12 +7,19 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const LOCALES = { nl: { play: 'nl-NL', apple: 'nl-NL' }, en: { play: 'en-US', apple: 'en-US' } };
+// German is on Google Play only (store/listing-de.md); its App Store fields are a proposal until App
+// Store Connect has a German localization (apple: null, no App Store screenshots).
+export const LOCALES = {
+  nl: { play: 'nl-NL', apple: 'nl-NL' },
+  en: { play: 'en-US', apple: 'en-US' },
+  de: { play: 'de-DE', apple: null },
+};
 
 // The listing headings per language (the number in brackets is the store's limit).
 const HEADS = {
   nl: { name: 'Naam', subtitle: 'Ondertitel', short: 'Korte beschrijving', promo: 'Promotietekst', keywords: 'Trefwoorden', full: 'Beschrijving', ios: 'App Store-beschrijving' },
   en: { name: 'Name', subtitle: 'Subtitle', short: 'Short description', promo: 'Promotional text', keywords: 'Keywords', full: 'Description', ios: 'App Store description' },
+  de: { name: 'Name', subtitle: 'Untertitel', short: 'Kurzbeschreibung', promo: 'Werbetext', keywords: 'Schlüsselwörter', full: 'Beschreibung', ios: 'App-Store-Beschreibung' },
 };
 export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000, ios: 4000 };
 const OPTIONAL = new Set(['ios']); // without its own App Store description, iOS gets the normal one
@@ -82,10 +89,11 @@ export function main(out = join(ROOT, 'fastlane', 'metadata')) {
     copyShots(join(shots, 'play-phone-1080x1920'), join(play, 'images', 'phoneScreenshots'));
     copyShots(join(shots, 'play-tablet-7-1080x1920'), join(play, 'images', 'sevenInchScreenshots'));
     copyShots(join(shots, 'play-tablet-10-1440x2560'), join(play, 'images', 'tenInchScreenshots'));
-    const feature = join(ROOT, 'store', lang === 'en' ? 'feature-graphic-en-1024x500.png' : 'feature-graphic-1024x500.png');
+    const feature = join(ROOT, 'store', lang === 'nl' ? 'feature-graphic-1024x500.png' : `feature-graphic-${lang}-1024x500.png`);
     copyFileSync(existsSync(feature) ? feature : join(ROOT, 'store', 'feature-graphic-1024x500.png'), join(play, 'images', 'featureGraphic.png'));
     copyFileSync(join(ROOT, 'store', 'play-icon-512.png'), join(play, 'images', 'icon.png'));
     // App Store (fastlane deliver)
+    if (!loc.apple) continue;
     const ios = join(out, 'ios', loc.apple);
     write(ios, { 'name.txt': f.name, 'subtitle.txt': f.subtitle, 'promotional_text.txt': f.promo, 'keywords.txt': f.keywords, 'description.txt': f.ios || f.full });
     copyShots(join(shots, 'appstore-iphone-6.9-1290x2796'), join(out, 'ios-screenshots', loc.apple), 'iphone-');

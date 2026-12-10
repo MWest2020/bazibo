@@ -1,0 +1,140 @@
+"""One language's Google Play store listing, from store/, through the Play Developer API in one edit:
+the texts (title, short and full description, as tools/store-to-fastlane.mjs reads them from
+store/listing-<lang>.md), the phone, 7" and 10" tablet screenshots and, when store/ has one for the
+language, its feature graphic. Nothing else: no other language's listing or images, no track or
+release, no price, no app details (checked before the commit: the edit's other listings, their
+images and the tracks must be exactly as they were when it was opened).
+
+Without --commit the edit is validated and then deleted (a dry run). With --commit it is validated
+and committed. Check first that nothing is in review that the commit would join (docs/release.md:
+Play reviews listing changes too); never commit over a version in review without Mark.
+
+Run (the service account key stays in ~/.config/bubbels/ and is never printed):
+
+  uv run --with google-auth --with requests python -I tools/play_listing.py --lang de [--commit]
+"""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from google.auth.transport.requests import AuthorizedSession
+from google.oauth2 import service_account
+
+ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = "work.westerweel.bazibo"
+KEY = Path.home() / ".config" / "bubbels" / "play-service-account.json"
+API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}"
+UPLOAD = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
+# store/screenshots/<lang>/<folder> -> Play's image type
+SETS = {
+    "play-phone-1080x1920": "phoneScreenshots",
+    "play-tablet-7-1080x1920": "sevenInchScreenshots",
+    "play-tablet-10-1440x2560": "tenInchScreenshots",
+}
+IMAGE_TYPES = [*SETS.values(), "featureGraphic", "icon"]
+
+
+def fields(lang):
+    """The listing's store fields and Play's language code, read by store-to-fastlane.mjs."""
+    js = (
+        "import { listing, check, LOCALES } from './tools/store-to-fastlane.mjs';"
+        f"const f = listing({json.dumps(lang)});"
+        f"console.log(JSON.stringify({{ f, problems: check(f, {json.dumps(lang)}), loc: LOCALES[{json.dumps(lang)}] }}));"
+    )
+    out = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    if out["problems"]:
+        sys.exit("over the store's limits: " + "; ".join(out["problems"]))
+    return out["f"], out["loc"]["play"]
+
+
+def idempotent(s):
+    """GET, PUT and DELETE are tried up to three times with a long timeout: the API sometimes takes
+    minutes to answer a listing update, or answers 408 (an upload is a POST and is not repeated)."""
+    import requests
+
+    def wrap(fn):
+        def call(*args, **kw):
+            for attempt in range(3):
+                try:
+                    r = fn(*args, timeout=300, **kw)
+                    if r.status_code not in (408, 500, 502, 503, 504) or attempt == 2:
+                        return r
+                except requests.exceptions.Timeout:
+                    if attempt == 2:
+                        raise
+                print("  (no answer in time, again)")
+        return call
+
+    s.get, s.put, s.delete = wrap(s.get), wrap(s.put), wrap(s.delete)
+    return s
+
+
+def ok(r):
+    if r.status_code >= 300:
+        sys.exit(f"{r.request.method} {r.url.split('?')[0].replace(API, '').replace(UPLOAD, '')}: {r.status_code} {r.text[:500]}")
+    return r.json() if r.content else {}
+
+
+def snapshot(s, edit, skip):
+    """Every listing, its images (by hash) and the tracks, except the language `skip`."""
+    snap = {"tracks": ok(s.get(f"{API}/edits/{edit}/tracks")).get("tracks", []), "listings": {}}
+    for l in ok(s.get(f"{API}/edits/{edit}/listings")).get("listings", []):
+        if l["language"] == skip:
+            continue
+        imgs = {t: sorted(i["sha256"] for i in ok(s.get(f"{API}/edits/{edit}/listings/{l['language']}/{t}")).get("images", [])) for t in IMAGE_TYPES}
+        snap["listings"][l["language"]] = {"listing": l, "images": imgs}
+    return snap
+
+
+def main():
+    if "--lang" not in sys.argv:
+        sys.exit(__doc__)
+    lang = sys.argv[sys.argv.index("--lang") + 1]
+    commit = "--commit" in sys.argv
+    f, play = fields(lang)
+    shots = ROOT / "store" / "screenshots" / lang
+    uploads = {t: sorted((shots / folder).glob("*.png")) for folder, t in SETS.items()}
+    for t, files in uploads.items():
+        if len(files) != 8:
+            sys.exit(f"{lang} {t}: {len(files)} screenshots, want 8")
+    feature = ROOT / "store" / f"feature-graphic-{lang}-1024x500.png"
+    if lang != "nl" and feature.is_file():
+        uploads["featureGraphic"] = [feature]
+
+    creds = service_account.Credentials.from_service_account_file(str(KEY), scopes=["https://www.googleapis.com/auth/androidpublisher"])
+    s = idempotent(AuthorizedSession(creds))
+    edit = ok(s.post(f"{API}/edits"))["id"]
+    print("edit", edit)
+    done = False
+    try:
+        before = snapshot(s, edit, play)
+        ok(s.put(f"{API}/edits/{edit}/listings/{play}", json={
+            "language": play, "title": f["name"], "shortDescription": f["short"], "fullDescription": f["full"]}))
+        print(f"{play}: title, short and full description ({len(f['full'])} characters)")
+        for t, files in uploads.items():
+            ok(s.delete(f"{API}/edits/{edit}/listings/{play}/{t}"))
+            for path in files:
+                data = path.read_bytes()
+                got = ok(s.post(f"{UPLOAD}/edits/{edit}/listings/{play}/{t}", params={"uploadType": "media"},
+                                data=data, headers={"Content-Type": "image/png"}, timeout=300))
+                if got["image"]["sha256"] != hashlib.sha256(data).hexdigest():
+                    sys.exit(f"{path.name}: Play has another image than we sent")
+            print(f"{play} {t}: {len(files)}")
+        if snapshot(s, edit, play) != before:
+            sys.exit("another listing, its images or a track changed in this edit: not committed")
+        ok(s.post(f"{API}/edits/{edit}:validate", timeout=300))
+        print("validated")
+        if commit:
+            ok(s.post(f"{API}/edits/{edit}:commit", timeout=300))
+            done = True
+            print("committed", edit)
+    finally:
+        if not done:
+            s.delete(f"{API}/edits/{edit}")
+            print("edit deleted (nothing committed)")
+
+
+if __name__ == "__main__":
+    main()

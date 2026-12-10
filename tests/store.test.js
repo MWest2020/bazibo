@@ -36,6 +36,11 @@ test('store: iPhone and iPad screenshots both survive in the App Store folder', 
     } finally {
       console.log = log;
     }
+    // German is on Google Play only (LOCALES.de.apple is null): its three Play sets, no App Store folder
+    for (const set of ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']) {
+      assert.equal(readdirSync(join(out, 'android', 'de-DE', 'images', set)).length, 8, `de-DE ${set}`);
+    }
+    assert.equal(readdirSync(join(out, 'ios')).includes('de-DE'), false);
     for (const loc of ['nl-NL', 'en-US']) {
       const files = readdirSync(join(out, 'ios-screenshots', loc));
       // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen,

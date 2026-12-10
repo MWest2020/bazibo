@@ -169,3 +169,46 @@ Kleurenkermis's host, Klok kijken's times). German has three genders and cases, 
   Österreich, Wien, Nordholland, Kalifornien; Zeeland stays Zeeland, as German travel guides write it; the English name where German says it the same).
   A German device gets no country pack of its own yet (the menu starts on the continents).
 - **Planeten**: numbers with a decimal comma and a dot for thousands, as in German.
+
+## Store listing (step 4)
+
+Mark, 10 Dec 2026, on the Play screenshots: "we hebben ook duits?". **Google Play** has a German
+listing (de-DE) next to Dutch and English:
+
+- the texts in [`store/listing-de.md`](../../store/listing-de.md): the name "Bazibo: Lernspiele für
+  Kinder" (Google allows no "kostenlos" or "ohne Werbung" in a title), the short description and the
+  description. Only what a German child can play: the word games are not promised (one line says
+  they are in Dutch and English so far), the game names are the app's German ones (the tables above);
+- 8 screenshots for the phone and 8 each for the 7" and 10" tablet, from production in German
+  (`tools/store_shots.py --lang de --from <a worktree at origin/production>`), in the German frame
+  `design/brand/store/screenshot-frame-de.svg`: "Spielen und lernen, ohne Werbung" and the trust row
+  "PEGI 3 · keine Daten gesammelt · keine Werbung · Open Source", as outlines (Fredoka and Nunito Bold,
+  `tools/store_captions.py --frames`, which also writes `feature-graphic-de.svg`). Scene 7 is Mein
+  Garten instead of Woordzoeker (hidden in German) and Kartenpuzzle shows Europe with its German names
+  instead of the Dutch provinces;
+- the German feature graphic `store/feature-graphic-de-1024x500.png`;
+- pushed by `tools/play_listing.py --lang de --commit` in one edit that changes only de-DE (it
+  checks that the other listings, their images and the tracks are untouched before it commits).
+  `fastlane android metadata` also carries de-DE now (`LOCALES` in `tools/store-to-fastlane.mjs`).
+
+| Listing word | Deutsch |
+|---|---|
+| kids learning games | Lernspiele für Kinder |
+| no ads, no tracking | keine Werbung, kein Tracking |
+| works offline | funktioniert offline |
+| toddlers, preschoolers | Kleinkinder, Kindergartenkinder |
+| full version | Vollversion |
+| free | kostenlos |
+| pay once, no subscription | einmal bezahlen, kein Abo |
+| a question for parents | eine Frage für Eltern |
+| the device | das Gerät |
+| Play and learn, with no ads | Spielen und lernen, ohne Werbung |
+| PEGI 3 · no data collected · no ads · open source | PEGI 3 · keine Daten gesammelt · keine Werbung · Open Source |
+
+**The App Store** has no German localization yet (iOS 1.18.0 is Dutch and English). Proposal, not
+done: add a de-DE localization in App Store Connect with the name, subtitle ("Keine Werbung.
+Niemals."), keywords, promotional text and description from `store/listing-de.md` (its App Store
+fields are drafts for that), and German screenshots for the iPhone 6.9" and iPad 13" (the same
+scenes, `store_shots.py` with the App Store sets for `de`, now left out by `PLAY_ONLY`). It goes with
+the next iOS version, on Mark's word (`LOCALES.de.apple` is null until then, so fastlane's iOS lanes
+skip German).
