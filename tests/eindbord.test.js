@@ -8,9 +8,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RELEASE, useFlags } from '../web/js/release.js';
-import { EINDBORD, endBoardOn, endButton, boardButton } from '../web/js/endboard.js';
+import { EINDBORD, endBoardOn, endButton, boardButton, endLine } from '../web/js/endboard.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/schaak/strings.js';
+import '../web/games/dammen/strings.js';
+import '../web/games/baghchal/strings.js';
+import '../web/games/vier/strings.js';
 import { newGame, legalMoves, play, squareName } from '../web/games/schaak/rules.js';
 import { chooseMove, mulberry32 } from '../web/games/schaak/ai.js';
 
@@ -72,7 +75,7 @@ test('endboard.js: Verder shows only while a game is over and the flag is on, an
 test('every board game: no card by a timer with the flag, Verder in the panel, the card with Bekijk het bord', () => {
   for (const g of GAMES) {
     const src = read(g.file);
-    assert.match(src, /import \{ endBoardOn, endButton, boardButton \} from '\.\.\/\.\.\/js\/endboard\.js';/, g.id);
+    assert.match(src, /import \{ endBoardOn, endButton, boardButton, endLine \} from '\.\.\/\.\.\/js\/endboard\.js';/, g.id);
     // finish(): with the flag the function returns before the end card's timer
     const fin = src.slice(src.indexOf('function finish('), src.indexOf('function showEndCard('));
     const early = fin.indexOf('if (endBoardOn()) {');
@@ -80,8 +83,8 @@ test('every board game: no card by a timer with the flag, Verder in the panel, t
     assert.match(fin.slice(early, fin.indexOf('cardTimer = setTimeout(')), new RegExp(`\\$\\('#${g.id}-end'\\)\\.focus\\(\\{ preventScroll: true \\}\\);\\s*return;`), `${g.id}: focus on Verder`);
     // the end line and the button follow the game in hand
     assert.match(src, new RegExp(`const atEnd = !!${g.over.replace('.', '\\.')} && endBoardOn\\(\\);`), `${g.id}: the end line`);
-    assert.match(src, /t\('end\.look'\)/, `${g.id}: "Bekijk hoe het afliep."`);
-    assert.match(src, new RegExp(`if \\(syncEnd\\(${g.over.replace('.', '\\.')}\\)\\) fitBoard\\(\\);`), `${g.id}: the board fits the panel again`);
+    assert.match(src, /if \(atEnd\) text = endLine\(t, /, `${g.id}: "... Bekijk hoe het afliep."`);
+    assert.match(src, new RegExp(`if \\(syncEnd\\(${g.over.replace('.', '\\.')}\\) \\|\\| \\(atEnd && text !== was\\)\\) fitBoard\\(\\);`), `${g.id}: the board fits the panel again`);
     assert.match(src, new RegExp(`const syncEnd = endButton\\(\\$\\('#${g.id}-end'\\)`), `${g.id}: Verder wired`);
     // the end card has the way back to the board, only with the flag
     const card = src.slice(src.indexOf('function showEndCard('), src.indexOf('shell.showOverlay({ art, title, text, buttons });', src.indexOf('function showEndCard(')));
@@ -94,7 +97,7 @@ test('every board game: no card by a timer with the flag, Verder in the panel, t
 test('the page: one hidden Verder in each side panel, under the end line, never over the board', () => {
   const html = read('index.html');
   for (const g of GAMES) {
-    const re = new RegExp(`<p id="${g.id}-status" class="vier-status" aria-live="polite"></p>\\s*<button id="${g.id}-end" class="btn primary vier-end" type="button" hidden><span data-i18n="end\\.open">Verder</span></button>`);
+    const re = new RegExp(`<p id="${g.id}-status" class="vier-status" aria-live="polite"></p>\\s*<button id="${g.id}-end" class="btn primary vier-end" type="button" aria-describedby="${g.id}-status" hidden><span data-i18n="end\\.open">Verder</span></button>`);
     assert.match(html, re, g.id);
     const side = html.slice(html.lastIndexOf('<div class="vier-side', html.indexOf(`id="${g.id}-end"`)), html.indexOf(`id="${g.id}-end"`));
     assert.ok(!side.includes(`id="${g.id}-board"`), `${g.id}: in the side panel, not in the board`);
@@ -114,7 +117,16 @@ test('the words in NL, EN and DE, du never Sie', () => {
   assert.equal(s.nl['end.board'], 'Bekijk het bord');
   for (const l of ['nl', 'en', 'de']) for (const k of ['end.look', 'end.open', 'end.board']) assert.ok(s[l][k], `${l} ${k}`);
   for (const k of ['end.look', 'end.open', 'end.board']) assert.doesNotMatch(s.de[k], /\b(Sie|Ihnen|Ihr)\b/);
-  assert.equal(`${s.nl['schaak.mate']} ${s.nl['end.look']}`, 'Schaakmat! Bekijk hoe het afliep.');
+  const tt = (l) => (k) => s[l][k];
+  assert.equal(endLine(tt('nl'), s.nl['schaak.mate']), 'Schaakmat! Bekijk hoe het afliep.');
+  // every end title reads as a sentence before the line, also the computer's win without a full stop
+  for (const l of ['nl', 'en', 'de']) {
+    for (const k of ['schaak.mate', 'schaak.draw', 'dam.cpuWins', 'dam.draw', 'dam.youWin', 'bagh.cpuWins', 'bagh.draw', 'bagh.youWin', 'bagh.goatsWin', 'bagh.tigersWin', 'vier.cpuWins', 'vier.draw', 'vier.youWin']) {
+      assert.ok(s[l][k], `${l} ${k}`);
+      assert.match(endLine(tt(l), s[l][k]), /[.!?…] \S/u, `${l} ${k}: ${endLine(tt(l), s[l][k])}`);
+    }
+  }
+  assert.equal(endLine(tt('nl'), s.nl['vier.cpuWins']), `${s.nl['vier.cpuWins']}. Bekijk hoe het afliep.`);
 });
 
 test('the smoke test\'s position: after b2-b3 the easy computer always gives mate (200 seeds)', () => {

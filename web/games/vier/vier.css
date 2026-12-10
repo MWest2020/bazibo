@@ -167,6 +167,8 @@
 /* eindbord (js/endboard.js): Verder under the end line, in the side panel of every board game; never over the board */
 .vier-end { min-height: 48px; padding: 0 22px; }
 .vier-end[hidden] { display: none; }
+/* calm: with the final board in sight the winning row's rings pulse a few times, then rest */
+.vier-board.endboard .vhole.win::after { animation-iteration-count: 4; }
 
 /* the end card shows the winning token */
 .vier-ov { display: inline-flex; gap: 8px; }

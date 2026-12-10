@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f35f47a7e7';
+const VERSION = 'bubbels-944fdc915c';
 const ASSETS = [
   './',
   'index.html',
@@ -428,8 +428,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '9da7c50ca1adbb77',
-  'index.html': '9da7c50ca1adbb77',
+  './': '58472d34efa45b10',
+  'index.html': '58472d34efa45b10',
   'css/style.css': '601af9d31181ecb7',
   'css/splash.css': 'd2a02b003b20a46c',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
@@ -440,7 +440,7 @@ const HASHES = {
   'js/i18n.js': '0c5a36a27ed74cee',
   'js/games.js': 'b819f2406ec0d223',
   'js/release.js': '6cde305e08c0765a',
-  'js/endboard.js': '298b746736dfb5bc',
+  'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
@@ -522,13 +522,13 @@ const HASHES = {
   'games/vier/meta.js': '69611603d3212902',
   'games/vier/rules.js': '1cd63fb5036a5a23',
   'games/vier/strings.js': 'd6356b2901c28400',
-  'games/vier/vier.css': '3a3c4e148a47ac3f',
-  'games/vier/vier.js': '409c61694d9bbcb7',
+  'games/vier/vier.css': 'e61f6bc57d94ede1',
+  'games/vier/vier.js': 'd77e1cbc5c8b907f',
   'games/dammen/ai.js': '693b634177555e00',
   'games/dammen/ai-worker.js': '50aff84091ae9174',
   'games/dammen/art.js': '2443c12e9d552dc2',
   'games/dammen/dammen.css': '56fad2ffa74701e0',
-  'games/dammen/dammen.js': 'cd1035a35a90009a',
+  'games/dammen/dammen.js': 'fa1bc6588b8fb86c',
   'games/dammen/meta.js': '5c774bc493f27f13',
   'games/dammen/rules.js': '1775a762a947040c',
   'games/dammen/strings.js': 'b3cd9d451c81c5ca',
@@ -537,7 +537,7 @@ const HASHES = {
   'games/baghchal/ai-worker.js': '216b57c519d4e48b',
   'games/baghchal/art.js': '1df2c895de727879',
   'games/baghchal/baghchal.css': '12d1a3adbd1da6fc',
-  'games/baghchal/baghchal.js': 'e3393b909f918eae',
+  'games/baghchal/baghchal.js': '65e619dedb423f0a',
   'games/baghchal/meta.js': 'ce660e8e87c25668',
   'games/baghchal/rules.js': '677fc9613edd653b',
   'games/baghchal/strings.js': 'd83012670effea20',
@@ -546,8 +546,8 @@ const HASHES = {
   'games/schaak/art.js': '6bb1966b409d03f5',
   'games/schaak/meta.js': '71eb0e6a46ba14db',
   'games/schaak/rules.js': '058e39a35b483e46',
-  'games/schaak/schaak.css': '34a15a20a1ac8b03',
-  'games/schaak/schaak.js': '47a34f4921217923',
+  'games/schaak/schaak.css': '7fe9ad3d78687141',
+  'games/schaak/schaak.js': '65649091b6c99573',
   'games/schaak/strings.js': 'b98e58d0d5947c36',
   'games/ganzen/art.js': '3a1a08ab6036c01c',
   'games/ganzen/board.js': '9e1a4b2ed9db6d5b',

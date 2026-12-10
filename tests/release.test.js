@@ -11,10 +11,14 @@ import { LANGS } from '../web/js/i18n.js';
 
 const WEB = new URL('../web/', import.meta.url);
 
-test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language), and every game without a flag is released', () => {
+// Flags for one change shared by several games, each named here with the games it touches.
+const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier'] }); // the final board stays in sight (web/js/endboard.js)
+
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language, or a shared flag of several games), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders or a language`);
+  const shared = (id) => Object.hasOwn(SHARED, id) && SHARED[id].length > 1 && SHARED[id].every((g) => ids.has(g)) && !ids.has(id);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id) || shared(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, a language or a shared flag`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 

@@ -34,5 +34,12 @@ export function endButton(btn, { tap, open }) {
   };
 }
 
+/** The end line in the side panel: how it ended (a title, a full stop added when it has none, like "De
+ *  computer wint") and "Bekijk hoe het afliep." */
+export const endLine = (t, title) => {
+  const head = String(title).trim();
+  return `${/[.!?…]$/.test(head) ? head : `${head}.`} ${t('end.look')}`;
+};
+
 /** The end card's button back to the final board (hides the card; the panel's Verder opens it again). */
 export const boardButton = (t, back) => [t('end.board'), 'big secondary', back];

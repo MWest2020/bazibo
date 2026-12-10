@@ -34,7 +34,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionBox } from '../../js/menu.js';
-import { endBoardOn, endButton, boardButton } from '../../js/endboard.js';
+import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -386,12 +386,13 @@ export function createSchaak(shell) {
     }
     // eindbord: the end line in the panel, the board in sight, Verder opens the end card
     const atEnd = !!g.over && endBoardOn();
-    if (atEnd) text = `${t(g.over.winner ? 'schaak.mate' : 'schaak.draw')} ${t('end.look')}`;
+    if (atEnd) text = endLine(t, t(g.over.winner ? 'schaak.mate' : 'schaak.draw'));
+    const was = $('#schaak-status').textContent;
     $('#schaak-status').textContent = text;
     $('#schaak-undo').disabled = !canUndo();
     const h = $('#schaak-hint');
     h.hidden = !hintOn() || atEnd;
-    if (syncEnd(g.over)) fitBoard();
+    if (syncEnd(g.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
     h.disabled = !humanTurn() || busy() || !!promo;
   }
 

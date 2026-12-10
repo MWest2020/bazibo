@@ -26,7 +26,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
-import { endBoardOn, endButton, boardButton } from '../../js/endboard.js';
+import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { parseMessage, routeNet, starterFor, moveMessage, againMessage, createGuard } from './coop-proto.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -407,9 +407,10 @@ export function createVier(shell) {
       else text = t('vier.turn', { name: tokenName(game.tokens[game.turn - 1]) });
     }
     const atEnd = !!game.over && endBoardOn();
-    if (atEnd) text = `${endTitle()} ${t('end.look')}`; // eindbord: the end line, the board in sight
+    if (atEnd) text = endLine(t, endTitle()); // eindbord: the end line, the board in sight
+    const was = $('#vier-status').textContent;
     $('#vier-status').textContent = text;
-    if (syncEnd(game.over)) fitBoard();
+    if (syncEnd(game.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
     // a take-back also works while the computer is still thinking (it cancels that move)
     const canUndo = isCpu() && !dropping && game.history.some((h) => h.player === 1) && (!game.over || game.over.winner === 2);
     $('#vier-undo').disabled = !canUndo;
@@ -435,6 +436,7 @@ export function createVier(shell) {
       colButtons[c].disabled = !!game.over || !!game.net?.lost;
     }
     $('#vier-board').classList.toggle('won', !!game.over?.winner);
+    $('#vier-board').classList.toggle('endboard', !!game.over && endBoardOn());
     updateTurn();
   }
 
