@@ -1,0 +1,575 @@
+// Reels on Instagram (docs/how-to/instagram.md, "Reels"): the MP4 checks (tools/social/mp4.mjs), a
+// reel in the queue (validation, the approval hash, the mail), the REELS container against a fake
+// Graph API (instagram.mjs), the CLI's live run of a reel (insta.mjs: posted state only on the host,
+// never in the queue file), record-posted, and the recorder's pure parts (reel.mjs, the scenes in
+// tools/social/reels/). No network, no browser, no ffmpeg.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { REEL, mp4Info, videoProblems } from '../tools/social/mp4.mjs';
+import {
+  IMG_DIR, QUEUE_FILE, ROOT, approvalMail, contentHash, coverProblems, jpegInfo, lintPost, loadQueue, mediaFiles, sha256, transition, validateQueue,
+} from '../tools/social/queue.mjs';
+import { graph, publish } from '../tools/social/instagram.mjs';
+import { main, recordPosted } from '../tools/social/insta.mjs';
+import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, concatList, encodeArgs, introCard, outroCard, sceneProblems, wav } from '../tools/social/reel.mjs';
+
+const Q = loadQueue();
+const REELS = Q.posts.filter((p) => p.kind === 'reel');
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const at = (iso) => new Date(iso);
+const noSleep = async () => {};
+
+/* ---------- a small MP4 builder for the checks ---------- */
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16BE(n); return b; };
+const box = (type, ...parts) => { const body = Buffer.concat(parts); return Buffer.concat([u32(8 + body.length), Buffer.from(type, 'latin1'), body]); };
+const full = (type, ...parts) => box(type, u32(0), ...parts); // version 0, flags 0
+function track({ handler, codec, width = 0, height = 0, timescale = 15360, seconds = 20, frames = 600, channels = 2, rate = 48000, elst = false }) {
+  const tkhd = full('tkhd', Buffer.alloc(72), u32(width * 65536), u32(height * 65536));
+  const mdhd = full('mdhd', u32(0), u32(0), u32(timescale), u32(seconds * timescale), u32(0));
+  const hdlr = full('hdlr', u32(0), Buffer.from(handler, 'latin1'), Buffer.alloc(12), Buffer.from('x\0'));
+  const entry = handler === 'vide'
+    ? box(codec, Buffer.alloc(6), u16(1), Buffer.alloc(16), u16(width), u16(height), Buffer.alloc(50))
+    : box(codec, Buffer.alloc(6), u16(1), Buffer.alloc(8), u16(channels), u16(16), Buffer.alloc(4), u32(rate * 65536));
+  const stbl = box('stbl', full('stsd', u32(1), entry), full('stsz', u32(0), u32(frames)));
+  return box('trak', tkhd, ...(elst ? [box('edts', full('elst', u32(0)))] : []), box('mdia', mdhd, hdlr, box('minf', stbl)));
+}
+function mp4({ order = 'moov-first', seconds = 20, width = 1080, height = 1920, fps = 30, codec = 'avc1', audio = { codec: 'mp4a', rate: 48000, channels: 2 }, elst = false, pad = 0, mdat: withMdat = true } = {}) {
+  const mvhd = full('mvhd', u32(0), u32(0), u32(1000), u32(seconds * 1000), Buffer.alloc(80));
+  const moov = box('moov', mvhd, track({ handler: 'vide', codec, width, height, seconds, frames: Math.round(fps * seconds), elst }),
+    ...(audio ? [track({ handler: 'soun', codec: audio.codec, timescale: audio.timescale ?? audio.rate, seconds, frames: 100, channels: audio.channels, rate: audio.rate })] : []));
+  const ftyp = box('ftyp', Buffer.from('isom', 'latin1'), u32(512));
+  const mdat = box('mdat', Buffer.alloc(16 + pad));
+  if (!withMdat) return Buffer.concat([ftyp, moov]);
+  return Buffer.concat(order === 'moov-first' ? [ftyp, moov, mdat] : [ftyp, mdat, moov]);
+}
+
+test('mp4Info reads size, codec, length, frame rate, audio, box order and edit lists', () => {
+  const i = mp4Info(mp4());
+  assert.deepEqual([i.faststart, i.editList, i.duration, i.video.codec, i.video.width, i.video.height, Math.round(i.video.fps)], [true, false, 20, 'avc1', 1080, 1920, 30]);
+  assert.deepEqual([i.audio.codec, i.audio.sampleRate, i.audio.channels], ['mp4a', 48000, 2]);
+  assert.equal(mp4Info(mp4({ order: 'mdat-first' })).faststart, false);
+  assert.equal(mp4Info(mp4({ elst: true })).editList, true);
+  assert.equal(mp4Info(Buffer.from('not a video at all')), null);
+  assert.equal(mp4Info(Buffer.concat([mp4().subarray(0, 40)])), null, 'a cut-off file is not read');
+  assert.equal(mp4Info(mp4({ mdat: false })), null, 'no media data: not a video');
+  // a truncated box inside moov is not read past its end
+  const cut = mp4();
+  const at = cut.indexOf(Buffer.from('stsz'));
+  cut.writeUInt32BE(12, at - 4); // stsz claims 12 bytes: too short for its fields
+  assert.equal(mp4Info(cut), null);
+  // the sample rate comes from the track's timescale (the entry's 16.16 field stops at 65535 Hz)
+  assert.equal(mp4Info(mp4({ audio: { codec: 'mp4a', rate: 30464, timescale: 96000, channels: 2 } })).audio.sampleRate, 96000);
+});
+
+test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 s, 20 MB)', () => {
+  assert.deepEqual(videoProblems(mp4(), 'v'), []);
+  assert.deepEqual(videoProblems(mp4({ audio: null }), 'v'), [], 'a reel without sound is allowed');
+  const one = (opts, re) => assert.ok(videoProblems(mp4(opts), 'v').some((e) => re.test(e)), `${JSON.stringify(opts)}: ${re}`);
+  one({ order: 'mdat-first' }, /moov atom is not at the front/);
+  one({ elst: true }, /edit list/);
+  one({ codec: 'vp09' }, /not H\.264 or HEVC/);
+  one({ width: 1080, height: 1350 }, /not 1080x1920/);
+  one({ fps: 20 }, /20\.0 fps/);
+  one({ seconds: 2 }, /2\.0 s duration/);
+  one({ seconds: 61 }, /61\.0 s duration/);
+  one({ audio: { codec: 'Opus', rate: 48000, channels: 2 } }, /not AAC/);
+  one({ audio: { codec: 'mp4a', rate: 30464, timescale: 96000, channels: 2 } }, /96000 Hz/);
+  one({ audio: { codec: 'mp4a', rate: 0, timescale: 0, channels: 2 } }, /audio without a sample rate/);
+  one({ fps: 0 }, /no frames, or no frame rate/);
+  one({ audio: { codec: 'mp4a', rate: 48000, channels: 6 } }, /6 audio channels/);
+  one({ pad: REEL.maxBytes }, /more than 20 MB/);
+  assert.deepEqual(videoProblems(Buffer.from('<html>'), 'v'), ['v: not an MP4']);
+});
+
+test('the three reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
+  assert.deepEqual(REELS.map((p) => p.id), ['reel-aankleden-disco', 'reel-kaart-nl', 'reel-tekenen-spiegel']);
+  const ids = Q.posts.map((p) => p.id);
+  assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('dec-8-update') + 1, 'the first reel is next after the update carousel');
+  assert.equal(REELS[0].not_before, '2026-12-11', 'the first reel never goes out before 11 Dec');
+  for (const p of REELS) {
+    assert.equal(p.status, 'draft');
+    assert.deepEqual([p.video, p.cover], [`${p.id}/reel.mp4`, `${p.id}/cover.jpg`]);
+    assert.equal(p.images, undefined);
+    assert.equal(p.alt, undefined, 'the Graph API takes no alt text for a reel');
+    const buf = readFileSync(join(IMG_DIR, p.video));
+    assert.deepEqual(videoProblems(buf, p.video), []);
+    const i = mp4Info(buf);
+    assert.ok(i.duration >= LENGTH.min && i.duration <= LENGTH.max, `${p.id}: ${i.duration} s`);
+    assert.ok(i.audio, `${p.id}: has a sound track`);
+    assert.deepEqual(coverProblems(readFileSync(join(IMG_DIR, p.cover)), p.cover), []);
+    assert.deepEqual(lintPost(p), []);
+    assert.doesNotMatch(p.caption, /gofund|gofundme|doneer|donatie/i, 'no GoFundMe in Bazibo posts (only on Instagram posts of new apps, not here)');
+    assert.match(p.caption, /Speel gratis op bazibo\.nl\./);
+    assert.match(p.caption, /je kind/);
+    assert.match(p.note, /kopie van productie/);
+  }
+  // the reels that show a paid part say so in one calm line
+  for (const id of ['reel-aankleden-disco', 'reel-tekenen-spiegel']) assert.match(Q.posts.find((p) => p.id === id).caption, /volledige versie; elk spel heeft ook een gratis deel/);
+});
+
+test('validateQueue: a reel has a video and maybe a cover, no images, no alt text; cover or thumb_offset', () => {
+  const base = clone(Q);
+  const reel = () => base.posts.find((p) => p.id === 'reel-kaart-nl');
+  const errsOf = (mut) => { const q = clone(base); mut(q.posts.find((p) => p.id === 'reel-kaart-nl'), q); return validateQueue(q).join('\n'); };
+  assert.equal(validateQueue(base).length, 0);
+  assert.match(errsOf((p) => { p.images = [{ file: 'x/1.jpg', alt: 'a' }]; }), /a reel has a video \(and a cover\), no images/);
+  assert.match(errsOf((p) => { delete p.video; }), /video is <dir>\/<name>\.mp4/);
+  assert.match(errsOf((p) => { p.video = 'reel-kaart-nl/reel.mov'; }), /video is <dir>\/<name>\.mp4/);
+  assert.match(errsOf((p) => { p.cover = 'reel-kaart-nl/cover.png'; }), /cover is <dir>\/<name>\.jpg/);
+  assert.match(errsOf((p) => { p.thumb_offset = 1500; }), /a cover or a thumb_offset, not both/);
+  assert.match(errsOf((p) => { delete p.cover; p.thumb_offset = -1; }), /thumb_offset is milliseconds/);
+  assert.equal(errsOf((p) => { delete p.cover; p.thumb_offset = 1500; }), '');
+  assert.match(errsOf((p) => { p.alt = 'a'; }), /a reel has no alt text/);
+  assert.match(errsOf((p) => { p.kind = 'video'; }), /kind is kit, release or reel/);
+  assert.match(errsOf((p, q) => { p.video = q.posts.find((x) => x.id === 'reel-aankleden-disco').video; }), /is used twice/);
+  assert.match(errsOf((p) => { p.caption += ' Super!'; }), /content rule/);
+  // an image post may not carry reel fields
+  assert.match(errsOf((p, q) => { q.posts.find((x) => x.id === '03-ouders').video = 'x/y.mp4'; }), /for a reel \(kind reel\) only/);
+  assert.equal(reel().kind, 'reel');
+  // with the files: a missing video, a cover of the wrong size
+  const dir = mkdtempSync(join(tmpdir(), 'reel-img-'));
+  try {
+    const q = clone(base);
+    const p = q.posts.find((x) => x.id === 'reel-kaart-nl');
+    q.posts = [p];
+    mkdirSync(join(dir, 'reel-kaart-nl'));
+    cpSync(join(IMG_DIR, '03-ouders/1.jpg'), join(dir, p.cover));
+    const errs = validateQueue(q, { imgDir: dir }).join('\n');
+    assert.match(errs, /video: .*reel\.mp4 does not exist/);
+    assert.match(errs, /1080x1350, not 1080x1920/);
+    writeFileSync(join(dir, p.video), mp4({ order: 'mdat-first' }));
+    assert.match(validateQueue(q, { imgDir: dir }).join('\n'), /moov atom is not at the front/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('mediaFiles and the approval hash of a reel: the video and cover bytes, caption and thumb_offset; an image post hashes as before', () => {
+  const p = clone(REELS[0]);
+  assert.deepEqual(mediaFiles(p), [{ file: p.video, type: 'video/mp4' }, { file: p.cover, type: 'image/jpeg' }]);
+  const dir = mkdtempSync(join(tmpdir(), 'reel-hash-'));
+  try {
+    for (const f of [p.video, p.cover]) { mkdirSync(join(dir, dirname(f)), { recursive: true }); cpSync(join(IMG_DIR, f), join(dir, f)); }
+    const h = contentHash(p, dir);
+    assert.equal(contentHash(p, dir), h);
+    writeFileSync(join(dir, p.video), Buffer.concat([readFileSync(join(dir, p.video)), Buffer.from([0])]));
+    const h2 = contentHash(p, dir);
+    assert.notEqual(h2, h, 'other video bytes: another hash');
+    cpSync(join(IMG_DIR, '03-ouders/1.jpg'), join(dir, p.cover));
+    assert.notEqual(contentHash(p, dir), h2, 'another cover: another hash');
+    assert.notEqual(contentHash({ ...p, caption: `${p.caption} ` }, dir), contentHash(p, dir));
+    assert.notEqual(contentHash({ ...p, cover: undefined, thumb_offset: 1 }, dir), contentHash({ ...p, cover: undefined, thumb_offset: 2 }, dir));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  // an image post keeps the hash it had before reels (an approval already given stays valid)
+  const img = Q.posts.find((x) => x.id === 'dec-8-update');
+  const before = sha256(JSON.stringify({ caption: img.caption, images: img.images.map((im) => ({ file: im.file, alt: im.alt, sha: sha256(readFileSync(join(IMG_DIR, im.file))) })) }));
+  assert.equal(contentHash(img), before);
+});
+
+test('the approval mail of a reel: the link to the video on the image host, its length, the cover attached, the caption; no alt text block', () => {
+  const p = REELS[0];
+  const m = approvalMail(Q, p, { date: '2026-12-11' });
+  assert.equal(m.to, 'mark@westerweel.work');
+  assert.equal(m.subject, `Instagram-post ter akkoord: ${p.title} (reel)`, 'the subject start the daily round looks for');
+  const url = `https://ig-media.bazibo-accept.pages.dev/${p.video}`;
+  assert.equal(m.video_url, url);
+  assert.ok(m.text.includes(`Bekijk het filmpje: ${url}`));
+  assert.ok(m.html.includes(`<a href="${url}">`));
+  assert.match(m.text, /een reel \(een filmpje van \d\d seconden, staand\), die ook in de feed komt/);
+  assert.match(m.text, /vrijdag 11 december 2026 rond 19:00/);
+  assert.deepEqual(m.attachments, [{ path: join(IMG_DIR, p.cover), name: `${p.id}-omslag.jpg`, content_type: 'image/jpeg' }]);
+  assert.ok(m.text.includes('```\n' + p.caption + '\n```'));
+  assert.match(m.text, /Instagram neemt bij een reel geen alt-tekst aan/);
+  assert.doesNotMatch(m.text, /Alt-tekst beeld/);
+  assert.match(m.text, /Antwoord akkoord of niet\./);
+  const thumb = approvalMail(Q, { ...p, cover: undefined, thumb_offset: 2500 });
+  assert.deepEqual(thumb.attachments, []);
+  assert.match(thumb.text, /Omslag: het beeld na 2\.5 seconden/);
+});
+
+// a fake Graph API host (as in insta.test.js): records calls, answers per path
+function fakeGraph(answers, { token = 'EABtok', host = 'https://graph.facebook.com' } = {}) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
+    const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+    calls.push({ method: init.method, path, params });
+    const a = answers(init.method, path, params, calls);
+    return { ok: !a.error, status: a.error ? 400 : 200, json: async () => a };
+  };
+  return { calls, g: graph({ token, host, version: 'v27.0', fetch }) };
+}
+
+test('publish a reel: one REELS container with video_url, cover_url, share_to_feed and the caption; wait for FINISHED; then publish', async () => {
+  let checks = 0;
+  const { calls, g } = fakeGraph((m, path) => {
+    if (m === 'GET' && path === '42/media') return { data: [] };
+    if (m === 'POST' && path === '42/media') return { id: 'r1' };
+    if (path === 'r1') return { status_code: ++checks < 3 ? 'IN_PROGRESS' : 'FINISHED' };
+    if (path === '42/content_publishing_limit') return { data: [{ quota_usage: 1, config: { quota_total: 100 } }] };
+    if (path === '42/media_publish') return { id: '1791' };
+    if (path === '1791') return { permalink: 'https://www.instagram.com/reel/x/' };
+    return { error: { message: `unexpected ${m} ${path}` } };
+  });
+  const saved = [];
+  const reel = { video_url: 'https://h/reel-a/reel.mp4', cover_url: 'https://h/reel-a/cover.jpg' };
+  const r = await publish(g, '42', { reel, caption: 'Cap' }, { sleep: noSleep, onContainer: (id) => saved.push(id) });
+  assert.deepEqual(r, { container_id: 'r1', ig_media_id: '1791', permalink: 'https://www.instagram.com/reel/x/' });
+  assert.deepEqual(saved, ['r1']);
+  const posts = calls.filter((c) => c.method === 'POST');
+  assert.equal(posts.length, 2, 'one container (no items), then media_publish');
+  const { access_token: tok, ...params } = posts[0].params;
+  assert.equal(tok, 'EABtok');
+  assert.deepEqual(params, { media_type: 'REELS', video_url: reel.video_url, caption: 'Cap', share_to_feed: 'true', cover_url: reel.cover_url });
+  assert.equal(posts[1].path, '42/media_publish');
+  assert.equal(posts[1].params.creation_id, 'r1');
+  // without a cover: the frame at thumb_offset
+  const t = fakeGraph((m, path) => (m === 'POST' && path === '42/media' ? { id: 'r2' } : path === 'r2' ? { status_code: 'FINISHED' } : path === '42/media_publish' ? { id: '9' } : { data: [] }));
+  await publish(t.g, '42', { reel: { video_url: 'https://h/v.mp4', thumb_offset: 1500 }, caption: 'C' }, { sleep: noSleep });
+  const p0 = t.calls.find((c) => c.method === 'POST').params;
+  assert.deepEqual([p0.thumb_offset, p0.cover_url, p0.alt_text, p0.image_url], ['1500', undefined, undefined, undefined]);
+});
+
+test('a reel still processing: NOT_FINISHED with the container saved, never published unfinished; the next run goes on with it', async () => {
+  let status = 'IN_PROGRESS';
+  let published = 0;
+  let made = 0;
+  const { g } = fakeGraph((m, path) => {
+    if (m === 'GET' && path === '42/media') return { data: [] };
+    if (m === 'POST' && path === '42/media') return { id: `r${++made}` };
+    if (path === 'r1') return { status_code: status };
+    if (path === '42/media_publish') { published++; return { id: '77' }; }
+    return { data: [] };
+  });
+  const saved = [];
+  const post = { reel: { video_url: 'https://h/v.mp4', cover_url: 'https://h/c.jpg' }, caption: 'C' };
+  await assert.rejects(publish(g, '42', post, { sleep: noSleep, tries: 3, onContainer: (id) => saved.push(id) }), (e) => e.code === 'NOT_FINISHED' && /r1 is not FINISHED after 3/.test(e.message));
+  assert.deepEqual([saved, published], [['r1'], 0]);
+  status = 'FINISHED';
+  const r = await publish(g, '42', post, { sleep: noSleep, containerId: 'r1' });
+  assert.deepEqual([r.ig_media_id, made, published], ['77', 1, 1], 'the saved container is published, no second one made');
+});
+
+test('a saved container is published only after the same checks as a new one: no post from today, no twin caption; never one that turned PUBLISHED meanwhile', async () => {
+  const run = async (recent, statuses) => {
+    let n = 0;
+    const f = fakeGraph((m, path) => {
+      if (m === 'GET' && path === '42/media') return { data: recent };
+      if (path === 'r1') return { status_code: statuses[Math.min(n++, statuses.length - 1)] };
+      if (path === '42/media_publish') return { id: '5' };
+      if (m === 'POST') return { error: { message: 'no new container expected' } };
+      return { data: [] };
+    });
+    const isToday = (ts) => ts.startsWith('2026-12-11');
+    const out = await publish(f.g, '42', { reel: { video_url: 'https://h/v.mp4' }, caption: 'C' }, { sleep: noSleep, containerId: 'r1', isToday }).catch((e) => e);
+    return { out, published: f.calls.some((c) => c.path === '42/media_publish') };
+  };
+  const byHand = await run([{ id: '9', caption: 'by hand', timestamp: '2026-12-11T19:30:00+0000' }], ['IN_PROGRESS', 'FINISHED']);
+  assert.equal(byHand.out.code, 'POSTED_TODAY');
+  assert.equal(byHand.published, false);
+  const twin = await run([{ id: '8', caption: 'C', timestamp: '2026-12-10T19:30:00+0000' }], ['FINISHED']);
+  assert.match(twin.out.message, /already on Instagram as media 8/);
+  assert.equal(twin.published, false);
+  const raced = await run([], ['IN_PROGRESS', 'PUBLISHED']);
+  assert.match(raced.out.message, /already PUBLISHED/);
+  assert.equal(raced.published, false);
+});
+
+/** A CLI run of a queue that has only `post` (from the live queue, so its files are in social/img). */
+function cliSetup(post, { hosted = {} } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'reel-cli-'));
+  const state = join(dir, 'state.json');
+  const queue = join(dir, 'queue.json');
+  const q = clone(Q);
+  q.posts = [clone(post)];
+  const fixture = JSON.stringify(q, null, 2) + '\n';
+  writeFileSync(queue, fixture);
+  const fb = join(dir, 'bazibo-fb.env');
+  writeFileSync(fb, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
+  const files = Object.fromEntries(mediaFiles(post).map((m) => [`${Q.media_base}/${m.file}`, { bytes: readFileSync(join(IMG_DIR, m.file)), type: m.type }]));
+  const calls = [];
+  const env = { status: 'FINISHED', published: 0 };
+  const fetchImpl = async (url, init = {}) => {
+    const f = files[url];
+    if (f) { const h = hosted[url] || {}; return { status: 200, ok: true, headers: new Map([['content-type', h.type || f.type]]), arrayBuffer: async () => h.bytes || f.bytes }; }
+    const u = new URL(url);
+    const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+    const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
+    calls.push({ method: init.method, path, params });
+    const ID = '17841466631602586';
+    const body = path === ID ? { id: ID, username: 'bazibo_app' }
+      : path === `${ID}/media` && init.method === 'GET' ? { data: [] }
+        : path === `${ID}/media` ? { id: 'r1' }
+          : path === 'r1' ? { status_code: env.status }
+            : path === `${ID}/content_publishing_limit` ? { data: [{ quota_usage: 0, config: { quota_total: 100 } }] }
+              : path === `${ID}/media_publish` ? (env.published++, { id: '1792' }) : { permalink: 'https://www.instagram.com/reel/y/' };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  const log = [];
+  const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
+  return { dir, state, queue, fixture, fb, calls, env, log, run };
+}
+async function withCli(post, opts, fn) {
+  const c = cliSetup(post, opts);
+  const prev = process.env.FB_ENV_FILE;
+  const write = process.stdout.write;
+  process.env.FB_ENV_FILE = c.fb;
+  process.stdout.write = (s) => { c.log.push(String(s)); return true; };
+  try { await fn(c); } finally {
+    process.stdout.write = write;
+    if (prev === undefined) delete process.env.FB_ENV_FILE; else process.env.FB_ENV_FILE = prev;
+    rmSync(c.dir, { recursive: true, force: true });
+  }
+}
+
+test('the CLI with a reel: ask prints the video link, approve, a dry run shows the REELS call, --live posts once on 11 Dec and writes only the host state', async () => {
+  const post = REELS[0];
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-10T20:00:00Z');
+    assert.match(c.log.join(''), /Subject: Instagram-post ter akkoord: Bol aankleden, en dan dansen \(reel\)/);
+    assert.match(c.log.join(''), /Bekijk het filmpje: https:\/\/ig-media\.bazibo-accept\.pages\.dev\/reel-aankleden-disco\/reel\.mp4/);
+    await c.run(['approve', post.id], '2026-12-10T21:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-10T21:30:00Z'); // 22:30 in Amsterdam: no window, and not_before is the 11th
+    await c.run(['post-due', '--live'], '2026-12-11T09:00:00Z');
+    assert.equal(c.env.published, 0);
+    await c.run(['post-due', '--id', post.id], '2026-12-11T09:00:00Z');
+    assert.match(c.log.join(''), /would post reel-aankleden-disco .*\(reel, \d+\.\d s video, also in the feed\)/);
+    assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, video_url, cover_url, share_to_feed=true, caption/);
+    assert.equal(c.calls.length, 0, 'a dry run calls no API');
+    // --live always checks the hosted copies: --offline is for a dry run only
+    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-11T18:10:00Z'), /--offline is for a post-due dry run only/);
+    assert.equal(c.env.published, 0);
+    await c.run(['post-due', '--live'], '2026-12-11T18:10:00Z'); // 19:10 in Amsterdam
+    assert.equal(c.env.published, 1);
+    const create = c.calls.find((x) => x.method === 'POST' && x.path.endsWith('/media'));
+    assert.deepEqual([create.params.media_type, create.params.video_url, create.params.cover_url, create.params.share_to_feed],
+      ['REELS', `${Q.media_base}/${post.video}`, `${Q.media_base}/${post.cover}`, 'true']);
+    const st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
+    assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1792', 'r1']);
+    assert.equal(readFileSync(c.queue, 'utf8'), c.fixture, 'the queue file is never written by the live run');
+    await c.run(['post-due', '--live'], '2026-12-11T18:20:00Z');
+    assert.equal(c.env.published, 1, 'once');
+    assert.ok(!c.log.join('').includes('EABsecrettoken'));
+  });
+});
+
+test('the CLI never posts a reel that is not approved, or whose video changed since the akkoord, or whose hosted copy differs', async () => {
+  const post = REELS[1];
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-12T18:10:00Z');
+    assert.equal(c.env.published, 0);
+    assert.match(c.log.join(''), /is next and is awaiting-approval, not approved/);
+    // a forged approval with another hash (as if the video changed after the akkoord)
+    const s = JSON.parse(readFileSync(c.state, 'utf8'));
+    Object.assign(s.posts[post.id], { status: 'approved', approved_hash: 'f'.repeat(64) });
+    writeFileSync(c.state, JSON.stringify(s));
+    await c.run(['post-due', '--live'], '2026-12-12T18:10:00Z');
+    assert.match(c.log.join(''), /changed after it was approved/);
+    assert.equal(c.env.published, 0);
+    assert.equal(c.calls.length, 0, 'no API call at all');
+  });
+  const url = `${Q.media_base}/${post.video}`;
+  for (const [hosted, re] of [[{ [url]: { bytes: Buffer.from('old') } }, /differs from .*reel\.mp4/], [{ [url]: { type: 'application/octet-stream' } }, /content-type application\/octet-stream, not video\/mp4/]]) {
+    await withCli(post, { hosted }, async (c) => {
+      await c.run(['ask'], '2026-12-12T10:00:00Z');
+      await c.run(['approve', post.id], '2026-12-12T10:05:00Z');
+      await assert.rejects(c.run(['post-due', '--live'], '2026-12-12T18:10:00Z'), re);
+      assert.equal(c.env.published, 0);
+    });
+  }
+});
+
+test('the CLI with a reel Instagram is still processing: "not online yet", exit 0, the container kept; the next run publishes that one', async () => {
+  const post = REELS[2];
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T10:05:00Z');
+    c.env.status = 'IN_PROGRESS';
+    assert.equal(await c.run(['post-due', '--live'], '2026-12-12T18:10:00Z'), 0);
+    assert.match(c.log.join(''), /not online yet: container r1 is not FINISHED after 6 checks; the container is saved/);
+    assert.doesNotMatch(c.log.join(''), /^posted|published/im, 'the round script would take that as posted');
+    assert.equal(JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id].container_id, 'r1');
+    c.env.status = 'FINISHED';
+    await c.run(['post-due', '--live'], '2026-12-12T20:10:00Z');
+    assert.equal(c.env.published, 1);
+    assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path.endsWith('/media')).length, 1, 'one container');
+  });
+});
+
+test('recordPosted: only posted ids from the state that the queue lacks; the queue given is not changed', () => {
+  const q = clone(Q);
+  for (const p of q.posts) Object.assign(p, { ig_media_id: null, posted_at: null });
+  const raw = JSON.stringify(q);
+  const state = { posts: {
+    'dec-8-update': { status: 'posted', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' },
+    'reel-aankleden-disco': { status: 'approved', ig_media_id: '1801' },
+    '03-ouders': { status: 'posted' },
+  } };
+  const { added, queue } = recordPosted(q, state);
+  assert.deepEqual(added, [{ id: 'dec-8-update', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' }]);
+  assert.equal(queue.posts.find((p) => p.id === 'dec-8-update').ig_media_id, '1800');
+  assert.equal(JSON.stringify(q), raw);
+  assert.deepEqual(recordPosted(queue, state).added, [], 'nothing twice');
+});
+
+test('record-posted: a dry run lists them; --pr works in a fresh worktree of origin/main and opens a PR, never touching the checkout', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'record-posted-'));
+  const state = join(dir, 'state.json');
+  writeFileSync(state, JSON.stringify({ posts: { 'dec-8-update': { status: 'posted', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' } } }));
+  const before = readFileSync(QUEUE_FILE, 'utf8');
+  const log = [];
+  const write = process.stdout.write;
+  const prev = process.env.BAZIBO_WORKTREES;
+  process.env.BAZIBO_WORKTREES = dir;
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  const cmds = [];
+  let written = null;
+  const run = (cmd, args) => {
+    cmds.push([cmd, ...args].join(' '));
+    if (cmd === 'git' && args.includes('worktree') && args.includes('add')) {
+      const tree = args.at(-2);
+      mkdirSync(join(tree, 'social'), { recursive: true });
+      cpSync(QUEUE_FILE, join(tree, 'social', 'queue.json'));
+    }
+    if (cmd === 'git' && args.includes('commit')) written = JSON.parse(readFileSync(join(args[1], 'social', 'queue.json'), 'utf8'));
+    return cmd === 'gh' ? 'https://github.com/MWest2020/bazibo/pull/999\n' : '';
+  };
+  try {
+    const go = (args) => main([...args, '--state', state], { now: at('2026-12-10T19:00:00Z'), run });
+    await go(['record-posted']);
+    assert.match(log.join(''), /dec-8-update: ig_media_id 1800, posted_at 2026-12-10T18:05:00Z\ndry run/);
+    assert.equal(cmds.length, 0);
+    await go(['record-posted', '--pr']);
+    const tree = join(dir, 'bazibo-record-posted-bazibo_app-20261210190000');
+    assert.deepEqual(cmds.map((c) => c.split(' ').slice(0, 4).join(' ')), [
+      `git -C ${ROOT} fetch`, `git -C ${ROOT} worktree`, `git -C ${tree} add`,
+      `git -C ${tree} commit`, `git -C ${tree} push`, 'gh pr create --repo', `git -C ${ROOT} worktree`, `git -C ${ROOT} branch`,
+    ]);
+    assert.match(cmds[1], /worktree add -q -b social\/record-posted-bazibo_app-20261210190000 .* origin\/main$/);
+    assert.match(cmds.at(-2), /worktree remove --force/);
+    assert.match(cmds.at(-1), /branch -D social\/record-posted-bazibo_app-20261210190000$/, 'the local branch goes too');
+    assert.equal(written.posts.find((p) => p.id === 'dec-8-update').ig_media_id, '1800');
+    assert.match(log.join(''), /PR: https:\/\/github\.com\/MWest2020\/bazibo\/pull\/999/);
+    assert.equal(readFileSync(QUEUE_FILE, 'utf8'), before, 'the checkout\'s queue is untouched');
+    // a queue outside the repo cannot go into a PR
+    const outside = join(dir, 'q.json');
+    cpSync(QUEUE_FILE, outside);
+    await assert.rejects(main(['record-posted', '--pr', '--state', state, '--queue', outside], { now: at('2026-12-10T19:00:00Z'), run }), /a queue inside the repo/);
+  } finally {
+    process.stdout.write = write;
+    if (prev === undefined) delete process.env.BAZIBO_WORKTREES; else process.env.BAZIBO_WORKTREES = prev;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ---------- the recorder's pure parts ---------- */
+
+const SCENE_DIR = join(ROOT, 'tools', 'social', 'reels');
+const scenes = await Promise.all(readdirSync(SCENE_DIR).filter((f) => f.endsWith('.mjs')).map(async (f) => (await import(pathToFileURL(join(SCENE_DIR, f)).href)).default));
+
+test('the scenes: valid, one per reel in the queue, only games with a home tile, cards in the kit\'s words', () => {
+  assert.deepEqual(scenes.map((s) => s.id).sort(), REELS.map((p) => p.id).sort());
+  for (const s of scenes) {
+    assert.deepEqual(sceneProblems(s), [], s.id);
+    for (const g of s.games) assert.ok(existsSync(join(ROOT, 'web', 'games', g, 'meta.js')), `${s.id}: ${g} is a game`);
+    assert.deepEqual([s.intro.title, s.intro.lead || '', s.outro.title, s.outro.lead || ''].flatMap((t) => lintPost({ caption: t })), [], s.id);
+    assert.equal(s.outro.title, 'Speel gratis op bazibo.nl');
+  }
+});
+
+test('sceneProblems catches a broken scene', () => {
+  const ok = { id: 'reel-x', games: ['disco'], intro: { tag: 'Creatief', group: 'creative', title: 'T' }, outro: { title: 'O' }, steps: [{ open: 'disco' }] };
+  assert.deepEqual(sceneProblems(ok), []);
+  const bad = (mut, re) => { const s = clone(ok); mut(s); assert.ok(sceneProblems(s).some((e) => re.test(e)), `${re}: ${sceneProblems(s)}`); };
+  bad((s) => { s.id = 'x'; }, /id is reel-<name>/);
+  bad((s) => { s.games = []; }, /games lists/);
+  bad((s) => { s.intro.group = 'sport'; }, /intro.group is one of/);
+  bad((s) => { s.steps = [{ open: 'kaart' }]; }, /open kaart is not in games/);
+  bad((s) => { s.steps = [{ tap: '#a', drag: '#b', to: '#c' }]; }, /one of .* per step/);
+  bad((s) => { s.steps = [{ drag: '#b' }]; }, /a drag needs to:/);
+  bad((s) => { s.steps = [{ path: '#c', points: [[0.5, 2]] }]; }, /a path needs points/);
+  bad((s) => { s.steps = [{ tap: '#a', at: [2, 0] }]; }, /at is \[x, y\]/);
+  bad((s) => { s.steps = [{ wait: 60000 }]; }, /wait is 0-10000/);
+  bad((s) => { s.steps = [{ click: '#a' }]; }, /unknown key click/);
+  bad((s) => { s.steps = [{}]; }, /nothing to do/);
+});
+
+test('concatList: the cards, then each frame until the next one, from start to end; a frame from before start opens it', () => {
+  const frames = [{ file: 'f2.jpg', t: 102 }, { file: 'f0.jpg', t: 99 }, { file: 'f1.jpg', t: 100.5 }, { file: 'late.jpg', t: 200 }];
+  const { text, seconds } = concatList(frames, { start: 100, end: 103, intro: { file: 'in.jpg', seconds: 2 }, outro: { file: 'out.jpg', seconds: 2.5 } });
+  assert.equal(seconds, 7.5);
+  assert.equal(text, [
+    'ffconcat version 1.0',
+    "file 'in.jpg'", 'duration 2.0000',
+    "file 'f0.jpg'", 'duration 0.5000',
+    "file 'f1.jpg'", 'duration 1.5000',
+    "file 'f2.jpg'", 'duration 1.0000',
+    "file 'out.jpg'", 'duration 2.5000',
+    "file 'out.jpg'", '',
+  ].join('\n'));
+  assert.equal(concatList([{ file: "it's.jpg", t: 101 }], { start: 100, end: 102 }).text.split('\n')[1], "file 'it'\\''s.jpg'");
+  assert.throws(() => concatList([], { start: 0, end: 1 }), /no frames/);
+});
+
+test('wav: a 16-bit PCM header for the samples', () => {
+  const w = wav(new Int16Array([1, -1, 2, -2]), 44100);
+  assert.equal(w.toString('latin1', 0, 4), 'RIFF');
+  assert.equal(w.toString('latin1', 8, 16), 'WAVEfmt ');
+  assert.deepEqual([w.readUInt16LE(22), w.readUInt32LE(24), w.readUInt16LE(34), w.readUInt32LE(40), w.length], [2, 44100, 16, 8, 52]);
+});
+
+test('encodeArgs: H.264 High yuv420p 30 fps with closed GOPs, AAC 48 kHz stereo, moov first, no edit list; the game\'s sound placed and faded, or a silent track', () => {
+  const a = encodeArgs({ list: 'l.txt', audio: [{ file: 'a0.wav', delay: 2.5 }, { file: 'a1.wav', delay: 2.25 }], seconds: 25, gameEnd: 22.4, out: 'o.mp4' });
+  const s = a.join(' ');
+  for (const want of ['-f concat -safe 0 -i l.txt', '-i a0.wav', '-i a1.wav', '-c:v libx264', '-profile:v high', '-g 60', 'open-gop=0', '-r 30', '-c:a aac', '-b:a 128k', '-ar 48000', '-ac 2', '-movflags +faststart', '-use_editlist 0', '-t 25.000', '-color_range tv']) assert.ok(s.includes(want), want);
+  assert.match(s, /adelay=2500:all=1\[a0\]/);
+  assert.match(s, /adelay=2250:all=1\[a1\]/);
+  const cut = encodeArgs({ list: 'l.txt', audio: [{ file: 'a0.wav', delay: 2.2, skip: 0.4 }], seconds: 25, gameEnd: 22, out: 'o.mp4' }).join(' ');
+  assert.match(cut, /\[1:a\]atrim=start=0\.400,asetpts=PTS-STARTPTS,aresample/, 'sound from before the filming is cut');
+  assert.match(s, /amix=inputs=2:normalize=0/);
+  assert.match(s, /afade=t=out:st=21\.800:d=0\.6/);
+  assert.match(s, /scale=1080:1920/);
+  assert.equal(a.at(-1), 'o.mp4');
+  const silent = encodeArgs({ list: 'l.txt', audio: [], seconds: 20, gameEnd: 18, out: 'o.mp4' }).join(' ');
+  assert.match(silent, /-f lavfi -t 20\.000 -i anullsrc=channel_layout=stereo:sample_rate=48000/);
+  assert.match(silent, /-map 1:a/);
+  assert.equal(OUT.width / OUT.height, 9 / 16);
+});
+
+test('the title cards: 1920 high, the kit\'s header, title and footer; the scripts for the page parse', () => {
+  const intro = introCard({ tag: 'Leren', group: 'learning', title: 'De provincies <op> hun plek', lead: 'Kaartpuzzel' }, { tile: 'file:///t.png' });
+  assert.match(intro, /\.post\.reel \{ height: 1920px;/);
+  assert.match(intro, /De provincies &lt;op&gt; hun plek/);
+  assert.match(intro, /<img class="reel-tile" src="file:\/\/\/t\.png">/);
+  assert.match(intro, /bazibo\.nl<\/span><span class="promise">3–10 jaar · zonder reclame/);
+  const outro = outroCard({ title: 'Speel gratis op bazibo.nl', lead: 'Leerspelletjes' });
+  assert.match(outro, /class="post dark reel"/);
+  assert.match(outro, /Speel gratis op bazibo\.nl/);
+  for (const js of [AUDIO_TAP, FINGER_DOT]) assert.doesNotThrow(() => new Function(js));
+  assert.match(AUDIO_TAP, /createScriptProcessor/);
+  assert.match(FINGER_DOT, /pointer-events:none/);
+  assert.ok(jpegInfo(readFileSync(join(IMG_DIR, REELS[0].cover))).height === 1920);
+});
+
+test('a reel in the image host: stage copies the video and cover with the images', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reel-stage-'));
+  const write = process.stdout.write;
+  const log = [];
+  process.stdout.write = (s) => { log.push(String(s)); return true; };
+  try {
+    await main(['stage', join(dir, 'out')]);
+    for (const p of REELS) for (const f of [p.video, p.cover]) assert.ok(existsSync(join(dir, 'out', f)), f);
+    assert.match(log.join(''), /staged \d+ files/);
+    // the state is untouched by staging; transition still guards reels like any post
+    const s = { posts: {} };
+    assert.throws(() => transition(Q, s, REELS[0].id, 'approved', { hash: 'x' }), /draft: ask Mark first/);
+  } finally {
+    process.stdout.write = write;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

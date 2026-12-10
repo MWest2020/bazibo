@@ -16,7 +16,8 @@
     "groot": "node tools/gen-groot-css.mjs",
     "puzzles": "node tools/gen-dogudoku.mjs && node tools/gen-picturedoku.mjs",
     "social": "node tools/social/social.mjs",
-    "insta": "node tools/social/insta.mjs"
+    "insta": "node tools/social/insta.mjs",
+    "reel": "node tools/social/record-reel.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

@@ -1,4 +1,4 @@
-// The Instagram Graph API for publishing one image or a carousel, with either of two tokens:
+// The Instagram Graph API for publishing one image, a carousel or a reel, with either of two tokens:
 //   facebook   a Meta system-user token (FB_TOKEN, EAA.../EAB...) plus IG_USER_ID, in
 //              ~/.config/instagram/bazibo-fb.env, on graph.facebook.com. It does not expire. Preferred.
 //   instagram  an Instagram Login token (IG_ACCESS_TOKEN, IG...) in ~/.config/instagram/bazibo.env, on
@@ -11,6 +11,9 @@
 //   GET  /<IG_ID>/media?fields=id,caption,timestamp   the duplicate and one-a-day check
 //   POST /<IG_ID>/media                          image_url, alt_text, caption | is_carousel_item=true
 //   POST /<IG_ID>/media                          media_type=CAROUSEL, children=<id,id,...>, caption
+//   POST /<IG_ID>/media                          media_type=REELS, video_url, caption, share_to_feed=true,
+//                                                cover_url | thumb_offset (checked 10 Dec 2026; no alt_text
+//                                                for reels: "for image posts only")
 //   GET  /<container>?fields=status_code         EXPIRED, ERROR, FINISHED, IN_PROGRESS, PUBLISHED
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
@@ -165,14 +168,25 @@ export async function waitFinished(g, id, { tries = 6, interval = 60_000, sleep 
     if (s === 'ERROR' || s === 'EXPIRED') throw new GraphError(`container ${id} is ${s}`);
     if (i < tries - 1) await sleep(interval);
   }
-  throw new GraphError(`container ${id} not FINISHED after ${tries} checks`);
+  // the container is saved by the caller (onContainer): the next run checks it again, so a slow
+  // video is not lost, nor made twice
+  throw new GraphError(`container ${id} is not FINISHED after ${tries} checks`, { code: 'NOT_FINISHED' });
 }
 
 /**
- * Makes the container for a post: one image, or a carousel of item containers. Returns its id.
- * `images` is [{ url, alt }] in order; the caption goes on the post (the carousel, not its items).
+ * Makes the container for a post: one image, a carousel of item containers, or a reel. Returns its
+ * id. `images` is [{ url, alt }] in order; the caption goes on the post (the carousel, not its
+ * items). `reel` is { video_url, cover_url?, thumb_offset? } instead of images: Instagram fetches
+ * the video, and the reel is shared to the feed too (share_to_feed), like any other post.
  */
-export async function createContainer(g, igId, { images, caption }) {
+export async function createContainer(g, igId, { images, reel, caption }) {
+  if (reel) {
+    const params = { media_type: 'REELS', video_url: reel.video_url, caption, share_to_feed: 'true' };
+    if (reel.cover_url) params.cover_url = reel.cover_url;
+    else if (reel.thumb_offset != null) params.thumb_offset = String(reel.thumb_offset);
+    const r = await g.post(`${igId}/media`, params);
+    return r.id;
+  }
   if (images.length === 1) {
     const r = await g.post(`${igId}/media`, { image_url: images[0].url, alt_text: images[0].alt, caption });
     return r.id;
@@ -200,17 +214,20 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
     if (s === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
     if (s !== 'FINISHED' && s !== 'IN_PROGRESS') id = null; // EXPIRED or ERROR: make a new one
   }
+  // before a new container and before a saved one is published (a reel that was still processing
+  // goes on in a later run, maybe after a post by hand): a lost state file or a second run must not
+  // post it again, and never two posts on one day
+  const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
+  const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
+  if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
+  const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
+  if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
   if (!id) {
-    // a lost state file or a second run must not post it again: is this caption already on the account?
-    const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
-    const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
-    if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
-    const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
-    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
     id = await createContainer(g, igId, post);
     await onContainer(id);
   }
-  await waitFinished(g, id, { sleep, interval, tries });
+  // PUBLISHED while waiting (another run, or by hand): never publish it a second time
+  if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
   const quota = await g.get(`${igId}/content_publishing_limit`, { fields: 'quota_usage,config' });
   const q = Array.isArray(quota.data) ? quota.data[0] || {} : quota;
   const total = q.config?.quota_total;

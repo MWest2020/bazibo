@@ -54,7 +54,7 @@
 | `web/privacy/`, `web/terms/`, `web/voorwaarden/`, `web/roadmap/`, `web/plannen/` | old and language-neutral URLs: they forward to the page in the reader's language (`js/legal-redirect.js`) |
 | `web/css/legal.css` | style of the legal pages |
 | `web/sw.js`, `web/manifest.webmanifest`, `web/icons/` | PWA basics |
-| `tools/` | level generator, icon renderer (`make_icons.py --native` also does the app icons and launch screens), store screenshots (`store_shots.py`), service-worker cache stamp (`stamp-sw.mjs`), Limonade's menu levels (`gen-schenken.mjs`, with `colour-vision.mjs` for the colour-blind check), the Instagram post of an update (`social/`, `npm run social`, [how-to](../how-to/social-post.md); output in the gitignored `tools/social/out/`) |
+| `tools/` | level generator, icon renderer (`make_icons.py --native` also does the app icons and launch screens), store screenshots (`store_shots.py`), service-worker cache stamp (`stamp-sw.mjs`), Limonade's menu levels (`gen-schenken.mjs`, with `colour-vision.mjs` for the colour-blind check), the Instagram post of an update (`social/`, `npm run social`, [how-to](../how-to/social-post.md); output in the gitignored `tools/social/out/`), Instagram posting and reels (`npm run insta`, `npm run reel`, [how-to](../how-to/instagram.md)) |
 | `android/`, `ios/`, `capacitor.config.json` | the Capacitor app projects (app ID `work.westerweel.bazibo`) |
 | `store/` | store texts (NL/EN), answers for the store forms, screenshots per language, feature graphics |
 | `docs/release.md` | step-by-step release to Google Play and the App Store, signing, save data |

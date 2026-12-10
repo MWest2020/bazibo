@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lint } from './caption.mjs';
+import { mp4Info, videoProblems } from './mp4.mjs';
 
 export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 export const QUEUE_FILE = join(ROOT, 'social', 'queue.json');
@@ -51,6 +52,16 @@ export const LIMITS = {
   maxBytes: 8 * 1024 * 1024, minWidth: 320, maxWidth: 1440, minRatio: 4 / 5, maxRatio: 1.91,
 };
 export const WANT = { width: 1080, height: 1350 }; // the kit's size (4:5), what every queued image is
+// a reel's cover (cover_url): JPEG, 8 MB, 9:16 recommended (Graph API reference, checked 10 Dec 2026)
+export const COVER = { width: 1080, height: 1920 };
+export const KINDS = ['kit', 'release', 'reel'];
+
+/** A reel: one video (`video`, an MP4 under the account's img/ folder) and an optional `cover` JPEG, no `images`. */
+export const isReel = (post) => post.kind === 'reel';
+/** Every file a post publishes, in order: its images, or a reel's video and cover. [{ file, type }] */
+export const mediaFiles = (post) => (isReel(post)
+  ? [{ file: post.video, type: 'video/mp4' }, ...(post.cover ? [{ file: post.cover, type: 'image/jpeg' }] : [])]
+  : (post.images || []).map((im) => ({ file: im.file, type: 'image/jpeg' })));
 
 /* ---------- images ---------- */
 
@@ -87,6 +98,16 @@ export function imageProblems(buf, name) {
   return out;
 }
 
+/** Problems with a reel's cover image (empty when fine): JPEG, 1080x1920, under 8 MB. */
+export function coverProblems(buf, name) {
+  const info = jpegInfo(buf);
+  if (!info) return [`${name}: not a JPEG (a reel cover is JPEG only)`];
+  const out = [];
+  if (buf.length > LIMITS.maxBytes) out.push(`${name}: ${buf.length} bytes, more than 8 MB`);
+  if (info.width !== COVER.width || info.height !== COVER.height) out.push(`${name}: ${info.width}x${info.height}, not ${COVER.width}x${COVER.height} (9:16)`);
+  return out;
+}
+
 /* ---------- the queue ---------- */
 
 export function loadQueue(file = QUEUE_FILE) {
@@ -99,7 +120,7 @@ export const mentionCount = (s) => (s.match(/(^|\s)@[\w.]+/g) || []).length;
 /** Content-rule warnings for a post that its `lint_allow` does not cover. */
 export function lintPost(post) {
   const allow = post.lint_allow || [];
-  const found = [...new Set([post.caption, ...post.images.map((i) => i.alt)].flatMap(lint))];
+  const found = [...new Set([post.caption, ...(post.images || []).map((i) => i.alt)].flatMap(lint))];
   return found.filter((w) => !allow.some((a) => w.startsWith(a)));
 }
 
@@ -130,7 +151,7 @@ export function validateQueue(q, { imgDir } = {}) {
     if (ids.has(post.id)) errs.push(`${at}: id used twice`);
     ids.add(post.id);
     if (!post.title) errs.push(`${at}: title is missing`);
-    if (!['kit', 'release'].includes(post.kind)) errs.push(`${at}: kind is kit or release`);
+    if (!KINDS.includes(post.kind)) errs.push(`${at}: kind is kit, release or reel`);
     if (post.not_before !== null && !/^\d{4}-\d{2}-\d{2}$/.test(post.not_before || '')) errs.push(`${at}: not_before is null or YYYY-MM-DD`);
     if (post.status !== undefined && !STATUSES.includes(post.status)) errs.push(`${at}: status is one of ${STATUSES.join(', ')}`);
     if (post.ig_media_id != null && !/^\d+$/.test(String(post.ig_media_id))) errs.push(`${at}: ig_media_id is null or digits`);
@@ -142,6 +163,8 @@ export function validateQueue(q, { imgDir } = {}) {
     if (hashtagCount(cap) > LIMITS.hashtags) errs.push(`${at}: ${hashtagCount(cap)} hashtags, Instagram takes ${LIMITS.hashtags}`);
     if (mentionCount(cap) > LIMITS.mentions) errs.push(`${at}: ${mentionCount(cap)} @-tags, Instagram takes ${LIMITS.mentions}`);
     for (const w of lintPost(post)) errs.push(`${at}: content rule: ${w}`);
+    if (isReel(post)) { errs.push(...reelProblems(post, at, files, imgDir)); continue; }
+    if (post.video !== undefined || post.cover !== undefined || post.thumb_offset !== undefined) errs.push(`${at}: video, cover and thumb_offset are for a reel (kind reel) only`);
     const imgs = post.images || [];
     if (imgs.length < 1 || imgs.length > LIMITS.carouselMax) errs.push(`${at}: 1 to ${LIMITS.carouselMax} images`);
     for (const [i, im] of imgs.entries()) {
@@ -161,11 +184,51 @@ export function validateQueue(q, { imgDir } = {}) {
   return errs;
 }
 
+/** The fields and files of one reel (see validateQueue); `files` collects the names used so far. */
+function reelProblems(post, at, files, imgDir) {
+  const errs = [];
+  if (post.images !== undefined) errs.push(`${at}: a reel has a video (and a cover), no images`);
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+\.mp4$/.test(post.video || '')) errs.push(`${at}: video is <dir>/<name>.mp4 under the account's img/ folder`);
+  if (post.cover !== undefined && !/^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/.test(post.cover || '')) errs.push(`${at}: cover is <dir>/<name>.jpg under the account's img/ folder, when present`);
+  if (post.thumb_offset !== undefined && !(Number.isInteger(post.thumb_offset) && post.thumb_offset >= 0)) errs.push(`${at}: thumb_offset is milliseconds into the video (a whole number >= 0)`);
+  if (post.thumb_offset !== undefined && post.cover !== undefined) errs.push(`${at}: a cover or a thumb_offset, not both (Instagram ignores thumb_offset when there is a cover)`);
+  // Instagram takes no alt text for a reel (alt_text is "for image posts only"; checked 10 Dec 2026)
+  if (post.alt !== undefined) errs.push(`${at}: a reel has no alt text (the Graph API takes alt_text for images only)`);
+  for (const f of [post.video, post.cover].filter(Boolean)) {
+    if (files.has(f)) errs.push(`${at}: ${f} is used twice`);
+    files.add(f);
+  }
+  if (imgDir && /\.mp4$/.test(post.video || '')) {
+    const path = join(imgDir, post.video);
+    if (!existsSync(path)) errs.push(`${at} video: ${path} does not exist`);
+    else errs.push(...videoProblems(readFileSync(path), `${at} video (${post.video})`));
+  }
+  if (imgDir && /\.jpg$/.test(post.cover || '')) {
+    const path = join(imgDir, post.cover);
+    if (!existsSync(path)) errs.push(`${at} cover: ${path} does not exist`);
+    else errs.push(...coverProblems(readFileSync(path), `${at} cover (${post.cover})`));
+  }
+  return errs;
+}
+
 export const findPost = (q, id) => q.posts.find((p) => p.id === id);
 export const imageUrl = (q, im) => `${q.media_base}/${im.file}`;
+/** The public URL of a file under the account's img/ folder. */
+export const mediaUrl = (q, file) => `${q.media_base}/${file}`;
+/** A reel's length in seconds, from its MP4 (null when unreadable). */
+export function reelSeconds(post, imgDir = IMG_DIR) {
+  try { const i = mp4Info(readFileSync(join(imgDir, post.video))); return i?.duration ?? i?.video?.duration ?? null; } catch { return null; }
+}
 
-/** A fingerprint of what Mark approves: caption, alt texts and the image bytes. */
+/**
+ * A fingerprint of what Mark approves: caption, alt texts and the image bytes; for a reel the
+ * caption, the video and cover bytes and the thumb_offset.
+ */
 export function contentHash(post, imgDir = IMG_DIR) {
+  if (isReel(post)) {
+    const file = (f) => (f ? { file: f, sha: sha256(readFileSync(join(imgDir, f))) } : null);
+    return sha256(JSON.stringify({ kind: 'reel', caption: post.caption, video: file(post.video), cover: file(post.cover), thumb_offset: post.thumb_offset ?? null }));
+  }
   return sha256(JSON.stringify({
     caption: post.caption,
     images: post.images.map((im) => ({ file: im.file, alt: im.alt, sha: sha256(readFileSync(join(imgDir, im.file))) })),
@@ -338,6 +401,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
  * order), and the body as text and as HTML (captions and alt texts in code boxes).
  */
 export function approvalMail(q, post, { date, imgDir = accountImgDir(q) } = {}) {
+  if (isReel(post)) return reelMail(q, post, { date, imgDir });
   const n = post.images.length;
   const names = post.images.map((im, i) => `${post.id}-${i + 1}.jpg`);
   const intro = [
@@ -365,6 +429,46 @@ export function approvalMail(q, post, { date, imgDir = accountImgDir(q) } = {}) 
     // bazibo_app keeps the subject the daily round already looks for; another account is named in it
     subject: q.account === DEFAULT_ACCOUNT ? `Instagram-post ter akkoord: ${post.title}` : `Instagram-post ter akkoord (@${q.account}): ${post.title}`,
     attachments: post.images.map((im, i) => ({ path: join(imgDir, im.file), name: names[i], content_type: 'image/jpeg' })),
+    text,
+    html,
+  };
+}
+
+/**
+ * The approval mail of a reel: the link to the video on the image host (where Instagram fetches it,
+ * so Mark watches exactly what goes out), its length, the cover as the attachment, and the caption.
+ */
+function reelMail(q, post, { date, imgDir }) {
+  const secs = reelSeconds(post, imgDir);
+  const url = mediaUrl(q, post.video);
+  const coverName = `${post.id}-omslag.jpg`;
+  const intro = [
+    'Hoi Mark,',
+    '',
+    ...(post.preface ? [post.preface, ''] : []),
+    `Dit is de volgende post voor Instagram (@${q.account}), ter akkoord: een reel (een filmpje${secs ? ` van ${Math.round(secs)} seconden` : ''}, staand), die ook in de feed komt.`,
+    '',
+    `Titel: ${post.title} (${post.id})`,
+    `Bekijk het filmpje: ${url}`,
+    post.cover ? `Omslag: in de bijlage (${coverName}).` : `Omslag: het beeld na ${((post.thumb_offset || 0) / 1000).toFixed(1)} seconden.`,
+    date ? `Gaat online: op zijn vroegst ${nlDate(date)} rond ${q.pacing.time}, als je vóór die tijd akkoord geeft.` : null,
+    post.note ? `Let op: ${post.note}` : null,
+    'Alt-tekst: Instagram neemt bij een reel geen alt-tekst aan (alleen bij foto\'s).',
+  ].filter((l) => l !== null);
+  const outro = ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
+  const text = [...intro, '', 'Bijschrift:', '', '```', post.caption, '```', '', ...outro, ''].join('\n');
+  const pre = 'style="white-space:pre-wrap;font-family:monospace;background:#f4f1ea;padding:12px;border-radius:6px"';
+  const html = [
+    ...intro.map((l) => (!l ? '' : l.startsWith('Bekijk het filmpje: ') ? `<p>Bekijk het filmpje: <a href="${esc(url)}">${esc(url)}</a></p>` : `<p>${esc(l)}</p>`)),
+    `<p><b>Bijschrift:</b></p>\n<pre ${pre}>${esc(post.caption)}</pre>`,
+    `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
+  ].filter(Boolean).join('\n');
+  return {
+    to: q.approval_to,
+    // the same subject start as a post, which the daily round looks for; "(reel)" at the end
+    subject: q.account === DEFAULT_ACCOUNT ? `Instagram-post ter akkoord: ${post.title} (reel)` : `Instagram-post ter akkoord (@${q.account}): ${post.title} (reel)`,
+    attachments: post.cover ? [{ path: join(imgDir, post.cover), name: coverName, content_type: 'image/jpeg' }] : [],
+    video_url: url,
     text,
     html,
   };

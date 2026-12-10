@@ -80,7 +80,8 @@ row in the README's games table.
 - [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the
   merge driver for `web/sw.js`, the service worker's update handshake.
 - [Instagram](how-to/instagram.md): the post queue, Mark's approval mail per post, pacing, and
-  publishing through the Instagram API (`npm run insta`); the token (a Meta system-user token).
+  publishing through the Instagram API (`npm run insta`); the token (a Meta system-user token);
+  reels recorded from a scripted game (`npm run reel`).
 
 ## Reference
 

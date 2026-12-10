@@ -7,14 +7,14 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  ACCOUNTS, IMG_DIR, QUEUE_FILE, STATE_FILE, approvalMail, hashtagCount, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, imageProblems, jpegInfo, lastPostedDate,
+  ACCOUNTS, IMG_DIR, QUEUE_FILE, STATE_FILE, approvalMail, isReel, mediaFiles, hashtagCount, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, imageProblems, jpegInfo, lastPostedDate,
   loadQueue, localParts, nextToAsk, plan, slotOpen, transition, validateQueue, view,
 } from '../tools/social/queue.mjs';
 import { HOSTS, graph, loadCredentials, loadFbToken, loadToken, publish, redact, refreshToken, verifyAccount } from '../tools/social/instagram.mjs';
 import { main } from '../tools/social/insta.mjs';
 
 // Q is the live queue: the tests that check what we will publish (images, captions, order, pacing) read it.
-// It changes as posts go out (post-due writes ig_media_id and posted_at into it), so the tests of the
+// It changes as posted ids reach git (record-posted --pr writes ig_media_id and posted_at into it), so the tests of the
 // logic (approval, pacing, plan, ask, the CLI) run on F: the same content with a controlled state,
 // nothing posted yet. Approval state lives on the host, so a fresh state is { posts: {} }.
 const Q = loadQueue();
@@ -30,12 +30,12 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders); every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders) and the three reels between it; every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', '03-ouders', '04-denkspellen', '05-muziek', '06-afval']);
-  assert.deepEqual(Q.posts.map((p) => p.images.length), [5, 1, 1, 8, 1, 1, 3, 2]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-aankleden-disco', '03-ouders', 'reel-kaart-nl', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 'reel', 1, 'reel', 1, 'reel', 3, 2]);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
-  assert.ok(Q.posts.every((p) => p.images.length <= 10));
+  assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
   // approval lives on the host, never in git: every post stays draft in the file
   assert.ok(Q.posts.every((p) => p.status === 'draft'), 'status in git is draft');
@@ -50,7 +50,7 @@ test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App S
   // posts go out in queue order (rejected ones skipped), at most one per Amsterdam day
   const days = Q.posts.filter((p) => p.ig_media_id !== null).map((p) => localParts(new Date(p.posted_at), Q.pacing.timezone).date);
   assert.ok(days.every((d, i) => i === 0 || d > days[i - 1]), `posted days in queue order, one a day: ${days.join(', ')}`);
-  for (const p of Q.posts) for (const im of p.images) {
+  for (const p of Q.posts) for (const im of p.images || []) {
     const info = jpegInfo(readFileSync(join(IMG_DIR, im.file)));
     assert.deepEqual([info.width, info.height], [1080, 1350], im.file);
   }
@@ -217,7 +217,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', 'dec-8-update', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-aankleden-disco', '03-ouders', 'reel-kaart-nl']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -241,8 +241,8 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   const dates = plan(F, fresh(), at('2026-12-02T10:00:00Z')).map((p) => p.date);
   // dec-7-appstore waits for its not_before (7 Dec), dec-8-update (the update carousel with the word
   // puzzles, Aankleden and German folded in, Mark 8 Dec) for its own (Thursday 10 Dec); the posts after
-  // them follow one a day
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
+  // them follow one a day (the first reel also waits for 11 Dec)
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -447,7 +447,7 @@ test('publish: never media_publish an unfinished or already published container'
   assert.equal(day('2026-07-01T21:59:00+0000'), '2026-07-01'); // 23:59 CEST
 });
 
-test('the CLI: ask, approve, post-due --live publishes once and records it; errors never show the token', async () => {
+test('the CLI: ask, approve, post-due --live publishes once and records it in the state only; errors never show the token', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'insta-cli-'));
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
@@ -462,7 +462,7 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
   process.stdout.write = (s) => { log.push(String(s)); return true; };
   try {
     const imgs = {};
-    for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+    for (const p of Q.posts) for (const im of p.images || []) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
     let published = 0;
     const fetchImpl = async (url, init = {}) => {
       if (imgs[url]) return { status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] };
@@ -497,10 +497,10 @@ test('the CLI: ask, approve, post-due --live publishes once and records it; erro
     assert.equal(published, 1);
     const st = JSON.parse(readFileSync(state, 'utf8')).posts['00-dertig-spellen'];
     assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1790', 'c1']);
-    const inGit = JSON.parse(readFileSync(queue, 'utf8')).posts[0];
-    assert.equal(inGit.ig_media_id, '1790');
-    assert.ok(inGit.posted_at);
-    rmSync(state); // even with the state file gone, the post counts as posted
+    // the queue file (the checkout) is never written by the live run: a changed queue.json blocked
+    // the round's git pull (#285, #293); the state has the post, record-posted brings it to git
+    assert.equal(readFileSync(queue, 'utf8'), FIXTURE);
+    assert.match(log.join(''), /recorded in .*state\.json; the queue file is not changed/);
     await run(['ask', '--dry-run'], '2026-12-02T18:45:00Z');
     assert.match(log.join(''), /Subject: Instagram-post ter akkoord: Welkom/);
     await run(['post-due', '--live'], '2026-12-02T18:40:00Z'); // the next post is a draft: nothing
@@ -532,7 +532,7 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
   const ID = '17841466631602586';
   try {
     const imgs = {};
-    for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+    for (const p of Q.posts) for (const im of p.images || []) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
     const calls = [];
     let username = 'bazibo_app';
     const media = [];
@@ -577,7 +577,8 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
     await run(['post-due', '--live'], '2026-12-05T18:30:00Z'); // a Saturday: weekends count now
     assert.ok(calls.every((c) => c.origin === 'https://graph.facebook.com' && c.path !== 'me'));
     assert.equal(calls.filter((c) => c.path === `${ID}/media_publish`).length, 1);
-    assert.equal(JSON.parse(readFileSync(queue, 'utf8')).posts[0].ig_media_id, '1790');
+    assert.equal(JSON.parse(readFileSync(state, 'utf8')).posts['00-dertig-spellen'].ig_media_id, '1790');
+    assert.equal(readFileSync(queue, 'utf8'), FIXTURE, 'the live run never writes the queue file');
 
     // the next one, approved the same evening, waits for tomorrow
     await run(['ask'], '2026-12-05T18:40:00Z');
@@ -619,7 +620,7 @@ test('the token never shows in errors: a fetch failure that echoes the URL, an e
   process.stdout.write = (s) => { log.push(String(s)); return true; };
   const ID = '17841466631602586';
   const imgs = {};
-  for (const p of Q.posts) for (const im of p.images) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
+  for (const p of Q.posts) for (const im of p.images || []) imgs[`${Q.media_base}/${im.file}`] = readFileSync(join(IMG_DIR, im.file));
   const image = (url) => ({ status: 200, ok: true, headers: new Map([['content-type', 'image/jpeg']]), arrayBuffer: async () => imgs[url] });
   const throwing = async (url, init = {}) => {
     if (imgs[url]) return image(url);
@@ -766,7 +767,8 @@ test('the CLI for @markwesterweel: its own id with the shared system-user token,
     await run(['post-due', '--live'], '2026-12-05T18:30:00Z');
     assert.equal(calls.filter((c) => c.path === `${MID}/media_publish`).length, 1);
     assert.ok(!calls.some((c) => c.path.startsWith(BID)), 'never touches the bazibo account');
-    assert.equal(JSON.parse(readFileSync(queue, 'utf8')).posts[0].ig_media_id, '2001');
+    assert.equal(readFileSync(queue, 'utf8'), fixture, 'the live run never writes the queue file');
+    assert.equal(Object.values(JSON.parse(readFileSync(state, 'utf8')).posts).find((x) => x.status === 'posted').ig_media_id, '2001');
 
     // the same caption already on Mark's account (state and git lost): not posted again
     writeFileSync(queue, fixture);
