@@ -5,6 +5,10 @@ language, its feature graphic. Nothing else: no other language's listing or imag
 release, no price, no app details (checked before the commit: the edit's other listings, their
 images and the tracks must be exactly as they were when it was opened).
 
+--text-only changes the texts and nothing else: no image is deleted or uploaded, and the check
+before the commit covers every language's images too. --lang takes a comma-separated list
+(`--lang nl,en`), one edit for all of them, only with --text-only.
+
 Without --commit the edit is validated and then deleted (a dry run). With --commit it is validated
 and committed. Check first that nothing is in review that the commit would join (docs/release.md:
 Play reviews listing changes too); never commit over a version in review without Mark.
@@ -12,6 +16,7 @@ Play reviews listing changes too); never commit over a version in review without
 Run (the service account key stays in ~/.config/bubbels/ and is never printed):
 
   uv run --with google-auth --with requests python -I tools/play_listing.py --lang de [--commit]
+  uv run --with google-auth --with requests python -I tools/play_listing.py --lang nl,en --text-only [--commit]
 """
 import hashlib
 import json
@@ -81,14 +86,16 @@ def ok(r):
     return r.json() if r.content else {}
 
 
-def snapshot(s, edit, skip):
-    """Every listing, its images (by hash) and the tracks, except the language `skip`."""
+def snapshot(s, edit, skip, images_too=False):
+    """Every listing, its images (by hash) and the tracks, except the languages in `skip` (with
+    `images_too`, their images are in it after all: only their texts may change)."""
     snap = {"tracks": ok(s.get(f"{API}/edits/{edit}/tracks")).get("tracks", []), "listings": {}}
     for l in ok(s.get(f"{API}/edits/{edit}/listings")).get("listings", []):
-        if l["language"] == skip:
+        lang = l["language"]
+        if lang in skip and not images_too:
             continue
-        imgs = {t: sorted(i["sha256"] for i in ok(s.get(f"{API}/edits/{edit}/listings/{l['language']}/{t}")).get("images", [])) for t in IMAGE_TYPES}
-        snap["listings"][l["language"]] = {"listing": l, "images": imgs}
+        imgs = {t: sorted(i["sha256"] for i in ok(s.get(f"{API}/edits/{edit}/listings/{lang}/{t}")).get("images", [])) for t in IMAGE_TYPES}
+        snap["listings"][lang] = {"listing": None if lang in skip else l, "images": imgs}
     return snap
 
 
@@ -96,17 +103,26 @@ def main():
     at = sys.argv.index("--lang") + 1 if "--lang" in sys.argv else len(sys.argv)
     if at >= len(sys.argv):
         sys.exit(__doc__)
-    lang = sys.argv[at]
+    langs = [l for l in sys.argv[at].split(",") if l]
     commit = "--commit" in sys.argv
-    f, play = fields(lang)
-    shots = ROOT / "store" / "screenshots" / lang
-    uploads = {t: sorted((shots / folder).glob("*.png")) for folder, t in SETS.items()}
-    for t, files in uploads.items():
-        if len(files) != 8:
-            sys.exit(f"{lang} {t}: {len(files)} screenshots, want 8")
-    feature = ROOT / "store" / ("feature-graphic-1024x500.png" if lang == "nl" else f"feature-graphic-{lang}-1024x500.png")
-    if feature.is_file():
-        uploads["featureGraphic"] = [feature]
+    text_only = "--text-only" in sys.argv
+    if len(langs) != 1 and not text_only:
+        sys.exit("more than one --lang only with --text-only")
+    todo = []  # (Play's language code, the texts, the images to upload)
+    for lang in langs:
+        f, play = fields(lang)
+        uploads = {}
+        if not text_only:
+            shots = ROOT / "store" / "screenshots" / lang
+            uploads = {t: sorted((shots / folder).glob("*.png")) for folder, t in SETS.items()}
+            for t, files in uploads.items():
+                if len(files) != 8:
+                    sys.exit(f"{lang} {t}: {len(files)} screenshots, want 8")
+            feature = ROOT / "store" / ("feature-graphic-1024x500.png" if lang == "nl" else f"feature-graphic-{lang}-1024x500.png")
+            if feature.is_file():
+                uploads["featureGraphic"] = [feature]
+        todo.append((play, f, uploads))
+    plays = {play for play, _, _ in todo}
 
     creds = service_account.Credentials.from_service_account_file(str(KEY), scopes=["https://www.googleapis.com/auth/androidpublisher"])
     s = idempotent(AuthorizedSession(creds))
@@ -114,20 +130,21 @@ def main():
     print("edit", edit)
     done = False
     try:
-        before = snapshot(s, edit, play)
-        ok(s.put(f"{API}/edits/{edit}/listings/{play}", json={
-            "language": play, "title": f["name"], "shortDescription": f["short"], "fullDescription": f["full"]}))
-        print(f"{play}: title, short and full description ({len(f['full'])} characters)")
-        for t, files in uploads.items():
-            ok(s.delete(f"{API}/edits/{edit}/listings/{play}/{t}"))
-            for path in files:
-                data = path.read_bytes()
-                got = ok(s.post(f"{UPLOAD}/edits/{edit}/listings/{play}/{t}", params={"uploadType": "media"},
-                                data=data, headers={"Content-Type": "image/png"}, timeout=300))
-                if got["image"]["sha256"] != hashlib.sha256(data).hexdigest():
-                    sys.exit(f"{path.name}: Play has another image than we sent")
-            print(f"{play} {t}: {len(files)}")
-        if snapshot(s, edit, play) != before:
+        before = snapshot(s, edit, plays, text_only)
+        for play, f, uploads in todo:
+            ok(s.put(f"{API}/edits/{edit}/listings/{play}", json={
+                "language": play, "title": f["name"], "shortDescription": f["short"], "fullDescription": f["full"]}))
+            print(f"{play}: title, short and full description ({len(f['full'])} characters)")
+            for t, files in uploads.items():
+                ok(s.delete(f"{API}/edits/{edit}/listings/{play}/{t}"))
+                for path in files:
+                    data = path.read_bytes()
+                    got = ok(s.post(f"{UPLOAD}/edits/{edit}/listings/{play}/{t}", params={"uploadType": "media"},
+                                    data=data, headers={"Content-Type": "image/png"}, timeout=300))
+                    if got["image"]["sha256"] != hashlib.sha256(data).hexdigest():
+                        sys.exit(f"{path.name}: Play has another image than we sent")
+                print(f"{play} {t}: {len(files)}")
+        if snapshot(s, edit, plays, text_only) != before:
             sys.exit("another listing, its images or a track changed in this edit: not committed")
         ok(s.post(f"{API}/edits/{edit}:validate", timeout=300))
         print("validated")
