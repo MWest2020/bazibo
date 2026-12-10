@@ -274,7 +274,7 @@ ${footer(dir, lang)}
 const gameDir = (g, lang) => `${DIRS.games[lang]}${g.slug[lang]}/`;
 
 function gameTitle(g, lang) {
-  const kind = g.group === 'learning' ? (lang === 'nl' ? 'leerspel' : 'learning game') : lang === 'nl' ? 'kinderspel' : "kids' game";
+  const kind = g.group === 'learning' || g.group === 'books' ? (lang === 'nl' ? 'leerspel' : 'learning game') : lang === 'nl' ? 'kinderspel' : "kids' game";
   const a = agesOf(g, lang);
   const ages = a ? (lang === 'nl' ? ` voor ${a[0]}–${a[1]} jaar` : ` for ages ${a[0]}–${a[1]}`) : lang === 'nl' ? ' zonder reclame' : ' with no ads';
   const long = `${g.title[lang]}: ${kind}${ages} – ${BRAND.name}`;
@@ -347,6 +347,15 @@ ${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.tit
   return page({ dir, lang, twin: gameDir(g, OTHER[lang]), title: gameTitle(g, lang), description: gameDescription(g, lang), body, ld: gameLd(g, lang, dir, img) });
 }
 
+// the sections with a game a player can see, as words: "Leren, puzzels, bordspellen, creatief en actie"
+const LIST_WORDS = { nl: { board: 'bordspellen', and: 'en' }, en: { board: 'board games', and: 'and' } };
+function groupList(lang, games = siteGames()) {
+  const names = GROUPS.filter((g) => games.some((x) => x.group === g.id))
+    .map((g) => (LIST_WORDS[lang][g.id] || groupTitle(g.id, lang)).toLowerCase());
+  const s = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${LIST_WORDS[lang].and} ${names.at(-1)}` : names.join('');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function indexPage(lang, games) {
   const u = UI[lang];
   const dir = DIRS.games[lang];
@@ -358,18 +367,18 @@ function indexPage(lang, games) {
   <ul class="game-list">
 ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(agesOf(g, lang), lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
   </ul>`;
-  }).join('\n');
+  }).filter(Boolean).join('\n');
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
   <p class="meta">${nl ? `${games.length} spellen voor kinderen van 3 tot 10 jaar · bijgewerkt ${UPDATED.nl}` : `${games.length} games for children aged 3 to 10 · updated ${UPDATED.en}`}</p>
   <p>${nl
-    ? 'Leren, puzzels, bordspellen, creatief en actie, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.'
-    : 'Learning, puzzles, board games, creative and action, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.'}</p>
+    ? `${groupList('nl')}, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.`
+    : `${groupList('en')}, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.`}</p>
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${groups}`;
   const title = nl ? `Alle spellen: kinderspelletjes 3–10 jaar – ${BRAND.name}` : `All games: kids' games for ages 3–10 – ${BRAND.name}`;
   const description = nl
-    ? `Alle ${games.length} spellen van Bazibo per groep, met leeftijd en schoolgroep: leren, puzzels, bordspellen, creatief en actie. Zonder reclame of tracking.`
-    : `All ${games.length} Bazibo games by group, with ages: learning, puzzles, board games, creative and action. No ads or tracking, works offline.`;
+    ? `Alle ${games.length} spellen van Bazibo per groep, met leeftijd en schoolgroep: ${groupList('nl').toLowerCase()}. Zonder reclame of tracking.`
+    : `All ${games.length} Bazibo games by group, with ages: ${groupList('en').toLowerCase()}. No ads or tracking, works offline.`;
   return page({ dir, lang, twin: DIRS.games[OTHER[lang]], title, description, body });
 }
 
@@ -420,7 +429,7 @@ function teachersPage(lang, games) {
   <h2 id="digibord">Een spel openen op het digibord</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in de browser van het digibord.</li>
-    <li>Het startscherm heeft een rij per soort: ${GROUPS.map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
+    <li>Het startscherm heeft een rij per soort: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
     <li>Het geluid zet je uit bij Instellingen › Geluid; daar kies je ook de taal.</li>
     <li>Volledig scherm: F11 in de browser (Windows).</li>
   </ol>
@@ -462,7 +471,7 @@ ${areas}
   <h2 id="whiteboard">Opening a game on the whiteboard</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in the whiteboard's browser.</li>
-    <li>The home screen has a row per kind: ${GROUPS.map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
+    <li>The home screen has a row per kind: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
     <li>Turn the sound off in Settings › Sound; the language is chosen there too.</li>
     <li>Full screen: F11 in the browser (Windows).</li>
   </ol>
