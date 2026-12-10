@@ -475,6 +475,14 @@ function tileArt(id, tag = 'span') {
   return $(`#tile-${id} .tile-art`) || document.createElement(tag);
 }
 
+// Boekenplank's mark: three books on a shelf, in the brand's purple with a scrap's ochre and pink (the
+// section is no game group of the logo's ring, so it has no b of its own). Presentation attributes only.
+const SHELF_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
+  '<rect x="16" y="22" width="18" height="58" rx="3" fill="#4f43c4"/><rect x="16" y="34" width="18" height="5" fill="#fbf7f0"/>' +
+  '<rect x="37" y="32" width="15" height="48" rx="3" fill="#b97f0a"/>' +
+  '<path d="M57 79L68 30.5Q69 28 71.5 28.6L80 30.6Q82.4 31.2 81.8 33.8L71 81.5Z" fill="#c8508a"/>' +
+  '<rect x="8" y="80" width="80" height="8" rx="3" fill="#382e9c"/></svg>';
+
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
@@ -501,7 +509,7 @@ function buildTiles() {
       const mark = document.createElement('span');
       mark.className = 'group-mark';
       mark.setAttribute('aria-hidden', 'true');
-      mark.innerHTML = markSvg(group.id);
+      mark.innerHTML = group.id === 'books' ? SHELF_MARK : markSvg(group.id);
       top.append(mark);
     }
     top.append(head);

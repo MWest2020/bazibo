@@ -154,7 +154,7 @@ test('the free part: the first two stories; the full version opens every story; 
     assert.equal(meta.isLocked({ story: id }, false), !meta.freeStories.includes(id), id);
   }
   assert.equal(meta.isLocked({ story: nextStory(meta.freeStories.at(-1)) }, false), true);
-  assert.equal(meta.group, 'learning');
+  assert.equal(meta.group, 'books', 'its own section, Boekenplank (Mark, 10 Dec 2026)');
   assert.equal(meta.id, 'verhalen');
 });
 
@@ -194,4 +194,13 @@ test('the reader turns the page by swipe, by the arrows and by the arrow keys, a
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   for (const id of ['vh-prev', 'vh-next', 'vh-another', 'vh-done']) assert.match(html, new RegExp(`id="${id}"[^>]*type="button"`), id);
   assert.match(html, /id="vh-text"[^>]*aria-live="polite"/, 'a new page is read out by a screen reader');
+});
+
+test('the Boekenplank: its own section on the home screen, and every story on exactly one shelf with its name in every language (Mark, 10 Dec 2026)', async () => {
+  const { SHELVES } = await import('../web/games/verhalen/stories.js');
+  const { GROUPS } = await import('../web/js/games.js');
+  assert.ok(GROUPS.some((g) => g.id === 'books' && g.titleKey === 'home.group.books'));
+  assert.deepEqual(SHELVES.flatMap((s) => s.stories).sort(), [...STORY_IDS].sort());
+  assert.equal(new Set(SHELVES.flatMap((s) => s.stories)).size, STORY_IDS.length, 'a story on two shelves');
+  assert.equal(new Set(SHELVES.map((s) => s.id)).size, SHELVES.length);
 });

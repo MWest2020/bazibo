@@ -26,6 +26,14 @@ export const STORIES = Object.freeze([
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 
+// The shelves of the Boekenplank (Mark's mail of 10 Dec 2026: its own section), each a row of covers
+// under its name in the picker. One shelf now; true stories ("feitenverhaaltjes", his mail of that
+// morning) would be a second, e.g. { id: 'echt', stories: [...] } with `verhalen.shelf.echt`
+// ("Echt gebeurd"). Every story is on exactly one shelf (tests/verhalen.test.js).
+export const SHELVES = Object.freeze([
+  Object.freeze({ id: 'wereld', stories: STORY_IDS }),
+]);
+
 /** The story with this id, or null. */
 export const storyById = (id) => STORIES.find((s) => s.id === id) || null;
 

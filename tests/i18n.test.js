@@ -59,7 +59,7 @@ import { HUES as VERF_HUES, TONES as VERF_TONES, POT_IDS as VERF_POTS } from '..
 import '../web/games/kralen/strings.js';
 import '../web/games/planeten/strings.js';
 import '../web/games/verhalen/strings.js';
-import { STORIES as VH_STORIES } from '../web/games/verhalen/stories.js';
+import { STORIES as VH_STORIES, SHELVES as VH_SHELVES } from '../web/games/verhalen/stories.js';
 import { TIER_IDS as KRALEN_TIERS, COLOUR_IDS as KRALEN_COLOURS, SHAPES as KRALEN_SHAPES, SIZES as KRALEN_SIZES } from '../web/games/kralen/rules.js';
 import '../web/games/piano/strings.js';
 import { SONG_IDS as PIANO_SONGS, KEY_IDS as PIANO_KEYS } from '../web/games/piano/songs.js';
@@ -302,6 +302,7 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of TJ_KINDS) for (const r of tjRegions(k)) used.add(`tuintje.part.${r}`).add(`tuintje.kind.${k}`);
   for (const k of ['garden', 'gardenEmpty', 'cleared1', 'painted']) used.add(`tuintje.${k}`); // built as t(cond ? a : b)
   for (const s of VH_STORIES) for (const k of ['title', 'place', 'from', ...Array.from({ length: s.pages }, (_, n) => n + 1)]) used.add(`verhalen.${s.id}.${k}`); // Verhalen: built as t(`verhalen.${id}.${k}`)
+  for (const sh of VH_SHELVES) used.add(`verhalen.shelf.${sh.id}`); // the Boekenplank's shelves
   for (const id of GV_TIERS) used.add(`gevoelens.tier.${id}`).add(`gevoelens.how.${id}`);
   for (const f of [...GV_FEELINGS, 'rustig']) used.add(`gevoelens.feeling.${f}`);
   for (const f of GV_FEELINGS) used.add(`gevoelens.cue.${f}`).add(`gevoelens.look.${f}`).add(`gevoelens.todayTitle.${f}`).add(`gevoelens.today.${f}`);

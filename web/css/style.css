@@ -732,6 +732,8 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 [data-group="board"] { --bz-group-acc: var(--bz-board-acc); --bz-group-tint: var(--bz-board-tint); --bz-group-ink: var(--bz-board-ink); }
 [data-group="creative"] { --bz-group-acc: var(--bz-creative-acc); --bz-group-tint: var(--bz-creative-tint); --bz-group-ink: var(--bz-creative-ink); }
 [data-group="action"] { --bz-group-acc: var(--bz-action-acc); --bz-group-tint: var(--bz-action-tint); --bz-group-ink: var(--bz-action-ink); }
+/* Boekenplank (books): the brand's purple, no scrap of the logo's ring (GROUPS in js/games.js) */
+[data-group="books"] { --bz-group-acc: var(--bz-brand); --bz-group-tint: var(--bz-brand-tint); --bz-group-ink: var(--bz-brand-dark); }
 
 .levels-scroll {
   flex: 1;

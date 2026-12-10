@@ -358,7 +358,7 @@ function indexPage(lang, games) {
   <ul class="game-list">
 ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(agesOf(g, lang), lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
   </ul>`;
-  }).join('\n');
+  }).filter(Boolean).join('\n');
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
   <p class="meta">${nl ? `${games.length} spellen voor kinderen van 3 tot 10 jaar · bijgewerkt ${UPDATED.nl}` : `${games.length} games for children aged 3 to 10 · updated ${UPDATED.en}`}</p>
   <p>${nl
@@ -420,7 +420,7 @@ function teachersPage(lang, games) {
   <h2 id="digibord">Een spel openen op het digibord</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in de browser van het digibord.</li>
-    <li>Het startscherm heeft een rij per soort: ${GROUPS.map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
+    <li>Het startscherm heeft een rij per soort: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
     <li>Het geluid zet je uit bij Instellingen › Geluid; daar kies je ook de taal.</li>
     <li>Volledig scherm: F11 in de browser (Windows).</li>
   </ol>
@@ -462,7 +462,7 @@ ${areas}
   <h2 id="whiteboard">Opening a game on the whiteboard</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in the whiteboard's browser.</li>
-    <li>The home screen has a row per kind: ${GROUPS.map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
+    <li>The home screen has a row per kind: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
     <li>Turn the sound off in Settings › Sound; the language is chosen there too.</li>
     <li>Full screen: F11 in the browser (Windows).</li>
   </ol>

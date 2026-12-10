@@ -7,11 +7,20 @@ werkt, ook feitenverhaaltjes maken". In `web/games/verhalen/` (id `verhalen`, ag
 grown-up or read by the child), behind the release flag `verhalen: 'test'`: on the acceptance site
 and the PR previews, off for players until Mark says live.
 
-- **Where on the home screen: Leren**, beside Gevoelens and Planeten. Mark wrote "onder action";
-  Actie holds the games that move fast (Bubbels, Slangetje, Blokkenregen, Beweegdisco), and a calm
-  reading game sits better with the learning games. Moving it is one line: `group` in `meta.js`.
-- **The story picker**: a cover per story (the scene of one of its pages, the shell's picture cards),
-  its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
+- **Where on the home screen: its own section, Boekenplank** (EN Bookshelf, DE Bücherregal), right
+  after Leren. Mark's mail of 10 Dec 2026, on the trial in Leren: "Ja, top, maar ik denk dat we dit willen
+  uitwerken in een aparte sectie? Boekenplank? Bibliotheek?". Boekenplank, because it is concrete and a
+  child knows one (Bibliotheek is the alternative, one string per language: `home.group.books`). The
+  section (`books` in `GROUPS`) wears the brand's purple and a mark of three books on a shelf
+  (`SHELF_MARK` in main.js): it is no game group of the logo's ring, so it gets no scrap of its own. It
+  holds one tile, Verhalen, which opens the story picker. The covers are not tiles on the home screen
+  themselves: three of the five are behind the full version, and the home screen has no locks (a locked
+  choice lives in a menu's "Volledige versie" fold). While the flag is off there is no section at all.
+  (Until 10 Dec 2026 evening the tile stood in Leren, beside Gevoelens and Planeten; Mark had written "onder
+  action", and a calm reading game sat better with the learning games than with the fast ones.)
+- **The story picker**: the shelves of the Boekenplank (`SHELVES` in `stories.js`), each a heading
+  ("Van over de wereld") over a row of covers; a cover per story (the scene of one of its pages, the
+  shell's picture cards), its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
   "Verder lezen" opens the page where the child left off (memory only).
 - **The book**: a picture and one to three short sentences per page (sometimes a fourth of one word,
   "Verrassing!"); at most `MAX_WORDS` (24) words on a page in any language. The text is large (20 to
@@ -63,7 +72,9 @@ neighbour in Rijstbal are plain and friendly people, no costume. The place is a 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
 it shows: a story is data (`stories.js`: an id, a place on the map and a number of pages), each page a
 scene (`scenes.js`) and a text (`strings.js`). A true story is one more entry, its scenes and its
-strings; a section "Echt gebeurd" in the picker would be one more list. Facts need a source per page,
+strings; a shelf "Echt gebeurd" (or "Weetjes") is one more entry in `SHELVES`, `{ id: 'echt', stories:
+[...] }`, with its name `verhalen.shelf.echt`: the picker shows it as a second row of covers under its
+heading, and the fold keeps that heading above its locked covers. Facts need a source per page,
 as Planeten's facts do.
 
 ## Rules and internals

@@ -55,6 +55,11 @@ import { meta as beweeg } from '../games/beweeg/meta.js';
 // colour in style.css (--bz-<id>-acc, -tint, -ink).
 export const GROUPS = [
   { id: 'learning', titleKey: 'home.group.learning' },
+  // Boekenplank: reading, its own section on Mark's mail of 10 Dec 2026 ("ik denk dat we dit willen
+  // uitwerken in een aparte sectie? Boekenplank? Bibliotheek?"). It wears the brand's purple (style.css)
+  // and a mark of three books (main.js), not a scrap of the logo's ring (design/brand/). Only Verhalen
+  // sits here, so while its release flag is off the section is not there at all.
+  { id: 'books', titleKey: 'home.group.books' },
   { id: 'puzzles', titleKey: 'home.group.puzzles' },
   { id: 'board', titleKey: 'home.group.board' },
   { id: 'creative', titleKey: 'home.group.creative' },

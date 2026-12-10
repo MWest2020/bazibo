@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-cc2eb7f55e';
+const VERSION = 'bubbels-73c616da3d';
 const ASSETS = [
   './',
   'index.html',
@@ -440,17 +440,17 @@ const ASSETS = [
 const HASHES = {
   './': '4aed3f5eb7af694e',
   'index.html': '4aed3f5eb7af694e',
-  'css/style.css': '178104cd0b7b9030',
+  'css/style.css': 'ad00fe1c80d0ab24',
   'css/groot.css': '4cb434c35c1d4027',
   'css/splash.css': '0b863f3600cf1ec8',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '5599bd753c1a86c7',
+  'js/main.js': 'ba7c061a6f7f57cd',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': 'fdb3078698d3a7f8',
-  'js/games.js': '2f719ba0a69686ce',
+  'js/i18n.js': 'c77c36ae1e0c4109',
+  'js/games.js': '7d3661e243fb9f41',
   'js/release.js': '4368d446e39207f3',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
@@ -695,12 +695,12 @@ const HASHES = {
   'games/planeten/rules.js': '0e399c11fabcb61e',
   'games/planeten/strings.js': '46392e71e2382c54',
   'games/verhalen/art.js': '30ee4107ced62be5',
-  'games/verhalen/meta.js': 'c3cf72bb0c815a4a',
+  'games/verhalen/meta.js': '48bdd8756a4f9241',
   'games/verhalen/scenes.js': 'b306cbf31ada8048',
-  'games/verhalen/stories.js': 'ee9db10438ba9e37',
-  'games/verhalen/strings.js': 'f1f1c30e966943af',
+  'games/verhalen/stories.js': 'cec03d2af8398ee8',
+  'games/verhalen/strings.js': 'bfb461b93c79ba37',
   'games/verhalen/verhalen.css': '01a9dcab2af502fd',
-  'games/verhalen/verhalen.js': '31e3f7187fa165e6',
+  'games/verhalen/verhalen.js': '8aa2d1ec1cbb8684',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',

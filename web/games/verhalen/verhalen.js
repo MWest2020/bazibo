@@ -10,9 +10,9 @@
 //
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
-import { STORIES, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
+import { STORIES, SHELVES, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
 import { sceneSvg, coverSvg, worldSvg } from './art.js';
-import { optionCard, menuLine } from '../../js/menu.js';
+import { optionCard, menuLine, menuHead } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -67,26 +67,35 @@ export function createVerhalen(shell) {
     lead.className = 'vh-lead-box';
     lead.appendChild(menuLine(t('verhalen.lead'), { cls: 'vh-lead' }));
     box.appendChild(lead);
-    const grid = document.createElement('div');
-    grid.className = 'pic-grid vh-covers';
-    for (const st of STORIES) {
-      const isLocked = locked(st.id);
-      const card = optionCard({
-        art: coverSvg(st),
-        title: title(st),
-        sub: t('verhalen.from', { place: place(st) }),
-        locked: isLocked,
-        cls: 'pic vh-cover',
-      });
-      card.dataset.story = st.id;
-      card.addEventListener('click', () => {
-        tap();
-        if (locked(st.id)) offer();
-        else openStory(st.id);
-      });
-      grid.appendChild(card);
+    // one row of covers per shelf, under its name (the fold keeps that name above a locked cover)
+    for (const shelf of SHELVES) {
+      const head = menuHead(t(`verhalen.shelf.${shelf.id}`), { cls: 'vh-shelf' });
+      head.id = `vh-shelf-${shelf.id}`;
+      box.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'pic-grid vh-covers';
+      grid.dataset.shelf = shelf.id;
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-labelledby', head.id);
+      for (const st of shelf.stories.map(storyById)) {
+        const isLocked = locked(st.id);
+        const card = optionCard({
+          art: coverSvg(st),
+          title: title(st),
+          sub: t('verhalen.from', { place: place(st) }),
+          locked: isLocked,
+          cls: 'pic vh-cover',
+        });
+        card.dataset.story = st.id;
+        card.addEventListener('click', () => {
+          tap();
+          if (locked(st.id)) offer();
+          else openStory(st.id);
+        });
+        grid.appendChild(card);
+      }
+      box.appendChild(grid);
     }
-    box.appendChild(grid);
     foldLocked(box);
     if (focusId) box.querySelector(`[data-story="${focusId}"]`)?.focus({ preventScroll: false });
   }
