@@ -10,7 +10,8 @@ purchase opens everything in every game:
   kan unlocken. dat via een code doen en buy me a coffee? … ook 1 euro"; "ja, bouw maar"). Never an
   external payment link, a price for the code or a way to buy it inside the app: Google Play's
   Payments policy forbids leading users to another way to pay for digital goods in the app;
-- **a code a parent already has, in the Android app** (Mark, 3 Dec 2026): entered behind the gate,
+- **a code a parent already has, in the Android app** (Mark, 3 Dec 2026; the iOS app too with the
+  release flag `'app-code-ios'`, #163): entered behind the gate,
   checked offline, next to the Play purchase, and counted like on the website behind the release flag
   `'app-code-tellen'` (#174, Mark 10 Dec 2026). See [the code in the Android app](#the-code-in-the-android-app).
 - **built in, in the partner APK** (Mark, 9 Dec 2026: "die partner versie heeft alles"): the
@@ -152,8 +153,9 @@ draw their menus. A tampered, forged or revoked kept code is cleared and opens n
 one says so). Voortgang overzetten carries the code (`unlockCode` in the payload, only the exact
 shape passes `sanitizePayload`; the activation state stays behind): on the other device it is kept
 as not yet activated, checked offline at the next start and activated there once, as one more
-device. A device that has its own code keeps it. The iOS app neither keeps nor sends on a code that
-reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`). The Android app
+device. A device that has its own code keeps it. The iOS app without code entry neither keeps nor sends on a code that
+reaches it in a transfer (`mergeTransfer`/`replaceTransfer` with `withCode: false`); with `'app-code-ios'` it
+keeps it like the Android app. The Android app
 keeps it like a code typed in (checked offline at its next start; with `'app-code-tellen'` counted
 once there, as one more device), and sends its own
 kept code on in a transfer; a website that receives it activates it there as one more device. The store
@@ -184,8 +186,9 @@ purchase is unaffected.
 Play purchase cannot be made or restored there, and the app had no way to enter the code. Mark: "of
 kunnen we dan gewoon een code sturen naar Joelle? Mag je doen van mij."
 
-**What the Android app does.** It also takes a Bazibo code the parent already has. iOS does not:
-issue #163, default no.
+**What the Android app does.** It also takes a Bazibo code the parent already has. The iOS app does
+too behind the release flag `'app-code-ios'` (#163, Mark 10 Dec 2026), in Settings only:
+[the code in the iOS app](../how-to/ios.md#the-code-in-the-ios-app-163).
 
 - **Where.** "Al een code? Vul hem hier in" / "Already have a code? Enter it here", always behind
   the parental gate:

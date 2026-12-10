@@ -25,11 +25,16 @@ export function isIosApp(win = window) {
 /**
  * May this app take a Bazibo code bought on the website (Mark, 3 Dec 2026: a parent with a web code
  * whose child uses an Android restricted profile, where Google Play cannot buy or restore)? The
- * Android app only, and only next to its Google Play purchase: the code is checked offline and
- * the app never names a price or a way to buy outside Google Play. Not iOS: issue #163, default no.
+ * Android app, next to its Google Play purchase. The iOS app only with `iosOn` (main.js passes the
+ * release flag 'app-code-ios', #163; Mark, 10 Dec 2026: "Ja, dit willen we") and only while it sells
+ * the same full version through Apple's own in-app purchase (App Store guideline 3.1.3(b),
+ * multiplatform services: content bought elsewhere may open, as long as it is also an in-app purchase
+ * and the app never points to buying outside it). Never a price or a way to buy outside the store.
  */
-export function appCodeAllowed(win = window) {
-  return isNativeApp(win) && win.Capacitor?.getPlatform?.() === 'android';
+export function appCodeAllowed(win = window, iosOn = false) {
+  if (!isNativeApp(win)) return false;
+  if (win.Capacitor?.getPlatform?.() === 'android') return true;
+  return iosOn === true && isIosApp(win) && storePurchaseAllowed(win);
 }
 
 /** May this app sell the full version through its store? Android: Google Play. iOS: only with IOS_STORE_PURCHASE. */
