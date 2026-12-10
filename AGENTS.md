@@ -351,6 +351,10 @@ board or artwork:
   `tools/gen-kaart.mjs`, `tools/gen-word-pairs.mjs`), never hand-edited; keep a tool's output byte for
   byte the same when you change it, and `tests/random.test.js` green. Never commit raw GeoJSON; a map
   pack stays under 80 KB, all under 200 KB.
+- Large screens (`'groot-scherm'`): `web/css/groot.css` is generated from every stylesheet by
+  `tools/gen-groot-css.mjs` (`npm run stamp` runs it), never edited by hand; a px size or cap a game sets
+  from JavaScript multiplies by `uiScale()`; px inside an SVG are its own units (`USER_UNITS`)
+  ([large screens](docs/reference/large-screens.md)).
 - Drawings in code: no ids, `url(#)`, `<use>`, style attributes or text (the logo: presentation
   attributes only). Change brand art in `design/brand/` first, then `web/js/logo.js`.
 - A game that lets a child colour reuses `web/games/kleuren/colour-in.js` and `pageSvg`, never a

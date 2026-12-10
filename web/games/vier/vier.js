@@ -28,6 +28,7 @@ import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { parseMessage, routeNet, starterFor, moveMessage, againMessage, createGuard } from './coop-proto.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -780,7 +781,8 @@ export function createVier(shell) {
     const w = stage.clientWidth - 24 - (side ? panel.offsetWidth + 16 : 0);
     const h = stage.clientHeight - 16 - (side ? 0 : panel.offsetHeight + 12);
     const pad = 0.18; // the frame around the holes, in cells
-    const cell = Math.max(28, Math.floor(Math.min(w / (cols + pad * 2), h / (rows + pad * 2), 92)));
+    const k = uiScale(); // larger on a classroom display (js/groot.js)
+    const cell = Math.max(28 * k, Math.floor(Math.min(w / (cols + pad * 2), h / (rows + pad * 2), 92 * k)));
     const el = $('#vier-board');
     el.style.setProperty('--cell', `${cell}px`);
   }

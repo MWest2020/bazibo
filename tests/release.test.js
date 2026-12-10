@@ -14,7 +14,10 @@ const WEB = new URL('../web/', import.meta.url);
 // Flags for one change shared by several games, each named here with the games it touches.
 const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier'] }); // the final board stays in sight (web/js/endboard.js)
 // Flags of the whole app, no game of its own, each named here with what it switches.
-const APP = Object.freeze({ 'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)' });
+const APP = Object.freeze({
+  'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',
+  'groot-scherm': 'classroom displays: the whole app larger (js/groot.js, docs/reference/large-screens.md)',
+});
 
 test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));

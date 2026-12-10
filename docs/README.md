@@ -101,6 +101,8 @@ row in the README's games table.
   random play.
 - [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
   the word games in step 1.
+- [Large screens](reference/large-screens.md): classroom displays of 24" and up, 1080p and 4K: the
+  large-screen tier behind the flag `groot-scherm`, the audit and its before and after.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.

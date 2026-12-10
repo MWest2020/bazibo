@@ -13,6 +13,7 @@ import { INK } from '../kleuren/pictures.js';
 import { GRID, SIZES, STAMP_SIZES, STAMPS, visible, colOf } from './drawing.js';
 import { transforms, copies } from './symmetry.js';
 import { FILL_PX, CORE, fillArea, rgbOf } from './fill.js';
+import { uiScale } from '../../js/groot.js';
 
 const HALF = GRID / 2;
 const CORNER = 100; // grid units (about 9 px on a 360 px page)
@@ -440,7 +441,7 @@ export function drawItems(ctx, items, px) {
 /** A thumbnail canvas (for "my drawings", the done card and the home tile). */
 export function thumbCanvas(items, cssSize, cls = '') {
   const c = document.createElement('canvas');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2) * uiScale(); // its CSS size grows on a classroom display (js/groot.js)
   const px = Math.round(cssSize * dpr);
   c.width = px;
   c.height = px;
@@ -453,7 +454,7 @@ export function thumbCanvas(items, cssSize, cls = '') {
 /** A stamp on its own small canvas (the stamp button and the row of stamps). */
 export function stampIcon(kind, col, cssSize = 40) {
   const c = document.createElement('canvas');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2) * uiScale(); // its CSS size grows on a classroom display (js/groot.js)
   const px = Math.round(cssSize * dpr);
   c.width = px;
   c.height = px;

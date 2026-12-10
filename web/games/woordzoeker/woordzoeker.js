@@ -26,6 +26,7 @@ import { getLang } from '../../js/i18n.js';
 import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
 
 export { tileSvg };
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -409,7 +410,7 @@ export function createWoordzoeker(shell) {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (w <= 0 || h <= 0) return;
-    const side = Math.floor(Math.min(w, h, 640));
+    const side = Math.floor(Math.min(w, h, 640 * uiScale())); // larger on a classroom display (js/groot.js)
     $('#wz-board').style.width = `${side}px`;
     $('#wz-board').style.height = `${side}px`;
     // upright with room to spare below a grid as wide as the screen, the word list sits right under
