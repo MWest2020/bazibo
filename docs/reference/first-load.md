@@ -19,7 +19,8 @@ learning sectie altijd laden en een spinnertje on pageload?").
    spinner shows only after 300 ms (CSS `animation-delay`, no script; it does not turn with reduced
    motion). main.js fades the splash out (0.2 s) when the tiles are drawn (`hideSplash`, at
    `data-home`), and also when the start fails, so an error card is never behind it. If main.js
-   itself never loads (a browser without modules), the splash stays.
+   or one of its imports does not come (a browser cancelled it, a connection that dropped), the
+   start's safety net takes over (see [When code does not come](#when-code-does-not-come)).
 1. **The home screen** (`web/js/main.js` and what it imports): the shell, every game's `meta.js`
    (its section and free part) and `strings.js` (the tile's name, in both languages), and the
    tiles' pictures in one module, `web/js/tile-art.js`. That module is made by
@@ -41,9 +42,10 @@ learning sectie altijd laden en een spinnertje on pageload?").
      gate, a code) meanwhile; the Android back button in the first 300 ms undoes the tap. No update
      reload happens in between. A game whose data did not load (Bubbels' levels, Dogudoku's
      puzzles) says so itself when it opens, never at idle over another screen.
-   - A game whose code cannot come (a first visit that went offline) says so: "Dit spel kon niet
-     laden. Is er internet? Probeer het nog eens." with Opnieuw (a new start: the browser keeps a
-     failed module import for the page) and Terug.
+   - A game whose code does not come is asked once more at once (`loadCode`); when that fails too
+     (a first visit that went offline) it says so: "Dit spel kon niet laden. Is er internet? Probeer
+     het nog eens." with Opnieuw, which loads it again in this page (never a reload: a game the child
+     is in stays as it is), and Terug.
 3. **When every game is in:** the service worker registers (`registerWorker`), and only then
    `<html data-ready="1">` (the smoke test waits for it, and the test hook `window.__bubbels` with
    `?test` is set just before). The worker's precache (`web/sw.js`, at most 6 requests at a time,
@@ -55,7 +57,41 @@ The smoke test (`?test`) loads every game at once instead of at idle, so its par
 The smoke part `fastload` checks the player's path without `?test`: no game code before
 `data-home`, every tile with its picture, no card in the first 150 ms, the loading card for a held
 back game, Terug on it, the worker only after `data-ready`, an offline start and a tap after the
-first visit, and the failure card with Opnieuw.
+first visit, and the failure card with Opnieuw (in the page). The smoke part `herstart` checks the
+safety net below.
+
+## When code does not come
+
+Issue #221; Mark, 10 Dec 2026: "Bouwen. geen risico en better quality zou de default moeten zijn.
+Kind verliest huidig spel dan niet?" Now and then a browser cancels some module scripts of a start
+(Chromium, scripts served by the service worker: `net::ERR_ABORTED`, found in CI, #245) or a
+connection drops one. Two nets, one release flag (`herstart-vangnet`, `true`; kill switch
+`kill=herstart-vangnet` puts back the behaviour of before):
+
+- **At the start**, before `data-home` (no game can be open yet): `web/js/herstart.js`, a classic
+  script in the head (it runs even when the modules do not), reloads the page **once** when a
+  script fails to load (its `error` event), when a "Failed to fetch dynamically imported module" or
+  `ChunkLoadError` goes unhandled, or when main.js has not started after 20 s with the splash still
+  up (main.js sets `data-boot` as soon as it runs). Once per session: `sessionStorage`
+  `bazibo-herstart`; without sessionStorage it never reloads by itself, so it can never loop. After
+  that one try it shows a calm card on the splash, "Even geduld · Bazibo kon niet goed starten.
+  Probeer het nog eens." with **Opnieuw proberen** (EN Try again, DE Nochmal versuchen; its own three
+  lines, since `t()` may be what did not load), styled by `css/splash.css`. A start that comes after
+  all takes the splash, and the card with it, away.
+- **During play**, from `data-home` on, herstart.js does nothing at all. A game's code that does not
+  come (a tile, Aankleden's "Naar Tekenen", the loading at idle) is asked once more at once (today's
+  Chromium and Firefox fetch a failed module again on a new import; checked 10 Dec 2026), then the
+  "Opnieuw" card, whose Opnieuw loads it again in the page. The page is never reloaded during play,
+  so the game the child is in and everything it holds stay as they are; saves are kept anyway.
+
+So a child never loses a game in progress: the only automatic reload happens before the home screen
+works, when no game can be open, and nothing in play reloads the page. `tests/herstart.test.js` (the
+guard: once per session, never after `data-home`, the card, the kill switch; the retry; main.js's
+Opnieuw), smoke part `herstart` (a startup module aborted in the first start: one reload, a good
+second start; aborted in every start: one reload, then the card at 390x844 and 320x568 in English
+and German, axe, its button; a hanging module and the 20 s backstop shortened with
+`__baziboHerstartMs`, and nothing with the flag off; Tekenen's code aborted while Bol is dressed in
+Aankleden: the card over the game, Terug, the game going on, Opnieuw opening Tekenen in the same page).
 
 ## Measured
 
