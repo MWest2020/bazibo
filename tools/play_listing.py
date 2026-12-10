@@ -95,7 +95,10 @@ def snapshot(s, edit, skip, images_too=False):
         if lang in skip and not images_too:
             continue
         imgs = {t: sorted(i["sha256"] for i in ok(s.get(f"{API}/edits/{edit}/listings/{lang}/{t}")).get("images", [])) for t in IMAGE_TYPES}
-        snap["listings"][lang] = {"listing": None if lang in skip else l, "images": imgs}
+        # a language in `skip` keeps every field but the three texts in it (a promo video, say)
+        texts = ("title", "shortDescription", "fullDescription")
+        kept = {k: v for k, v in l.items() if k not in texts} if lang in skip else l
+        snap["listings"][lang] = {"listing": kept, "images": imgs}
     return snap
 
 

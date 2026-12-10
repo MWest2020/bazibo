@@ -66,7 +66,7 @@ BORDSPELLEN: SAMEN OF TEGEN DE COMPUTER
 CREATIEF
 • Kleurplaten: 13 kleurplaten vanaf 3 jaar, mandala's vanaf 7.
 • Tekenen: met je vinger, alle kleuren en een gum.
-• Verf mengen: hoe wordt geel met blauw groen?
+• Verf mengen: wat maken geel en blauw samen?
 • Aankleden en Mijn tuintje: kleed Disco's vriendjes aan en maak je eigen tuin.
 • Piano en Drumstel: speel mee, de volgende toets of trommel licht op.
 • Papegaai: zeg iets, de papegaai zegt het na. Je stem blijft op het toestel.
