@@ -1,0 +1,77 @@
+# Release flags
+
+What a merge does, the release flags in `web/js/release.js`, the kill and roll back format, and every flag with its state and Mark's word. Steps: [web release](../how-to/web-release.md).
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+## Release, kill and the flags (full text)
+
+- **Nothing goes live on a merge.** A merge to `main` goes to the acceptance site
+  https://bazibo-accept.pages.dev; bazibo.nl (and its mirror bazibo-prod.pages.dev) change only through the workflow
+  `promote`, after Mark says "live" ([web release](../how-to/web-release.md)). Never push to the
+  branches `accept` or `production`, and never turn the Plesk webhook back on by hand except as
+  that page says. A game already on `main` that Mark has not said "live" for is hidden with its
+  release flag (`RELEASE` in `web/js/release.js`, `tests/release.test.js`): no tile, no way in, its
+  Plannen / Roadmap line (`data-release`) hidden; its code, docs and smoke parts stay (the smoke
+  test turns the flag on with `?test` and `window.__baziboRelease`). Turning it on is one line.
+  Something live broken: switch its flag off in production within minutes with promote.yml
+  `kill=<flag>` (kill only: production's own commit with that one flag false, its unit tests and a
+  browser start, no smoke run; then land the flag off on `main`), or roll back with promote
+  `sha=<an earlier prod/* tag>` ([kill and roll back](../how-to/web-release.md#kill-a-flag)).
+  One change shared by several games may have one flag of its own, listed with its games in `SHARED` in
+  `tests/release.test.js` (`eindbord`).
+  A flag of the whole app is listed in `APP` there (`herstart-vangnet`, the safety net of #221).
+  A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
+  (main.js sets the page's flags with `useFlags`). A flag set to `'test'` is on on the acceptance site
+  and the PR previews (the test build, `TEST_ON`; main.js `resolveFlags`) and off for players
+  (Mark, 6 Dec 2026: nothing live before he has seen it on acceptance;
+  [web release](../how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
+  Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
+  (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
+  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), Kaartpuzzel's `'kaart-nl'` (the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province; Mark's mail of 7 Dec 2026), and Kleurplaten's
+  `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](../games/kleuren.md#second-attempt-7-december-2026)). On since Mark's "live"
+  of 5 Dec 2026: `verf` (#195),
+  `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
+  `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](i18n-de.md)).
+  On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
+  `'test'` too: Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
+  (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
+  `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
+  8 Dec 2026; smoke part `woordzoeker-groter`).
+  On since Mark's "mag live" (mail of 8 Dec 2026, 22:09): `'letters-meer'`, `'zweeds-meer'`,
+  `'woordzoeker-meer'` and `'doolhof-meer'`, the word bank's `BANK_MORE` (45 more things with their
+  drawings, `web/games/letters/pictures-more.js`) and a fresh puzzle once a tier's levels are done
+  (smoke part `woorden-meer`; the other parts of those games force them off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
+  (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
+  part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
+  `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
+  `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
+  vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
+  okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
+  every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
+  unchanged) and always accepted in every other story too (Mark's mail of 9 Dec 2026, 18:17: oké is altijd
+  goed, een veilige keuze, we dwingen geen gevoel af: never greyed, no "Kijk nog eens", a warm line, the round
+  goes on; `okAlways`); on the nice side of 2:1 (smoke parts `gevoelens-ok`: `gevoelens_ok` and `gevoelens_ok_rounds`;
+  the other Gevoelens parts force it off with `GEVOELENS_ON`).
+  On since his "ja, live" (mail of 10 Dec 2026, 11:28; asked in his mail of 08:44: the tower knocked over, the child picked
+  verrast, "wat ook een legitieme reactie is"): `'gevoelens-meer'`, more than one face fits a story (`also` in
+  `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
+  the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
+  Gevoelens parts force it off with `GEVOELENS_ON`).
+  `'test'` too, waiting for his "live" (a parent's tip he forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin
+  verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
+  rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
+  over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
+  older parts of the four games force it off with `EINDBORD_OFF`).
+  `'test'` too, waiting for his "live" and the next store version (his mail of 10 Dec 2026, #174):
+  `'app-code-tellen'`, the Android app counts a code like the website (one POST, the code and a random
+  install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
+  app, so it ships only once it is `true` (smoke part `unlock`: `web_unlock_app_counted`). The privacy
+  pages say both versions: `data-release="app-code-tellen"` for on, `data-release-off` for off.
+  `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
+  garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
+  swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
+  share a prefix (Treintje and Tuintje are both `tj-`) once shared `tj-title`, and Tuintje's English
+  title went into Treintje's bar.

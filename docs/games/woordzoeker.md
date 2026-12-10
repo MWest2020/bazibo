@@ -98,3 +98,37 @@ and in the list a tick, that colour and a line through it.
   "boom".
 
 **The friend from Aankleden:** With a friend dressed in [Aankleden](aankleden.md), the friend dressed last cheers quietly beside the stars on the end card (a picture only; Mark, 5 Dec 2026).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Woordzoeker (Word Search, id `woordzoeker`, in Puzzels; Mark, 4 Dec 2026: "klassieke woordzoeker
+misschien ook leuk met plaatjes? dus een beertje en dan beer zoeken", then "latere leeftijden mag
+wel met woorden, maar passend voor de leeftijdscategorie. 4 jaar dus een 5x5 blok of zo"): the tiers
+in `TIERS` (`rules.js`): 4-5 a 5x5 grid, three picture words across and down (always one across),
+puzzles 5 and 6 one word diagonally down to the right (`dirsFor`, `hardFrom`; Mark, 4 Dec 2026:
+"mag ook verticaal en moeilijkste level voor 3-5 diagonaal"; a how-to card `t1d` once), the filler
+never a word's first letter (free); 6-7 7x7, a picture with its word, across and down; 8-10 9x9, written words,
+also diagonal (still left to right); 9-10 10x10, backwards and upwards too (only at the top level).
+Words from the bank (4-5 only `BUILD_WORDS` t2) and from 8 on also the older words of
+`letters/older.js` (`OLDER_WORDS`, written only, spelling by `node tools/check-older-words.mjs`, the
+rules in `tests/words.test.js`); a word that holds a blocked word forwards or backwards, a palindrome
+or one with the lange ij is never hidden (`usable`). `makePuzzle` keeps only a puzzle `problems`
+passes (every word once in an allowed direction, no second copy in any of the eight directions, no
+BLOCKLIST word or blocked part readable anywhere, no word inside another); seeded per round and
+language, so a language change remakes the puzzle in hand. A drag that finds nothing is never
+counted; after three in a row Help glows; Help shows a first letter, then the whole word; stars count
+help only. The word list (Mark: "woordenlijst ernaast (custom voor woordzoekers)") is a card of the
+puzzle's own words, "Woordenlijst" with a count: below the grid on upright screens, a column beside
+it sideways and on desktop; 4-5 a picture with a box per letter (a tap shows the letters for a
+moment), 6-7 picture and word, 8 on the words; a found word gets a tick, its capsule's colour and a
+line through it. Keyboard: one tab stop on the grid, the arrows, Enter on the first and the last letter.
+`tests/woordzoeker.solvable.test.js` checks every menu puzzle and 200 seeds per age and language
+with its own scanner and plays each to the end by drags and by help alone. Never the same pictures
+twice in a row (Mark, 8 Dec 2026): `menuPuzzle` gives the six puzzles of an age no word in common
+(the earlier ones' words last, `avoid`), and random puzzles keep a bag per age for the session
+(`rememberWords`); no flag, a fix. The bigger word-list tiles hang on `isOn('woordzoeker-groter')`
+(the class `wz-groter`), and so does a new seed for every play of a menu puzzle ("Nog een keer"
+too), the session's words last (Kleurenkermis's `kermis-meer`). Saved: stars per puzzle,
+random per tier, `howSeen`, `lastTier`.

@@ -63,3 +63,37 @@ it). What a tap or a drop means is pure in `map.js`, the rounds in `rounds.js` (
     would cover it.
 - Adding a country: a block in `tools/gen-kaart.mjs`, an entry in `packs.js` and its name
   `kaart.pack.<id>` in `strings.js`.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Kaartpuzzel (Map Puzzle, id `kaart`): the maps are data made by `tools/gen-kaart.mjs` from
+Natural Earth (public domain; source, version and files in CREDITS.md); never hand-edit
+`web/games/kaart/packs/*.js` and never commit the raw GeoJSON. Europe uses Natural Earth's Dutch
+point of view (the NLD edition). What a tap or drop means is pure in `map.js` (`hitRegion`: the
+region under the finger, unless the tap is within `EDGE_SHARE` of a finger of a small region's
+outline; off every region, the nearest small outline or centre within a finger; `hitPoint`;
+`snaps`: inside its own outline or near its own centre, never more than half way to the next
+region's centre, at any scale, with no floor beating that; a puzzle with pieces that would be
+`fiddly` on the phone starts with the magnifier on, when it has borders), the rounds in
+`rounds.js` (t1 a puzzle with the borders, biggest first; t2 "where is" per region; t3 the whole
+puzzle without borders, then the capitals or oceans; harder by the task, never by speed; no
+timers); all tested in `tests/kaart.test.js` (every region a path, a centre inside it, Dutch and
+English names, no duplicates, a tap on every centre picks it at phone, magnifier and desktop
+scale, and a tap 8 px inside any border picks the region it is in). A pack stays under 80 KB, all of them under 200 KB. Region and point names go through
+`t()` by `addStrings` when a pack loads (`kaart.r.<pack>.<id>`, `kaart.p.<pack>.<id>`); check the
+Dutch names by hand for a new pack. The own-country pack follows `navigator.language`
+(`defaultCountry`, exact tags: nl-NL or plain nl, en-US, en-GB; anything else none, nl-BE too, so
+nobody is pushed another country's provinces); "Ander land…" saves `country`. In the menu each map is
+a picture card with that pack's own regions as its picture (`packSvg`, drawn once the pack is loaded). A wrong drop or tap counts once per piece or question,
+after `MAX_TRIES` the place glows; `starsFor` counts mistakes only. No voice. Free: the whole
+Continents pack and tier 1 of every pack (`meta.freePacks`, `meta.freeTiers`). Adding a country: a
+block in the tool, an entry in `packs.js`, `kaart.pack.<id>` in `strings.js`. The Netherlands
+with pride (Mark, 7 Dec 2026: "Map Puzzle mag Nederlandse provincies hebben. beetje trots mag zeker!";
+flag `kaart-nl`, `'test'`): Nederland is also in the menu for every child who plays in Dutch, whatever the
+device says (`menuPacks(country, also)`; the menu opens on it when there is no own country). It gets a
+3-5 tier (`t0`, only for `PICTURE_PACKS`): three provinces a round, biggest first, all twelve over four
+rounds, every piece and its place showing the same picture (`icons.js`, drawn by agy). Placing a province
+in any puzzle of that pack says a small fact about it (`kaart.fact.nl.<id>`, sources in
+`docs/games/kaart.md`). Free: t0 and t1. Smoke part `kaart` (with `kaart_nl`).

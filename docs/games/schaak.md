@@ -24,3 +24,26 @@ screens in `schaak.js`).
   the line and Verder again. The same in Schaken, Dammen, Tijgers en geitjes and Vier op een rij
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
   844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Schaken (Chess, id `schaak`): public domain. Rules in `web/games/schaak/rules.js` after the FIDE
+Laws of Chess (pure, tested: every piece, check, pins, mate, stalemate, castling with all its
+conditions, en passant (also the pin along the row), promotion to any of four, the draws, and perft
+against the known numbers for the start position (depth 4), Kiwipete (depth 3) and three more
+positions; keep perft green after any change). The draws are automatic so a game always ends: the
+third repetition (`positionKey`, an en passant square only when the capture is possible), 50 moves
+each without a capture or pawn move (`FIFTY_PLIES`), too little material to mate. The board is
+index 0 = a8 .. 63 = h1, white (player 1) at the bottom; against the computer the child is white.
+The computer in `ai.js` (pure, seeded in the tests: only legal moves, medium and hard find a mate in
+one and never leave the queen hanging, a simple greedy player beats easy in most games, every game
+ends); medium and hard search with a node budget and `THINK_MS` in `ai-worker.js` through Dammen's
+`think.js` (a FEN and the repetition keys go in), on the page with `PAGE_NODES` when a worker cannot
+start. Only legal targets glow (a dot, a ring for a capture, en passant too); a promotion asks with
+the queen first. Squares are 38 px at 320: with a piece picked up a tap inside a square is that
+square (never a snap to a neighbouring target, so no accidental move); only picking a piece up, or
+a tap on the frame, snaps within `TOUCH_REACH` (`resolveTap`, tested). The pieces in `art.js` keep the classic shapes (children learn the real pieces); no clocks.
+Free: together and easy with its hint (`meta.freeLevels`); the full version adds medium and hard.
+Saved: wins per level (`cpu-<level>`) and the last setup.

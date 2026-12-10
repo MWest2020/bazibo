@@ -21,3 +21,35 @@ helium balloon: the pitch climbs). Calm: no timers, no scores, nothing to lose.
   `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` (Capacitor's WebView client asks for both) and the
   microphone as not required; iOS has `NSMicrophoneUsageDescription`.
 - Free: recording, Gewoon, Muis and Beer; the full version adds the other four voices. Nothing is saved.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Papegaai (Parrot, id `papegaai`): the child holds the big button (or taps it, then taps again) and
+talks for up to `MAX_SECONDS` (10); the parrot says it back and then in other voices. The voices,
+the cap, trimming the quiet ends, the take's gain (`TARGET_PEAK`, never more than `MAX_BOOST`), the
+level, the beak and the waves are pure in `web/games/papegaai/effects.js` (tested: every voice's
+numbers, `playSeconds` (the balloon's glide uses the take up exactly), `worstGain` 1.5 or less so
+layers and echoes never pile up, the cap at every sample rate). `sound.js` keeps its own audio
+context and follows the sound setting; capture goes through `capture-worklet.js` (a ScriptProcessor
+where there is no AudioWorklet); every voice reaches the speakers only through the limiter
+(`LIMIT`) and the shell's soft clipper, an echo feeds back under 1 (tested with a fake
+AudioContext). Never call `shell.tap()` or `sfx.unlock()` while recording: it puts iOS back in its
+ambient session; while the microphone is (being) opened the voice and sound buttons do nothing at
+all (no offer card over a live microphone). If starting to listen fails, `startCapture` closes the
+stream itself. After the gate was passed once, a press asks the Permissions API first and sends a
+'prompt' (Android's "only this time", a permission taken back) through the card and the gate again
+(`askFirst`); a microphone that opened is not re-checked until the app has been in the background. A card that a press brings up waits until the finger lifts (`afterRelease`), and
+the system question after the gate waits a task, so the browser's own click or the gate's Enter
+never presses its button. Beer is a cuddly bear, not a monster (Mark's playtest, 20 Nov 2026:
+slowed right down it scared): 0.8 times the pitch at 0.9 times the pace (`shift`, made apart by
+`pitchShift`: a WSOLA `stretch`, then read faster; never louder than the take) and a low-pass at
+2800 Hz; before it was the take at rate 0.62 (pitch and pace both) through 2400 Hz. Voices: Gewoon, Muis, Beer (free, `meta.freeVoices`), Achteruit, Echo,
+Koor (three parrots: low, middle, high), Ballon (rising pitch) in the full version; new voices are
+processing of the child's own recording only, with a name `papegaai.voice.<id>` and a sign in
+`art.js`. Calm: no timers, no scores, nothing to lose. Saved: nothing (only the shell's
+`settings.micGate`). Android: `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` (Capacitor's
+`BridgeWebChromeClient` asks for both when the page asks for the microphone, and denies it unless
+both are granted), the microphone feature not required; iOS: `NSMicrophoneUsageDescription` in
+Dutch and English; `tests/native.test.js` checks both.

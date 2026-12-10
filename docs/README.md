@@ -76,12 +76,25 @@ row in the README's games table.
   how branches and previews are cleaned up after a merge.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
+- [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the
+  merge driver for `web/sw.js`, the service worker's update handshake.
 - [Instagram](how-to/instagram.md): the post queue, Mark's approval mail per post, pacing, and
   publishing through the Instagram API (`npm run insta`); the token (a Meta system-user token).
 
 ## Reference
 
+- [Hard rules in full](reference/hard-rules.md): every hard rule of AGENTS.md as it was written,
+  with its reason, date, files and tests.
+- [Release flags](reference/release-flags.md): what a merge does, the flags in `release.js`, kill and
+  roll back, and every flag with its state.
 - [Layout](reference/layout.md): what lives where in the repository.
+- [Shell UI](reference/shell-ui.md): the design tokens, the menu components, the fold for locked
+  choices, the home sections and grid, the bin for a child's pictures.
+- [Brand assets](reference/brand-assets.md): the logo in code, icons, feature graphics, the link
+  preview image and the store screenshots.
+- [Search engines](reference/seo.md): robots, sitemap, the pages' heads, structured data.
+- [Smoke coverage](reference/smoke-coverage.md): what `npm test` and every `tests/smoke.py` part
+  check, game by game.
 - [First load](reference/first-load.md): the home screen first, each game's code on demand or at
   idle, the service worker after; the numbers before and after.
 - [Full version](reference/full-version.md): the free parts, the one purchase, the parental gate,
@@ -116,3 +129,18 @@ row in the README's games table.
 - [ASO proposal](marketing/aso-proposal.md): the Google Play listing texts (NL and EN).
 - [Links plan](marketing/links.md): free places that can link to bazibo.nl.
 - [Search Console](marketing/search-console.md): verifying bazibo.nl with Google, steps for Mark.
+
+## How these docs are kept (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+**Docs** (Mark, 26 Nov 2026: the README was 917 lines): `README.md` stays short (what Bazibo is,
+the games table, run and test, links, licence; `npm test` fails above 120 lines). Everything else
+lives in `docs/`, indexed in `docs/README.md`: one page per game in `docs/games/<id>.md` (the id is
+the folder under `web/games/`), `docs/how-to/run-and-test.md` (the commands and every `smoke.py`
+part), `docs/reference/` (`layout.md`, `full-version.md`, `save-data.md`, `apps.md`, `roadmap.yml`),
+`docs/explanation/about.md`, `docs/release.md`. A new game adds `docs/games/<id>.md` and a row in
+the README games table (and a line in `docs/README.md`); a change to a game updates its page, not
+the README. `tests/docs.test.js` checks that every game in `GAMES` has both, that `docs/README.md`
+lists every page, and that every relative link (and #heading) in README, AGENTS, CREDITS, `store/` and `docs/` resolves. `docs/` is never
+served or bundled: Cloudflare Pages, Plesk and Capacitor (`webDir`) all take `web/` only.

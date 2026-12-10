@@ -50,3 +50,40 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
 - Saved under `games.doolhof`: stars per round, random rounds done per kind and tier, how-to cards
   seen and the last tier per kind. A round in progress is kept while the app stays open ("keep
   playing"); the garden then waits for the next step.
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Egeltje (id `doolhof`): a garden maze. The maze in `web/games/doolhof/maze.js`, the rounds,
+steps and crows in `rules.js` (both pure, tested: every garden one piece without dead ends, every
+board keeps every letter reachable without walking over another after every step (`placementOk`),
+200 seeds per kind, tier, language and orientation played to the end with the crows walking by a
+greedy child, a cautious one that never steps into a crow and one that keeps to the short way and
+turns back to it after a detour, each within a step budget, the
+wrong-letter and crow rules, crows never onto the hedgehog, next to it, a tile or each other).
+The completability proof is `tests/doolhof.solvable.test.js` (Mark, 3 Dec 2026: "games moeten
+altijd uitspeelbaar zijn"): random children walk every kind, tier, language, orientation and round,
+bumping into hedges, wrong letters and crows, with these promises checked on every step, and the
+guide finishes from wherever they stop. The letter to find is always placed: when no cell can take it, `refill` lets wrong tiles (then letters further on) make room (review of #181). There must always be a way for the hedgehog (Mark, 19 Nov 2026): after every step there is a way to
+the right tile that no crow stands on (`hasFreeWay`, checked on every step of every tested round).
+A crow never takes a step that makes that way longer or cuts it (`freeDistance`) and never steps
+next to the hedgehog; a crow that has stood still `STILL_FLY` crow steps on the hedgehog's short
+way (crows ignored) or next to it flies off; when a new letter lands behind a crow, the nearest
+blocking crow flies off at once (`keepWay`); a garden with no room left for a crow off the way
+sends it out of the garden for a while (`cell` -1, tested) until there is. A crow lands off both
+ways. The controller restarts the crows' step clock when a flight starts, so a crow never walks
+during its flight or hops on as it lands. It must never
+look or sound like Pac-Man (Mark, 18 Nov 2026): no Pac-like name, no yellow round chomping figure,
+no ghosts, no waka or arcade sounds, no classic maze layout. It stays calm: no dying, no game over,
+no timer. Only a step the child chooses can bump or touch: a walk going on by itself (round a bend,
+`stepHog(..., { auto: true })`) stops in front of a wrong letter and in front of a crow, also one
+that stepped in between two steps. A chosen step onto a wrong letter is a soft bump (it stays, one
+mistake per letter, help after two); a chosen step into a crow only makes it flutter off to a free
+cell far away and off the hedgehog's way: the hedgehog stays where it is (a short surprised curl,
+drawn only), no step back, nothing lost, no mistake; crows never cost stars.
+Tier 1 wrong tiles are plain (`plainOk`: never a look-alike either way round of what is asked, also
+after a word changes; tested on every step). Tiers are harder by
+what must be told apart (Letters' `SIMILAR`/`LOOKALIKE`, `NUMBER_LOOKALIKE`) and how much of a word
+is shown (`WORD_HINT`), not by speed. Words and pictures come from the word bank
+(`letters/bank.js`: `BUILD` for tiers 1-2, `LONG_WORDS` for tier 3; pictures in `letters/pictures.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).

@@ -41,3 +41,21 @@ age 3 (9 big pieces) up to 10 (60 pieces). A sliding puzzle is hard below about 
   stays open ("keep puzzling").
 
 **The friend from Aankleden:** With a friend dressed in [Aankleden](aankleden.md), the friend dressed last cheers quietly beside the picture on the end card (a picture only; Mark, 5 Dec 2026).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Legpuzzel (jigsaw): geometry and rules in `web/games/legpuzzel/rules.js` (pure, tested: neighbouring
+pieces fit, the border is straight, an outline stays inside its drawing, the layout fits board
+and tray on every screen with a piece of 44 px or more with its tabs, the scatter stays on the
+tray, a piece snaps only near its own place, the magnifier's view never shows past the stage).
+Ages per size are in `SIZES` (Mark, 17 Nov 2026: 9 pieces 3+, 16 4+, 25 5+, 30 6+, 48 7+, 60 9+;
+nothing for two-year-olds). Sizes that left the menu (`RETIRED_SIZES`: 4, 6, 12, 20) keep their
+ticks in the save, unseen; a saved last size that is gone opens on 9 (`knownSize`). Pieces under 56 px get the magnifier (`zoomFor`): the board and the pieces live in one layer
+(`#legpuzzel-world`) that is scaled and moved; positions stay in stage units, only the pointer is
+converted (`toWorld`), so never put page coordinates into `game.pos`. Pictures in `pictures.js`: whole scenes so every
+piece shows something, no `id`s or `url(#)` (they go into a canvas through a `data:` URL, which
+the CSP allows; `blob:` is not allowed). The pieces are canvases moved with transforms; keep
+dragging free of redraws. Free: 9, 16 and 25 pieces with the first three pictures; the full version
+adds 30, 48 and 60 pieces and five more pictures.

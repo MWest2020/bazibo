@@ -71,3 +71,33 @@ blue minute hand that are easy to tell apart.
 - Saved under `games.klok`: stars per round (`dig-t1-1` and `alarm-t1-1` and so on for the digital
   and alarm rounds), random
   rounds done per mode and tier, the last tier per kind and which how-to cards were seen. A round in progress is kept while the app stays open ("keep playing").
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+Klok kijken: the time logic in `web/games/klok/time.js` (pure). Dutch phrasing works around the
+half hour ("vijf voor half drie" = 2:25); every 5-minute step of every hour is tested in both
+languages, so a change to `phrase()` must keep those tests green. Answer options stay on the
+tier's grid and never show the same clock twice. Stars through `recordStars`, random rounds
+through `recordRandomSolved`. Digitaal (mode `dig`, three tiers in `DIG_TIERS`, as groep 4-5 learns
+it): t1 a 12-hour digital time ("03:30", always two digits) to its analogue clock and back, whole
+then half hours; t2 quarters then five minutes: set a digital clock with hour and minute steppers
+(`stepDigit`: the hour goes round 1-12, the minutes round on their own) to a clock or to words,
+and say a digital time in words ("04:25" is "vijf voor half vijf"); t3 the 24-hour clock with
+`phrase24` ("14:25" is "vijf voor half drie ’s middags"), a clock with its part of the day to the
+24-hour time, and which of two times is later (half the pairs mislead on a 12-hour reading). The
+parts of the day are `dayPart`: 00:00-05:59 night, 06:00-11:59 morning, 12:00-17:59 afternoon,
+18:00-23:59 evening; every 5-minute step of all 24 hours is tested in both languages. Options come
+from the same generator (`optionsOn`), so they never show a time twice, and every clock, digital
+face and option is drawn from the one time, so analogue and digital always agree (tested per
+kind). The digital clock is seven segments in `art.js` (no fonts), hours orange like the short
+hand, minutes blue like the long hand, the colon blinking calmly. Every target 48 px or more. No
+voice. Free: digital tier 1 (`meta.freeDigTiers`), like the whole and half hours on the clock.
+Wekker zetten (mode `alarm`, `ALARM_TIERS`): an alarm clock set with up and down arrows
+(`stepAlarm`: the hour goes round 1-12, or 0-23 on the 24-hour alarm clock of t3, the minutes round
+on their own; no minute arrows for whole hours) to a wake-up time in words (`alarmPhrase`; t1 also
+on the analogue clock), checked with `alarmRight`; a right one rings softly (`alarmBell`, the bells
+wiggle only without reduced motion). Evening and night times on the 24-hour clock are for the owl
+and the hedgehog only. Free: alarm tier 1 (`meta.freeAlarmTiers`). `tests/klok.solvable.test.js`
+proves every question of every kind can be finished.

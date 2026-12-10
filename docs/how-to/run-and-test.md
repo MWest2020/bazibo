@@ -86,3 +86,9 @@ runs once more and its result is in the job summary. Run both the same way local
 Every PR also gets a preview on Cloudflare Pages (the `preview` job, linked in a comment on the
 PR), and every merge to `main` goes to https://bazibo-accept.pages.dev; production only through the
 workflow **promote** ([web release](web-release.md)).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+**Run:** `python3 -m http.server 8080 --directory web`, open http://127.0.0.1:8080/

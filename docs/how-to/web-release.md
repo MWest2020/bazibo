@@ -374,3 +374,27 @@ replacement goes in with `gh secret set CLOUDFLARE_API_TOKEN -R MWest2020/bazibo
 The Pages project `bazibo-accept` was made once with
 `npx --yes -p node@22 -p wrangler@4.162.0 wrangler pages project create bazibo-accept --production-branch main --force`
 (`--force` keeps it a Pages project; wrangler 4.16x otherwise tries to make a Worker).
+
+## Rules and internals (from AGENTS.md)
+
+Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
+
+**Release and CI:** `.github/workflows/ci.yml` runs `npm test`, the completability check
+(`node tools/check-completability.mjs`), the Playwright smoke test and a fastlane check on every push
+and PR, puts a preview of every PR on `<branch>.bazibo-accept.pages.dev` (a comment on the PR links
+it), and after the tests on `main` deploys `web/` to the acceptance site https://bazibo-accept.pages.dev.
+Both are **test builds** (Mark, 5 Dec 2026: everything unlocked for testers, with a badge
+"Testversie: alles ontgrendeld" under the home screen and in Settings, and a Settings toggle that
+locks it again to test the offer): `tools/stage-accept.sh` swaps `web/js/test-build.js` (`TEST_BUILD
+= null`, what every build that ships carries) for `tools/test-build.on.js`, and `web/js/test-unlock.js`
+opens it only on the acceptance hosts and never in the app. Production and the store apps never get
+it: `tools/check-no-test-build.mjs` runs in `npm test`, in ci.yml, in the fastlane build lanes and in
+ios.yml after `cap sync`. Never stage it anywhere else, never make it settable by an address or a
+setting ([test links](test-links.md)). After a merge the branch is deleted (repo setting)
+and `preview-cleanup.yml` deletes its Cloudflare preview deployments.
+Production (bazibo.nl through the branch `production` and Plesk, and the Cloudflare Pages project
+`bazibo-prod`) only through `.github/workflows/promote.yml` on Mark's word
+([web release](web-release.md)). Store releases go through the lanes in
+`fastlane/Fastfile` (table in `docs/release.md`, section 6); store texts and images stay in
+`store/`, `tools/store-to-fastlane.mjs` converts them and `npm test` checks the store limits.
+Push over SSH (`git@github.com:MWest2020/bazibo.git`): the gh token cannot push workflow files.
