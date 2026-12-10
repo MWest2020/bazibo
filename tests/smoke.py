@@ -14130,7 +14130,7 @@ def web_unlock_ios_code(browser, base, problems):
     solve_gate(page, "nl")
     page.wait_for_timeout(400)
     labels = page.locator("#ov-buttons button").all_inner_texts()
-    if labels != ["OK"] or "Bazibo-code" in page.inner_text("#ov-text"):
+    if labels != ["Oké"] or "Bazibo-code" in page.inner_text("#ov-text"):
         problems.append(f"ios code: a restore that found nothing shows {labels} with {page.inner_text('#ov-text')!r}")
     page.click("#ov-buttons button >> nth=0")
     page.click("#btn-app-code")
@@ -22738,6 +22738,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
+         "unlock_ios": (web_unlock_ios_code,),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
