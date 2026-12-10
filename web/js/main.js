@@ -1,6 +1,7 @@
 // The shell: home screen with a tile per game, settings, the overlay card, the parental gate and
 // the one purchase that opens every game. Each game lives in web/games/<id>/.
 import { BRAND } from './brand.js';
+import { settingsTiles } from './settings-tiles.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
@@ -293,6 +294,8 @@ function renderPartnerLine() {
 
 // ---------- settings ----------
 
+let renderTiles = null; // Settings as tiles, when 'instellingen-tegels' is on (below)
+
 function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
@@ -302,6 +305,7 @@ function renderSettings() {
   $('#btn-full').closest('.setting').hidden = (isNativeApp() && !unlock.available && !unlock.owned) || unlock.builtIn; // the partner build: nothing to buy
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
   if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
+  renderTiles?.();
 }
 
 // ---------- the test build (bazibo-accept.pages.dev and the PR previews only) ----------
@@ -457,6 +461,19 @@ for (const id of ['#made-by-home', '#made-by-settings']) {
 // intent, iOS UIApplication open; on the website a new tab without an opener, the page's
 // no-referrer policy sends no referrer). Nothing of Instagram is loaded before that, nothing counts the tap.
 $('#setting-parents').hidden = !isOn('ouders-instagram');
+
+// Settings as tiles (flag 'instellingen-tegels', Mark's "Variant A" of 10 Dec 2026, issue #326): every tile
+// presses the button or link Settings already has, so the parental gate stays exactly where it was
+if (isOn('instellingen-tegels')) {
+  renderTiles = settingsTiles($('#screen-settings .settings-scroll'), {
+    $,
+    t,
+    brandName: BRAND.name,
+    owned: () => $('#btn-full').hidden,
+    showStatus: () => showOverlay({ title: t('settings.full'), text: $('#full-status').textContent, buttons: [[t('common.ok'), 'big primary', hideOverlay]] }),
+  });
+  onLangChange(() => renderTiles());
+}
 $('#btn-instagram').addEventListener('click', () => {
   if (starting()) return;
   tap();

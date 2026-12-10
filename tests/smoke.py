@@ -11272,6 +11272,139 @@ def maker_and_help(browser, base, problems):
         ctx.close()
 
 
+
+# ---------- Instellingen als tegels (Settings as tiles) ----------
+# Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
+# and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True}
+TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
+          "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
+
+
+def tegels_names(page):
+    return page.evaluate("[...document.querySelectorAll('#screen-settings .stile:not([hidden])')].map((b) => b.querySelector('.stile-name').textContent.trim())")
+
+
+def instellingen_tegels(browser, base, problems):
+    """Settings as tiles (flag instellingen-tegels, Mark's "Variant A", issue #326). Off (as for players): no
+    tile, the blocks as before. On, under the real CSP at 390x844 by real taps: Taal and Geluid on top, the
+    groups Bazibo and Voor ouders with their tiles (the code tile on the website, Instagram with its flag),
+    every tile a button of 48 px or more on screen, no sideways scroll, a German name never sticking out at
+    320x568; the tiles that ask a grown-up say
+    "ouder" in their name; Voortgang overzetten, Ik heb een code and Instagram open only the parental gate,
+    and a cancelled gate opens nothing; Volledige versie opens the offer card without a gate; Over Bazibo
+    opens its screen; Vragen en klachten its page; English by the language button renames every tile; axe on
+    the screen; the layout at 320x568, 820x1180 and 1920x1080. Screenshots shots/instellingen-tegels-*."""
+    label = "instellingen-tegels"
+    # off: as for players
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", "tegels off")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#screen-settings .stile").count() or not page.is_visible("#btn-transfer"):
+        problems.append(f"{label} off: tiles while the flag is off, or the old blocks gone")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=TEGELS_ON)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.wait_for_timeout(250)
+    heads = page.evaluate("[...document.querySelectorAll('#screen-settings .stile-group:not([hidden]) > h3')].map((h) => h.textContent.trim())")
+    want_heads, want_names = TEGELS["nl"]
+    if heads != want_heads or tegels_names(page) != want_names:
+        problems.append(f"{label}: the groups are {heads}, the tiles {tegels_names(page)}")
+    if not page.is_visible("[data-lang='nl']") or not page.is_visible("[data-sound='off']") or page.is_visible("#btn-transfer"):
+        problems.append(f"{label}: Taal and Geluid not on top, or the old blocks still show")
+    gated = page.evaluate("[...document.querySelectorAll('#screen-settings .stile:not([hidden])')].filter((b) => b.textContent.includes('ouder')).map((b) => b.dataset.tile)")
+    if gated != ["code", "transfer", "insta"]:
+        problems.append(f"{label}: the tiles that say ouder are {gated}")
+    for b in page.locator("#screen-settings .stile:not([hidden])").all():
+        b.scroll_into_view_if_needed()
+        box = b.bounding_box()
+        if not box or box["height"] < 48 or box["x"] < 0 or box["x"] + box["width"] > 390:
+            problems.append(f"{label}: tile {b.get_attribute('data-tile')} is {box}")
+    if page.evaluate("document.querySelector('#screen-settings .settings-scroll').scrollWidth > document.querySelector('#screen-settings .settings-scroll').clientWidth"):
+        problems.append(f"{label}: Settings scrolls sideways")
+    page.evaluate("document.querySelector('#screen-settings .settings-scroll').scrollTop = 0")
+    page.screenshot(path=str(SHOTS / "instellingen-tegels-390x844.png"))
+    page.set_viewport_size({"width": 390, "height": 1700})
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "instellingen-tegels-390x844-all.png"))
+    page.set_viewport_size({"width": 390, "height": 844})
+    found = {}
+    axe_check(page, "instellingen-tegels", axe_source(), found)
+    for v in found["instellingen-tegels"]:
+        if v["impact"] in AXE_FAILS:
+            problems.append(f"a11y instellingen-tegels: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    # the tiles behind the gate: only the gate, and a cancel opens nothing
+    page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
+    for tid in ("transfer", "code", "insta"):
+        tile = page.locator(f"#screen-settings .stile[data-tile='{tid}']")
+        tile.scroll_into_view_if_needed()
+        tile.tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#overlay") or not page.locator(".gate-input").count():
+            problems.append(f"{label}: {tid} did not ask the parental gate first ({where(page)})")
+            continue
+        page.click("#ov-buttons .btn.secondary")
+        page.wait_for_timeout(250)
+        if where(page) != ["settings", False] or page.evaluate("window.__opened.length"):
+            problems.append(f"{label}: a cancelled gate for {tid} left {where(page)}, opened {page.evaluate('window.__opened')}")
+    # Volledige versie: the offer card, no gate
+    tile = page.locator("#screen-settings .stile[data-tile='full']")
+    tile.scroll_into_view_if_needed()
+    tile.tap()
+    page.wait_for_timeout(250)
+    if not where(page)[1] or page.locator(".gate-input").count():
+        problems.append(f"{label}: Volledige versie opened {where(page)}, gate {page.locator('.gate-input').count()}")
+    page.screenshot(path=str(SHOTS / "instellingen-tegels-full-card.png"))
+    page.locator("#ov-buttons button").last.click()
+    page.wait_for_timeout(250)
+    # Over Bazibo: its screen, and back
+    tile = page.locator("#screen-settings .stile[data-tile='about']")
+    tile.scroll_into_view_if_needed()
+    tile.tap()
+    page.wait_for_timeout(250)
+    if where(page)[0] != "about":
+        problems.append(f"{label}: Over Bazibo opened {where(page)}")
+    page.evaluate("document.querySelector('#screen-about [data-go=settings]').click()")
+    page.wait_for_timeout(250)
+    # English: every tile renamed
+    page.locator("[data-lang='en']").tap()
+    page.wait_for_timeout(250)
+    heads = page.evaluate("[...document.querySelectorAll('#screen-settings .stile-group:not([hidden]) > h3')].map((h) => h.textContent.trim())")
+    if (heads, tegels_names(page)) != TEGELS["en"]:
+        problems.append(f"{label}: in English the groups are {heads}, the tiles {tegels_names(page)}")
+    page.locator("[data-lang='nl']").tap()
+    page.wait_for_timeout(250)
+    # Vragen en klachten: its page
+    tile = page.locator("#screen-settings .stile[data-tile='help']")
+    tile.scroll_into_view_if_needed()
+    tile.tap()
+    page.wait_for_timeout(600)
+    if "vragen" not in page.url:
+        problems.append(f"{label}: Vragen en klachten went to {page.url}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for w, h, lang in ((320, 568, "nl"), (320, 568, "de"), (820, 1180, "nl"), (1920, 1080, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, touch=w < 1000, csp=True, release={**TEGELS_ON, "taal-de": True})
+        page.locator("#btn-settings").click()
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(250)
+        if page.evaluate("document.querySelector('#screen-settings .settings-scroll').scrollWidth > document.querySelector('#screen-settings .settings-scroll').clientWidth"):
+            problems.append(f"{lab}: Settings scrolls sideways")
+        for b in page.locator("#screen-settings .stile:not([hidden])").all():
+            box = b.bounding_box()
+            if not box or box["height"] < 48 or box["x"] < 0 or box["x"] + box["width"] > w:
+                problems.append(f"{lab}: tile {b.get_attribute('data-tile')} is {box}")
+        over = page.evaluate("[...document.querySelectorAll('#screen-settings .stile:not([hidden]) .stile-name')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent)")
+        if over:
+            problems.append(f"{lab}: names stick out {over}")
+        page.screenshot(path=str(SHOTS / f"instellingen-tegels-{w}x{h}-{lang}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
 INSTAGRAM_URL = "https://www.instagram.com/bazibo_app/"
 OUDERS_ON = {"ouders-instagram": True}
 OUDERS = {"nl": ("Voor ouders", "Nieuwe spelletjes en updates, voor ouders.", "Volg Bazibo op Instagram"),
@@ -13839,12 +13972,19 @@ def test_build(browser, base, problems):
                 problems.append(f"{label}: Bubbels still has locked levels")
             page.click("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
-            if page.inner_text("#test-badge-settings") != badge or page.inner_text("#full-status") != badge or page.is_visible("#btn-full"):
+            # the staged copy turns every 'test' flag on, Settings as tiles too (instellingen-tegels): read the
+            # full version's state from its button (hidden attribute) and, with tiles, from its tile
+            full = lambda: page.evaluate("""() => { const t = document.querySelector('.stile[data-tile=full]');
+                return { status: document.querySelector('#full-status').textContent, buy: !document.querySelector('#btn-full').hidden,
+                         tile: t ? !t.hidden && t.querySelector('.stile-sub').textContent : null }; }""")
+            st = full()
+            if page.inner_text("#test-badge-settings") != badge or st["status"] != badge or st["buy"] or st["tile"] not in (None, "Alles open", "Everything open"):
                 problems.append(f"{label}: Settings does not say it is the unlocked test build: {page.inner_text('#full-status')!r}")
             page.screenshot(path=str(SHOTS / f"test-build-settings-{lang}.png"))
             # lock it: the paywall as players see it, to test the offer and the purchase
             page.click("[data-test-unlock=off]")
-            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not page.is_visible("#btn-full"):
+            st = full()
+            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not st["buy"] or st["tile"] not in (None, "Gratis deel", "Free part"):
                 problems.append(f"{label}: the toggle did not lock it ({page.inner_text('#test-badge-settings')!r})")
             page.click("#screen-settings [data-go=home]")
             page.wait_for_selector("#screen-home.active")
@@ -23201,6 +23341,24 @@ def run_parts(browser, base, todo, problems):
         print(f"[smoke] {name}: {time.monotonic() - start:.0f} s, {len(problems) - before} problem(s)", flush=True)
 
 
+# Settings as tiles (flag instellingen-tegels) changes the whole Settings screen, and every part from before
+# opens Settings's own blocks: so every context of the run starts with it off, and the part
+# instellingen_tegels turns it on (release_on, added after this one, wins). The same for any flag here.
+DEFAULTS_OFF = {"instellingen-tegels": False}
+
+
+def with_defaults_off(browser):
+    """Every new context of this browser starts with DEFAULTS_OFF (main.js reads them only with ?test)."""
+    new_context = browser.new_context
+
+    def wrapped(*args, **kwargs):
+        ctx = new_context(*args, **kwargs)
+        ctx.add_init_script(f"window.__baziboRelease = Object.assign({json.dumps(DEFAULTS_OFF)}, window.__baziboRelease);")
+        return ctx
+    browser.new_context = wrapped
+    return browser
+
+
 def main():
     """`tests/smoke.py`: the full run (FULL_RUN). `tests/smoke.py dammen piano`: only those PARTS.
     `tests/smoke.py --shard 2/6`: the second of six shards of the full run (CI's smoke matrix,
@@ -23237,6 +23395,7 @@ def main():
             # SMOKE_NETLOG=<file>: Chromium's net log of the whole run (why a request failed, #245)
             netlog = os.environ.get("SMOKE_NETLOG")
             browser = p.chromium.launch(executable_path=CHROME, args=[f"--log-net-log={netlog}", "--net-log-capture-mode=Default"] if netlog else [])
+            with_defaults_off(browser)
             run_parts(browser, base, todo, problems)
             browser.close()
     finally:
@@ -23935,6 +24094,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "about": (about_flow,),
          "maker": (maker_and_help,),
          "ouders_instagram": (ouders_instagram,),
+         "instellingen-tegels": (instellingen_tegels,),
          "ios": (ios_app,),
          "partner": (partner_app,),
          "a11y": (a11y,)}
@@ -24119,6 +24279,7 @@ FULL_RUN = [
     ("about_flow", about_flow),
     ("maker_and_help", maker_and_help),
     ("ouders_instagram", ouders_instagram),
+    ("instellingen_tegels", instellingen_tegels),
     ("ios_app", ios_app),
     ("a11y", a11y),
     ("deutsch_off", deutsch_off),
