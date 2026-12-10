@@ -17,13 +17,25 @@ screens in `schaak.js`).
   with alpha-beta, 2 and up to 6 moves deep with captures after that, within a budget of positions
   and a time limit, in a worker. Take-back (against the computer with its answer). Wins against
   the computer are counted per level.
-- **The final board stays in sight** (release flag `eindbord`, `'test'`; a parent's tip that Mark forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin verwerken?": "Als de computer je schaakmat heeft gezet, zie je (in ieder geval mobiel) het speelveld niet meer door het menu dat meteen in beeld komt! Het zou leerzaam zijn voor de kids als je nog kunt kijken hoe het geëindigd is."). The end card no
+- **The final board stays in sight** (release flag `eindbord`, `true` since Mark's "top. even eventueel de zet ook terug kunnen doen. mag dan door live." of 10 Dec 2026, live for players with the next promote; a parent's tip that Mark forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin verwerken?": "Als de computer je schaakmat heeft gezet, zie je (in ieder geval mobiel) het speelveld niet meer door het menu dat meteen in beeld komt! Het zou leerzaam zijn voor de kids als je nog kunt kijken hoe het geëindigd is."). The end card no
   longer comes up by itself over the board: the side panel (beside the board sideways, under it upright,
   never over it) says "Schaakmat! Bekijk hoe het afliep." (or "Gelijkspel! ...") with **Verder** (`#schaak-end`, 48 px), which opens the end card;
   the card has **Bekijk het bord** to come back. The move that gave mate is ringed in orange and the king that is mate in red. Nothing is timed. A take-back after the end hides
   the line and Verder again. The same in Schaken, Dammen, Tijgers en geitjes and Vier op een rij
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
-  844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
+  844x390). With the flag off the card comes after a moment, as before.
+- **Zet terugnemen after the end** (release flag `schaak-terug`, `true`; Mark's mail of 10 Dec 2026 on the end
+  board: "eventueel de zet ook terug kunnen doen. mag dan door live."). The take-back button (top right, and on
+  the end card) also works once the game is over, so a child can look at the mate and then try it another way.
+  Against the computer it takes back the child's move and the computer's answer (after the child's own mate:
+  only that move, the rook back where it was); together it takes back the last move, so the side that was
+  mated is to move again. The end line and Verder go, the status says whose turn it is: calm, nothing about
+  a mistake. A game counts one win against the computer at most: taking the winning move back and mating
+  again does not count twice (`game.counted`). The win card against the computer has no take-back (it stays
+  in the side panel). Nothing new is saved. Off: as before (a take-back after a mate only against the
+  computer when it won; after a draw always). Smoke part `schaak-terug` (`schaak_terug`: Mark's quick mate
+  from his mail together, taken back and mated again; the child's mate against easy counted once; English at
+  320x568; the flag off); `schaak_flow` forces it off.
 
 ## Rules and internals (from AGENTS.md)
 

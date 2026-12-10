@@ -60,11 +60,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `STORIES`, conservative): another face that fits is accepted with "Ja, dat kan ook!" and the friend shows it;
   the glow, the 2:1 rule and the rounds stay on the face most children name (smoke part `gevoelens-meer`; the other
   Gevoelens parts force it off with `GEVOELENS_ON`).
-  `'test'` too, waiting for his "live" (a parent's tip he forwarded on 10 Dec 2026, "Goede tip. Kunnen we dat erin
-  verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
+  On since his "top. even eventueel de zet ook terug kunnen doen. mag dan door live." (mail of 10 Dec 2026, 18:58, on
+  a parent's tip he forwarded that morning, "Goede tip. Kunnen we dat erin verwerken?"): `'eindbord'`, the final board stays in sight in Schaken, Dammen, Tijgers en geitjes and Vier op een
   rij: no end card by a timer, the end line ("Schaakmat! Bekijk hoe het afliep.") and Verder in the side panel, never
   over the board, the card on Verder with "Bekijk het bord" back (`web/js/endboard.js`; smoke part `eindbord`; the
   older parts of the four games force it off with `EINDBORD_OFF`).
+  On with it, the same mail: `'schaak-terug'`, Schaken's Zet terugnemen also after the end (against the computer
+  the child's move and its answer, together the last move; one win a game; [Schaken](../games/schaak.md); smoke
+  part `schaak-terug`, `schaak_flow` forces it off with `SCHAAK_TERUG_OFF`).
   `'test'` too, waiting for his "live" (his chat of 10 Dec 2026, "kwartet mag 10 set hebben voor alle leeftijden"):
   `'kwartet-tien'`, Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the
   full version (two players 8 cards each), the 6 and 8 picked from all ten, no age on the set choices; free stays 4
