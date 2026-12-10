@@ -380,8 +380,7 @@ export function nextToAsk(q, state) {
   // queue (Mark, 10 Dec 2026, on reel-aankleden-disco: "ergens volgende week. kun je een andere reel
   // klaarzetten?") lets the draft before it be asked
   const approved = all.find((x) => x.status === 'approved');
-  const pos = (x) => all.findIndex((y) => y.id === x.id);
-  if (approved && (!v || pos(approved) <= pos(v))) return { post: null, reason: `${approved.id} is approved and not posted yet` };
+  if (approved && approved.id === v?.id) return { post: null, reason: `${approved.id} is approved and not posted yet` };
   if (!v) return { post: null, reason: 'nothing left to ask about' };
   // a post that waits for something other than a date (Mark, 4 Dec 2026: the Nines post waits for
   // the €1 wall in Play production): no mail until the hold is taken out of the queue by a PR

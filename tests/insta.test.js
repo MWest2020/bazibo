@@ -267,7 +267,7 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   transition(later, ls, 'reel-kaart-nl', 'awaiting-approval');
   assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is still awaiting approval/);
   transition(later, ls, 'reel-kaart-nl', 'approved', { by: 'mark', hash: 'y' });
-  assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is next and is approved|reel-kaart-nl is approved and not posted yet/);
+  assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is approved and not posted yet/);
   transition(later, ls, 'reel-kaart-nl', 'posted', { extra: { posted_at: '2026-12-11T18:05:00Z' } });
   assert.match(nextToAsk(later, ls).reason, /reel-aankleden-disco is approved and not posted yet/, 'nothing after it is asked until it is out');
   assert.throws(() => transition(q, s, '01-welkom', 'posted'), /draft; it cannot become posted/);

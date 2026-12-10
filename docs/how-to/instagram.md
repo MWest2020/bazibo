@@ -112,9 +112,11 @@ slide with Planeten, so it stays near the front), Kaartpuzzel, Woordzoeker, Zwee
 Aankleden, Disco, and the caption follows that order. "de rest goed" was his akkoord for this version.
 
 On 10 Dec Mark answered the mail for the first reel, `reel-aankleden-disco`: "ja denk ergens volgende
-week. kun je een andere reel klaarzetten?". His yes stands, for next week: it is approved on the
-host with `not_before` 2026-12-14, and `reel-kaart-nl` (Kaartpuzzel, `not_before` 2026-12-11) moved
-in front of it and was asked instead. The posts after the Aankleden reel wait until it is out.
+week. kun je een andere reel klaarzetten?". His yes stands, for next week: once this queue is on
+main it is approved on the host with `not_before` 2026-12-14, and `reel-kaart-nl` (Kaartpuzzel,
+`not_before` 2026-12-11), moved in front of it, is asked instead. Queue order still rules: the
+Aankleden reel goes out only after Kaartpuzzel's is posted or rejected, and the posts after it wait
+until it is out.
 
 ### Status
 
@@ -196,8 +198,9 @@ state file cannot make it two in a day (that stop prints "nothing to post" and e
 day Mark posted by hand). `npm run insta -- status` shows the earliest date for each
 post if Mark answers in time. One mail at a time: the next is asked only once nothing awaits an
 answer and nothing approved is still unposted ahead of it in the queue. A post approved for later
-(further down the queue, with a later `not_before`) lets the draft before it be asked; the posts
-after it wait until it is out.
+(further down the queue, with a later `not_before`) lets the draft before it be asked. It still goes
+out only after the posts in front of it are posted or rejected, and the posts after it wait until it
+is out.
 
 ## The commands
 
@@ -318,7 +321,7 @@ same queue, approval mail, pacing and checks as any post. A reel is that day's o
 ### In the queue
 
 ```json
-{ "id": "reel-kaart-nl", "title": "De provincies op hun plek", "kind": "reel", "not_before": null,
+{ "id": "reel-kaart-nl", "title": "De provincies op hun plek", "kind": "reel", "not_before": "2026-12-11",
   "status": "draft", "note": "…", "caption": "…",
   "video": "reel-kaart-nl/reel.mp4", "cover": "reel-kaart-nl/cover.jpg",
   "ig_media_id": null, "posted_at": null }
@@ -410,7 +413,8 @@ posts) as a draft, in a PR; the merge puts the video on the image host.
 The first three (10 Dec 2026): `reel-aankleden-disco` (Bol dressed in Aankleden, then dancing in
 Disco in that outfit), `reel-kaart-nl` (six provinces into place, each with its fact) and
 `reel-tekenen-spiegel` (the mirror with 8 lines, a flower and stamps). In the queue they alternate
-with the kit's posts; the first waits until 11 Dec.
+with the kit's posts. Since 10 Dec Kaartpuzzel's goes first (not before 11 Dec) and Aankleden's
+right after it (not before 14 Dec, Mark: "ergens volgende week").
 
 ## Code and tests
 

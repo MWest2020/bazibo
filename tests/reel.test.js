@@ -424,7 +424,9 @@ test('record-posted: a dry run lists them; --pr works in a fresh worktree of ori
   const state = join(dir, 'state.json');
   const before = readFileSync(QUEUE_FILE, 'utf8');
   // a post the real queue has no media id for yet (the queue in git gains ids as posts go out, #323)
-  const id = JSON.parse(before).posts.find((p) => !p.ig_media_id).id;
+  const pending = JSON.parse(before).posts.find((p) => !p.ig_media_id);
+  assert.ok(pending, 'the queue has a post without a media id to record');
+  const { id } = pending;
   writeFileSync(state, JSON.stringify({ posts: { [id]: { status: 'posted', ig_media_id: '1800', posted_at: '2026-12-10T18:05:00Z' } } }));
   const log = [];
   const write = process.stdout.write;
