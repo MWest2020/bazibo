@@ -11277,8 +11277,8 @@ def maker_and_help(browser, base, problems):
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
 TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True}
-TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Ik heb een code", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
-          "en": (["Bazibo", "For parents"], ["Full version", "Move progress", "About Bazibo", "Questions and complaints", "I have a code", "Instagram", "Privacy", "Terms", "Roadmap"])}
+TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
+          "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 
 
 def tegels_names(page):
@@ -11289,7 +11289,8 @@ def instellingen_tegels(browser, base, problems):
     """Settings as tiles (flag instellingen-tegels, Mark's "Variant A", issue #326). Off (as for players): no
     tile, the blocks as before. On, under the real CSP at 390x844 by real taps: Taal and Geluid on top, the
     groups Bazibo and Voor ouders with their tiles (the code tile on the website, Instagram with its flag),
-    every tile a button of 48 px or more on screen, no sideways scroll; the tiles that ask a grown-up say
+    every tile a button of 48 px or more on screen, no sideways scroll, a German name never sticking out at
+    320x568; the tiles that ask a grown-up say
     "ouder" in their name; Voortgang overzetten, Ik heb een code and Instagram open only the parental gate,
     and a cancelled gate opens nothing; Volledige versie opens the offer card without a gate; Over Bazibo
     opens its screen; Vragen en klachten its page; English by the language button renames every tile; axe on
@@ -11315,7 +11316,7 @@ def instellingen_tegels(browser, base, problems):
     if not page.is_visible("[data-lang='nl']") or not page.is_visible("[data-sound='off']") or page.is_visible("#btn-transfer"):
         problems.append(f"{label}: Taal and Geluid not on top, or the old blocks still show")
     gated = page.evaluate("[...document.querySelectorAll('#screen-settings .stile:not([hidden])')].filter((b) => b.textContent.includes('ouder')).map((b) => b.dataset.tile)")
-    if gated != ["transfer", "code", "insta"]:
+    if gated != ["code", "transfer", "insta"]:
         problems.append(f"{label}: the tiles that say ouder are {gated}")
     for b in page.locator("#screen-settings .stile:not([hidden])").all():
         b.scroll_into_view_if_needed()
@@ -11385,9 +11386,9 @@ def instellingen_tegels(browser, base, problems):
         problems.append(f"{label}: Vragen en klachten went to {page.url}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
-    for w, h in ((320, 568), (820, 1180), (1920, 1080)):
-        lab = f"{label} {w}x{h}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, touch=w < 1000, csp=True, release=TEGELS_ON)
+    for w, h, lang in ((320, 568, "nl"), (320, 568, "de"), (820, 1180, "nl"), (1920, 1080, "nl")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, touch=w < 1000, csp=True, release={**TEGELS_ON, "taal-de": True})
         page.locator("#btn-settings").click()
         page.wait_for_selector("#screen-settings.active")
         page.wait_for_timeout(250)
@@ -11400,7 +11401,7 @@ def instellingen_tegels(browser, base, problems):
         over = page.evaluate("[...document.querySelectorAll('#screen-settings .stile:not([hidden]) .stile-name')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent)")
         if over:
             problems.append(f"{lab}: names stick out {over}")
-        page.screenshot(path=str(SHOTS / f"instellingen-tegels-{w}x{h}.png"))
+        page.screenshot(path=str(SHOTS / f"instellingen-tegels-{w}x{h}-{lang}.png"))
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
@@ -13971,12 +13972,19 @@ def test_build(browser, base, problems):
                 problems.append(f"{label}: Bubbels still has locked levels")
             page.click("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
-            if page.inner_text("#test-badge-settings") != badge or page.inner_text("#full-status") != badge or page.is_visible("#btn-full"):
+            # the staged copy turns every 'test' flag on, Settings as tiles too (instellingen-tegels): read the
+            # full version's state from its button (hidden attribute) and, with tiles, from its tile
+            full = lambda: page.evaluate("""() => { const t = document.querySelector('.stile[data-tile=full]');
+                return { status: document.querySelector('#full-status').textContent, buy: !document.querySelector('#btn-full').hidden,
+                         tile: t ? !t.hidden && t.querySelector('.stile-sub').textContent : null }; }""")
+            st = full()
+            if page.inner_text("#test-badge-settings") != badge or st["status"] != badge or st["buy"] or st["tile"] not in (None, "Alles open", "Everything open"):
                 problems.append(f"{label}: Settings does not say it is the unlocked test build: {page.inner_text('#full-status')!r}")
             page.screenshot(path=str(SHOTS / f"test-build-settings-{lang}.png"))
             # lock it: the paywall as players see it, to test the offer and the purchase
             page.click("[data-test-unlock=off]")
-            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not page.is_visible("#btn-full"):
+            st = full()
+            if page.get_attribute("[data-test-unlock=off]", "aria-pressed") != "true" or page.inner_text("#test-badge-settings") != locked_badge or not st["buy"] or st["tile"] not in (None, "Gratis deel", "Free part"):
                 problems.append(f"{label}: the toggle did not lock it ({page.inner_text('#test-badge-settings')!r})")
             page.click("#screen-settings [data-go=home]")
             page.wait_for_selector("#screen-home.active")

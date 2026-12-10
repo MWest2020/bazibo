@@ -4,7 +4,8 @@
 //
 // Variant A: one screen. Taal and Geluid stay buttons at the top (a child changes them, one tap). Under them
 // two groups of tiles in the style of the home screen: the brand's group (Volledige versie, Overzetten,
-// Over Bazibo, Vragen en klachten) and Voor ouders (a code, Instagram, Privacy, Voorwaarden, Plannen).
+// Over Bazibo, Vragen en klachten, and the code beside the purchase) and Voor ouders (Instagram, Privacy,
+// Voorwaarden, Plannen).
 //
 // A tile does nothing of its own: it presses the button or link that Settings already has (hidden while the
 // tiles show), so the parental gate, the offer, the code card and every check stay exactly as they are. A
@@ -37,12 +38,13 @@ const PERSON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fi
 export const GROUPS = Object.freeze([
   Object.freeze({ id: 'app', tiles: Object.freeze([
     { id: 'full', name: 'settings.full', press: '#btn-full' },
+    // beside the purchase, as in Settings before (the iOS app takes a code only next to Apple's purchase, #163)
+    { id: 'code', name: 'settings.tile.code', sub: 'settings.tile.codeSub', press: ($) => $('#btn-code') || $('#btn-app-code'), gate: true },
     { id: 'transfer', name: 'settings.transfer', sub: 'settings.tile.transferSub', press: '#btn-transfer', gate: true },
     { id: 'about', name: 'settings.about', sub: 'settings.tile.aboutSub', press: '#btn-about' },
     { id: 'help', name: 'settings.help', sub: 'settings.tile.helpSub', press: '#help-link' },
   ]) }),
   Object.freeze({ id: 'parents', tiles: Object.freeze([
-    { id: 'code', name: 'settings.tile.code', sub: 'settings.tile.codeSub', press: ($) => $('#btn-code') || $('#btn-app-code'), gate: true },
     { id: 'insta', name: 'settings.tile.insta', sub: 'settings.tile.instaSub', press: '#btn-instagram', gate: true },
     { id: 'privacy', name: 'settings.privacy', sub: 'settings.tile.privacySub', press: '#privacy-link' },
     { id: 'terms', name: 'settings.terms', press: '#terms-link' },
@@ -93,10 +95,11 @@ export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
     for (const tile of group.tiles) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'stile';
+      b.className = tile.gate ? 'stile gated' : 'stile';
       b.dataset.tile = tile.id;
       if (tile.sales) b.dataset.sales = '';
-      b.innerHTML = `${tile.gate ? `<span class="stile-gate">${PERSON}<span class="stile-gate-text"></span></span>` : ''}${ICONS[tile.id]}<span class="stile-name"></span><span class="stile-sub"></span>`;
+      // the label after the words, so a screen reader starts with the tile's name (it is drawn top right)
+      b.innerHTML = `${ICONS[tile.id]}<span class="stile-name"></span><span class="stile-sub"></span>${tile.gate ? `<span class="stile-gate">${PERSON}<span class="stile-gate-text"></span></span>` : ''}`;
       b.addEventListener('click', () => {
         // the full version once owned: nothing to buy, so its status (the button it would press is gone)
         if (tile.id === 'full' && owned()) return showStatus();
@@ -128,6 +131,7 @@ export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
     for (const s of sections) {
       const shown = [...s.querySelectorAll('.stile:not([hidden])')];
       s.hidden = !shown.length;
+      s.querySelector('.stiles').dataset.count = String(shown.length); // a wide screen puts 3 or 5 in one row (style.css)
       // two to a row on a phone: a last tile alone takes the whole row (style.css)
       for (const b of shown) b.classList.toggle('wide', b === shown.at(-1) && shown.length % 2 === 1);
     }

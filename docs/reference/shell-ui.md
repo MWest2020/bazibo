@@ -74,20 +74,25 @@ answer "Variant A" to the proposal, issue #326, with the mockups). `web/js/setti
 
 - **Taal and Geluid** stay buttons on top, as their own blocks moved into one row (`.set-quick`; side by side
   from 700 px): a child changes them, with one tap.
-- **Two groups of tiles** below, in the style of the home screen: the brand's name (Volledige versie,
-  Voortgang overzetten, Over Bazibo, Vragen en klachten) and Voor ouders (Ik heb een code, Instagram, Privacy,
-  Voorwaarden, Plannen). Two tiles a row on a phone (a last tile alone takes the row), four from 700 px.
+- **Two groups of tiles** below, in the style of the home screen: the brand's name (Volledige versie, Ik heb
+  een code right beside it, Voortgang overzetten, Over Bazibo, Vragen en klachten) and Voor ouders (Instagram,
+  Privacy, Voorwaarden, Plannen). The code stays next to the purchase, as before: the iOS app may take a code
+  only next to Apple's own purchase (#163). Two tiles a row on a phone (a last tile alone takes the row), four from 700 px.
 - **A tile presses the button or link Settings already has** (hidden while the tiles show), so the parental
   gate, the offer, the code card, the transfer and every way out stay exactly as they were. A tile shows only
   while what it presses is there: the code where a code can be entered, Instagram with `ouders-instagram`,
   the full version not in the partner build, Plannen not where `[data-sales]` is hidden. Once the full version
   is owned its tile says "Alles open" and shows the status in a card.
 - **"ouder"**: the tiles whose tap asks a grown-up first (Voortgang overzetten, Ik heb een code, Instagram)
-  carry a small label with a person, part of the button's name, and the group says what it means.
+  carry a small label with a person (top right, after the words in the button, so the name starts with the
+  tile's own words), and the Voor ouders group says what it means.
 - **Accessibility**: real buttons with their words as the name, drawings `aria-hidden`, each group a
   `section` named by its heading, the focus order the reading order, 48 px and more, no sideways scroll from
-  320 px; `tests/smoke.py instellingen-tegels`. With the flag off Settings is exactly as before; every other
-  smoke part starts with the flag off (`DEFAULTS_OFF`).
+  320 px; `tests/smoke.py instellingen-tegels`. With the flag off Settings is exactly as before. Every other
+  smoke part that opens the app with `?test` starts with the flag off (`DEFAULTS_OFF`); a page without `?test`
+  follows the flag itself (the staged test build in `test_build` shows the tiles, and that part reads the full
+  version from its button's state and its tile). When the flag becomes `true`, the parts without `?test`, the
+  extra browsers (camera, microphone) and the partner emulator see the tiles: check them then.
 
 ## Home grid
 

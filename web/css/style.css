@@ -517,7 +517,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
   position: relative;
   min-width: 0;
   min-height: 112px;
-  padding: 12px 8px 10px;
+  padding: 30px 8px 10px; /* room for the "ouder" label top right, the same on every tile so a row lines up */
   border: 0;
   border-radius: var(--bz-radius-l);
   background: var(--bz-surface);
@@ -536,7 +536,6 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .stile[hidden] { display: none; }
 .stile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--bz-brand-edge), 0 3px 8px rgba(40, 36, 92, 0.18); }
 .stile:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
-.stile:has(.stile-gate) { padding-top: 32px; }
 .stile-ico { width: 44px; height: 44px; flex: none; }
 .stile-name { font-size: 1rem; font-weight: 900; line-height: 1.15; overflow-wrap: break-word; max-width: 100%; }
 .stile-sub { font-size: 0.8rem; font-weight: 800; line-height: 1.15; color: var(--bz-ink-soft); }
@@ -546,6 +545,9 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
   .tiles-on .set-quick { grid-template-columns: 1fr 1fr; }
   .stiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .stiles > .stile.wide { grid-column: auto; }
+  /* never one tile alone in a row: 3 or 5 tiles stand in one row */
+  .stiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stiles[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .seg { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .seg-btn {
