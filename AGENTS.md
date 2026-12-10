@@ -58,6 +58,18 @@ are `media="print"` until main.js makes them the page's and waits for them, `sty
 service worker registers, then `data-ready` (every game in; the smoke test waits for it and loads
 everything at once with `?test`). A new game adds a line to `game-loaders.js`, its tile picture to
 `tools/gen-tile-art.mjs` and its extras (sound, the gate) to `shellFor` in main.js.
+**When code does not come** (issue #221; Mark, 10 Dec 2026: "Bouwen. geen risico en better quality zou
+de default moeten zijn. Kind verliest huidig spel dan niet?"; [first load](docs/reference/first-load.md#when-code-does-not-come)):
+a child never loses a game in progress. Before `data-home` only, `web/js/herstart.js` (a classic script
+in the head, before main.js) reloads a start whose script did not load (an `error` event, an unhandled
+"Failed to fetch dynamically imported module" / `ChunkLoadError`, or main.js not running after 20 s with
+the splash up; main.js sets `data-boot`) exactly once per session (`sessionStorage` `bazibo-herstart`;
+none without it), then shows a calm card on the splash with "Opnieuw proberen". From `data-home` on it
+does nothing. A game's code that does not come is asked once more at once (`loadCode` in
+`game-loaders.js`), then the "Opnieuw" card, which loads it again in the page: never a reload from a
+game (only a second Opnieuw for the same game on the home screen starts anew, for a browser that keeps a
+failed module). The card's three lines are the one exception to `t()` (i18n.js may be what failed). Release flag `herstart-vangnet` (`true`, built as quality by default; only a kill switch).
+Tests: `tests/herstart.test.js`, smoke part `herstart`. Keep any new `location.reload()` out of play.
 
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
 `meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
@@ -263,6 +275,7 @@ scaled as one and the screen takes the rest. Never put a locked choice in a shot
   `sha=<an earlier prod/* tag>` ([kill and roll back](docs/how-to/web-release.md#kill-a-flag)).
   One change shared by several games may have one flag of its own, listed with its games in `SHARED` in
   `tests/release.test.js` (`eindbord`).
+  A flag of the whole app is listed in `APP` there (`herstart-vangnet`, the safety net of #221).
   A flag `<game>-<part>` hides a new part of a live game; its code checks `isOn('<game>-<part>')`
   (main.js sets the page's flags with `useFlags`). A flag set to `'test'` is on on the acceptance site
   and the PR previews (the test build, `TEST_ON`; main.js `resolveFlags`) and off for players

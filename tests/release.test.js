@@ -13,14 +13,17 @@ const WEB = new URL('../web/', import.meta.url);
 
 // Flags for one change shared by several games, each named here with the games it touches.
 const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier'] }); // the final board stays in sight (web/js/endboard.js)
-// Flags for a change to the whole app, every screen and game alike.
-const APP = Object.freeze(['groot-scherm']); // classroom displays: the whole app larger (web/js/groot.js, docs/reference/large-screens.md)
+// Flags of the whole app, no game of its own, each named here with what it switches.
+const APP = Object.freeze({
+  'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',
+  'groot-scherm': 'classroom displays: the whole app larger (js/groot.js, docs/reference/large-screens.md)',
+});
 
-test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language, or a shared flag of several games, or one of the whole app), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
   const shared = (id) => Object.hasOwn(SHARED, id) && SHARED[id].length > 1 && SHARED[id].every((g) => ids.has(g)) && !ids.has(id);
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id) || shared(id) || APP.includes(id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, a language, a shared flag or one of the whole app`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, a language, a shared flag or one of the whole app`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 

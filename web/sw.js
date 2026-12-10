@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-76e8412fee';
+const VERSION = 'bubbels-3117ffeab4';
 const ASSETS = [
   './',
   'index.html',
@@ -38,6 +38,7 @@ const ASSETS = [
   'js/unlock-code.js',
   'js/revoked.js',
   'js/app-csp.js',
+  'js/herstart.js',
   'js/test-build.js',
   'js/partner-build.js',
   'js/test-unlock.js',
@@ -430,20 +431,20 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '5c1b380ecf0392cb',
-  'index.html': '5c1b380ecf0392cb',
+  './': '7d26363f23ff9fe3',
+  'index.html': '7d26363f23ff9fe3',
   'css/style.css': '601af9d31181ecb7',
   'css/groot.css': '5456c3a58056cd87',
-  'css/splash.css': 'd2a02b003b20a46c',
+  'css/splash.css': '0b863f3600cf1ec8',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': 'b03bf84935ba69f2',
+  'js/main.js': '7a025db62e72a526',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '0c5a36a27ed74cee',
   'js/games.js': 'b819f2406ec0d223',
-  'js/release.js': '9eb75a6ec3859c16',
+  'js/release.js': 'f4cdf6657c5c4f3a',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
@@ -465,11 +466,12 @@ const HASHES = {
   'js/unlock-code.js': 'fc8ab21d7b3ed491',
   'js/revoked.js': '4c2488a00dc64785',
   'js/app-csp.js': 'f5e414ad63c3dbce',
+  'js/herstart.js': 'e906ecc9fe1280ba',
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': 'c06bdbec53dc9879',
   'js/tile-art.js': 'e68be10138be28f3',
-  'js/game-loaders.js': '69bb21dd1a23a3e4',
+  'js/game-loaders.js': '0a4ffbf69b5c6a7d',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
   'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',

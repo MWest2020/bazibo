@@ -14,6 +14,7 @@
 // fold), Settings offers nothing to buy and no code, Over Bazibo names the partner, no buying words and
 // no page error. Node 22 (its own fetch and WebSocket); no other dependency.
 import { execFileSync } from 'node:child_process';
+import { isBenignConsole, isConsoleError } from './partner-log.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = '') => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -104,12 +105,17 @@ lines.forEach((l, i) => {
   if (/FATAL EXCEPTION/.test(l) && lines.slice(i, i + 3).some((n) => n.includes(`Process: ${PKG}`))) problems.push(`crash: ${lines.slice(i, i + 4).join(' | ').trim()}`);
 });
 // (the shell's own modules are served by name, billing-native.js among them: those lines are not Google's)
+let benign = 0;
 for (const l of ours) {
   if (/Handling local request/.test(l)) continue;
   if (/billing|vending|GooglePlay|com\.google\.android\.gms|GoogleApiAvailability|Firebase/i.test(l)) problems.push(`the app's log names Google Play: ${l.trim()}`);
-  // a page error, as Capacitor logs the WebView's console
-  if (/^E\/Capacitor\/Console/.test(l)) problems.push(`page error: ${l.trim().slice(0, 200)}`);
+  // a page error, as Capacitor logs the WebView's console (one known line of Capacitor's own excepted, exactly)
+  if (isConsoleError(l)) {
+    if (isBenignConsole(l)) benign++;
+    else problems.push(`page error: ${l.trim().slice(0, 200)}`);
+  }
 }
+if (benign) say(`${benign} known Capacitor console line(s) not counted (its safe-area script ran before the page existed, ionic-team/capacitor#8530; tools/partner-log.mjs)`);
 console.log(`${ours.length} log lines of the app`);
 
 if (problems.length) {
