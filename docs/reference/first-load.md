@@ -76,16 +76,22 @@ connection drops one. Two nets, one release flag (`herstart-vangnet`, `true`; ki
   `bazibo-herstart`; without sessionStorage it never reloads by itself, so it can never loop. After
   that one try it shows a calm card on the splash, "Even geduld · Bazibo kon niet goed starten.
   Probeer het nog eens." with **Opnieuw proberen** (EN Try again, DE Nochmal versuchen; its own three
-  lines, since `t()` may be what did not load), styled by `css/splash.css`. A start that comes after
-  all takes the splash, and the card with it, away.
+  lines, since `t()` may be what did not load), styled by `css/splash.css`; the app behind it is inert
+  and hidden from screen readers meanwhile. A start that comes after all takes the splash and the card
+  away and gives the app back (`hideSplash`). The flag is asked of `release.js` (next to herstart.js,
+  `document.currentScript`) for at most 3 s: a stalled connection does not hold the net. When main.js
+  already took the splash away (a start that failed with its own card) herstart.js shows nothing.
 - **During play**, from `data-home` on, herstart.js does nothing at all. A game's code that does not
   come (a tile, Aankleden's "Naar Tekenen", the loading at idle) is asked once more at once (today's
   Chromium and Firefox fetch a failed module again on a new import; checked 10 Dec 2026), then the
   "Opnieuw" card, whose Opnieuw loads it again in the page. The page is never reloaded during play,
-  so the game the child is in and everything it holds stay as they are; saves are kept anyway.
+  so the game the child is in and everything it holds stay as they are; saves are kept anyway. Only
+  for a browser that keeps a failed module for the page (not seen in Chromium or Firefox; WebKit not
+  checked), a second Opnieuw for the same game tapped on the home screen, where no game is open (the
+  same calm moment as the update reload), starts anew.
 
 So a child never loses a game in progress: the only automatic reload happens before the home screen
-works, when no game can be open, and nothing in play reloads the page. `tests/herstart.test.js` (the
+works, when no game can be open, and nothing in a game reloads the page. `tests/herstart.test.js` (the
 guard: once per session, never after `data-home`, the card, the kill switch; the retry; main.js's
 Opnieuw), smoke part `herstart` (a startup module aborted in the first start: one reload, a good
 second start; aborted in every start: one reload, then the card at 390x844 and 320x568 in English

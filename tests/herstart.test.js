@@ -80,7 +80,7 @@ function start(store, { flag = true, splash = true, lang = ['nl-NL'] } = {}) {
     reload() { env.reloads += 1; },
     timers: [],
     later(fn, ms) { env.timers.push({ fn, ms }); },
-    flag: () => (flag instanceof Error ? Promise.reject(flag) : Promise.resolve(flag)),
+    flag: () => (flag === 'stall' ? new Promise(() => {}) : flag instanceof Error ? Promise.reject(flag) : Promise.resolve(flag)),
     search: '',
     langs: lang,
   };
@@ -90,6 +90,8 @@ function start(store, { flag = true, splash = true, lang = ['nl-NL'] } = {}) {
   return { doc, env, guard, win };
 }
 const settle = () => new Promise((r) => setTimeout(r, 0));
+/** The 20 s backstop's timer fires (and only that one: the flag's own wait is FLAG_MS). */
+const backstop = (s) => s.env.timers.filter((tm) => tm.ms === api.WAIT_MS).forEach((tm) => tm.fn());
 const scriptError = (s) => s.win.on.error({ target: { tagName: 'SCRIPT', src: 'js/main.js' } });
 const card = (s) => (s.doc.splashEl || s.doc.body).children.find((c) => c.className === 'herstart-card');
 
@@ -116,7 +118,7 @@ test('a start whose script failed reloads once, and the start after it is left a
   const second = start(tab);
   second.doc.documentElement.dataset.boot = '1';
   second.doc.documentElement.dataset.home = '1';
-  for (const tm of second.env.timers) tm.fn();
+  backstop(second);
   await settle();
   assert.equal(second.env.reloads, 0);
   assert.equal(card(second), undefined);
@@ -160,7 +162,7 @@ test('never once the home screen works: a game may be open, so no reload and no 
   scriptError(s);
   s.win.on.unhandledrejection({ reason: new TypeError('Failed to fetch dynamically imported module: https://bazibo.nl/games/tekenen/tekenen.js') });
   s.win.on.error({ message: 'ChunkLoadError', error: { name: 'ChunkLoadError' } });
-  for (const tm of s.env.timers) tm.fn();
+  backstop(s);
   await settle();
   assert.equal(s.env.reloads, 0);
   assert.equal(card(s), undefined);
@@ -201,19 +203,31 @@ test('the backstop: main.js not running after the wait with the splash up; not w
   assert.equal(a.env.timers.length, 1);
   assert.equal(a.env.timers[0].ms, api.WAIT_MS);
   assert.ok(api.WAIT_MS >= 15000, 'long enough for a slow first visit');
-  a.env.timers[0].fn();
+  backstop(a);
   await settle();
   assert.equal(a.env.reloads, 1);
   const b = start(session());
   b.doc.documentElement.dataset.boot = '1'; // main.js runs, boot is slow (fonts, styles): not a failed load
-  b.env.timers[0].fn();
+  backstop(b);
   await settle();
   assert.equal(b.env.reloads, 0);
   const c = start(session());
   c.doc.splashEl.classList.add('out'); // main.js took the splash away (a start that failed with its own card)
-  c.env.timers[0].fn();
+  backstop(c);
   await settle();
   assert.equal(c.env.reloads, 0);
+});
+
+test('no card once main.js took the splash away (a start that failed with its own card): main.js has it', async () => {
+  const tab = session();
+  tab.setItem(api.KEY, '1'); // the one reload is spent
+  const s = start(tab);
+  s.doc.splashEl.classList.add('out');
+  s.win.on.unhandledrejection({ reason: new TypeError('Failed to fetch dynamically imported module: x') });
+  await settle();
+  assert.equal(s.env.reloads, 0);
+  assert.equal(card(s), undefined);
+  assert.notEqual(s.doc.appEl.inert, true, '#app untouched');
 });
 
 test('without sessionStorage it never reloads by itself (no loop): the card at once', async () => {
@@ -229,7 +243,7 @@ test('without sessionStorage it never reloads by itself (no loop): the card at o
 test('the kill switch: with herstart-vangnet off nothing happens; when release.js cannot load the net acts', async () => {
   const off = start(session(), { flag: false });
   scriptError(off);
-  for (const tm of off.env.timers) tm.fn();
+  backstop(off);
   await settle();
   assert.equal(off.env.reloads, 0);
   assert.equal(card(off), undefined);
@@ -237,8 +251,18 @@ test('the kill switch: with herstart-vangnet off nothing happens; when release.j
   scriptError(lost);
   await settle();
   assert.equal(lost.env.reloads, 1);
-  // the real flag check reads release.js's released() (with ?test the smoke test's flags on top)
-  assert.match(SRC, /import\('\.\/release\.js'\)/);
+  // a release.js that never comes (a stalled connection) does not hold the net: after FLAG_MS it acts
+  const stall = start(session(), { flag: 'stall' });
+  scriptError(stall);
+  await settle();
+  assert.equal(stall.env.reloads, 0, 'still waiting for the flag');
+  stall.env.timers.filter((tm) => tm.ms === api.FLAG_MS).forEach((tm) => tm.fn());
+  await settle();
+  assert.equal(stall.env.reloads, 1);
+  assert.ok(api.FLAG_MS <= 5000);
+  // the real flag check reads release.js beside herstart.js (document.currentScript), its released()
+  assert.match(SRC, /new URL\('release\.js', here\)/);
+  assert.match(SRC, /import\(releaseUrl\)/);
   assert.equal(released('herstart-vangnet', { 'herstart-vangnet': false }), false);
 });
 
@@ -292,16 +316,27 @@ test('main.js: one more try for every game, Opnieuw in the page (never a reload)
   assert.match(src, /loadCode\(LOADERS\[id\], isOn\('herstart-vangnet'\)\)/);
   const fn = src.slice(src.indexOf('function showLoadFailed('), src.indexOf('const whenIdle'));
   assert.ok(fn.length > 100, 'showLoadFailed found');
-  // with the flag: Opnieuw opens the same game again in this page; a reload only when the flag is off
-  assert.match(fn, /isOn\('herstart-vangnet'\)\s*\?\s*\(\) => \{[^}]*startGame\(id\);\s*\}\s*:\s*\(\) => location\.reload\(\)/);
-  assert.equal((fn.match(/location\.reload/g) || []).length, 1);
+  // with the flag: Opnieuw opens the same game again in this page; a new start only on the home screen after an
+  // Opnieuw in the page failed too (a browser that keeps a failed module), or with the flag off
+  assert.match(fn, /const inPage = \(\) => \{[^}]*startGame\(id\);\s*\}/);
+  assert.match(fn, /const calmRestart = \(\) => currentScreen\(\) === 'home' && failedInPage\.has\(id\);/);
+  assert.match(fn, /isOn\('herstart-vangnet'\) \? \(\) => \(calmRestart\(\) \? location\.reload\(\) : inPage\(\)\) : \(\) => location\.reload\(\)/);
+  assert.equal((fn.match(/location\.reload/g) || []).length, 2);
   assert.match(src, /showLoadFailed\(id\)/);
   // the only other reloads in main.js: the update at a calm moment (home, no card, no tap waiting)
   const reloads = src.split('\n').filter((l) => /location\.reload\(\)/.test(l) && !l.trim().startsWith('//'));
-  assert.equal(reloads.length, 2, reloads.join('\n'));
+  assert.equal(reloads.length, 2, reloads.join('\n')); // showLoadFailed's line (home only, or killed) and the calm update
   // main.js marks that it runs, right after its imports (the backstop's "main.js never ran")
   const body = src.slice(src.lastIndexOf('\nimport '));
   assert.ok(body.indexOf("document.documentElement.dataset.boot = '1'") > 0 && body.indexOf("document.documentElement.dataset.boot = '1'") < body.indexOf('async function boot'));
+});
+
+test("main.js's hideSplash gives #app back (inert, aria-hidden) when a start comes after the card", () => {
+  const src = readFileSync(join(WEB, 'js/main.js'), 'utf8');
+  const fn = src.slice(src.indexOf('function hideSplash('), src.indexOf('boot().catch'));
+  assert.match(fn, /app\.inert = false/);
+  assert.match(fn, /removeAttribute\('aria-hidden'\)/);
+  assert.ok(fn.indexOf('app.inert = false') < fn.indexOf("classList.contains('out')"), 'also when the splash is already on its way out');
 });
 
 test('index.html: herstart.js is a classic script in the head, before main.js, after app-csp.js; cached by the worker', () => {

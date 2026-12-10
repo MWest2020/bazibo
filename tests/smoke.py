@@ -14303,7 +14303,7 @@ def herstart_start(browser, base, problems):
         problems.append(f"{label}: nothing was aborted (the route did not catch storage.js)")
     if page._hs_loads != 2:
         problems.append(f"{label}: {page._hs_loads} loads of the page, expected 2 (one reload)")
-    if took > 15:
+    if took > 18:
         problems.append(f"{label}: ready only after {took:.1f} s: the reload came from the backstop, not from the failed script")
     if page.evaluate(f"sessionStorage.getItem('{HERSTART_KEY}')") != "1":
         problems.append(f"{label}: the session's mark of the one reload is not set")
@@ -14369,8 +14369,36 @@ def herstart_wait(browser, base, problems):
         page.wait_for_selector("html[data-ready='1']", timeout=30000)
         if page._hs_loads != 2 or not held:
             problems.append(f"{label}: {page._hs_loads} loads, {len(held)} held")
+        page.wait_for_timeout(300)
+        if herstart_card_shown(page) or page.evaluate("(() => { const a = document.getElementById('app'); return a.inert || a.hasAttribute('aria-hidden'); })()"):
+            problems.append(f"{label}: after the good second start the card is there or the app is inert")
     except PlaywrightTimeout:
         problems.append(f"{label}: a hanging start was not reloaded ({page._hs_loads} loads, {len(held)} held)")
+    ctx.close()
+    # slow in every start: one reload, the card, then the start comes after all: the app is usable (not inert)
+    ctx, page = herstart_ctx(browser)
+    ctx.add_init_script("window.__baziboHerstartMs = 1500;")
+    held = []
+    page.route("**/js/storage.js", lambda route: held.append(route))
+    page.goto(base + "/index.html?test", wait_until="commit")
+    try:
+        page.wait_for_selector("#splash .herstart-card button", timeout=20000)
+        page.unroute("**/js/storage.js")
+        for r in held:
+            try:
+                r.continue_()
+            except Exception:
+                pass
+        page.wait_for_selector("html[data-home='1']", timeout=30000)
+        page.wait_for_timeout(400)
+        stuck = page.evaluate("(() => { const a = document.getElementById('app'); return [a.inert, a.getAttribute('aria-hidden'), !!document.getElementById('splash')]; })()")
+        if stuck != [False, None, False]:
+            problems.append(f"{label}: a late start after the card: #app inert/aria-hidden/splash {stuck}")
+        page.locator("#tile-memory").scroll_into_view_if_needed()
+        page.locator("#tile-memory").tap()
+        page.wait_for_selector("#screen-memory-menu.active, #screen-memory.active", timeout=15000)
+    except PlaywrightTimeout:
+        problems.append(f"{label}: a late start after the card: no card, or the app did not work ({page._hs_loads} loads)")
     ctx.close()
     # killed: the same hang, and no reload, no card
     ctx, page = herstart_ctx(browser)
@@ -15928,7 +15956,7 @@ def gevoelens_extras(browser, base, problems):
     after = gv_save_text(page)
     if after != before or "verdrietig" in after:
         problems.append(f"{label}: the save changed after a pick of today's feeling: {before[:120]!r} -> {after[:120]!r}")
-    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage).filter((k) => k !== 'bazibo-herstart'))") != "[]":  # js/herstart.js's one-bit mark of a start it reloaded (#221) is not the child's
         problems.append(f"{label}: something in sessionStorage")
     page.locator("#gevoelens-today").tap()
     page.wait_for_timeout(120)
@@ -16120,7 +16148,7 @@ def gevoelens_ok(browser, base, problems):
     after = gv_save_text(page)
     if after != before:
         problems.append(f"{label}: the save changed after a pick of oké: {before[:120]!r} -> {after[:120]!r}")
-    if page.evaluate("JSON.stringify(Object.keys(sessionStorage))") != "[]":
+    if page.evaluate("JSON.stringify(Object.keys(sessionStorage).filter((k) => k !== 'bazibo-herstart'))") != "[]":  # js/herstart.js's one-bit mark of a start it reloaded (#221) is not the child's
         problems.append(f"{label}: something in sessionStorage")
     # Teken een gevoel
     page.locator("#gevoelens-draw").tap()

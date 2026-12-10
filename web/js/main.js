@@ -878,16 +878,22 @@ function cancelOpening() {
 
 /** A game's code did not come (offline on the first visit, a connection that broke): try again, or back.
  *  With the release flag herstart-vangnet (#221; Mark, 10 Dec 2026: "Kind verliest huidig spel dan niet?")
- *  Opnieuw loads it again in this page, never a reload: the game the child is in (Aankleden's "Naar
- *  Tekenen" asks for Tekenen from inside a game) and everything in memory stay as they are. Only with the
- *  flag killed it is a new start, as before. */
+ *  Opnieuw loads it again in this page: the game the child is in (Aankleden's "Naar Tekenen" asks for
+ *  Tekenen from inside a game) and everything in memory stay as they are. Today's Chromium and Firefox
+ *  fetch a failed module again; for a browser that keeps it, a second Opnieuw for the same game on the
+ *  home screen (no game open, the update reload's calm moment) starts anew. Never a reload from a game.
+ *  With the flag killed Opnieuw is a new start, as before. */
+const failedInPage = new Set(); // games whose Opnieuw in the page failed too (a browser that keeps a failed import)
 function showLoadFailed(id) {
-  const again = isOn('herstart-vangnet')
-    ? () => {
-        $('#overlay').hidden = true; // not hideOverlay(): no update reload between Opnieuw and its game
-        startGame(id);
-      }
-    : () => location.reload();
+  const inPage = () => {
+    failedInPage.add(id);
+    $('#overlay').hidden = true; // not hideOverlay(): no update reload between Opnieuw and its game
+    startGame(id);
+  };
+  // the second Opnieuw for the same game, tapped on the home screen (the calm moment of the update reload:
+  // no game open), may start anew, for a browser that keeps a failed module for the page; never in a game
+  const calmRestart = () => currentScreen() === 'home' && failedInPage.has(id);
+  const again = isOn('herstart-vangnet') ? () => (calmRestart() ? location.reload() : inPage()) : () => location.reload();
   showOverlay({
     title: t('error.title'),
     text: t('home.loadFailed'),
@@ -1550,6 +1556,12 @@ function listenForBack() {
 // the home tiles are drawn; then a short fade and it is gone. Also when the start fails, so a card
 // that explains it is never hidden behind the splash.
 function hideSplash() {
+  // js/herstart.js's card (a slow start it gave up on) made the app inert behind the splash: give it back
+  const app = document.getElementById('app');
+  if (app?.inert || app?.hasAttribute('aria-hidden')) {
+    app.inert = false;
+    app.removeAttribute('aria-hidden');
+  }
   const el = document.getElementById('splash');
   if (!el || el.classList.contains('out')) return;
   el.classList.add('out');

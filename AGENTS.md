@@ -66,8 +66,9 @@ in the head, before main.js) reloads a start whose script did not load (an `erro
 the splash up; main.js sets `data-boot`) exactly once per session (`sessionStorage` `bazibo-herstart`;
 none without it), then shows a calm card on the splash with "Opnieuw proberen". From `data-home` on it
 does nothing. A game's code that does not come is asked once more at once (`loadCode` in
-`game-loaders.js`), then the "Opnieuw" card, which loads it again in the page: never a reload during
-play. Release flag `herstart-vangnet` (`true`, built as quality by default; only a kill switch).
+`game-loaders.js`), then the "Opnieuw" card, which loads it again in the page: never a reload from a
+game (only a second Opnieuw for the same game on the home screen starts anew, for a browser that keeps a
+failed module). The card's three lines are the one exception to `t()` (i18n.js may be what failed). Release flag `herstart-vangnet` (`true`, built as quality by default; only a kill switch).
 Tests: `tests/herstart.test.js`, smoke part `herstart`. Keep any new `location.reload()` out of play.
 
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its

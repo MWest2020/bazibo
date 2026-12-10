@@ -27,6 +27,7 @@
 
   var KEY = 'bazibo-herstart';
   var WAIT_MS = 20000; // main.js not running by then, with the splash still up: treat it as failed
+  var FLAG_MS = 3000; // the flag (release.js) not in by then: a stalled connection, act as on
   var TEXT = {
     nl: { title: 'Even geduld', text: 'Bazibo kon niet goed starten. Probeer het nog eens.', retry: 'Opnieuw proberen' },
     en: { title: 'One moment', text: 'Bazibo could not start properly. Please try again.', retry: 'Try again' },
@@ -65,6 +66,7 @@
 
     // the home screen works: a game can be open from here, so never reload
     var home = function () { return !!(html.dataset && html.dataset.home); };
+    // (main.js's hideSplash gives #app back to the keyboard and screen readers when a late start comes after all)
     var mainRan = function () { return !!(html.dataset && html.dataset.boot); };
     var splash = function () { return doc.getElementById('splash'); };
     var splashUp = function () {
@@ -91,7 +93,8 @@
     }
 
     function showCard() {
-      if (state.card) return;
+      // only on the splash: once main.js took it away (a start that failed with its own card) it is main.js's
+      if (state.card || !splashUp()) return;
       var host = splash() || doc.body;
       if (!host) return;
       state.card = true;
@@ -130,8 +133,12 @@
     function trouble() {
       if (acted || home()) return;
       acted = true;
-      Promise.resolve()
-        .then(env.flag)
+      // the flag, but never waiting for it longer than FLAG_MS: a stalled release.js is no reason to wait for ever
+      var flag = Promise.resolve().then(env.flag);
+      var stalled = new Promise(function (done) {
+        env.later(function () { done(true); }, env.flagMs || FLAG_MS);
+      });
+      Promise.race([flag, stalled])
         .then(
           function (on) { return on !== false; },
           function () { return true; }, // release.js did not load either: the net is what this start needs
@@ -171,7 +178,7 @@
     return { onError: onError, onRejection: onRejection, check: check, install: install, state: state };
   }
 
-  var api = { makeGuard: makeGuard, isLoadFailure: isLoadFailure, pickText: pickText, KEY: KEY, WAIT_MS: WAIT_MS, TEXT: TEXT };
+  var api = { makeGuard: makeGuard, isLoadFailure: isLoadFailure, pickText: pickText, KEY: KEY, WAIT_MS: WAIT_MS, FLAG_MS: FLAG_MS, TEXT: TEXT };
   if (root.__herstartTest) {
     root.__herstartTest.api = api; // tests/herstart.test.js runs this file in a sandbox
     return;
@@ -183,7 +190,15 @@
   } catch (e) {
     store = null;
   }
-  var testing = /[?&]test\b/.test(win.location.search);
+  var testing = false;
+  try {
+    testing = new URLSearchParams(win.location.search).has('test'); // as main.js
+  } catch (e) {
+    testing = false;
+  }
+  // release.js beside this script, wherever the page is (never resolved against the page's address)
+  var here = win.document.currentScript && win.document.currentScript.src;
+  var releaseUrl = here ? new URL('release.js', here).href : new URL('js/release.js', win.location.href).href;
   makeGuard({
     doc: win.document,
     store: store,
@@ -191,7 +206,7 @@
     later: function (fn, ms) { win.setTimeout(fn, ms); },
     // the kill switch: release.js's flag (with ?test the smoke test's own on top, as main.js does)
     flag: function () {
-      return import('./release.js').then(function (m) {
+      return import(releaseUrl).then(function (m) {
         var own = testing && win.__baziboRelease;
         return m.released('herstart-vangnet', own ? Object.assign({}, m.RELEASE, own) : m.RELEASE);
       });
