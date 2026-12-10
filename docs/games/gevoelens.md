@@ -102,8 +102,9 @@ brief, checked by hand); the screens in `gevoelens.js`.
   - "Bol wast de handen voor het eten, zoals altijd." (a tap over a basin, a bar of soap)
 
   After oké the friend shows the oké face and the line is "Ja, Bol voelt zich oké. Er gebeurt niks
-  bijzonders, dan voel je je gewoon oké." (one line for all four; EN "Nothing special is happening, so you
-  just feel okay.", DE "Es passiert nichts Besonderes, dann fühlst du dich einfach ganz okay."). The
+  bijzonders. Dat voelt vaak gewoon oké." (one line for all four; EN "Nothing special is happening. That
+  often just feels okay.", DE "Es passiert nichts Besonderes. Das fühlt sich oft einfach ganz okay an.";
+  since 10 Dec 2026 without "je", see below). The
   stories say "de tanden", "de jas" (never "zijn" or "haar", in English "their"). The pictures are drawn in
   code in the style of the others (agy was logged out), checked by hand next to the friends.
 
@@ -119,8 +120,8 @@ brief, checked by hand); the screens in `gevoelens.js`.
   tap on oké ends the question like the face that fits (`okAlways`, `accepted` in `rules.js`): it never
   rests or greys, there is no "Kijk nog eens", no glow and no "zo voelen de meeste kinderen zich dan"
   afterwards. Oké stays lit, the friend shows the oké face (never a hint of another feeling), and the line is
-  "Oké is ook goed. Je mag je gewoon oké voelen." (EN "Okay is fine too. It is alright to just feel okay.",
-  DE "Ganz okay ist auch gut. Du darfst dich einfach ganz okay fühlen."). In its own ordinary-moment stories
+  "Oké is ook goed. Iedereen mag zich gewoon oké voelen." (EN "Okay is fine too. It is alright to just feel
+  okay.", DE "Ganz okay ist auch gut. Jeder darf sich einfach ganz okay fühlen."). In its own ordinary-moment stories
   the line stays Bol's line above. The round goes on with Verder; the story counts for the dots and the
   stars like any answer that fits, so a child who picks oké every time finishes every round with its three
   stars (tested). The other faces keep their behaviour: the face that fits ends the question, a face that
@@ -144,6 +145,34 @@ brief, checked by hand); the screens in `gevoelens.js`.
   smaller and the options stand 8 px apart, so a long line after a story, the story card, the faces and
   Verder fit without scrolling. `gevoelens-ok live` puts both on
   for players: the seventh face in the two corners and oké in the 3-5 rounds.
+- **About someone, never about the child** (Mark's mail of 10 Dec 2026, 08:44: "bij omgevallen blokjes
+  staat er can make [you] really angry. beter ipv you gewoon someone zeggen"). Since #239 the questions are
+  about a friend; now the lines around a story are too. The tower's line is "Als iemand expres een toren
+  omgooit, kan dat iemand heel boos maken." (EN "... it can make someone really angry.", DE "... kann das
+  jemanden richtig wütend machen."), and every line after a story, every hint, thermometer story, helper's
+  line and answer speaks about someone, the friend by name ("Hoe voelt Bol zich vóór de sprong?", "Een
+  verrassingsfeest, helemaal voor Blokje") or no one ("In het donker is niet te zien wat er is"), never
+  "je", "you" or "du" (`tests/gevoelens-meer.test.js` reads them all in three languages). The how-to cards
+  ("En als iemand zich zo voelt", "Soms voelt iemand twee dingen tegelijk") too. Not changed: the free
+  corners Hoe voel jij je vandaag? and Teken een gevoel, which are the child's own moment, and the lines
+  that tell the child what to do or look at ("Zie je de traan?", "kies ze allebei"). No flag: a fix.
+- **More than one face fits** (the same mail: "Het kindje heeft net gekozen voor ik voel me ok. daarna
+  surprised (wat ook een legitieme reactie is)"; release flag `gevoelens-meer`, `'test'`). Each story lists
+  the other feelings that fit it for some children too (`also` in `STORIES`, added conservatively, two at
+  most): sudden things can surprise (the tower knocked over: boos, verdrietig, verrast; the ice cream, the
+  balloon, the cuddly toy grabbed: verrast), a sad or angry moment is often both, a nice surprise or a thing
+  done yourself also makes happy. With the flag on a face question carries that list and a tap on one of
+  them is accepted like the face that fits (`alsoFits`, `accepted`): never greyed, the line "Ja, dat kan
+  ook! Blokje is verrast. Iedereen voelt het een beetje anders." (EN "Yes, that works too! ...", DE "Ja, das
+  kann auch sein! ..."), the friend shows that face, Verder. Everything else stays: what glows after two
+  tries is the face most children name (`expected`), the 2:1 rule counts that face, oké stays always good,
+  the faces that do not fit rest, and nothing is stored. The rounds do not change (the same seed gives the
+  same round, only `also` is added), so a feeling close to the one that fits (`CLOSE`: boos and verdrietig,
+  blij and verrast or trots, bang and verrast) is listed but still never on screen beside it; in practice
+  verrast in the ice cream, balloon, tower and grabbed-toy stories is what a child can now pick. Round t1-3
+  on the acceptance site has the tower with verrast (smoke part `gevoelens-meer`). 6-7 and 8-10: the same
+  for their face questions; their words, helpers, mixed stories and thermometers are unchanged.
+  `gevoelens-meer live` puts it on for players.
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and
   8-10.
 - Release flag `gevoelens` (`'test'` in `web/js/release.js`): on the acceptance site and in the PR
@@ -154,5 +183,8 @@ the free part, a transfer, privacy), `tests/gevoelens-ok.test.js` (oké: the pic
 four faces and one oké story a round in 3-5 over every menu round and 200 seeds, oké accepted in every
 story and every round finished by oké alone, the other faces as before, 6-7 and 8-10 unchanged),
 `tests/gevoelens.solvable.test.js` (every menu round and 300 seeded rounds per tier played to the end
-through `choose`, with the flag off and on, and with the flag on also by always picking oké), smoke part `gevoelens` (with `gevoelens_ok` and
-`gevoelens_ok_rounds`).
+through `choose`, with the flags off and on, with `gevoelens-ok` on also by always picking oké, with
+`gevoelens-meer` on also by every other face that fits), `tests/gevoelens-meer.test.js` (the other faces:
+valid, the rounds unchanged, accepted straight away and after a miss, the glow still on the face most
+children name; the lines never "je", "you" or "du"), smoke part `gevoelens` (with `gevoelens_ok`,
+`gevoelens_ok_rounds` and `gevoelens_meer`).

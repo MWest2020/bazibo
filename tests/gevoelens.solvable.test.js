@@ -3,6 +3,7 @@
 // rule (choose): first a tap on every option that does not fit (never counted; then what fits glows), then the options that fit, in the order the question wants (a face, two feelings at
 // once, the thermometer from a little to a lot); a help question ends with whichever helper is picked.
 // With the flag on, a child who always picks oké finishes every 3-5 round too (oké is always good, Mark 9 Dec 2026).
+// With gevoelens-meer, every other face that fits a story and is on screen ends its question too (Mark 10 Dec 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, OK, fixedRound, makeRound, startQuestion, choose, expected, accepted } from '../web/games/gevoelens/rules.js';
@@ -38,7 +39,9 @@ function playOk(q, where) {
   if (!q.options.includes(OK)) return playQuestion(q, where);
   const r = choose(q, startQuestion(), OK);
   assert.ok(r.fits && r.done, `${where}: oké ends it`);
-  const other = q.options.find((x) => x !== OK && x !== q.right);
+  // a face that does not fit first (with gevoelens-meer a face that fits too would end it already)
+  const other = q.options.find((x) => !accepted(q, startQuestion()).includes(x));
+  if (!other) return true;
   const late = choose(q, choose(q, startQuestion(), other).st, OK);
   assert.ok(late.fits && late.done, `${where}: oké after ${other} ends it`);
   return true;
@@ -54,13 +57,32 @@ function playRound(qs, where) {
   return true;
 }
 
-for (const ok of [false, true]) {
-  // ok: the release flag gevoelens-ok (oké as a fourth face in 3-5, and one oké story a round)
-  const flag = ok ? ' with oké' : '';
-  for (const tier of TIER_IDS) {
-    test(`${tier}${flag}: every menu round and 300 seeded rounds can be finished`, () => {
-      for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, ok), `${tier}-${n}${flag}`));
-      for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, ok }), `${tier} seed ${seed}${flag}`));
-    });
+/** With gevoelens-meer: every other face that fits and is on screen ends the question too, straight away
+ *  and after a face that did not fit. */
+function playAlso(q, where) {
+  for (const f of (q.also || []).filter((x) => q.options.includes(x) && x !== q.right)) {
+    const r = choose(q, startQuestion(), f);
+    assert.ok(r.fits && r.done, `${where}: ${f} ends it`);
+    const other = q.options.find((x) => !accepted(q, startQuestion()).includes(x));
+    if (other) {
+      const late = choose(q, choose(q, startQuestion(), other).st, f);
+      assert.ok(late.fits && late.done, `${where}: ${f} after ${other} ends it`);
+    }
+  }
+  return true;
+}
+
+for (const meer of [false, true]) {
+  for (const ok of [false, true]) {
+    // ok: the release flag gevoelens-ok (oké as a fourth face in 3-5, and one oké story a round);
+    // meer: gevoelens-meer (the other faces that fit a story are accepted too)
+    const flag = `${ok ? ' with oké' : ''}${meer ? ' with meer' : ''}`;
+    const play = (qs, where) => playRound(qs, where) && qs.every((q, i) => playAlso(q, `${where} q${i}`));
+    for (const tier of TIER_IDS) {
+      test(`${tier}${flag}: every menu round and 300 seeded rounds can be finished`, () => {
+        for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(play(fixedRound(`${tier}-${n}`, ok, meer), `${tier}-${n}${flag}`));
+        for (let seed = 1; seed <= 300; seed++) assert.ok(play(makeRound({ tier, seed: seed * 104729, ok, meer }), `${tier} seed ${seed}${flag}`));
+      });
+    }
   }
 }

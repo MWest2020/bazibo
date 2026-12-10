@@ -99,13 +99,13 @@ test('the ordinary-moment stories: everyday, a picture, the words in NL, EN and 
     }
   }
   assert.equal(new Set(OK_STORIES.map((x) => x.friend)).size, FRIENDS.length, 'every friend has one');
-  assert.equal(s.nl['gevoelens.why.oke'], 'Er gebeurt niks bijzonders, dan voel je je gewoon oké.');
+  assert.equal(s.nl['gevoelens.why.oke'], 'Er gebeurt niks bijzonders. Dat voelt vaak gewoon oké.');
   assert.ok(s.en['gevoelens.why.oke'] && s.de['gevoelens.why.oke']);
   assert.doesNotMatch(s.de['gevoelens.why.oke'], /\b(Sie|Ihnen)\b/);
   for (const l of ['nl', 'en', 'de']) for (const k of ['{name}', '{feeling}', '{why}']) assert.ok(s[l]['gevoelens.yesOk'].includes(k), `${l} yesOk ${k}`);
   assert.equal(
     s.nl['gevoelens.yesOk'].replace('{name}', 'Bol').replace('{feeling}', s.nl['gevoelens.feeling.oke']).replace('{why}', s.nl['gevoelens.why.oke']),
-    'Ja, Bol voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.',
+    'Ja, Bol voelt zich oké. Er gebeurt niks bijzonders. Dat voelt vaak gewoon oké.',
   );
 });
 
@@ -238,7 +238,7 @@ test('oké only where it is on screen: never in the rounds without the flag, nor
 
 test('gevoelens.js: the rounds take the flag, an oké story ends with Bol\'s line', () => {
   const src = readFileSync(new URL('gevoelens.js', DIR), 'utf8');
-  assert.match(src, /fixedRound\(id, isOn\('gevoelens-ok'\)\)/);
+  assert.match(src, /fixedRound\(id, isOn\('gevoelens-ok'\), isOn\('gevoelens-meer'\)\)/);
   assert.match(src, /'gevoelens\.yesOk'.*'gevoelens\.why\.oke'/);
   assert.match(src, /qq\.kind === 'face' && opt === OK\) game\.said = \['gevoelens\.okAlways', \{\}\]/, 'oké in any other story: the warm line');
   assert.match(src, /friendSvg\(qq\.friend, st\.picked\[0\] \|\| qq\.right\)/, 'the friend shows the face picked, never a hint of another');

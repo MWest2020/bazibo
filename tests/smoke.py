@@ -15218,8 +15218,9 @@ def kralen_layouts(browser, base, problems):
 # (?test only), so the game is still played start to finish; gevoelens_hidden checks that without it
 # there is no way in.
 # oké (release flag gevoelens-ok) off in the parts of before (three faces in 3-5, six to pick), so they keep
-# checking those after the flag goes live; on in gevoelens_ok and gevoelens_ok_rounds
-GEVOELENS_ON = {"gevoelens": True, "gevoelens-ok": False}
+# checking those after the flag goes live; on in gevoelens_ok and gevoelens_ok_rounds. gevoelens-meer (more
+# than one face fits a story) off in every part but gevoelens_meer, so they keep checking one face that fits.
+GEVOELENS_ON = {"gevoelens": True, "gevoelens-ok": False, "gevoelens-meer": False}
 GV_FEELINGS = ("blij", "verdrietig", "boos", "bang", "verrast", "trots")
 GEVOELENS_SIX = GEVOELENS_ON
 
@@ -15836,7 +15837,7 @@ def gevoelens_ok(browser, base, problems):
     Screenshots shots/gevoelens-ok-*."""
     label = "gevoelens-ok"
     order = ["blij", "trots", "verrast", "oke", "verdrietig", "boos", "bang"]
-    on = {"gevoelens": True, "gevoelens-ok": True}
+    on = {"gevoelens": True, "gevoelens-ok": True, "gevoelens-meer": False}  # one face fits (gevoelens-meer off: the behaviour of before)
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
     page.locator("#tile-gevoelens").scroll_into_view_if_needed()
     page.locator("#tile-gevoelens").tap()
@@ -15947,7 +15948,7 @@ def gevoelens_ok_rounds(browser, base, problems):
     the menu shows four faces in every story, oké among them; another face tapped where it does not fit
     rests (greyed, "Kijk nog eens naar het plaatje", nothing counted, no glow yet); oké is always good (Mark,
     9 Dec 2026: "het is een safe-space voor die kleine"): tapped in a sad, angry or scary story it is
-    accepted, never greyed, with "Oké is ook goed. Je mag je gewoon oké voelen.", the friend with the oké face,
+    accepted, never greyed, with "Oké is ook goed. Iedereen mag zich gewoon oké voelen.", the friend with the oké face,
     no glow and Verder; the oké story (Bol wacht op de bus) by a tap on oké: Bol with the oké face and "Er
     gebeurt niks bijzonders, dan voel je je gewoon oké."; the round to its end card with 3 stars, the save
     holding the stars only; then round t1-2 played with oké only, to its end card with 3 stars; axe on the
@@ -15956,7 +15957,7 @@ def gevoelens_ok_rounds(browser, base, problems):
     390x844 and 320x568 in German ("ganz okay") and 768x1024; 6-7 keeps its four faces without oké.
     Screenshots shots/gevoelens-ok-ronde-*."""
     label = "gevoelens-ok rounds"
-    on = {"gevoelens": True, "gevoelens-ok": True}
+    on = {"gevoelens": True, "gevoelens-ok": True, "gevoelens-meer": False}  # one face fits (gevoelens-meer off: the behaviour of before)
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
     page.locator("#tile-gevoelens").scroll_into_view_if_needed()
     page.locator("#tile-gevoelens").tap()
@@ -16007,7 +16008,7 @@ def gevoelens_ok_rounds(browser, base, problems):
             status = page.inner_text("#gv-status")
             if not st["st"]["done"] or st["st"]["picked"] != ["oke"] or st["st"]["tried"] or st["st"]["help"]:
                 problems.append(f"{label}: oké in the {q['right']} story {q['story']}: {st['st']}")
-            if status != "Oké is ook goed. Je mag je gewoon oké voelen." or "Kijk nog eens" in status or "meeste kinderen" in status:
+            if status != "Oké is ook goed. Iedereen mag zich gewoon oké voelen." or "Kijk nog eens" in status or "meeste kinderen" in status:
                 problems.append(f"{label}: after oké in the {q['right']} story the line says {status!r}")
             if page.locator("#gv-opts .gv-opt.tried").count() or page.locator("#gv-opts .gv-opt.glow").count():
                 problems.append(f"{label}: after oké in the {q['right']} story a face is greyed or glows")
@@ -16034,7 +16035,7 @@ def gevoelens_ok_rounds(browser, base, problems):
             page.screenshot(path=str(SHOTS / "gevoelens-ok-ronde-oke-390x844.png"))
             gv_tap(page, cdp, "oke")
             status = page.inner_text("#gv-status")
-            if not gv_state(page)["st"]["done"] or status != "Ja, Bol voelt zich oké. Er gebeurt niks bijzonders, dan voel je je gewoon oké.":
+            if not gv_state(page)["st"]["done"] or status != "Ja, Bol voelt zich oké. Er gebeurt niks bijzonders. Dat voelt vaak gewoon oké.":
                 problems.append(f"{label}: after oké in its story: {gv_state(page)['st']}, says {status!r}")
             if not page.is_visible("#gv-friend") or not page.locator("#gv-friend .gv-friend-svg").count() or not page.is_visible("#gv-next"):
                 problems.append(f"{label}: after oké no friend or no Verder")
@@ -16069,7 +16070,7 @@ def gevoelens_ok_rounds(browser, base, problems):
         # the warm line after every story, and the oké story's own line (it names its friend)
         line = page.inner_text("#gv-status")
         ok_story = st["q"]["right"] == "oke"
-        if (ok_story and not (line.startswith("Ja, ") and line.endswith("Er gebeurt niks bijzonders, dan voel je je gewoon oké."))) or (not ok_story and line != "Oké is ook goed. Je mag je gewoon oké voelen."):
+        if (ok_story and not (line.startswith("Ja, ") and line.endswith("Er gebeurt niks bijzonders. Dat voelt vaak gewoon oké."))) or (not ok_story and line != "Oké is ook goed. Iedereen mag zich gewoon oké voelen."):
             problems.append(f"{label}: t1-2 story {i} ({st['q']['right']}) after oké says {line!r}")
         gv_next(page, cdp)
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
@@ -16144,6 +16145,140 @@ def gevoelens_ok_rounds(browser, base, problems):
                 problems.append(f"{lab}: 6-7's first story has {q['options']}")
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
+
+def gv_to_question(page, cdp, k):
+    """Play the round in hand by what fits until question k is on screen."""
+    for _ in range(k):
+        gv_finish_question(page, cdp)
+        gv_next(page, cdp)
+
+
+def gv_start_round(page, rid):
+    page.evaluate(f"window.__bubbels.gevoelens.start('{rid}')")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def gevoelens_meer(browser, base, problems):
+    """More than one face fits a story (release flag gevoelens-meer; Mark's mail of 10 Dec 2026: the tower
+    knocked over, the child picked verrast, "wat ook een legitieme reactie is"), at 390x844 by real touch
+    under the real CSP, with oké on as on the acceptance site: round t1-3 from the menu, its third story
+    the tower (Iemand gooit expres de toren van Blokje om) with boos, verrast, oké and trots; trots does not
+    fit and rests, and what glows is boos only (the face most children name, not verrast or oké); then
+    verrast is accepted like the face that fits: never greyed, "Ja, dat kan ook! Blokje is verrast. Iedereen
+    voelt het een beetje anders.", Blokje drawn with the verrast face, Verder; the round to its end card with
+    3 stars and nothing but the stars saved. Round t1-3 again with boos: the why line says "iemand", never
+    "je". With the flag off verrast still rests there (the behaviour of before). At 320x568 in English and
+    844x390 in German the line after verrast stays whole and in sight with Verder. Screenshots
+    shots/gevoelens-meer-*."""
+    label = "gevoelens-meer"
+    on = {"gevoelens": True, "gevoelens-ok": True, "gevoelens-meer": True}
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=on)
+    page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+    page.locator("#tile-gevoelens").tap()
+    page.wait_for_timeout(150)
+    page.locator("#gevoelens-menu .level-cell[data-round='t1-3']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    gv_to_question(page, cdp, 2)
+    q = gv_state(page)["q"]
+    if q["story"] != "toren" or q["right"] != "boos" or "verrast" not in q["options"] or "verrast" not in (q.get("also") or []):
+        problems.append(f"{label}: t1-3's third story is {q}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if page.inner_text("#gv-story") != "Iemand gooit expres de toren van Blokje om.":
+        problems.append(f"{label}: the story says {page.inner_text('#gv-story')!r}")
+    miss = next(f for f in q["options"] if f not in ("boos", "verrast", "oke"))
+    gv_tap(page, cdp, miss)
+    st = gv_state(page)
+    glow = page.eval_on_selector_all("#gv-opts .gv-opt.glow", "els => els.map((e) => e.dataset.opt)")
+    if st["st"]["tried"] != [miss] or st["st"]["done"] or glow != ["boos"]:
+        problems.append(f"{label}: {miss} in the tower story: {st['st']}, glowing {glow} (only boos should glow)")
+    page.screenshot(path=str(SHOTS / "gevoelens-meer-glow-390x844.png"))
+    gv_tap(page, cdp, "verrast")
+    st = gv_state(page)
+    status = page.inner_text("#gv-status")
+    if not st["st"]["done"] or st["st"]["picked"] != ["verrast"]:
+        problems.append(f"{label}: verrast did not end the tower story: {st['st']}")
+    if status != "Ja, dat kan ook! Blokje is verrast. Iedereen voelt het een beetje anders.":
+        problems.append(f"{label}: after verrast the line says {status!r}")
+    if re.search(r"\b(fout|wrong|verkeerd)\b|Kijk nog eens|meeste kinderen", status, re.I):
+        problems.append(f"{label}: the line says {status!r}")
+    if not page.locator("#gv-opts .gv-opt.on[data-opt='verrast']").count() or page.locator("#gv-opts .gv-opt.rest[data-opt='verrast']").count() or page.locator("#gv-opts .gv-opt.glow").count():
+        problems.append(f"{label}: verrast is not lit once accepted, or something still glows")
+    drawn, face = page.evaluate("() => import('./games/gevoelens/art.js').then((m) => { const d = document.createElement('div'); d.innerHTML = m.friendSvg('blokje', 'verrast'); return [document.querySelector('#gv-friend').innerHTML, d.innerHTML]; })")
+    if not page.is_visible("#gv-friend") or drawn != face or not page.is_visible("#gv-next"):
+        problems.append(f"{label}: Blokje is not drawn with the verrast face, or no Verder")
+    page.screenshot(path=str(SHOTS / "gevoelens-meer-verrast-390x844.png"))
+    vm_axe(page, "gevoelens-meer-verrast", problems)
+    gv_next(page, cdp)
+    for _ in range(3):
+        gv_finish_question(page, cdp)
+        gv_next(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.inner_text("#ov-title") != "Super!" or page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r}")
+    saved = page.evaluate("window.__bubbels.gevoelens.saved()")
+    if saved["stars"] != {"t1-3": 3}:
+        problems.append(f"{label}: saved {saved}")
+    gv_check_private(page, label, problems)
+    # the face most children name: its why line about someone, never "je" (Mark's mail of 10 Dec 2026)
+    page.click("#ov-buttons button >> text=Nog een keer")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    gv_to_question(page, cdp, 2)
+    gv_tap(page, cdp, "boos")
+    status = page.inner_text("#gv-status")
+    if status != "Ja, Blokje is boos. Als iemand expres een toren omgooit, kan dat iemand heel boos maken.":
+        problems.append(f"{label}: after boos the line says {status!r}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the flag off: one face fits, verrast rests in the tower story as before
+    off = {**on, "gevoelens-meer": False}
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=off)
+    page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+    page.locator("#tile-gevoelens").tap()
+    page.wait_for_timeout(150)
+    gv_start_round(page, "t1-3")
+    gv_to_question(page, cdp, 2)
+    gv_tap(page, cdp, "verrast")
+    st = gv_state(page)
+    if st["q"]["story"] != "toren" or st["st"]["done"] or st["st"]["tried"] != ["verrast"] or "also" in st["q"]:
+        problems.append(f"{label} off: verrast in the tower story: {st}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+    # the line after verrast whole and in sight with Verder
+    for w, h, lang, line in ((320, 568, "en", "Yes, that works too! Cube is surprised. Everyone feels it a little differently."), (844, 390, "de", None)):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, release=on)
+        page.locator("#tile-gevoelens").scroll_into_view_if_needed()
+        page.locator("#tile-gevoelens").tap()
+        page.wait_for_timeout(150)
+        gv_start_round(page, "t1-3")
+        gv_to_question(page, cdp, 2)
+        gv_tap(page, cdp, "verrast")
+        status = page.inner_text("#gv-status")
+        if not gv_state(page)["st"]["done"] or (line and status != line) or (not line and not status.startswith("Ja, das kann auch sein!")):
+            problems.append(f"{lab}: after verrast {gv_state(page)['st']}, says {status!r}")
+        sb, gb = page.locator("#gv-status").bounding_box(), page.locator("#gv-stage").bounding_box()
+        if not bz_on_screen(sb, w, h) or sb["y"] < gb["y"] - 0.5:
+            problems.append(f"{lab}: the line after verrast is cut off ({sb}, the stage at {gb['y']})")
+        b = page.locator("#gv-next").bounding_box()
+        if not bz_on_screen(b, w, h) or b["height"] < 48:
+            problems.append(f"{lab}: Verder is {b}")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{lab}: the page scrolls sideways")
+        page.screenshot(path=str(SHOTS / f"gevoelens-meer-verrast-{w}x{h}-{lang}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
 
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
@@ -22146,8 +22281,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
-         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds),
+         "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds, gevoelens_meer),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
+         "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
@@ -22275,6 +22411,7 @@ FULL_RUN = [
     ("gevoelens_extras", gevoelens_extras),
     ("gevoelens_ok", gevoelens_ok),
     ("gevoelens_ok_rounds", gevoelens_ok_rounds),
+    ("gevoelens_meer", gevoelens_meer),
     ("verf_hidden", verf_hidden),
     ("verf_flow", verf_flow),
     ("verf_full", verf_full),

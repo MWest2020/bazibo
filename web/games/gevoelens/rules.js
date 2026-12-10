@@ -72,38 +72,48 @@ export const close = (a, b) => CLOSE.some(([x, y]) => (x === a && y === b) || (x
 /**
  * The picture stories: which friend, which picture (art.js PICS) and the feeling most children name.
  * Strings: `gevoelens.story.<id>` (the story) and `gevoelens.why.<id>` (one calm line after).
+ *
+ * `also` (release flag gevoelens-meer; Mark's mail of 10 Dec 2026: the child picked verrast when the
+ * tower is knocked over, "wat ook een legitieme reactie is"): other feelings that fit the story for some
+ * children too, added conservatively. With the flag on a face question carries them (`q.also`) and a tap on
+ * one that is on screen is accepted like the face that fits, with its own warm line ("Ja, dat kan ook!")
+ * and the friend showing that face. `feeling` stays the face most children name: what glows after two
+ * tries, what the 2:1 rule counts. The options are not changed by it (the same seed gives the same round),
+ * so an `also` feeling close to `feeling` (CLOSE) is listed for the story's sake but never on screen.
  */
 export const STORIES = Object.freeze([
-  { id: 'ijsje', friend: 'bol', pic: 'ijsje', feeling: 'verdrietig' },
-  { id: 'ballon', friend: 'punt', pic: 'ballon', feeling: 'verdrietig' },
-  { id: 'tekening', friend: 'blokje', pic: 'tekening', feeling: 'verdrietig' },
-  { id: 'toren', friend: 'blokje', pic: 'toren', feeling: 'boos' },
-  { id: 'afpakken', friend: 'bol', pic: 'afpakken', feeling: 'boos' },
-  { id: 'voordringen', friend: 'punt', pic: 'wachten', feeling: 'boos' },
-  { id: 'onweer', friend: 'punt', pic: 'onweer', feeling: 'bang' },
-  { id: 'spin', friend: 'bol', pic: 'spin', feeling: 'bang' },
+  { id: 'ijsje', friend: 'bol', pic: 'ijsje', feeling: 'verdrietig', also: ['boos', 'verrast'] },
+  { id: 'ballon', friend: 'punt', pic: 'ballon', feeling: 'verdrietig', also: ['verrast'] },
+  { id: 'tekening', friend: 'blokje', pic: 'tekening', feeling: 'verdrietig', also: ['boos'] },
+  { id: 'toren', friend: 'blokje', pic: 'toren', feeling: 'boos', also: ['verdrietig', 'verrast'] },
+  { id: 'afpakken', friend: 'bol', pic: 'afpakken', feeling: 'boos', also: ['verdrietig', 'verrast'] },
+  { id: 'voordringen', friend: 'punt', pic: 'wachten', feeling: 'boos', also: ['verdrietig'] },
+  { id: 'onweer', friend: 'punt', pic: 'onweer', feeling: 'bang', also: ['verrast'] },
+  { id: 'spin', friend: 'bol', pic: 'spin', feeling: 'bang', also: ['verrast'] },
   { id: 'donker', friend: 'blokje', pic: 'donker', feeling: 'bang' },
-  { id: 'poes', friend: 'punt', pic: 'poes', feeling: 'verrast' },
-  { id: 'regenboog', friend: 'bol', pic: 'regenboog', feeling: 'verrast' },
-  { id: 'cadeau', friend: 'blokje', pic: 'cadeau', feeling: 'verrast' },
-  { id: 'fiets', friend: 'punt', pic: 'fiets', feeling: 'trots' },
-  { id: 'hogetoren', friend: 'blokje', pic: 'vlag', feeling: 'trots' },
-  { id: 'medaille', friend: 'bol', pic: 'medaille', feeling: 'trots' },
+  { id: 'poes', friend: 'punt', pic: 'poes', feeling: 'verrast', also: ['bang', 'blij'] },
+  { id: 'regenboog', friend: 'bol', pic: 'regenboog', feeling: 'verrast', also: ['blij'] },
+  { id: 'cadeau', friend: 'blokje', pic: 'cadeau', feeling: 'verrast', also: ['blij'] },
+  { id: 'fiets', friend: 'punt', pic: 'fiets', feeling: 'trots', also: ['blij'] },
+  { id: 'hogetoren', friend: 'blokje', pic: 'vlag', feeling: 'trots', also: ['blij'] },
+  { id: 'medaille', friend: 'bol', pic: 'medaille', feeling: 'trots', also: ['blij'] },
   { id: 'zon', friend: 'bol', pic: 'zon', feeling: 'blij' },
   { id: 'schommel', friend: 'punt', pic: 'schommel', feeling: 'blij' },
   { id: 'jarig', friend: 'blokje', pic: 'taart', feeling: 'blij' },
   { id: 'puppy', friend: 'punt', pic: 'puppy', feeling: 'blij' },
   // more on the positive side (8 Dec 2026), pictures by agy like the rest
   { id: 'bellen', friend: 'bol', pic: 'bellen', feeling: 'blij' },
-  { id: 'vlieger', friend: 'punt', pic: 'vlieger', feeling: 'blij' },
+  { id: 'vlieger', friend: 'punt', pic: 'vlieger', feeling: 'blij', also: ['trots'] },
   { id: 'spelletje', friend: 'blokje', pic: 'spel', feeling: 'blij' },
-  { id: 'zandkasteel', friend: 'blokje', pic: 'zandkasteel', feeling: 'trots' },
-  { id: 'veters', friend: 'punt', pic: 'schoen', feeling: 'trots' },
-  { id: 'sneeuw', friend: 'bol', pic: 'sneeuw', feeling: 'verrast' },
-  { id: 'vlinder', friend: 'blokje', pic: 'vlinder', feeling: 'verrast' },
-  { id: 'brief', friend: 'punt', pic: 'brief', feeling: 'verrast' },
+  { id: 'zandkasteel', friend: 'blokje', pic: 'zandkasteel', feeling: 'trots', also: ['blij'] },
+  { id: 'veters', friend: 'punt', pic: 'schoen', feeling: 'trots', also: ['blij'] },
+  { id: 'sneeuw', friend: 'bol', pic: 'sneeuw', feeling: 'verrast', also: ['blij'] },
+  { id: 'vlinder', friend: 'blokje', pic: 'vlinder', feeling: 'verrast', also: ['blij'] },
+  { id: 'brief', friend: 'punt', pic: 'brief', feeling: 'verrast', also: ['blij'] },
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
+/** The other feelings that fit story `id` (gevoelens-meer); none for an unknown id or an oké story. */
+export const alsoFor = (id) => (STORIES.find((s) => s.id === id)?.also || []).slice();
 
 /**
  * The ordinary moments where oké fits (gevoelens-ok, 3-5 only): everyday, nothing special happening, said
@@ -330,18 +340,20 @@ function deck(list, rand) {
 }
 
 /**
- * One round: ROUND_LEN questions along the tier's plan; `ok` (the flag gevoelens-ok) adds oké in a tier
+ * One round: ROUND_LEN questions along the tier's plan; `meer` (the flag gevoelens-meer) gives every face
+ * question of a story with `also` that list (the faces on screen and the round stay the same);
+ * `ok` (the flag gevoelens-ok) adds oké in a tier
  * with `okFace`: a fourth face in every story, and one oké story a round in a nice face slot that is not
  * the first or the last (the flag off: the rounds of before, the same seed giving the same round);
  * `okPick` picks that story by number (the menu rounds), else it comes from the seed.
  * Questions:
- *   face  { kind, story, friend, pic, right (a feeling), options (feelings) }
+ *   face  { kind, story, friend, pic, right (a feeling), options (feelings), also? (feelings, with meer) }
  *   word  { kind, friend, right, options }
  *   help  { kind, story, friend, pic, feeling, options (helper ids) }
  *   mixed { kind, story, friend, pic, ok (feelings), options (feelings) }
  *   meter { kind, meter, friend, feeling, order (steps, a little to a lot), options (the steps shuffled) }
  */
-export function makeRound({ tier, seed, ok = false, okPick = null }) {
+export function makeRound({ tier, seed, ok = false, okPick = null, meer = false }) {
   const T = TIERS[tier];
   if (!T) throw new Error(`unknown tier ${tier}`);
   const rand = rng(seed);
@@ -372,7 +384,9 @@ export function makeRound({ tier, seed, ok = false, okPick = null }) {
       usedStories.add(s.id);
       usedFeelings.push(s.feeling);
       const options = faceOptions(s.feeling, T.faces, rand);
-      qs.push({ kind, story: s.id, friend: s.friend, pic: s.pic, right: s.feeling, options: withOk ? withOkFace(options, rand) : options });
+      const q = { kind, story: s.id, friend: s.friend, pic: s.pic, right: s.feeling, options: withOk ? withOkFace(options, rand) : options };
+      if (meer && s.also) q.also = s.also.slice();
+      qs.push(q);
     } else if (kind === 'word') {
       const prev = usedFeelings[usedFeelings.length - 1];
       const pool = shuffle(FEELINGS.filter((f) => f !== prev && fitsMood(f, mood)), rand);
@@ -398,10 +412,10 @@ export function makeRound({ tier, seed, ok = false, okPick = null }) {
 }
 
 /** The round behind a menu cell: `t1-3` and so on (fixed, so the menu's rounds are the same each time;
- *  `ok`: the flag gevoelens-ok). */
-export const fixedRound = (id, ok = false) => {
+ *  `ok`: the flag gevoelens-ok; `meer`: the flag gevoelens-meer). */
+export const fixedRound = (id, ok = false, meer = false) => {
   const [tier, r] = String(id).split('-');
-  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`), ok, okPick: Number(r) - 1 });
+  return makeRound({ tier, seed: hashSeed(`gevoelens:${id}`), ok, okPick: Number(r) - 1, meer });
 };
 
 /**
@@ -427,16 +441,22 @@ export function expected(q, st) {
  * `expected` stays the face most children name (what glows after two tries); this is what a tap may end with.
  */
 export const okAlways = (q, opt) => opt === OK && q.kind === 'face' && q.options.includes(OK);
-/** What a tap may end the question with now: what fits (`expected`) and, on a face question, oké. */
+/** A face that fits the story for some children too (gevoelens-meer: `q.also`), on screen and not the
+ *  face most children name: accepted with "Ja, dat kan ook!". */
+export const alsoFits = (q, opt) => q.kind === 'face' && Array.isArray(q.also) && q.also.includes(opt) && opt !== q.right && q.options.includes(opt);
+/** What a tap may end the question with now: what fits (`expected`) and, on a face question, oké and the
+ *  other faces that fit too (gevoelens-meer). */
 export function accepted(q, st) {
   const want = expected(q, st);
-  return q.kind === 'face' && q.options.includes(OK) && !want.includes(OK) ? [...want, OK] : want;
+  if (q.kind !== 'face') return want;
+  const more = q.options.filter((o) => !want.includes(o) && (okAlways(q, o) || alsoFits(q, o)));
+  return more.length ? [...want, ...more] : want;
 }
 
 /**
  * A tap on option `opt`: returns { st (the new state), fits (it ends the question well), done }. Pure:
  * nothing is counted; a tap that does not fit only asks to look again, and after MAX_TRIES the one that
- * fits glows. Oké is always accepted (`okAlways`).
+ * fits glows. Oké is always accepted (`okAlways`), and with gevoelens-meer the other faces that fit (`alsoFits`).
  */
 export function choose(q, st, opt) {
   if (st.done || !q.options.includes(opt) || st.picked.includes(opt)) return { st, fits: false, done: st.done };
