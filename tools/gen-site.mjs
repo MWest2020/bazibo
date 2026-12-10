@@ -72,8 +72,13 @@ export function plannenLines() {
   for (const [lang, page] of [['nl', 'nl/plannen/index.html'], ['en', 'en/roadmap/index.html']]) {
     out[lang] = {};
     const html = readFileSync(join(WEB, page), 'utf8');
-    for (const m of html.matchAll(/<li(?: data-release="[^"]*")?><strong>([^<]+)<\/strong>(?: \([^)]*\))?: (.*)<\/li>/g)) {
-      out[lang][clean(m[1])] = m[2].trim();
+    // a line can depend on a release flag: data-release="f" is what players see once f is on,
+    // data-release-off="f" what they see while it is off; the page carries both (AGENTS.md)
+    for (const m of html.matchAll(/<li((?: [a-z-]+(?:="[^"]*")?)*)><strong>([^<]+)<\/strong>(?: \([^)]*\))?: (.*)<\/li>/g)) {
+      const on = m[1].match(/data-release="([^"]*)"/)?.[1];
+      const off = m[1].match(/data-release-off="([^"]*)"/)?.[1];
+      if ((on && !released(on)) || (off && released(off))) continue;
+      out[lang][clean(m[2])] = m[3].trim();
     }
   }
   return out;
