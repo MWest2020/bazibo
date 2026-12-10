@@ -260,12 +260,16 @@ test('native hidden: main.js builds the website\'s code adapter only on the webs
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   // the store in the app (Android: with code entry), the website's code only when not the app, otherwise nothing
   // (the partner build first: its full version is built in, partner-build.js, the Android app only)
-  assert.match(main, /const billing = PARTNER_FULL\s*\?\s*fullBuiltIn\s*:\s*isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(\{\s*activate: \(code\) => activate\(code, deviceId\(\)\)/);
+  assert.match(main, /const billing = PARTNER_FULL\s*\?\s*fullBuiltIn\s*:\s*isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(counted\)/);
+  assert.match(main, /const counted = \{\s*activate: \(code\) => activate\(code, deviceId\(\)\),/);
   assert.match(main, /const WEB_CODE = webCodeAllowed\(window\);/);
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
-  // the Android app: the same offline check, never the activation call, only next to its store purchase
-  assert.match(main, /appCodeAllowed\(window\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(\{ activate: async \(\) => 'offline', online: \(\) => false \}\)\) : createNativeBilling\(\)/);
-  assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'the activation call is the website\'s only');
+  // the Android app: the same offline check, only next to its store purchase; the activation call only
+  // with the release flag 'app-code-tellen' (#174), otherwise none
+  assert.match(main, /appCodeAllowed\(window\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(APP_COUNTS \? counted : offlineOnly\)\) : createNativeBilling\(\)/);
+  assert.match(main, /const offlineOnly = \{ activate: async \(\) => 'offline', online: \(\) => false \};/);
+  assert.match(main, /const APP_COUNTS = isOn\('app-code-tellen'\);/);
+  assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'one activation call, shared by the website and the app');
   // every way to the website's code UI and the payment link hangs on the code adapter
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the website/);
   assert.match(main, /onCode: unlock\.kind === 'code' \|\| unlock\.codeEntry \?/);
@@ -322,7 +326,7 @@ test('native hidden: the parents\' pages speak of the web code only in data-web-
   }
 });
 
-test('the app\'s own CSP: app-csp.js adds connect-src \'self\' exactly where inApp is true', () => {
+test('the app\'s own CSP: app-csp.js allows only the activation address, exactly where inApp is true', () => {
   const src = readFileSync(join(WEB, 'js/app-csp.js'), 'utf8');
   const cases = [
     { Capacitor: { isNativePlatform: () => true }, location: { protocol: 'https:', hostname: 'bazibo.nl' } },
@@ -343,9 +347,13 @@ test('the app\'s own CSP: app-csp.js adds connect-src \'self\' exactly where inA
     assert.equal(added.length, inApp(win) ? 1 : 0, JSON.stringify(win.location));
     if (added.length) {
       assert.equal(added[0].httpEquiv, 'Content-Security-Policy');
-      assert.equal(added[0].content, "connect-src 'self'");
+      assert.equal(added[0].content, "connect-src 'self' https://api.westerweel.work/bazibo/activate");
     }
   }
+  // with 'app-code-tellen' off, main.js narrows the app to its own origin again (#174)
+  const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
+  assert.match(main, /if \(inApp\(window\) && !APP_COUNTS\) \{\s*const meta = document\.createElement\('meta'\);\s*meta\.httpEquiv = 'Content-Security-Policy';\s*meta\.content = "connect-src 'self'";/);
+  assert.ok(main.indexOf('const APP_COUNTS') < main.indexOf('async function boot('), 'narrowed before anything starts');
   const html = readFileSync(join(WEB, 'index.html'), 'utf8');
   const head = html.slice(0, html.indexOf('</head>'));
   const csp = head.indexOf('http-equiv="Content-Security-Policy"');
@@ -678,22 +686,87 @@ function fakeStore(answers = {}) {
   };
 }
 
-async function appHarness({ store = fakeStore(), kept = null, revoked = [], cached = false } = {}) {
+/** The Android app's adapter. Offline only by default (the release flag 'app-code-tellen' off);
+ *  `answer` and `online` are the counted app's (#174): what the activation answers, and navigator.onLine. */
+async function appHarness({ store = fakeStore(), kept = null, revoked = [], cached = false, answer = 'offline', online = false } = {}) {
   const { withCodeEntry } = await import('../web/js/unlock.js');
   let entry = kept;
   let cache = cached;
   const acts = [];
+  const refused = [];
   const code = createCodeBilling({
-    load: () => entry,
-    keep: (e) => (entry = e),
+    load: () => (entry ? { ...entry } : null),
+    keep: (e) => (entry = e ? { ...e } : null),
     verify: (c) => verify(c, { revoked }),
-    activate: async (c) => (acts.push(c), 'offline'),
-    online: () => false,
+    activate: async (c) => (acts.push(c), typeof answer === 'function' ? answer() : answer),
+    online: () => online,
+    onRefused: (r) => refused.push(r),
   });
   const billing = withCodeEntry(store, code);
   const unlock = createUnlock({ billing, cache: { get: () => cache, set: (v) => (cache = v) } });
-  return { unlock, billing, store, acts, entry: () => entry, cache: () => cache };
+  return { unlock, billing, code, store, acts, refused, entry: () => entry, cache: () => cache };
 }
+
+test('app code counted (#174): one call at entry, like the website; the code still opens when our server is away', async () => {
+  // counted: one call, kept as activated, no call at the next start
+  const h = await appHarness({ answer: 'ok', online: true });
+  assert.equal((await h.unlock.redeem(VALID)).ok, true);
+  assert.equal(h.unlock.owned, true);
+  assert.deepEqual(h.acts, [VALID]);
+  assert.deepEqual(h.entry(), { code: VALID, activated: true, retried: false });
+  const again = await appHarness({ answer: 'ok', online: true, kept: h.entry() });
+  await again.unlock.start();
+  await again.code.retrying;
+  assert.equal(again.unlock.owned, true);
+  assert.deepEqual(again.acts, [], 'a counted code is checked offline only after that');
+  // no network, a timeout, 5xx, 429, 503 off, 403 origin: open anyway, never a parent locked out
+  const off = await appHarness({ answer: 'offline', online: false });
+  assert.equal((await off.unlock.redeem(VALID)).ok, true);
+  assert.equal(off.unlock.owned, true);
+  assert.deepEqual(off.entry(), { code: VALID, activated: false, retried: false });
+  // used on 10 devices already, or revoked: not open, nothing kept (the same answers as the website)
+  for (const answer of ['limit', 'revoked', 'invalid']) {
+    const r = await appHarness({ answer, online: true });
+    assert.equal((await r.unlock.redeem(VALID)).reason, answer);
+    assert.equal(r.unlock.owned, false);
+    assert.equal(r.entry(), null);
+  }
+});
+
+test('app code counted (#174): a code opened offline is counted once more at a later start, and never again', async () => {
+  const kept = { code: VALID, activated: false, retried: false };
+  // offline at that start: no call, still open, still to be tried
+  const offline = await appHarness({ answer: 'ok', online: false, kept });
+  await offline.unlock.start();
+  await offline.code.retrying;
+  assert.equal(offline.unlock.owned, true);
+  assert.deepEqual(offline.acts, []);
+  // online: one call in the background; whatever the answer, not tried again
+  for (const [answer, activated] of [['ok', true], ['offline', false], ['invalid', false]]) {
+    const h = await appHarness({ answer, online: true, kept });
+    await h.unlock.start();
+    await h.code.retrying;
+    assert.equal(h.unlock.owned, true, answer);
+    assert.deepEqual(h.acts, [VALID], answer);
+    assert.deepEqual(h.entry(), { code: VALID, activated, retried: true }, answer);
+    const next = await appHarness({ answer, online: true, kept: h.entry() });
+    await next.unlock.start();
+    await next.code.retrying;
+    assert.deepEqual(next.acts, [], `${answer}: tried once only`);
+  }
+  // over the limit or revoked on the server: the code closes and says why; a Play purchase stays open
+  const limit = await appHarness({ answer: 'limit', online: true, kept });
+  await limit.unlock.start();
+  await limit.code.retrying;
+  assert.equal(limit.unlock.owned, false);
+  assert.equal(limit.entry(), null);
+  assert.deepEqual(limit.refused, ['limit']);
+  const bought = await appHarness({ answer: 'revoked', online: true, kept, store: fakeStore({ start: { ok: true, owned: true } }) });
+  await bought.unlock.start();
+  await bought.code.retrying;
+  assert.equal(bought.unlock.owned, true, 'a refused code never relocks a store purchase');
+  assert.deepEqual(bought.refused, ['revoked']);
+});
 
 test('app code: a valid code opens everything offline, no call; kind stays "store" with code entry', async () => {
   const h = await appHarness();

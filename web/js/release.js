@@ -53,6 +53,7 @@ export const RELEASE = Object.freeze({
   'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze"), and the fourth face in the 3-5 rounds with its ordinary-moment stories (his reply of 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf")
   'gevoelens-meer': 'test', // Gevoelens: more than one face fits a story (Mark's mail of 10 Dec 2026: the tower knocked over, the child picked verrast, "wat ook een legitieme reactie is"): the other faces that fit are accepted with "Ja, dat kan ook!"
   eindbord: 'test', // Schaken, Dammen, Tijgers en geitjes, Vier op een rij: the final board stays in sight, the end card on Verder (a parent's tip Mark forwarded, 10 Dec 2026: "Goede tip. Kunnen we dat erin verwerken?")
+  'app-code-tellen': 'test', // the Android app counts a code like the website: one POST to /bazibo/activate with the code and a random install id, retried once (#174; Mark's mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander verhaal"); off: the app checks a code offline only and its CSP allows nothing outside
 });
 
 /** The value that shows a flag in the test builds only (see above). */
@@ -84,7 +85,9 @@ export function useFlags(flags) {
 /** Whether a game or a part of one is on for players now (the flags main.js set, else RELEASE). */
 export const isOn = (id) => released(id, current);
 
-/** On a parents' page: shows each `data-release` block of a released game; the rest stay hidden. */
+/** On a parents' page: shows each `data-release` block of a released game; the rest stay hidden. A
+ *  `data-release-off` block is the other way round: what the page says while that flag is off (the
+ *  privacy pages: the app that counts no code, #174), hidden once it is on. It ships visible. */
 export function showReleased(doc, flags = RELEASE) {
   if (!doc) return 0;
   let shown = 0;
@@ -92,5 +95,6 @@ export function showReleased(doc, flags = RELEASE) {
     el.hidden = !released(el.dataset.release, flags);
     if (!el.hidden) shown += 1;
   }
+  for (const el of doc.querySelectorAll('[data-release-off]')) el.hidden = released(el.dataset.releaseOff, flags);
   return shown;
 }

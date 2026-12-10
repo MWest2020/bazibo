@@ -136,6 +136,17 @@ if (PARTNER_FULL) document.documentElement.classList.add('partner-full');
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
 const RELEASE_FLAGS = resolveFlags(TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE, TEST_ON);
 useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+// The app's network (#174). app-csp.js lets the app reach the one activation address, as the website
+// can; while 'app-code-tellen' is off the app checks a code offline only, so here a third policy takes
+// even that away again (two policies are both enforced: a later one can only narrow).
+const APP_COUNTS = isOn('app-code-tellen');
+if (inApp(window) && !APP_COUNTS) {
+  const meta = document.createElement('meta');
+  meta.httpEquiv = 'Content-Security-Policy';
+  meta.content = "connect-src 'self'";
+  meta.setAttribute('data-app-csp-offline', '');
+  document.head.appendChild(meta);
+}
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
@@ -1273,8 +1284,9 @@ async function boot() {
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);
   // the app: the store (the iOS app only once its App Store purchase is on, see billing-native.js),
-  // and in the Android app also a code a parent already has, checked offline with no activation call
-  // (Mark, 3 Dec 2026); the website: the signed code; anything else: nothing to buy
+  // and in the Android app also a code a parent already has (Mark, 3 Dec 2026), checked offline and,
+  // with 'app-code-tellen' (#174), counted like on the website; the website: the signed code;
+  // anything else: nothing to buy
   const codeBilling = (opts) =>
     createCodeBilling({
       load: () => store.loadWebUnlock(),
@@ -1282,19 +1294,23 @@ async function boot() {
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       ...opts,
     });
+  // the one activation call (unlock-code.js): the code and a random device id, once; our server away
+  // never keeps a child out (it opens, and is tried once more on a later start)
+  const counted = {
+    activate: (code) => activate(code, deviceId()),
+    online: () => navigator.onLine !== false,
+    onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
+  };
+  const offlineOnly = { activate: async () => 'offline', online: () => false };
   const appStore = () =>
-    appCodeAllowed(window) ? withCodeEntry(createNativeBilling(), codeBilling({ activate: async () => 'offline', online: () => false })) : createNativeBilling();
+    appCodeAllowed(window) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? counted : offlineOnly)) : createNativeBilling();
   // the partner build (partner-build.js, the Android app only): the full version built in, no store at all
   const billing = PARTNER_FULL
     ? fullBuiltIn
     : isNativeApp()
     ? storePurchaseAllowed(window) ? appStore() : noBilling
     : WEB_CODE
-      ? codeBilling({
-          activate: (code) => activate(code, deviceId()),
-          online: () => navigator.onLine !== false,
-          onRefused: (reason) => whenReady(() => showCodeRefused(reason)),
-        })
+      ? codeBilling(counted)
       : noBilling;
   // the iOS app with its App Store purchase off: no locks, no fold, no offer; the free part is the app
   if (isNativeApp() && !storePurchaseAllowed(window)) enterFreeOnly();
