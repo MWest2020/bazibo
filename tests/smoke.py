@@ -19706,8 +19706,9 @@ def verhalen_esopet(browser, base, problems):
         problems.append(f"{label}: the fold has the shelf names {fold_heads}")
     choose(page, "#verhalen-menu [data-story='kikkers']", tap=True)
     page.wait_for_timeout(150)
-    if card_buttons(page) != [TEXT["nl"]["ok"]]:
-        problems.append(f"{label}: the locked Kikkers offers {card_buttons(page)}")
+    card = page.inner_text("#overlay") if page.is_visible("#overlay") else ""
+    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Op elke plank zijn twee verhalen gratis" not in card:
+        problems.append(f"{label}: the locked Kikkers offers {card_buttons(page)} with {card[:120]!r}")
     if where(page)[1]:
         page.click("#ov-buttons button")
         page.wait_for_timeout(120)

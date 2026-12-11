@@ -30,7 +30,7 @@ export function createVerhalen(shell) {
   // the shelves this page shows (Uit de Lage Landen only while 'verhalen-lage-landen' is on) and their stories in order
   const shelves = () => shelvesShown(isOn);
   const shown = () => shelves().flatMap((sh) => sh.stories);
-  const lowlands = () => shelves().some((sh) => sh.id === 'laag');
+  const manyShelves = () => shelves().length > 1; // more than one shelf (Uit de Lage Landen, Esopet): "two free on every shelf"
 
   // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
   let book = null;
@@ -121,7 +121,7 @@ export function createVerhalen(shell) {
   });
 
   function offer() {
-    shell.offerUnlock(lowlands() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
+    shell.offerUnlock(manyShelves() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
   }
 
   // ---------- the book ----------

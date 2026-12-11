@@ -500,11 +500,11 @@ export const SCENES = Object.freeze({
   'hond.5': { bg: 'sunset', items: [['bush', 60, 244, 0.8], ['tree', 350, 236, 0.7], ['dog', 200, 256, 1.3, { pose: 'sad' }]] },
 
   // De vos en de raaf (Esopet XV)
-  'vosraaf.1': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['bird', 320, 180, 0.8, { colour: '#e5534b', pose: 'fly' }]] },
-  'vosraaf.2': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['fox', 300, 256, 1.15, { pose: 'sniff', flip: true }]] },
-  'vosraaf.3': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['fox', 270, 256, 1.15, { pose: 'talk', flip: true }]] },
-  'vosraaf.4': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sing' }], ['cheese', 168, 200, 0.6, { r: 30 }], ['fox', 250, 256, 1.15, { pose: 'sniff', flip: true }]] },
-  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad' }], ['fox', 320, 256, 1.1, { pose: 'laugh', cheese: true }]] },
+  'vosraaf.1': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true }], ['bird', 320, 180, 0.8, { colour: '#e5534b', pose: 'fly' }]] },
+  'vosraaf.2': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true }], ['fox', 300, 256, 1.15, { pose: 'sniff', flip: true }]] },
+  'vosraaf.3': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true }], ['fox', 270, 256, 1.15, { pose: 'talk', flip: true }]] },
+  'vosraaf.4': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sing', flip: true }], ['cheese', 224, 200, 0.6, { r: 30 }], ['fox', 250, 256, 1.15, { pose: 'sniff', flip: true }]] },
+  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad', flip: true }], ['fox', 320, 256, 1.1, { pose: 'laugh', cheese: true }]] },
 
   // De leeuw en de muis (Esopet XVIII)
   'leeuwmuis.1': { bg: 'savanna', items: [['lion', 180, 252, 1.3, { pose: 'sleep' }], ['zzz', 270, 150, 1.2], ['mouse', 240, 184, 0.45, { pose: 'dance' }]] },
@@ -532,8 +532,8 @@ export const SCENES = Object.freeze({
     bg: 'room',
     items: [
       ['cupboard', 330, 284, 1],
-      ['mouse', 372, 270, 0.6, { pose: 'hide', r: 90 }],
-      ['mouse', 372, 244, 0.55, { pose: 'hide', r: 90, fur: '#cdb8a4' }],
+      ['mouse', 368, 268, 0.85, { pose: 'hide', r: 90 }],
+      ['mouse', 368, 234, 0.8, { pose: 'hide', r: 90, fur: '#cdb8a4' }],
       ['table', 130, 268, 1.2],
       ['cat', 200, 284, 0.95, { pose: 'sit' }],
     ],

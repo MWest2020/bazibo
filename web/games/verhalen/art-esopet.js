@@ -66,7 +66,7 @@ function fox({ pose = 'stand', cheese = false } = {}) {
     <path d="M${hx + 6} ${hy + 10}q10 4 22 -4q-6 10 -16 10z" fill="${light}"/><circle cx="${hx + 34}" cy="${hy + 3}" r="3.4" fill="${INK}"/>${face}${cheek(hx + 2, hy + 6, 2.8)}${held}`;
 }
 
-/** The raven, a round dark-purple bird facing left from its branch. Poses: sit, sing (beak open, notes), sad;
+/** The raven, a round dark-purple bird facing left (the scenes flip it to face the fox). Poses: sit, sing (beak open, notes), sad;
  *  `cheese`: a piece of cheese in its beak. */
 function raven({ pose = 'sit', cheese = false } = {}) {
   const c = '#4a4363';
