@@ -559,19 +559,19 @@ test('the X catch-up skips a post with GoFundMe; a day with a fresh cross-post h
   const c = cli({ queue: JSON.stringify(q, null, 2) + '\n' });
   try {
     writeFileSync(c.stateFile, JSON.stringify(postedState(loadQueue(c.queueFile))));
-    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-11T12:00:00Z');
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-12T12:00:00Z');
     assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-8-update, 00-dertig-spellen\n/);
-    // a fresh post approved with X on 11 Dec: it goes to X at once, and no catch-up that day
-    await c.run(['ask'], '2026-12-11T12:00:00Z');
+    // a fresh post approved with X on 12 Dec (the updates reel): it goes to X at once, and no catch-up that day
+    await c.run(['ask'], '2026-12-12T12:00:00Z');
     const asked = Object.entries(c.state().posts).find(([, s]) => s.status === 'awaiting-approval')[0];
-    await c.run(['approve', asked], '2026-12-11T12:10:00Z');
-    await c.run(['post-due', '--live'], '2026-12-11T18:05:00Z');
+    await c.run(['approve', asked], '2026-12-12T12:10:00Z');
+    await c.run(['post-due', '--live'], '2026-12-12T18:05:00Z');
     assert.equal(c.tweets.length, 1);
     assert.ok(c.calls.some((x) => x.api === 'x' && x.path === '/2/media/upload/initialize'), 'the reel goes to X as a video');
     assert.equal(c.tweets[0].text, xCaptionFor(q, q.posts.find((p) => p.id === asked)));
-    await c.run(['post-due', '--live'], '2026-12-11T20:05:00Z');
+    await c.run(['post-due', '--live'], '2026-12-12T20:05:00Z');
     assert.equal(c.tweets.length, 1);
-    await c.run(['post-due', '--live'], '2026-12-12T18:05:00Z');
+    await c.run(['post-due', '--live'], '2026-12-13T18:05:00Z');
     assert.equal(c.tweets.length, 2);
     assert.equal(c.tweets[1].text, xCaptionFor(q, q.posts.find((p) => p.id === 'dec-8-update')));
   } finally { c.done(); }

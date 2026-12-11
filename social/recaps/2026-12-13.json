@@ -1,0 +1,229 @@
+{
+  "week": "2026-12-13",
+  "intro": "Elke zondag laten we zien wat er die week nieuw is in Bazibo. Veel kwam deze week van tips van ouders en kinderen. En achter de schermen verhuisde bazibo.nl naar een nieuwe plek; daar merk je niets van.",
+  "topics": [
+    {
+      "title": "Licht of donker",
+      "text": "Op verzoek van een ouder kies je nu bij Instellingen Licht, Automatisch of Donker. Donker is rustig voor de ogen, bijvoorbeeld 's avonds.",
+      "shot": "dark"
+    },
+    {
+      "game": "schaak",
+      "title": "Het bord blijft staan",
+      "text": "Een tip van een ouder: na de laatste zet blijft het bord in beeld, ook bij Dammen, Vier op een rij en Tijgers en geitjes. En bij Schaken kan een zet terug, ook na het einde.",
+      "alt": "een schaakbord na schaakmat: de witte koning staat schaak door de zwarte dame, en onderaan de knop Verder",
+      "shot": {
+        "steps": [
+          {
+            "open": "schaak",
+            "wait": 700
+          },
+          {
+            "tap": ".schaak-opt.mode-duo",
+            "wait": 300
+          },
+          {
+            "tap": "#schaak-play",
+            "wait": 600
+          },
+          {
+            "card": true,
+            "wait": 300
+          },
+          {
+            "tap": "#schaak-board [data-sq='f2']",
+            "wait": 250
+          },
+          {
+            "tap": "#schaak-board [data-sq='f3']",
+            "wait": 700
+          },
+          {
+            "tap": "#schaak-board [data-sq='e7']",
+            "wait": 250
+          },
+          {
+            "tap": "#schaak-board [data-sq='e5']",
+            "wait": 700
+          },
+          {
+            "tap": "#schaak-board [data-sq='g2']",
+            "wait": 250
+          },
+          {
+            "tap": "#schaak-board [data-sq='g4']",
+            "wait": 700
+          },
+          {
+            "tap": "#schaak-board [data-sq='d8']",
+            "wait": 250
+          },
+          {
+            "tap": "#schaak-board [data-sq='h4']",
+            "wait": 2000
+          }
+        ]
+      }
+    },
+    {
+      "game": "kleuren",
+      "title": "Kleurplaten",
+      "text": "Op verzoek van een ouder kun je nu ook de achtergrond inkleuren. En er zijn tien nieuwe kleurplaten, zoals een walvis, een sneeuwpop en een kasteel.",
+      "alt": "een kleurplaat van een lachende zon: de zon geel, en de achtergrond eromheen lichtblauw ingekleurd, met onderaan de kleuren",
+      "shot": {
+        "steps": [
+          {
+            "open": "kleuren",
+            "wait": 800
+          },
+          {
+            "tap": "#kleur-list [data-page='p:zon']",
+            "wait": 700
+          },
+          {
+            "tap": "#kleur-palette .swatch[data-c='6']",
+            "wait": 250
+          },
+          {
+            "tap": "#kleur-page",
+            "at": [
+              0.06,
+              0.06
+            ],
+            "wait": 500
+          },
+          {
+            "tap": "#kleur-palette .swatch[data-c='2']",
+            "wait": 250
+          },
+          {
+            "tap": "#kleur-page",
+            "at": [
+              0.5,
+              0.5
+            ],
+            "wait": 900
+          }
+        ]
+      }
+    },
+    {
+      "game": "verhalen",
+      "title": "Verhalen op de Boekenplank",
+      "text": "Korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde, met een tekening op elke bladzijde. Ze staan op een eigen Boekenplank.",
+      "alt": "een bladzijde uit een verhaaltje, met een tekening en een paar regels tekst",
+      "shot": {
+        "steps": [
+          {
+            "open": "verhalen-wereld",
+            "wait": 800
+          },
+          {
+            "tap": "#verhalen-menu .vh-cover",
+            "wait": 1300
+          },
+          {
+            "tap": "#vh-next",
+            "wait": 1200
+          }
+        ]
+      },
+      "tile": "verhalen-wereld"
+    },
+    {
+      "game": "kwartet",
+      "title": "Kwartet met tien sets",
+      "text": "Kwartet heeft nu tien sets: de boerderij en de zee kwamen erbij, voor elke leeftijd.",
+      "alt": "het menu van Kwartet met de keuzes 4, 6, 8 en 10 kwartetten",
+      "shot": {
+        "steps": [
+          {
+            "open": "kwartet",
+            "wait": 800
+          },
+          {
+            "tap": ".kwartet-opt.sets-10",
+            "wait": 700
+          }
+        ]
+      }
+    },
+    {
+      "title": "Nu ook in het Duits",
+      "text": "Kies Deutsch bij Instellingen, onder Taal.",
+      "shot": "german"
+    },
+    {
+      "game": "tekenen",
+      "title": "Tekenen",
+      "text": "Nieuwe stempels (een rondje en een vierkantje), een verfemmer en meer kleuren om uit te kiezen.",
+      "alt": "een tekenblad met gestempelde rondjes en een vierkantje in verschillende kleuren, en onderaan de kleuren en het gereedschap",
+      "shot": {
+        "steps": [
+          {
+            "open": "tekenen",
+            "wait": 800
+          },
+          {
+            "tap": "#teken-list .teken-new",
+            "wait": 700
+          },
+          {
+            "tap": "#teken-stamp",
+            "wait": 450
+          },
+          {
+            "tap": "#teken-tray [data-stamp='circle']",
+            "wait": 400
+          },
+          {
+            "tap": "#teken-canvas",
+            "at": [
+              0.3,
+              0.3
+            ],
+            "wait": 300
+          },
+          {
+            "tap": "#teken-palette [data-c='2']",
+            "wait": 250
+          },
+          {
+            "tap": "#teken-canvas",
+            "at": [
+              0.65,
+              0.42
+            ],
+            "wait": 300
+          },
+          {
+            "tap": "#teken-stamp",
+            "wait": 450
+          },
+          {
+            "tap": "#teken-tray [data-stamp='square']",
+            "wait": 400
+          },
+          {
+            "tap": "#teken-palette [data-c='7']",
+            "wait": 250
+          },
+          {
+            "tap": "#teken-canvas",
+            "at": [
+              0.45,
+              0.66
+            ],
+            "wait": 800
+          }
+        ]
+      }
+    },
+    {
+      "title": "Verder",
+      "text": "Oké is nu ook een gevoel bij Gevoelens; een kind vroeg erom. Instellingen is nu ingedeeld in overzichtelijke tegels. Ook vernieuwd: Letters, Woordzoeker, Mijn tuintje, Afval sorteren en Winkeltje. En op een groot scherm in de klas is alles nu groter.",
+      "shot": null
+    }
+  ],
+  "store": "Alles wat nieuw is, komt aankomende week ook in de app in Google Play."
+}

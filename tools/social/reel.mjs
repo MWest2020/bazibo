@@ -42,7 +42,8 @@ export function sceneProblems(scene) {
   const errs = [];
   if (!scene || typeof scene !== 'object') return ['a scene is an object'];
   if (!/^reel-[a-z0-9-]+$/.test(scene.id || '')) errs.push('id is reel-<name> (a-z, 0-9, -): the queue post id and its folder');
-  if (!Array.isArray(scene.games) || !scene.games.length || scene.games.some((g) => !/^[a-z0-9]+$/.test(g))) errs.push('games lists the home tile ids the reel shows');
+  // a tile id is a game id, or <game>-<book> for a book of Verhalen on the Boekenplank (#347)
+  if (!Array.isArray(scene.games) || !scene.games.length || scene.games.some((g) => !/^[a-z0-9]+(-[a-z0-9]+)?$/.test(g))) errs.push('games lists the home tile ids the reel shows');
   const i = scene.intro || {};
   if (!i.title || !i.tag) errs.push('intro needs a title and a tag');
   if (i.group && !GROUP_IDS.includes(i.group)) errs.push(`intro.group is one of ${GROUP_IDS.join(', ')}`);

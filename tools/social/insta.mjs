@@ -382,7 +382,7 @@ async function weeklyRecapCmd(q, state, queueFile, imgDir, o, now) {
   const store = spec?.store;
   const caption = R.recapCaption({ week, intro: spec?.intro, topics, store });
   const alts = R.recapAlts({ week, topics, store });
-  const post = R.recapPost({ week, caption, alts, sha: prod.sha, spec: !!spec });
+  const post = R.recapPost({ week, caption, alts, sha: prod.sha, spec: !!spec, store });
   const at = R.insertIndex(views(q, state), week.sunday, today);
   const lint = validateQueue({ ...q, posts: [post] }).filter((e) => !/does not exist/.test(e));
   if (o.json && !o.write) { out(JSON.stringify({ post, x: xCaptionFor(q, post), insert_before: q.posts[at]?.id || null, problems: lint }, null, 2)); return lint.length ? 1 : 0; }
