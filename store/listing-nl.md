@@ -64,7 +64,7 @@ BORDSPELLEN: SAMEN OF TEGEN DE COMPUTER
 • Kwartet en Steen, papier, schaar.
 
 CREATIEF
-• Kleurplaten: 13 kleurplaten vanaf 3 jaar, mandala's vanaf 7.
+• Kleurplaten: 23 kleurplaten vanaf 3 jaar, mandala's vanaf 7.
 • Tekenen: met je vinger, alle kleuren en een gum.
 • Verf mengen: wat maken geel en blauw samen?
 • Aankleden en Mijn tuintje: kleed Disco's vriendjes aan en maak je eigen tuin.
