@@ -246,8 +246,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   ([brand assets](docs/reference/brand-assets.md)).
 - After each promote with changes parents can see, make the post with `npm run social`: talk to
   parents, no hype, no pressure to buy, only our own art and screenshots, never real children. Mark
-  posts it by hand; the only other way is `npm run insta` for a post he answered `akkoord` to
-  ([social post](docs/how-to/social-post.md), [Instagram](docs/how-to/instagram.md)).
+  posts it by hand; the only other way is `npm run insta` for a post he answered `akkoord` to, which
+  also puts it on X and makes it a Collab with his own account, as the mail showed (no GoFundMe on X)
+  ([social post](docs/how-to/social-post.md), [Social: Instagram and X](docs/how-to/social.md)).
 
 ### Names, trademarks, look
 
@@ -417,5 +418,5 @@ npm run stamp                                           # after any change under
 - Purchase and codes: [full-version](docs/reference/full-version.md), [app-code](docs/how-to/app-code.md),
   [partner-apk](docs/how-to/partner-apk.md). Apps and stores: [apps](docs/reference/apps.md),
   [ios](docs/how-to/ios.md), [release](docs/release.md), [brand-assets](docs/reference/brand-assets.md).
-- Social: [social-post](docs/how-to/social-post.md), [instagram](docs/how-to/instagram.md).
+- Social: [social-post](docs/how-to/social-post.md), [social](docs/how-to/social.md).
   Repo layout: [layout](docs/reference/layout.md). Everything else: [docs/README.md](docs/README.md).

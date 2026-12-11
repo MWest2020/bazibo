@@ -1,4 +1,4 @@
-// Reels on Instagram (docs/how-to/instagram.md, "Reels"): the MP4 checks (tools/social/mp4.mjs), a
+// Reels on Instagram (docs/how-to/social.md, "Reels"): the MP4 checks (tools/social/mp4.mjs), a
 // reel in the queue (validation, the approval hash, the mail), the REELS container against a fake
 // Graph API (instagram.mjs), the CLI's live run of a reel (insta.mjs: posted state only on the host,
 // never in the queue file), record-posted, and the recorder's pure parts (reel.mjs, the scenes in
@@ -220,7 +220,7 @@ test('publish a reel: one REELS container with video_url, cover_url, share_to_fe
   const saved = [];
   const reel = { video_url: 'https://h/reel-a/reel.mp4', cover_url: 'https://h/reel-a/cover.jpg' };
   const r = await publish(g, '42', { reel, caption: 'Cap' }, { sleep: noSleep, onContainer: (id) => saved.push(id) });
-  assert.deepEqual(r, { container_id: 'r1', ig_media_id: '1791', permalink: 'https://www.instagram.com/reel/x/' });
+  assert.deepEqual(r, { container_id: 'r1', ig_media_id: '1791', permalink: 'https://www.instagram.com/reel/x/', collaborators: [], collab_error: null });
   assert.deepEqual(saved, ['r1']);
   const posts = calls.filter((c) => c.method === 'POST');
   assert.equal(posts.length, 2, 'one container (no items), then media_publish');

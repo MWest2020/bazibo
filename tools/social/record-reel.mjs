@@ -5,7 +5,7 @@
 // card after it and encodes the reel (H.264/AAC MP4, 9:16, 15-30 s) plus a cover JPEG into
 // social/img/<scene id>/. Only the game: no people, no camera, no microphone, no user data.
 // By default it plays a copy of origin/production (git archive), served on 127.0.0.1, so the flags are
-// production's: what the reel shows is live on bazibo.nl. How: docs/how-to/instagram.md, "Reels".
+// production's: what the reel shows is live on bazibo.nl. How: docs/how-to/social.md, "Reels".
 //
 //   npm run reel -- <scene> [--ref <git ref> | --web <dir> | --base <url>] [--out <dir>] [--free] [--no-cards]
 import { execFileSync, spawnSync } from 'node:child_process';

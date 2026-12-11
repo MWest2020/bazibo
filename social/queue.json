@@ -1,5 +1,5 @@
 {
-  "$comment": "The Instagram post queue for bazibo_app. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/instagram.md",
+  "$comment": "The Instagram post queue for bazibo_app. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/social.md",
   "account": "bazibo_app",
   "approval_to": "mark@westerweel.work",
   "media_base": "https://ig-media.bazibo-accept.pages.dev",
@@ -22,6 +22,16 @@
     "timezone": "Europe/Amsterdam"
   },
   "auto_approve_releases": false,
+  "crosspost": {
+    "$comment": "Mark, 11 Dec 2026: every Bazibo post he approves also goes to Bazibo's X account at the same moment (same image or video, at most 280 characters, a link to bazibo.nl, nothing Instagram does not say), and is a Collab with his own @markwesterweel, or else a story there. One akkoord covers all three. docs/how-to/social.md",
+    "x": {
+      "link": "bazibo.nl"
+    },
+    "collaborators": [
+      "markwesterweel"
+    ],
+    "story_fallback": "markwesterweel"
+  },
   "posts": [
     {
       "id": "00-dertig-spellen",

@@ -79,9 +79,10 @@ row in the README's games table.
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
 - [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the
   merge driver for `web/sw.js`, the service worker's update handshake.
-- [Instagram](how-to/instagram.md): the post queue, Mark's approval mail per post, pacing, and
+- [Social](how-to/social.md): the post queue, Mark's approval mail per post, pacing, and
   publishing through the Instagram API (`npm run insta`); the token (a Meta system-user token);
-  reels recorded from a scripted game (`npm run reel`).
+  reels recorded from a scripted game (`npm run reel`); every Bazibo post also on X and as a Collab
+  with Mark's own account, and the X catch-up (since 11 Dec 2026).
 
 ## Reference
 

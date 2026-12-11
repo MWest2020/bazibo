@@ -1,4 +1,4 @@
-// Instagram posting (tools/social/queue.mjs, instagram.mjs, insta.mjs; docs/how-to/instagram.md):
+// Instagram posting (tools/social/queue.mjs, instagram.mjs, insta.mjs; docs/how-to/social.md):
 // the queue and its images, the approval state machine, pacing, the approval mail, and the Graph
 // API calls against a fake fetch. No network, no token.
 import { test } from 'node:test';
@@ -291,7 +291,8 @@ test('the approval mail: subject, attachments in order, caption and alt texts in
   for (const im of post.images) assert.ok(m.text.includes('```\n' + im.alt + '\n```'));
   assert.match(m.text, /donderdag 17 december 2026 rond 19:00/);
   assert.match(m.text, /Antwoord akkoord of niet\./);
-  assert.equal((m.html.match(/<pre /g) || []).length, 4);
+  // the caption, three alt texts and, since 11 Dec 2026, the X text
+  assert.equal((m.html.match(/<pre /g) || []).length, 5);
   assert.doesNotMatch(m.html, /<script/);
 });
 
@@ -423,7 +424,7 @@ test('publish a carousel: items with alt text, the carousel with the caption, wa
   const seen = [];
   const images = [1, 2, 3].map((i) => ({ url: `https://h/${i}.jpg`, alt: `alt ${i}` }));
   const r = await publish(g, '42', { images, caption: 'Cap' }, { sleep: noSleep, onContainer: (id) => seen.push(id) });
-  assert.deepEqual(r, { container_id: 'c4', ig_media_id: '1790', permalink: 'https://www.instagram.com/p/x/' });
+  assert.deepEqual(r, { container_id: 'c4', ig_media_id: '1790', permalink: 'https://www.instagram.com/p/x/', collaborators: [], collab_error: null });
   assert.deepEqual(seen, ['c4']);
   const posts = calls.filter((c) => c.method === 'POST');
   assert.deepEqual(posts.slice(0, 3).map((c) => [c.params.image_url, c.params.alt_text, c.params.is_carousel_item, c.params.caption]),

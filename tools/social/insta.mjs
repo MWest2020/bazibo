@@ -4,7 +4,7 @@
 // publishing through the Instagram Graph API (an image, a carousel or a reel). Nothing is published
 // unless it is approved; post-due is a dry run unless --live. A post that went out is recorded in
 // the host's state file only, never in the checkout (record-posted brings it to git by a PR from a
-// worktree). How: docs/how-to/instagram.md.
+// worktree). How: docs/how-to/social.md.
 //
 //   npm run insta -- [--account <name>] status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
@@ -17,10 +17,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalMail, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl,
-  isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, transition, validateQueue, view, views,
+  ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl,
+  isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
-import { HOSTS, graph, loadCredentials, publish, redact, refreshToken, verifyAccount } from './instagram.mjs';
+import { HOSTS, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
+import { collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
+import { authorizeUrl, exchangeCode, loadXCredentials, pkce, publishX, redactX, verifyX, waitForCallback, xClient } from './x.mjs';
 
 const USAGE = `npm run insta -- <command>
 
@@ -45,6 +47,16 @@ const USAGE = `npm run insta -- <command>
   record-posted          which posted ids the host's state has and the queue in git not yet
     --pr                 put them in the queue on a branch in a fresh worktree of origin/main and
                          open a PR (never touches the checkout it runs from)
+
+  X and Collab (queues with crosspost, social/queue.json; docs/how-to/social.md):
+  x-status               per posted post: on X or not, why, and what the next round puts on X
+  x-verify               check the X keys (~/.config/bazibo-social/x.env) are for X_USERNAME
+  x-authorize [--listen <host:port>] [--minutes <n>]   OAuth 2.0: print the address Mark opens to
+                         authorize the app as the Bazibo X account, wait for X's redirect (default
+                         127.0.0.1:8765, 1440 minutes) and save the tokens
+  x-catchup-approve --mail <gmail id>   record Mark's mail as the approval to put the posts that
+                         are on Instagram and not on X onto X, one a day, newest first
+  x-retry <id>           try X again for a post that failed three times
 
   --account <name>       which account: ${Object.keys(ACCOUNTS).join(' | ')} (default ${DEFAULT_ACCOUNT});
                          picks the queue (social/queue.json, social/<account>/queue.json), its
@@ -93,7 +105,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     options: {
       json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false },
       offline: { type: 'boolean', default: false }, online: { type: 'boolean', default: false }, id: { type: 'string' }, now: { type: 'string' },
-      reason: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
+      reason: { type: 'string' }, mail: { type: 'string' }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -140,13 +152,14 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       const errs = postProblems(q, post, imgDir);
       if (errs.length) fail(`${post.id} is not ready:\n${errs.join('\n')}`);
       if (autoApproves(q, post)) {
-        if (!o['dry-run']) { transition(q, state, post.id, 'approved', { at: now, by: 'auto', hash: contentHash(post, imgDir) }); saveState(state, stateFile); }
+        if (!o['dry-run']) { transition(q, state, post.id, 'approved', { at: now, by: 'auto', hash: approvalHash(q, post, imgDir) }); saveState(state, stateFile); }
         out(o.json ? JSON.stringify({ post: post.id, auto_approved: true }) : `${post.id} approved automatically (auto_approve_releases); no mail`);
         return 0;
       }
       const date = plan(q, state, now).find((p) => p.id === post.id)?.date;
       const mail = approvalMail(q, post, { date, imgDir });
-      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now, extra: { asked_hash: contentHash(post, imgDir) } }); saveState(state, stateFile); }
+      // the hash covers all Mark sees in the mail: Instagram, and X and the Collab when the queue cross-posts
+      if (!o['dry-run']) { transition(q, state, post.id, 'awaiting-approval', { at: now, extra: { asked_hash: approvalHash(q, post, imgDir) } }); saveState(state, stateFile); }
       printMail(mail, post.id, o.json);
       return 0;
     }
@@ -162,11 +175,16 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       const errs = postProblems(q, post, imgDir);
       if (errs.length) fail(`${arg} has problems, not approving:\n${errs.join('\n')}`);
       // the akkoord is for what the mail showed: refuse when the caption, alt text or images changed since
-      const hash = contentHash(post, imgDir);
-      if (hash !== view(q, state, post).asked_hash) fail(`${arg} changed after the approval mail went out: not approving. Run reopen ${arg}, then ask again`);
+      const asked = view(q, state, post).asked_hash;
+      let hash = approvalHash(q, post, imgDir);
+      let note = '';
+      // a mail from before 11 Dec 2026 showed Instagram only: that akkoord is for the Instagram post
+      // only (no X, no Collab at publishing; X follows through the catch-up)
+      if (asked !== hash && asked === contentHash(post, imgDir)) { hash = asked; note = ' for Instagram only (its mail was from before X and Collab)'; }
+      if (hash !== asked) fail(`${arg} changed after the approval mail went out: not approving. Run reopen ${arg}, then ask again`);
       transition(q, state, arg, 'approved', { at: now, by: 'mark', hash });
       saveState(state, stateFile);
-      out(`${arg} approved; post-due publishes it in the next posting window (${plan(q, state, now).find((p) => p.id === arg)?.date || '?'})`);
+      out(`${arg} approved${note}; post-due publishes it in the next posting window (${plan(q, state, now).find((p) => p.id === arg)?.date || '?'})`);
       return 0;
     }
     case 'reject': {
@@ -222,6 +240,75 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'record-posted': return recordPostedCmd(q, state, queueFile, o, now, run);
+    case 'x-status': {
+      if (!crosspostOf(q)?.x) fail(`${queueFile} does not post to X (no crosspost.x)`);
+      for (const v of views(q, state)) {
+        if (v.status !== 'posted') continue;
+        const x = state.posts?.[v.id]?.x;
+        const c = xCandidate(q, state, v, imgDir);
+        out(`${v.id.padEnd(22)} ${x?.tweet_id ? `on X: ${x.url}` : xSkipReason(q, v) ? `not for X: ${xSkipReason(q, v)}` : c ? `to X (${c.kind}${x?.last_error ? `; last error: ${x.last_error}` : ''})` : 'not approved for X'}`);
+      }
+      const next = xNext(q, state, now, imgDir);
+      out(`\nnext round: ${next.post ? `${next.post.id} (${next.kind})` : next.reason}`);
+      try { const c = loadXCredentials(); out(`keys: ${c.file} (@${c.username})`); } catch (e) { out(`keys: ${e.message}`); }
+      return 0;
+    }
+    case 'x-verify': {
+      const xc = loadXCredentials();
+      try {
+        const me = await verifyX(xClient({ creds: xc, fetch: fetchImpl }), xc.username);
+        out(`X keys ok: @${me.username}, user id ${me.id} (${xc.file})`);
+      } catch (e) { fail(redactX(e.message, xc)); }
+      return 0;
+    }
+    case 'x-authorize': {
+      const xc = loadXCredentials(undefined, { authorizing: true });
+      if (xc.kind !== 'oauth2') fail(`${xc.file} has OAuth 1.0a keys: those need no authorization (x-verify checks them)`);
+      if (!/^https?:\/\/[^/]+\/\S*$/.test(xc.redirectUri || '')) fail(`${xc.file} needs X_REDIRECT_URI=<the Callback URI set in the X app>`);
+      const p = pkce();
+      const minutes = Number(o.minutes || 1440);
+      const listen = o.listen || process.env.X_LISTEN || '127.0.0.1:8765';
+      out(`Open this address, logged in on X as @${xc.username}, and choose "Authorize app":\n\n${authorizeUrl({ clientId: xc.clientId, redirectUri: xc.redirectUri, challenge: p.challenge, state: p.state })}\n`);
+      out(`waiting up to ${minutes} minutes for X's redirect to ${xc.redirectUri} (listening on ${listen})`);
+      const me = await waitForCallback({
+        listen, path: new URL(xc.redirectUri).pathname, state: p.state, minutes,
+        onListening: (port) => out(`listening on port ${port}`),
+        onCode: async (code) => {
+          await exchangeCode(xc, { code, verifier: p.verifier, fetch: fetchImpl });
+          const full = loadXCredentials(xc.file);
+          return verifyX(xClient({ creds: full, fetch: fetchImpl }), full.username);
+        },
+      });
+      out(`X authorized: @${me.username} (user id ${me.id}); the tokens are in ${xc.tokenFile}`);
+      return 0;
+    }
+    case 'x-catchup-approve': {
+      if (!crosspostOf(q)?.x) fail(`${queueFile} does not post to X (no crosspost.x)`);
+      if (!/^[0-9a-f]{12,}$/i.test(o.mail || '')) fail('x-catchup-approve needs --mail <the Gmail id of Mark\'s mail>');
+      const cu = (state.x_catchup ||= { approval: null, items: [] });
+      cu.approval = { by: 'mark', mail: o.mail, at: now.toISOString(), note: o.reason || null };
+      const added = [];
+      for (const v of views(q, state)) {
+        if (v.status !== 'posted' || state.posts?.[v.id]?.x?.tweet_id || xSkipReason(q, v)) continue;
+        if (cu.items.some((i) => i.id === v.id)) continue;
+        cu.items.push({ id: v.id, x_hash: xHash(q, v, imgDir), added_at: now.toISOString(), mail: o.mail });
+        added.push(v.id);
+      }
+      saveState(state, stateFile);
+      out(added.length ? `recorded Mark's mail ${o.mail} as the X approval of: ${added.join(', ')}` : `recorded Mark's mail ${o.mail}; no new posts to add`);
+      const order = xOrder(q, state, imgDir).map((c) => c.post.id);
+      out(`order on X (one a day, newest first): ${order.join(', ') || 'none'}`);
+      return 0;
+    }
+    case 'x-retry': {
+      const post = need(arg);
+      const x = state.posts?.[post.id]?.x;
+      if (!x || x.tweet_id) fail(`${arg} has no failed X attempt`);
+      delete state.posts[post.id].x;
+      saveState(state, stateFile);
+      out(`${arg}: X will be tried again in the next round`);
+      return 0;
+    }
     case 'stage': {
       if (!arg) fail('stage needs an output folder');
       const errs = validateQueue(q, { imgDir });
@@ -251,17 +338,48 @@ function printMail(mail, id, json) {
   out(`To: ${mail.to}\nSubject: ${mail.subject}\nAttachments:\n${mail.attachments.map((a) => `  ${a.path} (as ${a.name})`).join('\n')}\n\n${mail.text}`);
 }
 
+/**
+ * post-due: the Instagram post that is due (postDueIg), then, for a queue that cross-posts, the
+ * Collab invites, the story fallback and X (crossSteps). Those never stop the Instagram part and
+ * run also when nothing was due on Instagram (the X catch-up); an Instagram error is thrown after.
+ */
 async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
+  if (!o.live) {
+    const rc = await postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
+    if (crosspostOf(q)?.x && !o.id) {
+      const next = xNext(q, state, now, imgDir);
+      out(next.post
+        ? `x: this round would put ${next.post.id} on X (${next.kind}): ${xMediaFor(q, next.post).length} media, ${xLength(xCaptionFor(q, next.post))} characters`
+        : `x: nothing for X now: ${next.reason}`);
+    }
+    return rc;
+  }
+  let rc = 0;
+  let err = null;
+  try { rc = await postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock); } catch (e) { err = e; }
+  if (crosspostOf(q)) {
+    try { await crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock); } catch (e) { out(`crosspost: FAILED: ${e.message}`); }
+  }
+  if (err) throw err;
+  return rc;
+}
+
+async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
   const live = o.live;
   let post;
+  let scope;
   if (o.id) {
     post = view(q, state, findPost(q, o.id) || fail(`no post ${o.id}`));
+    scope = approvalScope(q, post, post.approved_hash, imgDir) || approvalScope(q, post, post.asked_hash, imgDir) || 'all';
     out(`dry run for ${post.id} as if it were due (status ${post.status}, pacing not applied)`);
   } else {
     const due = duePost(q, state, now, { imgDir });
     if (!due.post) { out(`nothing to post: ${due.reason}`); return 0; }
     post = due.post;
+    scope = due.scope;
   }
+  // the Collab only when Mark's akkoord covered it (a mail since 11 Dec 2026 that showed it)
+  const collaborators = scope === 'all' ? collaboratorsFor(q, post) : [];
   const errs = postProblems(q, post, imgDir);
   if (!o.offline) errs.push(...await hostedProblems(q, post, fetchImpl, imgDir));
   if (errs.length) fail(`${post.id} cannot be posted:\n${errs.join('\n')}`);
@@ -291,14 +409,21 @@ async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl
         : `  GET  ${host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
       `  GET  /${igId}/media?fields=id,caption,timestamp   (stops if this caption is already posted, or anything was posted today)`,
       ...(reel
-        ? [`  POST /${igId}/media  media_type=REELS, video_url, ${reelMedia.cover_url ? 'cover_url' : 'thumb_offset'}, share_to_feed=true, caption`]
+        ? [`  POST /${igId}/media  media_type=REELS, video_url, ${reelMedia.cover_url ? 'cover_url' : 'thumb_offset'}, share_to_feed=true, caption${collabParam(collaborators)}`]
         : n === 1
-          ? [`  POST /${igId}/media  image_url, alt_text, caption`]
-          : [`  POST /${igId}/media  image_url, alt_text, is_carousel_item=true   (x${n})`, `  POST /${igId}/media  media_type=CAROUSEL, children, caption`]),
+          ? [`  POST /${igId}/media  image_url, alt_text, caption${collabParam(collaborators)}`]
+          : [`  POST /${igId}/media  image_url, alt_text, is_carousel_item=true   (x${n})`, `  POST /${igId}/media  media_type=CAROUSEL, children, caption${collabParam(collaborators)}`]),
       `  GET  /<container>?fields=status_code   until FINISHED (once a minute, at most 6 times${reel ? '; a video still IN_PROGRESS is picked up by the next run' : ''})`,
       `  GET  /${igId}/content_publishing_limit`,
       `  POST /${igId}/media_publish  creation_id`,
       `then: the media id and permalink go into ${stateFile} (not into the queue file)`,
+      ...(collaborators.length ? [
+        `then: accept the Collab invite on ${collaborators.map((u) => `@${u}`).join(', ')} (GET and POST /<their id>/collaboration_invites)`,
+        ...(storyFallbackFor(q, post) ? [`  if Instagram refuses the Collab: the container without it, then a story on @${storyFallbackFor(q, post)} mentioning @${q.account}`] : []),
+      ] : crosspostOf(q)?.collaborators?.length ? [`no Collab: ${scope === 'instagram' ? 'approved from a mail before 11 Dec 2026 (Instagram only)' : post.collab_skip || 'off for this post'}`] : []),
+      ...(crosspostOf(q)?.x ? [xSkipReason(q, post) ? `X: not for this post (${xSkipReason(q, post)})`
+        : scope === 'all' ? `then X: the same post at once, ${xMediaFor(q, post).length} media and ${xLength(xCaptionFor(q, post))} characters (keys: ${xKeysNote()})`
+          : 'X: later through the catch-up (approved for Instagram only), once x-catchup-approve recorded Mark\'s mail'] : []),
     ].join('\n'));
     return 0;
   }
@@ -308,12 +433,19 @@ async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl
     const g = client(creds, q, fetchImpl);
     const me = await verifyAccount(g, q.account, creds);
     const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
-    const r = await publish(g, me.user_id, reel ? { reel: reelMedia, caption: post.caption } : { images, caption: post.caption }, {
-      sleep, containerId: post.container_id, onContainer: (id) => save({ container_id: id }),
+    const r = await publish(g, me.user_id, reel ? { reel: reelMedia, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
+      sleep, containerId: post.container_id,
+      onContainer: (id, info = {}) => save({ container_id: id, ...(info.collaborators ? { collab_invited: info.collaborators } : {}), ...(info.collab_error ? { collab_error: redact(info.collab_error, creds.token) } : {}) }),
       isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
     });
     const postedAt = clock().toISOString();
-    transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { ...r, posted_at: postedAt } });
+    transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { container_id: r.container_id, ig_media_id: r.ig_media_id, permalink: r.permalink, posted_at: postedAt, approved_scope: scope } });
+    // an akkoord from before 11 Dec 2026 (Instagram only): X gets the post through the catch-up,
+    // under the approval Mark gave for that by mail (x-catchup-approve), once it is recorded
+    const cu = state.x_catchup;
+    if (scope === 'instagram' && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
+      cu.items.push({ id: post.id, x_hash: xHash(q, post, imgDir), added_at: postedAt, mail: cu.approval.mail, note: 'approved for Instagram before 11 Dec 2026' });
+    }
     saveState(state, stateFile);
     // only the host's state: the run never writes into the checkout (a changed queue.json there
     // blocked the round's git pull, #285 and #293). record-posted brings the ids to git by a PR.
@@ -326,6 +458,127 @@ async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl
     if (e.code === 'NOT_FINISHED') { out(`not online yet: ${redact(e.message, creds.token)}; the container is saved in ${stateFile} and the next post-due --live goes on with it`); return 0; }
     fail(redact(e.message, creds.token));
   }
+}
+
+const collabParam = (c) => (c.length ? `, collaborators=${JSON.stringify(c)}` : '');
+function xKeysNote() { try { const c = loadXCredentials(); return `@${c.username} in ${c.file}`; } catch (e) { return e.message; } }
+const X_TRIES = 3;
+const COLLAB_TRIES = 6;
+const DAY = 86400000;
+
+/**
+ * Whether a posted post may go to X, and why: { post, kind: 'approved' | 'catch-up' } or null.
+ * 'approved': Mark's akkoord covered the X text and media (the hash still matches). 'catch-up':
+ * his mail of 11 Dec 2026 approved it for X (x-catchup-approve), with the X content it had then.
+ * Never when it is on X, not for X (GoFundMe, x_skip), or failed X_TRIES times.
+ */
+function xCandidate(q, state, v, imgDir) {
+  if (v.status !== 'posted' || !v.ig_media_id || xSkipReason(q, v)) return null;
+  const s = state.posts?.[v.id] || {};
+  if (s.x?.tweet_id || (s.x?.tries || 0) >= X_TRIES) return null;
+  if (approvalScope(q, v, s.approved_hash, imgDir) === 'all') return { post: v, kind: 'approved' };
+  const item = state.x_catchup?.items?.find((i) => i.id === v.id);
+  if (item && item.x_hash === xHash(q, v, imgDir)) return { post: v, kind: 'catch-up' };
+  return null;
+}
+
+/** Every post that may go to X, newest Instagram post first. */
+function xOrder(q, state, imgDir) {
+  return views(q, state).map((v) => xCandidate(q, state, v, imgDir)).filter(Boolean)
+    .sort((a, b) => String(b.post.posted_at || '').localeCompare(String(a.post.posted_at || '')));
+}
+
+/**
+ * What this round puts on X: a post that went on Instagram today, at once (the same moment); else,
+ * when nothing went to X today, the newest one waiting (the catch-up, one a day). Only in a
+ * posting window. { post, kind, reason } or { post: null, reason }.
+ */
+function xNext(q, state, now, imgDir) {
+  if (!crosspostOf(q)?.x) return { post: null, reason: 'this queue does not post to X' };
+  if (!slotOpen(now, q.pacing)) return { post: null, reason: 'not a posting window' };
+  const day = (iso) => localParts(new Date(iso), q.pacing.timezone).date;
+  const today = day(now);
+  const list = xOrder(q, state, imgDir);
+  const fresh = list.find((c) => c.post.posted_at && day(c.post.posted_at) === today);
+  if (fresh) return { ...fresh, reason: 'on Instagram today' };
+  if (Object.values(state.posts || {}).some((s) => s.x?.posted_at && !s.x.existing && day(s.x.posted_at) === today)) {
+    return { post: null, reason: 'there is a post on X from today already; the catch-up goes on tomorrow' };
+  }
+  if (!list.length) return { post: null, reason: 'nothing waits for X' };
+  return { ...list[0], reason: 'catch-up' };
+}
+
+/**
+ * After the Instagram part of a live run (queues with crosspost): accept the Collab invites of the
+ * last three days' posts, post the story fallback where the Collab was refused, and put this
+ * round's post on X. Every outcome is recorded in the state file, never in the checkout; nothing
+ * here throws for a single post.
+ */
+async function crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock) {
+  const state = loadState(stateFile);
+  const save = () => saveState(state, stateFile);
+  let creds = null;
+  try { creds = credsFor(q); } catch { /* no Instagram token: Collab and story wait */ }
+  const g = creds && client(creds, q, fetchImpl);
+  for (const v of views(q, state)) {
+    const s = state.posts?.[v.id];
+    if (v.status !== 'posted' || !s || !v.posted_at || now - new Date(v.posted_at) > 3 * DAY) continue;
+    for (const user of s.collab_invited || []) {
+      const c = ((s.collab ||= {})[user] ||= { status: 'invited', tries: 0 });
+      if (c.status === 'accepted' || c.tries >= COLLAB_TRIES) continue;
+      if (!Object.hasOwn(ACCOUNTS, user) || creds?.kind !== 'facebook') {
+        if (c.status !== 'pending') { Object.assign(c, { status: 'pending', note: `@${user} accepts it in the Instagram app (the tools hold no token for it)` }); save(); out(`collab: ${v.id} invite to @${user} waits in the app`); }
+        c.tries = COLLAB_TRIES;
+        save();
+        continue;
+      }
+      c.tries += 1;
+      try {
+        const r = await acceptCollab(g, ACCOUNTS[user], v.ig_media_id);
+        Object.assign(c, { status: r.status, note: r.note, at: clock().toISOString() });
+        out(r.status === 'accepted' ? `collab: accepted ${v.id} on @${user}` : `collab: ${v.id} invite to @${user} pending (${r.note}); the next run tries again`);
+      } catch (e) {
+        Object.assign(c, { status: 'pending', note: redact(e.message, creds.token), at: clock().toISOString() });
+        out(`collab: ${v.id} invite to @${user} not accepted yet: ${c.note}${c.tries >= COLLAB_TRIES ? ' (stopped trying: accept it in the app)' : ''}`);
+      }
+      save();
+    }
+    // the Collab was refused when the container was made: the story Mark asked for instead
+    const who = storyFallbackFor(q, v);
+    if (s.collab_error && s.approved_scope === 'all' && who && !s.story) {
+      if (!Object.hasOwn(ACCOUNTS, who) || creds?.kind !== 'facebook') { s.story = { status: 'failed', note: 'no token for that account' }; save(); continue; }
+      s.story = { status: 'trying', account: who, at: clock().toISOString() };
+      save(); // recorded before the call: a crash never makes it post a second story
+      try {
+        const media = isReel(v) ? { video_url: mediaUrl(q, v.video) } : { image_url: imageUrl(q, v.images[0]) };
+        const id = await publishStory(g, ACCOUNTS[who], { ...media, mention: q.account }, { sleep });
+        s.story = { status: 'posted', account: who, media_id: id, at: clock().toISOString() };
+        out(`story: posted ${v.id} on @${who} (media ${id}), as the Collab was refused: ${s.collab_error}`);
+      } catch (e) {
+        s.story = { status: 'failed', account: who, note: redact(e.message, creds.token), at: clock().toISOString() };
+        out(`story: FAILED ${v.id} on @${who}: ${s.story.note}`);
+      }
+      save();
+    }
+  }
+  const next = xNext(q, state, now, imgDir);
+  if (!next.post) return;
+  const id = next.post.id;
+  let xc;
+  try { xc = loadXCredentials(); } catch (e) { out(`x: ${id} waits (${next.kind}): ${e.message}`); return; }
+  const s = (state.posts[id] ||= { history: [] });
+  s.x = { ...(s.x || {}), kind: next.kind, tries: (s.x?.tries || 0) + 1, last_try: clock().toISOString() };
+  save();
+  try {
+    const media = xMediaFor(q, next.post).map((m) => ({ type: m.type, bytes: readFileSync(join(imgDir, m.file)) }));
+    const r = await publishX(xClient({ creds: xc, fetch: fetchImpl }), { text: xCaptionFor(q, next.post), media }, { username: xc.username, sleep });
+    s.x = { status: 'posted', kind: next.kind, tweet_id: r.tweet_id, url: r.url, posted_at: clock().toISOString(), existing: r.existing, x_hash: xHash(q, next.post, imgDir), tries: s.x.tries };
+    out(`x: posted ${id}: ${r.url}${r.existing ? ' (it was on X already: recorded, not posted again)' : ''}`);
+  } catch (e) {
+    s.x.last_error = redactX(e.message, xc);
+    out(`x: FAILED ${id} (try ${s.x.tries} of ${X_TRIES}): ${s.x.last_error}`);
+  }
+  save();
 }
 
 /**

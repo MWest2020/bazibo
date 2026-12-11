@@ -1,4 +1,4 @@
-# The image host for Instagram posts (docs/how-to/instagram.md): Instagram's API fetches each image
+# The image host for Instagram posts (docs/how-to/social.md): Instagram's API fetches each image
 # (and each reel's video and cover) from a public HTTPS URL, so the images of each account's queue go to their own branch alias of the
 # acceptance Pages project: social/queue.json (bazibo_app) to https://ig-media.bazibo-accept.pages.dev,
 # social/markwesterweel/queue.json to https://ig-markwesterweel.bazibo-accept.pages.dev. Each alias is
