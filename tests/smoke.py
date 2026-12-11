@@ -19241,7 +19241,9 @@ def planeten_layouts(browser, base, problems):
 
 # ---------- Verhalen (Stories), a trial on Mark's mail of 10 Dec 2026 ----------
 
-VERHALEN_ON = {"verhalen": True}
+# the world's book alone: the other books' flags forced off (both true since Mark's "ja lage landen live en esopet
+# live", 11 Dec 2026), so this part keeps checking the one book Van over de wereld
+VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False}
 VH_STORIES = ["schildpad", "anansi", "rijstbal", "olifanten", "feest"]
 
 
@@ -19704,7 +19706,7 @@ def verhalen_books(browser, base, problems):
 
 # Uit de Lage Landen (flag verhalen-lage-landen, 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
-LL_ON = {"verhalen": True, "verhalen-lage-landen": True}
+LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False}  # Esopet off: this part counts the books
 LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
 LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "kinderdijk": "Kinderdijk", "aardmannetjes": "Limburg", "beiaard": "Dendermonde"}
 
@@ -20134,7 +20136,7 @@ def verhalen_turns(browser, base, problems):
 
 # Esopet (flag verhalen-esopet, 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
 # fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
-ESOPET_ON = {"verhalen": True, "verhalen-esopet": True}
+ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False}  # Lage Landen off: this part counts the books
 ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
 
 
