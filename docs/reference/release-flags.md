@@ -25,35 +25,38 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (main.js sets the page's flags with `useFlags`). A flag set to `'test'` is on on the acceptance site
   and the PR previews (the test build, `TEST_ON`; main.js `resolveFlags`) and off for players
   (Mark, 6 Dec 2026: nothing live before he has seen it on acceptance;
-  [web release](../how-to/web-release.md#on-acceptance-not-in-production-test)). `'test'` now, waiting for Mark's "live":
+  [web release](../how-to/web-release.md#on-acceptance-not-in-production-test)). On since his "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (reply to the digest, mail of 11 Dec 2026, 11:04), all fifteen in one PR:
   Tekenen's Verfemmer and Gladde lijnen (`'tekenen-tools'`, #210), Tekenen's circle and square stamps
   (`'tekenen-stempels2'`) and Meer kleuren (`'tekenen-kleurwiel'`, Mark's mails of 7 Dec 2026), `'afval-meer'` (more things for 3-5 in
-  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, the game `planeten` (Planeten, 7 Dec 2026), Kaartpuzzel's `'kaart-nl'` (the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province; Mark's mail of 7 Dec 2026), and Kleurplaten's
+  Afval sorteren), Winkeltje's `'winkel-briefjes'` and `'winkel-dollar'`, Mijn tuintje's three parts, `'woordzoeker-groter'`,
+  `'letters-45'`, `'gevoelens-ok'`, `'groot-scherm'`, `'instellingen-tegels'` and the game `verhalen` with its section
+  Boekenplank (each paragraph below says what it is). `'test'` now, waiting: Kleurplaten's
   `'kleuren-foto'` (Van een foto, Mark's assignment of 4 Dec 2026; smoke parts `kfoto`; the second attempt of 7 Dec 2026, an experiment in `tools/foto-proef/` that is never imported from `web/`, did not get objects recognisable with faces safe without a model: proposed to park, [docs](../games/kleuren.md#second-attempt-7-december-2026)). On since Mark's "live"
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
   `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](i18n-de.md)).
   On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
-  `'test'` too: Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
-  (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`).
-  `'test'` too: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
+  On since his "Kermis en kaart ook live" (8 Dec 2026): Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
+  (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`), and Kaartpuzzel's `'kaart-nl'` (the Netherlands
+  for every Dutch-speaking child, 3-5 with pictures, a fact per province; Mark's mail of 7 Dec 2026).
+  On since 11 Dec 2026 (above), `'test'` before: Woordzoeker's `'woordzoeker-groter'` (bigger word-list tiles, 4-5 most, and other words every play of a menu puzzle; Mark's mail of
   8 Dec 2026; smoke part `woordzoeker-groter`).
   On since Mark's "mag live" (mail of 8 Dec 2026, 22:09): `'letters-meer'`, `'zweeds-meer'`,
   `'woordzoeker-meer'` and `'doolhof-meer'`, the word bank's `BANK_MORE` (45 more things with their
   drawings, `web/games/letters/pictures-more.js`) and a fresh puzzle once a tier's levels are done
   (smoke part `woorden-meer`; the other parts of those games force them off with `MEER_OFF`).
-  `'test'` too, waiting for his "live" (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
+  On since 11 Dec 2026 (above), `'test'` before (his mail of 8 Dec 2026, 22:09): `'letters-45'`, Letters for 4-5
   (Beginletter first, Kleine letter zoeken instead of tapping the same letter, every tier 4-5; smoke
   part `letters-45`; the other Letters parts force it off with `MEER_OFF`).
-  `'test'` too, waiting for his "live" (his answer "Variant A" of 10 Dec 2026 to the proposal of issue #326):
+  On since 11 Dec 2026 (above), `'test'` before (his answer "Variant A" of 10 Dec 2026 to the proposal of issue #326):
   `'instellingen-tegels'`, Settings as tiles: Taal and Geluid on top, then two groups of tiles that press the
   buttons Settings already has, so the parental gate is unchanged ([shell UI](shell-ui.md#settings-as-tiles);
   smoke part `instellingen-tegels`; every other part that opens the app with `?test` starts with it off,
-  `DEFAULTS_OFF` in `tests/smoke.py`; see the shell UI page for what to check when it becomes `true`).
+  `DEFAULTS_OFF` in `tests/smoke.py`; since it is `true` the parts without `?test`, the extra browsers and the partner emulator see the tiles).
   A flag of the whole app (`APP` in `tests/release.test.js`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
-  `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
+  On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
   every 3-5 picture story, the face that fits one ordinary-moment story a round (`OK_STORIES`; 6-7 and 8-10
@@ -88,7 +91,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   install id; offline it opens anyway and is tried once more later); a `'test'` flag is never on in an
   app, so it ships only once it is `true` (smoke part `unlock`: `web_unlock_app_counted`). The privacy
   pages say both versions: `data-release="app-code-tellen"` for on, `data-release-off` for off.
-  `'test'` too, waiting for his "live" (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
+  On since 11 Dec 2026 (above), `'test'` before (his playtest of 5 Dec 2026): Mijn tuintje's `'tuintje-nacht'` (the night
   garden), `'tuintje-merel'` (a female blackbird half of the time) and `'tuintje-zwemmen'` (the duck
   swims on the pond). Every id in `index.html` is used once (`tests/i18n.test.js`): two games that
   share a prefix (Treintje and Tuintje are both `tj-`) once shared `tj-title`, and Tuintje's English
@@ -97,15 +100,17 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the iOS app takes a code a parent already has, in Settings only (smoke part `unlock`: `web_unlock_ios_code`);
   the website's "where the code works" (`code.whereIos`, the terms, Vragen en klachten, privacy) has its own
   flag `'app-code-ios-site'`, turned on only once Apple has approved that version (docs/how-to/ios.md).
-  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch
+  On since 11 Dec 2026 (above), `'test'` before (his mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch
   displaying?"): `'groot-scherm'`, classroom displays: on a screen of 1600x880 and up (portrait 1000x1600) the
   whole app is drawn 1.5x, 2x or 3x on a touch screen, as if on 1280x720 (`web/js/groot.js`; `web/css/groot.css`, generated by
   `tools/gen-groot-css.mjs` from every stylesheet: `npm run stamp` runs it, so after any CSS change it comes along;
   a px cap a game sets from JavaScript multiplies by `uiScale()`; px inside an SVG are its own units (`USER_UNITS`); smoke parts `groot`;
   [large screens](large-screens.md)).
-  `'test'` too, waiting for his "live" (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
+  On since 11 Dec 2026 (above; "Boekenplank ook leuk"), `'test'` before (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
   page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
-  `verhalen_hidden` checks nothing shows while it is off; [Verhalen](../games/verhalen.md)). No other smoke part needs it
+  `verhalen_hidden` checks nothing shows while it is off, and says "nothing to check" while it is on; [Verhalen](../games/verhalen.md)). No other smoke part needs it
   off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its tile (off: no section at all).
+  The website now has its pages (`tools/gen-site.mjs`: Verhalen / Stories in the group Boekenplank, with their screenshots), so a kill
+  rewrites them with the stamp, as for Kwartet (#329).

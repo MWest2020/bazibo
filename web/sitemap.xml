@@ -634,4 +634,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/planets/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/planets/"/>
   </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/verhalen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/stories/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
+  </url>
 </urlset>

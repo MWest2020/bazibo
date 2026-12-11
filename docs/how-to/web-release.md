@@ -157,11 +157,10 @@ acceptance before he says "live". It hangs on the test build (#209): main.js wor
 acceptance host, never in the app) and resolves the flags with `resolveFlags(RELEASE, TEST_ON)`
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
-Now `'test'`: Tekenen's Verfemmer and Gladde lijnen (`tekenen-tools`, #210), Tekenen's circle and
-square stamps (`tekenen-stempels2`) and Meer kleuren (`tekenen-kleurwiel`), Mijn tuintje's night
-garden, female blackbird and swimming duck (`tuintje-nacht`, `tuintje-merel`, `tuintje-zwemmen`),
-Afval sorteren's more things for 3-5 (`afval-meer`), Winkeltje's notes and US dollars
-(`winkel-briefjes`, `winkel-dollar`), Woordzoeker's bigger word-list tiles (`woordzoeker-groter`). On his "live": `true`, as above. (A whole game set to
+Now `'test'`: Kleurplaten's Van een foto (`kleuren-foto`, parked, #248), Settings › Voor ouders › Instagram
+(`ouders-instagram`, until the account's GoFundMe link is gone, #289), and the apps' code flags
+(`app-code-tellen`, `app-code-ios`, `app-code-ios-site`, waiting for the store forms and a store version).
+The full list with every flag's state: [release flags](../reference/release-flags.md). On his "live": `true`, as above. (A whole game set to
 `'test'` would have its tile on acceptance, but its line on Plannen / Roadmap stays hidden there too:
 those pages read `RELEASE` without the test build.)
 

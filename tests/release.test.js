@@ -91,7 +91,12 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
-const WAITING = ['instellingen-tegels', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar', 'woordzoeker-groter', 'verhalen'];
+// kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
+// flags wait for the store forms and a store version (#174, #163).
+const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+// Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
+// or false after a kill (promote.yml), never back to 'test'.
+const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
 const PLAYER_HOSTS = ['bazibo.nl', 'www.bazibo.nl', 'mwest2020.github.io', 'localhost', 'bazibo-prod.pages.dev', ''];
 const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev', '127.0.0.1'];
 
@@ -100,6 +105,10 @@ const TEST_HOSTS = ['bazibo-accept.pages.dev', 'flags-x.bazibo-accept.pages.dev'
 test("the parts waiting for Mark's live are 'test': on the acceptance site and previews, not for players", () => {
   for (const f of WAITING) assert.ok(RELEASE[f] === TEST || RELEASE[f] === false, `${f}: 'test' (or false after a kill), never live yet`);
   assert.deepEqual(testFlags().sort(), Object.keys(RELEASE).filter((k) => RELEASE[k] === 'test').sort());
+});
+
+test("the parts Mark said live on 11 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of LIVE_11_DEC) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

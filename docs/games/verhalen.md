@@ -4,8 +4,8 @@ Short picture stories from around the world, read page by page. A trial on Mark'
 2026: "Kunnen we een proef doen met onder action stories? Zullen vast genoeg stories zijn zonder
 license. Voorkeur korte verhaaltjes van over de wereld. Slide right voor een page turn of zo. Als dat
 werkt, ook feitenverhaaltjes maken". In `web/games/verhalen/` (id `verhalen`, ages 3-8, read aloud by a
-grown-up or read by the child), behind the release flag `verhalen: 'test'`: on the acceptance site
-and the PR previews, off for players until Mark says live.
+grown-up or read by the child), behind the release flag `verhalen`: `true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04: "... Boekenplank ook leuk."), `'test'` (the acceptance site
+and the PR previews only) before that; a kill (`kill=verhalen`) hides the section, its tile and the website's Verhalen pages.
 
 - **Where on the home screen: its own section, Boekenplank** (EN Bookshelf, DE Bücherregal), right
   after Leren. Mark's mail of 10 Dec 2026, on the trial in Leren: "Ja, top, maar ik denk dat we dit willen

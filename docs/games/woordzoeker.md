@@ -45,8 +45,8 @@ and in the list a tick, that colour and a line through it.
   keer" still plays the same puzzle again, on purpose. A pure fix, no release flag: the puzzles are
   as before, only their words are spread out (`tests/woordzoeker.test.js`, and the solvable test
   plays every menu puzzle as the game makes it and 40 random ones in a row per age and language).
-- **Bigger word-list tiles** (release flag `woordzoeker-groter`, `'test'`: on the acceptance site,
-  off for players until Mark says live; Mark's mail of 8 Dec 2026: "Ook mogen de tiles van de te
+- **Bigger word-list tiles** (release flag `woordzoeker-groter`, `true`: live for players since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04),
+  `'test'` on acceptance before that; Mark's mail of 8 Dec 2026: "Ook mogen de tiles van de te
   zoeken woorden groter. Zodat het duidelijker is"): the class `wz-groter` on the screen. 4-5: the
   picture scales with the screen (94 px at 390x844 instead of 52, 68 at 320x568 instead of 44, 112
   on tablets), the letter boxes as wide as a letter and their font scaled so four always fit (23 px
