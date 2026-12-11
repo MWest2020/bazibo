@@ -94,7 +94,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
 // flags wait for the store forms and a store version (#174, #163).
-const WAITING = ['verhalen-lage-landen', 'verhalen-omusubi2', 'verhalen-esopet', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+const WAITING = ['verhalen-omusubi2', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -113,9 +113,12 @@ const LIVE_11_DEC_NIGHT = ['donker-instelling'];
 // Live on Mark's "ja, meenemen - mooi om te tonen: we listen." (mail of 11 Dec 2026, to "Zullen ze vannacht om 23:07
 // mee live gaan, met 4 van de 10 nieuwe gratis?"): Kleurplaten's background and ten more pictures (#345).
 const LIVE_11_DEC_KLEUREN = ['kleuren-achtergrond', 'kleuren-meer'];
+// Live on Mark's "ja lage landen live en esopet live" (mail of 11 Dec 2026, 22:29): two more books on the Boekenplank.
+// (verhalen-omusubi2 he did not name: it stays 'test', above.)
+const LIVE_11_DEC_BOOKS = ['verhalen-lage-landen', 'verhalen-esopet'];
 
 test("the parts Mark said live on 11 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { swVersion, shownGames, previousProd } from '../tools/prod-facts.mjs';
+import { swVersion, shownGames, shownTiles, previousProd } from '../tools/prod-facts.mjs';
 import { GAMES } from '../web/js/games.js';
 import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { currentVersion } from '../tools/sw-version.mjs';
@@ -24,6 +24,14 @@ test('the facts of a commit: its cache name and the games a player sees (a test 
     assert.deepEqual(await shownGames(fake), ['a', 'b', 'c'], 'no release.js: every game');
     writeFileSync(join(fake, 'web/js/release.js'), readFileSync(new URL('../web/js/release.js', import.meta.url), 'utf8').replace(/export const RELEASE = Object\.freeze\(\{[\s\S]*?\}\);/, "export const RELEASE = Object.freeze({ b: false, c: 'test' });"));
     assert.deepEqual(await shownGames(fake), ['a'], "false and 'test' are off in production");
+    // a game with books has a tile per book whose flag is on, none of its own (Verhalen's Boekenplank, #351);
+    // a directory of its own, since an imported module is cached by its path
+    const fake2 = join(fake, 'books');
+    mkdirSync(join(fake2, 'web/js'), { recursive: true });
+    writeFileSync(join(fake2, 'web/js/games.js'), "const shelves = [{ id: 'w' }, { id: 'x', flag: 'b' }, { id: 'y', flag: 'd' }];\nexport const GAMES = [{ id: 'a' }, { id: 'e', booksShown: (on) => shelves.filter((s) => !s.flag || on(s.flag) === true) }];\n");
+    writeFileSync(join(fake2, 'web/js/release.js'), readFileSync(new URL('../web/js/release.js', import.meta.url), 'utf8').replace(/export const RELEASE = Object\.freeze\(\{[\s\S]*?\}\);/, "export const RELEASE = Object.freeze({ b: 'test', d: true });"));
+    assert.deepEqual(await shownGames(fake2), ['a', 'e']);
+    assert.equal(await shownTiles(fake2), 3, "a, and e's books w and y ('test' is off)");
   } finally {
     rmSync(fake, { recursive: true, force: true });
   }
@@ -32,6 +40,10 @@ test('the facts of a commit: its cache name and the games a player sees (a test 
   const shown = await shownGames(ROOT);
   assert.deepEqual(shown, GAMES.filter((g) => released(g.id, resolveFlags(RELEASE, false))).map((g) => g.id));
   assert.ok(shown.length >= 30);
+  // the tiles: a game with books counts its books (main.js tilesOf), every other game one tile
+  const on = resolveFlags(RELEASE, false);
+  const books = GAMES.filter((g) => released(g.id, on) && g.booksShown).reduce((n, g) => n + g.booksShown((f) => released(f, on)).length, 0);
+  assert.equal(await shownTiles(ROOT), shown.length - GAMES.filter((g) => released(g.id, on) && g.booksShown).length + books);
 });
 
 test('the rollback goes to the newest production commit that is not the current one', () => {
