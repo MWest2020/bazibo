@@ -22,7 +22,7 @@
 //                                         // shown or changed, kept as it is; travels in a transfer
 //                 micGate: true,          // a grown-up passed the gate for Papegaai's microphone on this
 //                                         // device (never anything recorded; does not travel in a transfer)
-//                 theme: 'auto' | 'light' | 'dark' },  // Licht of donker (theme.js); this device only, never transferred
+//                 theme: 'light' | 'auto' | 'dark' },  // Licht of donker (theme.js; none = Licht); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -410,11 +410,12 @@ export function saveSettings(settings) {
   persist();
 }
 
-/** Licht of donker (theme.js): the choice on this device, 'auto' when none (or one this version does not
- *  know) is stored. Not part of a transfer: a phone and a tablet may each look their own way. */
+/** Licht of donker (theme.js): the choice on this device, 'light' (the default, Mark 11 Dec 2026) when none
+ *  (or one this version does not know) is stored; a stored 'auto' stays Automatisch. Not part of a transfer:
+ *  a phone and a tablet may each look their own way. */
 export function loadTheme() {
   const v = save.settings.theme;
-  return v === 'light' || v === 'dark' ? v : 'auto';
+  return v === 'auto' || v === 'dark' ? v : 'light';
 }
 
 export function saveTheme(theme) {

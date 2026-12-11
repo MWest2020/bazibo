@@ -156,8 +156,8 @@ if (inApp(window) && !APP_COUNTS) {
 }
 // Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.
 useLargeScreens(isOn('groot-scherm'));
-// Licht of donker (flag 'donker-instelling'; js/theme.js): the device's choice from the first moment, the saved
-// one once the save has loaded (boot). With the flag off the page stays exactly as it was. In the apps one
+// Licht of donker (flag 'donker-instelling'; js/theme.js): Licht (the default) from the first moment, the saved
+// choice once the save has loaded (boot); only Automatisch follows the device. With the flag off the page stays exactly as it was. In the apps one
 // console line per change says what the device and the page are (the emulator check reads it).
 const theme = watchTheme({
   win: window,

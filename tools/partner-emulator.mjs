@@ -14,7 +14,8 @@
 // fold), Settings offers nothing to buy and no code, Over Bazibo names the partner, no buying words and
 // no page error. With --night (the debuggable twin: its WebView console reaches the log) it then puts the
 // emulator in night mode, starts the app again and reads the page's own line (web/js/theme.js): the native
-// DayNight theme must reach the page as prefers-color-scheme: dark (docs/reference/dark-mode.md).
+// DayNight theme must reach the page as prefers-color-scheme: dark, and the page, with nothing chosen, must
+// stay light (Licht is the default; only Automatisch follows the device; docs/reference/dark-mode.md).
 // Node 22 (its own fetch and WebSocket); no other dependency.
 import { execFileSync } from 'node:child_process';
 import { isBenignConsole, isConsoleError } from './partner-log.mjs';
@@ -159,6 +160,8 @@ if (NIGHT && p && alive === p) {
       say(`the page in night mode: ${said.join(' | ') || 'no theme line'}`);
       if (!said.length) problems.push('night: the page said nothing about the theme (not the debuggable twin, or main.js did not run)');
       else if (!said.some((t) => t.startsWith('system dark'))) problems.push(`night: the emulator is dark but the page hears ${said.join(' | ')}`);
+      // a fresh install has no choice stored: Licht is the default (Mark, 11 Dec 2026), also on a dark phone
+      else if (said.some((t) => / page dark/.test(t))) problems.push(`night: nothing chosen, so the page must stay light (Licht is the default), but it says ${said.join(' | ')}`);
       for (const l of mine) if (isConsoleError(l) && !isBenignConsole(l)) problems.push(`night: page error: ${l.trim().slice(0, 200)}`);
     }
   } catch (e) {
@@ -177,7 +180,7 @@ if (problems.length) {
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
   process.exit(1);
 }
-console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}${NIGHT ? '; in night mode the page hears dark' : ''}`);
+console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}${NIGHT ? '; in night mode the page hears dark and stays light (Licht, the default)' : ''}`);
 
 // ---------- the WebView, over the DevTools protocol (the debuggable twin only) ----------
 

@@ -162,7 +162,7 @@ jobs:
           # guest-side rendering: with swiftshader_indirect the emulator went offline as soon as the WebView drew (9 Dec 2026)
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
           # --night (pull requests only: a production commit from before js/theme.js says nothing about the theme): then in
-          # night mode, the page must hear dark (Licht of donker, docs/reference/dark-mode.md)
+          # night mode, the page must hear dark and, nothing chosen, stay light (Licht of donker, docs/reference/dark-mode.md)
           script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --partner-name Testpartner ${{ github.event_name == 'pull_request' && '--night' || '' }}
 
   release:
