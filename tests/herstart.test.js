@@ -318,11 +318,11 @@ test('main.js: one more try for every game, Opnieuw in the page (never a reload)
   assert.ok(fn.length > 100, 'showLoadFailed found');
   // with the flag: Opnieuw opens the same game again in this page; a new start only on the home screen after an
   // Opnieuw in the page failed too (a browser that keeps a failed module), or with the flag off
-  assert.match(fn, /const inPage = \(\) => \{[^}]*startGame\(id\);\s*\}/);
+  assert.match(fn, /const inPage = \(\) => \{[^}]*startGame\(id, book\);\s*\}/); // a book of the Boekenplank opens again as the book tapped
   assert.match(fn, /const calmRestart = \(\) => currentScreen\(\) === 'home' && failedInPage\.has\(id\);/);
   assert.match(fn, /isOn\('herstart-vangnet'\) \? \(\) => \(calmRestart\(\) \? location\.reload\(\) : inPage\(\)\) : \(\) => location\.reload\(\)/);
   assert.equal((fn.match(/location\.reload/g) || []).length, 2);
-  assert.match(src, /showLoadFailed\(id\)/);
+  assert.match(src, /showLoadFailed\(id, want\.book\)/);
   // the only other reloads in main.js: the update at a calm moment (home, no card, no tap waiting)
   const reloads = src.split('\n').filter((l) => /location\.reload\(\)/.test(l) && !l.trim().startsWith('//'));
   assert.equal(reloads.length, 2, reloads.join('\n')); // showLoadFailed's line (home only, or killed) and the calm update

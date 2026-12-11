@@ -12,16 +12,28 @@ and the PR previews only) before that; a kill (`kill=verhalen`) hides the sectio
   uitwerken in een aparte sectie? Boekenplank? Bibliotheek?". Boekenplank, because it is concrete and a
   child knows one (Bibliotheek is the alternative, one string per language: `home.group.books`). The
   section (`books` in `GROUPS`) wears the brand's purple and a mark of three books on a shelf
-  (`SHELF_MARK` in main.js): it is no game group of the logo's ring, so it gets no scrap of its own. It
-  holds one tile, Verhalen, which opens the story picker. The covers are not tiles on the home screen
-  themselves: three of the five are behind the full version, and the home screen has no locks (a locked
-  choice lives in a menu's "Volledige versie" fold). While the flag is off there is no section at all.
+  (`SHELF_MARK` in main.js): it is no game group of the logo's ring, so it gets no scrap of its own.
+  While the flag is off there is no section at all.
+- **A book per collection** (Mark's mail of 11 Dec 2026: "top, maar ik zie nu 1 boek op de shelf. er moeten dus
+  meerdere boeken komen. From the world is een boek, from the low lands is een boek. Esopet is een boek, snap je?"):
+  the section holds a tile per book, never one for Verhalen itself: **Van over de wereld** (EN From around the world,
+  DE Aus aller Welt; the five world stories, and Rijstbal part 2 while `verhalen-omusubi2` is on), **Uit de Lage
+  Landen** (only while `verhalen-lage-landen` is on) and **Esopet: fabels van Esopus** (only while `verhalen-esopet` is
+  on). The books are `SHELVES` in `meta.js` (there because the home screen needs them without loading the game;
+  `booksShown`, main.js `tilesOf`), each tile `#tile-verhalen-<book>` with `data-book`, its name
+  `verhalen.shelf.<book>`. With only the world's flag on it is one book, never the old Verhalen tile. A tile is drawn as a
+  closed book standing up (`bookTileSvg` in `art.js`, in `tile-art.js` as `verhalen-<book>`): the spine on the left, the
+  pages at the right edge, its own colour (the world blue, the Low Countries orange, Esopet the red of its little books)
+  and on the cover a window with the cover picture of its first story, a free one. No book shows a lock, also when most
+  of its stories are behind the full version: the home screen has no locks, a locked story lives in its book's "Volledige
+  versie" fold. Tapping a book opens its story list. (Until 11 Dec 2026 evening the section held one tile, Verhalen,
+  which opened a picker with all the shelves under each other.)
   (Until 10 Dec 2026 evening the tile stood in Leren, beside Gevoelens and Planeten; Mark had written "onder
   action", and a calm reading game sat better with the learning games than with the fast ones.)
-- **The story picker**: the shelves of the Boekenplank (`SHELVES` in `stories.js`), each a heading
-  ("Van over de wereld") over a row of covers; a cover per story (the scene of one of its pages, the
-  shell's picture cards), its title and "uit Japan". The stories behind the full version are in the "Volledige versie" fold.
-  "Verder lezen" opens the page where the child left off (memory only).
+- **A book's story list**: the bar names the book ("Van over de wereld"), under it a cover per story of that book only
+  (the scene of one of its pages, the shell's picture cards), its title and "uit Japan". The stories behind the full
+  version are in the "Volledige versie" fold. "Verder lezen" opens the page where the child left off (memory only), in
+  the book that story is in. Terug goes to the home screen.
 - **The book**: a picture and one to three short sentences per page (sometimes a fourth of one word,
   "Verrassing!"); at most `MAX_WORDS` (24) words on a page in any language. The text is large (20 to
   28 px, 1.35 line height) and centred under the picture; on a phone held sideways the picture stands
@@ -35,14 +47,15 @@ and the PR previews only) before that; a kill (`kill=verhalen`) hides the sectio
   Nog een verhaal right after a swipe did nothing). The first page has no "back", the end page no "next" (the arrow is quiet, not faded).
 - **The end page**: "Het einde", Kaartpuzzel's world map (Natural Earth, public domain) with a pin
   where the story comes from, and one line: "Dit verhaal komt uit Japan. Daar heet het “Omusubi
-  kororin”." No national flags. Then **Nog een verhaal** (the next story; after the last free story
+  kororin”." No national flags. Then **Nog een verhaal** (the next story of the same book, after its last story its first; after the last free story
   without the full version: the story list with the offer over it, the end of the free part) and
   **Terug** (the story list, on this story's cover).
 - **No voice** (the app's rule, and Mark's default for this trial: visual only), no sound but the
   shell's tap, no timer, nothing to win or lose, no stars. A word-by-word highlight was left out: with
   no voice there is nothing to follow.
-- **Free part**: the first two stories of every shelf (De schildpad en de haas, Anansi; on Uit de Lage
-  Landen Het vrouwtje van Stavoren and De Kamper steur). The full version opens them all. That is the same split as the other games: a real taste for free, the rest for the €1.
+- **Free part**: the first two stories of every book (De schildpad en de haas, Anansi; on Uit de Lage
+  Landen Het vrouwtje van Stavoren and De Kamper steur). The full version opens them all. That is the same split as the other games: a real taste for free, the rest for the €1. A locked story offers
+  the full version with "Twee verhalen zijn gratis", true in every book.
 - **Saved: nothing.** No section in the save, nothing in Voortgang overzetten; the page in hand lives
   in memory until the app closes (`tests/verhalen.test.js` reads the folder: no storage or network).
 - **Offline**: every file is in `sw.js`'s `ASSETS` (`npm run stamp`), loaded on demand like every game
@@ -131,15 +144,14 @@ frame of the page's opacity and text, the boxes of the picture, the text and the
 
 Mark's reply of 11 Dec 2026, 13:07, to the research into Dutch and Flemish tales (mail of that morning): "ja,
 lage landen, en deels betaald. deels vrij". Behind its own release flag `'verhalen-lage-landen'` (`'test'`: the
-acceptance site and the PR previews only; off, players see the one shelf Van over de wereld exactly as
-before, and "Nog een verhaal" never reaches the new stories). Shelf `laag` in `SHELVES`, with its `flag`;
-the reader shows a shelf only while `isOn(flag)` (`shelvesShown`). Name: Uit de Lage Landen, EN From the Low
+acceptance site and the PR previews only; off, players see the one book Van over de wereld, and
+no story of it opens). Book `laag` in `SHELVES`, with its `flag`; the home screen shows the book
+and the reader opens its stories only while `isOn(flag)` (`booksShown`, `shelvesShown`). Name: Uit de Lage Landen, EN From the Low
 Countries, DE Aus den Niederlanden und Flandern.
 
 - **Six stories**, north to south after the two free ones: Het vrouwtje van Stavoren and De Kamper steur
   (free, Mark's "deels vrij": the first two of the shelf, as on the world shelf), then De reuzen en de
   hunebedden, Het kindje en de kat, De aardmannetjes die potten leenden and Het Ros Beiaard (full version).
-  With the shelf on, the locked offer says that two stories on every shelf are free (`verhalen.lockedLeadShelves`).
 - **The end page** is Kaartpuzzel's map of the Netherlands (`kaart/packs/nl.js`, Natural Earth): the twelve
   provinces, Belgium and Germany grey around them, the story's province in warm yellow and the pin
   (`lowlandsSvg`, `nlPin`: the generator's own plate carrée at 52.2° N and its frame, checked against the
@@ -176,7 +188,7 @@ en het bot..." Behind the release flag `verhalen-esopet` (`'test'`). Off: no she
   so public domain. Checked fable by fable in the edition of J. te Winkel (Groningen 1881) on DBNL
   (`_eso001esop05_01`; the edition of J. de Cock, 1906, `_eso001esop04_01`, is scans only). Every text here is our own
   retelling from the plot; no sentence of a modern Dutch translation or edition was used.
-- **Where on the Boekenplank.** A third shelf, "Esopet: fabels van Esopus" (EN "Esopet: fables of Aesop", DE "Esopet:
+- **Where on the Boekenplank.** A third book, "Esopet: fabels van Esopus" (EN "Esopet: fables of Aesop", DE "Esopet:
   Fabeln von Äsop"), after the others (`SHELVES` id `esopet`). Its covers are drawn as little books, with a red spine on
   the left (`verhalen.css`), and say "uit Esopet". A fable is a story of 5 or 6 pages (`map: 'book'`), so the reader,
   the dots, Nog een verhaal and the fold need nothing new. Its end page is the old booklet open at the fable (the
@@ -245,9 +257,9 @@ eye, so a new scene is rendered and looked at before it ships.
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
 it shows: a story is data (`stories.js`: an id, a place on the map and a number of pages), each page a
 scene (`scenes.js`) and a text (`strings.js`). A true story is one more entry, its scenes and its
-strings; a shelf "Echt gebeurd" (or "Weetjes") is one more entry in `SHELVES`, `{ id: 'echt', stories:
-[...] }`, with its name `verhalen.shelf.echt`: the picker shows it as a second row of covers under its
-heading, and the fold keeps that heading above its locked covers. Facts need a source per page,
+strings; a book "Echt gebeurd" (or "Weetjes") is one more entry in `SHELVES` (meta.js), `{ id: 'echt', stories:
+[...] }`, with its name `verhalen.shelf.echt`, its colour in `bookTileSvg` and `npm run tiles`: the home
+screen shows it as one more book, with its own story list. Facts need a source per page,
 as Planeten's facts do.
 
 ## Rules and internals
@@ -255,16 +267,19 @@ as Planeten's facts do.
 - `meta.js`: the free part (`freeStories`). `stories.js` (pure): `STORIES`, `MAX_WORDS`, `turn` (never
   before the first page or past the end page), `swipeDir` (right to left is next), `nextStory`,
   `mapPin` (Natural Earth projection, checked against the oceans' points of Kaartpuzzel's map),
-  `SHELVES` (the Boekenplank's rows, each story on exactly one).
+  `SHELVES` (re-exported from `meta.js`: the Boekenplank's books, each story in exactly one).
   `scenes.js`: every page's picture as data. `art.js`: the backgrounds and the things (hare, tortoise,
   spider, pot, mice, elephant, people, toad, heron, guitar, birds, trees and small marks), the cover,
   the map and the tile; no ids, `url(#)`, `<use>`, styles or text. `verhalen.js`: the screens.
-- A new story: its entry in `STORIES` and on one shelf in `SHELVES` (and `meta.freeStories` only if Mark wants it free), its scenes
+- A new story: its entry in `STORIES` and in one book in `SHELVES` (and `meta.freeStories` only if Mark wants it free), its scenes
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
 - Tests: `tests/verhalen-scenes.test.js` (nothing floats, the characters keep their colours: [Pictures that hold
-  together](#pictures-that-hold-together)); `tests/verhalen.test.js` (with Esopet: the flag, the seven fables in order, two free, every moral and source
+  together](#pictures-that-hold-together)); `tests/verhalen.test.js` (the books: `booksShown` against every set of flags, the world always and the others
+  only with their flag `true`, the same books as the reader's, each name in every language, each picture its first free
+  story's cover, main.js's tile per book and no Verhalen tile, the website naming only books a player sees, also in
+  `tests/site.test.js`; with Esopet: the flag, the seven fables in order, two free, every moral and source
   line in every language, gentle words, the booklet end page, the art's names, offline; with Rijstbal's song and part 2: the flag, off the shelf and texts as before, the song on
   its pages within 24 words, the gentle words, the dim dark burrow; with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
   map's projection against the pack's capitals, each pin inside its province and Dendermonde on the grey land
@@ -275,8 +290,10 @@ the story as before, on the cover of part 2, the song on the right pages by real
 320x568 and English at 844x390; `verhalen_esopet`: off no shelf, on its covers with the spine and the fold, the offer,
 De hond en het bot by real swipes to the booklet and its moral, the end of the free part after De vos en de raaf,
 every page of every fable at 360x640, German and English, axe; `verhalen_turns`: the picture, text box and bar in place on every page, no flash, the next
-picture built ahead, two quick swipes, a press let go outside the page, reduced motion; `verhalen_hidden`:
-  nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
+picture built ahead, two quick swipes, a press let go outside the page, reduced motion; `verhalen_books`: every book's flag on, the three books in order, each drawn as a book with its name and no lock,
+  no Verhalen tile, each opening its own list and Terug home, at 390x844, 360x640, 320x568 in German, 844x390 in English,
+  1080p with the large-screen tier and in the dark theme, axe; `verhalen_hidden`:
+  nothing while the flag is off; `verhalen_flow`: the world's book alone in its own section Boekenplank right after Leren, the book's name in the bar, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
   the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,
   320x568, 844x390, 768x1024 and on a 1080p touch display with the large-screen tier, nothing off

@@ -10,7 +10,7 @@
 import continents from '../kaart/packs/continents.js';
 import nl from '../kaart/packs/nl.js';
 import { SCENES } from './scenes.js';
-import { mapPin, nlPin } from './stories.js';
+import { mapPin, nlPin, storyById } from './stories.js';
 import { LL_THINGS, LL_BACKGROUNDS } from './art-ll.js';
 import { ES_THINGS, ES_BACKGROUNDS, bookSvg } from './art-esopet.js';
 
@@ -610,13 +610,32 @@ export function worldSvg(story) {
   </svg>`;
 }
 
-/** The home-screen tile: an open book with a little story on its pages. */
-export function tileSvg() {
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <path d="M8 26q20 -8 42 2v58q-22 -10 -42 -2z" fill="#fff" ${S}/><path d="M92 26q-20 -8 -42 2v58q22 -10 42 -2z" fill="#fff" ${S}/>
-    <path d="M12 72q16 -12 34 -4v12q-18 -6 -34 0z" fill="#9fd67a"/><circle cx="36" cy="42" r="7" fill="#ffd166" stroke="${INK}" stroke-width="2"/>
-    <g transform="translate(28 74) scale(0.3)">${tortoise('walk')}</g>
-    <path d="M58 40q12 -4 26 0M58 50q12 -4 26 0M58 60q12 -4 26 0M58 70q8 -3 16 0" fill="none" stroke="#b9b2dc" stroke-width="3" stroke-linecap="round"/>
-    <path d="M50 28v58" stroke="${INK}" stroke-width="2.4"/>
+// Each book's colours on the home screen: its cover and its darker spine. The world's book blue as the sky of
+// its stories, the Low Countries' orange, Esopet's red as the spine of its little books in the story list.
+const BOOK_COLOURS = Object.freeze({
+  wereld: ['#4f8fd8', '#2f62a6'],
+  laag: ['#f0933f', '#c0631c'],
+  esopet: ['#c25a4f', '#a8473e'],
+});
+
+/**
+ * A book of the Boekenplank on the home screen (Mark, 11 Dec 2026: "From the world is een boek ... Esopet is een
+ * boek"): a closed book standing up, its spine on the left, the pages showing at the right edge, and on its cover a
+ * window with the cover picture of the book's first story (a story of the free part, never a lock). `shelf`: an
+ * entry of SHELVES (meta.js). The picture is the scene as it is, in a nested svg that crops it to the window.
+ */
+export function bookTileSvg(shelf) {
+  const [cover, spine] = BOOK_COLOURS[shelf.id] || BOOK_COLOURS.wereld;
+  const first = storyById(shelf.stories[0]);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <path d="M24 14h56q4 0 4 4v68q0 4 -4 4h-56z" fill="#fffaf0" ${S}/>
+    <path d="M80 22v62M76 22v62" stroke="#d9cfbd" stroke-width="1.6"/>
+    <path d="M16 12q0 -4 4 -4h54q4 0 4 4v70q0 4 -4 4h-54q-4 0 -4 -4z" fill="${cover}" ${S}/>
+    <path d="M16 12q0 -4 4 -4h7v78h-7q-4 0 -4 -4z" fill="${spine}" ${S}/>
+    <path d="M19 22h5M19 72h5" stroke="#fffaf0" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+    <rect x="31" y="16" width="44" height="39" rx="4" fill="#fffaf0" ${S}/>
+    <svg x="34" y="19" width="38" height="33" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${sceneBody(`${first.id}.${first.cover}`)}</svg>
+    <rect x="34" y="19" width="38" height="33" rx="2" fill="none" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M37 65h32M42 73h22" stroke="#fffaf0" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
 }

@@ -7,7 +7,6 @@ import { addStrings } from '../../js/i18n.js';
 addStrings({
   nl: {
     'games.verhalen': 'Verhalen',
-    'verhalen.menu': 'Verhalen',
     'verhalen.lead': 'Kies een verhaal. Veeg over de bladzijde of tik op de pijlen om te bladeren.',
     'verhalen.from': 'uit {place}',
     'verhalen.shelf.wereld': 'Van over de wereld',
@@ -116,7 +115,6 @@ addStrings({
     // ---- Uit de Lage Landen (flag verhalen-lage-landen): our own retellings, the sources on docs/games/verhalen.md ----
     'verhalen.shelf.laag': 'Uit de Lage Landen',
     'verhalen.mapNl': 'Een kaart van Nederland en Vlaanderen, met een speld in {place}',
-    'verhalen.lockedLeadShelves': 'Op elke plank zijn twee verhalen gratis. De andere verhalen zitten in de volledige versie.',
 
     // Het vrouwtje van Stavoren: a Frisian legend (the Grimms’ Deutsche Sagen, 1816); our own telling
     'verhalen.stavoren.title': 'Het vrouwtje van Stavoren',
@@ -280,7 +278,6 @@ addStrings({
   },
   en: {
     'games.verhalen': 'Stories',
-    'verhalen.menu': 'Stories',
     'verhalen.lead': 'Choose a story. Swipe across the page or tap the arrows to turn the pages.',
     'verhalen.from': 'from {place}',
     'verhalen.shelf.wereld': 'From around the world',
@@ -382,7 +379,6 @@ addStrings({
     // ---- Uit de Lage Landen (flag verhalen-lage-landen): our own retellings, the sources on docs/games/verhalen.md ----
     'verhalen.shelf.laag': 'From the Low Countries',
     'verhalen.mapNl': 'A map of the Netherlands and Flanders, with a pin in {place}',
-    'verhalen.lockedLeadShelves': 'Two stories on every shelf are free. The other stories are in the full version.',
     'verhalen.stavoren.title': 'The Lady of Stavoren',
     'verhalen.stavoren.place': 'Stavoren',
     'verhalen.stavoren.from': 'This story comes from Stavoren, in Friesland. There it is called “It wyfke fan Starum”.',
@@ -529,7 +525,6 @@ addStrings({
 addStrings({
   de: {
     'games.verhalen': 'Geschichten',
-    'verhalen.menu': 'Geschichten',
     'verhalen.lead': 'Wähle eine Geschichte. Wische über die Seite oder tippe auf die Pfeile, um zu blättern.',
     'verhalen.from': 'aus {place}',
     'verhalen.shelf.wereld': 'Aus aller Welt',
@@ -631,7 +626,6 @@ addStrings({
     // ---- Uit de Lage Landen (flag verhalen-lage-landen): our own retellings, the sources on docs/games/verhalen.md ----
     'verhalen.shelf.laag': 'Aus den Niederlanden und Flandern',
     'verhalen.mapNl': 'Eine Karte der Niederlande und Flanderns, mit einer Nadel in {place}',
-    'verhalen.lockedLeadShelves': 'In jedem Regal sind zwei Geschichten kostenlos. Die anderen Geschichten sind in der Vollversion.',
     'verhalen.stavoren.title': 'Die Frau von Stavoren',
     'verhalen.stavoren.place': 'Stavoren',
     'verhalen.stavoren.from': 'Diese Geschichte kommt aus Stavoren in Friesland. Dort heißt sie „It wyfke fan Starum“.',

@@ -2,7 +2,8 @@
 // of 10 Dec 2026: "Kunnen we een proef doen met ... stories? ... korte verhaaltjes van over de
 // wereld. Slide right voor een page turn of zo.").
 //
-// A story picker with covers; a book that turns its page by a swipe (from right to left the next
+// The Boekenplank on the home screen has a book per collection (Van over de wereld, Uit de Lage Landen, Esopet; Mark's
+// mail of 11 Dec 2026: "er moeten dus meerdere boeken komen"); a book opens its own story list with covers; a story that turns its page by a swipe (from right to left the next
 // page, as in a book; the other way back) or by the big arrow buttons (keyboard and screen readers
 // too, and the arrow keys); the last page shows where the story comes from on a world map, with
 // "Nog een verhaal" and "Terug". Nothing to win or lose, no timer, no voice: the child reads, or a
@@ -12,7 +13,7 @@
 import { meta } from './meta.js';
 import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory, SONGS } from './stories.js';
 import { sceneSvg, coverSvg, worldSvg } from './art.js';
-import { optionCard, menuLine, menuHead } from '../../js/menu.js';
+import { optionCard, menuLine } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
 import { isOn } from '../../js/release.js';
 
@@ -27,10 +28,14 @@ export function createVerhalen(shell) {
   const locked = (id) => meta.isLocked({ story: id }, owned());
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the shelves this page shows (Uit de Lage Landen only while 'verhalen-lage-landen' is on) and their stories in order
+  // the books shown (Uit de Lage Landen only while 'verhalen-lage-landen' is on, Esopet while 'verhalen-esopet' is) and
+  // all their stories in order; the story list shows one book, the one tapped on the home screen (or the book of the
+  // story last opened), and Nog een verhaal stays in that book
   const shelves = () => shelvesShown(isOn);
   const shown = () => shelves().flatMap((sh) => sh.stories);
-  const manyShelves = () => shelves().length > 1; // more than one shelf (Uit de Lage Landen, Esopet): "two free on every shelf"
+  let bookId = null; // the book open now: an id of SHELVES
+  const shelf = () => shelves().find((sh) => sh.id === bookId) || shelves()[0];
+  const shelfOf = (id) => shelves().find((sh) => sh.stories.includes(id));
 
   // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
   let book = null;
@@ -68,8 +73,13 @@ export function createVerhalen(shell) {
   function renderMenu(focusId = null) {
     const box = $('#verhalen-menu');
     box.textContent = '';
+    const sh = shelf();
+    bookId = sh.id;
+    // the bar names the book; the list is that book's covers
+    $('#verhalen-menu-title').textContent = t(`verhalen.shelf.${sh.id}`);
+    $('#screen-verhalen-menu').dataset.book = sh.id;
     const s = book && storyById(book.id);
-    if (s && book.page > 0 && book.page < s.pages && !locked(s.id)) {
+    if (s && book.page > 0 && book.page < s.pages && !locked(s.id) && sh.stories.includes(s.id)) {
       const cont = document.createElement('button');
       cont.type = 'button';
       cont.id = 'verhalen-continue';
@@ -87,35 +97,30 @@ export function createVerhalen(shell) {
     lead.className = 'vh-lead-box';
     lead.appendChild(menuLine(t('verhalen.lead'), { cls: 'vh-lead' }));
     box.appendChild(lead);
-    // one row of covers per shelf, under its name (the fold keeps that name above a locked cover)
-    for (const shelf of shelves()) {
-      const head = menuHead(t(`verhalen.shelf.${shelf.id}`), { cls: 'vh-shelf' });
-      head.id = `vh-shelf-${shelf.id}`;
-      box.appendChild(head);
-      const grid = document.createElement('div');
-      grid.className = 'pic-grid vh-covers';
-      grid.dataset.shelf = shelf.id;
-      grid.setAttribute('role', 'group');
-      grid.setAttribute('aria-labelledby', head.id);
-      for (const st of shelf.stories.map(storyById)) {
-        const isLocked = locked(st.id);
-        const card = optionCard({
-          art: coverSvg(st),
-          title: title(st),
-          sub: t('verhalen.from', { place: place(st) }),
-          locked: isLocked,
-          cls: 'pic vh-cover',
-        });
-        card.dataset.story = st.id;
-        card.addEventListener('click', () => {
-          tap();
-          if (locked(st.id)) offer();
-          else openStory(st.id);
-        });
-        grid.appendChild(card);
-      }
-      box.appendChild(grid);
+    // the book's covers (its name is in the bar above)
+    const grid = document.createElement('div');
+    grid.className = 'pic-grid vh-covers';
+    grid.dataset.shelf = sh.id;
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-labelledby', 'verhalen-menu-title');
+    for (const st of sh.stories.map(storyById)) {
+      const isLocked = locked(st.id);
+      const card = optionCard({
+        art: coverSvg(st),
+        title: title(st),
+        sub: t('verhalen.from', { place: place(st) }),
+        locked: isLocked,
+        cls: 'pic vh-cover',
+      });
+      card.dataset.story = st.id;
+      card.addEventListener('click', () => {
+        tap();
+        if (locked(st.id)) offer();
+        else openStory(st.id);
+      });
+      grid.appendChild(card);
     }
+    box.appendChild(grid);
     foldLocked(box);
     if (focusId) box.querySelector(`[data-story="${focusId}"]`)?.focus({ preventScroll: false });
   }
@@ -125,8 +130,9 @@ export function createVerhalen(shell) {
     shell.show('home');
   });
 
+  // two stories of every book are free, so "Twee verhalen zijn gratis" is true in the book in hand
   function offer() {
-    shell.offerUnlock(manyShelves() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
+    shell.offerUnlock(t('verhalen.lockedLead'));
   }
 
   // ---------- the book ----------
@@ -135,6 +141,7 @@ export function createVerhalen(shell) {
     const s = storyById(id);
     if (!s || !shown().includes(id)) return; // a story on a shelf whose flag is off does not open
     if (locked(id)) return offer();
+    bookId = shelfOf(id).id; // Terug and Nog een verhaal stay in this story's book
     finishTurn();
     book = { id, page: 0 };
     ready = null;
@@ -389,7 +396,7 @@ export function createVerhalen(shell) {
   });
   $('#vh-another').addEventListener('click', () => {
     tap();
-    const next = book && nextStory(book.id, shown());
+    const next = book && nextStory(book.id, shelf().stories); // the next story of this book, after its last the first
     if (!next) return leave();
     if (locked(next)) {
       // the end of the free part: the offer over the story list (never over the book)
@@ -484,7 +491,10 @@ export function createVerhalen(shell) {
     async init() {
       return true;
     },
-    open() {
+    /** From the home screen: the story list of the book tapped (`id` of SHELVES); the first book shown otherwise. */
+    open(id) {
+      if (shelves().some((sh) => sh.id === id)) bookId = id;
+      else if (!bookId) bookId = shelves()[0].id;
       shell.show('verhalen-menu');
     },
     leave: () => leave(book?.id),
@@ -494,6 +504,7 @@ export function createVerhalen(shell) {
         open: (id) => openStory(id),
         go: (dir) => go(dir),
         stories: () => shown().map(storyById).map((s) => ({ id: s.id, pages: s.pages, locked: locked(s.id) })),
+        book: () => shelf().id, // the book whose story list shows (the one tapped on the home screen)
         ready: () => ready && ready.key, // the next page's picture built ahead (prepareNext)
       };
     },

@@ -175,6 +175,8 @@ export function validateQueue(q, { imgDir } = {}) {
     if (post.ig_media_id != null && !/^\d+$/.test(String(post.ig_media_id))) errs.push(`${at}: ig_media_id is null or digits`);
     if (post.preface !== undefined && (typeof post.preface !== 'string' || !post.preface.trim())) errs.push(`${at}: preface is a non-empty text when present`);
     if (post.hold !== undefined && (typeof post.hold !== 'string' || !post.hold.trim())) errs.push(`${at}: hold is a non-empty text (why it waits) when present`);
+    if (post.expires !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(post.expires || '')) errs.push(`${at}: expires is YYYY-MM-DD (the last day it may go out) when present`);
+    else if (post.expires && post.not_before && post.expires < post.not_before) errs.push(`${at}: expires is before not_before`);
     const cap = post.caption || '';
     if (!cap.trim()) errs.push(`${at}: caption is empty`);
     if ([...cap].length > LIMITS.captionChars) errs.push(`${at}: caption is ${[...cap].length} characters, Instagram takes ${LIMITS.captionChars}`);
@@ -368,8 +370,18 @@ export function lastPostedDate(q, state) {
   return dates.sort().at(-1) || null;
 }
 
-/** The first post still to go, in queue order (rejected posts are skipped, they never block). */
-export const nextInLine = (q, state) => views(q, state).find((v) => v.status !== 'posted' && v.status !== 'rejected') || null;
+/**
+ * Whether a post's `expires` date has passed (Amsterdam time) without it going out: a post about one
+ * day (the Sunday recap, Mark 11 Dec 2026) is then skipped like a rejected one and never blocks.
+ */
+export const expired = (v, today) => !!v.expires && v.status !== 'posted' && today > v.expires;
+const todayIn = (q, now) => localParts(now, q.pacing?.timezone || 'Europe/Amsterdam').date;
+
+/** The first post still to go, in queue order (rejected and expired posts are skipped, they never block). */
+export const nextInLine = (q, state, now = new Date()) => {
+  const today = todayIn(q, now);
+  return views(q, state).find((v) => v.status !== 'posted' && v.status !== 'rejected' && !expired(v, today)) || null;
+};
 
 /**
  * Which post may go out now: only the first one in line, only when approved with the content Mark
@@ -377,7 +389,7 @@ export const nextInLine = (q, state) => views(q, state).find((v) => v.status !==
  * after the last post. Returns { post, reason }: post is null when nothing is due, with the reason.
  */
 export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
-  const v = nextInLine(q, state);
+  const v = nextInLine(q, state, now);
   if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
   if (v.hold) return { post: null, reason: `${v.id} is on hold: ${v.hold}` };
   if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
@@ -406,12 +418,14 @@ export function plan(q, state, now) {
   let last = lastPostedDate(q, state);
   const out = [];
   for (const v of views(q, state)) {
-    if (v.status === 'posted' || v.status === 'rejected') continue;
+    if (v.status === 'posted' || v.status === 'rejected' || expired(v, l.date)) continue;
     if (v.hold) break; // a held post has no date, and the posts after it wait behind it
     let d = from;
     if (v.not_before && d < v.not_before) d = v.not_before;
     if (last && dayNum(d) - dayNum(last) < pacing.min_days_between) d = addDays(last, pacing.min_days_between);
     for (let i = 0; i < 14 && !pacing.weekdays.includes(weekdayOf(d)); i++) d = addDays(d, 1);
+    // too late for its day: it will be skipped, so the posts after it do not wait for it
+    if (v.expires && d > v.expires) continue;
     out.push({ id: v.id, status: v.status, date: d });
     last = d;
     from = d;
@@ -423,11 +437,12 @@ export function plan(q, state, now) {
  * Which post to ask Mark about: one mail at a time. Nothing while a post awaits his answer or an
  * approved one has not gone out yet; else the first draft in line. Returns { post, reason }.
  */
-export function nextToAsk(q, state) {
-  const all = views(q, state);
+export function nextToAsk(q, state, now = new Date()) {
+  const today = todayIn(q, now);
+  const all = views(q, state).filter((v) => !expired(v, today));
   const waiting = all.find((v) => v.status === 'awaiting-approval');
   if (waiting) return { post: null, reason: `${waiting.id} is still awaiting approval` };
-  const v = nextInLine(q, state);
+  const v = nextInLine(q, state, now);
   // an approved post blocks the next mail while it is first in line; one approved for later in the
   // queue (Mark, 10 Dec 2026, on reel-aankleden-disco: "ergens volgende week. kun je een andere reel
   // klaarzetten?") lets the draft before it be asked
@@ -442,7 +457,8 @@ export function nextToAsk(q, state) {
 }
 
 /** True when this post may skip Mark's mail: only releases, and only with auto_approve_releases on. */
-export const autoApproves = (q, post) => q.auto_approve_releases === true && post.kind === 'release';
+// never the Sunday recap (Mark, 11 Dec 2026): it always goes by his akkoord, whatever the setting
+export const autoApproves = (q, post) => q.auto_approve_releases === true && post.kind === 'release' && !/^recap-/.test(post.id);
 
 /* ---------- the approval mail ---------- */
 
