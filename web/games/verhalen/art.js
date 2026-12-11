@@ -101,20 +101,23 @@ function mouse(pose = 'stand', fur = '#b8b3cc') {
   const arms =
     pose === 'wave'
       ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
-      : pose === 'dance' || pose === 'pound' || pose === 'hold'
-        ? `${arm(-15, -36, 150)}${arm(15, -36, -150)}`
-        : pose === 'gnaw'
-          ? `${arm(-8, -26, -40)}${arm(8, -26, 40)}`
-          : pose === 'wonder'
-            ? `${arm(-12, -30, 70)}${arm(12, -30, -70)}`
-            : `${arm(-13, -22, 30)}${arm(13, -22, -30)}`;
+      : pose === 'pound'
+        ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
+        : pose === 'dance' || pose === 'hold'
+          ? `${arm(-15, -36, 150)}${arm(15, -36, -150)}`
+          : pose === 'gnaw'
+            ? `${arm(-8, -26, -40)}${arm(8, -26, 40)}`
+            : pose === 'wonder'
+              ? `${arm(-12, -30, 70)}${arm(12, -30, -70)}`
+              : `${arm(-13, -22, 30)}${arm(13, -22, -30)}`;
   const face =
     pose === 'wonder'
       ? `${eye(-5, -42, 3)}${eye(5, -42, 3)}${oh(0, -32, 2.4)}`
       : pose === 'dance' || pose === 'pound' || pose === 'gnaw'
         ? `${shut(-5, -42, 2.8)}${shut(5, -42, 2.8)}${smile(0, -32, 3.4)}`
         : `${eye(-5, -42, 2.8)}${eye(5, -42, 2.8)}${smile(0, -32, 3.4)}`;
-  const mallet = pose === 'pound' ? `<path d="M0 -62v-14" stroke="#8a5a3b" stroke-width="4" stroke-linecap="round"/><rect x="-12" y="-88" width="24" height="12" rx="4" fill="#b07a4f" ${S2}/>` : '';
+  // the mallet (kine) in its raised paw: the handle runs from the paw up and out, the head at its top end
+  const mallet = pose === 'pound' ? `<path d="M17 -40L32 -84" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M17 -40L32 -84" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><rect x="18" y="-96" width="30" height="13" rx="5" transform="rotate(19 33 -90)" fill="#b07a4f" ${S2}/>` : '';
   return `<path d="M10 -8q24 2 22 -18q-1 -10 8 -12" fill="none" stroke="#e7a3b5" stroke-width="3" stroke-linecap="round"/>
     <ellipse cx="-7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/><ellipse cx="7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/>
     <ellipse cx="0" cy="-18" rx="14" ry="17" fill="${fur}" ${S}/><ellipse cx="0" cy="-15" rx="8" ry="10" fill="${light}"/>
@@ -176,7 +179,7 @@ function toad(pose = 'sit') {
   const arms = armsUp
     ? `<ellipse cx="-24" cy="-30" rx="5.5" ry="12" transform="rotate(${pose === 'float' ? -70 : -35} -24 -30)" fill="${c}" ${S}/><ellipse cx="24" cy="-30" rx="5.5" ry="12" transform="rotate(${pose === 'float' ? 70 : 35} 24 -30)" fill="${c}" ${S}/>`
     : `<ellipse cx="-16" cy="-4" rx="8" ry="4.5" fill="${c}" ${S}/><ellipse cx="16" cy="-4" rx="8" ry="4.5" fill="${c}" ${S}/>`;
-  const legs = pose === 'jump' || pose === 'float' ? `<ellipse cx="-14" cy="2" rx="5" ry="10" transform="rotate(20 -14 2)" fill="${c}" ${S}/><ellipse cx="14" cy="2" rx="5" ry="10" transform="rotate(-20 14 2)" fill="${c}" ${S}/>` : '';
+  const legs = pose === 'jump' || pose === 'float' || pose === 'dance' ? `<ellipse cx="-14" cy="2" rx="5" ry="10" transform="rotate(20 -14 2)" fill="${c}" ${S}/><ellipse cx="14" cy="2" rx="5" ry="10" transform="rotate(-20 14 2)" fill="${c}" ${S}/>` : '';
   const face =
     pose === 'laugh' || pose === 'dance'
       ? `${shut(-10, -31, 3.2)}${shut(10, -31, 3.2)}${laugh(0, -17, 7)}`
@@ -205,8 +208,11 @@ function heron(pose = 'stand', { carry = false, tilt = 0, peek = false } = {}) {
   const grey = '#b9c2d6';
   const beak = '#f2a33a';
   if (pose === 'fly') {
-    const g = carry ? `<path d="M-6 -2l-10 18M8 -2l-4 18" stroke="${INK}" stroke-width="1.6"/>${place(guitar(peek), -34, 26, 0.62, false, 90 + tilt)}` : '';
-    return `${g}<path d="M-22 -14l-30 6" stroke="#e0b24a" stroke-width="3" stroke-linecap="round"/>
+    // carrying: the legs hang down and the toes close round the guitar's neck, right under the belly
+    const feet = `<path d="M2 -4l4 16M14 -6l4 18" stroke="#e0b24a" stroke-width="3.4" stroke-linecap="round"/>`;
+    const toes = `<path d="M1 10q5 -2 9 3M13 10q5 -2 9 3" fill="none" stroke="#e0b24a" stroke-width="3" stroke-linecap="round"/>`;
+    const g = carry ? `<g transform="rotate(${tilt} 12 14)">${feet}${place(guitar(peek), -40, 14, 0.62, false, 90)}${toes}</g>` : '';
+    return `${carry ? '' : `<path d="M-22 -14l-30 6" stroke="#e0b24a" stroke-width="3" stroke-linecap="round"/>`}${g}
       <path d="M-8 -20q-22 -46 -56 -48q16 30 40 56z" fill="${grey}" ${S}/>
       <ellipse cx="0" cy="-12" rx="30" ry="13" fill="${white}" ${S}/>
       <path d="M-4 -18q-6 -40 -34 -52q2 30 22 54z" fill="${white}" ${S}/>
@@ -312,7 +318,7 @@ function person(who = 'grandpa', pose = 'stand') {
         ? `<path d="M-19 -76q-2 -26 19 -26q21 0 19 26q-6 -14 -19 -14q-13 0 -19 14z" fill="${hair}" ${S}/>`
         : `<path d="M-18 -82q-6 -2 -6 6q4 6 8 4z" fill="${hair}" ${S}/><path d="M18 -82q6 -2 6 6q-4 6 -8 4z" fill="${hair}" ${S}/><path d="M-8 -66q8 10 16 0q-2 8 -8 8q-6 0 -8 -8z" fill="${hair}" ${S2}/>`;
   const bundle = pose === 'walk' ? `<path d="M18 -30q-4 -12 4 -14q4 -6 8 0q8 2 4 14q-8 6 -16 0z" fill="#e85d75" ${S2}/><path d="M22 -44q4 -6 8 0" fill="none" stroke="#ffd166" stroke-width="2.4"/>` : '';
-  const turn = pose === 'lean' ? 24 : pose === 'slide' ? -18 : 0;
+  const turn = pose === 'lean' ? 12 : pose === 'slide' ? -18 : 0;
   return `<g transform="rotate(${turn})">${legs}<path d="M-22 -24q-2 -38 22 -40q24 2 22 40z" fill="${coat}" ${S}/><path d="M-18 -32h36" stroke="${INK}" stroke-width="2"/><path d="M0 -62v28" stroke="${INK}" stroke-width="1.6"/>
     ${arms}${bundle}<circle cx="0" cy="-78" r="18" fill="${SKIN}" ${S}/>${top}${face}${cheek(-11, -73, 3.4)}${cheek(11, -73, 3.4)}</g>`;
 }
@@ -331,7 +337,7 @@ function mortar() {
 /** A gift box (Rijstbal 8 and 9); `open`: rice cakes inside. */
 function box(open = false) {
   if (open) {
-    return `<rect x="-24" y="-26" width="48" height="26" rx="3" fill="#e85d75" ${S}/><rect x="-28" y="-46" width="20" height="8" rx="3" transform="rotate(-30 -18 -42)" fill="#f17c91" ${S}/>
+    return `<path d="M-24 -26l6 -16h44l-2 16z" fill="#f17c91" ${S}/><rect x="-24" y="-26" width="48" height="26" rx="3" fill="#e85d75" ${S}/>
       <circle cx="-12" cy="-28" r="8" fill="#fff" ${S2}/><circle cx="4" cy="-30" r="8" fill="#ffd0dc" ${S2}/><circle cx="16" cy="-27" r="7" fill="#fff" ${S2}/>
       <path d="M0 -26v26" stroke="#ffd166" stroke-width="5"/>`;
   }
@@ -382,14 +388,15 @@ const startLine = () => `<path d="M-60 0h120" stroke="#fff" stroke-width="6" str
 const house = () => `<rect x="-30" y="-40" width="60" height="40" fill="#f3e3c6" ${S}/><path d="M-40 -38l40 -30 40 30z" fill="#b5674a" ${S}/><rect x="-8" y="-26" width="16" height="26" rx="2" fill="#a0703f" ${S2}/><rect x="14" y="-30" width="12" height="12" fill="#cfe8ff" ${S2}/>`;
 /** A hole in the ground; `front`: only its front lip (drawn over someone sliding in). */
 const hole = (front = false) => (front ? `<path d="M-34 0q34 16 68 0v14h-68z" fill="#a8d68a"/><path d="M-34 0q34 16 68 0" fill="none" ${S}/>` : `<ellipse cx="0" cy="0" rx="30" ry="10" fill="#4a3426" ${S}/>`);
-/** Anansi's web between two branches. */
-const web = () => {
+/** Anansi's web between two branches: `tie` adds the threads that hold it to the trees either side. */
+const web = ({ tie = false } = {}) => {
   const spokes = Array.from({ length: 8 }, (_, k) => {
     const a = (k / 8) * Math.PI * 2;
     return `M0 0L${n1(Math.cos(a) * 70)} ${n1(Math.sin(a) * 60)}`;
   }).join('');
   const rings = [20, 38, 56].map((r) => `<ellipse cx="0" cy="0" rx="${r * 1.15}" ry="${r}" fill="none"/>`).join('');
-  return `<g stroke="#fff" stroke-width="2"><path d="${spokes}"/>${rings}</g>`;
+  const ties = tie ? '<path d="M-70 0L-84 12M70 0L84 12M-49 -42L-76 -18M49 -42L76 -18" stroke-linecap="round"/>' : '';
+  return `<g stroke="#fff" stroke-width="2"><path d="${spokes}"/>${rings}${ties}</g>`;
 };
 /** Creepers (Olifanten 6-8): green tangled lines with leaves over a w x h area. `cut`: in pieces. */
 function vines(w = 140, h = 100, cut = false) {
@@ -559,6 +566,8 @@ function drawThing(kind, o) {
       return vines(o.w, o.h, o.cut);
     case 'lily':
       return lily(o.flower !== false);
+    case 'web':
+      return web(o);
     default:
       return f(o.pose);
   }
