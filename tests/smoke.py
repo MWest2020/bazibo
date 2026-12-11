@@ -19537,7 +19537,8 @@ def verhalen_turns(browser, base, problems):
     - no flash: while the old page slides out, the next page's text never shows, and once it shows, the old one is gone;
       the frames of a turn (requestAnimationFrame) come at least every 100 ms;
     - the next page's picture is built ahead while the child reads (`ready()` is the next scene);
-    - two quick swipes turn two pages and leave the page in its place: no transform, full opacity, no animation left;
+    - two quick swipes turn two pages and leave the page in its place: no transform, full opacity, no animation left
+      (before: the second finger landed where the page had slid away from, and was lost);
     - a press that leaves the page before it was a swipe (the mouse let go outside it) does not hold the book: the next
       swipe turns the page;
     - with reduced motion a turn changes the page at once, nothing animates, and the picture stays put too.
@@ -19600,7 +19601,7 @@ def verhalen_turns(browser, base, problems):
             problems.append(f"{lab}: after two quick turns the book is {st}, the page {look}")
         # a press that leaves the page before it is a swipe, let go outside it, then a real swipe
         b = page.locator("#vh-page").bounding_box()
-        nav = page.locator(".vh-nav").bounding_box()
+        bar = page.locator("#screen-verhalen .bar").bounding_box()
         x = b["x"] + b["width"] / 2
         if touch:
             # a touch is captured by the page; a press on the page that goes up and down (no swipe) ends as nothing
@@ -19608,7 +19609,7 @@ def verhalen_turns(browser, base, problems):
         else:
             page.mouse.move(x, b["y"] + b["height"] * 0.5)
             page.mouse.down()
-            page.mouse.move(x + 3, nav["y"] + nav["height"] / 2, steps=5)
+            page.mouse.move(x + 3, bar["y"] + bar["height"] / 2, steps=5)  # up onto the bar, outside the stage
             page.mouse.up()
         page.wait_for_timeout(100)
         before = vh_state(page)["page"]

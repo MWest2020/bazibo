@@ -114,6 +114,9 @@ frame of the page's opacity and text, the boxes of the picture, the text and the
   side (text beside the picture).
 - **The bar moved on the end page.** Its second line (the page number) was empty there and collapsed: the whole page moved
   5 px up. It keeps its height now (`#vh-sub:empty`).
+- **A quick second swipe was lost.** While the page slides out it moves a third of its width away from under the finger;
+  a second swipe started there landed beside the page and did nothing (measured: two quick swipes turned one page).
+  The finger is now caught on the stage around the page (`#vh-stage`, also `touch-action: none`), which never moves.
 - **A held press could stick.** A mouse press on the page that left it before it was a swipe (let go outside the page) was
   never ended, and every swipe after it was ignored. A new press, or the let-go anywhere on the page's document, ends it.
 - **The next picture is built ahead.** While the child reads, the next page's picture is already made off the page

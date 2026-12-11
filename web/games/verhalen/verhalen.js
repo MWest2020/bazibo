@@ -389,18 +389,22 @@ export function createVerhalen(shell) {
   // One finger (or the mouse) across the page: the page follows it sideways, and when it went far
   // enough the page turns (stories.js swipeDir). The page has touch-action: none (nothing in it scrolls),
   // so the browser starts no scroll or fling that would swallow the next tap on an arrow.
+  // The finger is caught on the stage around the page, which never moves: a second quick swipe while the page
+  // slides out (a third of its width away from under the finger) used to land beside the page and was lost
+  // (measured 11 Dec 2026: two quick swipes turned one page).
   const pageEl = $('#vh-page');
+  const stageEl = $('#vh-stage');
   let drag = null; // { id, x0, y0, dx, dy, on, shift (px the page is moved now) }
-  // and a touch that starts on the page (not on a button) is ours from the start: the browser makes no
+  // and a touch that starts on the stage (not on a button) is ours from the start: the browser makes no
   // gesture of it, whose end would swallow the next tap on an arrow as a "stop the fling" tap
-  pageEl.addEventListener(
+  stageEl.addEventListener(
     'touchstart',
     (e) => {
       if (!e.target.closest('button')) e.preventDefault();
     },
     { passive: false },
   );
-  pageEl.addEventListener('pointerdown', (e) => {
+  stageEl.addEventListener('pointerdown', (e) => {
     // a drag whose finger or mouse let go somewhere else (outside the page, before it was a swipe) never ended
     // here: it no longer holds the page, or every swipe after it was ignored (a stuck book)
     if (drag && e.isPrimary !== false) {
@@ -410,7 +414,7 @@ export function createVerhalen(shell) {
     if (!book || drag || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button')) return; // one finger turns the page
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, on: false, shift: 0 };
   });
-  pageEl.addEventListener('pointermove', (e) => {
+  stageEl.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.dx = e.clientX - drag.x0;
     drag.dy = e.clientY - drag.y0;
@@ -418,7 +422,7 @@ export function createVerhalen(shell) {
       drag.on = true;
       finishTurn();
       try {
-        pageEl.setPointerCapture(e.pointerId);
+        stageEl.setPointerCapture(e.pointerId);
       } catch {
         /* a pointer already gone */
       }
@@ -441,9 +445,9 @@ export function createVerhalen(shell) {
       go(dir, { from: moved });
     } else settle(pageEl, moved);
   };
-  pageEl.addEventListener('pointerup', (e) => endDrag(e, false));
-  pageEl.addEventListener('pointercancel', (e) => endDrag(e, true));
-  // let go outside the page before the drag was a swipe (no capture yet): it ends there too, as nothing
+  stageEl.addEventListener('pointerup', (e) => endDrag(e, false));
+  stageEl.addEventListener('pointercancel', (e) => endDrag(e, true));
+  // let go outside the stage before the drag was a swipe (no capture yet): it ends there too, as nothing
   document.addEventListener('pointerup', (e) => drag && e.pointerId === drag.id && endDrag(e, !drag.on));
   document.addEventListener('pointercancel', (e) => endDrag(e, true));
 
