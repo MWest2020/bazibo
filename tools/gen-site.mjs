@@ -104,6 +104,24 @@ const AGES = readmeAges();
 export const agesOf = (g, lang) => (lang === 'en' && g.agesEn) || g.ages;
 const LINES = plannenLines();
 
+/** A game with books (Verhalen: a tile per book on the Boekenplank, no tile of its own): the books a player sees now,
+ *  only those whose release flag is on (a book still 'test' is not named), with their names; null for any other game. */
+function booksOf(g) {
+  if (!g.shelves) return null;
+  return g.shelves.filter((sh) => !sh.flag || released(sh.flag)).map((sh) => {
+    const key = `${g.id}.shelf.${sh.id}`;
+    const title = {};
+    for (const lang of LANGS) {
+      setLang(lang);
+      title[lang] = clean(t(key));
+    }
+    return { id: sh.id, title };
+  });
+}
+
+/** "A, B and C" in this language. */
+const listOf = (items, lang) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${lang === 'nl' ? 'en' : 'and'} ${items.at(-1)}`);
+
 /** Every game a player can see now (its release flag on), in the order of the home screen. */
 export function siteGames() {
   return GAMES.filter((g) => g.status === 'ready' && released(g.id)).map((g) => {
@@ -126,6 +144,7 @@ export function siteGames() {
       learn,
       does,
       langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : ['nl', 'en', 'de'],
+      books: booksOf(g),
     };
   });
 }
@@ -171,7 +190,7 @@ const UI = {
     more: 'Meer in',
     shot: (n) => `Schermafbeelding van ${n} in Bazibo, het gratis deel`,
     freeText: 'Elk spel heeft een gratis deel, zonder account en zonder reclame. Eén aankoop van €1 opent alles in alle spellen: in de Android-app via Google Play, op de website met een Bazibo-code. Geen abonnement.',
-    howOpen: (n, gr) => `Open Bazibo en tik in de rij ${gr} op ${n}. Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.`,
+    howOpen: (n, gr, books) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
     footerLine: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
   },
@@ -193,7 +212,7 @@ const UI = {
     more: 'More in',
     shot: (n) => `Screenshot of ${n} in Bazibo, the free part`,
     freeText: 'Every game has a free part, with no account and no ads. One purchase of €1 opens everything in every game: in the Android app through Google Play, on the website with a Bazibo code. No subscription.',
-    howOpen: (n, gr) => `Open Bazibo and tap ${n} in the ${gr} row. It works in the browser, offline too after the first visit, and as an app for Android.`,
+    howOpen: (n, gr, books) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. It works in the browser, offline too after the first visit, and as an app for Android.`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
     footerLine: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
   },
@@ -337,7 +356,7 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <h2>${u.free}</h2>
   <p>${u.freeText}</p>${area}
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
-  <p class="note">${esc(u.howOpen(g.title[lang], gr))}</p>
+  <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang])))}</p>
     </div>
   </div>${others.length ? `
   <h2>${u.more} ${esc(gr)}</h2>

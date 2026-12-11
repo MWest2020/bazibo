@@ -19279,6 +19279,17 @@ def vh_page_ok(page, label, w, h, problems, shot=None):
         page.screenshot(path=str(SHOTS / shot))
 
 
+def vh_books_ok(page, want, label, problems):
+    """The Boekenplank's books on the home screen: exactly `want` (a book per collection whose flag is on), each a
+    tile drawn as a book with its own name, no tile for Verhalen itself and no lock on any book."""
+    got = page.eval_on_selector_all(".tile-group[data-group=books] .tile:not([hidden])", "els => els.map(e => [e.id, e.dataset.game, e.dataset.book, e.classList.contains('book'), !!e.querySelector('.tile-art svg'), !!e.querySelector('.lock, .locked, [class*=lock]')])")
+    expect = [[f"tile-verhalen-{b}", "verhalen", b, True, True, False] for b in want]
+    if got != expect:
+        problems.append(f"{label}: the books on the Boekenplank are {got}, not {expect}")
+    if page.locator("#tile-verhalen").count():
+        problems.append(f"{label}: the old Verhalen tile is still there")
+
+
 def verhalen_hidden(browser, base, problems):
     """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile and no Boekenplank
     section (Leren as before, Planeten in it), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
@@ -19324,9 +19335,10 @@ def verhalen_hidden(browser, base, problems):
 
 
 def verhalen_flow(browser, base, problems):
-    """Verhalen at 390x844 by real touch under the real CSP: the tile in its own section Boekenplank (Mark,
-    10 Dec 2026), right after Leren, with its own mark and Verhalen out of Leren; the shelf "Van over de
-    wereld" over five covers, the first two
+    """Verhalen at 390x844 by real touch under the real CSP: the world's book alone (the other books' flags off) in
+    its own section Boekenplank (Mark, 10 Dec 2026), right after Leren, with its own mark and Verhalen out of Leren,
+    drawn as a book with no lock and no Verhalen tile (Mark, 11 Dec 2026); the book opens its list "Van over de
+    wereld" (the name in the bar) of five covers, the first two
     open and the other three in the fold offering only OK on the web; De schildpad en de haas from its
     cover: page 1 with its picture and text, no way back; a real swipe from right to left turns to page 2
     (the page slides), one from left to right back to page 1; a short swipe and an up-and-down one turn
@@ -19343,6 +19355,7 @@ def verhalen_flow(browser, base, problems):
     books = [x for x in sections if x[0] == "books"]
     if [x[0] for x in sections][:2] != ["learning", "books"] or not books or books[0][1:] != ["Boekenplank", ["verhalen"]]:
         problems.append(f"{label}: the home sections are {[(x[0], x[1]) for x in sections]}, Boekenplank {books}")
+    vh_books_ok(page, ["wereld"], label, problems)
     if any("verhalen" in x[2] for x in sections if x[0] != "books"):
         problems.append(f"{label}: Verhalen is also in another section")
     if not page.locator(".tile-group[data-group=books] .group-mark svg").count():
@@ -19350,12 +19363,12 @@ def verhalen_flow(browser, base, problems):
     page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
     page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / "verhalen-boekenplank-390x844.png"))
     page.screenshot(path=str(SHOTS / "verhalen-boekenplank-home-390x844.png"))
-    bz_tile(page, "verhalen", "Verhalen", "Boekenplank", label, problems)
+    bz_tile(page, "verhalen-wereld", "Van over de wereld", "Boekenplank", label, problems)
     if where(page) != ["verhalen-menu", False]:
-        problems.append(f"{label}: the tile opened {where(page)}")
-    shelf = page.inner_text("#vh-shelf-wereld").strip() if page.locator("#vh-shelf-wereld").count() else None
-    if shelf != "Van over de wereld":
-        problems.append(f"{label}: the shelf says {shelf!r}")
+        problems.append(f"{label}: the book opened {where(page)}")
+    title = page.inner_text("#verhalen-menu-title").strip()
+    if title != "Van over de wereld" or page.evaluate("window.__bubbels.verhalen.book()") != "wereld":
+        problems.append(f"{label}: the book's list is called {title!r}")
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
     want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)]
     if sorted(covers) != sorted(want):
@@ -19507,8 +19520,8 @@ def verhalen_flow(browser, base, problems):
     ctx.add_init_script(release_on(VERHALEN_ON))
     page = ctx.new_page()
     start_page(page, base + "/index.html?test", "verhalen still")
-    if page.inner_text("#tile-verhalen .tile-name").strip() != "Stories":
-        problems.append(f"{label} still: the English tile says {page.inner_text('#tile-verhalen .tile-name')!r}")
+    if page.inner_text("#tile-verhalen-wereld .tile-name").strip() != "From around the world":
+        problems.append(f"{label} still: the English book says {page.inner_text('#tile-verhalen-wereld .tile-name')!r}")
     page.evaluate("window.__bubbels.verhalen.open('anansi')")
     page.wait_for_timeout(150)
     page.click("#vh-next")
@@ -19542,8 +19555,8 @@ def verhalen_layouts(browser, base, problems):
             errors, foreign = page._bz_errors, []
         else:
             ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=VERHALEN_ON)
-        page.locator("#tile-verhalen").scroll_into_view_if_needed()
-        page.locator("#tile-verhalen").tap()
+        page.locator("#tile-verhalen-wereld").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen-wereld").tap()
         page.wait_for_timeout(200)
         for s in VH_STORIES:
             b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
@@ -19576,6 +19589,93 @@ def verhalen_layouts(browser, base, problems):
 
 
 
+# The books of the Boekenplank (Mark's mail of 11 Dec 2026: "er moeten dus meerdere boeken komen. From the world is een
+# boek, from the low lands is een boek. Esopet is een boek, snap je?"): a tile per collection, drawn as a book.
+BOOKS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True}
+BOOK_NAMES = {"nl": ["Van over de wereld", "Uit de Lage Landen", "Esopet: fabels van Esopus"],
+              "en": ["From around the world", "From the Low Countries", "Esopet: fables of Aesop"],
+              "de": ["Aus aller Welt", "Aus den Niederlanden und Flandern", "Esopet: Fabeln von Äsop"]}
+
+
+def verhalen_books(browser, base, problems):
+    """The Boekenplank with every book's flag on, under the real CSP: three books (Van over de wereld, Uit de Lage
+    Landen, Esopet: fabels van Esopus) in that order, each a tile drawn as a book with its name, no lock on any
+    book (also without the full version, though most stories are locked inside), no tile for Verhalen itself;
+    each book opens its own list (its name in the bar, only its covers, Rijstbal part 2 in the world book) and
+    Terug goes home; the names whole and on screen at 390x844, 360x640, 320x568 in German, 844x390 in English, on a
+    1080p display with the large-screen tier and in the dark theme; axe on the home screen and on each book's
+    list. Screenshots shots/verhalen-books-*."""
+    label = "verhalen books"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=BOOKS_ON)
+    vh_books_ok(page, ["wereld", "laag", "esopet"], label, problems)
+    names = page.eval_on_selector_all(".tile-group[data-group=books] .tile-name", "els => els.map(e => e.textContent.trim())")
+    if names != BOOK_NAMES["nl"]:
+        problems.append(f"{label}: the books are called {names}")
+    page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
+    page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / "verhalen-books-390x844.png"))
+    page.screenshot(path=str(SHOTS / "verhalen-books-home-390x844.png"))
+    vm_axe(page, "verhalen-books-home", problems)
+    lists = {"wereld": VH_STORIES[:3] + ["rijstbal2"] + VH_STORIES[3:], "laag": LL_STORIES, "esopet": ESOPET_FABLES}
+    for k, (book, stories) in enumerate(lists.items()):
+        page.locator(f"#tile-verhalen-{book}").scroll_into_view_if_needed()
+        page.locator(f"#tile-verhalen-{book}").tap()
+        page.wait_for_timeout(200)
+        title = page.inner_text("#verhalen-menu-title").strip()
+        covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
+        if where(page) != ["verhalen-menu", False] or title != BOOK_NAMES["nl"][k] or sorted(covers) != sorted(stories):
+            problems.append(f"{label}: the book {book} opened {where(page)}, called {title!r}, with {covers}")
+        page.screenshot(path=str(SHOTS / f"verhalen-books-{book}-390x844.png"))
+        vm_axe(page, f"verhalen-books-{book}", problems)
+        page.locator("#verhalen-menu-back").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["home", False]:
+            problems.append(f"{label}: Terug from the book {book} went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # every size: the books on screen, their names whole, 48 px and more, no sideways scroll
+    for w, h, lang, extra in ((360, 640, "nl", {}), (320, 568, "de", {"taal-de": True}), (844, 390, "en", {}), (1920, 1080, "nl", GROOT_ON)):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, touch=w < 1600, csp=True, release={**BOOKS_ON, **extra})
+        vh_books_ok(page, ["wereld", "laag", "esopet"], lab, problems)
+        names = page.eval_on_selector_all(".tile-group[data-group=books] .tile-name", "els => els.map(e => e.textContent.trim())")
+        if names != BOOK_NAMES[lang]:
+            problems.append(f"{lab}: the books are called {names}")
+        page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
+        for b in page.locator(".tile-group[data-group=books] .tile").all():
+            box = b.bounding_box()
+            if not box or box["x"] < -0.5 or box["x"] + box["width"] > w + 0.5 or min(box["width"], box["height"]) < 48:
+                problems.append(f"{lab}: the book {b.get_attribute('id')} is {box}")
+        over = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=books] .tile-name')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent)")
+        if over:
+            problems.append(f"{lab}: names stick out {over}")
+        if page.evaluate("document.documentElement.scrollWidth") > w + 0.5:
+            problems.append(f"{lab}: the home screen scrolls sideways")
+        page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / f"verhalen-books-{w}x{h}-{lang}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+    # the dark theme (Instellingen › Donker): the books as books, axe
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**BOOKS_ON, **DONKER_ON})
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("[data-theme-choice='dark']").scroll_into_view_if_needed()
+    page.locator("[data-theme-choice='dark']").tap()
+    page.wait_for_timeout(200)
+    page.evaluate("document.querySelector('#screen-settings [data-go=home], #screen-settings .bar .btn.icon').click()")
+    page.wait_for_timeout(250)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark" or where(page)[0] != "home":
+        problems.append(f"{label} dark: the page is {page.evaluate('document.documentElement.getAttribute(\'data-theme\')')} on {where(page)}")
+    vh_books_ok(page, ["wereld", "laag", "esopet"], f"{label} dark", problems)
+    page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
+    page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / "verhalen-books-dark-390x844.png"))
+    vm_axe(page, "verhalen-books-dark", problems)
+    page.locator("#tile-verhalen-esopet").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "verhalen-books-esopet-dark-390x844.png"))
+    vm_axe(page, "verhalen-books-esopet-dark", problems)
+    bz_done(f"{label} dark", page, errors, foreign, problems)
+    ctx.close()
+
+
 # Uit de Lage Landen (flag verhalen-lage-landen, 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
 LL_ON = {"verhalen": True, "verhalen-lage-landen": True}
@@ -19585,10 +19685,10 @@ LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "k
 
 def verhalen_lage_landen(browser, base, problems):
     """Uit de Lage Landen. Off (the flag forced off, as for players while it is 'test'): one shelf, five covers,
-    no word of it. On, at 390x844 by real touch under the real CSP: the shelf "Uit de Lage Landen" under "Van over
-    de wereld", its six covers, Het vrouwtje van Stavoren and De Kamper steur open and the other four in the fold
-    under the shelf's name; a locked cover offers only OK on the web, with the line that two stories on every shelf
-    are free; De Kamper steur read by real swipes to its end page: the map of the Netherlands (upright, on screen)
+    no book of it on the home screen, no word of it. On, at 390x844 by real touch under the real CSP: its own book
+    "Uit de Lage Landen" after "Van over de wereld" on the Boekenplank, opening a list of its six covers only, Het
+    vrouwtje van Stavoren and De Kamper steur open and the other four in the fold; a locked cover offers only OK on
+    the web, with the line that two stories are free; De Kamper steur read by real swipes to its end page: the map of the Netherlands (upright, on screen)
     with the pin, "Dit verhaal komt uit Kampen", the map named for a screen reader; Nog een verhaal there is the end
     of the free part (Het vrouwtje van Stavoren is before it; the next, De reuzen en de hunebedden, is locked): the
     list with the offer; axe on the menu, the fold, a page and the end page. With the full version (owned) at 360x640:
@@ -19598,12 +19698,15 @@ def verhalen_lage_landen(browser, base, problems):
     label = "verhalen lage landen"
     # off
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**LL_ON, "verhalen-lage-landen": False})
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
+    vh_books_ok(page, ["wereld"], f"{label} off", problems)  # no book of the Low Countries on the home screen
+    if "Lage Landen" in page.inner_text("#screen-home"):
+        problems.append(f"{label} off: the home screen names the Low Countries")
+    page.locator("#tile-verhalen-wereld").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen-wereld").tap()
     page.wait_for_timeout(200)
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
-    if sorted(covers) != sorted(VH_STORIES) or page.locator("#vh-shelf-laag").count() or "Lage Landen" in page.inner_text("#verhalen-menu"):
-        problems.append(f"{label} off: the covers are {covers}, the shelf shown {page.locator('#vh-shelf-laag').count()}")
+    if sorted(covers) != sorted(VH_STORIES) or "Lage Landen" in page.inner_text("#verhalen-menu"):
+        problems.append(f"{label} off: the covers are {covers}")
     page.evaluate("window.__bubbels.verhalen.open('steur')")
     page.wait_for_timeout(150)
     if where(page) != ["verhalen-menu", False]:
@@ -19613,29 +19716,26 @@ def verhalen_lage_landen(browser, base, problems):
 
     # on, as a child without the full version
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=LL_ON)
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
-    page.wait_for_timeout(200)
-    heads = page.eval_on_selector_all("#verhalen-menu .vh-shelf", "els => els.filter(e => !e.closest('details')).map(e => e.textContent.trim())")
-    if heads != ["Van over de wereld", "Uit de Lage Landen"]:
-        problems.append(f"{label}: the shelves are {heads}")
+    vh_books_ok(page, ["wereld", "laag"], label, problems)
+    page.locator(".tile-group[data-group=books]").scroll_into_view_if_needed()
+    page.locator(".tile-group[data-group=books]").screenshot(path=str(SHOTS / "verhalen-ll-boekenplank-390x844.png"))
+    bz_tile(page, "verhalen-laag", "Uit de Lage Landen", "Boekenplank", label, problems)
+    title = page.inner_text("#verhalen-menu-title").strip()
+    if where(page) != ["verhalen-menu", False] or title != "Uit de Lage Landen":
+        problems.append(f"{label}: the book opened {where(page)}, called {title!r}")
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)] + [[s, i >= 2, i >= 2] for i, s in enumerate(LL_STORIES)]
+    want = [[s, i >= 2, i >= 2] for i, s in enumerate(LL_STORIES)]  # this book only
     if sorted(covers) != sorted(want):
         problems.append(f"{label}: the covers are {covers}")
     subs = page.eval_on_selector_all("#verhalen-menu [data-story='steur'], #verhalen-menu [data-story='stavoren']", "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
     if not any("uit Kampen" in x for x in subs) or not any("uit Stavoren" in x for x in subs):
         problems.append(f"{label}: the free covers say {subs}")
-    page.locator("#vh-shelf-laag").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "verhalen-ll-menu-390x844.png"), full_page=True)
     vm_axe(page, "verhalen-ll-menu", problems)
-    fold_heads = page.eval_on_selector_all("#verhalen-menu details.full-fold .vh-shelf", "els => els.map(e => e.textContent.trim())")
-    if "Uit de Lage Landen" not in fold_heads:
-        problems.append(f"{label}: the fold has the shelf names {fold_heads}")
     choose(page, "#verhalen-menu [data-story='beiaard']", tap=True)
     page.wait_for_timeout(150)
     card = page.inner_text("#overlay") if page.is_visible("#overlay") else ""
-    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Op elke plank zijn twee verhalen gratis" not in card:
+    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Twee verhalen zijn gratis" not in card:
         problems.append(f"{label}: the locked Ros Beiaard offers {card_buttons(page)} with {card[:120]!r}")
     page.screenshot(path=str(SHOTS / "verhalen-ll-offer-390x844.png"))
     if where(page)[1]:
@@ -19687,8 +19787,8 @@ def verhalen_lage_landen(browser, base, problems):
     for w, h, lang, stories in ((360, 640, "nl", LL_STORIES), (320, 568, "en", ["beiaard"]), (320, 568, "de", ["beiaard", "aardmannetjes"])):
         lab = f"{label} {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release={**LL_ON, "taal-de": True})
-        page.locator("#tile-verhalen").scroll_into_view_if_needed()
-        page.locator("#tile-verhalen").tap()
+        page.locator("#tile-verhalen-laag").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen-laag").tap()
         page.wait_for_timeout(200)
         for s in LL_STORIES:
             b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
@@ -19710,15 +19810,17 @@ def verhalen_lage_landen(browser, base, problems):
             if LL_PLACES[s] not in end:
                 problems.append(f"{lab}: {s}'s end page says {end!r}")
         if lang == "nl":
-            page.evaluate("window.__bubbels.verhalen.open('feest')")
-            page.wait_for_timeout(120)
-            for _ in range(10):
-                page.evaluate("window.__bubbels.verhalen.go(1)")
-                vh_calm(page)
-            page.locator("#vh-another").tap()
-            page.wait_for_timeout(200)
-            if (vh_state(page) or {}).get("id") != "stavoren":
-                problems.append(f"{lab}: Nog een verhaal after Het feest in de wolken opened {vh_state(page)}")
+            # Nog een verhaal stays in its book: after the world's last story its first, after Beiaard Stavoren
+            for last, first in (("feest", "schildpad"), ("beiaard", "stavoren")):
+                page.evaluate(f"window.__bubbels.verhalen.open('{last}')")
+                page.wait_for_timeout(120)
+                for _ in range(10):
+                    page.evaluate("window.__bubbels.verhalen.go(1)")
+                    vh_calm(page)
+                page.locator("#vh-another").tap()
+                page.wait_for_timeout(200)
+                if (vh_state(page) or {}).get("id") != first:
+                    problems.append(f"{lab}: Nog een verhaal after {last} opened {vh_state(page)}, not {first}")
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
@@ -19748,8 +19850,8 @@ def verhalen_omusubi(browser, base, problems):
     label = "verhalen omusubi"
     # off
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**OMUSUBI_ON, "verhalen-omusubi2": False})
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
+    page.locator("#tile-verhalen-wereld").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen-wereld").tap()
     page.wait_for_timeout(200)
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
     if covers != VH_STORIES:
@@ -19777,8 +19879,8 @@ def verhalen_omusubi(browser, base, problems):
 
     # on
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=OMUSUBI_ON)
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
+    page.locator("#tile-verhalen-wereld").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen-wereld").tap()
     page.wait_for_timeout(200)
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
     want = VH_STORIES[:3] + ["rijstbal2"] + VH_STORIES[3:]
@@ -20011,10 +20113,10 @@ ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooieva
 
 
 def verhalen_esopet(browser, base, problems):
-    """Esopet. Off (the flag forced off, as for players while it is 'test'): no shelf, no word of it, no fable opens.
-    On, at 390x844 by real touch under the real CSP, without the full version: the shelf "Esopet: fabels van Esopus"
-    after Van over de wereld, its seven covers drawn as little books (a spine), De hond en het bot and De vos en de raaf
-    open and the other five in the fold under the shelf's name, a locked cover offering only OK; De hond en het bot by
+    """Esopet. Off (the flag forced off, as for players while it is 'test'): no book on the home screen, no word of it,
+    no fable opens. On, at 390x844 by real touch under the real CSP, without the full version: its own book "Esopet:
+    fabels van Esopus" after Van over de wereld, opening a list of its seven covers only, drawn as little books (a
+    spine), De hond en het bot and De vos en de raaf open and the other five in the fold, a locked cover offering only OK; De hond en het bot by
     real swipes to its end page: the old booklet open at the fable (named for a screen reader), "Het einde", the moral
     "Wees blij met wat je hebt." and Esopet named; Nog een verhaal there to De vos en de raaf, and after it the list
     with the offer (the end of the free part); axe on the menu, a page and the end page. With the full version at
@@ -20023,12 +20125,15 @@ def verhalen_esopet(browser, base, problems):
     label = "verhalen esopet"
     # off
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**ESOPET_ON, "verhalen-esopet": False})
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
+    vh_books_ok(page, ["wereld"], f"{label} off", problems)  # no Esopet book on the home screen
+    if "Esopet" in page.inner_text("#screen-home"):
+        problems.append(f"{label} off: the home screen names Esopet")
+    page.locator("#tile-verhalen-wereld").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen-wereld").tap()
     page.wait_for_timeout(200)
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
-    if sorted(covers) != sorted(VH_STORIES) or page.locator("#vh-shelf-esopet").count() or "Esopet" in page.inner_text("#verhalen-menu"):
-        problems.append(f"{label} off: the covers are {covers}, the shelf shown {page.locator('#vh-shelf-esopet').count()}")
+    if sorted(covers) != sorted(VH_STORIES) or "Esopet" in page.inner_text("#verhalen-menu"):
+        problems.append(f"{label} off: the covers are {covers}")
     page.evaluate("window.__bubbels.verhalen.open('hond')")
     page.wait_for_timeout(150)
     if where(page) != ["verhalen-menu", False]:
@@ -20038,14 +20143,13 @@ def verhalen_esopet(browser, base, problems):
 
     # on, as a child without the full version
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=ESOPET_ON)
-    page.locator("#tile-verhalen").scroll_into_view_if_needed()
-    page.locator("#tile-verhalen").tap()
-    page.wait_for_timeout(200)
-    heads = page.eval_on_selector_all("#verhalen-menu .vh-shelf", "els => els.filter(e => !e.closest('details')).map(e => e.textContent.trim())")
-    if heads != ["Van over de wereld", "Esopet: fabels van Esopus"]:
-        problems.append(f"{label}: the shelves are {heads}")
+    vh_books_ok(page, ["wereld", "esopet"], label, problems)
+    bz_tile(page, "verhalen-esopet", "Esopet: fabels van Esopus", "Boekenplank", label, problems)
+    title = page.inner_text("#verhalen-menu-title").strip()
+    if where(page) != ["verhalen-menu", False] or title != "Esopet: fabels van Esopus":
+        problems.append(f"{label}: the book opened {where(page)}, called {title!r}")
     covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)] + [[s, i >= 2, i >= 2] for i, s in enumerate(ESOPET_FABLES)]
+    want = [[s, i >= 2, i >= 2] for i, s in enumerate(ESOPET_FABLES)]  # this book only
     if sorted(covers) != sorted(want):
         problems.append(f"{label}: the covers are {covers}")
     spine = page.evaluate("getComputedStyle(document.querySelector(\"#verhalen-menu [data-story='hond'] .option-art > svg\")).borderLeftWidth")
@@ -20054,16 +20158,12 @@ def verhalen_esopet(browser, base, problems):
     sub = page.inner_text("#verhalen-menu [data-story='hond']").replace("\n", " ")
     if "De hond en het bot" not in sub or "uit Esopet" not in sub:
         problems.append(f"{label}: the cover says {sub!r}")
-    page.locator("#vh-shelf-esopet").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "verhalen-esopet-menu-390x844.png"), full_page=True)
     vm_axe(page, "verhalen-esopet-menu", problems)
-    fold_heads = page.eval_on_selector_all("#verhalen-menu details.full-fold .vh-shelf", "els => els.map(e => e.textContent.trim())")
-    if "Esopet: fabels van Esopus" not in fold_heads:
-        problems.append(f"{label}: the fold has the shelf names {fold_heads}")
     choose(page, "#verhalen-menu [data-story='kikkers']", tap=True)
     page.wait_for_timeout(150)
     card = page.inner_text("#overlay") if page.is_visible("#overlay") else ""
-    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Op elke plank zijn twee verhalen gratis" not in card:
+    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Twee verhalen zijn gratis" not in card:
         problems.append(f"{label}: the locked Kikkers offers {card_buttons(page)} with {card[:120]!r}")
     if where(page)[1]:
         page.click("#ov-buttons button")
@@ -20116,15 +20216,14 @@ def verhalen_esopet(browser, base, problems):
     for w, h, lang, fables in ((360, 640, "nl", ESOPET_FABLES), (320, 568, "de", ["kikkers"]), (844, 390, "en", ["ooievaar"])):
         lab = f"{label} {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release={**ESOPET_ON, "taal-de": True})
-        page.locator("#tile-verhalen").scroll_into_view_if_needed()
-        page.locator("#tile-verhalen").tap()
+        page.locator("#tile-verhalen-esopet").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen-esopet").tap()
         page.wait_for_timeout(200)
         for s in ESOPET_FABLES:
             b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
             if not b or b["x"] < -0.5 or b["x"] + b["width"] > w + 0.5 or b["height"] < 48:
                 problems.append(f"{lab}: the cover of {s} is {b}")
         if lang == "nl":
-            page.locator("#vh-shelf-esopet").scroll_into_view_if_needed()
             page.screenshot(path=str(SHOTS / f"verhalen-esopet-menu-{w}x{h}-owned.png"))
         for s in fables:
             page.evaluate(f"window.__bubbels.verhalen.open('{s}')")
@@ -25203,7 +25302,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
-         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen, verhalen_omusubi, verhalen_turns, verhalen_esopet),
+         "verhalen-boeken": (verhalen_books,),
+         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_books, verhalen_layouts, verhalen_lage_landen, verhalen_omusubi, verhalen_turns, verhalen_esopet),
          "verhalen-esopet": (verhalen_esopet,),
          "verhalen-omusubi2": (verhalen_omusubi,),
          "verhalen-turns": (verhalen_turns,),
@@ -25364,6 +25464,7 @@ FULL_RUN = [
     ("verhalen_omusubi", verhalen_omusubi),
     ("verhalen_turns", verhalen_turns),
     ("verhalen_esopet", verhalen_esopet),
+    ("verhalen_books", verhalen_books),
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),

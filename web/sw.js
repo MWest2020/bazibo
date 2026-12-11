@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-85df9f8f0a';
+const VERSION = 'bubbels-60a41532f0';
 const ASSETS = [
   './',
   'index.html',
@@ -444,20 +444,20 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '39810094cb623f34',
-  'index.html': '39810094cb623f34',
+  './': 'e17e3858ec812f84',
+  'index.html': 'e17e3858ec812f84',
   'css/style.css': 'f8987c18b9d75128',
   'css/groot.css': 'a9f82c2e1b81fecc',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '4333070dfe967adc',
+  'js/main.js': '73356d943467c0ff',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'f522677928469814',
   'js/games.js': '7d3661e243fb9f41',
-  'js/release.js': 'abc43fbd01e54e0b',
+  'js/release.js': '1d25b9809b4ec5cd',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '0851fb7523bd2418',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -485,7 +485,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': 'c06bdbec53dc9879',
-  'js/tile-art.js': '3f319bf4b733fd34',
+  'js/tile-art.js': '07be1b9bbb356376',
   'js/game-loaders.js': '8b94389b00b96fbd',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -705,14 +705,14 @@ const HASHES = {
   'games/planeten/strings.js': '46392e71e2382c54',
   'games/verhalen/art-esopet.js': 'a13ec0f8795009fe',
   'games/verhalen/art-ll.js': 'e2023bb93ff4ea8a',
-  'games/verhalen/art.js': 'f90e542bb5388235',
+  'games/verhalen/art.js': 'c3759aacf3131566',
   'games/verhalen/draw.js': 'd63c8183bfd7f436',
-  'games/verhalen/meta.js': 'bad815a25c24448c',
+  'games/verhalen/meta.js': '0ece16a45552141f',
   'games/verhalen/scenes.js': 'b165bd633fa6b12e',
-  'games/verhalen/stories.js': 'a5b86c84113e46f8',
-  'games/verhalen/strings.js': 'e2d68018233937e7',
+  'games/verhalen/stories.js': '17b74e5713921e8b',
+  'games/verhalen/strings.js': '09e0b3730984d2de',
   'games/verhalen/verhalen.css': '07a89ff88d80d6e2',
-  'games/verhalen/verhalen.js': '322f1ac3205b91e5',
+  'games/verhalen/verhalen.js': 'ef7754a4ece1ce15',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',

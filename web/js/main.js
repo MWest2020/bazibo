@@ -524,6 +524,15 @@ const SHELF_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" 
   '<path d="M57 79L68 30.5Q69 28 71.5 28.6L80 30.6Q82.4 31.2 81.8 33.8L71 81.5Z" fill="#c8508a"/>' +
   '<rect x="8" y="80" width="80" height="8" rx="3" fill="#382e9c"/></svg>';
 
+/** The tiles of one game: one, or for a game with books (Verhalen's `shelves`, its meta.js) one per book whose
+ *  release flag is on and none for the game itself (Mark, 11 Dec 2026: "er moeten dus meerdere boeken komen. From
+ *  the world is een boek, from the low lands is een boek. Esopet is een boek"). A book never shows a lock: a
+ *  story behind the full version is locked inside its book, as every locked choice is in a menu. */
+function tilesOf(game) {
+  if (!game.shelves) return [{ game, book: null }];
+  return game.shelves.filter((sh) => !sh.flag || isOn(sh.flag) === true).map((book) => ({ game, book }));
+}
+
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
@@ -559,24 +568,27 @@ function buildTiles() {
     tiles.className = 'tiles';
     tiles.setAttribute('role', 'group');
     tiles.setAttribute('aria-labelledby', head.id);
-    for (const game of list) {
+    for (const { game, book } of list.flatMap(tilesOf)) {
       const tile = document.createElement('button');
-      tile.id = `tile-${game.id}`;
-      tile.className = game.status === 'ready' ? 'tile' : 'tile soon';
+      tile.id = book ? `tile-${game.id}-${book.id}` : `tile-${game.id}`;
+      tile.className = game.status !== 'ready' ? 'tile soon' : book ? 'tile book' : 'tile';
       tile.type = 'button';
       tile.dataset.game = game.id;
+      if (book) tile.dataset.book = book.id;
       // Bubbels paints its bubbles on a canvas; the other games put their own drawing in a span
       const art = document.createElement(game.id === 'bubbels' ? 'canvas' : 'span');
       // 160 px for its 88 CSS px; on a classroom display (js/groot.js) as many as it is shown at
       if (art instanceof HTMLCanvasElement) art.width = art.height = uiScale() > 1 ? Math.ceil(88 * uiScale() * Math.min(window.devicePixelRatio || 1, 2)) : 160;
       art.className = 'tile-art';
       art.setAttribute('aria-hidden', 'true');
+      if (book) art.innerHTML = TILE_ART[`${game.id}-${book.id}`] || '';
       const name = document.createElement('span');
       name.className = 'tile-name';
-      name.dataset.i18n = game.titleKey;
-      name.textContent = t(game.titleKey);
+      const nameKey = book ? `${game.id}.shelf.${book.id}` : game.titleKey;
+      name.dataset.i18n = nameKey;
+      name.textContent = t(nameKey);
       tile.append(art, name);
-      if (game.subKey) {
+      if (game.subKey && !book) {
         // a small second line under the name (Pachisi: "the original game from India")
         const sub = document.createElement('span');
         sub.className = 'tile-sub';
@@ -782,7 +794,6 @@ function drawVerfTile() {
 function drawKralenTile() {
   tileArt('kralen').innerHTML = TILE_ART.kralen;
   tileArt('planeten').innerHTML = TILE_ART.planeten;
-  tileArt('verhalen').innerHTML = TILE_ART.verhalen;
   tileArt('woordzoeker').innerHTML = TILE_ART.woordzoeker;
   tileArt('zweeds').innerHTML = TILE_ART.zweeds;
 }
@@ -845,7 +856,7 @@ $('#tile-groups').addEventListener('click', (e) => {
   if (!tile || starting()) return;
   tap();
   const game = SHOWN.find((g) => g.id === tile.dataset.game && !hiddenForLang(g.id, getLang())); // never a game whose release flag is off
-  if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id);
+  if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id, tile.dataset.book); // a book of the Boekenplank opens its own story list
   else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 });
 
@@ -918,13 +929,13 @@ function clearOpening() {
 /** Is the card on screen the loading card of this tap (and not one that came over it)? */
 const loadingCardOf = (want) => want.card && !$('#overlay').hidden && !!$('#ov-art .loading-dots');
 
-function startGame(id) {
+function startGame(id, book) {
   clearOpening(); // a newer tap wins
   if (loaded[id]) {
-    games[id].open();
+    games[id].open(book);
     return true;
   }
-  const want = { id, screen: currentScreen(), timer: 0, card: false };
+  const want = { id, book, screen: currentScreen(), timer: 0, card: false };
   want.timer = setTimeout(() => {
     if (opening !== want || !$('#overlay').hidden) return; // another card is open: none over it
     want.card = true;
@@ -938,14 +949,14 @@ function startGame(id) {
       clearOpening();
       if ((!ours && !$('#overlay').hidden) || currentScreen() !== want.screen) return;
       if (ours) $('#overlay').hidden = true; // not hideOverlay(): no update reload between the tap and its game
-      games[id].open();
+      games[id].open(want.book);
     },
     (err) => {
       console.error(err);
       if (opening !== want) return;
       const ours = loadingCardOf(want);
       clearOpening();
-      if ((ours || $('#overlay').hidden) && currentScreen() === want.screen) showLoadFailed(id);
+      if ((ours || $('#overlay').hidden) && currentScreen() === want.screen) showLoadFailed(id, want.book);
     },
   );
   return true;
@@ -954,9 +965,10 @@ function startGame(id) {
 /** Terug on the loading card: stay where the tap was, on the tile that was tapped. */
 function cancelOpening() {
   const id = opening?.id;
+  const book = opening?.book;
   clearOpening();
   hideOverlay();
-  if (id) document.querySelector(`#tile-groups [data-game="${id}"]`)?.focus({ preventScroll: true });
+  if (id) document.querySelector(`#tile-groups [data-game="${id}"]${book ? `[data-book="${book}"]` : ''}`)?.focus({ preventScroll: true });
 }
 
 /** A game's code did not come (offline on the first visit, a connection that broke): try again, or back.
@@ -967,11 +979,11 @@ function cancelOpening() {
  *  home screen (no game open, the update reload's calm moment) starts anew. Never a reload from a game.
  *  With the flag killed Opnieuw is a new start, as before. */
 const failedInPage = new Set(); // games whose Opnieuw in the page failed too (a browser that keeps a failed import)
-function showLoadFailed(id) {
+function showLoadFailed(id, book) {
   const inPage = () => {
     failedInPage.add(id);
     $('#overlay').hidden = true; // not hideOverlay(): no update reload between Opnieuw and its game
-    startGame(id);
+    startGame(id, book);
   };
   // the second Opnieuw for the same game, tapped on the home screen (the calm moment of the update reload:
   // no game open), may start anew, for a browser that keeps a failed module for the page; never in a game
