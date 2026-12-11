@@ -122,6 +122,16 @@ main it is approved on the host with `not_before` 2026-12-14, and `reel-kaart-nl
 Aankleden reel goes out only after Kaartpuzzel's is posted or rejected, and the posts after it wait
 until it is out.
 
+On 11 Dec Mark asked for an updates reel for Saturday evening ("een toffe reel maken met alle updates?
+first shot de blauwe stijl, misschien beginnen met dark mode en de rest van de verzoekjes: laten we mooi
+zien dat we in het open bouwen") and a recap every Sunday. So `reel-updates-open` (not before 12 Dec;
+scene `tools/social/reels/updates-open.mjs`: the title card on ink, the app turning dark, the chess end
+board and a move taken back, Kleurplaten's background and new pictures, then the Boekenplank, Kwartet
+with ten sets and Tekenen's stamps, each part behind a say card) and `recap-2026-12-13`, the first
+[Sunday recap](#the-sunday-recap), go in front of Kaartpuzzel's reel. Kaartpuzzel's was asked on 11 Dec
+in the mail from before X and Collab and not answered: it went back to draft ("Kaartpuzzel schuift
+door"), `not_before` 14 Dec, and is asked again, with X and Collab, after the recap.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.

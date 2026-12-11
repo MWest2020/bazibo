@@ -135,6 +135,7 @@ export function specProblems(spec, { sunday, games = [] } = {}) {
   for (const [i, t] of (spec.topics || []).entries()) {
     const at = `topic ${i + 1}`;
     if (t.game !== undefined && !games.includes(t.game)) errs.push(`${at}: ${t.game} is no game in web/games`);
+    if (t.tile !== undefined && !(typeof t.tile === 'string' && t.game && t.tile.startsWith(`${t.game}-`))) errs.push(`${at}: tile is <game>-<book>, the home tile of a book of its game`);
     if (!t.title && !t.game) errs.push(`${at}: a title, or a game (its name is the title)`);
     if (!t.text?.trim()) errs.push(`${at}: text is missing`);
     if (t.shot !== undefined && t.shot !== null && !['dark', 'german', 'settings'].includes(t.shot) && !(t.shot && Array.isArray(t.shot.steps) && t.shot.steps.length)) errs.push(`${at}: shot is dark, german, settings, null (no slide) or { steps: [...] } (as in a reel scene)`);
@@ -168,7 +169,8 @@ const SHOT_ALT = {
 
 /** Alt text per slide: the cover, a slide per topic that has a picture, the end slide. */
 export function recapAlts({ week, topics, store }) {
-  const names = topics.map((t) => t.title);
+  const names = topics.filter(hasSlide).map((t) => t.title);
+  if (names.length < topics.length) names.push('meer');
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0];
   const out = [`${BG} met de kop ${RECAP_TITLE}. Daaronder: ${weekWords(week)}. Wat er nieuw is: ${list}. Swipe voor alles. ${FOOT}`];
   for (const t of topics.filter(hasSlide)) {
@@ -185,10 +187,12 @@ export const hasSlide = (t) => t.shot !== null;
 // the slides' HTML, on ink (the reels' blue): the cover, one per topic (the kit's single-game slide),
 // and the end card
 export function coverHtml({ week, topics }) {
-  const chips = topics.slice(0, 6).map((t) => `<div style="display:flex;align-items:center;gap:18px">
+  // the topics that have a slide, six at most; a caption-only line ("Verder") is no chip
+  const shown = topics.filter(hasSlide);
+  const chips = shown.slice(0, 6).map((t) => `<div style="display:flex;align-items:center;gap:18px">
       <div style="width:82px;height:82px;border-radius:22px;overflow:hidden;background:${t.tile ? '#fff' : C[`${t.group || 'books'}N`] || C.booksN};flex:none">${t.tile ? `<img src="${esc(t.tile)}" style="width:82px;height:82px;object-fit:cover;display:block">` : ''}</div>
       <div style="font:600 38px/1.05 Fredoka;color:${C[`${t.group || 'books'}N`] || C.booksN}">${esc(t.title)}</div></div>`).join('\n');
-  const more = topics.length > 6 ? `<p class="lead" style="font-size:30px">en nog ${topics.length - 6} meer</p>` : '';
+  const more = shown.length > 6 || shown.length < topics.length ? '<p class="lead" style="font-size:30px">en meer</p>' : '';
   return `<div class="post dark">${hdr(true, RECAP_TAG, C.brand)}<div class="main">
     <h1 style="margin-top:44px">${esc(RECAP_TITLE)}</h1>
     <p class="lead" style="margin-top:22px;font-size:36px">${esc(weekWords(week))}</p>
@@ -294,11 +298,14 @@ export async function renderRecap({ week, topics, store, outDir, ref = 'origin/p
   const browser = await launch(['--allow-file-access-from-files', '--js-flags=--max-old-space-size=512']);
   try {
     // the games: shoot.mjs's own scenes (or the first free level), and the tiles for the cover
-    const gameIds = [...new Set(topics.filter((t) => t.game).map((t) => t.game))];
+    // a topic's home tile: its game's, or `tile` (a book of Verhalen: verhalen-wereld)
+    const tileOf = (t) => t.tile || t.game;
+    const gameIds = [...new Set(topics.filter((t) => t.game).map(tileOf))];
     const { shots: got, errors } = gameIds.length ? await shoot(browser, site.url, gameIds, shots) : { shots: {}, errors: [] };
     warnings.push(...errors.map((e) => `shoot: ${e}`));
     for (const t of topics) {
-      if (t.game && got[t.game]) { t.phone = pathToFileURL(got[t.game].phone).href; if (existsSync(got[t.game].tile)) t.tile = pathToFileURL(got[t.game].tile).href; }
+      const g = t.game && got[tileOf(t)];
+      if (g) { t.phone = pathToFileURL(g.phone).href; if (existsSync(g.tile)) t.tile = pathToFileURL(g.tile).href; }
     }
     // the special pictures and the topics with their own steps: played like a reel, then a screenshot
     for (const [i, t] of topics.entries()) {

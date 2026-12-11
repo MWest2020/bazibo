@@ -19,6 +19,8 @@ import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, concatList, encodeArgs, introCard, 
 
 const Q = loadQueue();
 const REELS = Q.posts.filter((p) => p.kind === 'reel');
+const SCENE_DIR = join(ROOT, 'tools', 'social', 'reels');
+const scenes = await Promise.all(readdirSync(SCENE_DIR).filter((f) => f.endsWith('.mjs')).map(async (f) => (await import(pathToFileURL(join(SCENE_DIR, f)).href)).default));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const at = (iso) => new Date(iso);
 const noSleep = async () => {};
@@ -86,13 +88,17 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
   assert.deepEqual(videoProblems(Buffer.from('<html>'), 'v'), ['v: not an MP4']);
 });
 
-test('the three reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
-  assert.deepEqual(REELS.map((p) => p.id), ['reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
+test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (35 for the updates reel) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
+  assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-8-update') + 1, 'Kaartpuzzel\'s reel is next after the update carousel');
+  assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('dec-8-update') + 1, 'the updates reel is next after the update carousel (Mark, 11 Dec 2026)');
+  assert.equal(ids.indexOf('recap-2026-12-13'), ids.indexOf('reel-updates-open') + 1, 'then the first Sunday recap');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('recap-2026-12-13') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
-  assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-11', 'the first reel never goes out before 11 Dec');
+  assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
+  assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
   assert.equal(REELS.find((p) => p.id === 'reel-aankleden-disco').not_before, '2026-12-14', 'Aankleden\'s reel next week (Mark, 10 Dec 2026)');
+  const longest = Object.fromEntries(scenes.map((s) => [s.id, maxSeconds(s)]));
   for (const p of REELS) {
     assert.equal(p.status, 'draft');
     assert.deepEqual([p.video, p.cover], [`${p.id}/reel.mp4`, `${p.id}/cover.jpg`]);
@@ -101,7 +107,7 @@ test('the three reels in the queue: drafts after the update carousel, MP4 9:16 o
     const buf = readFileSync(join(IMG_DIR, p.video));
     assert.deepEqual(videoProblems(buf, p.video), []);
     const i = mp4Info(buf);
-    assert.ok(i.duration >= LENGTH.min && i.duration <= LENGTH.max, `${p.id}: ${i.duration} s`);
+    assert.ok(i.duration >= LENGTH.min && i.duration <= longest[p.id] + 0.1, `${p.id}: ${i.duration} s`);
     assert.ok(i.audio, `${p.id}: has a sound track`);
     assert.deepEqual(coverProblems(readFileSync(join(IMG_DIR, p.cover)), p.cover), []);
     assert.deepEqual(lintPost(p), []);
@@ -475,16 +481,15 @@ test('record-posted: a dry run lists them; --pr works in a fresh worktree of ori
 
 /* ---------- the recorder's pure parts ---------- */
 
-const SCENE_DIR = join(ROOT, 'tools', 'social', 'reels');
-const scenes = await Promise.all(readdirSync(SCENE_DIR).filter((f) => f.endsWith('.mjs')).map(async (f) => (await import(pathToFileURL(join(SCENE_DIR, f)).href)).default));
 
 test('the scenes: valid, one per reel in the queue, only games with a home tile, cards in the kit\'s words', () => {
   assert.deepEqual(scenes.map((s) => s.id).sort(), REELS.map((p) => p.id).sort());
   for (const s of scenes) {
     assert.deepEqual(sceneProblems(s), [], s.id);
-    for (const g of s.games) assert.ok(existsSync(join(ROOT, 'web', 'games', g, 'meta.js')), `${s.id}: ${g} is a game`);
+    for (const g of s.games) assert.ok(existsSync(join(ROOT, 'web', 'games', g.split('-')[0], 'meta.js')), `${s.id}: ${g} is a game (or a book of one)`);
     assert.deepEqual([s.intro.title, s.intro.lead || '', s.outro.title, s.outro.lead || ''].flatMap((t) => lintPost({ caption: t })), [], s.id);
-    assert.equal(s.outro.title, 'Speel gratis op bazibo.nl');
+    // the card after: where to play; the updates reel's says it is built in the open, with the address for tips
+    assert.ok(['Speel gratis op bazibo.nl', 'We bouwen in het open'].includes(s.outro.title), s.id);
   }
 });
 
@@ -512,6 +517,8 @@ test('sceneProblems catches a broken scene', () => {
   assert.deepEqual(sceneProblems({ ...clone(ok), maxSeconds: 35, intro: { ...ok.intro, dark: true, mark: true } }), []);
   bad((s) => { s.maxSeconds = 40; }, /maxSeconds is 15-35/);
   bad((s) => { s.intro.dark = 'ja'; }, /intro.dark is true or false/);
+  bad((s) => { s.steps = [{ tap: '#a', fast: true }]; }, /fast is true on an open step/);
+  assert.deepEqual(sceneProblems({ ...clone(ok), steps: [{ open: 'disco', fast: true }] }), []);
   assert.equal(maxSeconds(ok), LENGTH.max);
   assert.equal(maxSeconds({ ...ok, maxSeconds: 35 }), 35);
 });
