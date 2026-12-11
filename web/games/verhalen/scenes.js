@@ -343,7 +343,7 @@ export const SCENES = Object.freeze({
   'kinderdijk.5': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true, r: -6 }], ['cat', 236, 210, 1]] },
   'kinderdijk.6': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true, r: 6 }], ['cat', 160, 206, 1, { pose: 'jump', flip: true }]] },
   'kinderdijk.7': { bg: 'dyke', items: [['folk', 70, 214, 0.85, { who: 'townA', pose: 'pull' }], ['pole', 86, 172, 1.05], ['cradle', 260, 252, 0.9, { float: true }], ['cat', 284, 222, 0.7]] },
-  'kinderdijk.8': { bg: 'dyke', items: [['folk', 60, 214, 0.75, { who: 'townB', pose: 'up', face: 'happy' }], ['cradle', 230, 266, 1.4, { baby: true }], ['cat', 306, 220, 1.05, { pose: 'nuzzle' }]] },
+  'kinderdijk.8': { bg: 'dyke', items: [['folk', 46, 214, 0.75, { who: 'townB', pose: 'hold', face: 'happy' }], ['folk', 104, 222, 0.72, { who: 'townA', pose: 'wave', face: 'happy' }], ['cradle', 240, 266, 1.4, { baby: true }], ['cat', 316, 220, 1.05, { pose: 'nuzzle' }]] },
   'kinderdijk.9': { bg: 'warmroom', items: [['stove', 330, 266, 1.1], ['cradle', 120, 268, 1, { baby: true }], ['milk', 214, 270, 1.1], ['cat', 260, 270, 1, { pose: 'nuzzle' }], ['love', 262, 196, 1]] },
 
   // De aardmannetjes die potten leenden (Limburg)
