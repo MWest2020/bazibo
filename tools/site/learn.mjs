@@ -58,5 +58,6 @@ export const LEARN = Object.freeze({
   kaart: { nl: 'Topografie: werelddelen, Europa en je eigen land, met provincies, landen en hoofdsteden.', en: 'Geography: continents, Europe and your own country, with provinces, countries and capitals.', area: 'orientatie', agesEn: [6, 12] },
   kralen: { nl: 'Patronen zien en afmaken: kleuren, vormen, grootte en getallen.', en: 'Seeing and finishing patterns: colours, shapes, sizes and numbers.', area: 'rekenen' },
   gevoelens: { nl: 'Gevoelens herkennen en benoemen, en wat helpt als je je zo voelt.', en: 'Recognising and naming feelings, and what helps when you feel like that.', area: 'orientatie' },
+  verhalen: { nl: 'Voorlezen en zelf lezen: korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde.', en: 'Being read to and reading: short stories from around the world, page by page.' },
   planeten: { nl: 'Het zonnestelsel: de planeten op volgorde, groot en klein, warm en koud, manen.', en: 'The solar system: the planets in order, big and small, warm and cold, moons.', area: 'orientatie' },
 });

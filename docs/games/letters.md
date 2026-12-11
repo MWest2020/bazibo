@@ -125,8 +125,8 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   `round.js`), so two rounds in a row share no word. Before that, a menu round is the same every time,
   so its stars mean that round; the stars of a fresh round go to the round it was opened from (only
   ever raised). Random practice (full version) takes the same bag. Smoke part `woorden-meer`.
-- **Letters for 4-5** (release flag `letters-45`, `'test'`: on the acceptance site, off for players
-  until Mark says live; Mark's mail of 8 Dec 2026, 22:09: "Tik dezelfde letter is stom. mijn
+- **Letters for 4-5** (release flag `letters-45`, `true`: live for players since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04),
+  `'test'` on acceptance before that; Mark's mail of 8 Dec 2026, 22:09: "Tik dezelfde letter is stom. mijn
   vierjarige lacht er zelfs om. Wat wel kan... met welke letter begint dit? Of de kleine letter zoeken
   (dat is allemaal) age 4-5. De tik de letter is leuk, maar allemaal age 4-5. Dus alles in het Letters
   spelletje is age 4-5"): Beginletter comes first, with the line "met welke letter begint dit?";

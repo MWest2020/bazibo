@@ -37,9 +37,9 @@ without a screen; the screen in `tekenen.js`).
 - Both are free (they are basic tools, like the brushes and the eraser) and keyboard operable
   buttons with names ("Verfemmer" / "Paint bucket", "Gladde lijnen" / "Smooth lines"). On an
   upright phone the eleven tools stand in two rows of six, never under 44 px.
-- Both wait for Mark's "live": `'tekenen-tools': 'test'` in `web/js/release.js` shows them on the
-  acceptance site and the PR previews only (7 Dec 2026; `false` since the promote that took Verf
-  mengen live, 5 Dec 2026). Where players are it hides both buttons (no new fills, every stroke smoothed);
+- Both live: `'tekenen-tools': true` in `web/js/release.js` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04)
+  (`'test'`, on the acceptance site and the PR previews only, from 7 Dec 2026; `false` since the promote that took Verf
+  mengen live, 5 Dec 2026). Off (a kill) it hides both buttons (no new fills, every stroke smoothed);
   fills and raw strokes already in a drawing are still drawn. The smoke part `tekenen_tools_hidden`
   checks exactly that while the flag is off; `tekenen_bucket`, `tekenen_fits` and the axe part turn
   it on for their page. On his "live": `true` (or the line removed), then `npm run stamp`.
@@ -100,8 +100,8 @@ without a screen; the screen in `tekenen.js`).
   square (a page of only those is not a drawing there, like a page of only fills); the app before
   the bucket (`-v1.js`) likewise. Opening and changing such a drawing in an older app saves it
   without them.
-- Both wait for Mark's "live": `'tekenen-stempels2': 'test'` and `'tekenen-kleurwiel': 'test'` in
-  `web/js/release.js` (on the acceptance site and the PR previews, off for players). Off, the row
+- Both live: `'tekenen-stempels2': true` and `'tekenen-kleurwiel': true` in
+  `web/js/release.js` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04) (`'test'` before). Off (a kill), the row
   of stamps has the five old ones and the palette has no Meer kleuren and no last colour; circles,
   squares and sheet colours already in a drawing are still drawn. On his "live": `true`, then
   `npm run stamp`.
@@ -153,7 +153,7 @@ print) fills the same pixels; with mirror lines on it fills every copy. "Gladde 
 default, `games.tekenen.smooth`) is per stroke: off, the stroke is stored with its raw points
 (`RAW_TOLERANCE`) and an `R` item after it (an older app draws it as an ordinary stroke) and drawn
 straight; strokes without the flag stay smoothed, so old
-drawings never change. Both hang on `isOn('tekenen-tools')` (`'test'` in `release.js`: on on acceptance only;
+drawings never change. Both hang on `isOn('tekenen-tools')` (`true` in `release.js` since 11 Dec 2026;
 details in [the game's page](tekenen.md)). Free: every colour, brush, the eraser, the
 bucket, Gladde lijnen, undo and `FREE_DRAWINGS` (3) kept drawings; the full
 version adds mirror mode, stamps and up to `MAX_DRAWINGS` (100). Touch targets stay 44 px or more.

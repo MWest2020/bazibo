@@ -84,7 +84,7 @@ brief, checked by hand); the screens in `gevoelens.js`.
   tekeningen": then it is an ordinary drawing in Tekenen's album (Tekenen's own limits; the feeling is not
   saved with it).
 - **Oké** (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze. denk wel een goede in het
-  gevoelens-spelletje voor age 4-5"; release flag `gevoelens-ok`, `'test'`). "Gewoon oké" (EN "okay", DE
+  gevoelens-spelletje voor age 4-5"; release flag `gevoelens-ok`, `true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before). "Gewoon oké" (EN "okay", DE
   "ganz okay") is a seventh face in Hoe voel jij je vandaag? and Teken een gevoel: open eyes, soft brows,
   light cheeks and a small, flat, gentle smile, drawn in code like the other faces (`art.js`
   `feelingFace('oke')`). It sits after the nice faces and before the difficult ones (`PICK_ORDER_OK`:
@@ -174,9 +174,9 @@ brief, checked by hand); the screens in `gevoelens.js`.
   on the acceptance site has the tower with verrast (smoke part `gevoelens-meer`). 6-7 and 8-10: the same
   for their face questions; their words, helpers, mixed stories and thermometers are unchanged.
   Live: `gevoelens-meer` is `true` (#305), for players with the next promote; `kill=gevoelens-meer`
-  (promote.yml) switches it off in minutes. It does not depend on `gevoelens-ok` (still `'test'`):
+  (promote.yml) switches it off in minutes. It does not depend on `gevoelens-ok` (`true` too since 11 Dec 2026):
   `tests/gevoelens.solvable.test.js` plays every round with each of the four combinations. Without oké
-  (what players have) a face that fits too is on screen only in 3-5: in menu round t1-1 (the tower and the
+  (what players had before 11 Dec 2026, and after a kill of `gevoelens-ok`) a face that fits too is on screen only in 3-5: in menu round t1-1 (the tower and the
   balloon, verrast) and in about 40% of the random rounds; in 6-7 and 8-10 the faces close to the one that
   fits never stand beside it, so there it does not show yet.
 - Rounds of 6 stories, 6 rounds per age. Free: 3-5 (`meta.freeTiers`); the full version adds 6-7 and

@@ -21,7 +21,7 @@ designs.
   random rounds pay € 5 to € 9 with a € 5 note and € 1 coins ("Een briefje van 5 telt voor vijf!");
   four coins never make enough, so the note is always needed. At 8-10 the child may also pay with
   € 20 and count the change.
-- **US dollars** (release flag `winkel-dollar`, `'test'`: on on acceptance only until Mark's "live"): two money cards at the top of the menu, Euro and
+- **US dollars** (release flag `winkel-dollar`, `true`: live since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; `winkel-briefjes` too): two money cards at the top of the menu, Euro and
   Dollar (Euros and Dollars in English; the price under each shows € or $), kept in the save. Coins 1, 5, 10 and 25 cent and bills of $1, $5,
   $10 and $20: 3-5 pays whole dollars with $1 bills and the $5 bill, 6-7 up to $20 with quarters,
   8-10 cents, change and a budget. Written "$2.50" in English and "$ 2,50" in Dutch. The bills are our

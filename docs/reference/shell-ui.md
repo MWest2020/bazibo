@@ -67,7 +67,7 @@ it is and still travels (`keptList` in `web/js/transfer.js`; [save data](save-da
 
 ## Settings as tiles
 
-Behind the release flag `instellingen-tegels` (`'test'`; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings
+Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings
 we kunnen gaan werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk. Doe een voorstel", and his
 answer "Variant A" to the proposal, issue #326, with the mockups). `web/js/settings-tiles.js`, started from
 `main.js` when the flag is on:
@@ -91,8 +91,8 @@ answer "Variant A" to the proposal, issue #326, with the mockups). `web/js/setti
   320 px; `tests/smoke.py instellingen-tegels`. With the flag off Settings is exactly as before. Every other
   smoke part that opens the app with `?test` starts with the flag off (`DEFAULTS_OFF`); a page without `?test`
   follows the flag itself (the staged test build in `test_build` shows the tiles, and that part reads the full
-  version from its button's state and its tile). When the flag becomes `true`, the parts without `?test`, the
-  extra browsers (camera, microphone) and the partner emulator see the tiles: check them then.
+  version from its button's state and its tile). Since the flag is `true` (11 Dec 2026) the parts without `?test`, the
+  extra browsers (camera, microphone) and the partner emulator see the tiles.
 - **Licht of donker** (flag `donker-instelling`, [dark mode](dark-mode.md)): with the tiles on, its block stands
   with Taal and Geluid in the top row (a child's one-tap setting, no gate), across the row on a wide screen.
 

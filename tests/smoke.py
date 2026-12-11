@@ -11858,7 +11858,9 @@ MENU_CHECK = r"""
   return { group: sc.dataset.group || null, want, small, chosen: chosen.filter(([, c]) => c !== want) };
 }
 """
-HOME_ORDER = ["learning", "puzzles", "board", "creative", "action"]
+# Boekenplank (books) right after Leren while 'verhalen' is on (true since 11 Dec 2026); no section at all while it is off
+def home_order():
+    return ["learning", "puzzles", "board", "creative", "action"] if flag_off("verhalen") else ["learning", "books", "puzzles", "board", "creative", "action"]
 
 
 def home_calm(browser, base, problems):
@@ -11911,8 +11913,8 @@ def home_targets(browser, base, problems):
         page.on("pageerror", lambda e: errors.append(str(e)))
         start_page(page, base + "/index.html?test", "start")
         order = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group')].map((g) => g.dataset.group)")
-        if order != HOME_ORDER:
-            problems.append(f"home {w}x{h} {lang}: the sections are {order}, expected {HOME_ORDER}")
+        if order != home_order():
+            problems.append(f"home {w}x{h} {lang}: the sections are {order}, expected {home_order()}")
         groups = dict(page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].map((t) => [t.id, t.closest('.tile-group').dataset.group])"))
         tiles = page.evaluate("[...document.querySelectorAll('#tile-groups .tile:not(.soon)')].map((t) => t.id)")
         for tid in tiles + ["btn-settings"]:
@@ -14114,8 +14116,11 @@ def test_build(browser, base, problems):
         c.close()
         return shown
 
-    if test_flag_shown(base) != [False, False]:
-        problems.append("test build: web/ as it ships shows Tekenen's Verfemmer or Gladde lijnen ('test' flag)")
+    # 'tekenen-tools' is true since Mark's "Mag live allemaal" (11 Dec 2026): web/ shows the tools as release.js says
+    # ('test' or false: hidden; true: shown); the acceptance copy below shows them either way
+    shipped = not flag_off("tekenen-tools")
+    if test_flag_shown(base) != [shipped, shipped]:
+        problems.append(f"test build: web/ as it ships {'hides' if shipped else 'shows'} Tekenen's Verfemmer or Gladde lijnen (release.js: {'on' if shipped else 'off'})")
 
     # production: none of it
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
@@ -20966,7 +20971,7 @@ def woordzoeker_layouts(browser, base, problems, groter=False):
     for (w, h, lang) in sizes:
         touch = w < 1000
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, touch=touch, csp=(w, h) == (390, 844),
-                                                  release={**MEER_OFF, **({"woordzoeker-groter": True} if groter else {})})
+                                                  release={**MEER_OFF, "woordzoeker-groter": groter})  # off: the tiles of before (forced: on for players since 11 Dec 2026)
         label = f"woordzoeker {w}x{h} {lang}{' groter' if groter else ''}"
         if lang == "en" and page.inner_text("#tile-woordzoeker .tile-name").strip() != "Word Search":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-woordzoeker .tile-name')!r}")
@@ -24192,7 +24197,7 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
 def groot_scherm_unchanged(browser, base, problems):
     """Phones, tablets and laptops never get the large tier: no html.groot-scherm, the root font at 16 px,
     the sheet not loaded; with the flag on, a 1080p monitor or a MacBook without a touch screen neither,
-    and with the flag off (players now) not a 1080p touch screen."""
+    and with the flag off (forced off: a kill, or players before 11 Dec 2026) not a 1080p touch screen."""
     for (w, h, dpr), flag in [((390, 844, 2), True), ((320, 568, 2), True), ((844, 390, 2), True), ((768, 1024, 2), True),
                               ((1024, 768, 2), True), ((1024, 1366, 2), True), ((1366, 1024, 2), True), ((1440, 900, 1), True),
                               ((1280, 800, 1), True), ((1920, 1080, 1), False), ((1920, 1080, 1), "mouse"),
@@ -24200,8 +24205,8 @@ def groot_scherm_unchanged(browser, base, problems):
         # "mouse": a laptop or desktop monitor without a touch screen (a 1080p monitor, a MacBook Pro 16"), flag on
         ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                                   has_touch=flag != "mouse", is_mobile=w < 900, locale="nl-NL")
-        if flag:
-            ctx.add_init_script(release_on(GROOT_ON))
+        # on for players since 11 Dec 2026: the flag-off case forces it off (the behaviour of a kill)
+        ctx.add_init_script(release_on(GROOT_ON if flag else {"groot-scherm": False}))
         page = ctx.new_page()
         start_page(page, base + "/index.html?test", f"groot unchanged {w}x{h}")
         st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm'),

@@ -97,8 +97,8 @@ browser (no class, root font 16 px, the sheet not applied).
 
 ## The flag
 
-`'groot-scherm': 'test'` in `web/js/release.js`: on on the acceptance site and the PR previews, off
-for players until Mark's "live". It is a flag because it changes how the app looks on every large
+`'groot-scherm': true` in `web/js/release.js`: on for players since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); before
+that `'test'` (on the acceptance site and the PR previews only). It is a flag because it changes how the app looks on every large
 touch screen (a touch PC or an all-in-one too), not only on the partner's displays. The kill switch
 (`kill=groot-scherm`) turns it off; the partner APK is built from production, so it gets the tier with the promote after
 that "live".
