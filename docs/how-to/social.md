@@ -88,7 +88,7 @@ Only when it is revoked or lost. On a computer, logged in to Facebook as yoursel
 | `graph` | `{ "version": "v27.0" }`, the Graph API version (current on 2 Dec 2026, introduced 4 Nov 2026). The host follows the token (above) |
 | `pacing` | `min_days_between` (1; at least 1), `weekdays` (ISO, 1 = Monday; 1-7), `time` (`19:00`), `window_minutes` (180), `timezone` (`Europe/Amsterdam`) |
 | `auto_approve_releases` | `false`. See "Later" |
-| `posts[]` | in posting order: `id`, `title` (the mail subject), `kind` (`kit`, `release` or `reel`; a reel has `video`, `cover` or `thumb_offset` instead of `images`, see [Reels](#reels)), `not_before` (date or null), `hold` (optional: why the post waits for something that is not a date; while it is set, `ask` sends no mail and `post-due` posts nothing, and the posts after it wait too; a PR takes it out), `status` (`draft` in git), `note` (shown in the mail), `caption` (NL, for parents), `images[]` (`file` under `social/img/`, `alt` per image), `lint_allow` (content rules this post may break: the price is only in `03-ouders`), `ig_media_id` and `posted_at` (null until posted) |
+| `posts[]` | in posting order: `id`, `title` (the mail subject), `kind` (`kit`, `release` or `reel`; a reel has `video`, `cover` or `thumb_offset` instead of `images`, see [Reels](#reels)), `not_before` (date or null), `hold` (optional: why the post waits for something that is not a date; while it is set, `ask` sends no mail and `post-due` posts nothing, and the posts after it wait too; a PR takes it out), `expires` (optional, a date: the last day the post may go out; after it, in Amsterdam time, a post that did not go out is skipped like a rejected one, so it never blocks the queue, the mail or the plan; the [Sunday recap](#the-sunday-recap) has it), `status` (`draft` in git), `note` (shown in the mail), `caption` (NL, for parents), `images[]` (`file` under `social/img/`, `alt` per image), `lint_allow` (content rules this post may break: the price is only in `03-ouders`), `ig_media_id` and `posted_at` (null until posted) |
 
 The images are in `social/img/<id>/<n>.jpg`: JPEG, 1080x1350 (4:5), under 8 MB. `npm test` checks
 that, the caption limits (2200 characters, 30 hashtags, 20 @-tags), alt text (1000 characters) and
@@ -344,7 +344,10 @@ that moment) and prints each post's X text, so the mail to Mark can show them. A
 changed since it went on Instagram (its approved hash no longer matches) is skipped. The round then takes, in the window: a post that went on Instagram today first (that
 is "the same moment"); otherwise, if nothing went to X today, the newest waiting post. A post whose
 X content changed after the mail waits. A post approved before 11 Dec that goes on Instagram later
-joins the catch-up by itself, under the same mail. Nothing goes to X without either a full akkoord or
+joins the catch-up by itself, under the same mail. On 11 Dec 2026 Mark wrote that the 30-games carousel is out of date ("een beeld met 30
+spelletjes is nu al outdated. we zitten boven de 40"), so `00-dertig-spellen` has an `x_skip`: it stays on
+Instagram as it went out (its approval still matches, as `x_skip` is not part of the Instagram
+hash), and the catch-up takes only `dec-8-update` and `dec-7-appstore`. Nothing goes to X without either a full akkoord or
 that recorded mail.
 
 ### X: the keys
@@ -556,6 +559,15 @@ export default {
 };
 ```
 
+Two more steps for a reel about several things (the updates reel of 12 Dec 2026): `{ say: 'Donker',
+kicker: 'Op verzoek van een ouder' }` puts a card over the whole screen in the deep blue of the title
+cards (Fredoka, the kicker small above), and the steps after it run under it, so the next game opens
+unseen (`{ open: '<game>', fast: true }` skips the smooth scroll there); `{ unsay: true }` fades it away
+(a scene may not end with it up). The card is styled through the CSSOM and its font loaded from bytes
+(FontFace), as the app's CSP allows no inline style. A scene of several games may
+set `maxSeconds` (at most 35), and `intro: { dark: true, mark: true }` makes the title card ink with the
+Bazibo mark instead of a game's tile.
+
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it
 with `--no-cards` first, then look at a few frames; trim the waits until it fits 15-30 s with some
@@ -570,9 +582,113 @@ Disco in that outfit), `reel-kaart-nl` (six provinces into place, each with its 
 with the kit's posts. Since 10 Dec Kaartpuzzel's goes first (not before 11 Dec) and Aankleden's
 right after it (not before 14 Dec, Mark: "ergens volgende week").
 
+## The Sunday recap
+
+Mark, 11 Dec 2026: "We kunnen elke zondag een terugblik doen op de week (zeker met de zaterdag release
+en dat het aankomende week in playstore komt?)". Every Sunday a carousel "Terugblik op de week": what
+went live on bazibo.nl that week (Monday to Sunday), from production screenshots in the kit's style, on
+ink. It is an ordinary queue post: one approval mail with Instagram, X and Collab, Mark's akkoord, the
+19:05 round. Two things are its own: `not_before` and `expires` are its Sunday, so it goes out that
+evening or not at all (an akkoord on Monday does nothing and blocks nothing), and it goes into the
+queue in front of the posts that have no date or a date after the Saturday.
+
+```sh
+npm run insta -- weekly-recap --week 2026-12-13          # dry run: topics, caption, X text, its place
+npm run insta -- weekly-recap --week 2026-12-13 --write  # slides into social/img/recap-<sunday>/, the draft into the queue
+```
+
+Run `--write` in a worktree of `origin/main` (the timer does), under the memory cap, one browser at a
+time. The slides: a cover (the week and what is new, with the games' tiles), one slide per topic (the
+kit's single-game slide with a phone), and an end card "We bouwen in het open" with
+`hallo@bazibo.nl` (and the store line, if any). Ten at most: seven topics get a slide, the rest is
+one caption line ("Verder: ook vernieuwd: …"). The screenshots come from a copy of
+`origin/production`'s `web/` served on 127.0.0.1 (as the reel recorder does), so only what is live
+shows; a game of the spec that is off or `'test'` there stops the run.
+
+**The words.** From `social/recaps/<sunday>.json` when it exists (by hand or by the coding session,
+any time in the week, in a PR); else from production itself: the games that came that week and the
+release flags that turned on (`release.js` at the last production commit before Monday against now),
+in Dutch from `FLAG_TOPICS` in `tools/social/recap.mjs` and the games' own names; flags that show
+nothing (`QUIET_FLAGS`) stay out. A new flag worth a better line gets one in `FLAG_TOPICS`. The spec:
+
+```json
+{ "week": "2026-12-13",
+  "intro": "One or two sentences under the week (optional).",
+  "topics": [
+    { "title": "Licht of donker", "text": "…", "shot": "dark" },
+    { "game": "kwartet", "title": "Kwartet met tien sets", "text": "…" },
+    { "game": "schaak", "title": "…", "text": "…", "alt": "what the phone shows", "shot": { "steps": [ … ] } },
+    { "title": "Grote schermen", "text": "…", "shot": null }
+  ],
+  "store": "One line about the stores (optional)." }
+```
+
+A topic with a `game` gets that game's screenshot (shoot.mjs's scene for it, or its first free level);
+`shot` is `dark` (the home screen in Donker), `german` (the home screen in German), `settings`, `null`
+(no slide, the caption only) or `{ steps }` played like a [reel scene](#a-new-scene) before the
+screenshot (then `alt` says what the phone shows). The caption: "Terugblik op de week: 7 tot en met 13
+december.", the intro, a line per topic, the store line, "Swipe voor alles, en speel gratis op
+bazibo.nl.", the tips line with `hallo@bazibo.nl` and the DM, hashtags. The X text is derived as for
+any post.
+
+### The Saturday timer
+
+`bazibo-recap.timer` (user unit on the agent host) runs `tools/social/recap-round.sh` from `~/bazibo`
+on Saturday at 21:35, after the 19:05 and 21:05 rounds:
+
+1. **Draft**, unless `origin/main` already has `recap-<next Sunday>`: `weekly-recap --write` in a fresh
+   worktree of `origin/main`; only `social/queue.json` and `social/img/recap-<sunday>/*.jpg` may
+   change, or it stops. A commit, a PR, then it waits for every CI check to pass (at most 75 minutes; a
+   failed check stops it, unmerged), merges with `--match-head-commit`, and waits until the image host
+   has the last slide byte for byte.
+2. **Ask**, in a fresh worktree of the new main: when the recap is the first post still to go, a post
+   behind it that waits for Mark's answer goes back to draft (one mail at a time; it is asked again after Sunday), then `ask --dry-run`; only
+   when the post it would ask is the recap, `ask --json` and `tools/social/send-ask.py` send the mail.
+   A post before it that is not out yet (Saturday's own post still waiting for an akkoord) means no
+   mail: the run says so in the digest notes and a ping, and the coding session's round asks later.
+
+It runs on a Saturday only (no `Persistent`: a run caught up on Monday would draft the wrong week),
+stops when another browser is still running after 30 minutes, and merges only when no check is pending
+or failed and `test` and `smoke` passed. It never approves and never posts, and never touches the checkout `~/bazibo`. The recap is never approved
+without a mail, even with `auto_approve_releases`, and goes to X on its Sunday only, also after a failed X try. Every outcome goes to
+`~/.local/state/experiments/digest-notes.md` and a Ratatoskr ping; the run's log is
+`~/.local/state/bazibo-social/recap.log`. When nothing went live that week there is no recap.
+
+`send-ask.py` sends the mail exactly as `ask --json` prints it (text, HTML, the attachments) by SMTP,
+with the login in `~/.config/bazibo-social/smtp.env` (0600: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASS`, `MAIL_FROM`, `MAIL_REPLY_TO`; from the Soverin login in OpenBao `kv/westerweel/soverin`,
+"read and send only"). It only sends to `mark@westerweel.work`; `Reply-To` is the mailbox where the
+coding session reads Mark's answers, so his "akkoord" reaches the round. `SEND_ASK_DRY_RUN=1` builds
+the mail without sending.
+
+The units:
+
+```ini
+# ~/.config/systemd/user/bazibo-recap.service
+[Unit]
+Description=Bazibo Sunday recap: draft it and ask Mark (Saturday after the round)
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/bazibo/tools/social/recap-round.sh
+StandardOutput=append:%h/.local/state/bazibo-social/recap.log
+StandardError=append:%h/.local/state/bazibo-social/recap.log
+
+# ~/.config/systemd/user/bazibo-recap.timer
+[Unit]
+Description=Bazibo Sunday recap, Saturday 21:35
+[Timer]
+OnCalendar=Sat *-*-* 21:35 Europe/Amsterdam
+[Install]
+WantedBy=timers.target
+```
+
+`systemctl --user daemon-reload && systemctl --user enable --now bazibo-recap.timer`. By hand:
+`bash ~/bazibo/tools/social/recap-round.sh --week <sunday>`.
+
 ## Code and tests
 
-`tools/social/crosspost.mjs` (the X text, X media, Collab settings), `tools/social/x.mjs` (the X
+`tools/social/recap.mjs` (the Sunday recap), `tools/social/recap-round.sh` and `tools/social/send-ask.py`
+(its Saturday timer), `tools/social/crosspost.mjs` (the X text, X media, Collab settings), `tools/social/x.mjs` (the X
 API, OAuth 1.0a and 2.0), `tools/social/queue.mjs` (queue, state, pacing, mail), `tools/social/instagram.mjs` (the API),
 `tools/social/insta.mjs` (the commands), `tools/social/mp4.mjs` (the reel checks),
 `tools/social/reel.mjs` and `tools/social/record-reel.mjs` (the recorder) with its scenes in
@@ -582,7 +698,9 @@ token files and the API calls of both routes against a fake server, without a ne
 `tests/reel.test.js` checks the reels: the MP4 rules on built files, the reels in the queue, the
 hash, the mail with the video link, the REELS container and a video still processing against a fake
 server, the live run writing only the state, `record-posted`, the scenes, the frame timeline and the
-ffmpeg arguments. `tests/crosspost.test.js` checks the X text of every queued post, the hash covering
+ffmpeg arguments. `tests/recap.test.js` checks the recap: the week, the topics from the flags or a spec, the
+caption and its X text, the alt texts, the slides' HTML, its place in the queue and `expires`.
+`tests/crosspost.test.js` checks the X text of every queued post, the hash covering
 X and the Collab, the three-block mail, `collaborators` on the containers, the invite, the story
 fallback, the X uploads and post against a fake X API (OAuth 1.0a signature against X's own example,
 OAuth 2.0 exchange and refresh), and the catch-up's order and pacing.

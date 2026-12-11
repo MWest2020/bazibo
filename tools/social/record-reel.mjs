@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { launch } from './browser.mjs';
 import { ROOT } from './queue.mjs';
 import { videoProblems } from './mp4.mjs';
-import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, VIEW, concatList, encodeArgs, introCard, outroCard, sceneProblems, wav } from './reel.mjs';
+import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, VIEW, concatList, encodeArgs, introCard, maxSeconds, outroCard, sayScript, sceneProblems, wav } from './reel.mjs';
 
 const USAGE = `npm run reel -- <scene> [options]
 
@@ -45,7 +45,7 @@ window.CdvPurchase = { LogLevel: {WARNING: 1}, Platform: {GOOGLE_PLAY: 'gp', APP
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
 /** A static server for a folder on 127.0.0.1 (a free port). */
-function serve(root) {
+export function serve(root) {
   const srv = createServer((req, res) => {
     try {
       const rel = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\]*\.\.[/\\])+/, '');
@@ -81,7 +81,7 @@ async function loadScene(name) {
 }
 
 /** The scene's steps on the page: real taps and finger drags (CDP touch events), with waits. */
-async function play(page, cdp, steps) {
+export async function play(page, cdp, steps) {
   const wait = (ms) => page.waitForTimeout(ms);
   const box = async (sel) => {
     const el = page.locator(sel).filter({ visible: true }).first();
@@ -117,8 +117,9 @@ async function play(page, cdp, steps) {
     try {
       if (s.open) {
         const tile = page.locator(`#tile-${s.open}`);
-        await tile.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-        await wait(700);
+        // fast: no smooth scroll (under a say card, where nobody sees the way there)
+        await tile.evaluate((el, fast) => el.scrollIntoView({ behavior: fast ? 'instant' : 'smooth', block: 'center' }), !!s.fast);
+        await wait(s.fast ? 60 : 700);
         const [x, y] = centre(await box(`#tile-${s.open}`));
         await touch('touchStart', x, y); await wait(90); await touch('touchEnd');
       } else if (s.tap) {
@@ -136,6 +137,12 @@ async function play(page, cdp, steps) {
       } else if (s.scroll) {
         await page.locator(s.scroll).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         await wait(600);
+      } else if ('say' in s) {
+        await page.evaluate(([t, k]) => window.__reelSay(t, k), [s.say, s.kicker || '']);
+        await wait(300); // its fade in
+      } else if (s.unsay) {
+        await page.evaluate(() => window.__reelUnsay());
+        await wait(300); // its fade out
       } else if (s.card) {
         if (await page.evaluate(() => !document.querySelector('#overlay')?.hidden)) {
           const [x, y] = centre(await box('#ov-buttons button'));
@@ -192,6 +199,9 @@ export async function main(argv = process.argv.slice(2)) {
     if (!o.free) await ctx.addInitScript(OWNED_APP);
     await ctx.addInitScript(AUDIO_TAP);
     await ctx.addInitScript(FINGER_DOT);
+    // the say cards, in the kit's Fredoka (the app does not serve it)
+    const fredoka = readFileSync(join(ROOT, 'tools', 'social', 'fonts', 'Fredoka.ttf')).toString('base64');
+    await ctx.addInitScript(sayScript(fredoka));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).split('\n')[0]));
@@ -252,7 +262,7 @@ export async function main(argv = process.argv.slice(2)) {
     const outro = cards ? { file: outroFile, seconds: LENGTH.outro } : null;
     const { text, seconds } = concatList(frames, { start, end, intro, outro });
     // --no-cards is a look at the scene only: no length rule then
-    if (cards && (seconds < LENGTH.min || seconds > LENGTH.max)) throw new Error(`${seconds.toFixed(1)} s in all: a reel here is ${LENGTH.min}-${LENGTH.max} s. Change the waits in the scene`);
+    if (cards && (seconds < LENGTH.min || seconds > maxSeconds(scene))) throw new Error(`${seconds.toFixed(1)} s in all: this reel is ${LENGTH.min}-${maxSeconds(scene)} s. Change the waits in the scene`);
     const list = join(work, 'frames.ffconcat');
     writeFileSync(list, text);
 
