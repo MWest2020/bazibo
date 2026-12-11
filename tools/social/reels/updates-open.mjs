@@ -41,7 +41,7 @@ export default {
     { tap: '#schaak-undo', wait: 800 },
     // Kleurplaten: colour the background too, and ten new pictures (a parent's mail)
     ...(KLEUREN ? [
-      { say: 'De achtergrond inkleuren, en tien nieuwe platen', kicker: 'Op verzoek van een ouder' },
+      { say: 'De achtergrond inkleuren en tien nieuwe platen', kicker: 'Op verzoek van een ouder' },
       { tap: '#schaak-back' },
       { tap: "#screen-schaak-menu [data-go='home']" },
       { open: 'kleuren', fast: true },

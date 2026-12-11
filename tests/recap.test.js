@@ -97,8 +97,9 @@ const TOPICS = [
 test('the caption: the week, the intro, a line per topic, the store, where to play, tips; by the content rules; its X text fits and says nothing else', () => {
   const caption = recapCaption({ week: WEEK, topics: TOPICS, store: 'De nieuwe versie komt aankomende week in Google Play' });
   assert.ok(caption.startsWith('Terugblik op de week: 7 tot en met 13 december.\n\n'));
-  assert.match(caption, /\n\nKwartet met tien sets: Nu met tien sets/);
-  assert.match(caption, /\n\nVerder: ook vernieuwd: Afval sorteren en Winkeltje\./);
+  assert.match(caption, /\n\nKwartet met tien sets\. Nu met tien sets/);
+  assert.match(caption, /\n\nVerder\. ook vernieuwd: Afval sorteren en Winkeltje\./);
+  assert.match(caption, /Op de beelden staat de volledige versie; elk spel heeft ook een gratis deel\./);
   assert.match(caption, /\n\nDe nieuwe versie komt aankomende week in Google Play\.\n\n/);
   assert.match(caption, /Swipe voor alles, en speel gratis op bazibo\.nl\./);
   assert.match(caption, /hallo@bazibo\.nl/);
