@@ -6,10 +6,13 @@ import { C, CSS, ASSETS, GROUP_IDS, esc, ftr, hdr } from './layout.mjs';
 
 export const VIEW = { width: 360, height: 640, scale: 3 }; // a phone in portrait; x3 = 1080x1920 (9:16)
 export const OUT = { width: VIEW.width * VIEW.scale, height: VIEW.height * VIEW.scale, fps: 30 };
-// Mark asked for short reels: 15-30 s in all, cards included (Instagram takes 3 s to 15 min)
-export const LENGTH = { min: 15, max: 30, intro: 2.2, outro: 2.6 };
+// Mark asked for short reels: 15-30 s in all, cards included (Instagram takes 3 s to 15 min). A scene
+// with several games may ask for up to 35 s (`maxSeconds`; Mark, 11 Dec 2026, the updates reel)
+export const LENGTH = { min: 15, max: 30, longest: 35, intro: 2.2, outro: 2.6 };
+/** The longest this scene's reel may be, in seconds. */
+export const maxSeconds = (scene) => scene?.maxSeconds ?? LENGTH.max;
 
-const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string', wait: 'number', card: 'boolean', scroll: 'string' };
+const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string', wait: 'number', card: 'boolean', scroll: 'string', say: 'string', unsay: 'boolean' };
 
 /**
  * Problems with a scene (empty when fine). A scene: { id (the queue post id, also its folder under
@@ -24,8 +27,15 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  *                                          fractions of the element's box (drawing)
  *   { scroll: '<selector>' }               scroll it into view, smoothly
  *   { card: true }                         close the how-to card if one is up (tap its button)
+ *   { say: '<text>', kicker? }             a card over the whole screen, in the reel cards' deep
+ *                                          blue: the text big, the kicker small above it ("Op
+ *                                          verzoek van een ouder"); it stays while the next steps
+ *                                          run under it (open the next game unseen), until
+ *   { unsay: true }                        it fades away
  *   { wait: <ms> }
- * and every step may also have `wait` (ms after it).
+ * and every step may also have `wait` (ms after it). Optional: `maxSeconds` (at most 35) for a
+ * scene of several games, `intro.dark` for a title card on ink, like the card after, and
+ * `intro.mark` for the Bazibo mark on it instead of the first game's tile.
  */
 export function sceneProblems(scene) {
   const errs = [];
@@ -35,7 +45,9 @@ export function sceneProblems(scene) {
   const i = scene.intro || {};
   if (!i.title || !i.tag) errs.push('intro needs a title and a tag');
   if (i.group && !GROUP_IDS.includes(i.group)) errs.push(`intro.group is one of ${GROUP_IDS.join(', ')}`);
+  for (const k of ['dark', 'mark']) if (i[k] !== undefined && typeof i[k] !== 'boolean') errs.push(`intro.${k} is true or false`);
   if (!scene.outro?.title) errs.push('outro needs a title');
+  if (scene.maxSeconds !== undefined && !(Number.isFinite(scene.maxSeconds) && scene.maxSeconds >= LENGTH.min && scene.maxSeconds <= LENGTH.longest)) errs.push(`maxSeconds is ${LENGTH.min}-${LENGTH.longest}`);
   if (!Array.isArray(scene.steps) || !scene.steps.length) return [...errs, 'steps is a non-empty list'];
   scene.steps.forEach((s, n) => {
     const at = `step ${n + 1}`;
@@ -43,7 +55,7 @@ export function sceneProblems(scene) {
     if (kinds.length > 1) errs.push(`${at}: one of ${Object.keys(STEP_KEYS).join(', ')} per step, not ${kinds.join(' and ')}`);
     if (!kinds.length && typeof s.wait !== 'number') errs.push(`${at}: nothing to do`);
     for (const k of Object.keys(s)) {
-      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at'].includes(k)) errs.push(`${at}: unknown key ${k}`);
+      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker'].includes(k)) errs.push(`${at}: unknown key ${k}`);
       else if (STEP_KEYS[k] && typeof s[k] !== STEP_KEYS[k]) errs.push(`${at}: ${k} is a ${STEP_KEYS[k]}`);
     }
     if (s.open && !scene.games?.includes(s.open)) errs.push(`${at}: open ${s.open} is not in games`);
@@ -53,7 +65,13 @@ export function sceneProblems(scene) {
     }
     if ('at' in s && !('tap' in s && Array.isArray(s.at) && s.at.length === 2 && s.at.every((v) => v >= 0 && v <= 1))) errs.push(`${at}: at is [x, y] (fractions 0-1) on a tap`);
     if (typeof s.wait === 'number' && !(s.wait >= 0 && s.wait <= 10000)) errs.push(`${at}: wait is 0-10000 ms`);
+    if ('kicker' in s && !('say' in s && typeof s.kicker === 'string')) errs.push(`${at}: kicker is a text on a say step`);
+    if ('say' in s && !s.say.trim()) errs.push(`${at}: say needs a text`);
   });
+  // a say card must be taken away again, or the reel ends on it
+  let up = false;
+  for (const s of scene.steps) { if ('say' in s) up = true; if (s.unsay) up = false; }
+  if (up) errs.push('a say card is still up at the end: add { unsay: true }');
   return errs;
 }
 
@@ -129,9 +147,11 @@ export function encodeArgs({ list, audio = [], seconds, gameEnd, out }) {
 const groupColor = (g) => C[g] || C.brand;
 
 /** The title card before the game (also the reel's cover): header, the game's tile, title, lead, footer. 1080x1920. */
-export function introCard({ tag, group, title, lead }, { tile } = {}) {
+export function introCard({ tag, group, title, lead, dark = false, mark = false }, { tile } = {}) {
   const color = groupColor(group);
-  return card(`<div class="post reel">${hdr(false, tag, color)}<div class="main reel-mid">
+  // mark: the Bazibo mark instead of a game's tile (a reel about the app, not one game)
+  if (mark) tile = ASSETS.mark;
+  return card(`<div class="post${dark ? ' dark' : ''} reel">${hdr(dark, tag, color)}<div class="main reel-mid">
     <div class="reel-art">
       <svg class="scrap" style="left:-60px;top:-40px;width:520px;height:480px;transform:rotate(-4deg)" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="2,7 96,0 100,84 61,100 0,93" fill="${color}"/></svg>
       ${tile ? `<img class="reel-tile" src="${esc(tile)}">` : ''}
@@ -226,9 +246,46 @@ export const FINGER_DOT = `(() => {
   const put = () => { if (!dot.isConnected) document.documentElement.appendChild(dot); };
   let down = false;
   const at = (e) => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; };
-  addEventListener('pointerdown', (e) => { put(); down = true; at(e); dot.style.opacity = '1'; dot.style.transform = 'scale(1)'; }, true);
+  addEventListener('pointerdown', (e) => { if (document.documentElement.hasAttribute('data-reel-say')) return; put(); down = true; at(e); dot.style.opacity = '1'; dot.style.transform = 'scale(1)'; }, true);
   addEventListener('pointermove', (e) => { if (down) at(e); }, true);
+  // the dot never shows over a say card (the next game opens unseen under it)
+  new MutationObserver(() => { if (document.documentElement.hasAttribute('data-reel-say')) up(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-reel-say'] });
   const up = () => { down = false; dot.style.opacity = '0'; dot.style.transform = 'scale(.6)'; };
   addEventListener('pointerup', up, true);
   addEventListener('pointercancel', up, true);
+})();`;
+
+/**
+ * The say card (a `say` step): over the whole screen, in the deep blue of the reel's cards, the kicker
+ * small in a light accent and the text big in Fredoka (`fontUrl`: a data: URL of the kit's font, as the
+ * app does not serve it). Put into the page before its scripts; the recorder calls
+ * window.__reelSay(text, kicker) and window.__reelUnsay(). Only in the recording, never in the way of a
+ * tap (pointer-events: none), and the finger dot hides while it is up.
+ */
+export const sayScript = (fontUrl = '') => `(() => {
+  const css = ${JSON.stringify(`${fontUrl ? `@font-face{font-family:"ReelFredoka";src:url("${fontUrl}");font-weight:300 700;}` : ''}
+#reel-say{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 30px;background:${C.inkDeep};color:#fff;text-align:center;pointer-events:none;opacity:0;transition:opacity .28s ease}
+#reel-say.on{opacity:1}
+#reel-say .k{font:700 17px/1.25 "Bazibo Sans",sans-serif;color:${C.booksN};letter-spacing:.2px;text-wrap:balance}
+#reel-say .t{font:600 38px/1.08 "ReelFredoka","Bazibo Sans",sans-serif;text-wrap:balance;max-width:300px}
+#reel-say .bar{width:64px;height:6px;border-radius:3px;background:${C.learningN};margin-top:8px}`)};
+  let box = null;
+  const make = () => {
+    const st = document.createElement('style'); st.textContent = css; document.documentElement.appendChild(st);
+    box = document.createElement('div'); box.id = 'reel-say'; box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<div class="k"></div><div class="t"></div><div class="bar"></div>';
+    document.documentElement.appendChild(box);
+  };
+  window.__reelSay = (text, kicker) => {
+    if (!box) make();
+    box.querySelector('.k').textContent = kicker || '';
+    box.querySelector('.k').style.display = kicker ? '' : 'none';
+    box.querySelector('.t').textContent = text;
+    document.documentElement.setAttribute('data-reel-say', '1');
+    requestAnimationFrame(() => box.classList.add('on'));
+  };
+  window.__reelUnsay = () => {
+    if (box) box.classList.remove('on');
+    document.documentElement.removeAttribute('data-reel-say');
+  };
 })();`;

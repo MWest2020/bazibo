@@ -18,7 +18,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl,
-  isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
+  expired, isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
 import { HOSTS, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
 import { CROSSPOST_SINCE, X_MAX, collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
@@ -57,6 +57,15 @@ const USAGE = `npm run insta -- <command>
   x-catchup-approve --mail <gmail id>   record Mark's mail as the approval to put the posts that
                          are on Instagram and not on X onto X, one a day, newest first
   x-retry <id>           try X again for a post that failed three times
+
+  The Sunday recap (docs/how-to/social.md, "The Sunday recap"):
+  weekly-recap [--week <date>]   what the recap of that week (Monday-Sunday; default the coming
+                         Sunday) shows: its topics, caption, X text and place in the queue (a dry run)
+    --spec <file>        the words (default social/recaps/<sunday>.json when it exists; else the
+                         flags that turned on in production that week)
+    --ref <ref>          production (default origin/production)
+    --write              render the slides from a copy of production into the account's img/ and
+                         put the draft into the queue file (run it in a worktree; the timer does)
 
   --account <name>       which account: ${Object.keys(ACCOUNTS).join(' | ')} (default ${DEFAULT_ACCOUNT});
                          picks the queue (social/queue.json, social/<account>/queue.json), its
@@ -105,7 +114,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     options: {
       json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false },
       offline: { type: 'boolean', default: false }, online: { type: 'boolean', default: false }, id: { type: 'string' }, now: { type: 'string' },
-      reason: { type: 'string' }, mail: { type: 'string' }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
+      reason: { type: 'string' }, mail: { type: 'string' }, week: { type: 'string' }, spec: { type: 'string' }, ref: { type: 'string' }, write: { type: 'boolean', default: false }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -137,7 +146,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   switch (cmd) {
     case 'status': {
       const dates = Object.fromEntries(plan(q, state, now).map((p) => [p.id, p.date]));
-      const rows = views(q, state).map((v) => ({ id: v.id, title: v.title, status: v.status, hold: (v.status !== 'posted' && v.status !== 'rejected' && v.hold) || null, images: isReel(v) ? 0 : v.images.length, reel: isReel(v), earliest: dates[v.id] || null, ig_media_id: v.ig_media_id, permalink: v.permalink }));
+      const today = localParts(now, q.pacing.timezone).date;
+      const rows = views(q, state).map((v) => ({ id: v.id, title: v.title, status: expired(v, today) ? 'expired' : v.status, hold: (v.status !== 'posted' && v.status !== 'rejected' && v.hold) || null, images: isReel(v) ? 0 : v.images.length, reel: isReel(v), earliest: dates[v.id] || null, ig_media_id: v.ig_media_id, permalink: v.permalink }));
       if (o.json) { out(JSON.stringify(rows, null, 2)); return 0; }
       for (const r of rows) out(`${r.id.padEnd(16)} ${r.status.padEnd(17)} ${r.reel ? '  reel ' : `${String(r.images).padStart(2)} img `} ${r.hold ? `on hold: ${r.hold}` : r.earliest ? `from ${r.earliest}` : r.ig_media_id ? `media ${r.ig_media_id}` : ''}`);
       const every = q.pacing.min_days_between === 1 ? 'one post a day at most (a carousel is one post)' : `one post per ${q.pacing.min_days_between} days at most`;
@@ -153,7 +163,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return errs.length ? 1 : 0;
     }
     case 'ask': {
-      const { post, reason } = nextToAsk(q, state);
+      const { post, reason } = nextToAsk(q, state, now);
       if (!post) { out(o.json ? JSON.stringify({ post: null, reason }) : `nothing to ask: ${reason}`); return 0; }
       const errs = postProblems(q, post, imgDir);
       if (errs.length) fail(`${post.id} is not ready:\n${errs.join('\n')}`);
@@ -239,6 +249,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'record-posted': return recordPostedCmd(q, state, queueFile, o, now, run);
+    case 'weekly-recap': return weeklyRecapCmd(q, state, queueFile, imgDir, o, now);
     case 'x-status': {
       if (!crosspostOf(q)?.x) fail(`${queueFile} does not post to X (no crosspost.x)`);
       for (const v of views(q, state)) {
@@ -335,6 +346,66 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     default: fail(`unknown command ${cmd}\n\n${USAGE}`);
   }
   } finally { if (held) held(); }
+}
+
+/**
+ * weekly-recap: the Sunday recap of a week as a draft queue post (Mark, 11 Dec 2026). A dry run prints
+ * it; --write renders the slides from a copy of production and inserts the post into the queue file.
+ * It never asks, approves or posts: that stays with ask, Mark's akkoord and post-due.
+ */
+async function weeklyRecapCmd(q, state, queueFile, imgDir, o, now) {
+  const R = await import('./recap.mjs');
+  if (q.account !== DEFAULT_ACCOUNT) fail('the Sunday recap is for bazibo_app');
+  const week = R.weekOf(o.week || R.amsterdamToday(now));
+  const id = R.recapId(week.sunday);
+  const ref = o.ref || 'origin/production';
+  const prod = R.productionWeek(week, ref);
+  const { loadGames } = await import('./caption.mjs');
+  const games = await loadGames(prod.gamesAfter);
+  const names = Object.fromEntries(games.map((g) => [g.id, g]));
+  const specFile = o.spec ? resolve(o.spec) : R.specPath(week.sunday);
+  const spec = existsSync(specFile) ? JSON.parse(readFileSync(specFile, 'utf8')) : null;
+  if (o.spec && !spec) fail(`no spec ${specFile}`);
+  let topics;
+  if (spec) {
+    const errs = R.specProblems(spec, { sunday: week.sunday, games: prod.gamesAfter });
+    if (errs.length) fail(`${specFile}:\n${errs.join('\n')}`);
+    // only what is live: a game of the spec must have its tile on production (not off or 'test')
+    for (const t of spec.topics) if (t.game && prod.flagsAfter[t.game] !== undefined && prod.flagsAfter[t.game] !== true) fail(`${specFile}: ${t.game} is not live on ${ref}`);
+    topics = spec.topics.map((t) => ({ ...t, title: t.title || names[t.game].name, name: t.game ? names[t.game].name : undefined, group: t.group || names[t.game]?.group }));
+  } else {
+    topics = R.autoTopics({ ...prod, names }).map((t) => ({ ...t, name: t.game ? names[t.game]?.name : undefined, group: t.group || names[t.game]?.group }));
+  }
+  const today = localParts(now, q.pacing.timezone).date;
+  if (!topics.length) { out(`${id}: nothing went live on ${ref} between ${week.monday} and now, so no recap this week`); return 0; }
+  if (today > week.sunday) fail(`${week.sunday} is past: a recap goes out on its Sunday only`);
+  const store = spec?.store;
+  const caption = R.recapCaption({ week, intro: spec?.intro, topics, store });
+  const alts = R.recapAlts({ week, topics, store });
+  const post = R.recapPost({ week, caption, alts, sha: prod.sha, spec: !!spec });
+  const at = R.insertIndex(views(q, state), week.sunday, today);
+  const lint = validateQueue({ ...q, posts: [post] }).filter((e) => !/does not exist/.test(e));
+  if (o.json && !o.write) { out(JSON.stringify({ post, x: xCaptionFor(q, post), insert_before: q.posts[at]?.id || null, problems: lint }, null, 2)); return lint.length ? 1 : 0; }
+  out(`${id}: ${topics.length} topic(s) from ${spec ? specFile : `${ref} ${prod.sha} (the flags that turned on since ${week.monday})`}`);
+  for (const t of topics) out(`  - ${t.title}${t.game ? ` (${t.game})` : ''}${R.hasSlide(t) ? '' : ' [caption only]'}: ${t.text}`);
+  out(`\ncaption:\n${caption.split('\n').map((l) => `  | ${l}`).join('\n')}`);
+  out(`\nX (${xLength(xCaptionFor(q, post))}):\n${xCaptionFor(q, post).split('\n').map((l) => `  | ${l}`).join('\n')}`);
+  out(`\nin the queue before: ${q.posts[at]?.id || '(the end)'}; not before and expires: ${week.sunday}`);
+  for (const e of lint) out(`problem: ${e}`);
+  if (lint.length) return 1;
+  if (!o.write) { out('\n(dry run: --write renders the slides and puts it in the queue)'); return 0; }
+  if (findPost(q, id)) fail(`${id} is already in ${queueFile}`);
+  const work = join(ROOT, 'tools', 'social', 'out', id);
+  const { files, warnings } = await R.renderRecap({ week, topics, store, outDir: join(imgDir, id), ref, work });
+  for (const w of warnings) out(`check: ${w}`);
+  if (files.length !== alts.length) fail(`${files.length} slides but ${alts.length} alt texts`);
+  const fresh = loadQueue(queueFile);
+  fresh.posts.splice(R.insertIndex(views(fresh, state), week.sunday, today), 0, post);
+  const errs = validateQueue(fresh, { imgDir });
+  if (errs.length) fail(`the queue with ${id} has problems, not written:\n${errs.join('\n')}`);
+  writeFileSync(queueFile, JSON.stringify(fresh, null, 2) + '\n');
+  out(`\nwritten: ${files.length} slides in ${join(imgDir, id)}, ${id} in ${queueFile}`);
+  return 0;
 }
 
 const MUTATING = new Set(['ask', 'approve', 'reject', 'reopen', 'x-retry', 'x-catchup-approve']);

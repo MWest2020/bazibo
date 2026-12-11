@@ -15,7 +15,7 @@ import {
 } from '../tools/social/queue.mjs';
 import { graph, publish } from '../tools/social/instagram.mjs';
 import { main, recordPosted } from '../tools/social/insta.mjs';
-import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, concatList, encodeArgs, introCard, outroCard, sceneProblems, wav } from '../tools/social/reel.mjs';
+import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, concatList, encodeArgs, introCard, maxSeconds, outroCard, sayScript, sceneProblems, wav } from '../tools/social/reel.mjs';
 
 const Q = loadQueue();
 const REELS = Q.posts.filter((p) => p.kind === 'reel');
@@ -503,6 +503,29 @@ test('sceneProblems catches a broken scene', () => {
   bad((s) => { s.steps = [{ wait: 60000 }]; }, /wait is 0-10000/);
   bad((s) => { s.steps = [{ click: '#a' }]; }, /unknown key click/);
   bad((s) => { s.steps = [{}]; }, /nothing to do/);
+  // the say card (Mark, 11 Dec 2026, the updates reel: "Op verzoek van een ouder"), taken away again
+  assert.deepEqual(sceneProblems({ ...clone(ok), steps: [{ say: 'Donker', kicker: 'Op verzoek van een ouder', wait: 900 }, { open: 'disco' }, { unsay: true }] }), []);
+  bad((s) => { s.steps = [{ say: 'Donker' }, { open: 'disco' }]; }, /say card is still up at the end/);
+  bad((s) => { s.steps = [{ tap: '#a', kicker: 'x' }]; }, /kicker is a text on a say step/);
+  bad((s) => { s.steps = [{ say: ' ' }, { unsay: true }]; }, /say needs a text/);
+  // a reel of several games may be up to 35 s; the title card on ink with the mark
+  assert.deepEqual(sceneProblems({ ...clone(ok), maxSeconds: 35, intro: { ...ok.intro, dark: true, mark: true } }), []);
+  bad((s) => { s.maxSeconds = 40; }, /maxSeconds is 15-35/);
+  bad((s) => { s.intro.dark = 'ja'; }, /intro.dark is true or false/);
+  assert.equal(maxSeconds(ok), LENGTH.max);
+  assert.equal(maxSeconds({ ...ok, maxSeconds: 35 }), 35);
+});
+
+test('the say card and the title card on ink: deep blue over the whole screen, never in the way of a tap; the dot hides under it', () => {
+  const js = sayScript('data:font/ttf;base64,AAAA');
+  assert.doesNotThrow(() => new Function(js));
+  assert.match(js, /pointer-events:none/);
+  assert.match(js, /#1d1a47/);
+  assert.match(js, /data-reel-say/);
+  assert.match(FINGER_DOT, /data-reel-say/);
+  const dark = introCard({ tag: 'Nieuw', group: 'creative', title: 'We bouwen in het open', dark: true, mark: true });
+  assert.match(dark, /class="post dark reel"/);
+  assert.match(dark, /mark\.svg/);
 });
 
 test('concatList: the cards, then each frame until the next one, from start to end; a frame from before start opens it', () => {
