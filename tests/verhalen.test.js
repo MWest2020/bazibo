@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { STORIES, STORY_IDS, MAX_WORDS, storyById, scenesOf, pageKey, wordCount, turn, swipeDir, nextStory, mapPin, nlPin, SHELVES, shelvesShown, storyShown, SWIPE_PX, SONGS, SONG_KEY, pageLines } from '../web/games/verhalen/stories.js';
 import { SCENES } from '../web/games/verhalen/scenes.js';
-import { THINGS, BACKGROUND_IDS, sceneSvg, coverSvg, worldSvg, tileSvg } from '../web/games/verhalen/art.js';
-import { meta } from '../web/games/verhalen/meta.js';
+import { THINGS, BACKGROUND_IDS, sceneSvg, coverSvg, worldSvg, bookTileSvg } from '../web/games/verhalen/art.js';
+import { meta, booksShown } from '../web/games/verhalen/meta.js';
 import continents from '../web/games/kaart/packs/continents.js';
 import nl from '../web/games/kaart/packs/nl.js';
 import { LL_THINGS, LL_BACKGROUNDS } from '../web/games/verhalen/art-ll.js';
@@ -108,7 +108,7 @@ test('the drawings keep the house rules: no ids, url(#), <use>, style attributes
     ...Object.keys(SCENES).map((id) => sceneSvg(id)),
     ...STORIES.map((s) => coverSvg(s)),
     ...STORIES.map((s) => worldSvg(s)),
-    tileSvg(),
+    ...SHELVES.map(bookTileSvg),
   ];
   for (const svg of all) {
     assert.doesNotMatch(svg, /\sid=|url\(#|<use\b|\sstyle=|<text\b|<image\b|href=|NaN|undefined/, svg.slice(0, 80));
@@ -221,6 +221,48 @@ test('the Boekenplank: its own section on the home screen, and every story on ex
   assert.equal(new Set(SHELVES.map((s) => s.id)).size, SHELVES.length);
 });
 
+// ---- The books (Mark's mail of 11 Dec 2026: "er moeten dus meerdere boeken komen. From the world is een boek, from the low lands is een boek. Esopet is een boek") ----
+
+const FLAG_SETS = [[], ['verhalen-lage-landen'], ['verhalen-esopet'], ['verhalen-omusubi2'], ['verhalen-lage-landen', 'verhalen-esopet'], ['verhalen-lage-landen', 'verhalen-esopet', 'verhalen-omusubi2']];
+
+test('the Boekenplank shows a book per collection: the world always, Uit de Lage Landen and Esopet only while their flags are on', () => {
+  assert.equal(meta.shelves, SHELVES, 'the home screen reads the books from meta.js, without loading the game');
+  for (const set of FLAG_SETS) {
+    const on = (f) => set.includes(f);
+    const books = booksShown(on).map((sh) => sh.id);
+    assert.deepEqual(books, ['wereld', ...(set.includes('verhalen-lage-landen') ? ['laag'] : []), ...(set.includes('verhalen-esopet') ? ['esopet'] : [])], set.join(','));
+    assert.deepEqual(books, shelvesShown(on).map((sh) => sh.id), `${set.join(',')}: the home screen's books are the reader's`);
+  }
+  // only `true` is on: 'test' (a player's page) and anything else hide the book
+  for (const v of ['test', 1, 'true', undefined, false]) assert.deepEqual(booksShown(() => v).map((sh) => sh.id), ['wereld'], String(v));
+  // the world book holds Rijstbal part 2 only while its flag is on
+  assert.ok(!shelvesShown(() => false)[0].stories.includes('rijstbal2'));
+  assert.ok(shelvesShown((f) => f === 'verhalen-omusubi2')[0].stories.includes('rijstbal2'));
+  // every book's name in every language, and its picture on the home screen: a book, its first story's cover, no lock
+  for (const sh of SHELVES) {
+    for (const l of LANGS) assert.ok(T[l][`verhalen.shelf.${sh.id}`], `${sh.id} ${l}`);
+    const svg = bookTileSvg(sh);
+    assert.match(svg, /aria-hidden="true"/);
+    const first = storyById(sh.stories[0]);
+    assert.ok(svg.includes(sceneSvg(`${first.id}.${first.cover}`).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')), `${sh.id}: the cover of ${first.id}`);
+    assert.equal(meta.isLocked({ story: first.id }, false), false, `${sh.id}: the cover's story is free`);
+  }
+  assert.deepEqual([T.nl['verhalen.shelf.wereld'], T.en['verhalen.shelf.wereld'], T.de['verhalen.shelf.wereld']], ['Van over de wereld', 'From around the world', 'Aus aller Welt']);
+});
+
+test('the home screen: a tile per book shown (its flag on), none for Verhalen itself and no lock; a book opens its own list', () => {
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.equal(meta.booksShown, booksShown);
+  assert.match(main, /game\.booksShown\(isOn\)\.map/, 'a book whose flag is off has no tile');
+  assert.match(main, /tile-\$\{game\.id\}-\$\{book\.id\}/);
+  assert.match(main, /startGame\(game\.id, tile\.dataset\.book\)/);
+  const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
+  assert.match(src, /open\(id\) \{\s*if \(shelves\(\)\.some\(\(sh\) => sh\.id === id\)\) bookId = id;/, 'a book whose flag is off never opens (shelves() is the books shown)');
+  // the website names only the books a player sees (released: a 'test' book is not named)
+  const site = readFileSync(new URL('../tools/gen-site.mjs', import.meta.url), 'utf8');
+  assert.match(site, /g\.booksShown\(\(flag\) => released\(flag\)\)/);
+});
+
 // ---- Uit de Lage Landen (flag verhalen-lage-landen; Mark's reply of 11 Dec 2026, 13:07: "ja, lage landen, en deels betaald. deels vrij") ----
 
 test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in order, the two free ones first; off it is not shown', () => {
@@ -247,7 +289,8 @@ test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in
   const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
   assert.match(src, /shelvesShown\(isOn\)/);
   assert.match(src, /!shown\(\)\.includes\(id\)/);
-  assert.match(src, /t\('verhalen\.lockedLeadShelves'\)/);
+  // a book's list holds that book only, and Nog een verhaal stays in it
+  assert.match(src, /nextStory\(book\.id, shelf\(\)\.stories\)/);
 });
 
 test("the Low Countries' map: the projection is Kaartpuzzel's map of the Netherlands (its capitals land on their points)", () => {
@@ -292,7 +335,7 @@ test("the Low Countries' end page: the map of the Netherlands, the story's provi
   const strings = { nl: 'Een kaart van Nederland en Vlaanderen, met een speld in {place}', en: 'A map of the Netherlands and Flanders, with a pin in {place}' };
   for (const [l, v] of Object.entries(strings)) assert.equal(T[l]['verhalen.mapNl'], v);
   assert.ok(T.de['verhalen.mapNl'].includes('{place}'));
-  for (const l of LANGS) assert.ok(T[l]['verhalen.shelf.laag'] && T[l]['verhalen.lockedLeadShelves'], l);
+  for (const l of LANGS) assert.ok(T[l]['verhalen.shelf.laag'], l);
   assert.equal(T.nl['verhalen.shelf.laag'], 'Uit de Lage Landen');
   assert.equal(T.en['verhalen.shelf.laag'], 'From the Low Countries');
   assert.equal(T.de['verhalen.shelf.laag'], 'Aus den Niederlanden und Flandern');
