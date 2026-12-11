@@ -12,10 +12,10 @@
 
 /**
  * When cross-posting began: an approval mail asked before this showed Instagram only, so its akkoord
- * is for Instagram only (the end of 11 Dec 2026 in Amsterdam; the code was merged that evening, and
- * every mail asked by it carries the full hash anyway).
+ * is for Instagram only (19:00 on 11 Dec 2026 in Amsterdam, just before the code was merged; a mail
+ * asked later by the old code fails closed: approve refuses it and it is asked again).
  */
-export const CROSSPOST_SINCE = '2026-12-11T23:00:00.000Z';
+export const CROSSPOST_SINCE = '2026-12-11T18:00:00.000Z';
 
 /** GoFundMe is only for Instagram (Mark, 7 Dec 2026): a post that mentions it never goes to X. */
 export const GOFUNDME = /go\s*fund\s*me/i;

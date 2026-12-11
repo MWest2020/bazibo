@@ -99,7 +99,7 @@ function credsFor(q) {
 
 const execRun = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], ...opts });
 
-export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetch, sleep, clock = () => new Date(), run = execRun } = {}) {
+export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetch, sleep, clock = () => new Date(), run = execRun, lockWaitMs = 10 * 60_000 } = {}) {
   const { values: o, positionals } = parseArgs({
     args: argv, allowPositionals: true,
     options: {
@@ -122,8 +122,9 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   const stateFile = o.state ? resolve(o.state) : stateFileFor(q.account);
   // a command that changes the state takes the live run's lock, so neither overwrites the other
   // (a reopen lost under a run that saves its own copy would let the post go out)
+  if (o['dry-run'] && cmd !== 'ask') fail('--dry-run is for ask only');
   const mutates = MUTATING.has(cmd) && !o['dry-run'];
-  const held = mutates ? takeLock(stateFile, 'a post-due --live (or another command) is busy with') : null;
+  const held = mutates ? await takeLockWaiting(stateFile, 'a post-due --live (or another command) is busy with', sleep || ((ms) => new Promise((r) => setTimeout(r, ms))), lockWaitMs) : null;
   try {
   const state = loadState(stateFile);
   const need = (id) => findPost(q, id) || fail(`no post ${id || '(none given)'} in ${queueFile}`);
@@ -290,7 +291,10 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
         if (v.status !== 'posted' || state.posts?.[v.id]?.x?.tweet_id || xSkipReason(q, v)) continue;
         if (cu.items.some((i) => i.id === v.id)) continue;
         // only what went out on Instagram: the content must still be what Mark approved for it
-        if (!approvalScope(q, v, state.posts?.[v.id]?.approved_hash, imgDir)) { out(`skipped ${v.id}: its content changed after Instagram (or the state has no approval for it); not for the catch-up`); continue; }
+        const scope = approvalScope(q, v, state.posts?.[v.id]?.approved_hash, imgDir);
+        if (!scope) { out(`skipped ${v.id}: its content changed after Instagram (or the state has no approval for it); not for the catch-up`); continue; }
+        // a hand-written x_caption that Mark's akkoord did not show: not under the mail (only the text derived from the approved caption is)
+        if (v.x_caption !== undefined && scope !== 'all') { out(`skipped ${v.id}: it has an x_caption Mark has not seen; ask him for it first`); continue; }
         const text = xCaptionFor(q, v);
         if (xLength(text) > X_MAX) { out(`skipped ${v.id}: its X text is ${xLength(text)} characters`); continue; }
         cu.items.push({ id: v.id, x_hash: xHash(q, v, imgDir), added_at: now.toISOString(), mail: o.mail });
@@ -334,6 +338,14 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
 }
 
 const MUTATING = new Set(['ask', 'approve', 'reject', 'reopen', 'x-retry', 'x-catchup-approve']);
+/** takeLock, waiting up to `ms` for a live run to finish (a slow reel can hold it for minutes). */
+async function takeLockWaiting(stateFile, what, sleep, ms) {
+  for (let waited = 0; ; waited += 15_000) {
+    if (!existsSync(`${stateFile}.lock`) || waited >= ms) return takeLock(stateFile, what);
+    await sleep(15_000);
+  }
+}
+
 /** Takes `<state>.lock` (fails when it is held); returns the function that releases it. */
 function takeLock(stateFile, what) {
   const lock = `${stateFile}.lock`;
@@ -462,7 +474,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     // an akkoord from before 11 Dec 2026 (Instagram only): X gets the post through the catch-up,
     // under the approval Mark gave for that by mail (x-catchup-approve), once it is recorded
     const cu = state.x_catchup;
-    if (scope === 'instagram' && askedBeforeCrosspost(state.posts[post.id]) && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
+    if (scope === 'instagram' && post.x_caption === undefined && askedBeforeCrosspost(state.posts[post.id]) && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
       cu.items.push({ id: post.id, x_hash: xHash(q, post, imgDir), added_at: postedAt, mail: cu.approval.mail, note: 'approved for Instagram before 11 Dec 2026' });
     }
     saveState(state, stateFile);

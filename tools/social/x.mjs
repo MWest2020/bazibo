@@ -205,6 +205,14 @@ export async function refreshX(creds, { fetch = globalThis.fetch, now = Date.now
   }
   if (fd === null) throw new XError(`${lock} is held: another refresh is running, or a crashed one left it (remove it)`);
   try {
+    // another process may have refreshed between our read and the lock: take its pair, never refresh a dead token
+    try {
+      const t = JSON.parse(readFileSync(creds.tokenFile, 'utf8'));
+      if (t.refresh_token && t.refresh_token !== creds.refreshToken) {
+        Object.assign(creds, { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_at || 0 });
+        if (creds.expiresAt - 120_000 > now) return creds;
+      }
+    } catch { /* no file or half written: refresh with what we have */ }
     const t = await tokenCall(creds, { grant_type: 'refresh_token', refresh_token: creds.refreshToken }, fetch);
     const saved = saveTokens(creds.tokenFile, t, now);
     Object.assign(creds, { accessToken: saved.access_token, refreshToken: saved.refresh_token, expiresAt: saved.expires_at });
@@ -308,7 +316,8 @@ export async function uploadVideo(x, bytes, { sleep, tries = 20 }) {
     if (info.state === 'failed') throw new XError(`X could not process the video: ${info.error?.message || 'failed'}`);
     if (n >= tries) throw new XError(`the video is still processing at X after ${tries} checks`, { code: 'NOT_FINISHED' });
     await sleep(Math.max(1, info.check_after_secs || 5) * 1000);
-    info = (await x.get('/2/media/upload', { command: 'STATUS', media_id: id })).data?.processing_info;
+    // a status without processing_info says nothing: ask again (only finalize's absence means ready)
+    info = (await x.get('/2/media/upload', { command: 'STATUS', media_id: id })).data?.processing_info || { state: 'unknown', check_after_secs: 5 };
   }
   return id;
 }

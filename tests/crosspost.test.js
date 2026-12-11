@@ -701,6 +701,16 @@ test('review fixes: a broken token file never quotes itself; approve waits for a
     await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-12T12:00:00Z');
     assert.match(c.log.join(''), /skipped dec-7-appstore: its content changed after Instagram/);
     assert.deepEqual(c.state().x_catchup.items.map((i) => i.id).sort(), ['00-dertig-spellen', 'dec-8-update']);
+    // a hand-written x_caption added after an Instagram-only akkoord is not under Mark's mail
+    const withX = clone(q);
+    withX.posts.find((p) => p.id === '00-dertig-spellen').x_caption = 'Iets anders. bazibo.nl';
+    writeFileSync(c.queueFile, JSON.stringify(withX, null, 2) + '\n');
+    const st2 = postedState(q);
+    writeFileSync(c.stateFile, JSON.stringify(st2));
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-12T12:30:00Z');
+    assert.match(c.log.join(''), /skipped 00-dertig-spellen: it has an x_caption Mark has not seen/);
+    assert.ok(!c.state().x_catchup.items.some((i) => i.id === '00-dertig-spellen'));
+    await assert.rejects(c.run(['approve', 'dec-8-update', '--dry-run'], '2026-12-12T12:30:00Z'), /--dry-run is for ask only/);
     writeFileSync(c.queueFile, FIXTURE);
     // asked on 12 Dec with an Instagram-only hash (it was not cross-posted then), then cross-posted: no akkoord
     const s = { posts: {} };

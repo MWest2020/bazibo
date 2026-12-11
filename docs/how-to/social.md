@@ -325,7 +325,9 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
 
 Commands that change the state (`ask`, `approve`, `reject`, `reopen`, `x-retry`,
 `x-catchup-approve`) take the same lock as `post-due --live`, so neither overwrites the other; while
-a run holds it they stop with "try again in a few minutes". The X token refresh has its own lock.
+a run holds it they wait up to ten minutes, then stop with "try again in a few minutes". The X
+token refresh has its own lock, and reads the token file again once it holds it. The catch-up never
+takes a post with a hand-written `x_caption` that Mark's akkoord did not show.
 
 Each outcome goes into the state file (`collab_invited`, `collab_error`, `collab`, `story`, `x`),
 never into the checkout. None of them stops the Instagram part, and an Instagram error is reported
