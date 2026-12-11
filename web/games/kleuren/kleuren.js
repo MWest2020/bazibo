@@ -4,9 +4,8 @@
 // again later. No reading is needed: the list is pictures, the palette is colours.
 // The shell (web/js/main.js) owns the overlay card, the sound settings and the purchase.
 import { meta } from './meta.js';
-import { PICTURES, FREE_PICTURES } from './pictures.js';
 import { MANDALA_TIERS, FREE_MANDALAS } from './mandala.js';
-import { pageFor, pictureKey, mandalaKey, FREE_MANDALA_KEYS, targets } from './pages.js';
+import { pageFor, pictureKey, mandalaKey, FREE_MANDALA_KEYS, targets, pictureList, freePictureCount, BG } from './pages.js';
 import { PALETTE, WHITE, pageSvg, ICONS } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -22,7 +21,7 @@ const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const CHECK = '<path d="M4.5 12.5 9.5 17.5 19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
 const SAVE_DELAY = 400; // ms after the last tap before the page is written
-export const TOTAL_PAGES = PICTURES.length + FREE_MANDALAS.length;
+const totalPages = () => pictureList().length + FREE_MANDALAS.length;
 
 export function createKleuren(shell) {
   const { t, tap } = shell;
@@ -39,6 +38,10 @@ export function createKleuren(shell) {
   const owned = () => shell.unlock.owned;
   const locked = (p) => !p.free && !owned();
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  // Whether `f` colours a part this page draws, the background aside: a page with only its background
+  // (or, with 'kleuren-achtergrond' off, with only a background colour from a save) is not coloured yet
+  // and not done; its colours are still kept as they are (pages.js BG).
+  const coloured = (p, f) => Object.keys(f || {}).some((id) => id !== BG && p.regions.some((r) => r.id === id));
   const nameOf = (p) => (p.kind === 'picture' ? t(`kleur.pic.${p.name}`) : t('kleur.mandala'));
   // Van een foto (foto.js): a part of Kleurplaten behind its own release flag, in the full version
   const foto = createFoto(shell, { owned, offer: () => offer() });
@@ -69,8 +72,9 @@ export function createKleuren(shell) {
       b.insertAdjacentHTML('beforeend', `<svg class="kleur-badge lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`);
       b.setAttribute('aria-label', t('kleur.pageLocked', { name: nameOf(p) }));
     } else {
-      if (saved?.done) b.insertAdjacentHTML('beforeend', `<svg class="kleur-badge check" viewBox="0 0 24 24" aria-hidden="true">${CHECK}</svg>`);
-      const state = saved?.done ? 'kleur.pageDone' : saved ? 'kleur.pageBusy' : 'kleur.pageNew';
+      const shown = saved && Object.keys(saved.f || {}).some((id) => p.regions.some((r) => r.id === id)); // a colour this page draws
+      if (shown && saved.done) b.insertAdjacentHTML('beforeend', `<svg class="kleur-badge check" viewBox="0 0 24 24" aria-hidden="true">${CHECK}</svg>`);
+      const state = shown && saved.done ? 'kleur.pageDone' : shown ? 'kleur.pageBusy' : 'kleur.pageNew';
       b.setAttribute('aria-label', t(state, { name: nameOf(p) }));
     }
     b.addEventListener('click', () => {
@@ -95,7 +99,10 @@ export function createKleuren(shell) {
     const art = store.loadArt(meta.id);
     // my pictures: everything coloured so far, newest first (new mandalas can only be found here)
     const mine = Object.entries(art)
-      .filter(([key]) => pageFor(key))
+      .filter(([key, saved]) => {
+        const p = pageFor(key);
+        return p && Object.keys(saved?.f || {}).some((id) => p.regions.some((r) => r.id === id)); // something this page draws
+      })
       .sort((a, b) => (b[1]?.t || 0) - (a[1]?.t || 0));
     if (mine.length) {
       const grid = section(t('kleur.mine'), '', 'kleur-mine keep-grid');
@@ -117,7 +124,7 @@ export function createKleuren(shell) {
       }
     }
     const pics = section(t('kleur.pictures'), t('kleur.picturesAge'));
-    for (const pic of PICTURES) {
+    for (const pic of pictureList()) {
       const key = pictureKey(pic.id);
       pics.appendChild(card(pageFor(key), art[key], () => openPage(key)));
     }
@@ -191,7 +198,7 @@ export function createKleuren(shell) {
   }
 
   function offer() {
-    shell.offerUnlock(t('kleur.lockedLead', { free: FREE_PICTURES + FREE_MANDALAS.length, total: TOTAL_PAGES }));
+    shell.offerUnlock(t('kleur.lockedLead', { free: freePictureCount() + FREE_MANDALAS.length, total: totalPages() }));
   }
 
   // ---------- colouring ----------
@@ -286,7 +293,8 @@ export function createKleuren(shell) {
           'big primary',
           () => {
             shell.hideOverlay();
-            const changes = Object.entries(fills).map(([r, c]) => [r, c, undefined]);
+            const drawn = new Set(page.regions.map((r) => r.id)); // a colour this page does not draw stays kept
+            const changes = Object.entries(fills).filter(([r]) => drawn.has(r)).map(([r, c]) => [r, c, undefined]);
             done = false;
             if (changes.length) {
               undo.push(changes); // undo brings the colours back
@@ -318,7 +326,7 @@ export function createKleuren(shell) {
     store.saveArt(meta.id, page.key, { f: fills, done });
   }
 
-  const hasColour = () => Object.keys(fills).length > 0;
+  const hasColour = () => !!page && coloured(page, fills);
 
   function finish() {
     if (!hasColour()) return; // a blank page is not "done" (the button is off then too)
@@ -347,7 +355,7 @@ export function createKleuren(shell) {
   function doneCard(p) {
     const buttons = [];
     if (p.kind === 'picture') {
-      const next = PICTURES.slice(p.index + 1).map((x) => pageFor(pictureKey(x.id))).find((x) => !locked(x));
+      const next = pictureList().slice(p.index + 1).map((x) => pageFor(pictureKey(x.id))).find((x) => !locked(x));
       if (next) buttons.push([t('kleur.next'), 'big primary', () => openPage(next.key)]);
     } else if (owned()) {
       buttons.push([t('kleur.newOne'), 'big primary', () => newMandala(p.tier)]);

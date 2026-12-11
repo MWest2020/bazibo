@@ -84,27 +84,32 @@ export function flatten(d, tol = 0.6) {
       qx = qy = null;
     } else if (cmd === 'A') {
       let r = Math.abs(num());
-      num(); // the second radius: our arcs are circular
-      num(); // rotation
+      const ry = Math.abs(num()); // mandalas' arcs are circular; a picture's ellipse (E) has its own ry
+      num(); // rotation: our arcs are never turned
       const large = num() !== 0;
       const sweep = num() !== 0;
       const ex = num();
       const ey = num();
+      // an ellipse is a circle squashed in y: work on the circle (y times sy), then squash back. For a
+      // circle sy is exactly 1, so every number stays exactly as before.
+      const sy = ry > 0 && ry !== r ? r / ry : 1;
+      const y0 = y * sy;
+      const ey0 = ey * sy;
       // endpoint to centre (SVG implementation notes, F.6.5) for a circle
       const hx = (x - ex) / 2;
-      const hy = (y - ey) / 2;
+      const hy = (y0 - ey0) / 2;
       const d2 = hx * hx + hy * hy;
       if (r * r < d2) r = Math.sqrt(d2);
       const k = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, (r * r - d2) / (d2 || 1)));
       const cx = k * hy + (x + ex) / 2;
-      const cy = -k * hx + (y + ey) / 2;
-      const a1 = Math.atan2(y - cy, x - cx);
-      let da = Math.atan2(ey - cy, ex - cx) - a1;
+      const cy = -k * hx + (y0 + ey0) / 2;
+      const a1 = Math.atan2(y0 - cy, x - cx);
+      let da = Math.atan2(ey0 - cy, ex - cx) - a1;
       if (sweep && da < 0) da += 2 * Math.PI;
       if (!sweep && da > 0) da -= 2 * Math.PI;
       if (Math.abs(da) < 1e-9 && d2 < 1e-12) da = sweep ? 2 * Math.PI : -2 * Math.PI;
       const n = steps(Math.abs(da) * r);
-      for (let j = 1; j <= n; j++) poly.push([cx + r * Math.cos(a1 + (da * j) / n), cy + r * Math.sin(a1 + (da * j) / n)]);
+      for (let j = 1; j <= n; j++) poly.push([cx + r * Math.cos(a1 + (da * j) / n), (cy + r * Math.sin(a1 + (da * j) / n)) / sy]);
       x = ex;
       y = ey;
       qx = qy = null;

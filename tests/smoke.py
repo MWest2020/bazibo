@@ -3031,6 +3031,344 @@ def kleuren_fits(browser, base, problems):
         ctx.close()
 
 
+# Kleurplaten behind two release flags (a parent's mail Mark forwarded on 11 Dec 2026, "Kunnen we die
+# achtergronden ook inkleuren?", and "En misschien al wat meer kleurplaten nu doen?")
+KLEUR_BG_ON = {"kleuren-achtergrond": True}
+KLEUR_MEER_ON = {"kleuren-meer": True}
+KLEUR_LIGHTBLUE, KLEUR_YELLOW = (0x7C, 0xC6, 0xFE), (0xFF, 0xD2, 0x3F)  # PALETTE[6], PALETTE[2] in kleuren/art.js
+KLEUR_NEW = ["ballon", "planeet", "walvis", "sneeuwpop", "tractor", "taart", "kasteel", "dino", "uil", "koe"]
+
+
+def png_pixel(png):
+    """The middle pixel (r, g, b) of a PNG screenshot (8-bit RGB or RGBA, not interlaced): enough of a
+    decoder for a few pixels, so the smoke test needs nothing beyond the standard library."""
+    import struct
+    import zlib
+    w, h, depth, ctype = struct.unpack(">IIBB", png[16:26])
+    assert depth == 8 and ctype in (2, 6), (depth, ctype)
+    bpp = 4 if ctype == 6 else 3
+    data, pos = b"", 8
+    while pos < len(png):
+        n, kind = struct.unpack(">I4s", png[pos:pos + 8])
+        if kind == b"IDAT":
+            data += png[pos + 8:pos + 8 + n]
+        pos += 12 + n
+    raw = zlib.decompress(data)
+    stride = w * bpp
+    rows, prev = [], bytearray(stride)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], (prev[i - bpp] if i >= bpp else 0)
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line)
+        prev = line
+    mid = rows[h // 2][(w // 2) * bpp:(w // 2) * bpp + 3]
+    return tuple(mid)
+
+
+def kleur_page_point(page, fx, fy):
+    """The screen point at fractions (fx, fy) of the colouring page."""
+    b = page.locator("#kleur-page").bounding_box()
+    return b["x"] + b["width"] * fx, b["y"] + b["height"] * fy
+
+
+def kleur_pixel(page, fx, fy):
+    """The colour on the screen at fractions (fx, fy) of the colouring page (a real screenshot)."""
+    x, y = kleur_page_point(page, fx, fy)
+    return png_pixel(page.screenshot(clip={"x": x - 2, "y": y - 2, "width": 5, "height": 5}))
+
+
+def kleur_tap(page, fx, fy, touch=True):
+    """A real tap (or click) on the colouring page."""
+    x, y = kleur_page_point(page, fx, fy)
+    if touch:
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.click(x, y)
+    page.wait_for_timeout(200)
+
+
+def kleur_open(page, key):
+    """From the home screen to a page of the list, by real taps."""
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    choose(page, f"#kleur-list .kleur-card[data-page='{key}']")
+    page.wait_for_timeout(350)
+
+
+def kleuren_achtergrond(browser, base, problems):
+    """Kleurplaten's background (flag kleuren-achtergrond). Off: the sun as before (no background
+    part, a tap beside the drawing does nothing, white there). On, at 360x640 on the free website by
+    real touch: the white around the sun is a part, light blue by a tap in the corner (state, the
+    pixel on the screen, the outline still on top), undo makes it white again, Done; the colour kept
+    after a reload and in the list's thumbnail; a mandala colours only its background with the mirror
+    on; an old save without a background opens with it white and its own colours; axe on the page;
+    then a classroom display (groot-scherm, 1920x1080, full version)."""
+    label = "kleuren-achtergrond"
+    # off: exactly as before
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640)
+    kleur_open(page, "p:zon")
+    if page.locator("#kleur-page path[data-r='bg']").count():
+        problems.append(f"{label} off: a background part on the page")
+    page.click("#kleur-palette .swatch[data-c='6']")
+    kleur_tap(page, 0.06, 0.06)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["key"] != "p:zon" or st["fills"] or "bg" in st["regions"] or not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label} off: a tap beside the sun changed something: {st['fills']} {kleur_pixel(page, 0.06, 0.06)}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+    # off, with a background colour in the save (the flag killed, or a transfer from the acceptance site):
+    # not drawn, not listed under my pictures, not done, and kept in the save
+    save = {"version": 1, "games": {"kleuren": {"art": {"p:zon": {"f": {"bg": 6}, "t": 1000, "done": True}}}}, "settings": {}, "purchase": {}}
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    if page.locator("#kleur-list .kleur-mine").count() or page.locator("#kleur-list .kleur-card[data-page='p:zon'] .kleur-badge.check").count():
+        problems.append(f"{label} off: a background-only save shows under my pictures or as done")
+    choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["key"] != "p:zon" or not page.is_disabled("#kleur-done") or not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label} off: a background-only save opens with Done on or a colour beside the sun: {st}")
+    page.locator("#kleur-back").click()
+    page.wait_for_timeout(200)
+    if page.evaluate("window.__bubbels.kleur.art()").get("p:zon", {}).get("f") != {"bg": 6}:
+        problems.append(f"{label} off: the saved background colour was not kept")
+    if errors:
+        problems.append(f"{label} off save: page errors {errors[:2]}")
+    ctx.close()
+
+    # on, free website, 360x640, real touch
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640, release=KLEUR_BG_ON)
+    kleur_open(page, "p:zon")
+    first = page.evaluate("document.querySelector('#kleur-page svg g path')?.dataset.r")
+    if first != "bg" or page.get_attribute("#kleur-page path[data-r='bg']", "stroke") != "none":
+        problems.append(f"{label}: the background is not the first part without an outline: {first}")
+    if not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label}: a blank page is not white beside the drawing: {kleur_pixel(page, 0.06, 0.06)}")
+    page.locator("#kleur-palette .swatch[data-c='6']").tap()
+    kleur_tap(page, 0.06, 0.06)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    px = kleur_pixel(page, 0.06, 0.06)
+    if st["fills"] != {"bg": 6} or not near_rgb(px, KLEUR_LIGHTBLUE, 6):
+        problems.append(f"{label}: a tap beside the sun did not colour the background light blue: {st['fills']} {px}")
+    # between two rays (a gap inside the drawing) is the background too; the face stays white
+    gap = page.evaluate("""() => { const p = document.querySelector('#kleur-page svg'); const r = p.getBoundingClientRect();
+      for (let a = 0; a < 6.28; a += 0.05) { const x = r.left + r.width * (0.5 + 0.33 * Math.cos(a)), y = r.top + r.height * (0.5 + 0.33 * Math.sin(a));
+        const e = document.elementFromPoint(x, y); if (e && e.dataset && e.dataset.r === 'bg') return [(x - r.left) / r.width, (y - r.top) / r.height]; } return null; }""")
+    if not gap or not near_rgb(kleur_pixel(page, *gap), KLEUR_LIGHTBLUE, 6):
+        problems.append(f"{label}: the gap between two rays is not the background in light blue: {gap}")
+    if not is_white(kleur_pixel(page, 0.5, 0.62)):
+        problems.append(f"{label}: the sun's face changed with the background: {kleur_pixel(page, 0.5, 0.62)}")
+    # the line art stays on top: the sun's outline at its left edge is ink, not light blue
+    ink = page.evaluate("""() => { const p = document.querySelector('#kleur-page path[data-r=face]').getBoundingClientRect(); const r = document.querySelector('#kleur-page').getBoundingClientRect();
+      return [(p.left - r.left + 1) / r.width, (p.top + p.height / 2 - r.top) / r.height]; }""")
+    if near_rgb(kleur_pixel(page, *ink), KLEUR_LIGHTBLUE, 40) or is_white(kleur_pixel(page, *ink)):
+        problems.append(f"{label}: the outline is not drawn over the background: {kleur_pixel(page, *ink)}")
+    page.screenshot(path=str(SHOTS / "kleur-bg-360x640.png"))
+    vm_axe(page, "kleuren-achtergrond", problems)
+    page.locator("#kleur-undo").tap()
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.kleur.state().fills") != {} or not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label}: undo did not make the background white again")
+    if not page.locator("#kleur-undo").is_disabled():
+        problems.append(f"{label}: undo still on after taking back the only change")
+    page.locator("#kleur-palette .swatch[data-c='2']").tap()
+    kleur_tap(page, 0.5, 0.62)  # the face
+    page.locator("#kleur-palette .swatch[data-c='6']").tap()
+    kleur_tap(page, 0.94, 0.94)
+    page.locator("#kleur-done").tap()
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=6000)
+    page.click("#ov-buttons button >> nth=-1")
+    page.wait_for_timeout(250)
+    thumb = page.locator("#kleur-list .kleur-mine .kleur-card[data-page='p:zon'] svg path >> nth=0")
+    if (thumb.get_attribute("fill") or "").lower() != "#7cc6fe":
+        problems.append(f"{label}: the thumbnail under my pictures has no light blue background: {thumb.get_attribute('fill')}")
+    page.screenshot(path=str(SHOTS / "kleur-bg-mine.png"))
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    art = page.evaluate("window.__bubbels.kleur.art()")
+    if art.get("p:zon", {}).get("f") != {"face": 2, "bg": 6} or not art["p:zon"].get("done"):
+        problems.append(f"{label}: the background was not kept after a reload: {art.get('p:zon')}")
+    kleur_open(page, "p:zon")
+    if not near_rgb(kleur_pixel(page, 0.06, 0.06), KLEUR_LIGHTBLUE, 6) or not near_rgb(kleur_pixel(page, 0.5, 0.62), KLEUR_YELLOW, 6):
+        problems.append(f"{label}: the saved page does not draw its background and face again")
+    # a mandala with the mirror on: only the background
+    page.locator("#kleur-back").tap()
+    page.wait_for_timeout(200)
+    choose(page, "#kleur-list .kleur-card[data-page='f:m1:1101']", tap=True)
+    page.wait_for_timeout(350)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if not st["mirror"]:
+        problems.append(f"{label}: the 7-8 mandala opened without the mirror")
+    page.locator("#kleur-palette .swatch[data-c='6']").tap()
+    kleur_tap(page, 0.03, 0.03)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["fills"] != {"bg": 6} or not near_rgb(kleur_pixel(page, 0.03, 0.03), KLEUR_LIGHTBLUE, 6):
+        problems.append(f"{label}: a mandala's background with the mirror on: {st['fills']}")
+    page.screenshot(path=str(SHOTS / "kleur-bg-mandala.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # an old save, from before the background
+    save = {"version": 1, "games": {"kleuren": {"art": {"p:huis": {"f": {"roof": 0, "wall": 2}, "t": 1000, "done": True}}}}, "settings": {}, "purchase": {}}
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    ctx.add_init_script(release_on(KLEUR_BG_ON))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    kleur_open(page, "p:huis")
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["key"] != "p:huis" or st["fills"] != {"roof": 0, "wall": 2} or not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label}: the old save opens as {st['fills']} with {kleur_pixel(page, 0.06, 0.06)} beside the house")
+    if errors:
+        problems.append(f"{label} old save: page errors {errors[:2]}")
+    ctx.close()
+
+    # a classroom display, the full version
+    lab = f"{label} 1920x1080"
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 1920, "height": 1080}, has_touch=True, locale="nl-NL")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on({**KLEUR_BG_ON, **GROOT_ON}))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    if not page.evaluate("document.documentElement.classList.contains('groot-scherm')"):
+        problems.append(f"{lab}: no html.groot-scherm")
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    kleur_open(page, "p:raket")
+    page.locator("#kleur-palette .swatch[data-c='7']").tap()
+    kleur_tap(page, 0.06, 0.94)  # beside the flames
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["fills"] != {"bg": 7} or not near_rgb(kleur_pixel(page, 0.06, 0.94), (0x3A, 0x6F, 0xE8), 6):
+        problems.append(f"{lab}: the rocket's background is not blue: {st['fills']} {kleur_pixel(page, 0.06, 0.94)}")
+    groot_check(page, lab, 1, problems)
+    page.screenshot(path=str(SHOTS / "kleur-bg-1920x1080.png"))
+    if errors:
+        problems.append(f"{lab}: page errors {errors[:2]}")
+    ctx.close()
+
+
+def kleuren_meer(browser, base, problems):
+    """Ten more pictures (flag kleuren-meer). Off: the thirteen as before, none of the new ones (not
+    even from a save). On, at 360x640 on the free website: 23 pictures, the balloon, planet, whale
+    and snowman unlocked outside the fold, the other six locked in the fold with only OK and a line counting 13 of 26; the
+    snowman opened and coloured by a real tap; axe on the list and the page; then the full version on a
+    classroom display (1920x1080): every new picture opens and fits."""
+    label = "kleuren-meer"
+    save = {"version": 1, "games": {"kleuren": {"art": {"p:koe": {"f": {"body": 3}, "t": 1000}}}}, "settings": {}, "purchase": {}}
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    pics = page.evaluate("[...document.querySelectorAll('#kleur-list .kleur-card[data-page^=\"p:\"]')].map((c) => c.dataset.page)")
+    if len(pics) != 13 or any(f"p:{k}" in pics for k in KLEUR_NEW):
+        problems.append(f"{label} off: the list shows {len(pics)} pictures: {pics}")
+    if page.locator("#kleur-list .kleur-card[data-page='p:koe']").count():
+        problems.append(f"{label} off: the saved cow shows in the list")
+    choose(page, "#kleur-list .kleur-card.locked >> nth=0")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button")
+    if "9 kleurplaten" not in page.inner_text("#ov-text") or "alle 16" not in page.inner_text("#ov-text"):
+        problems.append(f"{label} off: the offer says {page.inner_text('#ov-text')!r}")
+    if errors:
+        problems.append(f"{label} off: page errors {errors[:2]}")
+    ctx.close()
+
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(KLEUR_MEER_ON))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    pics = page.evaluate("[...document.querySelectorAll('#kleur-list .kleur-card[data-page^=\"p:\"]')].map((c) => [c.dataset.page, c.classList.contains('locked'), !!c.closest('details.full-fold')])")
+    keys = [k for k, _, _ in pics]
+    if len(pics) != 23 or not {f"p:{k}" for k in KLEUR_NEW} <= set(keys):
+        problems.append(f"{label}: the list shows {len(pics)} pictures: {keys}")
+    for k in KLEUR_NEW:
+        row = next((p for p in pics if p[0] == f"p:{k}"), None)
+        want_free = k in KLEUR_NEW[:4]
+        if not row or row[1] == want_free or row[2] == want_free:
+            problems.append(f"{label}: p:{k} free {want_free}, but locked/in the fold: {row}")
+    if page.evaluate("document.documentElement.scrollWidth") > 361:
+        problems.append(f"{label}: the list scrolls sideways at 360 px")
+    page.screenshot(path=str(SHOTS / "kleur-meer-list-360x640.png"), full_page=True)
+    vm_axe(page, "kleuren-meer-list", problems)
+    choose(page, "#kleur-list .kleur-card[data-page='p:koe']", tap=True)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button")
+    text = page.inner_text("#ov-text")
+    if "13 kleurplaten" not in text or "alle 26" not in text or page.locator("#ov-buttons button").all_inner_texts() != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the locked cow offers {page.locator('#ov-buttons button').all_inner_texts()} with {text!r}")
+    page.click("#ov-buttons button")
+    page.wait_for_selector("#overlay", state="hidden")
+    choose(page, "#kleur-list .kleur-card[data-page='p:sneeuwpop']", tap=True)
+    page.wait_for_timeout(350)
+    if page.inner_text("#kleur-title").strip() != "Sneeuwpop":
+        problems.append(f"{label}: the snowman's page is called {page.inner_text('#kleur-title')!r}")
+    page.locator("#kleur-palette .swatch[data-c='0']").tap()
+    hat = page.locator("#kleur-page path[data-r='hat']").bounding_box()
+    page.touchscreen.tap(hat["x"] + hat["width"] / 2, hat["y"] + hat["height"] / 2)
+    page.wait_for_timeout(150)
+    if page.evaluate("window.__bubbels.kleur.state().fills") != {"hat": 0}:
+        problems.append(f"{label}: a tap on the snowman's hat: {page.evaluate('window.__bubbels.kleur.state().fills')}")
+    page.screenshot(path=str(SHOTS / "kleur-meer-sneeuwpop-360x640.png"))
+    vm_axe(page, "kleuren-meer-page", problems)
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+
+    lab = f"{label} 1920x1080"
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 1920, "height": 1080}, has_touch=True, locale="en-GB")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on({**KLEUR_MEER_ON, **KLEUR_BG_ON, **GROOT_ON}))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    groot_check(page, f"{lab} list", 1, problems)
+    for k in KLEUR_NEW:
+        choose(page, f"#kleur-list .kleur-card[data-page='p:{k}']")
+        page.wait_for_timeout(250)
+        st = page.evaluate("window.__bubbels.kleur.state()")
+        if st["key"] != f"p:{k}" or st["regions"][0] != "bg":
+            problems.append(f"{lab}: p:{k} opened as {st['key']} with {st['regions'][:2]}")
+        if k == "koe":
+            groot_check(page, f"{lab} cow", 1, problems)
+            page.screenshot(path=str(SHOTS / "kleur-meer-koe-1920x1080.png"))
+        page.locator("#kleur-back").click()
+        page.wait_for_timeout(200)
+    if errors:
+        problems.append(f"{lab}: page errors {errors[:2]}")
+    ctx.close()
+
+
 def random_cards_fit(browser, base, problems):
     """The random cards fit at 320 and 390 px in all four games, locked (web) and open (full)."""
     for w, h in ((320, 568), (390, 844)):
@@ -24896,7 +25234,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden, tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
          "tekenen_bucket": (tekenen_bucket, tekenen_tools_hidden),
          "tekenen_kleur": (tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
-         "kleuren": (kleuren_play, kleuren_delete, kleuren_fits),
+         "kleuren": (kleuren_play, kleuren_delete, kleuren_fits, kleuren_achtergrond, kleuren_meer),
+         "kleuren-achtergrond": (kleuren_achtergrond,),
+         "kleuren-meer": (kleuren_meer,),
          "kfoto": (kfoto_hidden, kfoto_flow, kfoto_more),
          "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
@@ -24939,6 +25279,8 @@ FULL_RUN = [
     ("tekenen_new_hidden", tekenen_new_hidden),
     ("tekenen_delete", tekenen_delete),
     ("kleuren_delete", kleuren_delete),
+    ("kleuren_achtergrond", kleuren_achtergrond),
+    ("kleuren_meer", kleuren_meer),
     ("klok_layouts", klok_layouts),
     ("klok_touch", klok_touch),
     ("klok_digital", klok_digital),
