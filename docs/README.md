@@ -106,6 +106,8 @@ row in the README's games table.
   the word games in step 1.
 - [Large screens](reference/large-screens.md): classroom displays of 24" and up, 1080p and 4K: the
   large-screen tier behind the flag `groot-scherm`, the audit and its before and after.
+- [Dark mode](reference/dark-mode.md): Licht of donker behind the flag `donker-instelling`: why the app
+  stayed light, the dark tokens, the choice in Settings, the Android and iOS side.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.

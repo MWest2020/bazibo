@@ -144,7 +144,7 @@
 .pshell.can { box-shadow: 0 0 0 3px #ffc531; background: rgba(255, 255, 255, 0.6); }
 .pshell.counted { background: #fff; box-shadow: 0 0 0 3px var(--primary); }
 .pshell.wiggle .pshell-face { animation: pachisi-wiggle 0.45s ease; }
-.pshell-n { position: absolute; top: -9px; right: -5px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--primary); color: #fff; font-weight: 900; font-size: 0.85rem; line-height: 22px; text-align: center; }
+.pshell-n { position: absolute; top: -9px; right: -5px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--primary); color: var(--bz-on-brand); font-weight: 900; font-size: 0.85rem; line-height: 22px; text-align: center; }
 .pshell-n:empty { display: none; }
 
 /* Ludo's die: one big face; every pip can be tapped and counted (a tap anywhere on the die counts the nearest pip not counted yet) */
@@ -157,7 +157,7 @@
 .pdie-pip.can { box-shadow: 0 0 0 3px #ffc531; }
 .pdie-pip.counted { background: var(--primary); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary); width: 22px; height: 22px; margin: -11px 0 0 -11px; line-height: 22px; }
 .pachisi-tray.tumble .pdie { animation: pachisi-tumble 0.18s linear infinite; }
-.pachisi-result { flex: none; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--primary-dark); font-size: 1.6rem; font-weight: 900; box-shadow: 0 0 0 4px var(--primary), 0 4px 0 4px var(--primary-dark); }
+.pachisi-result { flex: none; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--primary-dark); font-size: 1.6rem; font-weight: 900; box-shadow: 0 0 0 4px var(--primary), 0 4px 0 4px var(--bz-brand-press); }
 .pachisi-result.grace { box-shadow: 0 0 0 4px var(--gold), 0 4px 0 4px #c98a00; }
 .pachisi-result[hidden] { display: none; }
 .pachisi-status { margin: 0; min-height: 2.6em; max-width: 26em; display: flex; align-items: center; font-weight: 800; color: var(--primary-dark); text-align: center; }

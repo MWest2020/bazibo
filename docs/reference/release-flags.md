@@ -51,6 +51,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   smoke part `instellingen-tegels`; every other part that opens the app with `?test` starts with it off,
   `DEFAULTS_OFF` in `tests/smoke.py`; see the shell UI page for what to check when it becomes `true`).
   A flag of the whole app (`APP` in `tests/release.test.js`).
+  `'test'` too, waiting for his "live" (a parent's mail he forwarded on 11 Dec 2026, "Deze inbouwen aub"):
+  `'donker-instelling'`, Licht of donker: the page's own dark colours (`:root[data-theme="dark"]` in
+  style.css) and Settings › Licht of donker (Automatisch, Licht, Donker; `js/theme.js`). Off: no `data-theme`,
+  the page exactly as before. The Android side (DayNight theme, WebView darkening off, the system bars)
+  cannot be flagged and changes nothing while the flag is off ([dark mode](dark-mode.md); smoke parts
+  `donker_setting` and `donker_a11y`). A flag of the whole app (`APP` in `tests/release.test.js`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   `'test'` too, waiting for his "live" (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een

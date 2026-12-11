@@ -175,3 +175,6 @@
 @media (prefers-reduced-motion: reduce) {
   .slang-letter.next { animation: none; }
 }
+
+/* Licht of donker (docs/reference/dark-mode.md): the status line's orange, light enough on the dark page */
+:root[data-theme="dark"] .slang-status { color: #ffab6e; }

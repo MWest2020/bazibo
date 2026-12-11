@@ -2,7 +2,7 @@
 // The partner APK on an Android emulator WITHOUT Google APIs (an AOSP "default" system image: no Google
 // Play, no Google Play services, as on the partner's devices; docs/how-to/partner-apk.md).
 //
-//   node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]
+//   node tools/partner-emulator.mjs --apk <apk> [--drive] [--night] [--partner-name <name>]
 //
 // Needs `adb` with one emulator (or device) attached. Always: install, start, and after a while the app
 // still runs, with no crash and no complaint about Google Play, billing or Google services in its log;
@@ -12,7 +12,10 @@
 // not use it; the Chromium smoke part `partner` checks the same in a browser): the app gets ready, everything is open
 // (the class partner-full; in every game's first screen no locked choice and no "Volledige versie"
 // fold), Settings offers nothing to buy and no code, Over Bazibo names the partner, no buying words and
-// no page error. Node 22 (its own fetch and WebSocket); no other dependency.
+// no page error. With --night (the debuggable twin: its WebView console reaches the log) it then puts the
+// emulator in night mode, starts the app again and reads the page's own line (web/js/theme.js): the native
+// DayNight theme must reach the page as prefers-color-scheme: dark (docs/reference/dark-mode.md).
+// Node 22 (its own fetch and WebSocket); no other dependency.
 import { execFileSync } from 'node:child_process';
 import { isBenignConsole, isConsoleError } from './partner-log.mjs';
 
@@ -20,6 +23,7 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = '') => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const APK = opt('--apk');
 const DRIVE = args.includes('--drive');
+const NIGHT = args.includes('--night');
 const NAME = opt('--partner-name');
 const PKG = 'work.westerweel.bazibo.partner';
 const ACTIVITY = `${PKG}/work.westerweel.bazibo.MainActivity`;
@@ -115,15 +119,60 @@ for (const l of ours) {
     else problems.push(`page error: ${l.trim().slice(0, 200)}`);
   }
 }
+// the page says once a start what the device asks for (web/js/theme.js); the emulator starts in day mode
+const themeLines = (lines) => lines.map((l) => (/bazibo theme: (system \w+, page [^\n]*)/.exec(l) || [])[1]).filter(Boolean);
+if (NIGHT) say(`the page in day mode: ${themeLines(ours).join(' | ') || 'no theme line'}`);
 if (benign) say(`${benign} known Capacitor console line(s) not counted (its safe-area script ran before the page existed, ionic-team/capacitor#8530; tools/partner-log.mjs)`);
 console.log(`${ours.length} log lines of the app`);
+
+// night mode: the app started again with the emulator dark; the page must hear dark from the WebView
+if (NIGHT && p && alive === p) {
+  try {
+    adb('shell', 'cmd', 'uimode', 'night', 'yes');
+    await sleep(2000);
+    adb('logcat', '-c');
+    adb('shell', 'am', 'force-stop', PKG);
+    adb('shell', 'am', 'start', '-W', '-n', ACTIVITY);
+    let np = '';
+    for (let i = 0; i < 30 && !np; i++) {
+      await sleep(1000);
+      try {
+        np = pid();
+      } catch {
+        np = '';
+      }
+    }
+    if (!np) problems.push('night: the app did not start in night mode');
+    else {
+      await sleep(15000);
+      const nlog = adb('logcat', '-d', '-v', 'brief').split('\n');
+      const mine = nlog.filter((l) => l.includes(`(${np.padStart(5)})`));
+      nlog.forEach((l, i) => {
+        if (/FATAL EXCEPTION/.test(l) && nlog.slice(i, i + 3).some((n) => n.includes(`Process: ${PKG}`))) problems.push(`night: crash: ${nlog.slice(i, i + 4).join(' | ').trim()}`);
+      });
+      const said = themeLines(mine);
+      say(`the page in night mode: ${said.join(' | ') || 'no theme line'}`);
+      if (!said.length) problems.push('night: the page said nothing about the theme (not the debuggable twin, or main.js did not run)');
+      else if (!said.some((t) => t.startsWith('system dark'))) problems.push(`night: the emulator is dark but the page hears ${said.join(' | ')}`);
+      for (const l of mine) if (isConsoleError(l) && !isBenignConsole(l)) problems.push(`night: page error: ${l.trim().slice(0, 200)}`);
+    }
+  } catch (e) {
+    problems.push(`night: ${String(e.message || e).split('\n')[0]}`);
+  } finally {
+    try {
+      adb('shell', 'cmd', 'uimode', 'night', 'no');
+    } catch {
+      /* the emulator went away: reported above */
+    }
+  }
+}
 
 if (problems.length) {
   console.error('The partner APK on the emulator is not OK (docs/how-to/partner-apk.md):');
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
   process.exit(1);
 }
-console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}`);
+console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}${NIGHT ? '; in night mode the page hears dark' : ''}`);
 
 // ---------- the WebView, over the DevTools protocol (the debuggable twin only) ----------
 

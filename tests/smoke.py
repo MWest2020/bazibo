@@ -11273,6 +11273,203 @@ def maker_and_help(browser, base, problems):
 
 
 
+# ---------- Licht of donker (release flag donker-instelling; js/theme.js, docs/reference/dark-mode.md) ----------
+# A parent's mail Mark forwarded on 11 Dec 2026 ("Deze inbouwen aub"): dark mode in the Android app, as the
+# browser does it. The page's own dark colours (style.css :root[data-theme="dark"]) and Settings › Licht of donker.
+DONKER_ON = {"donker-instelling": True}
+DONKER_SIZES = ((360, 640), (1920, 1080))
+# the sample: a canvas game, a card game, a board game, a learning game, a drawing game and the parrot (its
+# bubble and buttons were white with light text before their fix), each its menu and one screen in play
+DONKER_GAMES = ("bubbels", "memory", "vier", "klok", "kleuren", "papegaai", "slang")
+
+
+def donker_ctx(browser, scheme, w=390, h=844, release=None, csp=False):
+    ctx = browser.new_context(bypass_csp=not csp, locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=1,
+                              is_mobile=w < 1000, has_touch=True, reduced_motion="reduce", color_scheme=scheme)
+    if release:
+        ctx.add_init_script(release_on(release))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    return ctx, page, errors
+
+
+def donker_state(page):
+    return page.evaluate("""() => ({ theme: document.documentElement.getAttribute('data-theme'),
+      meta: document.querySelector('meta[name="color-scheme"]').content,
+      bar: document.querySelector('meta[name="theme-color"]').content,
+      bg: getComputedStyle(document.body).backgroundColor,
+      saved: (JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings || {}).theme })""")
+
+
+def donker_setting(browser, base, problems):
+    """Settings › Licht of donker. With the flag off (as for players), even on a dark device: no data-theme,
+    the paper page, the block hidden. With it on, under the real CSP at 390x844 by real taps: Automatisch
+    pressed and the page as the device says; Donker on a light device turns the page dark (data-theme, the
+    color-scheme and theme-color metas), is saved and kept after a reload; Licht on a dark device keeps it
+    light with `only light` (a browser does not darken it); Automatisch follows the device when it changes
+    while the page is open; with Settings as tiles (instellingen-tegels) the block sits with Taal and Geluid.
+    Screenshots shots/donker-setting-*."""
+    label = "donker setting"
+    ctx, page, errors = donker_ctx(browser, "dark")
+    start_page(page, base + "/index.html?test", label)
+    st = donker_state(page)
+    if st["theme"] is not None or st["bg"] != "rgb(251, 247, 240)" or st["meta"] != "light":
+        problems.append(f"{label} off: the flag is off but the page is {st}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.is_visible("#setting-theme"):
+        problems.append(f"{label} off: Licht of donker shows while its flag is off")
+    ctx.close()
+
+    ctx, page, errors = donker_ctx(browser, "light", release=DONKER_ON, csp=True)
+    start_page(page, base + "/index.html?test", label)
+    st = donker_state(page)
+    if st["theme"] != "light" or st["bg"] != "rgb(251, 247, 240)":
+        problems.append(f"{label}: a light device with Automatisch gives {st}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-theme").scroll_into_view_if_needed()
+    pressed = page.evaluate("[...document.querySelectorAll('[data-theme-choice]')].map((b) => [b.dataset.themeChoice, b.getAttribute('aria-pressed'), b.textContent.trim()])")
+    if pressed != [["auto", "true", "Automatisch"], ["light", "false", "Licht"], ["dark", "false", "Donker"]]:
+        problems.append(f"{label}: the buttons are {pressed}")
+    for b in page.locator("[data-theme-choice]").all():
+        box = b.bounding_box()
+        if not box or box["height"] < 48 or box["x"] < 0 or box["x"] + box["width"] > 390:
+            problems.append(f"{label}: button {b.get_attribute('data-theme-choice')} is {box}")
+    page.screenshot(path=str(SHOTS / "donker-setting-light.png"))
+    page.locator("[data-theme-choice='dark']").tap()
+    page.wait_for_timeout(200)
+    st = donker_state(page)
+    if st["theme"] != "dark" or st["meta"] != "dark" or st["bar"] != "#16142b" or st["bg"] != "rgb(22, 20, 43)" or st["saved"] != "dark":
+        problems.append(f"{label}: Donker on a light device gives {st}")
+    page.screenshot(path=str(SHOTS / "donker-setting-dark.png"))
+    start_page(page, base + "/index.html?test", label)
+    if donker_state(page)["theme"] != "dark":
+        problems.append(f"{label}: Donker is not kept after a reload: {donker_state(page)}")
+    page.emulate_media(color_scheme="dark")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("[data-theme-choice='light']").tap()
+    page.wait_for_timeout(200)
+    st = donker_state(page)
+    if st["theme"] != "light" or st["meta"] != "only light" or st["saved"] != "light" or page.evaluate("document.documentElement.style.colorScheme") != "only light":
+        problems.append(f"{label}: Licht on a dark device gives {st}")
+    page.locator("[data-theme-choice='auto']").tap()
+    page.wait_for_timeout(200)
+    if donker_state(page)["theme"] != "dark":
+        problems.append(f"{label}: Automatisch on a dark device gives {donker_state(page)}")
+    page.emulate_media(color_scheme="light")
+    page.wait_for_timeout(200)
+    if donker_state(page)["theme"] != "light":
+        problems.append(f"{label}: Automatisch does not follow the device turning light: {donker_state(page)}")
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_timeout(200)
+    if donker_state(page)["theme"] != "dark" or donker_state(page)["saved"] != "auto":
+        problems.append(f"{label}: Automatisch does not follow the device turning dark: {donker_state(page)}")
+    csp = page.evaluate("window.__csp || []")
+    if real_errors(page, errors) or csp:
+        problems.append(f"{label}: page errors {real_errors(page, errors)[:3]} or CSP {csp[:3]}")
+    ctx.close()
+
+    # with Settings as tiles: with Taal and Geluid on top, across the row on a wide screen
+    for w, h in ((390, 844), (1920, 1080)):
+        ctx, page, errors = donker_ctx(browser, "dark", w, h, release={**DONKER_ON, "instellingen-tegels": True})
+        start_page(page, base + "/index.html?test", label)
+        page.click("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(200)
+        where_ = page.evaluate("document.getElementById('setting-theme').parentElement.className")
+        if where_ != "set-quick" or not page.is_visible("#setting-theme [data-theme-choice='dark']"):
+            problems.append(f"{label} tiles {w}x{h}: Licht of donker is in {where_!r} or not shown")
+        page.screenshot(path=str(SHOTS / f"donker-setting-tiles-{w}x{h}.png"))
+        ctx.close()
+
+
+def donker_a11y(browser, base, problems):
+    """axe (WCAG 2.0-2.2 A and AA) on the dark and the light look (the flag on, Automatisch, the device dark or
+    light) at 360x640 and 1920x1080: the home screen, Settings, the parental gate and a sample of games
+    (DONKER_GAMES), each its menu and one screen in play. Any colour-contrast finding fails, and any other
+    serious or critical one that tests/a11y-baseline.json does not know for that screen. Screenshots
+    shots/donker-<look>-<w>x<h>-<screen>.png."""
+    label = "donker a11y"
+    try:
+        src = axe_source()
+    except Exception as e:
+        problems.append(f"{label}: could not get axe-core {AXE_VERSION}: {e}")
+        return
+    baseline = json.loads(AXE_BASELINE.read_text(encoding="utf-8"))["known"]
+
+    def check(page, look, w, h, name):
+        page.wait_for_timeout(250)
+        if not page.evaluate("typeof window.axe === 'object'"):
+            page.evaluate(src)
+        found = page.evaluate(AXE_RUN_JS, AXE_TAGS)
+        page.screenshot(path=str(SHOTS / f"donker-{look}-{w}x{h}-{name}.png"))
+        if page.evaluate("document.documentElement.getAttribute('data-theme')") != look:
+            problems.append(f"{label} {look} {w}x{h} {name}: data-theme is not {look}")
+        for v in found:
+            if v["id"] != "color-contrast" and v["impact"] not in AXE_FAILS:
+                continue
+            known = baseline.get(name, {}).get(v["id"])
+            if v["id"] != "color-contrast" and known and v["count"] <= known["count"]:
+                continue
+            problems.append(f"{label} {look} {w}x{h} {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['count']}: {v['nodes'][:3]}")
+
+    for look in ("dark", "light"):
+        for w, h in DONKER_SIZES:
+            ctx, page, errors = donker_ctx(browser, look, w, h, release=DONKER_ON)
+
+            def home():
+                start_page(page, base + "/index.html?test", label)
+                page.wait_for_timeout(200)
+
+            home()
+            check(page, look, w, h, "home")
+            page.click("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+            check(page, look, w, h, "settings")
+            page.click("#btn-transfer")
+            page.wait_for_selector(".gate-input")
+            check(page, look, w, h, "gate")
+            for gid in DONKER_GAMES:
+                home()
+                page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+                page.locator(f"#tile-{gid}").click()
+                page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=8000)
+                page.wait_for_timeout(300)
+                if page.is_visible("#overlay"):
+                    page.click("#ov-buttons button >> nth=0")
+                    page.wait_for_timeout(300)
+                check(page, look, w, h, gid)
+                if gid == "memory":
+                    for sel in (".memory-opt.size-2x3", ".memory-opt.theme-fruit", ".memory-opt.mode-solo"):
+                        choose(page, sel)
+                    page.click("#memory-play")
+                elif gid == "vier":
+                    choose(page, ".option-card.board-small")
+                    choose(page, ".option-card.mode-duo")
+                    page.click("#vier-play")
+                elif gid == "kleuren":
+                    choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
+                elif gid == "bubbels":
+                    page.evaluate("window.__bubbels.play(0)")
+                elif gid == "klok":
+                    choose(page, ".klok-grid .level-cell:not(.locked)")
+                elif gid == "slang":
+                    choose(page, "#screen-slang .level-cell:not(.locked)")
+                else:
+                    continue
+                page.wait_for_timeout(500)
+                if page.is_visible("#overlay"):
+                    page.click("#ov-buttons button >> nth=0")
+                    page.wait_for_timeout(300)
+                check(page, look, w, h, f"{gid}-play")
+            if real_errors(page, errors):
+                problems.append(f"{label} {look} {w}x{h}: page errors {real_errors(page, errors)[:3]}")
+            ctx.close()
+
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
@@ -24095,6 +24292,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "maker": (maker_and_help,),
          "ouders_instagram": (ouders_instagram,),
          "instellingen-tegels": (instellingen_tegels,),
+         "donker": (donker_setting, donker_a11y),
+         "donker_setting": (donker_setting,),
+         "donker_a11y": (donker_a11y,),
          "ios": (ios_app,),
          "partner": (partner_app,),
          "a11y": (a11y,)}
@@ -24280,6 +24480,8 @@ FULL_RUN = [
     ("maker_and_help", maker_and_help),
     ("ouders_instagram", ouders_instagram),
     ("instellingen_tegels", instellingen_tegels),
+    ("donker_setting", donker_setting),
+    ("donker_a11y", donker_a11y),
     ("ios_app", ios_app),
     ("a11y", a11y),
     ("deutsch_off", deutsch_off),

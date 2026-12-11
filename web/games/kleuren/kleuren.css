@@ -117,7 +117,7 @@
 .swatch:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
 .kleur-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .kleur-tools .tool[hidden] { display: none; }
-.kleur-tools .tool[aria-pressed="true"] { background: var(--primary); color: #fff; box-shadow: 0 5px 0 var(--primary-dark); }
+.kleur-tools .tool[aria-pressed="true"] { background: var(--primary); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
 .kleur-tools .tool:disabled { opacity: 0.45; }
 .kleur-tools .tool.done { background: #2fae5b; color: #fff; box-shadow: 0 5px 0 #1f7d40; }
 .kleur-tools .tool svg { width: 26px; height: 26px; }

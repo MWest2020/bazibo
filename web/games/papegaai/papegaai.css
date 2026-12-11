@@ -28,7 +28,7 @@
   color: var(--ink-soft);
 }
 .papegaai-muted[hidden] { display: none; }
-.btn.pg-pill { height: var(--bz-target); padding: 0 16px; border-radius: 16px; background: #fff; color: var(--primary); font-size: 0.95rem; font-weight: 900; box-shadow: 0 4px 0 #c9c1ff; }
+.btn.pg-pill { height: var(--bz-target); padding: 0 16px; border-radius: 16px; background: var(--bz-surface); color: var(--primary); font-size: 0.95rem; font-weight: 900; box-shadow: 0 4px 0 #c9c1ff; }
 
 .papegaai-main {
   flex: 1;
@@ -51,7 +51,7 @@
   margin: 0;
   padding: 8px 14px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--bz-surface);
   box-shadow: 0 4px 0 #d6cff7;
   font-size: 1.02rem;
   font-weight: 800;
@@ -71,7 +71,7 @@
   width: 18px;
   height: 18px;
   margin-left: -9px;
-  background: #fff;
+  background: var(--bz-surface);
   transform: rotate(45deg);
   border-radius: 0 0 4px 0;
 }
@@ -152,7 +152,7 @@
   justify-content: center;
   gap: 2px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--bz-surface);
   color: var(--primary-dark);
   box-shadow: 0 4px 0 #c9c1ff, 0 6px 14px rgba(59, 47, 168, 0.12);
   touch-action: manipulation;
@@ -210,3 +210,9 @@
 @media (prefers-reduced-motion: reduce) {
   .papegaai-rec.on, .papegaai-rec.nudge { animation: none; }
 }
+
+/* Licht of donker (docs/reference/dark-mode.md): the bubble and the buttons are the cards of the dark look */
+:root[data-theme="dark"] .papegaai-muted { background: rgba(35, 32, 67, 0.9); }
+:root[data-theme="dark"] :is(.btn.pg-pill, .papegaai-say, .pg-voice) { box-shadow: 0 4px 0 var(--bz-brand-edge); }
+:root[data-theme="dark"] .pg-voice:active { box-shadow: 0 1px 0 var(--bz-brand-edge); }
+:root[data-theme="dark"] #screen-papegaai[data-phase='recording'] .papegaai-say { color: #ff9a92; }

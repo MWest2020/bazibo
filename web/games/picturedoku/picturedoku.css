@@ -19,7 +19,7 @@
 
 /* ---------- HUD ---------- */
 #pdoku-numbers[hidden], #pdoku-pencil[hidden] { display: none; }
-#pdoku-numbers[aria-pressed="true"] { background: var(--primary); color: #fff; box-shadow: 0 5px 0 var(--primary-dark); }
+#pdoku-numbers[aria-pressed="true"] { background: var(--primary); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
 #pdoku-hint { position: relative; }
 #pdoku-hint .count {
   position: absolute;
@@ -191,7 +191,7 @@
 .pdoku-tools { display: flex; gap: 14px; }
 .pdoku-tools .tool { width: 54px; height: 54px; border-radius: 18px; }
 .pdoku-tools .tool svg { width: 28px; height: 28px; }
-.pdoku-tools .tool[aria-pressed="true"], .pdoku-tools .tool.armed { background: var(--primary); color: #fff; box-shadow: 0 5px 0 var(--primary-dark); }
+.pdoku-tools .tool[aria-pressed="true"], .pdoku-tools .tool.armed { background: var(--primary); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
 .pdoku-tools .tool:disabled { opacity: 0.45; }
 #pdoku-rules .rule svg { color: var(--primary); }
 

@@ -156,10 +156,10 @@
   border: 0;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff;
+  color: var(--bz-on-brand);
   font-weight: 900;
   font-size: 1.35rem;
-  box-shadow: 0 5px 0 var(--primary-dark);
+  box-shadow: 0 5px 0 var(--bz-brand-press);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -220,7 +220,7 @@
 @keyframes ganzen-pop-below { 0% { opacity: 0; transform: translate(-50%, -40%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 35%, 75% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 20%) scale(0.95); } }
 @keyframes ganzen-next { 0%, 100% { opacity: 0.6; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes ganzen-wiggle { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10%); } 75% { transform: translateX(10%); } }
-@keyframes ganzen-ready { 0%, 100% { box-shadow: 0 5px 0 var(--primary-dark), 0 0 0 0 rgba(255, 197, 49, 0.9); } 50% { box-shadow: 0 5px 0 var(--primary-dark), 0 0 0 7px rgba(255, 197, 49, 0.55); } }
+@keyframes ganzen-ready { 0%, 100% { box-shadow: 0 5px 0 var(--bz-brand-press), 0 0 0 0 rgba(255, 197, 49, 0.9); } 50% { box-shadow: 0 5px 0 var(--bz-brand-press), 0 0 0 7px rgba(255, 197, 49, 0.55); } }
 @keyframes ganzen-tumble { 0% { transform: rotate(0); } 50% { transform: rotate(14deg) scale(0.92); } 100% { transform: rotate(0); } }
 
 @media (prefers-reduced-motion: reduce) {

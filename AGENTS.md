@@ -334,6 +334,10 @@ board or artwork:
   on the warm accent and never on a group's accent; a group accent is 3:1 or more on white and on the
   paper page, its ink 4.5:1 or more on its tint (`tests/brand.test.js`). Locked text is
   `--bz-ink-quiet`; an empty star is an outline; Bubbels shows no points.
+- Licht of donker (flag `'donker-instelling'`, [dark mode](docs/reference/dark-mode.md)): the dark look is the
+  same tokens under `:root[data-theme="dark"]`, never a `prefers-color-scheme` rule. Text on a brand fill is
+  `--bz-on-brand`, its pressed edge `--bz-brand-press`; a game element with a light background of its own goes
+  in style.css's "light paper" list. With the flag off the page stays exactly as it was.
 - Every game menu is built from `web/js/menu.js` and its `style.css` classes; a game adds hook classes
   and art, never its own button look. Every option has a picture from the game's own art; a level
   cell shows its stars only once played. Every game screen gets its group from `meta.group`.

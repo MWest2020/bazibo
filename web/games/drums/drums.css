@@ -60,7 +60,7 @@
 .drums-bar[hidden] { display: none; }
 #drums-listen { height: 56px; border-radius: 18px; background: var(--bz-accent); color: var(--bz-on-accent); box-shadow: 0 5px 0 var(--bz-accent-dark), 0 8px 16px rgba(217, 102, 63, 0.25); }
 #drums-listen:active { box-shadow: 0 1px 0 var(--bz-accent-dark); }
-#drums-listen[aria-pressed="true"] { background: var(--primary); box-shadow: 0 5px 0 var(--primary-dark); }
+#drums-listen[aria-pressed="true"] { background: var(--primary); box-shadow: 0 5px 0 var(--bz-brand-press); }
 .drums-notes { flex: 1; min-width: 0; }
 .drums-strip { height: 46px; display: flex; align-items: center; gap: 4px; padding-left: 4px; overflow: hidden; }
 .dstep { flex: none; width: 28px; height: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.15s ease; }
@@ -158,10 +158,10 @@
   justify-content: center;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff;
+  color: var(--bz-on-brand);
   font-size: 4rem;
   font-weight: 900;
-  box-shadow: 0 6px 0 var(--primary-dark), 0 0 0 6px #fff;
+  box-shadow: 0 6px 0 var(--bz-brand-press), 0 0 0 6px #fff;
   pointer-events: none;
   z-index: 4;
 }

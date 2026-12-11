@@ -31,7 +31,7 @@
 /* ---------- the map screen ---------- */
 .km-hud { gap: 10px; }
 .km-hud .btn.icon[hidden] { display: none; }
-#kaart-zoom[aria-pressed='true'] { background: var(--primary); color: #fff; }
+#kaart-zoom[aria-pressed='true'] { background: var(--primary); color: var(--bz-on-brand); }
 #km-stage {
   flex: 1;
   min-height: 0;

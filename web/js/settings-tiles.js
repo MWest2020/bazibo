@@ -2,7 +2,8 @@
 // settings we kunnen gaan werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk. Doe een
 // voorstel", and his answer to the proposal, issue #326: "Variant A").
 //
-// Variant A: one screen. Taal and Geluid stay buttons at the top (a child changes them, one tap). Under them
+// Variant A: one screen. Taal and Geluid stay buttons at the top (a child changes them, one tap), and Licht of
+// donker under them while its flag 'donker-instelling' is on. Under them
 // two groups of tiles in the style of the home screen: the brand's group (Volledige versie, Overzetten,
 // Over Bazibo, Vragen en klachten, and the code beside the purchase) and Voor ouders (Instagram, Privacy,
 // Voorwaarden, Plannen).
@@ -77,6 +78,9 @@ export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
   const sound = $('[data-sound]').closest('.setting');
   lang.before(quick);
   quick.append(lang, sound);
+  // Licht of donker (flag 'donker-instelling'): with Taal and Geluid, a child's one-tap setting, across the row
+  const theme = $('#setting-theme');
+  if (theme) quick.append(theme);
 
   const sections = GROUPS.map((group) => {
     const section = document.createElement('section');

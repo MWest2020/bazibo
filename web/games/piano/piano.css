@@ -60,7 +60,7 @@
 .piano-songbar[hidden] { display: none; }
 #piano-listen { height: 56px; border-radius: 18px; background: var(--bz-accent); color: var(--bz-on-accent); box-shadow: 0 5px 0 var(--bz-accent-dark), 0 8px 16px rgba(217, 102, 63, 0.25); }
 #piano-listen:active { box-shadow: 0 1px 0 var(--bz-accent-dark); }
-#piano-listen[aria-pressed="true"] { background: var(--primary); box-shadow: 0 5px 0 var(--primary-dark); }
+#piano-listen[aria-pressed="true"] { background: var(--primary); box-shadow: 0 5px 0 var(--bz-brand-press); }
 .piano-notes { flex: 1; min-width: 0; }
 .piano-strip { height: 42px; display: flex; align-items: center; gap: 6px; padding-left: 4px; overflow: hidden; }
 .pnote {
@@ -97,7 +97,7 @@
   padding: 0 var(--pad) 8px;
   border-radius: 28px;
   background: linear-gradient(180deg, #6f60ee, var(--primary) 40%);
-  box-shadow: 0 8px 0 var(--primary-dark), 0 14px 26px rgba(59, 47, 168, 0.3);
+  box-shadow: 0 8px 0 var(--bz-brand-press), 0 14px 26px rgba(59, 47, 168, 0.3);
 }
 .piano-top { flex: none; height: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .piano-top span { width: 12px; height: 12px; border-radius: 999px; background: var(--primary-dark); }
@@ -130,7 +130,7 @@
   min-width: 0;
   border-radius: 6px 6px 16px 16px;
   background: linear-gradient(180deg, var(--key-hi) 0%, var(--key) 22%, var(--key) 100%);
-  box-shadow: inset 0 -10px 0 var(--key-lo), 0 4px 0 var(--primary-dark);
+  box-shadow: inset 0 -10px 0 var(--key-lo), 0 4px 0 var(--bz-brand-press);
   transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.05s ease;
 }
 .pkey.black {
@@ -150,7 +150,7 @@
 .pkey.white.down {
   transform: translateY(3px);
   filter: brightness(0.86) saturate(1.15);
-  box-shadow: inset 0 -4px 0 var(--key-lo), 0 1px 0 var(--primary-dark);
+  box-shadow: inset 0 -4px 0 var(--key-lo), 0 1px 0 var(--bz-brand-press);
 }
 .pkey.black.down { transform: translateY(2px); box-shadow: inset 0 -3px 0 #17123f; background: #4a4196; }
 
@@ -172,7 +172,7 @@
 .pkey.glow { z-index: 1; animation: piano-glow 1s ease-in-out infinite; }
 .pkey.black.glow { z-index: 2; }
 .pkey.glow .pkey-mark { transform: translateX(-50%) scale(1); animation: piano-bob 1s ease-in-out infinite; }
-.pkey.white.glow { box-shadow: inset 0 -10px 0 var(--key-lo), 0 4px 0 var(--primary-dark), 0 0 0 4px #fff, 0 0 18px 6px #fff; }
+.pkey.white.glow { box-shadow: inset 0 -10px 0 var(--key-lo), 0 4px 0 var(--bz-brand-press), 0 0 0 4px #fff, 0 0 18px 6px #fff; }
 .pkey.lit { filter: brightness(1.15); }
 .pkey.white.lit {
   z-index: 1;
