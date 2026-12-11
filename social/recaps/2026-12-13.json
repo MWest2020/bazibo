@@ -66,6 +66,48 @@
       }
     },
     {
+      "game": "kleuren",
+      "title": "Kleurplaten",
+      "text": "Op verzoek van een ouder: ook de achtergrond kun je nu inkleuren. En er zijn tien nieuwe kleurplaten, zoals een walvis, een sneeuwpop en een kasteel.",
+      "alt": "een kleurplaat van een lachende zon: de zon geel, en de achtergrond eromheen lichtblauw ingekleurd, met onderaan de kleuren",
+      "shot": {
+        "steps": [
+          {
+            "open": "kleuren",
+            "wait": 800
+          },
+          {
+            "tap": "#kleur-list [data-page='p:zon']",
+            "wait": 700
+          },
+          {
+            "tap": "#kleur-palette .swatch[data-c='6']",
+            "wait": 250
+          },
+          {
+            "tap": "#kleur-page",
+            "at": [
+              0.06,
+              0.06
+            ],
+            "wait": 500
+          },
+          {
+            "tap": "#kleur-palette .swatch[data-c='2']",
+            "wait": 250
+          },
+          {
+            "tap": "#kleur-page",
+            "at": [
+              0.5,
+              0.5
+            ],
+            "wait": 900
+          }
+        ]
+      }
+    },
+    {
       "game": "verhalen",
       "title": "Verhalen op de Boekenplank",
       "text": "Korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde, met een tekening op elke bladzijde. Ze staan op een eigen Boekenplank.",
@@ -110,11 +152,6 @@
       "title": "Nu ook in het Duits",
       "text": "Bazibo spreekt nu ook Duits: kies Deutsch bij Instellingen, onder Taal.",
       "shot": "german"
-    },
-    {
-      "title": "Instellingen in tegels",
-      "text": "Instellingen staan nu in overzichtelijke tegels, net als de spelletjes.",
-      "shot": "settings"
     },
     {
       "game": "tekenen",
@@ -184,7 +221,7 @@
     },
     {
       "title": "Verder",
-      "text": "Oké is nu ook een gevoel bij Gevoelens (een kind vroeg erom), en ook vernieuwd: Letters, Woordzoeker, Mijn tuintje, Afval sorteren en Winkeltje. Op een groot scherm in de klas is alles nu groter.",
+      "text": "Oké is nu ook een gevoel bij Gevoelens (een kind vroeg erom), Instellingen staan in overzichtelijke tegels, en ook vernieuwd: Letters, Woordzoeker, Mijn tuintje, Afval sorteren en Winkeltje. Op een groot scherm in de klas is alles nu groter.",
       "shot": null
     }
   ],

@@ -334,24 +334,24 @@ async function withCli(post, opts, fn) {
   }
 }
 
-test('the CLI with a reel: ask prints the video link, approve, a dry run shows the REELS call, --live posts once on 11 Dec and writes only the host state', async () => {
-  const post = REELS.find((p) => p.id === 'reel-kaart-nl'); // first in line since 10 Dec 2026
+test('the CLI with a reel: ask prints the video link, approve, a dry run shows the REELS call, --live posts once on 14 Dec and writes only the host state', async () => {
+  const post = REELS.find((p) => p.id === 'reel-kaart-nl'); // in line since 10 Dec 2026; since 11 Dec not before the 14th
   await withCli(post, {}, async (c) => {
-    await c.run(['ask'], '2026-12-10T20:00:00Z');
+    await c.run(['ask'], '2026-12-13T20:00:00Z');
     assert.match(c.log.join(''), /Subject: Instagram-post ter akkoord: De provincies op hun plek \(reel\)/);
     assert.match(c.log.join(''), /Bekijk het filmpje: https:\/\/ig-media\.bazibo-accept\.pages\.dev\/reel-kaart-nl\/reel\.mp4/);
-    await c.run(['approve', post.id], '2026-12-10T21:00:00Z');
-    await c.run(['post-due', '--live'], '2026-12-10T21:30:00Z'); // 22:30 in Amsterdam: no window, and not_before is the 11th
-    await c.run(['post-due', '--live'], '2026-12-11T09:00:00Z');
+    await c.run(['approve', post.id], '2026-12-13T21:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-13T21:30:00Z'); // 22:30 in Amsterdam: no window, and not_before is the 14th
+    await c.run(['post-due', '--live'], '2026-12-14T09:00:00Z');
     assert.equal(c.env.published, 0);
-    await c.run(['post-due', '--id', post.id], '2026-12-11T09:00:00Z');
+    await c.run(['post-due', '--id', post.id], '2026-12-14T09:00:00Z');
     assert.match(c.log.join(''), /would post reel-kaart-nl .*\(reel, \d+\.\d s video, also in the feed\)/);
     assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, video_url, cover_url, share_to_feed=true, caption/);
     assert.equal(c.calls.length, 0, 'a dry run calls no API');
     // --live always checks the hosted copies: --offline is for a dry run only
-    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-11T18:10:00Z'), /--offline is for a post-due dry run only/);
+    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-14T18:10:00Z'), /--offline is for a post-due dry run only/);
     assert.equal(c.env.published, 0);
-    await c.run(['post-due', '--live'], '2026-12-11T18:10:00Z'); // 19:10 in Amsterdam
+    await c.run(['post-due', '--live'], '2026-12-14T18:10:00Z'); // 19:10 in Amsterdam
     assert.equal(c.env.published, 1);
     const create = c.calls.find((x) => x.method === 'POST' && x.path.endsWith('/media'));
     assert.deepEqual([create.params.media_type, create.params.video_url, create.params.cover_url, create.params.share_to_feed],
@@ -359,7 +359,7 @@ test('the CLI with a reel: ask prints the video link, approve, a dry run shows t
     const st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
     assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1792', 'r1']);
     assert.equal(readFileSync(c.queue, 'utf8'), c.fixture, 'the queue file is never written by the live run');
-    await c.run(['post-due', '--live'], '2026-12-11T18:20:00Z');
+    await c.run(['post-due', '--live'], '2026-12-14T18:20:00Z');
     assert.equal(c.env.published, 1, 'once');
     assert.ok(!c.log.join('').includes('EABsecrettoken'));
   });
@@ -393,7 +393,7 @@ test('the CLI never posts a reel that is not approved, or whose video changed si
 });
 
 test('the CLI with a reel Instagram is still processing: "not online yet", exit 0, the container kept; the next run publishes that one', async () => {
-  const post = REELS[2];
+  const post = REELS.find((p) => p.id === 'reel-tekenen-spiegel');
   await withCli(post, {}, async (c) => {
     await c.run(['ask'], '2026-12-12T10:00:00Z');
     await c.run(['approve', post.id], '2026-12-12T10:05:00Z');
