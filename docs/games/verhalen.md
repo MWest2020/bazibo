@@ -166,6 +166,47 @@ book, Efteling or Studio 100 version was used or followed). Cultural care: the N
 neighbours, the people plain and friendly in no costume, nobody of a town or region drawn or told as a joke;
 the place is a pin, never a flag.
 
+## Esopet: a booklet of its own
+
+Mark's mail of 11 Dec 2026 (15:44): "Esopet mag een eigen boekje hebben: Esopets fabelbundel: Aesopus en de boog. De hond
+en het bot..." Behind the release flag `verhalen-esopet` (`'test'`). Off: no shelf, no fable opens (tested).
+
+- **The source.** *Esopet* is the Middle Dutch fable book of the second half of the 13th century: a rhymed prologue and 67
+  rhymed fables, after a Latin Romulus collection (the "Anonymus Neveleti"), maker unknown, one manuscript. Medieval,
+  so public domain. Checked fable by fable in the edition of J. te Winkel (Groningen 1881) on DBNL
+  (`_eso001esop05_01`; the edition of J. de Cock, 1906, `_eso001esop04_01`, is scans only). Every text here is our own
+  retelling from the plot; no sentence of a modern Dutch translation or edition was used.
+- **Where on the Boekenplank.** A third shelf, "Esopet: fabels van Esopus" (EN "Esopet: fables of Aesop", DE "Esopet:
+  Fabeln von Äsop"), after the others (`SHELVES` id `esopet`). Its covers are drawn as little books, with a red spine on
+  the left (`verhalen.css`), and say "uit Esopet". A fable is a story of 5 or 6 pages (`map: 'book'`), so the reader,
+  the dots, Nog een verhaal and the fold need nothing new. Its end page is the old booklet open at the fable (the
+  fable's cover picture on the left page, lines of writing on the right; `bookSvg` in `art-esopet.js`), "Het einde",
+  the moral in italics (`verhalen.<id>.moral`) and "Deze fabel staat in Esopet, een fabelboek uit de Lage Landen van
+  zo'n 750 jaar oud."
+- **Free part.** De hond en het bot and De vos en de raaf; the other five are in the full version (the first two of every
+  shelf, as before). After De vos en de raaf, Nog een verhaal shows the list with the offer.
+
+| Fable (id) | Esopet | What we softened or changed |
+|---|---|---|
+| De hond en het bot (`hond`) | V (the dog carries "I been", a bone) | The dog sighs and walks home; moral "Wees blij met wat je hebt." |
+| De vos en de raaf (`vosraaf`) | XV (the raven holds "I case", a cheese) | The fox trots off quickly (he does not laugh at the raven); the raven "will remember that". Moral "Pas op voor mooie praatjes." |
+| De leeuw en de muis (`leeuwmuis`) | XVIII (the lion caught "in I strec", a snare) | The snare is a net of rope; nobody hunts; the mouse nibbles it loose and is thanked. Moral "Ook wie klein is, kan een groot iemand helpen." |
+| De stadsmuis en de veldmuis (`stadsmuis`) | XII (an acorn and a barley grain) | The cat only comes in; the mice hide behind the cupboard and the field mouse goes home. Moral "Rust en een veilig huis zijn ook veel waard." |
+| De kikkers die een koning wilden (`kikkers`) | XXV (in Esopet the frogs get a serpent that devours them) | No serpent and nobody eaten: first a log that does nothing (as in the older Aesop tellings), then a bossy heron who only orders them about ("Stil, op een rij, en niet kwaken!"); they hide, miss their singing, and he flies off. Moral "Wie het samen goed heeft, heeft geen baas nodig." |
+| De vos en de ooievaar (`ooievaar`) | XXXVII (the flat dish, "I coelbat", and the narrow jar) | Ends with a meal together, a dish for the fox and a jar for the stork. Moral "Behandel een ander zoals je zelf behandeld wilt worden." |
+| De berg en het muisje (`berg`) | XXIX (the mountain's noise, "Mettien quam I muus daer uut") | A little door opens and a mouse waves hello; everyone laughs, the mouse too (nobody laughs at it). Moral "Veel lawaai is niet altijd iets groots." |
+
+**Not in Esopet, so not here (yet).** "Esopus en de boog" (Aesop and the unstrung bow: rest is good too) is a fable of
+Phaedrus (III.14), and "De mier en de krekel" (the ant and the grasshopper) is in the Greek Aesop and in La Fontaine;
+neither is among Esopet's 67 (Esopet XL has a fly where the Latin source has an ant, but it is not that fable). Both are public domain
+too, but they belong on an "Aesopus" shelf, not in a booklet called Esopet. Ready to write if Mark wants them.
+
+**Art.** In `art-esopet.js`, the house style: a new dog, fox, raven, lion and stork (no teeth, no claws, nobody hurt; the
+fox is sly but never mean-looking), the bone, the cheese, the dish and the jar, the rope net (loose, and bitten through),
+a cupboard, a little door in the mountain, and six backgrounds (a brook with a bridge, an oak, the savanna, a wheat
+field, a frog pond, a picnic cloth). Reused: the mice, frogs, heron, birds, hare and tortoise of `art.js` and the cat
+and the log of `art-ll.js`.
+
 ## Later: true stories ("feitenverhaaltjes")
 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
@@ -189,14 +230,17 @@ as Planeten's facts do.
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
-- Tests: `tests/verhalen.test.js` (with Rijstbal's song and part 2: the flag, off the shelf and texts as before, the song on
+- Tests: `tests/verhalen.test.js` (with Esopet: the flag, the seven fables in order, two free, every moral and source
+  line in every language, gentle words, the booklet end page, the art's names, offline; with Rijstbal's song and part 2: the flag, off the shelf and texts as before, the song on
   its pages within 24 words, the gentle words, the dim dark burrow; with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
   map's projection against the pack's capitals, each pin inside its province and Dendermonde on the grey land
   of Flanders, the art's names, offline in `sw.js`); `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_lage_landen`:
   off one shelf; on the second shelf, its covers and fold, the offer, De Kamper steur by real swipes to the map,
   every page of the six at 360x640 and Het Ros Beiaard in English and German at 320x568; `verhalen_omusubi`: off
 the story as before, on the cover of part 2, the song on the right pages by real swipes, all of part 2, axe, German at
-320x568 and English at 844x390; `verhalen_turns`: the picture, text box and bar in place on every page, no flash, the next
+320x568 and English at 844x390; `verhalen_esopet`: off no shelf, on its covers with the spine and the fold, the offer,
+De hond en het bot by real swipes to the booklet and its moral, the end of the free part after De vos en de raaf,
+every page of every fable at 360x640, German and English, axe; `verhalen_turns`: the picture, text box and bar in place on every page, no flash, the next
 picture built ahead, two quick swipes, a press let go outside the page, reduced motion; `verhalen_hidden`:
   nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at

@@ -13,6 +13,7 @@ import { meta } from '../web/games/verhalen/meta.js';
 import continents from '../web/games/kaart/packs/continents.js';
 import nl from '../web/games/kaart/packs/nl.js';
 import { LL_THINGS, LL_BACKGROUNDS } from '../web/games/verhalen/art-ll.js';
+import { ES_THINGS, ES_BACKGROUNDS } from '../web/games/verhalen/art-esopet.js';
 import { RELEASE } from '../web/js/release.js';
 import { shapeOf, insideRings } from '../web/games/kaart/map.js';
 import { allStrings, LANGS } from '../web/js/i18n.js';
@@ -21,17 +22,19 @@ import '../web/games/verhalen/strings.js';
 const T = allStrings();
 const DIR = new URL('../web/games/verhalen/', import.meta.url);
 
-test('twelve stories (six from around the world, one of them the second part of Rijstbal; six from the Low Countries), 6 to 10 pages each, every id once', () => {
-  assert.equal(STORIES.length, 12);
+test('nineteen stories (six from around the world, one of them the second part of Rijstbal; six from the Low Countries; seven fables of Esopet), 6 to 10 pages each (a fable 5 or 6), every id once', () => {
+  assert.equal(STORIES.length, 19);
   assert.equal(STORIES.filter((s) => s.map === 'world').length, 6);
   assert.equal(STORIES.filter((s) => s.map === 'nl').length, 6);
+  assert.equal(STORIES.filter((s) => s.map === 'book').length, 7);
   assert.equal(new Set(STORY_IDS).size, STORY_IDS.length);
-  // every story from another place, but a second part comes from where its first part comes from
-  const firsts = STORIES.filter((s) => s.id !== 'rijstbal2');
+  // every story from another place, but a second part comes from where its first part comes from, and the fables all from Esopet
+  const firsts = STORIES.filter((s) => s.id !== 'rijstbal2' && s.map !== 'book');
   assert.equal(new Set(firsts.map((s) => s.place)).size, firsts.length, 'every story from another place');
   assert.equal(storyById('rijstbal2').place, storyById('rijstbal').place);
   for (const s of STORIES) {
-    assert.ok(s.pages >= 6 && s.pages <= 10, `${s.id}: ${s.pages} pages`);
+    if (s.map === 'book') assert.ok(s.pages >= 5 && s.pages <= 6, `${s.id}: a fable of ${s.pages} pages`);
+    else assert.ok(s.pages >= 6 && s.pages <= 10, `${s.id}: ${s.pages} pages`);
     assert.ok(s.cover >= 1 && s.cover <= s.pages, `${s.id}: its cover is one of its pages`);
     assert.equal(storyById(s.id), s);
   }
@@ -227,7 +230,7 @@ test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in
   assert.ok(['test', true, false].includes(RELEASE['verhalen-lage-landen']), 'a release flag: test, then true on his "live", false after a kill');
   assert.deepEqual([...laag.stories], ['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']);
   assert.ok(laag.stories.every((id) => storyById(id).map === 'nl'));
-  assert.deepEqual(SHELVES.map((sh) => sh.id), ['wereld', 'laag'], 'the world first, as before');
+  assert.deepEqual(SHELVES.map((sh) => sh.id), ['wereld', 'laag', 'esopet'], 'the world first, as before');
   // off (as for players while the flag is 'test'): only the world shelf, and "Nog een verhaal" never reaches the Low Countries
   const off = shelvesShown(() => false);
   assert.deepEqual(off.map((sh) => sh.id), ['wereld']);
@@ -237,7 +240,7 @@ test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in
   for (const v of ['test', 1, 'true', undefined]) assert.deepEqual(shelvesShown(() => v).map((sh) => sh.id), ['wereld'], `on(flag) = ${String(v)} is off`);
   // on: both shelves, the world's last story leads to Stavoren, Beiaard back to the start
   const onIds = shelvesShown((f) => f === 'verhalen-lage-landen').flatMap((sh) => sh.stories);
-  assert.deepEqual(onIds, STORY_IDS.filter((id) => id !== 'rijstbal2'));
+  assert.deepEqual(onIds, STORY_IDS.filter((id) => id !== 'rijstbal2' && storyById(id).map !== 'book'));
   assert.equal(nextStory('feest', onIds), 'stavoren');
   assert.equal(nextStory('beiaard', onIds), 'schildpad');
   // the reader asks for the flag and opens no story of a shelf that is not shown
@@ -283,7 +286,8 @@ test("the Low Countries' end page: the map of the Netherlands, the story's provi
       assert.ok(svg.includes(nl.bg.slice(0, 40)), `${s.id}: the land around is drawn`);
       if (s.region !== 'VL') assert.ok(svg.includes(`<path d="${nl.regions.find((r) => r.id === s.region).d}" fill="#f2d98a"/>`), `${s.id}: its province marked`);
       else assert.ok(!svg.includes('fill="#f2d98a"'), 'Flanders has no outline of its own: no province marked');
-    } else assert.match(svg, /viewBox="0 0 1000 430"/, s.id);
+    } else if (s.map === 'book') assert.match(svg, /viewBox="0 0 400 300"/, s.id);
+    else assert.match(svg, /viewBox="0 0 1000 430"/, s.id);
   }
   const strings = { nl: 'Een kaart van Nederland en Vlaanderen, met een speld in {place}', en: 'A map of the Netherlands and Flanders, with a pin in {place}' };
   for (const [l, v] of Object.entries(strings)) assert.equal(T[l]['verhalen.mapNl'], v);
@@ -340,7 +344,8 @@ test("Rijstbal's second part: a story of its own right after the first, behind i
   assert.equal(nextStory('rijstbal', on), 'rijstbal2');
   assert.equal(nextStory('rijstbal2', on), 'olifanten');
   // both flags: both shelves, every story
-  assert.deepEqual(shelvesShown((f) => f === 'verhalen-omusubi2' || f === 'verhalen-lage-landen').flatMap((sh) => sh.stories), STORY_IDS);
+  assert.deepEqual(shelvesShown((f) => f === 'verhalen-omusubi2' || f === 'verhalen-lage-landen').flatMap((sh) => sh.stories), STORY_IDS.filter((id) => storyById(id).map !== 'book'));
+  assert.deepEqual(shelvesShown((f) => f.startsWith('verhalen-')).flatMap((sh) => sh.stories), STORY_IDS, 'every flag on: every story');
   // the reader opens only a story that is shown
   const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
   assert.match(src, /pageLines\(id, n, isOn\)/);
@@ -409,4 +414,95 @@ test("Rijstbal's second part is gentle: the neighbour wants the treasure, plays 
   assert.doesNotMatch(dark, /#000\b|#000000|black/);
   assert.ok(SCENES['rijstbal2.7'].items.some(([k, , , , o]) => k === 'mouse' && o?.pose === 'hide'));
   assert.ok(SCENES['rijstbal2.9'].items.some(([k, , , , o]) => k === 'person' && o?.who === 'grandpa' && o?.pose === 'give'), 'the old man shares');
+});
+
+// ---- Esopet (flag verhalen-esopet; Mark's mail of 11 Dec 2026: "Esopet mag een eigen boekje hebben: Esopets fabelbundel") ----
+
+const ESOPET_IDS = ['hond', 'vosraaf', 'leeuwmuis', 'stadsmuis', 'kikkers', 'ooievaar', 'berg'];
+// the number of each fable in Esopet (the edition of J. te Winkel, 1881, on DBNL), checked by hand there
+const ESOPET_NO = { hond: 'V', vosraaf: 'XV', leeuwmuis: 'XVIII', stadsmuis: 'XII', kikkers: 'XXV', ooievaar: 'XXXVII', berg: 'XXIX' };
+
+test('Esopet: a booklet of its own behind its own flag, seven fables of 5 or 6 pages, the first two free; off, no shelf and no fable opens', () => {
+  assert.ok(['test', true, false].includes(RELEASE['verhalen-esopet']), 'a release flag: test, then true on his "live", false after a kill');
+  const shelf = SHELVES.find((sh) => sh.id === 'esopet');
+  assert.ok(shelf);
+  assert.equal(shelf.flag, 'verhalen-esopet');
+  assert.deepEqual([...shelf.stories], ESOPET_IDS);
+  for (const id of ESOPET_IDS) {
+    const s = storyById(id);
+    assert.equal(s.map, 'book', id);
+    assert.equal(s.place, 'esopet', id);
+    assert.equal(s.at, null, `${id}: no pin`);
+  }
+  assert.deepEqual(ESOPET_IDS.filter((id) => !meta.isLocked({ story: id }, false)), ['hond', 'vosraaf'], 'two fables free');
+  // off: no Esopet, whatever else is on
+  for (const v of ['test', 1, 'true', undefined, false]) assert.ok(!shelvesShown((f) => (f === 'verhalen-esopet' ? v : true)).some((sh) => sh.id === 'esopet'), String(v));
+  const on = shelvesShown((f) => f === 'verhalen-esopet');
+  assert.deepEqual(on.map((sh) => sh.id), ['wereld', 'esopet']);
+  const ids = on.flatMap((sh) => sh.stories);
+  assert.equal(nextStory('feest', ids), 'hond');
+  assert.equal(nextStory('vosraaf', ids), 'leeuwmuis', 'after the two free fables a locked one: the end of the free part');
+  assert.equal(nextStory('berg', ids), 'schildpad');
+  // the source in every comment line of the fables' strings: Esopet's own number
+  const src = readFileSync(new URL('strings.js', DIR), 'utf8');
+  for (const [id, no] of Object.entries(ESOPET_NO)) assert.match(src, new RegExp(`\\(Esopet ${no}[:;)]`), `${id}: Esopet ${no}`);
+});
+
+test('every fable ends on its moral and where it comes from, in every language; gentle words only', () => {
+  for (const l of LANGS) {
+    assert.ok(T[l]['verhalen.shelf.esopet']?.includes('Esopet'), l);
+    assert.ok(T[l]['verhalen.bookArt']?.trim(), l);
+    for (const id of ESOPET_IDS) {
+      const moral = T[l][`verhalen.${id}.moral`];
+      assert.ok(moral && wordCount(moral) <= 12, `${l}: ${id}'s moral, one short line`);
+      assert.match(moral, /\.$/, `${l}: ${id}'s moral is a sentence`);
+      assert.ok(T[l][`verhalen.${id}.from`].includes('Esopet') && T[l][`verhalen.${id}.from`].includes('750'), `${l}: ${id} names Esopet and its age`);
+      assert.equal(T[l][`verhalen.${id}.place`], 'Esopet');
+    }
+  }
+  assert.equal(T.nl['verhalen.shelf.esopet'], 'Esopet: fabels van Esopus');
+  // gentle: nobody is eaten, bitten, hurt or killed; the frogs' king flies off; the ant-and-cricket and the bow are not
+  // in Esopet (checked on DBNL), so they are not here
+  const NOPE = {
+    nl: /\b(eet .* op|opeten|opgegeten|bijt|gebeten|pijn|slang|doodt|gedood|vangt|verslindt)\b/i,
+    en: /\b(eats? (him|her|them|it) up|eaten|bites?|bitten|hurt|snake|serpent|kills?|devour)/i,
+    de: /\b(frisst|gefressen|beißt|gebissen|Schmerz|Schlange|tötet|verschlingt)\b/i,
+  };
+  for (const l of LANGS) for (const id of ESOPET_IDS) for (let n = 1; n <= storyById(id).pages; n++) assert.doesNotMatch(T[l][pageKey(id, n)], NOPE[l], `${l}: ${id} page ${n}`);
+  assert.match(T.nl[pageKey('kikkers', 6)], /vliegt weg/, 'the bossy heron flies off');
+  assert.match(T.nl[pageKey('ooievaar', 5)], /samen/, 'the fox and the stork eat together in the end');
+  assert.ok(!STORY_IDS.includes('mier') && !STORY_IDS.includes('boog'));
+});
+
+test("Esopet's end page: the old booklet open at the fable (its cover picture inside), named for a screen reader, the moral shown", () => {
+  for (const id of ESOPET_IDS) {
+    const s = storyById(id);
+    const svg = worldSvg(s);
+    assert.match(svg, /^<svg class="vh-map-art" viewBox="0 0 400 300"/, id);
+    assert.ok(svg.includes('<svg x="44" y="64" width="144" height="108"'), `${id}: the picture on the left page`);
+    assert.doesNotMatch(svg, /NaN|undefined/);
+  }
+  const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
+  assert.match(src, /t\('verhalen\.bookArt'\)/);
+  assert.match(src, /moral\.className = 'vh-moral'/);
+  const css = readFileSync(new URL('verhalen.css', DIR), 'utf8');
+  assert.match(css, /\.vh-frame\.vh-map\.vh-map-book\s*\{/);
+  assert.match(css, /data-shelf="esopet"\][^{]*\{[^}]*border-left/, 'the covers look like little books');
+});
+
+test("Esopet's art: its own things and backgrounds, none hiding one of another shelf; the mice, frogs, heron, birds, hare, tortoise and cat reused", () => {
+  const art = readFileSync(new URL('art.js', DIR), 'utf8');
+  const base = art.slice(art.indexOf('export const THINGS = Object.freeze({'), art.indexOf('...ES_THINGS'));
+  for (const k of Object.keys(ES_THINGS)) {
+    assert.doesNotMatch(base, new RegExp(`^\\s+${k},$`, 'm'), `${k} would replace a thing of the world stories`);
+    assert.ok(!Object.hasOwn(LL_THINGS, k), `${k} would replace a thing of the Low Countries`);
+    assert.equal(THINGS[k], ES_THINGS[k], k);
+  }
+  for (const k of Object.keys(ES_BACKGROUNDS)) assert.ok(!Object.hasOwn(LL_BACKGROUNDS, k) && !new RegExp(`^\\s+${k}: `, 'm').test(art), `${k}: a background of its own`);
+  const used = new Set(Object.entries(SCENES).filter(([id]) => storyById(id.split('.')[0])?.map === 'book').flatMap(([, sc]) => sc.items.map(([k]) => k)));
+  for (const k of ['mouse', 'frog', 'heron', 'bird', 'hare', 'tortoise', 'cat']) assert.ok(used.has(k), `${k} reused`);
+  const src = readFileSync(new URL('art-esopet.js', DIR), 'utf8');
+  assert.match(src, /no teeth, no claws, nobody hurt/);
+  const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes("'games/verhalen/art-esopet.js'"), 'offline: in the service worker');
 });

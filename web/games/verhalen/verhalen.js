@@ -30,7 +30,7 @@ export function createVerhalen(shell) {
   // the shelves this page shows (Uit de Lage Landen only while 'verhalen-lage-landen' is on) and their stories in order
   const shelves = () => shelvesShown(isOn);
   const shown = () => shelves().flatMap((sh) => sh.stories);
-  const lowlands = () => shelves().some((sh) => sh.id === 'laag');
+  const manyShelves = () => shelves().length > 1; // more than one shelf (Uit de Lage Landen, Esopet): "two free on every shelf"
 
   // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
   let book = null;
@@ -126,7 +126,7 @@ export function createVerhalen(shell) {
   });
 
   function offer() {
-    shell.offerUnlock(lowlands() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
+    shell.offerUnlock(manyShelves() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
   }
 
   // ---------- the book ----------
@@ -169,9 +169,10 @@ export function createVerhalen(shell) {
     const scene = $('#vh-scene');
     const text = $('#vh-text');
     if (end) {
-      scene.innerHTML = `<div class="vh-frame vh-map${s.map === 'nl' ? ' vh-map-nl' : ''}">${worldSvg(s)}</div>`;
+      const isBook = s.map === 'book'; // a fable of Esopet: the old booklet open at it, and its moral
+      scene.innerHTML = `<div class="vh-frame vh-map${s.map === 'nl' ? ' vh-map-nl' : isBook ? ' vh-map-book' : ''}">${worldSvg(s)}</div>`;
       scene.setAttribute('role', 'img');
-      scene.setAttribute('aria-label', s.map === 'nl' ? t('verhalen.mapNl', { place: place(s) }) : t('verhalen.map', { place: place(s) }));
+      scene.setAttribute('aria-label', isBook ? t('verhalen.bookArt') : s.map === 'nl' ? t('verhalen.mapNl', { place: place(s) }) : t('verhalen.map', { place: place(s) }));
       text.textContent = '';
       const head = document.createElement('strong');
       head.className = 'vh-end-title';
@@ -179,7 +180,14 @@ export function createVerhalen(shell) {
       const from = document.createElement('span');
       from.className = 'vh-from';
       from.textContent = t(`verhalen.${s.id}.from`);
-      text.append(head, from);
+      text.append(head);
+      if (isBook) {
+        const moral = document.createElement('span');
+        moral.className = 'vh-moral';
+        moral.textContent = t(`verhalen.${s.id}.moral`);
+        text.append(moral);
+      }
+      text.append(from);
     } else {
       const key = `${s.id}.${book.page + 1}`;
       // the picture built ahead (prepareNext) goes in as it is: nothing to parse in the frame the page slides in

@@ -124,6 +124,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
   gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
   part `verhalen_omusubi`). Off: the story as it is live, five stories on the shelf.
+  `'test'`, waiting for his "live" (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
+  fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
+  book (about 1250) in our own words, two free, each ending on its moral and the old booklet
+  ([Verhalen](../games/verhalen.md#esopet-a-booklet-of-its-own); smoke part `verhalen_esopet`). Off: no Esopet shelf.
   On since 11 Dec 2026 (above; "Boekenplank ook leuk"), `'test'` before (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read

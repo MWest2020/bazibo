@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9bdaea75dd';
+const VERSION = 'bubbels-90f0de66cc';
 const ASSETS = [
   './',
   'index.html',
@@ -261,6 +261,7 @@ const ASSETS = [
   'games/planeten/planeten.js',
   'games/planeten/rules.js',
   'games/planeten/strings.js',
+  'games/verhalen/art-esopet.js',
   'games/verhalen/art-ll.js',
   'games/verhalen/art.js',
   'games/verhalen/draw.js',
@@ -445,7 +446,7 @@ const HASHES = {
   './': '39810094cb623f34',
   'index.html': '39810094cb623f34',
   'css/style.css': 'f8987c18b9d75128',
-  'css/groot.css': 'c99234993c1d6fd4',
+  'css/groot.css': 'a9f82c2e1b81fecc',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -455,7 +456,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'f522677928469814',
   'js/games.js': '7d3661e243fb9f41',
-  'js/release.js': '03a499a2d3e76d2e',
+  'js/release.js': 'ab3522ea3f0579fb',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '0851fb7523bd2418',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -700,15 +701,16 @@ const HASHES = {
   'games/planeten/planeten.js': '5e6bf6d645568571',
   'games/planeten/rules.js': '0e399c11fabcb61e',
   'games/planeten/strings.js': '46392e71e2382c54',
+  'games/verhalen/art-esopet.js': 'a13ec0f8795009fe',
   'games/verhalen/art-ll.js': 'e2023bb93ff4ea8a',
-  'games/verhalen/art.js': '83184ad534c91e09',
+  'games/verhalen/art.js': 'f90e542bb5388235',
   'games/verhalen/draw.js': 'd63c8183bfd7f436',
-  'games/verhalen/meta.js': '51f660166a741ecb',
-  'games/verhalen/scenes.js': 'e6fd9365670fbb68',
-  'games/verhalen/stories.js': '4d49c2f283232db6',
-  'games/verhalen/strings.js': '9cddefe20ddebfa4',
-  'games/verhalen/verhalen.css': 'fec678d3a7a93d0d',
-  'games/verhalen/verhalen.js': 'ece252387997e24f',
+  'games/verhalen/meta.js': 'bad815a25c24448c',
+  'games/verhalen/scenes.js': 'b165bd633fa6b12e',
+  'games/verhalen/stories.js': 'a5b86c84113e46f8',
+  'games/verhalen/strings.js': 'e2d68018233937e7',
+  'games/verhalen/verhalen.css': '07a89ff88d80d6e2',
+  'games/verhalen/verhalen.js': '322f1ac3205b91e5',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',

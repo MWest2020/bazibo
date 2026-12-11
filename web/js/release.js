@@ -66,6 +66,7 @@ export const RELEASE = Object.freeze({
   verhalen: true, // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?"); live on Mark's "Mag live allemaal." (11 Dec 2026)
   'verhalen-lage-landen': 'test', // Verhalen, the shelf Uit de Lage Landen: six stories of the Netherlands and Flanders, two free, the end page on Kaartpuzzel's map of the Netherlands (Mark's reply of 11 Dec 2026, 13:07, to the research: "ja, lage landen, en deels betaald. deels vrij"); off: the one shelf Van over de wereld as before
   'verhalen-omusubi2': 'test', // Verhalen, De rollende rijstbal: the mice's song shown as a sung line ("Omusubi kororin, sutton ton!") and its second part, the neighbour, as a gentle story of its own right after it (Mark's mail of 11 Dec 2026: "moge de muizen omusubi kororin zingen (tekst zegt het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version"); off: the story as before, five stories on the shelf
+  'verhalen-esopet': 'test', // Verhalen, the booklet Esopet: seven fables of the Middle Dutch fable book Esopet (about 1250) in our own words, a shelf of its own, two free (Mark's mail of 11 Dec 2026: "Esopet mag een eigen boekje hebben: Esopets fabelbundel"); off: no Esopet shelf
 });
 
 /** The value that shows a flag in the test builds only (see above). */
