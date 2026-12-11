@@ -562,7 +562,9 @@ export default {
 Two more steps for a reel about several things (the updates reel of 12 Dec 2026): `{ say: 'Donker',
 kicker: 'Op verzoek van een ouder' }` puts a card over the whole screen in the deep blue of the title
 cards (Fredoka, the kicker small above), and the steps after it run under it, so the next game opens
-unseen; `{ unsay: true }` fades it away (a scene may not end with it up). A scene of several games may
+unseen (`{ open: '<game>', fast: true }` skips the smooth scroll there); `{ unsay: true }` fades it away
+(a scene may not end with it up). The card is styled through the CSSOM and its font loaded from bytes
+(FontFace), as the app's CSP allows no inline style. A scene of several games may
 set `maxSeconds` (at most 35), and `intro: { dark: true, mark: true }` makes the title card ink with the
 Bazibo mark instead of a game's tile.
 

@@ -517,10 +517,11 @@ test('sceneProblems catches a broken scene', () => {
 });
 
 test('the say card and the title card on ink: deep blue over the whole screen, never in the way of a tap; the dot hides under it', () => {
-  const js = sayScript('data:font/ttf;base64,AAAA');
+  const js = sayScript('AAAA');
   assert.doesNotThrow(() => new Function(js));
-  assert.match(js, /pointer-events:none/);
+  assert.match(js, /'pointer-events': 'none'/);
   assert.match(js, /#1d1a47/);
+  assert.doesNotMatch(js, /createElement\('style'\)/, 'the app\'s CSP allows no inline style element');
   assert.match(js, /data-reel-say/);
   assert.match(FINGER_DOT, /data-reel-say/);
   const dark = introCard({ tag: 'Nieuw', group: 'creative', title: 'We bouwen in het open', dark: true, mark: true });

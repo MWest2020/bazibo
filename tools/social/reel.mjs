@@ -18,7 +18,8 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  * Problems with a scene (empty when fine). A scene: { id (the queue post id, also its folder under
  * social/img/), games (home tile ids that must be on the site: only what is live), intro: { tag,
  * group, title, lead? }, outro: { title, lead? }, steps: [...] }. A step is one of
- *   { open: '<game id>' }                  from the home screen: scroll to its tile and tap it
+ *   { open: '<game id>', fast? }           from the home screen: scroll to its tile and tap it (fast:
+ *                                          no smooth scroll, for under a say card)
  *   { tap: '<selector>', at? }             tap the first visible match (at: [x, y], fractions of its
  *                                          box; default its centre)
  *   { drag: '<selector>', to: '<selector>', dy?, ms? }   a finger drag; dy: px below the target's
@@ -55,7 +56,7 @@ export function sceneProblems(scene) {
     if (kinds.length > 1) errs.push(`${at}: one of ${Object.keys(STEP_KEYS).join(', ')} per step, not ${kinds.join(' and ')}`);
     if (!kinds.length && typeof s.wait !== 'number') errs.push(`${at}: nothing to do`);
     for (const k of Object.keys(s)) {
-      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker'].includes(k)) errs.push(`${at}: unknown key ${k}`);
+      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker', 'fast'].includes(k)) errs.push(`${at}: unknown key ${k}`);
       else if (STEP_KEYS[k] && typeof s[k] !== STEP_KEYS[k]) errs.push(`${at}: ${k} is a ${STEP_KEYS[k]}`);
     }
     if (s.open && !scene.games?.includes(s.open)) errs.push(`${at}: open ${s.open} is not in games`);
@@ -66,6 +67,7 @@ export function sceneProblems(scene) {
     if ('at' in s && !('tap' in s && Array.isArray(s.at) && s.at.length === 2 && s.at.every((v) => v >= 0 && v <= 1))) errs.push(`${at}: at is [x, y] (fractions 0-1) on a tap`);
     if (typeof s.wait === 'number' && !(s.wait >= 0 && s.wait <= 10000)) errs.push(`${at}: wait is 0-10000 ms`);
     if ('kicker' in s && !('say' in s && typeof s.kicker === 'string')) errs.push(`${at}: kicker is a text on a say step`);
+    if ('fast' in s && !('open' in s && s.fast === true)) errs.push(`${at}: fast is true on an open step`);
     if ('say' in s && !s.say.trim()) errs.push(`${at}: say needs a text`);
   });
   // a say card must be taken away again, or the reel ends on it
@@ -249,7 +251,7 @@ export const FINGER_DOT = `(() => {
   addEventListener('pointerdown', (e) => { if (document.documentElement.hasAttribute('data-reel-say')) return; put(); down = true; at(e); dot.style.opacity = '1'; dot.style.transform = 'scale(1)'; }, true);
   addEventListener('pointermove', (e) => { if (down) at(e); }, true);
   // the dot never shows over a say card (the next game opens unseen under it)
-  new MutationObserver(() => { if (document.documentElement.hasAttribute('data-reel-say')) up(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-reel-say'] });
+  addEventListener('reel-say', () => up());
   const up = () => { down = false; dot.style.opacity = '0'; dot.style.transform = 'scale(.6)'; };
   addEventListener('pointerup', up, true);
   addEventListener('pointercancel', up, true);
@@ -257,35 +259,51 @@ export const FINGER_DOT = `(() => {
 
 /**
  * The say card (a `say` step): over the whole screen, in the deep blue of the reel's cards, the kicker
- * small in a light accent and the text big in Fredoka (`fontUrl`: a data: URL of the kit's font, as the
- * app does not serve it). Put into the page before its scripts; the recorder calls
+ * small in a light accent and the text big in Fredoka (`fontB64`: the kit's font as base64, loaded with
+ * the FontFace API from bytes, as the app does not serve it). Styled through the CSSOM only: the app's
+ * CSP allows no inline <style>. Put into the page before its scripts; the recorder calls
  * window.__reelSay(text, kicker) and window.__reelUnsay(). Only in the recording, never in the way of a
  * tap (pointer-events: none), and the finger dot hides while it is up.
  */
-export const sayScript = (fontUrl = '') => `(() => {
-  const css = ${JSON.stringify(`${fontUrl ? `@font-face{font-family:"ReelFredoka";src:url("${fontUrl}");font-weight:300 700;}` : ''}
-#reel-say{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 30px;background:${C.inkDeep};color:#fff;text-align:center;pointer-events:none;opacity:0;transition:opacity .28s ease}
-#reel-say.on{opacity:1}
-#reel-say .k{font:700 17px/1.25 "Bazibo Sans",sans-serif;color:${C.booksN};letter-spacing:.2px;text-wrap:balance}
-#reel-say .t{font:600 38px/1.08 "ReelFredoka","Bazibo Sans",sans-serif;text-wrap:balance;max-width:300px}
-#reel-say .bar{width:64px;height:6px;border-radius:3px;background:${C.learningN};margin-top:8px}`)};
+export const sayScript = (fontB64 = '') => `(() => {
+  const B64 = ${JSON.stringify(fontB64)};
   let box = null;
+  let fontOk = false;
+  const loadFont = () => {
+    if (!B64 || fontOk) return;
+    try {
+      const bin = atob(B64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const f = new FontFace('ReelFredoka', bytes.buffer, { weight: '300 700' });
+      document.fonts.add(f); f.load().catch(() => {}); fontOk = true;
+    } catch (e) { /* the app's own font then */ }
+  };
+  const put = (el, css) => { for (const [k, v] of Object.entries(css)) el.style.setProperty(k, v); };
   const make = () => {
-    const st = document.createElement('style'); st.textContent = css; document.documentElement.appendChild(st);
+    loadFont();
     box = document.createElement('div'); box.id = 'reel-say'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = '<div class="k"></div><div class="t"></div><div class="bar"></div>';
+    put(box, { position: 'fixed', inset: '0', 'z-index': '2147483646', display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center', gap: '14px', padding: '0 30px', background: '${C.inkDeep}', color: '#fff', 'text-align': 'center', 'pointer-events': 'none', opacity: '0', transition: 'opacity .28s ease', 'box-sizing': 'border-box' });
+    const k = document.createElement('div'); k.className = 'k';
+    put(k, { font: '700 17px/1.25 "Bazibo Sans", sans-serif', color: '${C.booksN}', 'letter-spacing': '.2px', 'text-wrap': 'balance', 'max-width': '300px' });
+    const t = document.createElement('div'); t.className = 't';
+    put(t, { font: '600 38px/1.08 "ReelFredoka", "Bazibo Sans", sans-serif', 'text-wrap': 'balance', 'max-width': '300px' });
+    const bar = document.createElement('div');
+    put(bar, { width: '64px', height: '6px', 'border-radius': '3px', background: '${C.learningN}', 'margin-top': '8px' });
+    box.append(k, t, bar);
     document.documentElement.appendChild(box);
   };
   window.__reelSay = (text, kicker) => {
     if (!box) make();
-    box.querySelector('.k').textContent = kicker || '';
-    box.querySelector('.k').style.display = kicker ? '' : 'none';
+    const k = box.querySelector('.k');
+    k.textContent = kicker || '';
+    k.style.display = kicker ? '' : 'none';
     box.querySelector('.t').textContent = text;
     document.documentElement.setAttribute('data-reel-say', '1');
-    requestAnimationFrame(() => box.classList.add('on'));
+    dispatchEvent(new Event('reel-say'));
+    requestAnimationFrame(() => { box.style.opacity = '1'; });
   };
   window.__reelUnsay = () => {
-    if (box) box.classList.remove('on');
+    if (box) box.style.opacity = '0';
     document.documentElement.removeAttribute('data-reel-say');
   };
 })();`;

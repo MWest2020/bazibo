@@ -117,8 +117,9 @@ export async function play(page, cdp, steps) {
     try {
       if (s.open) {
         const tile = page.locator(`#tile-${s.open}`);
-        await tile.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-        await wait(700);
+        // fast: no smooth scroll (under a say card, where nobody sees the way there)
+        await tile.evaluate((el, fast) => el.scrollIntoView({ behavior: fast ? 'instant' : 'smooth', block: 'center' }), !!s.fast);
+        await wait(s.fast ? 60 : 700);
         const [x, y] = centre(await box(`#tile-${s.open}`));
         await touch('touchStart', x, y); await wait(90); await touch('touchEnd');
       } else if (s.tap) {
@@ -200,7 +201,7 @@ export async function main(argv = process.argv.slice(2)) {
     await ctx.addInitScript(FINGER_DOT);
     // the say cards, in the kit's Fredoka (the app does not serve it)
     const fredoka = readFileSync(join(ROOT, 'tools', 'social', 'fonts', 'Fredoka.ttf')).toString('base64');
-    await ctx.addInitScript(sayScript(`data:font/ttf;base64,${fredoka}`));
+    await ctx.addInitScript(sayScript(fredoka));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).split('\n')[0]));
