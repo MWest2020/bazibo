@@ -98,7 +98,7 @@ answer "Variant A" to the proposal, issue #326, with the mockups). `web/js/setti
 
 ## Licht of donker
 
-Settings › Licht of donker (flag `donker-instelling`): Automatisch, Licht, Donker as `.seg` buttons under Geluid.
+Settings › Licht of donker (flag `donker-instelling`): Licht (the default), Automatisch, Donker as `.seg` buttons under Geluid.
 The dark look is the same tokens with other values under `:root[data-theme="dark"]` in style.css; new CSS that
 uses the tokens is dark for free. Text on a brand fill uses `--bz-on-brand`, a pressed edge under a brand fill
 `--bz-brand-press`, never `#fff` or `--bz-brand-dark`. A game element with its own light background goes in

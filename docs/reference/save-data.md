@@ -6,8 +6,9 @@ the phone-to-phone transfer, through explicit rules that include `shared_prefs`)
 localStorage. Older save
 data is migrated once and kept. Details in `docs/release.md`, section 5.
 
-`settings.theme` is Licht of donker (`'auto'`, `'light'` or `'dark'`; `loadTheme`/`saveTheme`, [dark mode](dark-mode.md)):
-this device only, never in a transfer; a value this version does not know reads as `'auto'` and is kept.
+`settings.theme` is Licht of donker (`'light'`, `'auto'` or `'dark'`; `loadTheme`/`saveTheme`, [dark mode](dark-mode.md)):
+this device only, never in a transfer; nothing stored, or a value this version does not know, reads as `'light'`
+(the default) and an unknown value is kept; a stored `'auto'` stays Automatisch (only a player who chose it has it).
 
 `settings.favorites` is the list of a parked home-screen feature (Mijn spelletjes, starred games;
 taken out of the code on 7 Dec 2026 to come back in a controlled way). This version shows nothing of

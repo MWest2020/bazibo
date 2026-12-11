@@ -11311,13 +11311,13 @@ def donker_state(page):
 def donker_setting(browser, base, problems):
     """Settings › Licht of donker. With the flag forced off (as after a kill), even on a dark device: no
     data-theme, the paper page, the block hidden. With the flag as release.js ships it (true since 11 Dec 2026,
-    unless killed) on a dark device: the dark page and the block shown, or, killed, the paper page. With it
-    on, under the real CSP at 390x844 by real taps: Automatisch
-    pressed and the page as the device says; Donker on a light device turns the page dark (data-theme, the
-    color-scheme and theme-color metas), is saved and kept after a reload; Licht on a dark device keeps it
-    light with `only light` (a browser does not darken it); Automatisch follows the device when it changes
-    while the page is open; with Settings as tiles (instellingen-tegels) the block sits with Taal and Geluid.
-    Screenshots shots/donker-setting-*."""
+    unless killed) on a dark device: the paper page (Licht is the default, Mark's mail of 11 Dec 2026, 15:15) and
+    the block shown, or, killed, the paper page without the block. With it on, on a dark device, under the real
+    CSP at 390x844 by real taps: nothing chosen is Licht (pressed, first; data-theme light, `only light`, the
+    paper page); Donker turns the page dark (data-theme, the color-scheme and theme-color metas), is saved and
+    kept after a reload; Automatisch follows the device (dark, then light and dark again while the page is
+    open) and is kept after a reload; Licht again keeps it light with `only light`; with Settings as tiles
+    (instellingen-tegels) the block sits with Taal and Geluid. Screenshots shots/donker-setting-*."""
     label = "donker setting"
     ctx, page, errors = donker_ctx(browser, "dark", release=DONKER_OFF)
     start_page(page, base + "/index.html?test", label)
@@ -11335,8 +11335,10 @@ def donker_setting(browser, base, problems):
     ctx, page, errors = donker_ctx(browser, "dark")
     start_page(page, base + "/index.html", label)
     st = donker_state(page)
-    want = ("dark", "rgb(22, 20, 43)") if live else (None, "rgb(251, 247, 240)")
-    if (st["theme"], st["bg"]) != want:
+    # Licht is the default (Mark, 11 Dec 2026): a dark device with nothing chosen gets the paper page, and
+    # `only light`, so no browser darkens it; after a kill the page exactly as before (no data-theme, light)
+    want = ("light", "rgb(251, 247, 240)", "only light") if live else (None, "rgb(251, 247, 240)", "light")
+    if (st["theme"], st["bg"], st["meta"]) != want:
         problems.append(f"{label} as shipped (flag {'on' if live else 'off'}): a dark device gives {st}")
     page.tap("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
@@ -11344,16 +11346,17 @@ def donker_setting(browser, base, problems):
         problems.append(f"{label} as shipped (flag {'on' if live else 'off'}): Licht of donker shown is {page.is_visible('#setting-theme')}")
     ctx.close()
 
-    ctx, page, errors = donker_ctx(browser, "light", release=DONKER_ON, csp=True)
+    ctx, page, errors = donker_ctx(browser, "dark", release=DONKER_ON, csp=True)
     start_page(page, base + "/index.html?test", label)
     st = donker_state(page)
-    if st["theme"] != "light" or st["bg"] != "rgb(251, 247, 240)":
-        problems.append(f"{label}: a light device with Automatisch gives {st}")
+    if st["theme"] != "light" or st["bg"] != "rgb(251, 247, 240)" or st["meta"] != "only light" or st["saved"] is not None \
+            or page.evaluate("document.documentElement.style.colorScheme") not in ("only light", "light only"):
+        problems.append(f"{label}: a dark device with nothing chosen gives {st} (Licht is the default)")
     page.tap("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     page.locator("#setting-theme").scroll_into_view_if_needed()
     pressed = page.evaluate("[...document.querySelectorAll('[data-theme-choice]')].map((b) => [b.dataset.themeChoice, b.getAttribute('aria-pressed'), b.textContent.trim()])")
-    if pressed != [["auto", "true", "Automatisch"], ["light", "false", "Licht"], ["dark", "false", "Donker"]]:
+    if pressed != [["light", "true", "Licht"], ["auto", "false", "Automatisch"], ["dark", "false", "Donker"]]:
         problems.append(f"{label}: the buttons are {pressed}")
     for b in page.locator("[data-theme-choice]").all():
         box = b.bounding_box()
@@ -11364,12 +11367,30 @@ def donker_setting(browser, base, problems):
     page.wait_for_timeout(200)
     st = donker_state(page)
     if st["theme"] != "dark" or st["meta"] != "dark" or st["bar"] != "#16142b" or st["bg"] != "rgb(22, 20, 43)" or st["saved"] != "dark":
-        problems.append(f"{label}: Donker on a light device gives {st}")
+        problems.append(f"{label}: Donker gives {st}")
     page.screenshot(path=str(SHOTS / "donker-setting-dark.png"))
     start_page(page, base + "/index.html?test", label)
     if donker_state(page)["theme"] != "dark":
         problems.append(f"{label}: Donker is not kept after a reload: {donker_state(page)}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("[data-theme-choice='auto']").tap()
+    page.wait_for_timeout(200)
+    st = donker_state(page)
+    if st["theme"] != "dark" or st["meta"] != "dark" or st["saved"] != "auto":
+        problems.append(f"{label}: Automatisch on a dark device gives {st}")
+    page.emulate_media(color_scheme="light")
+    page.wait_for_timeout(200)
+    st = donker_state(page)
+    if st["theme"] != "light" or st["meta"] != "light" or st["bg"] != "rgb(251, 247, 240)":
+        problems.append(f"{label}: Automatisch does not follow the device turning light: {st}")
     page.emulate_media(color_scheme="dark")
+    page.wait_for_timeout(200)
+    if donker_state(page)["theme"] != "dark" or donker_state(page)["saved"] != "auto":
+        problems.append(f"{label}: Automatisch does not follow the device turning dark: {donker_state(page)}")
+    start_page(page, base + "/index.html?test", label)
+    if donker_state(page)["theme"] != "dark" or donker_state(page)["saved"] != "auto":
+        problems.append(f"{label}: a chosen Automatisch is not kept after a reload on a dark device: {donker_state(page)}")
     page.tap("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     page.locator("[data-theme-choice='light']").tap()
@@ -11377,18 +11398,6 @@ def donker_setting(browser, base, problems):
     st = donker_state(page)
     if st["theme"] != "light" or st["meta"] != "only light" or st["saved"] != "light" or page.evaluate("document.documentElement.style.colorScheme") not in ("only light", "light only"):
         problems.append(f"{label}: Licht on a dark device gives {st}")
-    page.locator("[data-theme-choice='auto']").tap()
-    page.wait_for_timeout(200)
-    if donker_state(page)["theme"] != "dark":
-        problems.append(f"{label}: Automatisch on a dark device gives {donker_state(page)}")
-    page.emulate_media(color_scheme="light")
-    page.wait_for_timeout(200)
-    if donker_state(page)["theme"] != "light":
-        problems.append(f"{label}: Automatisch does not follow the device turning light: {donker_state(page)}")
-    page.emulate_media(color_scheme="dark")
-    page.wait_for_timeout(200)
-    if donker_state(page)["theme"] != "dark" or donker_state(page)["saved"] != "auto":
-        problems.append(f"{label}: Automatisch does not follow the device turning dark: {donker_state(page)}")
     csp = page.evaluate("window.__csp || []")
     if real_errors(page, errors) or csp:
         problems.append(f"{label}: page errors {real_errors(page, errors)[:3]} or CSP {csp[:3]}")
@@ -11409,8 +11418,9 @@ def donker_setting(browser, base, problems):
 
 
 def donker_a11y(browser, base, problems):
-    """axe (WCAG 2.0-2.2 A and AA) on the dark and the light look (the flag on, Automatisch, the device dark or
-    light) at 360x640 and 1920x1080: the home screen, Settings, the parental gate and a sample of games
+    """axe (WCAG 2.0-2.2 A and AA) on the dark and the light look (the flag on, a dark device: the light look as
+    it ships, nothing chosen, Licht being the default; the dark look after a real tap on Donker) at 360x640 and
+    1920x1080: the home screen, Settings, the parental gate and a sample of games
     (DONKER_GAMES), each its menu and one screen in play. Any colour-contrast finding fails; other serious or
     critical findings that tests/a11y-baseline.json does not know are printed (the part a11y judges those). Screenshots
     shots/donker-<look>-<w>x<h>-<screen>.png."""
@@ -11440,13 +11450,19 @@ def donker_a11y(browser, base, problems):
 
     for look in ("dark", "light"):
         for w, h in DONKER_SIZES:
-            ctx, page, errors = donker_ctx(browser, look, w, h, release=DONKER_ON)
+            ctx, page, errors = donker_ctx(browser, "dark", w, h, release=DONKER_ON)
 
             def home():
                 start_page(page, base + "/index.html?test", label)
                 page.wait_for_timeout(200)
 
             home()
+            if look == "dark":  # Licht is the default, also on a dark device: Donker by a real tap, kept in the save
+                page.click("#btn-settings")
+                page.wait_for_selector("#screen-settings.active")
+                page.locator("#setting-theme [data-theme-choice='dark']").click()
+                page.wait_for_timeout(300)
+                home()
             check(page, look, w, h, "home")
             page.click("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
