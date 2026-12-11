@@ -310,7 +310,9 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
    `POST /<his id>/collaboration_invites` with `media_id` and `accept=true` (Instagram API with
    Facebook Login, `instagram_basic`, 50 calls a day). An invite that is not listed yet stays
    `pending` and the next runs try again (six tries in three days); then it waits for Mark in the app
-   (Instagram › Profile › Menu › Tags and mentions, or the notification).
+   (Instagram › Profile › Menu › Tags and mentions, or the notification). Once accepted, the post
+   may also be listed among @markwesterweel's own media, so his own queue's "a post from today"
+   check can see it and wait for the next day.
 3. **The story**, only when the Collab was refused: a story on `markwesterweel` with the post's first
    image (or the reel's video) and a mention of `@bazibo_app` (`media_type=STORIES`, `user_tags`). A
    link sticker is not possible: "Publishing stickers (i.e., link, poll, location) is not supported".
