@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 44 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 45 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -54,6 +54,12 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Planets (Planeten)](https://bazibo.nl/en/games/planets/): ages 3-10. The solar system: the planets in order, big and small, warm and cold, moons.
   A solar system to touch. Tap a planet and read how big, warm or cold it is and how many moons it has. A solar system you turn a little with your finger: for ages 3-5, drag three or four planets to their place, which lights up with the planet in it (free); in the full version drag the moons to their planet (ages 6-7), and the whole Solar System with how high Cube jumps on Mars or the Moon and a quiz (ages 8-10). Under a starry sky, with the Sun. Every number comes from NASA.
   NL: Een zonnestelsel om aan te raken. Tik op een planeet en lees hoe groot, warm of koud hij is en hoeveel manen hij heeft. Een zonnestelsel dat je met je vinger een beetje draait: voor 3-5 jaar sleep je drie of vier planeten naar hun plek, die oplicht met de planeet erin (gratis); in de volledige versie de manen naar hun planeet slepen (6-7 jaar), en het hele zonnestelsel met hoe hoog Blokje springt op Mars of de Maan en een quiz (8-10 jaar). Onder een sterrenhemel, met de zon erbij. Alle getallen komen van NASA.
+
+## Games: Bookshelf (Boekenplank)
+
+- [Stories (Verhalen)](https://bazibo.nl/en/games/stories/): ages 3-8. Being read to and reading: short stories from around the world, page by page.
+  Short stories from around the world, page by page, with a picture on every page. Swipe to turn the page, or tap the arrows. Fables and folk tales from Greece, Ghana, Japan, India and Brazil, in our own words. Two stories are free; the full version has them all.
+  NL: Korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde, met een tekening op elke bladzijde. Veeg om te bladeren, of tik op de pijlen. Fabels en volksverhalen uit Griekenland, Ghana, Japan, India en Brazilië, in onze eigen woorden. Twee verhalen zijn gratis; in de volledige versie lees je ze allemaal.
 
 ## Games: Puzzles (Puzzels)
 

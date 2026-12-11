@@ -339,16 +339,16 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
   <p class="note">${esc(u.howOpen(g.title[lang], gr))}</p>
     </div>
-  </div>
+  </div>${others.length ? `
   <h2>${u.more} ${esc(gr)}</h2>
   <ul class="game-list">
 ${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.title[lang])}</a> <span class="meta">${ageLine(agesOf(o, lang), lang)}</span></li>`).join('\n')}
-  </ul>`;
+  </ul>` : ''}`;
   return page({ dir, lang, twin: gameDir(g, OTHER[lang]), title: gameTitle(g, lang), description: gameDescription(g, lang), body, ld: gameLd(g, lang, dir, img) });
 }
 
 // the sections with a game a player can see, as words: "Leren, puzzels, bordspellen, creatief en actie"
-const LIST_WORDS = { nl: { board: 'bordspellen', and: 'en' }, en: { board: 'board games', and: 'and' } };
+const LIST_WORDS = { nl: { board: 'bordspellen', books: 'verhalen', and: 'en' }, en: { board: 'board games', books: 'stories', and: 'and' } };
 function groupList(lang, games = siteGames()) {
   const names = GROUPS.filter((g) => games.some((x) => x.group === g.id))
     .map((g) => (LIST_WORDS[lang][g.id] || groupTitle(g.id, lang)).toLowerCase());

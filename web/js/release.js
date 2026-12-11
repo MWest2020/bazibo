@@ -23,17 +23,18 @@ export const RELEASE = Object.freeze({
   verf: true, // Verf mengen (#195): Mark's "live" 5 Dec 2026
   'aankleden-print': true, // Aankleden, Uit mijn tekeningen (#206): Mark's "live" 5 Dec 2026
   'aankleden-friend': true, // the dressed-up friend in Disco, Beweegdisco and on 3 end cards (#207): Mark's "live" 5 Dec 2026
-  // 'test': on the acceptance site and the PR previews for Mark to check, off for players until his "live"
-  'tekenen-tools': 'test', // Tekenen's Verfemmer and Gladde lijnen (#210)
-  'tekenen-stempels2': 'test', // Tekenen's circle and square stamps (Mark's mail, 7 Dec 2026)
-  'tekenen-kleurwiel': 'test', // Tekenen's Meer kleuren: a sheet of big named swatches (Mark's mail, 7 Dec 2026)
-  'tuintje-nacht': 'test', // Mijn tuintje, the night garden (playtest 5 Dec 2026)
-  'tuintje-merel': 'test', // Mijn tuintje, a female blackbird half of the time
-  'tuintje-zwemmen': 'test', // Mijn tuintje, the duck swims on the pond
-  'afval-meer': 'test', // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026)
+  // 'test' on the acceptance site first; live, with the other parts marked 11 Dec 2026, on Mark's reply to the digest:
+  // "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04)
+  'tekenen-tools': true, // Tekenen's Verfemmer and Gladde lijnen (#210); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'tekenen-stempels2': true, // Tekenen's circle and square stamps (Mark's mail, 7 Dec 2026); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'tekenen-kleurwiel': true, // Tekenen's Meer kleuren: a sheet of big named swatches (Mark's mail, 7 Dec 2026); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'tuintje-nacht': true, // Mijn tuintje, the night garden (playtest 5 Dec 2026); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'tuintje-merel': true, // Mijn tuintje, a female blackbird half of the time; live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'tuintje-zwemmen': true, // Mijn tuintje, the duck swims on the pond; live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'afval-meer': true, // Afval sorteren, more things for 3-5 (Mark's playtest, 5 Dec 2026); live on Mark's "Mag live allemaal." (11 Dec 2026)
   // Winkeltje, Mark's playtest of 5 Dec 2026
-  'winkel-briefjes': 'test', // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20)
-  'winkel-dollar': 'test', // the money setting in the menu: euros or US dollars
+  'winkel-briefjes': true, // the notes of 5 and 20 in more rounds (3-5 pays with a note of 5, change for a note of 20); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'winkel-dollar': true, // the money setting in the menu: euros or US dollars; live on Mark's "Mag live allemaal." (11 Dec 2026)
   gevoelens: true, // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept"); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   planeten: true, // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
@@ -41,27 +42,27 @@ export const RELEASE = Object.freeze({
   'kaart-nl': true, // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-meer': true, // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
-  'woordzoeker-groter': 'test', // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026)
+  'woordzoeker-groter': true, // Woordzoeker: bigger word-list tiles (4-5 most) and other words every play of a menu puzzle (Mark's mail, 8 Dec 2026); live on Mark's "Mag live allemaal." (11 Dec 2026)
   // more words and pictures in the word games, and a fresh puzzle once a tier's levels are done (Mark's mail, 8 Dec 2026);
   // live on Mark's "mag live" (mail of 8 Dec 2026, 22:09)
   'letters-meer': true, // Letters: about 40 words to build for 4-5 (was 12 / 14), the new pictures in every kind of round
   'zweeds-meer': true, // Zweedse puzzel: about 40 words for 4-5 (was 12 / 14), and the 6-7 pool
   'woordzoeker-meer': true, // Woordzoeker: the new words for 4-5 and 6-7
   'doolhof-meer': true, // Egeltje: the new words in Woordjes tiers 1 and 2
-  'letters-45': 'test', // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09)
+  'letters-45': true, // Letters for 4-5: Beginletter first, a capital and its small letter instead of the same letter, every tier 4-5 (Mark's mail, 8 Dec 2026 22:09); live on Mark's "Mag live allemaal." (11 Dec 2026)
   'ouders-instagram': 'test', // Settings › Voor ouders: Volg Bazibo op Instagram, behind the parental gate (Mark's chat, 9 Dec 2026)
-  'gevoelens-ok': 'test', // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze"), and the fourth face in the 3-5 rounds with its ordinary-moment stories (his reply of 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf")
+  'gevoelens-ok': true, // Gevoelens: oké ("gewoon oké") as a face to pick in Hoe voel jij je vandaag? and Teken een gevoel (Mark's mail, 9 Dec 2026: "Kind vroeg ook om een ok-emotie als keuze"), and the fourth face in the 3-5 rounds with its ordinary-moment stories (his reply of 13:01: "Ik bedoelde een vierde optie bij de spelletjes zelf"); live on Mark's "Mag live allemaal." (11 Dec 2026)
   'gevoelens-meer': true, // Gevoelens: more than one face fits a story (Mark's mail of 10 Dec 2026: the tower knocked over, the child picked verrast, "wat ook een legitieme reactie is"): the other faces that fit are accepted with "Ja, dat kan ook!"; live on Mark's "ja, live" (mail of 10 Dec 2026, 11:28)
   'herstart-vangnet': true, // the safety net of a start whose code did not come (js/herstart.js: one reload before the home screen works, then a calm card) and of a game's code that did not come (one more try, then Opnieuw in the page, never a reload); built as quality by default on Mark's "Bouwen" (#221, 10 Dec 2026), a flag only to kill it
-  'groot-scherm': 'test', // classroom touch displays of 24" and up, 1080p and 4K: the whole app larger, as if on a 1280x720 screen (Mark's mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch displaying?"; docs/reference/large-screens.md)
+  'groot-scherm': true, // classroom touch displays of 24" and up, 1080p and 4K: the whole app larger, as if on a 1280x720 screen (Mark's mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch displaying?"; docs/reference/large-screens.md); live on Mark's "Mag live allemaal." (11 Dec 2026)
   eindbord: true, // Schaken, Dammen, Tijgers en geitjes, Vier op een rij: the final board stays in sight, the end card on Verder (a parent's tip Mark forwarded, 10 Dec 2026: "Goede tip. Kunnen we dat erin verwerken?"); live on Mark's "top. even eventueel de zet ook terug kunnen doen. mag dan door live." (mail of 10 Dec 2026, 18:58), with schaak-terug
   'schaak-terug': true, // Schaken: Zet terugnemen also after the end, against the computer the child's move and its answer, together the last move; one win a game (Mark's mail of 10 Dec 2026 on the end board: "top. even eventueel de zet ook terug kunnen doen. mag dan door live.")
   'app-code-tellen': 'test', // the Android app counts a code like the website: one POST to /bazibo/activate with the code and a random install id, retried once (#174; Mark's mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander verhaal"); off: the app checks a code offline only and its CSP allows nothing outside
   'app-code-ios': 'test', // the iOS app takes a code a parent already has too (Settings › Al een code?), next to Apple's own purchase (#163; Mark's mail of 10 Dec 2026: "Ja, dit willen we"; App Store guideline 3.1.3(b)); counted like the Android app with 'app-code-tellen'
   'app-code-ios-site': 'test', // the website says the code works in the iPhone and iPad app from 1.19 (code.whereIos, terms, Vragen en klachten, privacy): on only once Apple approved that version (#163)
   'kwartet-tien': true, // Kwartet with ten sets: farm and sea as the 9th and 10th set, a game of 10 kwartetten in the full version, no age on the set choices (Mark's chat of 10 Dec 2026: "kwartet mag 10 set hebben voor alle leeftijden"); off: the eight sets and 4, 6 or 8 of before; live on Mark's "kwartet-tien live" (mail of 10 Dec 2026)
-  'instellingen-tegels': 'test', // Settings as tiles, Variant A: Taal and Geluid on top, then two groups of tiles that press the buttons Settings already has, the parental gate unchanged (Mark's mail of 10 Dec 2026, "Doe een voorstel", and his answer to issue #326: "Variant A")
-  verhalen: 'test', // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?")
+  'instellingen-tegels': true, // Settings as tiles, Variant A: Taal and Geluid on top, then two groups of tiles that press the buttons Settings already has, the parental gate unchanged (Mark's mail of 10 Dec 2026, "Doe een voorstel", and his answer to issue #326: "Variant A"); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  verhalen: true, // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?"); live on Mark's "Mag live allemaal." (11 Dec 2026)
 });
 
 /** The value that shows a flag in the test builds only (see above). */

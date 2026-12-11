@@ -59,9 +59,9 @@ nothing wrong, no timers, nothing spoken.
   anywhere, moves and comes out. 200 random children (120 actions each) plant, move, take away and fill
   the garden: everything stays on the lawn, a full garden always has something to take away, the saved
   garden loads back the same, and from any garden everything can be taken away.
-- **Release flags:** `tuintje-nacht`, `tuintje-merel` and `tuintje-zwemmen` are `'test'` in
-  `web/js/release.js`: on on the acceptance site and the PR previews, hidden for players until Mark
-  says "live"; while off, there is no night button (a saved
+- **Release flags:** `tuintje-nacht`, `tuintje-merel` and `tuintje-zwemmen` are `true` in
+  `web/js/release.js`, live for players since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04)
+  (before that `'test'`, on acceptance only); a kill turns each off on its own; while off, there is no night button (a saved
   night shows the day), a blackbird is always the male, and a duck on the pond sits still. The fixes
   (the stacking, the English title, the pond's order, the blackbird's colours) are not behind a flag.
 - **Free:** the garden with 10 things (tulip, sunflower, daisy, a bush, an apple tree, a blackbird, a
