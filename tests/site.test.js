@@ -219,3 +219,22 @@ test('the app\'s own pages reach the website\'s pages only on the website (data-
   }
   assert.ok(count >= 2 + 8 * 2, 'the home screen and the eight parents\' pages link them');
 });
+
+test('Verhalen: the page names the books a player sees on the Boekenplank, and no book still behind its flag', () => {
+  const g = games.find((x) => x.id === 'verhalen');
+  if (!g) return; // Verhalen switched off: no page at all (the test above)
+  const live = GAMES.find((x) => x.id === 'verhalen').shelves.filter((sh) => !sh.flag || released(sh.flag));
+  assert.deepEqual(g.books.map((b) => b.id), live.map((sh) => sh.id));
+  assert.ok(live.some((sh) => sh.id === 'wereld'), 'the world book has no flag');
+  const nl = files[`nl/spellen/${g.slug.nl}/index.html`];
+  const en = files[`en/games/${g.slug.en}/index.html`];
+  for (const b of g.books) {
+    assert.ok(nl.includes(b.title.nl.replace(/&/g, '&amp;')), `nl: ${b.id}`);
+    assert.ok(en.includes(b.title.en.replace(/&/g, '&amp;')), `en: ${b.id}`);
+  }
+  for (const sh of GAMES.find((x) => x.id === 'verhalen').shelves.filter((s) => !live.includes(s))) {
+    assert.ok(!nl.includes(sh.id === 'laag' ? 'Lage Landen' : 'Esopet') && !en.includes(sh.id === 'laag' ? 'Low Countries' : 'Esopet'), `${sh.id}: named while its flag is off`);
+  }
+  // never "tap Verhalen": there is no such tile any more
+  assert.ok(!nl.includes('op Verhalen.') && !en.includes('tap Stories'), 'the old Verhalen tile named');
+});

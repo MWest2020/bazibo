@@ -123,7 +123,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'`, waiting for his "live" (his reply of 11 Dec 2026, 13:07, to the research: "ja, lage landen, en deels betaald.
   deels vrij"): `'verhalen-lage-landen'`, Verhalen's second shelf Uit de Lage Landen, six stories of the Netherlands and
   Flanders (two free), the end page on Kaartpuzzel's map of the Netherlands ([Verhalen](../games/verhalen.md#uit-de-lage-landen-the-second-shelf);
-  smoke part `verhalen_lage_landen`). Off: the one shelf as before.
+  smoke part `verhalen_lage_landen`). On, it is a book of its own on the Boekenplank (a tile drawn as a book, opening its own story list). Off: no such book; the home screen shows the world's book alone.
   `'test'`, waiting for his "live" (his mail of 11 Dec 2026, 15:44: "moge de muizen omusubi kororin zingen (tekst zegt
   het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version"): `'verhalen-omusubi2'`, De
   rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
@@ -132,13 +132,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'`, waiting for his "live" (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
   fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
   book (about 1250) in our own words, two free, each ending on its moral and the old booklet
-  ([Verhalen](../games/verhalen.md#esopet-a-booklet-of-its-own); smoke part `verhalen_esopet`). Off: no Esopet shelf.
+  ([Verhalen](../games/verhalen.md#esopet-a-booklet-of-its-own); smoke part `verhalen_esopet`). On, it is a book of its own on the Boekenplank. Off: no Esopet book.
   On since 11 Dec 2026 (above; "Boekenplank ook leuk"), `'test'` before (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
   page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
   `verhalen_hidden` checks nothing shows while it is off, and says "nothing to check" while it is on; [Verhalen](../games/verhalen.md)). No other smoke part needs it
-  off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its tile (off: no section at all),
+  off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its books, since Mark's mail of 11 Dec 2026 a tile per collection drawn as a book, Van over de wereld always and the other two by their flags (off: no section at all; smoke part `verhalen_books` with every book on),
   so `home_targets` expects the sections from the flag (`home_order()`: Boekenplank after Leren while it is on).
   The website now has its pages (`tools/gen-site.mjs`: Verhalen / Stories in the group Boekenplank, with their screenshots), so a kill
   rewrites them with the stamp, as for Kwartet (#329).
