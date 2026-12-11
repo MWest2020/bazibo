@@ -1,0 +1,188 @@
+// Verhalen (Stories): the scene lint. Nothing in a picture floats, and each story keeps its characters in their
+// colours. Mark, 11 Dec 2026, on a sturgeon hanging in the air in front of the fishers of Kampen: "Dit kan natuurlijk
+// niet. de vis zweeft voor de mensen... niets houdt hem vast. dit wordt gezien als instant ai-slop."
+//
+// Every thing of every scene stands on the ground of its background, lies in its water, or says in its options what
+// holds it (scenes.js: `on` and `by`); a thing may only be in the air in a flying, jumping or falling pose. This does
+// not see whether a hand really reaches a handle: that is for the eye (docs/games/verhalen.md, "Pictures that hold
+// together"). It makes a picture that floats something in the air a failing test, not a matter of luck.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { STORIES, scenesOf } from '../web/games/verhalen/stories.js';
+import { SCENES, FLOORS, MARKS, AFLOAT, AIR_POSES, FAR_SCALE } from '../web/games/verhalen/scenes.js';
+import { BACKGROUND_IDS } from '../web/games/verhalen/art.js';
+
+/** A closed path of the backgrounds (M L H V Q T, absolute or relative, Z) as a polygon of points. */
+function polygon(d) {
+  const pts = [];
+  let x = 0;
+  let y = 0;
+  let cx = 0; // the last control point, for T
+  let cy = 0;
+  let prevQ = false;
+  const quad = (x1, y1, x2, y2) => {
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      pts.push([(1 - t) ** 2 * x + 2 * t * (1 - t) * x1 + t * t * x2, (1 - t) ** 2 * y + 2 * t * (1 - t) * y1 + t * t * y2]);
+    }
+    [cx, cy, x, y, prevQ] = [x1, y1, x2, y2, true];
+  };
+  const toks = d.match(/[MLHVQTZmlhvqtz]|-?\d*\.?\d+/g);
+  let cmd = '';
+  for (let i = 0; i < toks.length; ) {
+    if (/[A-Za-z]/.test(toks[i])) cmd = toks[i++];
+    const n = () => Number(toks[i++]);
+    const rel = cmd === cmd.toLowerCase();
+    const bx = rel ? x : 0;
+    const by = rel ? y : 0;
+    switch (cmd.toUpperCase()) {
+      case 'M':
+      case 'L': {
+        x = bx + n();
+        y = by + n();
+        pts.push([x, y]);
+        prevQ = false;
+        break;
+      }
+      case 'H':
+        x = bx + n();
+        pts.push([x, y]);
+        prevQ = false;
+        break;
+      case 'V':
+        y = (rel ? y : 0) + n();
+        pts.push([x, y]);
+        prevQ = false;
+        break;
+      case 'Q': {
+        const x1 = bx + n();
+        const y1 = by + n();
+        quad(x1, y1, bx + n(), by + n());
+        break;
+      }
+      case 'T': {
+        const x1 = prevQ ? 2 * x - cx : x;
+        const y1 = prevQ ? 2 * y - cy : y;
+        quad(x1, y1, bx + n(), by + n());
+        break;
+      }
+      case 'Z':
+        break;
+      default:
+        throw new Error(`path command ${cmd}`);
+    }
+  }
+  return pts;
+}
+
+const inside = (region, px, py) => {
+  if (Array.isArray(region) && typeof region[0] === 'number') {
+    const [ex, ey, rx, ry] = region;
+    return ((px - ex) / rx) ** 2 + ((py - ey) / ry) ** 2 <= 1;
+  }
+  const poly = polygon(region);
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+/** What the background has at (x, y): the last region painted there ('ground', 'far', 'water', 'perch', 'wall'), or 'sky'. */
+const surface = (bg, x, y) => {
+  let what = 'sky';
+  for (const [kind, region] of FLOORS[bg]) if (inside(region, x, y)) what = kind;
+  return what;
+};
+
+// a thing's feet may sit a few pixels above the edge they stand on (the outlines are round)
+const SINK = 6;
+const NEAR = 160; // a holder or a thing to stand on is this close (in x), or it is not the one
+
+test('the polygon of a background edge follows its curve', () => {
+  assert.equal(surface('meadow', 200, 280), 'ground');
+  assert.equal(surface('meadow', 200, 150), 'sky');
+  assert.equal(surface('pond', 200, 250), 'water');
+  assert.equal(surface('pond', 30, 210), 'ground');
+  assert.equal(surface('dyke', 40, 250), 'ground', 'the dyke is painted over the water');
+  assert.equal(surface('dyke', 300, 250), 'water');
+  assert.equal(surface('river', 200, 220), 'water');
+  assert.equal(surface('river', 200, 280), 'ground');
+  assert.equal(surface('oak', 180, 114), 'perch');
+  assert.equal(surface('meadow', 60, 200), 'far', 'the far meadow, behind the near one');
+});
+
+test('every background of a scene says where things can stand', () => {
+  for (const id of BACKGROUND_IDS) if (Object.values(SCENES).some((sc) => sc.bg === id)) assert.ok(Object.hasOwn(FLOORS, id), `FLOORS.${id}`);
+  for (const id of Object.keys(FLOORS)) assert.ok(BACKGROUND_IDS.includes(id), `FLOORS.${id}: no such background`);
+});
+
+test('nothing floats: every thing stands on the ground, lies in the water, or says what holds it', () => {
+  const ON = ['ground', 'water', 'air', 'on', 'held', 'perch', 'wall'];
+  const wrong = [];
+  for (const s of STORIES) {
+    for (const id of scenesOf(s)) {
+      const sc = SCENES[id];
+      sc.items.forEach(([kind, x, y, sc2 = 1, o = {}], i) => {
+        const tag = `${id} #${i} ${kind}`;
+        if (MARKS.includes(kind) && !o.on) return;
+        // a held pose is never on its own: the scene says who holds it
+        const on = o.on || (o.pose === 'held' ? 'held' : AFLOAT.includes(kind) || o.float ? 'water' : 'ground');
+        if (!ON.includes(on)) return wrong.push(`${tag}: on '${on}'?`);
+        if (on === 'air') {
+          if (!AIR_POSES.includes(o.pose)) wrong.push(`${tag}: in the air without a flying, jumping or falling pose`);
+          return;
+        }
+        if (on === 'on' || on === 'held') {
+          const others = sc.items.filter(([k], j) => j !== i && k === o.by);
+          if (!o.by || !others.length) return wrong.push(`${tag}: ${on} by '${o.by}', which is not in the scene`);
+          if (!others.some(([, bx]) => Math.abs(bx - x) <= NEAR)) wrong.push(`${tag}: ${on} by a ${o.by} too far away`);
+          if (on === 'on' && !others.some(([, , byy]) => byy >= y - SINK)) wrong.push(`${tag}: stands on a ${o.by} that is above it`);
+          return;
+        }
+        const here = surface(sc.bg, x, Math.min(y + SINK, 299));
+        if (on === 'ground' && here === 'far') {
+          if (sc2 > FAR_SCALE) wrong.push(`${tag} at ${x},${y}: on the far ground, but drawn as big as near (x${sc2})`);
+        } else if (here !== on) wrong.push(`${tag} at ${x},${y}: wants ${on}, the background has ${here} there`);
+      });
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+// ---- the characters keep their colours within a story ----
+
+const COLOURED = { bird: 'colour', mouse: 'fur', earthling: 'coat' };
+test("a story's characters keep their colours: one bird is one colour, the people are their cast", () => {
+  for (const s of STORIES) {
+    const items = scenesOf(s).flatMap((id) => SCENES[id].items);
+    // a bird that comes back is the same bird: one colour per story
+    const birds = new Set(items.filter(([k]) => k === 'bird').map(([, , , , o = {}]) => o.colour || '#4f8fe0'));
+    assert.ok(birds.size <= 1, `${s.id}: birds in ${[...birds].join(', ')}`);
+    // the people are drawn from their cast (who), never coloured in a scene
+    for (const [k, , , , o = {}] of items) {
+      if (k === 'folk' || k === 'person') {
+        assert.ok(o.who, `${s.id}: a ${k} without a who`);
+        for (const c of ['coat', 'hair', 'trousers', 'colour', 'fur']) assert.ok(!(c in o), `${s.id}: ${k} ${o.who} coloured in the scene (${c})`);
+      } else if (!(k in COLOURED)) {
+        for (const c of ['coat', 'hair', 'colour', 'fur']) assert.ok(!(c in o), `${s.id}: ${k} coloured in the scene (${c})`);
+      }
+    }
+    // mice come in two furs, the earth folk in their three coats: no stray colours
+    const furs = new Set(items.filter(([k]) => k === 'mouse').map(([, , , , o = {}]) => o.fur || '#b8b3cc'));
+    for (const f of furs) assert.ok(['#b8b3cc', '#cdb8a4'].includes(f), `${s.id}: a mouse in ${f}`);
+    const coats = new Set(items.filter(([k]) => k === 'earthling').map(([, , , , o = {}]) => o.coat || '#8a6a4a'));
+    for (const c of coats) assert.ok(['#8a6a4a', '#6a7a4a', '#9a5a3a'].includes(c), `${s.id}: an earthling in ${c}`);
+  }
+});
+
+test('the support words in the scenes are the ones the lint knows', () => {
+  for (const [id, sc] of Object.entries(SCENES)) {
+    for (const [kind, , , , o = {}] of sc.items) {
+      if ('by' in o) assert.ok(['on', 'held'].includes(o.on), `${id}: ${kind} has a by but is not on or held`);
+      if (o.on === 'air') assert.ok(AIR_POSES.includes(o.pose), `${id}: ${kind} in the air`);
+    }
+  }
+});

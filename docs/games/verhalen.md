@@ -207,6 +207,39 @@ a cupboard, a little door in the mountain, and six backgrounds (a brook with a b
 field, a frog pond, a picnic cloth). Reused: the mice, frogs, heron, birds, hare and tortoise of `art.js` and the cat
 and the log of `art-ll.js`.
 
+## Pictures that hold together
+
+Mark's mail of 11 Dec 2026, on De Kamper steur: "Dit kan natuurlijk niet. de vis zweeft voor de mensen... niets
+houdt hem vast. dit wordt gezien als instant ai-slop." Every page of every shelf was rendered to PNG with Playwright,
+looked at by eye and by a second, independent reviewer, and fixed where it did not hold together.
+
+- **Nothing floats.** The sturgeon lies across the boat when it is caught (the sail rolled up on the mast), is carried
+  to town on a pole over two fishers' shoulders in two rope loops (`yoke`, `sling`), wears its bell while they still
+  carry it, and swims half under the water's surface (`water`). Birds sit on a bush, a finish post or a branch, or fly
+  with their wings out; Reiger's feet grip the guitar's neck; a falling pot, sack, log or cheese lies where it landed;
+  the open box's lid stands on its hinge; the mallet is in the mouse's paw; Anansi's web has threads to the trees; the
+  windmills stand on a far bank, not on the water; the pole reaches the cradle; the giant's hands hold the stone; a
+  net lies over the lion, not around him like a cage; the rope runs through the pullers' hands to the stone; the earth
+  folk's hands hold their pans; the lion's paw the mouse stands on is his own leg; Pad dances on his legs; the baby's
+  face shows over the cradle's rim (the hood hid it).
+- **Things are their size.** A mouse is small next to an elephant; the earth folk are as big as their own door, and
+  the farm is far off behind them; the children who wave at Beiaard are not bigger than his riders; Fenna's elephant is
+  in a thought bubble, not on a cloud in the sky.
+- **Text and picture agree.** De leeuw en de muis 1: the mouse runs over the lion's head (the text said nose), 2: the
+  lion holds the mouse on his paw; Het Ros Beiaard 8: the brothers stroke him (they stood apart while the text said
+  they hugged him). De schildpad en de haas and De berg en het muisje keep one blue bird each.
+- **No filler.** Sparkles and hearts only where they mean something (an idea, the gold of Stavoren, the magic of
+  Beiaard growing, a last page of friendship); the ones that just sat in the sky are gone.
+
+**The guard** (`tests/verhalen-scenes.test.js`): every thing in a scene stands on the ground of its background, lies
+in its water, or says in its options what holds it (`on: 'water' | 'air' | 'on' | 'held' | 'perch' | 'wall'`, with
+`by` naming the holder; `scenes.js`). The backgrounds say where their ground, far ground, water, branch and wall are
+(`FLOORS`, the same paths they fill); clouds, notes and hearts weigh nothing (`MARKS`); a thing may be in the air only
+in a flying, jumping or falling pose; a thing on the far ground is drawn small (`FAR_SCALE`); a held pose without a
+holder fails. Per story: one bird is one colour, the people are drawn from their cast and never coloured in a scene,
+the mice and the earth folk keep their few colours. It cannot see whether a hand reaches a handle: that stays for the
+eye, so a new scene is rendered and looked at before it ships.
+
 ## Later: true stories ("feitenverhaaltjes")
 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
@@ -230,7 +263,8 @@ as Planeten's facts do.
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
-- Tests: `tests/verhalen.test.js` (with Esopet: the flag, the seven fables in order, two free, every moral and source
+- Tests: `tests/verhalen-scenes.test.js` (nothing floats, the characters keep their colours: [Pictures that hold
+  together](#pictures-that-hold-together)); `tests/verhalen.test.js` (with Esopet: the flag, the seven fables in order, two free, every moral and source
   line in every language, gentle words, the booklet end page, the art's names, offline; with Rijstbal's song and part 2: the flag, off the shelf and texts as before, the song on
   its pages within 24 words, the gentle words, the dim dark burrow; with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
   map's projection against the pack's capitals, each pin inside its province and Dendermonde on the grey land

@@ -113,8 +113,9 @@ const who = ({ who: id = 'townA', pose, face } = {}) => folk({ ...CAST[id], ...(
 /** The giant of a child's daydream (Hunebedden 3-4): big, round and smiling, lifting a stone like a marble. */
 function giant({ pose = 'lift' } = {}) {
   const coat = '#7fb069';
-  const stone = pose === 'lift' ? `<ellipse cx="0" cy="-232" rx="34" ry="20" fill="#adb5c2" ${S}/><path d="M-18 -238q10 -6 22 -4" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/>` : '';
-  const arms = pose === 'lift' ? `${tube('M-34 -150q-16 -40 -14 -76', coat, 20)}${tube('M34 -150q16 -40 14 -76', coat, 20)}<circle cx="-20" cy="-222" r="11" fill="${SKIN}" ${S}/><circle cx="20" cy="-222" r="11" fill="${SKIN}" ${S}/>` : `${tube('M-36 -150q-22 30 -16 60', coat, 20)}${tube('M36 -150q22 30 16 60', coat, 20)}`;
+  // lifting: the stone held up between its two hands, high over its head (the hands on the stone's sides)
+  const stone = pose === 'lift' ? `<ellipse cx="0" cy="-250" rx="30" ry="19" fill="#adb5c2" ${S}/><path d="M-16 -256q10 -6 22 -4" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/><circle cx="-31" cy="-247" r="11" fill="${SKIN}" ${S}/><circle cx="31" cy="-247" r="11" fill="${SKIN}" ${S}/>` : '';
+  const arms = pose === 'lift' ? `${tube('M-34 -150q-12 -44 -32 -92', coat, 20)}${tube('M34 -150q12 -44 32 -92', coat, 20)}` : `${tube('M-36 -150q-22 30 -16 60', coat, 20)}${tube('M36 -150q22 30 16 60', coat, 20)}`;
   return `<rect x="-30" y="-60" width="24" height="58" rx="10" fill="#8a6a4a" ${S}/><rect x="6" y="-60" width="24" height="58" rx="10" fill="#8a6a4a" ${S}/>
     <ellipse cx="-18" cy="-2" rx="20" ry="8" fill="#6b4128" ${S}/><ellipse cx="18" cy="-2" rx="20" ry="8" fill="#6b4128" ${S}/>
     <path d="M-46 -50q-6 -100 46 -106q52 6 46 106z" fill="${coat}" ${S}/><path d="M-40 -70h80" stroke="#5f8f4c" stroke-width="8"/>
@@ -178,7 +179,7 @@ function sturgeon({ bell = false, pose = 'swim' } = {}) {
   const light = '#d6e2ec';
   const bend = pose === 'swim' ? -6 : 0;
   const plates = Array.from({ length: 6 }, (_, k) => `<path d="M${-46 + k * 16} -38l5 -7 5 7z" fill="#7f95ab" ${S2}/>`).join('');
-  const ring = bell ? `<path d="M30 -38q4 16 0 28" fill="none" stroke="#e85d75" stroke-width="3"/><path d="M26 -14q4 -12 10 0q2 6 -5 8q-7 -2 -5 -8z" fill="#ffd166" ${S2}/><circle cx="31" cy="-5" r="2" fill="${INK}"/>` : '';
+  const ring = bell ? `<path d="M30 -40q5 14 0 26" fill="none" stroke="#e85d75" stroke-width="4"/><path d="M20 2q0 -20 10 -20q10 0 10 20z" fill="#ffd166" ${S2}/><circle cx="30" cy="5" r="3" fill="${INK}"/>` : '';
   return `<g transform="rotate(${bend})"><path d="M-62 -24l-24 -18v36z" fill="${c}" ${S}/><path d="M-66 -24q10 -18 56 -16q40 0 60 10q14 6 22 8q-8 2 -22 6q-20 10 -60 10q-46 0 -56 -18z" fill="${c}" ${S}/>
     <path d="M-60 -22q40 8 104 0" fill="none" stroke="${light}" stroke-width="7" stroke-linecap="round"/>${plates}
     <path d="M-10 -12l8 14 10 -12z" fill="#7f95ab" ${S2}/><path d="M40 -14q4 6 0 10M46 -14q4 6 0 10" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
@@ -208,7 +209,7 @@ function hen() {
 function earthling({ coat = '#8a6a4a', pose = 'walk', carry = '' } = {}) {
   const arm = (x, r) => `<g transform="rotate(${r} ${x} -30)"><rect x="${x - 4}" y="-30" width="8" height="16" rx="4" fill="${coat}" ${S2}/><circle cx="${x}" cy="-13" r="3.6" fill="${SKIN}" ${S2}/></g>`;
   const arms = pose === 'wave' ? `${arm(-12, 20)}${arm(12, -150)}` : pose === 'polish' ? `${arm(-12, -60)}${arm(12, 60)}` : `${arm(-12, -40)}${arm(12, 40)}`;
-  const pan = carry === 'pan' ? `<g transform="translate(0 -20)"><path d="M-14 0h28l-3 10h-22z" fill="#b8c2cc" ${S2}/><path d="M14 2h12" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M-8 3h10" stroke="#fff" stroke-width="2" opacity="0.7"/></g>` : '';
+  const pan = carry === 'pan' ? `<g transform="translate(0 -20)"><path d="M-14 0h28l-3 10h-22z" fill="#b8c2cc" ${S2}/><path d="M14 2h12" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M-8 3h10" stroke="#fff" stroke-width="2" opacity="0.7"/><circle cx="-14" cy="2" r="3.8" fill="${SKIN}" ${S2}/><circle cx="20" cy="2" r="3.8" fill="${SKIN}" ${S2}/></g>` : '';
   const shine = pose === 'polish' ? `${star4(18, -36, 5, '#fff3b0')}` : '';
   return `<ellipse cx="-5" cy="-2" rx="6" ry="3.4" fill="#5a3a2a" ${S2}/><ellipse cx="5" cy="-2" rx="6" ry="3.4" fill="#5a3a2a" ${S2}/>
     <path d="M-13 -4q-2 -26 13 -28q15 2 13 28z" fill="${coat}" ${S}/>${arms}${pan}
@@ -254,8 +255,24 @@ const bell = () => `<path d="M-10 0q0 -24 10 -24q10 0 10 24z" fill="#ffd166" ${S
 /** A plate stacked with pancakes (Kamper steur 9). */
 const pancakes = () => `<ellipse cx="0" cy="-3" rx="34" ry="8" fill="#fff" ${S}/>${[0, 1, 2, 3].map((k) => `<ellipse cx="0" cy="${-10 - k * 6}" rx="26" ry="6" fill="${k % 2 ? '#f2c14e' : '#e8b04f'}" ${S2}/>`).join('')}<path d="M-6 -32q6 -6 12 0q-6 4 -12 0z" fill="#fff3b0" ${S2}/>`;
 
-/** A fishing boat (Kamper steur 1-2), facing right. */
-const boat = () => `<path d="M-6 -30v-70" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><path d="M-2 -96q40 30 40 60h-40z" fill="#fbf2dc" ${S}/><path d="M-70 -32q70 6 140 0l-12 28q-58 10 -116 0z" fill="#4f8fe0" ${S}/><path d="M-62 -20q62 6 124 0" fill="none" stroke="#fff" stroke-width="3"/>`;
+/** A fishing boat (Kamper steur 1-2), facing right; `sail: false`: the sail taken down while they fish (a bare mast with its pennant). */
+const boat = ({ sail = true } = {}) =>
+  `<path d="M-6 -30v-70" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/>${sail ? `<path d="M-2 -96q40 30 40 60h-40z" fill="#fbf2dc" ${S}/>` : `<path d="M-4 -100l16 5 -16 5z" fill="#e85d75" ${S2}/>`}<path d="M-70 -32q70 6 140 0l-12 28q-58 10 -116 0z" fill="#4f8fe0" ${S}/><path d="M-62 -20q62 6 124 0" fill="none" stroke="#fff" stroke-width="3"/>`;
+
+/** The carrying pole of Kampen (Kamper steur 3 and 6): a pole `w` wide that rests on two fishers' shoulders, its
+ *  middle at (0, 0), with two ropes hanging `h` down to the sturgeon that lies in their loops (`sling`). */
+const yoke = ({ w = 150, h = 26 } = {}) =>
+  `<path d="M-26 0V${h + 4}M26 0V${h + 4}" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/><path d="M${-w / 2 - 10} 0H${w / 2 + 10}" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M${-w / 2 - 10} 0H${w / 2 + 10}" stroke="#c4874f" stroke-width="5" stroke-linecap="round"/>`;
+
+/** The front of the two rope loops, drawn over the sturgeon so it lies in them: from `h` under the pole round a fish `fh` high. */
+const sling = ({ h = 26, fh = 34 } = {}) => [-26, 26].map((x) => `<path d="M${x - 6} ${h}V${h + fh}q6 8 12 0V${h}" fill="none" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+
+/** River water drawn over the lower half of something swimming in it (Kamper steur 4 and 7), `w` wide. */
+const water = ({ w = 120, col = '#7fb8e0' } = {}) => `<path d="M${-w / 2} 0q${w / 8} -6 ${w / 4} 0t${w / 4} 0t${w / 4} 0t${w / 4} 0V22H${-w / 2}z" fill="${col}"/><path d="M${-w / 2} 0q${w / 8} -6 ${w / 4} 0t${w / 4} 0t${w / 4} 0t${w / 4} 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+
+/** A thought, as a cloud with little bubbles down to the one who thinks it (Hunebedden 6): the bubbles go down
+ *  and to the left, so the one thinking stands below-left of it. */
+const dream = () => `${blob([[-36, -6, 22], [-10, -22, 28], [22, -16, 26], [44, -2, 18], [0, 4, 24]], '#fff', 2.4)}<circle cx="-46" cy="34" r="7" fill="#fff" ${S2}/><circle cx="-62" cy="52" r="4.6" fill="#fff" ${S2}/>`;
 
 /** The wooden cradle of Kinderdijk, side view; `baby`: the baby asleep in it, warm under a blanket;
  *  `float`: ripples round it on the water. */
@@ -263,12 +280,12 @@ function cradle({ baby = false, float = false } = {}) {
   const kid = baby ? `<circle cx="-22" cy="-40" r="11" fill="${SKIN}" ${S}/>${shut(-26, -41, 2.4)}${shut(-18, -41, 2.4)}${cheek(-28, -37, 2.4)}${cheek(-16, -37, 2.4)}<path d="M-30 -48q8 -8 16 0" fill="none" stroke="#c9a26b" stroke-width="3" stroke-linecap="round"/><path d="M-14 -38q24 -14 46 -2v6h-46z" fill="#f49ac1" ${S}/><path d="M-6 -36l4 4M8 -40l4 4M20 -38l4 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : '';
   const ripples = float ? `<path d="M-70 4q14 -6 28 0t28 0t28 0t28 0t28 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : '';
   const hood = `<path d="M-52 -34v-22q0 -22 24 -22q16 0 20 16l-4 28z" fill="#f3d9a8" ${S}/><path d="M-44 -38q2 -22 18 -28M-34 -36q0 -18 12 -26" fill="none" stroke="#d9b26f" stroke-width="2.2" stroke-linecap="round"/>`;
-  return `${kid}${hood}<path d="M-50 -34h96q4 26 -14 34h-68q-18 -8 -14 -34z" fill="#c4874f" ${S}/>
+  return `${hood}${kid}<path d="M-50 -34h96q4 26 -14 34h-68q-18 -8 -14 -34z" fill="#c4874f" ${S}/>
     <path d="M-40 -18h72" stroke="#9b6a3c" stroke-width="2.4"/><path d="M-36 0q-14 6 -20 -2M32 0q14 6 20 -2" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>${ripples}`;
 }
 
-/** A long pole held out over the water (Kinderdijk 7), from (0, 0) up and to the right. */
-const pole = () => `<path d="M0 0L130 -40" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M0 0L130 -40" stroke="#c4874f" stroke-width="4" stroke-linecap="round"/><path d="M130 -40q10 4 6 14" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+/** A long pole held out over the water (Kinderdijk 7), from the hands at (0, 0) to (dx, dy), with a hook at its end. */
+const pole = ({ dx = 130, dy = -40 } = {}) => `<path d="M0 0L${dx} ${dy}" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M0 0L${dx} ${dy}" stroke="#c4874f" stroke-width="4" stroke-linecap="round"/><path d="M${dx} ${dy}q10 4 6 14" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
 
 /** A saucer of milk (Kinderdijk 9). */
 const milk = () => `<ellipse cx="0" cy="-4" rx="22" ry="6" fill="#4f8fe0" ${S}/><ellipse cx="0" cy="-6" rx="15" ry="3.4" fill="#fff"/>`;
@@ -283,7 +300,7 @@ const stones = () => blob([[-30, -16, 18], [0, -22, 24], [30, -14, 16]], '#adb5c
 const log = () => `<rect x="-60" y="-20" width="120" height="20" rx="10" fill="#a0703f" ${S}/><ellipse cx="60" cy="-10" rx="7" ry="10" fill="#d9b26f" ${S2}/><circle cx="60" cy="-10" r="3" fill="none" stroke="#a0703f" stroke-width="1.6"/><path d="M-40 -14h30M0 -8h34" stroke="#7a4f2a" stroke-width="2"/>`;
 
 /** A thick rope, pulled taut to the right. */
-const rope = () => `<path d="M0 0q60 -10 120 -4" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M0 0q60 -10 120 -4" fill="none" stroke="#e0c08a" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>`;
+const rope = ({ len = 120 } = {}) => `<path d="M0 0q${len / 2} -10 ${len} -4" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M0 0q${len / 2} -10 ${len} -4" fill="none" stroke="#e0c08a" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>`;
 
 /** A pebble rolling on two twigs (Hunebedden 8). */
 const pebble = () => `<path d="M-30 0h24M6 0h24" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-12" rx="16" ry="11" fill="#adb5c2" ${S}/><path d="M-6 -18q6 -4 12 -2" fill="none" stroke="#fff" stroke-width="2.4" opacity="0.7" stroke-linecap="round"/>`;
@@ -314,7 +331,7 @@ const nightWindow = ({ sill = false } = {}) =>
     : `<rect x="-90" y="-170" width="180" height="170" fill="#fbf7f0" ${S}/><path d="M-90 -170h180" stroke="#7a4f2a" stroke-width="6"/><rect x="-66" y="-150" width="132" height="136" rx="4" fill="#ffe8b0" ${S}/><path d="M-66 -82h132" stroke="${INK}" stroke-width="4"/>`;
 
 /** The hill of the earth folk, with a round little door in it (Aardmannetjes 6). */
-const hillDoor = () => `<rect x="40" y="-92" width="16" height="30" rx="3" fill="#a8a0b8" ${S2}/><path d="M44 -98q-6 -8 0 -14t0 -14M54 -98q-6 -8 0 -14t0 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-110 0q40 -90 110 -90q70 0 110 90z" fill="#8bd17c" ${S}/><path d="M-16 0v-26q16 -20 32 0v26z" fill="#a0703f" ${S}/><circle cx="8" cy="-12" r="2.4" fill="#ffd166"/><path d="M-60 -30l6 -10 6 10M50 -40l5 -8 5 8" fill="none" stroke="#5fa04a" stroke-width="2.4" stroke-linecap="round"/>`;
+const hillDoor = () => `<rect x="40" y="-92" width="16" height="30" rx="3" fill="#a8a0b8" ${S2}/><path d="M44 -98q-6 -8 0 -14t0 -14M54 -98q-6 -8 0 -14t0 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-110 0q40 -90 110 -90q70 0 110 90z" fill="#8bd17c" ${S}/><path d="M-22 0v-40q22 -26 44 0v40z" fill="#a0703f" ${S}/><circle cx="12" cy="-18" r="3" fill="#ffd166"/><path d="M-60 -30l6 -10 6 10M50 -40l5 -8 5 8" fill="none" stroke="#5fa04a" stroke-width="2.4" stroke-linecap="round"/>`;
 
 /** A stream across the meadow (Beiaard 3). */
 const stream = () => `<path d="M-200 -10q100 -14 200 -4t200 -6v26q-100 10 -200 4t-200 4z" fill="#8cc6e8" ${S}/><path d="M-150 0q20 -6 40 0M10 2q20 -6 40 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
@@ -359,6 +376,10 @@ export const LL_THINGS = Object.freeze({
   boat,
   cradle,
   pole,
+  yoke,
+  sling,
+  water,
+  dream,
   milk,
   stove,
   stones,
@@ -395,7 +416,10 @@ const towers = (x, y) => `<rect x="${x}" y="${y - 70}" width="26" height="70" fi
 
 /** The dyke on the left with people's dry ground on top, the high water on the right; `storm`: a grey, rainy sky. */
 const dyke = (storm) =>
-  `${rect(storm ? '#9aa5bf' : '#ffe6c4')}${storm ? `${place(cloud('#c9cfdd'), 300, 50, 1.3)}${place(rain(), 260, 200, 1)}` : sun(360, 60, 24)}${place(icon({ id: 'ZH' }), 330, 166, 0.5)}<path d="M0 196q200 -10 400 0V${H}H0z" fill="${storm ? '#6f98bf' : '#8cc6e8'}" ${S}/>${waveLine(232, 150, 400, 40, storm ? '#dfe8f2' : '#fff')}${waveLine(266, 170, 400, 40, storm ? '#dfe8f2' : '#fff')}<path d="M0 186q80 -8 140 4l40 110H0z" fill="#9fd67a" ${S}/>`;
+  `${rect(storm ? '#9aa5bf' : '#ffe6c4')}${storm ? `${place(cloud('#c9cfdd'), 300, 50, 1.3)}${place(rain(), 260, 200, 1)}` : sun(360, 60, 24)}<path d="M160 186q120 -8 240 -4v14H160z" fill="${storm ? '#7fae6a' : '#9fd67a'}" ${S}/>${place(icon({ id: 'ZH' }), 330, 188, 0.5)}<path d="M0 196q200 -10 400 0V${H}H0z" fill="${storm ? '#6f98bf' : '#8cc6e8'}" ${S}/>${waveLine(232, 150, 400, 40, storm ? '#dfe8f2' : '#fff')}${waveLine(266, 170, 400, 40, storm ? '#dfe8f2' : '#fff')}<path d="M0 186q80 -8 140 4l40 110H0z" fill="#9fd67a" ${S}/>`;
+
+/** A small birch on the heath: a white trunk with dark marks and a light green crown. */
+const birch = (x, y) => `<path d="M${x} ${y}v-46" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M${x} ${y}v-46" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M${x - 2} ${y - 12}h4M${x - 2} ${y - 26}h4M${x - 2} ${y - 38}h4" stroke="${INK}" stroke-width="1.6"/>${blob([[x - 12, y - 52, 12], [x + 2, y - 62, 15], [x + 14, y - 50, 11]], '#a8d07a', 2.2)}`;
 
 const heather = (y) => [30, 90, 170, 250, 330, 380].map((x, i) => blob([[x - 8, y + (i % 2) * 6, 7], [x + 4, y - 4 + (i % 2) * 6, 8], [x + 14, y + 2 + (i % 2) * 6, 6]], '#b88ac9', 2)).join('');
 
@@ -404,13 +428,13 @@ const LL_BACKGROUNDS = Object.freeze({
   harbour: () => `${rect('#cfe8ff')}${sun(330, 50)}${place(cloud(), 110, 60, 0.8)}${gables(6, 176, 4)}<rect x="0" y="176" width="190" height="14" fill="#c9b08a" ${S}/><path d="M0 190h190q100 -14 210 -14V246H0z" fill="#7fb8e0" ${S}/>${waveLine(206, 200, 400)}${waveLine(228)}<path d="M0 244h${W}V${H}H0z" fill="#c9b08a" ${S}/><path d="M0 268h400M60 244v24M150 244v24M240 244v24M330 244v24M100 268v32M200 268v32M300 268v32" stroke="#a8906a" stroke-width="2"/>`,
   sea: () => `${rect('#cfe8ff')}${sun(60, 54)}${place(cloud(), 300, 60, 0.9)}<path d="M0 190q200 -12 400 0V${H}H0z" fill="#7fb8e0" ${S}/>${waveLine(214)}${waveLine(250)}${waveLine(284)}`,
   // Drenthe: the heath
-  heath: () => `${rect('#e3f1ff')}${sun(330, 56)}${place(cloud(), 90, 70, 0.8)}<path d="M0 196q120 -30 220 -8t180 -12V${H}H0z" fill="#c9b3d9"/><path d="M0 236q140 -16 240 -4t160 -6V${H}H0z" fill="#a8c98a" ${S}/>${heather(214)}<path d="M40 196v-50M44 170l10 -8M366 190v-44M362 164l-10 -8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M40 196v-50M366 190v-44" stroke="${INK}" stroke-width="1.6" stroke-dasharray="4 8"/>`,
+  heath: () => `${rect('#e3f1ff')}${sun(330, 56)}${place(cloud(), 90, 70, 0.8)}<path d="M0 196q120 -30 220 -8t180 -12V${H}H0z" fill="#c9b3d9"/><path d="M0 236q140 -16 240 -4t160 -6V${H}H0z" fill="#a8c98a" ${S}/>${birch(40, 200)}${birch(366, 196)}${heather(214)}`,
   // Kampen: the IJssel, the town on the far bank
   river: () => `${rect('#e3f1ff')}${place(cloud(), 320, 50, 0.8)}${towers(40, 168)}${gables(200, 168, 4, 0.7)}<path d="M0 166h400v14H0z" fill="#9fd67a" ${S}/><path d="M0 180h400V${H}H0z" fill="#7fb8e0"/>${waveLine(206)}${waveLine(232)}<path d="M0 254q200 -10 400 0V${H}H0z" fill="#9fd67a" ${S}/>`,
   // Kampen: the market square, the feast
   square: () => `${rect('#fde3ee')}${gables(4, 210, 9)}<path d="M0 210h400V${H}H0z" fill="#d9c4a0" ${S}/><path d="M0 240h400M0 270h400M60 210v90M150 210v90M250 210v90M340 210v90" stroke="#c4ad88" stroke-width="2"/>${place(garland(), 200, 40, 1)}`,
   // Kinderdijk: the storm, the high water the morning after, the dyke
-  storm: () => `${rect('#9aa5bf')}${place(cloud('#c9cfdd'), 90, 60, 1.2)}${place(cloud('#c9cfdd'), 300, 50, 1.3)}<path d="M0 200q200 -10 400 0V${H}H0z" fill="#6f98bf" ${S}/>${waveLine(224, 0, 400, 40, '#dfe8f2')}${waveLine(258, 0, 400, 40, '#dfe8f2')}`,
+  storm: () => `${rect('#9aa5bf')}${place(cloud('#c9cfdd'), 90, 60, 1.2)}${place(cloud('#c9cfdd'), 300, 50, 1.3)}<path d="M0 186q200 -10 400 0v20H0z" fill="#7fae6a" ${S}/><path d="M0 204q200 -10 400 0V${H}H0z" fill="#6f98bf" ${S}/>${waveLine(224, 0, 400, 40, '#dfe8f2')}${waveLine(258, 0, 400, 40, '#dfe8f2')}`,
   flood: () => `${rect('#ffe6c4')}${sun(320, 70, 26)}<path d="M0 150h400v30H0z" fill="#9fd67a"/>${place(icon({ id: 'ZH' }), 70, 168, 0.55)}${place(icon({ id: 'ZH' }), 150, 166, 0.45)}${place(icon({ id: 'ZH' }), 340, 168, 0.5)}<path d="M0 172q200 -6 400 0V${H}H0z" fill="#8cc6e8" ${S}/>${waveLine(206)}${waveLine(244)}`,
   dyke: () => dyke(false),
   dykestorm: () => dyke(true),

@@ -85,12 +85,14 @@ function raven({ pose = 'sit', cheese = false } = {}) {
 }
 
 /** The lion, a big round golden lion facing right. Poses: sleep, stand, laugh, caught (in the rope net, a worried
- *  face), happy. */
+ *  face), happy, hold (lying awake, one big front paw out flat in front of it: the mouse stands on it, held). */
 function lion({ pose = 'stand' } = {}) {
   const c = '#f2b84b';
   const mane = '#d9822b';
-  const lying = pose === 'sleep' || pose === 'caught';
-  const legs = lying
+  const lying = pose === 'sleep' || pose === 'caught' || pose === 'hold';
+  const legs = pose === 'hold'
+    ? `<ellipse cx="-20" cy="-6" rx="14" ry="7" fill="${c}" ${S2}/>${tube('M20 -16Q60 -8 100 -7', c, 13)}<ellipse cx="102" cy="-8" rx="12" ry="8" fill="${c}" ${S2}/><path d="M108 -10h4M107 -5h5" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`
+    : lying
     ? `<ellipse cx="34" cy="-6" rx="16" ry="7" fill="${c}" ${S2}/><ellipse cx="-20" cy="-6" rx="14" ry="7" fill="${c}" ${S2}/>`
     : [[-30], [-14], [16], [32]].map(([x]) => `<rect x="${x - 6}" y="-30" width="12" height="30" rx="6" fill="${c}" ${S2}/>`).join('');
   const by = lying ? -22 : -42;
@@ -107,6 +109,8 @@ function lion({ pose = 'stand' } = {}) {
         ? `${shut(hx - 6, hy - 3, 3)}${shut(hx + 6, hy - 3, 3)}${laugh(hx, hy + 7, 4.5)}`
         : pose === 'caught'
           ? `${eye(hx - 6, hy - 3, 3)}${eye(hx + 6, hy - 3, 3)}${oh(hx, hy + 9, 3)}`
+          : pose === 'hold'
+            ? `${eye(hx - 5, hy - 1, 3)}${eye(hx + 7, hy - 1, 3)}${smile(hx + 1, hy + 9, 3)}`
           : `${eye(hx - 6, hy - 3, 3)}${eye(hx + 6, hy - 3, 3)}${smile(hx, hy + 8, 3.4)}`;
   return `<path d="M-44 ${by + 2}q-22 -4 -24 -24" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M-44 ${by + 2}q-22 -4 -24 -24" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
     ${blob([[-70, by - 24, 7]], mane, 2.2)}${legs}<ellipse cx="0" cy="${by}" rx="46" ry="${lying ? 18 : 22}" fill="${c}" ${S}/>
@@ -145,9 +149,14 @@ function cheeseThing() {
 const dish = ({ empty = false } = {}) => `<path d="M-40 -10q40 18 80 0z" fill="#9fc6e8" ${S}/>${empty ? '' : '<ellipse cx="0" cy="-9" rx="34" ry="3.4" fill="#f2b84b"/>'}<path d="M-40 -10h80" fill="none" ${S}/>`;
 /** A tall narrow jar. */
 const jar = () => `<path d="M-14 0v-50q0 -8 6 -12v-12h16v12q6 4 6 12v50z" fill="#c76f5a" ${S}/><path d="M-14 -30h28" stroke="#f2d0a4" stroke-width="4"/><path d="M-8 -74h16" fill="none" ${S2}/>`;
-/** The rope net the lion is caught in: a few loose squares over it, no knots of hurt. */
-const net = () => `${Array.from({ length: 6 }, (_, k) => `<path d="M${-60 + k * 24} 0q8 -40 ${k % 2 ? 6 : -6} -76" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`).join('')}
-  ${[-16, -38, -60].map((y) => `<path d="M-66 ${y}q66 ${-10} 132 0" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`).join('')}`;
+/** The rope net the lion is caught in, thrown over it: a loose dome of rope from the ground on one side over its
+ *  back to the ground on the other, no knots of hurt. */
+const net = () => {
+  const rope = (d) => `<path d="${d}" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`;
+  const ribs = [-62, -36, -12, 12, 36, 62].map((x) => rope(`M${x} 0Q${n1(x * 1.06)} -52 ${n1(x * 0.5)} -70`)).join('');
+  const rings = [[-66, 66, -12], [-58, 58, -36], [-42, 42, -58]].map(([a, b, y]) => rope(`M${a} ${y}Q0 ${y - 22} ${b} ${y}`)).join('');
+  return `${ribs}${rings}${rope('M-68 0Q-70 -76 0 -76Q70 -76 68 0')}`;
+};
 /** The net bitten through: two loose ends on the ground. */
 const netOpen = () => `<path d="M-70 0q20 -16 40 -6t26 -4M10 -2q16 -12 34 -2t28 -6" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`;
 /** An acorn and a few grains of barley (the field mouse's dinner). */
@@ -162,8 +171,9 @@ const reflection = () => `<g transform="scale(1 -1)" opacity="0.45">${dog({ pose
 const ripples = () => `<ellipse cx="0" cy="0" rx="34" ry="8" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="0" cy="0" rx="18" ry="4" fill="none" stroke="#fff" stroke-width="3"/>`;
 /** "Boom! Boom!": rumble marks round the mountain. */
 const rumble = () => `<path d="M-60 0q-8 -10 0 -20M-74 -4q-12 -14 0 -30M60 0q8 -10 0 -20M74 -4q12 -14 0 -30" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-/** A small wooden door in the side of the mountain, open. */
-const door = ({ open = true } = {}) => `<path d="M-18 0v-30q18 -22 36 0v30z" fill="#4a3426" ${S}/>${open ? `<path d="M18 0v-30l12 -6v40z" fill="#a0703f" ${S2}/>` : ''}`;
+/** A small wooden door in the foot of the mountain, open, in the rock round it (`rock: false`: the door alone). */
+const door = ({ open = true, rock = true } = {}) =>
+  `${rock ? `<path d="M-74 0q4 -48 40 -62q20 -18 44 -8q34 6 50 34q12 16 14 36z" fill="#a7bfb2" ${S}/><path d="M-40 -40l10 -6M30 -44l12 4M46 -20l10 2" stroke="#7f9a8c" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path d="M-18 0v-30q18 -22 36 0v30z" fill="#4a3426" ${S}/>${open ? `<path d="M18 0v-30l12 -6v40z" fill="#a0703f" ${S2}/>` : ''}`;
 /** A tall wooden cupboard (the town house, Stadsmuis 5). */
 const cupboard = () => `<rect x="-36" y="-120" width="72" height="120" rx="4" fill="#b07a4f" ${S}/><path d="M0 -116v112" stroke="${INK}" stroke-width="2.2"/><circle cx="-6" cy="-60" r="3" fill="#ffd166" ${S2}/><circle cx="6" cy="-60" r="3" fill="#ffd166" ${S2}/><path d="M-40 -122h80" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
 /** A hole in the ground of the field, with a little round door (the field mouse's home). */
