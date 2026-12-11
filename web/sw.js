@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9367e1c5be';
+const VERSION = 'bubbels-10239c30fd';
 const ASSETS = [
   './',
   'index.html',
@@ -442,8 +442,8 @@ const ASSETS = [
 const HASHES = {
   './': '8f190c2d62fe6ae4',
   'index.html': '8f190c2d62fe6ae4',
-  'css/style.css': 'c61cc6a7fe15acd3',
-  'css/groot.css': '4097f23e465b2894',
+  'css/style.css': 'a0e4ab3a3645a422',
+  'css/groot.css': '922333baa7f51588',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -539,7 +539,7 @@ const HASHES = {
   'games/vier/meta.js': '69611603d3212902',
   'games/vier/rules.js': '1cd63fb5036a5a23',
   'games/vier/strings.js': 'd6356b2901c28400',
-  'games/vier/vier.css': 'e61f6bc57d94ede1',
+  'games/vier/vier.css': 'c8dfae85e42f0778',
   'games/vier/vier.js': '053750f18100abbe',
   'games/dammen/ai.js': '693b634177555e00',
   'games/dammen/ai-worker.js': '50aff84091ae9174',
@@ -597,7 +597,7 @@ const HASHES = {
   'games/slang/meta.js': '6c9f5bf875e29426',
   'games/slang/generate.js': 'c29ce8848c77407b',
   'games/slang/rules.js': 'b16f70bc36a53d94',
-  'games/slang/slang.css': '02adfbdec165ad1e',
+  'games/slang/slang.css': 'a0619c6422a3bd86',
   'games/slang/slang.js': 'e83a90949960a883',
   'games/slang/strings.js': 'be7392f383a2ca1a',
   'games/kleuren/art.js': 'f2d9119d6c5522e7',
