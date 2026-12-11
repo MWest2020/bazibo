@@ -135,6 +135,7 @@ export function specProblems(spec, { sunday, games = [] } = {}) {
   for (const [i, t] of (spec.topics || []).entries()) {
     const at = `topic ${i + 1}`;
     if (t.game !== undefined && !games.includes(t.game)) errs.push(`${at}: ${t.game} is no game in web/games`);
+    if (t.tile !== undefined && !(typeof t.tile === 'string' && t.game && t.tile.startsWith(`${t.game}-`))) errs.push(`${at}: tile is <game>-<book>, the home tile of a book of its game`);
     if (!t.title && !t.game) errs.push(`${at}: a title, or a game (its name is the title)`);
     if (!t.text?.trim()) errs.push(`${at}: text is missing`);
     if (t.shot !== undefined && t.shot !== null && !['dark', 'german', 'settings'].includes(t.shot) && !(t.shot && Array.isArray(t.shot.steps) && t.shot.steps.length)) errs.push(`${at}: shot is dark, german, settings, null (no slide) or { steps: [...] } (as in a reel scene)`);
@@ -150,8 +151,9 @@ const end = (s) => (/[.?…:]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 export function recapCaption({ week, intro, topics, store }) {
   const parts = [`${RECAP_TITLE}: ${weekWords(week)}.`];
   parts.push(end(intro || 'Elke zondag laten we zien wat er die week nieuw is in Bazibo. We bouwen in het open, met de tips van ouders en kinderen'));
-  for (const t of topics) parts.push(`${t.title}: ${end(t.text)}`);
+  for (const t of topics) parts.push(`${end(t.title)} ${end(t.text)}`);
   if (store) parts.push(end(store));
+  parts.push('Op de beelden staat de volledige versie; elk spel heeft ook een gratis deel.');
   parts.push('Swipe voor alles, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.');
   parts.push(`Tips en wensen zijn welkom via ${TIPS}, of stuur ons een privébericht (DM) op Instagram.`);
   parts.push('#bazibo #terugblik #leerspelletjes #spelenderwijsleren #kinderspelletjes #kleuters #inhetopen #zonderreclame');
@@ -168,7 +170,10 @@ const SHOT_ALT = {
 
 /** Alt text per slide: the cover, a slide per topic that has a picture, the end slide. */
 export function recapAlts({ week, topics, store }) {
-  const names = topics.map((t) => t.title);
+  // as the cover shows them: six chips at most, then "en meer"
+  const withSlide = topics.filter(hasSlide);
+  const names = withSlide.slice(0, 6).map((t) => t.title);
+  if (withSlide.length > 6 || withSlide.length < topics.length) names.push('meer');
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0];
   const out = [`${BG} met de kop ${RECAP_TITLE}. Daaronder: ${weekWords(week)}. Wat er nieuw is: ${list}. Swipe voor alles. ${FOOT}`];
   for (const t of topics.filter(hasSlide)) {
@@ -184,11 +189,21 @@ export const hasSlide = (t) => t.shot !== null;
 
 // the slides' HTML, on ink (the reels' blue): the cover, one per topic (the kit's single-game slide),
 // and the end card
+// a chip without a game tile: a small drawn sign in the brand's purple (a moon for dark, DE, a gear), else the mark
+const ICONS = {
+  dark: '<path d="M30 8a22 22 0 1 0 22 30A17 17 0 0 1 30 8z" fill="#4f43c4"/>',
+  german: '<text x="30" y="40" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="26" fill="#4f43c4">DE</text>',
+  settings: '<circle cx="30" cy="30" r="9" fill="none" stroke="#4f43c4" stroke-width="5"/><path d="M30 8v8M30 44v8M8 30h8M44 30h8M14.4 14.4l5.7 5.7M39.9 39.9l5.7 5.7M14.4 45.6l5.7-5.7M39.9 20.1l5.7-5.7" stroke="#4f43c4" stroke-width="5" stroke-linecap="round"/>',
+};
+const chipIcon = (t) => (ICONS[t.shot] ? `<svg width="60" height="60" viewBox="0 0 60 60">${ICONS[t.shot]}</svg>` : `<img src="${ASSETS.mark}" style="width:60px;height:60px">`);
+
 export function coverHtml({ week, topics }) {
-  const chips = topics.slice(0, 6).map((t) => `<div style="display:flex;align-items:center;gap:18px">
-      <div style="width:82px;height:82px;border-radius:22px;overflow:hidden;background:${t.tile ? '#fff' : C[`${t.group || 'books'}N`] || C.booksN};flex:none">${t.tile ? `<img src="${esc(t.tile)}" style="width:82px;height:82px;object-fit:cover;display:block">` : ''}</div>
+  // the topics that have a slide, six at most; a caption-only line ("Verder") is no chip
+  const shown = topics.filter(hasSlide);
+  const chips = shown.slice(0, 6).map((t) => `<div style="display:flex;align-items:center;gap:18px">
+      <div style="width:82px;height:82px;border-radius:22px;overflow:hidden;background:#fff;flex:none;display:flex;align-items:center;justify-content:center">${t.tile ? `<img src="${esc(t.tile)}" style="width:82px;height:82px;object-fit:cover;display:block">` : chipIcon(t)}</div>
       <div style="font:600 38px/1.05 Fredoka;color:${C[`${t.group || 'books'}N`] || C.booksN}">${esc(t.title)}</div></div>`).join('\n');
-  const more = topics.length > 6 ? `<p class="lead" style="font-size:30px">en nog ${topics.length - 6} meer</p>` : '';
+  const more = shown.length > 6 || shown.length < topics.length ? '<p class="lead" style="font-size:30px">en meer</p>' : '';
   return `<div class="post dark">${hdr(true, RECAP_TAG, C.brand)}<div class="main">
     <h1 style="margin-top:44px">${esc(RECAP_TITLE)}</h1>
     <p class="lead" style="margin-top:22px;font-size:36px">${esc(weekWords(week))}</p>
@@ -223,7 +238,7 @@ export function insertIndex(views, sunday, today) {
 }
 
 /** The queue post of the recap (a draft; the images under social/img/<id>/). */
-export function recapPost({ week, caption, alts, sha, spec }) {
+export function recapPost({ week, caption, alts, sha, spec, store }) {
   const id = recapId(week.sunday);
   return {
     id,
@@ -232,7 +247,7 @@ export function recapPost({ week, caption, alts, sha, spec }) {
     not_before: week.sunday,
     expires: week.sunday,
     status: 'draft',
-    note: `Gemaakt door weekly-recap ${spec ? `met social/recaps/${week.sunday}.json` : 'uit productie zelf (de vlaggen die deze week aangingen)'}; schermafbeeldingen van een kopie van productie (${sha}), dus alleen wat live staat op bazibo.nl. Gaat alleen op zondag ${+week.sunday.slice(8, 10)} ${MONTHS[+week.sunday.slice(5, 7) - 1]} om 19:05; komt je akkoord later, dan vervalt hij en blokkeert hij niets.`,
+    note: `Gemaakt door weekly-recap ${spec ? `met social/recaps/${week.sunday}.json` : 'uit productie zelf (de vlaggen die deze week aangingen)'}; schermafbeeldingen van een kopie van productie (${sha}), dus alleen wat live staat op bazibo.nl. Gaat alleen op zondag ${+week.sunday.slice(8, 10)} ${MONTHS[+week.sunday.slice(5, 7) - 1]} om 19:05; komt je akkoord later, dan vervalt hij en blokkeert hij niets.${store ? ` De regel over de winkels ("${store}") is een belofte vooruit: klopt hij niet meer, antwoord dan niet.` : ''}`,
     caption,
     images: alts.map((alt, i) => ({ file: `${id}/${i + 1}.jpg`, alt })),
     ig_media_id: null,
@@ -294,11 +309,14 @@ export async function renderRecap({ week, topics, store, outDir, ref = 'origin/p
   const browser = await launch(['--allow-file-access-from-files', '--js-flags=--max-old-space-size=512']);
   try {
     // the games: shoot.mjs's own scenes (or the first free level), and the tiles for the cover
-    const gameIds = [...new Set(topics.filter((t) => t.game).map((t) => t.game))];
+    // a topic's home tile: its game's, or `tile` (a book of Verhalen: verhalen-wereld)
+    const tileOf = (t) => t.tile || t.game;
+    const gameIds = [...new Set(topics.filter((t) => t.game).map(tileOf))];
     const { shots: got, errors } = gameIds.length ? await shoot(browser, site.url, gameIds, shots) : { shots: {}, errors: [] };
     warnings.push(...errors.map((e) => `shoot: ${e}`));
     for (const t of topics) {
-      if (t.game && got[t.game]) { t.phone = pathToFileURL(got[t.game].phone).href; if (existsSync(got[t.game].tile)) t.tile = pathToFileURL(got[t.game].tile).href; }
+      const g = t.game && got[tileOf(t)];
+      if (g) { t.phone = pathToFileURL(g.phone).href; if (existsSync(g.tile)) t.tile = pathToFileURL(g.tile).href; }
     }
     // the special pictures and the topics with their own steps: played like a reel, then a screenshot
     for (const [i, t] of topics.entries()) {

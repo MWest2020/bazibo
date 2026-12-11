@@ -97,8 +97,9 @@ const TOPICS = [
 test('the caption: the week, the intro, a line per topic, the store, where to play, tips; by the content rules; its X text fits and says nothing else', () => {
   const caption = recapCaption({ week: WEEK, topics: TOPICS, store: 'De nieuwe versie komt aankomende week in Google Play' });
   assert.ok(caption.startsWith('Terugblik op de week: 7 tot en met 13 december.\n\n'));
-  assert.match(caption, /\n\nKwartet met tien sets: Nu met tien sets/);
-  assert.match(caption, /\n\nVerder: ook vernieuwd: Afval sorteren en Winkeltje\./);
+  assert.match(caption, /\n\nKwartet met tien sets\. Nu met tien sets/);
+  assert.match(caption, /\n\nVerder\. ook vernieuwd: Afval sorteren en Winkeltje\./);
+  assert.match(caption, /Op de beelden staat de volledige versie; elk spel heeft ook een gratis deel\./);
   assert.match(caption, /\n\nDe nieuwe versie komt aankomende week in Google Play\.\n\n/);
   assert.match(caption, /Swipe voor alles, en speel gratis op bazibo\.nl\./);
   assert.match(caption, /hallo@bazibo\.nl/);
@@ -115,7 +116,7 @@ test('the caption: the week, the intro, a line per topic, the store, where to pl
 test('the alt texts and the slides: a cover, one per topic with a picture, the end card; in the kit\'s blue', () => {
   const alts = recapAlts({ week: WEEK, topics: TOPICS, store: 'Komt aankomende week in Google Play' });
   assert.equal(alts.length, 1 + TOPICS.filter(hasSlide).length + 1);
-  assert.match(alts[0], /^Donkerblauwe afbeelding met de kop Terugblik op de week\. Daaronder: 7 tot en met 13 december\. Wat er nieuw is: Kwartet met tien sets, Licht of donker en Verder\./);
+  assert.match(alts[0], /^Donkerblauwe afbeelding met de kop Terugblik op de week\. Daaronder: 7 tot en met 13 december\. Wat er nieuw is: Kwartet met tien sets, Licht of donker en meer\./);
   assert.match(alts[2], /het beginscherm van de Bazibo-app in donker/);
   assert.match(alts.at(-1), /We bouwen in het open\. Daaronder: Tips en wensen zijn welkom via hallo@bazibo\.nl\. Komt aankomende week in Google Play\./);
   for (const a of alts) assert.ok(a.length <= 1000);
@@ -123,6 +124,8 @@ test('the alt texts and the slides: a cover, one per topic with a picture, the e
   assert.match(cover, /class="post dark"/);
   assert.match(cover, /Terugblik op de week/);
   assert.match(cover, /7 tot en met 13 december/);
+  assert.doesNotMatch(cover, />Verder</, 'a caption-only line is no chip on the cover');
+  assert.match(cover, /en meer/);
   assert.match(topicHtml({ ...TOPICS[0], phone: 'file:///p.png' }), /Kwartet met tien sets[\s\S]*file:\/\/\/p\.png/);
   assert.match(endHtml({ store: 'x' }), /We bouwen in het open[\s\S]*hallo@bazibo\.nl/);
 });

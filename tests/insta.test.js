@@ -30,10 +30,10 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders) and the three reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec) and the three game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval']);
-  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 'reel', 'reel', 1, 1, 'reel', 3, 2]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 'reel', 9, 'reel', 'reel', 1, 1, 'reel', 3, 2]);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
   assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
@@ -217,7 +217,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -243,7 +243,9 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   // puzzles, Aankleden and German folded in, Mark 8 Dec) for its own (Thursday 10 Dec); the posts after
   // them follow one a day; Kaartpuzzel's reel waits for 11 Dec, Aankleden's for 14 Dec (Mark, 10 Dec:
   // "ergens volgende week"), and the posts after it wait behind it
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']);
+  // since 11 Dec: the updates reel (12 Dec) and the Sunday recap (13 Dec, that day only) go first,
+  // Kaartpuzzel's reel moved to 14 Dec ("Kaartpuzzel schuift door"), Aankleden's behind it
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -259,7 +261,7 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   // approved for later in the queue: the draft before it may be asked (10 Dec 2026, the reel swap)
   const later = clone(F);
   const ls = fresh();
-  for (const id of ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update']) transition(later, ls, id, 'awaiting-approval'), transition(later, ls, id, 'rejected');
+  for (const id of ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13']) transition(later, ls, id, 'awaiting-approval'), transition(later, ls, id, 'rejected');
   transition(later, ls, 'reel-aankleden-disco', 'awaiting-approval');
   assert.match(nextToAsk(later, ls).reason, /reel-aankleden-disco is still awaiting approval/);
   transition(later, ls, 'reel-aankleden-disco', 'approved', { by: 'mark', hash: 'x' });

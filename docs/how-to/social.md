@@ -122,6 +122,16 @@ main it is approved on the host with `not_before` 2026-12-14, and `reel-kaart-nl
 Aankleden reel goes out only after Kaartpuzzel's is posted or rejected, and the posts after it wait
 until it is out.
 
+On 11 Dec Mark asked for an updates reel for Saturday evening ("een toffe reel maken met alle updates?
+first shot de blauwe stijl, misschien beginnen met dark mode en de rest van de verzoekjes: laten we mooi
+zien dat we in het open bouwen") and a recap every Sunday. So `reel-updates-open` (not before 12 Dec;
+scene `tools/social/reels/updates-open.mjs`: the title card on ink, the app turning dark, the chess end
+board and a move taken back, Kleurplaten's background and new pictures, then the Boekenplank, Kwartet
+with ten sets and Tekenen's stamps, each part behind a say card) and `recap-2026-12-13`, the first
+[Sunday recap](#the-sunday-recap), go in front of Kaartpuzzel's reel. Kaartpuzzel's was asked on 11 Dec
+in the mail from before X and Collab and not answered: it went back to draft ("Kaartpuzzel schuift
+door"), `not_before` 14 Dec, and is asked again, with X and Collab, after the recap.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
@@ -487,7 +497,7 @@ same queue, approval mail, pacing and checks as any post. A reel is that day's o
 - `video`: an MP4 under the account's `img/` folder. `npm test` and `check` hold it to Instagram's
   reel specs (Graph API reference, checked 10 Dec 2026, v27.0): MP4 with the moov atom first and no
   edit list, H.264 (or HEVC), 23-60 fps, AAC at most 48 kHz mono or stereo. And to Bazibo's own:
-  1080x1920 (9:16), 3-60 s (the recorder makes 15-30 s), at most 20 MB (Cloudflare Pages serves 25 MiB
+  1080x1920 (9:16), 3-60 s (the recorder makes 15-30 s, up to 35 for a scene with `maxSeconds`), at most 20 MB (Cloudflare Pages serves 25 MiB
   per file). `tools/social/mp4.mjs` reads this from the file itself, without ffprobe.
 - `cover` (optional): a JPEG of 1080x1920 under 8 MB, sent as `cover_url`. Or `thumb_offset`
   (milliseconds into the video) instead; not both, as Instagram ignores `thumb_offset` next to a cover.
@@ -532,7 +542,7 @@ timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySw
    footer "bazibo.nl · 3–10 jaar · zonder reclame"; also the cover) and a card after (2.6 s, on ink:
    "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
    CRF 22, at most 6 Mbit/s), AAC 128 kbps 48 kHz stereo, `+faststart`, no edit list. The whole reel
-   must be 15-30 s, or the tool stops and names the length.
+   must be 15-30 s (a scene may set `maxSeconds`, at most 35), or the tool stops and names the length.
 
 ffmpeg needs libx264: `FFMPEG=<path>`, an `ffmpeg` on the PATH, or else the static build of the
 `imageio-ffmpeg` wheel through `uv` (what the agent host uses).
@@ -570,7 +580,7 @@ Bazibo mark instead of a game's tile.
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it
-with `--no-cards` first, then look at a few frames; trim the waits until it fits 15-30 s with some
+with `--no-cards` first, then look at a few frames; trim the waits until it fits 15-30 s (or its `maxSeconds`) with some
 room (the steps take a little longer on a busy machine). `tests/reel.test.js` checks every scene
 (`sceneProblems`) and that each one has its reel in the queue. Then add the queue entry (a Dutch
 caption for parents, by the [content rules](social-post.md#content-rules); no GoFundMe in Bazibo's
@@ -579,8 +589,9 @@ posts) as a draft, in a PR; the merge puts the video on the image host.
 The first three (10 Dec 2026): `reel-aankleden-disco` (Bol dressed in Aankleden, then dancing in
 Disco in that outfit), `reel-kaart-nl` (six provinces into place, each with its fact) and
 `reel-tekenen-spiegel` (the mirror with 8 lines, a flower and stamps). In the queue they alternate
-with the kit's posts. Since 10 Dec Kaartpuzzel's goes first (not before 11 Dec) and Aankleden's
-right after it (not before 14 Dec, Mark: "ergens volgende week").
+with the kit's posts. Since 10 Dec Kaartpuzzel's goes first and Aankleden's right after it (not before 14 Dec, Mark:
+"ergens volgende week"); since 11 Dec the updates reel and the first Sunday recap go before them, and
+Kaartpuzzel's is not before 14 Dec too.
 
 ## The Sunday recap
 
