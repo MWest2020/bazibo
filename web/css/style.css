@@ -167,14 +167,18 @@
   .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
-  #wz-board, .zw-cell, .zw-clue, .zw-bar, .zw-key) {
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) {
   --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e;
   --bz-brand: #4f43c4; --bz-brand-dark: #382e9c; --bz-brand-tint: #edeafb; --bz-brand-edge: #c8c2f0;
-  --bz-brand-press: #382e9c; --bz-on-brand: #fff; --bz-on-accent: #28245c; --bz-surface: #ffffff; --bz-focus: #28245c;
+  --bz-brand-press: #382e9c; --bz-on-brand: #fff; --bz-on-accent: #28245c; --bz-surface: #ffffff;
   --ink: #28245c; --ink-soft: #5a5585; --primary: #4f43c4; --primary-dark: #382e9c; --primary-light: #edeafb; --card: #ffffff;
   --bz-group-acc: var(--bz-paper-acc, #4f43c4); --bz-group-tint: var(--bz-paper-tint, #edeafb); --bz-group-ink: var(--bz-paper-ink, #382e9c);
   color-scheme: light;
 }
+/* light paper that is see-through white in the light look (over the paper page it reads as white): solid in the
+   dark one, or the dark page would turn it grey and its words would lose contrast */
+:root[data-theme="dark"] :is(.slang-target, .klok-prompt, .klok-face.activity .klok-activity, .kg-prompt, .km-ask, .vz-ask,
+  .doolhof-target, .letters-picbox, .drums-muted, .drums-bar, .piano-muted, .piano-songbar, .teken-tray, .rule) { background: #ffffff; }
 /* their words: the light ink, unless the game says otherwise (no weight, so any rule of the game wins) */
 :where(:root[data-theme="dark"]) :where(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
   .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
@@ -185,7 +189,7 @@
   .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
-  #wz-board, .zw-cell, .zw-clue, .zw-bar, .zw-key) { color: var(--bz-ink); }
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) { color: var(--bz-ink); }
 
 * { box-sizing: border-box; }
 

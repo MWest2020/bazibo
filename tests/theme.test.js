@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { THEMES, cleanTheme, resolveTheme, colorSchemeFor, applyTheme, watchTheme, systemBarsFor, THEME_COLOR } from '../web/js/theme.js';
+import { THEMES, cleanTheme, resolveTheme, colorSchemeFor, applyTheme, watchTheme, THEME_COLOR } from '../web/js/theme.js';
 import * as store from '../web/js/storage.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
@@ -32,7 +32,7 @@ function fakeDoc() {
 }
 
 // a window whose device says dark or light, and can change its mind
-function fakeWin(dark = false, { bars = null } = {}) {
+function fakeWin(dark = false) {
   const listeners = new Set();
   const mq = { get matches() { return dark; }, addEventListener: (_, fn) => listeners.add(fn) };
   return {
@@ -41,7 +41,6 @@ function fakeWin(dark = false, { bars = null } = {}) {
       dark = next;
       for (const fn of listeners) fn();
     },
-    Capacitor: bars ? { Plugins: { SystemBars: bars } } : undefined,
   };
 }
 
@@ -132,22 +131,6 @@ test('watchTheme with the flag off: nothing on the page, the device still logged
   assert.equal(doc.attrs.has('data-theme'), false, 'not even a stored Donker shows while the flag is off');
 });
 
-test("the app's system bars follow the page: dark icons on the light page, light icons on the dark one; never a throw", () => {
-  const calls = [];
-  const bars = { setStyle: (o) => (calls.push(o.style), Promise.resolve()) };
-  systemBarsFor(fakeWin(false, { bars }), 'dark');
-  systemBarsFor(fakeWin(false, { bars }), 'light');
-  assert.deepEqual(calls, ['DARK', 'LIGHT']);
-  systemBarsFor(fakeWin(false), 'dark'); // the website: no plugin
-  systemBarsFor(fakeWin(false, { bars: { setStyle: () => { throw new Error('x'); } } }), 'dark');
-  systemBarsFor(fakeWin(false, { bars: { setStyle: () => Promise.reject(new Error('x')) } }), 'dark');
-  // with the flag off watchTheme still keeps the bars LIGHT (the page is light; capacitor.config.json starts them so)
-  const off = [];
-  watchTheme({ win: fakeWin(true, { bars: { setStyle: (o) => (off.push(o.style), Promise.resolve()) } }), doc: fakeDoc(), on: false });
-  assert.deepEqual(off, ['LIGHT']);
-  assert.equal(JSON.parse(read('capacitor.config.json')).plugins?.SystemBars?.style, 'LIGHT');
-});
-
 // ---- the save ----
 
 function memBackend(initial = null) {
@@ -180,12 +163,12 @@ test('the choice is kept in the save (settings.theme), read back after a start; 
   assert.equal(JSON.parse(newer.raw()).settings.theme, 'sepia');
 });
 
-test('a choice made while the save could not be read is merged in once it can', () => {
-  const stored = { version: 1, games: {}, settings: { muted: false, lang: 'nl', theme: 'light' }, purchase: { owned: false } };
-  const session = { games: {}, settings: { muted: false, lang: 'nl', theme: 'dark' }, purchase: { owned: false } };
-  assert.equal(store.mergeSaves(stored, session, true).settings.theme, 'dark');
-  assert.equal(store.mergeSaves(stored, session, false).settings.theme, 'light', 'untouched in the session: the stored one');
-  assert.equal(store.mergeSaves(stored, { ...session, settings: { muted: true, lang: 'nl' } }, true).settings.theme, 'light');
+test('a choice made while the save could not be read is merged in once it can, without touching the sound or the language', () => {
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en', theme: 'light' }, purchase: { owned: false } };
+  const session = { games: {}, settings: { muted: false, lang: null, theme: 'dark' }, purchase: { owned: false } };
+  const out = store.mergeSaves(stored, session, false);
+  assert.deepEqual([out.settings.theme, out.settings.muted, out.settings.lang], ['dark', true, 'en'], 'only the theme comes from the session');
+  assert.equal(store.mergeSaves(stored, { ...session, settings: { muted: false, lang: null } }, false).settings.theme, 'light', 'none chosen in the session: the stored one');
 });
 
 test('the choice never travels in Voortgang overzetten: a phone and a tablet each keep their own', () => {

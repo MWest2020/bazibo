@@ -10,10 +10,5 @@
   "ios": {
     "contentInset": "never",
     "limitsNavigationsToAppBoundDomains": true
-  },
-  "plugins": {
-    "SystemBars": {
-      "style": "LIGHT"
-    }
   }
 }

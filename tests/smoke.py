@@ -11288,6 +11288,8 @@ def donker_ctx(browser, scheme, w=390, h=844, release=None, csp=False):
                               is_mobile=w < 1000, has_touch=True, reduced_motion="reduce", color_scheme=scheme)
     if release:
         ctx.add_init_script(release_on(release))
+    if csp:
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -11354,7 +11356,7 @@ def donker_setting(browser, base, problems):
     page.locator("[data-theme-choice='light']").tap()
     page.wait_for_timeout(200)
     st = donker_state(page)
-    if st["theme"] != "light" or st["meta"] != "only light" or st["saved"] != "light" or page.evaluate("document.documentElement.style.colorScheme") != "only light":
+    if st["theme"] != "light" or st["meta"] != "only light" or st["saved"] != "light" or page.evaluate("document.documentElement.style.colorScheme") not in ("only light", "light only"):
         problems.append(f"{label}: Licht on a dark device gives {st}")
     page.locator("[data-theme-choice='auto']").tap()
     page.wait_for_timeout(200)
@@ -11390,8 +11392,8 @@ def donker_setting(browser, base, problems):
 def donker_a11y(browser, base, problems):
     """axe (WCAG 2.0-2.2 A and AA) on the dark and the light look (the flag on, Automatisch, the device dark or
     light) at 360x640 and 1920x1080: the home screen, Settings, the parental gate and a sample of games
-    (DONKER_GAMES), each its menu and one screen in play. Any colour-contrast finding fails, and any other
-    serious or critical one that tests/a11y-baseline.json does not know for that screen. Screenshots
+    (DONKER_GAMES), each its menu and one screen in play. Any colour-contrast finding fails; other serious or
+    critical findings that tests/a11y-baseline.json does not know are printed (the part a11y judges those). Screenshots
     shots/donker-<look>-<w>x<h>-<screen>.png."""
     label = "donker a11y"
     try:
@@ -11410,10 +11412,10 @@ def donker_a11y(browser, base, problems):
         if page.evaluate("document.documentElement.getAttribute('data-theme')") != look:
             problems.append(f"{label} {look} {w}x{h} {name}: data-theme is not {look}")
         for v in found:
-            if v["id"] != "color-contrast" and v["impact"] not in AXE_FAILS:
-                continue
-            known = baseline.get(name, {}).get(v["id"])
-            if v["id"] != "color-contrast" and known and v["count"] <= known["count"]:
+            # the look's own concern is colour; the rest is the part a11y's (printed here, judged there)
+            if v["id"] != "color-contrast":
+                if v["impact"] in AXE_FAILS and not baseline.get(name, {}).get(v["id"]):
+                    print(f"{label} note: {look} {w}x{h} {name}: {v['id']} ({v['impact']}) on {v['count']}")
                 continue
             problems.append(f"{label} {look} {w}x{h} {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['count']}: {v['nodes'][:3]}")
 
@@ -11456,9 +11458,10 @@ def donker_a11y(browser, base, problems):
                 elif gid == "bubbels":
                     page.evaluate("window.__bubbels.play(0)")
                 elif gid == "klok":
+                    klok_mode(page, "day")
                     choose(page, ".klok-grid .level-cell:not(.locked)")
                 elif gid == "slang":
-                    choose(page, "#screen-slang .level-cell:not(.locked)")
+                    choose(page, ".screen.active .level-cell:not(.locked)")
                 else:
                     continue
                 page.wait_for_timeout(500)

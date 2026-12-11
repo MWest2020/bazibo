@@ -128,8 +128,13 @@ console.log(`${ours.length} log lines of the app`);
 // night mode: the app started again with the emulator dark; the page must hear dark from the WebView
 if (NIGHT && p && alive === p) {
   try {
+    adb('logcat', '-c');
     adb('shell', 'cmd', 'uimode', 'night', 'yes');
-    await sleep(2000);
+    await sleep(4000);
+    // the app still open: whether Automatisch follows at once (the activity handles uiMode itself and is not
+    // recreated); reported, not required (a restart below is)
+    const live = themeLines(adb('logcat', '-d', '-v', 'brief').split('\n').filter((l) => l.includes(`(${p.padStart(5)})`)));
+    say(`night mode switched on with the app open: ${live.join(' | ') || 'no new theme line (follows on the next start)'}`);
     adb('logcat', '-c');
     adb('shell', 'am', 'force-stop', PKG);
     adb('shell', 'am', 'start', '-W', '-n', ACTIVITY);

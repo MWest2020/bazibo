@@ -15,8 +15,9 @@
 //  - the choice overrides the device both ways: Licht declares `color-scheme: only light`, which also
 //    stops a browser darkening the page by itself; dark declares `color-scheme: dark` (a browser does
 //    not darken a page that has its own dark colours).
-// In the apps the system bars follow the page (Capacitor's own SystemBars: dark icons on the light page,
-// light icons on the dark one); capacitor.config.json starts them as LIGHT, matching the light page.
+// The apps' system bars are left to Capacitor (SystemBars DEFAULT: they follow the device's dark mode, as the
+// Automatisch page does); forcing a style broke the icons on Android 7-14, where the bars keep the theme's own
+// colour (docs/reference/dark-mode.md).
 // Pure apart from applyTheme/watchTheme, which take the window and document they act on (tests).
 
 export const THEMES = Object.freeze(['auto', 'light', 'dark']);
@@ -68,18 +69,6 @@ export function applyTheme(doc, { on, choice, dark }) {
   return resolved;
 }
 
-/** The app's system bars (Capacitor's own SystemBars plugin, in every Capacitor 8 app): LIGHT = dark icons
- *  for the light page, DARK = light icons for the dark one. Nothing outside the app; never throws. */
-export function systemBarsFor(win, resolved) {
-  const bars = win?.Capacitor?.Plugins?.SystemBars;
-  if (!bars?.setStyle) return;
-  try {
-    Promise.resolve(bars.setStyle({ style: resolved === 'dark' ? 'DARK' : 'LIGHT' })).catch(() => {});
-  } catch {
-    /* an app without the plugin: its bars as they were */
-  }
-}
-
 /**
  * The live look: `get()` the choice, `set(choice)` a new one (saved through `save`), and the device
  * watched so Automatisch follows a change while the app is open. `log` (the apps only) says once per change
@@ -91,7 +80,6 @@ export function watchTheme({ win, doc, on, choice = 'auto', save = () => {}, log
   const render = () => {
     const dark = systemDark(win);
     shown = applyTheme(doc, { on, choice: current, dark });
-    systemBarsFor(win, shown || 'light');
     log?.(`bazibo theme: system ${dark ? 'dark' : 'light'}, page ${shown || 'light (flag off)'}`);
   };
   try {

@@ -11,6 +11,7 @@
 :root[data-theme="dark"]:where(.groot-scherm) .tile-group[data-group] { background: var(--bz-group-tint); box-shadow: inset 0 0 0 calc(2px * var(--bz-ui)) rgba(255, 255, 255, 0.06); }
 :root[data-theme="dark"]:where(.groot-scherm) :is(.tile.soon, .option-card.locked, .option-box.locked, .seg-card.locked, .player-slot.kind-off, .player-slot.locked, .level-cell.locked, .full-fold-head) { background: rgba(35, 32, 67, 0.6); }
 :root[data-theme="dark"]:where(.groot-scherm) .transfer-frame { border-color: rgba(243, 241, 255, 0.85); }
+:root[data-theme="dark"]:where(.groot-scherm) :is(.slang-target, .klok-prompt, .klok-face.activity .klok-activity, .kg-prompt, .km-ask, .vz-ask, .doolhof-target, .letters-picbox, .drums-muted, .drums-bar, .piano-muted, .piano-songbar, .teken-tray, .rule) { background: #ffffff; }
 html:where(.groot-scherm), :where(html.groot-scherm) body { margin: 0; height: 100%; background: var(--bz-base); font-family: var(--bz-font); line-height: 1.2; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -webkit-touch-callout: none; }
 :where(html.groot-scherm) #app { inset: 0; }
 :where(html.groot-scherm) .screen { inset: 0; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -577,7 +578,7 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) .coop-msg.ok { font-size: 1.4rem; font-weight: 900; }
 :where(html.groot-scherm) .coop-diag { margin: calc(4px * var(--bz-ui)) 0 0; font: 600 0.8rem/1.3 ui-monospace, monospace; }
 :where(html.groot-scherm) #coop-pick .btn.big { width: min(100%, calc(360px * var(--bz-ui))); }
-:root[data-theme="dark"]:where(.groot-scherm) .vier-chip:not(.on):not(.winner) { background: rgba(35, 32, 67, 0.88); }
+:root[data-theme="dark"]:where(.groot-scherm) .vier-chip:not(.on):not(.winner):not(.solo) { background: rgba(35, 32, 67, 0.88); }
 /* games/dammen/dammen.css */
 :where(html.groot-scherm) #tile-dammen .tile-art > svg { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); filter: drop-shadow(0 calc(3px * var(--bz-ui)) 0 rgba(43, 35, 112, 0.25)); }
 :where(html.groot-scherm) .option-art .mini-dam { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }

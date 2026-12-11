@@ -270,7 +270,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
-  if (sessionSettingsChanged && typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme }; // chosen meanwhile
+  // Licht of donker chosen meanwhile (a session that could not read the save has a theme only if one was chosen)
+  if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
   return out;
 }
 
@@ -419,8 +420,7 @@ export function loadTheme() {
 export function saveTheme(theme) {
   if (!['auto', 'light', 'dark'].includes(theme)) return;
   save.settings = { ...save.settings, theme };
-  settingsTouched = true;
-  persist();
+  persist(); // not settingsTouched: after a failed read only the theme is merged in, never the sound or the language
 }
 
 /**

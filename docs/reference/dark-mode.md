@@ -16,9 +16,7 @@ The Android app's WebView never does that. Its activity theme (`AppTheme.NoActio
 template) was already `Theme.AppCompat.DayNight.NoActionBar`, and for an app that targets API 33 or later
 (we target 36) the WebView reports `prefers-color-scheme` from that theme's `isLightTheme`; but
 algorithmic darkening (the WebView's version of the browser's trick) is off by default from API 33, so
-the light page stayed light. Two native details made a dark phone worse: Capacitor's SystemBars plugin
-followed the phone (light status-bar icons, on our light page nearly invisible), and the application
-theme (`AppTheme`) was still `Light`.
+the light page stayed light. The application theme (`AppTheme`) was still `Light`.
 
 The iOS app follows the system appearance: `Info.plist` has no `UIUserInterfaceStyle`, so WKWebView
 reports the system's `prefers-color-scheme` as it is.
@@ -53,11 +51,17 @@ reports the system's `prefers-color-scheme` as it is.
 - **Android, native** (reaches users only with the next Play version, on Mark's word):
   `styles.xml` `AppTheme` is DayNight too; `MainActivity` turns WebView algorithmic darkening off
   explicitly (`WebSettingsCompat.setAlgorithmicDarkeningAllowed(false)`, androidx.webkit, already in the
-  app through Capacitor); `capacitor.config.json` starts Capacitor's SystemBars as `LIGHT` (dark icons
-  for the light page), and `theme.js` switches them to `DARK` for the dark look. The system splash of
+  app through Capacitor). Neither changes what a player sees while the flag is off. The system bars stay
+  Capacitor's own (SystemBars `DEFAULT`: they follow the phone's dark mode, as Automatisch does). Forcing
+  a style was tried and dropped in review: on Android 7-14 the app is not edge to edge, the bars keep the
+  theme's own colour (black in night mode), and forced dark icons vanished there. Known limit: on Android
+  15+ (edge to edge, the page under the bars) with Licht or Donker chosen against the phone, the icons
+  follow the phone, not the page; and with the flag off a dark phone already shows light icons over the
+  light page there (as before this change). Both go once the flag is live and the page follows the phone
+  by default; a per-API style is a possible follow-up. The system splash of
   Android 12+ (`Theme.SplashScreen`, DayNight) was already dark on a dark phone; the old splash image of
   Android 7-11 (`drawable*/splash.png`) stays paper, which fits the light page while the flag is off.
-- **iOS**: nothing native to change; the SystemBars config applies there too.
+- **iOS**: nothing native to change.
 
 ## Light is unchanged
 
@@ -68,7 +72,7 @@ pixel with `main` before the merge (the home screen, Settings, the gate and ever
 ## Tests
 
 - `tests/theme.test.js`: the choice, Automatisch following the device, the flag off leaving the page
-  alone, the metas, the system bars, the save (kept, unknown values read as Automatisch and kept, merged
+  alone, the metas, the save (kept, unknown values read as Automatisch and kept, merged
   after a failed read, never transferred), the shipped block, no `prefers-color-scheme` in any sheet, and
   the dark tokens' contrast.
 - Smoke parts `donker_setting` and `donker_a11y` (`tests/smoke.py donker`): the setting by real taps under

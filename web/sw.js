@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-10239c30fd';
+const VERSION = 'bubbels-6498c82a16';
 const ASSETS = [
   './',
   'index.html',
@@ -442,8 +442,8 @@ const ASSETS = [
 const HASHES = {
   './': '8f190c2d62fe6ae4',
   'index.html': '8f190c2d62fe6ae4',
-  'css/style.css': 'a0e4ab3a3645a422',
-  'css/groot.css': '922333baa7f51588',
+  'css/style.css': 'f8987c18b9d75128',
+  'css/groot.css': 'bf9db93b24248087',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -456,13 +456,13 @@ const HASHES = {
   'js/release.js': '6afc423b208b3224',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '0851fb7523bd2418',
-  'js/theme.js': '220554e1ad550235',
+  'js/theme.js': '92bedcc383e80628',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': '6cb3e8aa0146f084',
+  'js/storage.js': 'e4604a9645b0dc5c',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
@@ -539,7 +539,7 @@ const HASHES = {
   'games/vier/meta.js': '69611603d3212902',
   'games/vier/rules.js': '1cd63fb5036a5a23',
   'games/vier/strings.js': 'd6356b2901c28400',
-  'games/vier/vier.css': 'c8dfae85e42f0778',
+  'games/vier/vier.css': '8e65e279ec3f84c9',
   'games/vier/vier.js': '053750f18100abbe',
   'games/dammen/ai.js': '693b634177555e00',
   'games/dammen/ai-worker.js': '50aff84091ae9174',
@@ -597,7 +597,7 @@ const HASHES = {
   'games/slang/meta.js': '6c9f5bf875e29426',
   'games/slang/generate.js': 'c29ce8848c77407b',
   'games/slang/rules.js': 'b16f70bc36a53d94',
-  'games/slang/slang.css': 'a0619c6422a3bd86',
+  'games/slang/slang.css': '02adfbdec165ad1e',
   'games/slang/slang.js': 'e83a90949960a883',
   'games/slang/strings.js': 'be7392f383a2ca1a',
   'games/kleuren/art.js': 'f2d9119d6c5522e7',
