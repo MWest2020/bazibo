@@ -22,6 +22,8 @@ const Q = loadQueue();
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const F = clone(Q);
 for (const p of F.posts) Object.assign(p, { status: 'draft', ig_media_id: null, posted_at: null });
+// the logic tests use the first carousel as a post that goes to X; the live queue keeps it off X (below)
+delete F.posts.find((p) => p.id === '00-dertig-spellen').x_skip;
 const FIXTURE = JSON.stringify(F, null, 2) + '\n';
 const at = (iso) => new Date(iso);
 const noSleep = async () => {};
@@ -36,6 +38,22 @@ test('the Bazibo queue cross-posts (Mark, 11 Dec 2026): X with a link to bazibo.
   const MW = loadQueue(queueFileFor('markwesterweel'));
   assert.equal(MW.crosspost, undefined);
   for (const p of MW.posts) assert.equal(approvalHash(MW, p, imgDirFor('markwesterweel')), contentHash(p, imgDirFor('markwesterweel')));
+});
+
+test('00-dertig-spellen stays off X (Mark, 11 Dec 2026: "een beeld met 30 spelletjes is nu al outdated. we zitten boven de 40"); the catch-up takes the other two', async () => {
+  const p = Q.posts.find((x) => x.id === '00-dertig-spellen');
+  assert.match(xSkipReason(Q, p), /meer dan 40 spelletjes/);
+  // Instagram's approval of 3 Dec still matches: the post on Instagram stays as it is
+  assert.equal(approvalScope(Q, p, contentHash(p)), 'instagram');
+  const c = cli({ queue: JSON.stringify({ ...clone(Q), posts: Q.posts.map((x) => ({ ...clone(x), status: 'draft', ig_media_id: null, posted_at: null })) }, null, 2) + '\n' });
+  try {
+    const q = loadQueue(c.queueFile);
+    writeFileSync(c.stateFile, JSON.stringify(postedState(q)));
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-11T12:00:00Z');
+    assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-8-update, dec-7-appstore\n/);
+    await c.run(['x-status'], '2026-12-11T12:30:00Z');
+    assert.match(c.log.join(''), /00-dertig-spellen\s+not for X: Verouderd/);
+  } finally { c.done(); }
 });
 
 test('the X text of every queued post: at most 280, the link, only sentences of the Instagram caption, no hashtags, no Instagram-only lines', () => {
@@ -73,7 +91,7 @@ test('deriveXCaption and xLength: links count 23, emoji 2; a long first paragrap
   assert.ok(xLength(oneWord) <= X_MAX);
   // GoFundMe only on Instagram (Mark, 7 Dec 2026): the line never reaches X, and a post with it does not go at all
   assert.doesNotMatch(deriveXCaption('Nieuw spel.\n\nSteun ons via GoFundMe.\n\nSpeel op bazibo.nl.'), /gofundme/i);
-  assert.match(xSkipReason(Q, { ...Q.posts[0], caption: `${Q.posts[0].caption}\n\nSteun ons op GoFundMe.` }), /GoFundMe only on Instagram/);
+  assert.match(xSkipReason(Q, { ...F.posts[0], caption: `${F.posts[0].caption}\n\nSteun ons op GoFundMe.` }), /GoFundMe only on Instagram/);
 });
 
 test('validation: x_caption over 280 or without the link, x_media out of range or on a reel, too many collaborators, a story fallback that is no collaborator', () => {
@@ -141,7 +159,7 @@ test('the approval mail shows three blocks: Instagram, X (the text, which media)
   assert.match(reel, /Beeld op X: hetzelfde filmpje/);
   assert.match(reel, /story op @markwesterweel met hetzelfde filmpje/);
   // a post that does not go to X says so; one without a Collab too
-  const q = clone(Q);
+  const q = clone(F);
   assert.match(approvalMail(q, { ...q.posts[0], x_skip: 'alleen voor Instagram' }).text, /Deze post gaat niet naar X: alleen voor Instagram/);
   assert.match(approvalMail(q, { ...q.posts[0], collab_skip: 'niet persoonlijk' }).text, /Geen Collab bij deze post: niet persoonlijk/);
   // neither: the mail of an Instagram post, as before
@@ -718,5 +736,21 @@ test('review fixes: a broken token file never quotes itself; approve waits for a
     transition(qq, s, '00-dertig-spellen', 'awaiting-approval', { at: at('2026-12-12T09:00:00Z'), extra: { asked_hash: contentHash(qq.posts[0]) } });
     writeFileSync(c.stateFile, JSON.stringify(s));
     await assert.rejects(c.run(['approve', '00-dertig-spellen'], '2026-12-12T11:00:00Z'), /changed after the approval mail/);
+  } finally { c.done(); }
+});
+
+test('a post with expires goes to X on its day only, also after a failed try (the Sunday recap)', async () => {
+  const q = clone(F);
+  q.posts.find((p) => p.id === 'dec-8-update').expires = '2026-12-10';
+  const c = cli({ queue: JSON.stringify(q, null, 2) + '\n' });
+  try {
+    writeFileSync(c.stateFile, JSON.stringify(postedState(loadQueue(c.queueFile))));
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-10T12:00:00Z');
+    assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-8-update, dec-7-appstore, 00-dertig-spellen/);
+    c.log.length = 0;
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-11T12:00:00Z');
+    assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-7-appstore, 00-dertig-spellen\n/);
+    await c.run(['post-due', '--live'], '2026-12-11T18:05:00Z');
+    assert.ok(c.tweets.every((t) => t.text !== xCaptionFor(q, q.posts.find((p) => p.id === 'dec-8-update'))));
   } finally { c.done(); }
 });

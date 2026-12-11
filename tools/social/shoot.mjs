@@ -11,7 +11,7 @@ const wait = (page, ms) => page.waitForTimeout(ms);
 
 // A stand-in for the app's store plugin that says the full version is owned (as in tests/smoke.py),
 // so no locked choice and no padlock shows in a screenshot. Nothing is bought; --free leaves it out.
-const OWNED_APP = `
+export const OWNED_APP = `
 window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {} };
 window.CdvPurchase = { LogLevel: {WARNING: 1}, Platform: {GOOGLE_PLAY: 'gp', APPLE_APPSTORE: 'as'},
   ProductType: {NON_CONSUMABLE: 'nc'}, ErrorCode: {PAYMENT_CANCELLED: 1},

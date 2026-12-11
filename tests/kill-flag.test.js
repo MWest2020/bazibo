@@ -180,7 +180,9 @@ test('main.js draws every tile through tileArt(), so any game can be killed with
   assert.doesNotMatch(main, /\$\(['`"]#tile-(?!groups['`"])[a-z0-9]+[ .'`"]/, 'a tile looked up directly: a killed game has none');
   assert.doesNotMatch(main, /getElementById\(['`"]tile-/);
   assert.doesNotMatch(main, /querySelector(All)?\(['`"][^'`"]*#tile-(?!groups)/, 'a tile looked up directly');
-  for (const id of IDS) assert.match(main, new RegExp(`tileArt\\('${id}'(, '[a-z]+')?\\)`), `${id}: its tile drawn through tileArt()`);
+  // a game with books (Verhalen) has no tile of its own: each book's picture goes in as the book's tile is built
+  for (const id of IDS.filter((x) => !GAMES.find((g) => g.id === x)?.shelves)) assert.match(main, new RegExp(`tileArt\\('${id}'(, '[a-z]+')?\\)`), `${id}: its tile drawn through tileArt()`);
+  assert.match(main, /if \(book\) art\.innerHTML = TILE_ART\[`\$\{game\.id\}-\$\{book\.id\}`\]/);
   // and a killed game is never opened from another game (Aankleden's "Naar Tekenen")
   assert.match(main, /openGame: \(id\) => SHOWN\.some/);
 });

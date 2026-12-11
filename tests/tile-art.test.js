@@ -11,14 +11,19 @@ test('web/js/tile-art.js is what tools/gen-tile-art.mjs writes (npm run tiles)',
   assert.equal(file, tileArtModule(), 'web/js/tile-art.js is stale: run `npm run tiles` and `npm run stamp`');
 });
 
-test('every game has its tile picture (Bubbels and Tekenen are canvases drawn in the page)', () => {
+// a game with books (Verhalen: `shelves` in its meta) has a tile per book, `<game>-<book>`, and none of its own
+const tileIds = (g) => (g.shelves ? g.shelves.map((sh) => `${g.id}-${sh.id}`) : [g.id]);
+
+test('every game has its tile picture, a game with books one per book (Bubbels and Tekenen are canvases drawn in the page)', () => {
   const pics = tilePictures();
   for (const g of GAMES) {
     if (g.id === 'bubbels' || g.id === 'tekenen') continue;
-    assert.ok(typeof pics[g.id] === 'string' && pics[g.id].length > 50, `${g.id}: no tile picture`);
-    assert.match(pics[g.id], /aria-hidden="true"|<span class="mini-/, `${g.id}: the picture is not hidden from screen readers`);
+    for (const id of tileIds(g)) {
+      assert.ok(typeof pics[id] === 'string' && pics[id].length > 50, `${id}: no tile picture`);
+      assert.match(pics[id], /aria-hidden="true"|<span class="mini-/, `${id}: the picture is not hidden from screen readers`);
+    }
   }
-  for (const id of Object.keys(pics)) assert.ok(GAMES.some((g) => g.id === id), `${id}: a picture for a game that is not in GAMES`);
+  for (const id of Object.keys(pics)) assert.ok(GAMES.some((g) => tileIds(g).includes(id)), `${id}: a picture for a game that is not in GAMES`);
 });
 
 test('web/index.html preloads exactly the home screen\'s modules, and no game\'s code (npm run tiles)', async () => {

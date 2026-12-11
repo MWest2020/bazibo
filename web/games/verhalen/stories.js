@@ -10,6 +10,8 @@
 // Every text is our own short retelling of a folk tale or fable that is itself public domain (the
 // sources on docs/games/verhalen.md); no sentence of a modern translation or adaptation is used.
 
+import { SHELVES } from './meta.js';
+
 /** No page has more words than this, in any language (tested): 1 to 3 short sentences. */
 export const MAX_WORDS = 24;
 
@@ -50,17 +52,9 @@ export const STORIES = Object.freeze([
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 
-// The shelves of the Boekenplank (Mark's mail of 10 Dec 2026: its own section), each a row of covers
-// under its name in the picker (`verhalen.shelf.<id>`). A shelf with a `flag` shows only while that release
-// flag is on (isOn): Uit de Lage Landen behind 'verhalen-lage-landen'. True stories ("feitenverhaaltjes",
-// his mail of 10 Dec) would be one more, e.g. { id: 'echt', stories: [...] } ("Echt gebeurd"). Every story
-// is on exactly one shelf (tests/verhalen.test.js).
-export const SHELVES = Object.freeze([
-  Object.freeze({ id: 'wereld', stories: Object.freeze(['schildpad', 'anansi', 'rijstbal', 'rijstbal2', 'olifanten', 'feest']) }),
-  Object.freeze({ id: 'laag', flag: 'verhalen-lage-landen', stories: Object.freeze(['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']) }),
-  // Esopet, a booklet of its own (flag verhalen-esopet): its covers look like little books (a spine, verhalen.css)
-  Object.freeze({ id: 'esopet', flag: 'verhalen-esopet', stories: Object.freeze(['hond', 'vosraaf', 'leeuwmuis', 'stadsmuis', 'kikkers', 'ooievaar', 'berg']) }),
-]);
+// The books of the Boekenplank (SHELVES, in meta.js: the home screen shows a tile per book without loading the game),
+// each a story list of its own. A book with a `flag` shows only while that release flag is on.
+export { SHELVES };
 
 /** The story with this id, or null. */
 export const storyById = (id) => STORIES.find((s) => s.id === id) || null;
