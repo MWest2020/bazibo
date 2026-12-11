@@ -54,12 +54,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   smoke part `instellingen-tegels`; every other part that opens the app with `?test` starts with it off,
   `DEFAULTS_OFF` in `tests/smoke.py`; since it is `true` the parts without `?test`, the extra browsers and the partner emulator see the tiles).
   A flag of the whole app (`APP` in `tests/release.test.js`).
-  `'test'` too, waiting for his "live" (a parent's mail he forwarded on 11 Dec 2026, "Deze inbouwen aub"):
+  On since his "Rest mag vannacht live" (reply of 11 Dec 2026, 13:07), `'test'` before (a parent's mail he forwarded on 11 Dec 2026, "Deze inbouwen aub"):
   `'donker-instelling'`, Licht of donker: the page's own dark colours (`:root[data-theme="dark"]` in
   style.css) and Settings › Licht of donker (Automatisch, Licht, Donker; `js/theme.js`). Off: no `data-theme`,
   the page exactly as before. The Android side (DayNight application theme, WebView darkening off said
-  explicitly) cannot be flagged and changes nothing a player sees while the flag is off ([dark mode](dark-mode.md); smoke parts
-  `donker_setting` and `donker_a11y`). A flag of the whole app (`APP` in `tests/release.test.js`).
+  explicitly, the dark Android 7-11 splash) cannot be flagged and reaches players only with the next Play version ([dark mode](dark-mode.md); smoke parts
+  `donker_setting` and `donker_a11y`; a check of the old light-only page forces it off with `DONKER_OFF`). A flag of the whole app (`APP` in `tests/release.test.js`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een

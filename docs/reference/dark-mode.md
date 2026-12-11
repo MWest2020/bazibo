@@ -1,6 +1,8 @@
 # Licht of donker (dark mode)
 
-Behind the release flag `'donker-instelling'` (`'test'`: the acceptance site and PR previews only). A parent
+Behind the release flag `'donker-instelling'`: `true` since Mark's "Rest mag vannacht live" (mail of 11 Dec 2026,
+13:07), on bazibo.nl with the promote after that merge; `'test'` before (the acceptance site and PR previews
+only). The kill switch (promote `kill=donker-instelling`) brings back the light page exactly as before. A parent
 wrote to hallo@bazibo.nl on 11 Dec 2026 and Mark forwarded it with "Deze inbouwen aub": "Zou je voor de
 android app een optie kunnen maken om donkere modus in te stellen? In de browser gaat dit automatisch met
 de instellingen van de telefoon maar de app niet."
@@ -59,8 +61,13 @@ reports the system's `prefers-color-scheme` as it is.
   follow the phone, not the page; and with the flag off a dark phone already shows light icons over the
   light page there (as before this change). Both go once the flag is live and the page follows the phone
   by default; a per-API style is a possible follow-up. The system splash of
-  Android 12+ (`Theme.SplashScreen`, DayNight) was already dark on a dark phone; the old splash image of
-  Android 7-11 (`drawable*/splash.png`) stays paper, which fits the light page while the flag is off.
+  Android 12+ (`Theme.SplashScreen`, DayNight) was already dark on a dark phone. The old splash image of
+  Android 7-11 (`drawable*/splash.png`, paper) has a night twin since the flag went live:
+  `drawable-night/` and `drawable-{land,port}-night-*/splash.png`, the mark on the dark look's base `#16142b`
+  (`tools/icons.html` `splash(w, h, NIGHT)`, `tools/make_icons.py --native`), so a dark phone fades from a dark
+  splash into the dark page. Like the rest of the native side it reaches players only with the next Play
+  version; after a kill of the flag a dark phone on Android 7-11 shows the dark splash before the light page,
+  as Android 12+ already does.
 - **iOS**: nothing native to change.
 
 ## Light is unchanged
@@ -83,8 +90,15 @@ pixel with `main` before the merge (the home screen, Settings, the gate and ever
   the debuggable twin with the emulator in night mode and reads the page's own console line
   (`bazibo theme: system dark, ...`): the native DayNight theme reaches the page.
 
-## When it goes live
+## Live
 
-`'donker-instelling': true` in `web/js/release.js` (one line), after Mark has seen it on acceptance. The web
-changes with the next promote; the Android app needs a new Play version (ask Mark first). Then consider a
-dark splash image for Android 7-11.
+`'donker-instelling': true` in `web/js/release.js` (one line) on Mark's "Rest mag vannacht live" (reply of
+11 Dec 2026, 13:07, to the Verhalen research mail), after he had seen it on acceptance. The web changes with
+the next promote; the native parts (DayNight application theme, darkening off, the dark Android 7-11 splash)
+need a new Play version (ask Mark first). Smoke parts that check the old light-only page force the flag off
+(`DONKER_OFF` in `tests/smoke.py`), as a kill would; `donker_setting` also checks the page as shipped (no
+`?test`, a dark device: dark while the flag is true, paper after a kill).
+
+Known gap: on Android 15+ with Licht or Donker chosen against the phone the system-bar icons follow the
+phone (above). Rollback: promote `kill=donker-instelling` (minutes, no smoke run), then land the `false` on
+`main`.

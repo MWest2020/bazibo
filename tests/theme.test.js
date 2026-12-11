@@ -178,12 +178,13 @@ test('the choice never travels in Voortgang overzetten: a phone and a tablet eac
 
 // ---- the page ----
 
-test('Settings: the block ships hidden with three buttons and their words in every language; the flag is waiting', () => {
+test('Settings: the block ships hidden with three buttons and their words in every language; the flag is one line (live, or false after a kill)', () => {
   const html = read('web/index.html');
   const block = /<div id="setting-theme" class="setting" hidden>([\s\S]*?)<\/div>\s*<\/div>/.exec(html);
   assert.ok(block, 'the Licht of donker block, shipped hidden');
   assert.deepEqual([...block[1].matchAll(/data-theme-choice="(\w+)"/g)].map((m) => m[1]), ['auto', 'light', 'dark']);
-  assert.match(read('web/js/release.js'), /'donker-instelling': 'test',/);
+  // live since Mark's "Rest mag vannacht live" (11 Dec 2026); the kill switch writes false over it
+  assert.match(read('web/js/release.js'), /^  'donker-instelling': (true|false),/m);
   assert.match(read('web/js/main.js'), /\$\('#setting-theme'\)\.hidden = !isOn\('donker-instelling'\)/);
 });
 
