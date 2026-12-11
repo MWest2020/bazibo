@@ -41,8 +41,8 @@ and the PR previews only) before that; a kill (`kill=verhalen`) hides the sectio
 - **No voice** (the app's rule, and Mark's default for this trial: visual only), no sound but the
   shell's tap, no timer, nothing to win or lose, no stars. A word-by-word highlight was left out: with
   no voice there is nothing to follow.
-- **Free part**: the first two stories (De schildpad en de haas, Anansi). The full version opens all
-  five. That is the same split as the other games: a real taste for free, the rest for the €1.
+- **Free part**: the first two stories of every shelf (De schildpad en de haas, Anansi; on Uit de Lage
+  Landen Het vrouwtje van Stavoren and De Kamper steur). The full version opens them all. That is the same split as the other games: a real taste for free, the rest for the €1.
 - **Saved: nothing.** No section in the save, nothing in Voortgang overzetten; the page in hand lives
   in memory until the app closes (`tests/verhalen.test.js` reads the folder: no storage or network).
 - **Offline**: every file is in `sw.js`'s `ASSETS` (`npm run stamp`), loaded on demand like every game
@@ -67,6 +67,45 @@ Cultural care: the stories are secular folk tales, not sacred stories; Anansi is
 other stories are about animals, so nobody's people are drawn as a joke; the old couple and their
 neighbour in Rijstbal are plain and friendly people, no costume. The place is a pin on a map, never a flag.
 
+## Uit de Lage Landen (the second shelf)
+
+Mark's reply of 11 Dec 2026, 13:07, to the research into Dutch and Flemish tales (mail of that morning): "ja,
+lage landen, en deels betaald. deels vrij". Behind its own release flag `'verhalen-lage-landen'` (`'test'`: the
+acceptance site and the PR previews only; off, players see the one shelf Van over de wereld exactly as
+before, and "Nog een verhaal" never reaches the new stories). Shelf `laag` in `SHELVES`, with its `flag`;
+the reader shows a shelf only while `isOn(flag)` (`shelvesShown`). Name: Uit de Lage Landen, EN From the Low
+Countries, DE Aus den Niederlanden und Flandern.
+
+- **Six stories**, north to south after the two free ones: Het vrouwtje van Stavoren and De Kamper steur
+  (free, Mark's "deels vrij": the first two of the shelf, as on the world shelf), then De reuzen en de
+  hunebedden, Het kindje en de kat, De aardmannetjes die potten leenden and Het Ros Beiaard (full version).
+  With the shelf on, the locked offer says that two stories on every shelf are free (`verhalen.lockedLeadShelves`).
+- **The end page** is Kaartpuzzel's map of the Netherlands (`kaart/packs/nl.js`, Natural Earth): the twelve
+  provinces, Belgium and Germany grey around them, the story's province in warm yellow and the pin
+  (`lowlandsSvg`, `nlPin`: the generator's own plate carrée at 52.2° N and its frame, checked against the
+  capitals in the pack). Flanders needs no new map: the frame already reaches below Dendermonde (51.03° N),
+  so its pin stands on the grey land south of Zeeland; Flanders has no outline of its own in the pack, so
+  only the pin marks it. The map stands upright (`.vh-map-nl`). Stavoren's pin stands a step inland (5.40 E):
+  the town is on the shore and the simplified coast runs through it.
+- **Art**: `art-ll.js`, our own drawings in the house style (people, the giant, Beiaard, the cat, the
+  sturgeon, the earth folk, the ship, the cradle and the backgrounds), plus three of Kaartpuzzel's
+  province pictures (`kaart/icons.js`, ours, MIT): the hunebed (Drenthe), the windmill (Kinderdijk) and the
+  Limburg hill. The shared helpers moved to `draw.js`.
+
+| Story (id) | From | Source (plot only) | What we softened or changed |
+|---|---|---|---|
+| Het vrouwtje van Stavoren (`stavoren`) | Stavoren, Friesland | Frisian legend; earliest fixed form in the Grimms' *Deutsche Sagen* (1816, "Der Frauensand"); the harbour really silted up | No poverty, begging or famine, and no ring in the fish; the grain grows on the sandbank and she harvests it, bakes bread and shares it with the town: "Delen is meer waard dan goud". The end line gives the Frisian name "It wyfke fan Starum". The statue in Stavoren (1969) is not used |
+| De Kamper steur (`steur`) | Kampen, Overijssel | One of the "Kamper uien", the jokes about Kampen (first written down in the 18th century; the bell story from the 19th-century collections) | The fish is never meant to be eaten (the mayor wants to show it at the feast) and never is: it swims off with its bell, the town laughs along and eats pancakes at the feast. The other Kamper uien (the cow on the tower) are left out. Nobody is called foolish |
+| De reuzen en de hunebedden (`hunebed`) | Drenthe (Borger) | Johan Picardt, *Korte Beschryvinge* (1660): giants built the hunebeds; in fact people of the Funnelbeaker culture, more than 5000 years ago | No graves: "a house of stone". Two children and their grandfather; the giant is a daydream (big, round, smiling); the true answer is people pulling together with logs and ropes |
+| Het kindje en de kat (`kinderdijk`) | Kinderdijk, Zuid-Holland | The legend of the St Elisabeth's flood (1421): a cradle kept afloat by a cat; the name is folk etymology ("vertellen de mensen daar") | No drowned villages or deaths: a storm, everyone goes to the dry dyke with their animals; the next morning the cradle comes; the baby is dry and warm, and a family of the village takes it home; the cat gets milk and the warmest spot |
+| De aardmannetjes die potten leenden (`aardmannetjes`) | Limburg (Roggel) | H. Welters, *Limburgsche legenden, sagen, sprookjes en volksverhalen* (1875-76): earth folk borrow pots at night and bring them back scoured | No quarrels among the servants and no "never look, or else": the child looks out of the window and thanks them with porridge; they leave a tiny note. Our own earth folk: small, earth-coloured, a cap like an acorn cup, a mossy beard; never a pointed red hat (no gnome of a known illustrator) |
+| Het Ros Beiaard (`beiaard`) | Dendermonde, Flanders | *Renaut de Montauban* (late 12th century) and the Dutch chapbook of the four Heemskinderen (16th century); Dendermonde's Ros Beiaard procession (UNESCO, 2005) | No Charlemagne, no war, no knights and no millstone: four brothers (the chapbook's names Reinout, Adelaert, Writsaert, Ritsaert), a magic horse that grows longer for each, a ride the village children wave at, and the horse let go freely into the Ardennes. The end line says "in Vlaanderen, in België": the map has no outline of Flanders, so the words make clear it is not in the Netherlands |
+
+Every text is our own, written for this app from the plot in the research (no modern retelling, picture
+book, Efteling or Studio 100 version was used or followed). Cultural care: the Netherlands and Flanders as
+neighbours, the people plain and friendly in no costume, nobody of a town or region drawn or told as a joke;
+the place is a pin, never a flag.
+
 ## Later: true stories ("feitenverhaaltjes")
 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story
@@ -90,7 +129,11 @@ as Planeten's facts do.
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
-- Tests: `tests/verhalen.test.js`; `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_hidden`:
+- Tests: `tests/verhalen.test.js` (with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
+  map's projection against the pack's capitals, each pin inside its province and Dendermonde on the grey land
+  of Flanders, the art's names, offline in `sw.js`); `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_lage_landen`:
+  off one shelf; on the second shelf, its covers and fold, the offer, De Kamper steur by real swipes to the map,
+  every page of the six at 360x640 and Het Ros Beiaard in English and German at 320x568; `verhalen_hidden`:
   nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
   the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,

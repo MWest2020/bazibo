@@ -48,8 +48,11 @@
 }
 .vh-frame > svg { display: block; width: 100%; height: 100%; }
 .vh-frame.vh-map { width: min(100cqw, 232.5cqh); aspect-ratio: 1000 / 430; background: #dceefa; }
+/* the map of the Netherlands and Flanders (Uit de Lage Landen): upright, as Kaartpuzzel draws it */
+.vh-frame.vh-map.vh-map-nl { width: min(100cqw, 85.1cqh); aspect-ratio: 1000 / 1175; }
 @supports not (width: 1cqw) {
   .vh-frame, .vh-frame.vh-map { width: 100%; max-height: 100%; }
+  .vh-frame.vh-map.vh-map-nl { width: auto; height: 100%; }
 }
 
 .vh-words {

@@ -13,7 +13,7 @@
 /** No page has more words than this, in any language (tested): 1 to 3 short sentences. */
 export const MAX_WORDS = 24;
 
-const story = (id, { place, at, pages, cover }) => Object.freeze({ id, place, at: Object.freeze(at), pages, cover });
+const story = (id, { place, at, pages, cover, map = 'world', region = null }) => Object.freeze({ id, place, at: Object.freeze(at), pages, cover, map, region });
 
 // `at`: [longitude, latitude] of the pin on the end page's map; `pages`: how many; `cover`: the page
 // whose scene is the cover in the menu.
@@ -23,16 +23,31 @@ export const STORIES = Object.freeze([
   story('rijstbal', { place: 'japan', at: [138.3, 36.2], pages: 9, cover: 3 }), // Omusubi kororin, Japan
   story('olifanten', { place: 'india', at: [78.9, 22.6], pages: 9, cover: 8 }), // the Panchatantra, India
   story('feest', { place: 'brazil', at: [-47.9, -15.8], pages: 9, cover: 5 }), // Festa no céu, Brazil
+  // Uit de Lage Landen (flag verhalen-lage-landen; Mark's answer of 11 Dec 2026 to the research: "ja, lage
+  // landen, en deels betaald. deels vrij"): `map: 'nl'`, the end page shows Kaartpuzzel's map of the
+  // Netherlands with the pin in `region` (a province's code in kaart/packs/nl.js, or VL: Flanders, in the
+  // grey land around). The first two of the shelf are free (meta.js).
+  story('stavoren', { place: 'stavoren', at: [5.4, 52.89], pages: 9, cover: 2, map: 'nl', region: 'FR' }), // Het vrouwtje van Stavoren, Friesland (Stavoren is at 5.36 E on the shore: the pin a step inland, where the simplified map has land)
+  story('steur', { place: 'kampen', at: [5.91, 52.56], pages: 9, cover: 6, map: 'nl', region: 'OV' }), // De Kamper steur, Overijssel
+  story('hunebed', { place: 'drenthe', at: [6.79, 52.92], pages: 9, cover: 4, map: 'nl', region: 'DR' }), // De reuzen en de hunebedden, Borger (Drenthe)
+  story('kinderdijk', { place: 'kinderdijk', at: [4.64, 51.89], pages: 9, cover: 5, map: 'nl', region: 'ZH' }), // Het kindje en de kat, Kinderdijk (Zuid-Holland)
+  story('aardmannetjes', { place: 'limburg', at: [5.92, 51.27], pages: 9, cover: 5, map: 'nl', region: 'LI' }), // De aardmannetjes, Roggel (Limburg)
+  story('beiaard', { place: 'dendermonde', at: [4.1, 51.03], pages: 9, cover: 6, map: 'nl', region: 'VL' }), // Het Ros Beiaard, Dendermonde (Flanders)
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 
 // The shelves of the Boekenplank (Mark's mail of 10 Dec 2026: its own section), each a row of covers
-// under its name in the picker. One shelf now; true stories ("feitenverhaaltjes", his mail of that
-// morning) would be a second, e.g. { id: 'echt', stories: [...] } with `verhalen.shelf.echt`
-// ("Echt gebeurd"). Every story is on exactly one shelf (tests/verhalen.test.js).
+// under its name in the picker (`verhalen.shelf.<id>`). A shelf with a `flag` shows only while that release
+// flag is on (isOn): Uit de Lage Landen behind 'verhalen-lage-landen'. True stories ("feitenverhaaltjes",
+// his mail of 10 Dec) would be one more, e.g. { id: 'echt', stories: [...] } ("Echt gebeurd"). Every story
+// is on exactly one shelf (tests/verhalen.test.js).
 export const SHELVES = Object.freeze([
-  Object.freeze({ id: 'wereld', stories: STORY_IDS }),
+  Object.freeze({ id: 'wereld', stories: Object.freeze(['schildpad', 'anansi', 'rijstbal', 'olifanten', 'feest']) }),
+  Object.freeze({ id: 'laag', flag: 'verhalen-lage-landen', stories: Object.freeze(['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']) }),
 ]);
+
+/** The shelves to show: those without a flag, and those whose flag `on(flag)` says is on. */
+export const shelvesShown = (on) => SHELVES.filter((sh) => !sh.flag || on(sh.flag) === true);
 
 /** The story with this id, or null. */
 export const storyById = (id) => STORIES.find((s) => s.id === id) || null;
@@ -73,12 +88,13 @@ export function swipeDir(dx, dy, width) {
 /**
  * "Nog een verhaal": the story after `id` in the list (after the last one, the first), or null when
  * there is no other story. A next story behind the full version is still returned: the reader then
- * shows the menu with the offer over it (the end of the free part).
+ * shows the menu with the offer over it (the end of the free part). `ids`: the stories on the shelves
+ * shown, in order (a shelf whose flag is off has none).
  */
-export function nextStory(id) {
-  const k = STORY_IDS.indexOf(id);
-  if (k < 0 || STORY_IDS.length < 2) return null;
-  return STORY_IDS[(k + 1) % STORY_IDS.length];
+export function nextStory(id, ids = STORY_IDS) {
+  const k = ids.indexOf(id);
+  if (k < 0 || ids.length < 2) return null;
+  return ids[(k + 1) % ids.length];
 }
 
 // The end page's world map is Kaartpuzzel's map of the continents (web/games/kaart/packs/continents.js,
@@ -98,4 +114,20 @@ export function mapPin([lon, lat]) {
   const x = l * (0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * (0.003971 * p2 - 0.001529 * p4)));
   const y = -p * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4)));
   return [MAP_CX + MAP_SCALE * x, MAP_CY + MAP_SCALE * y];
+}
+
+// The end page of a story of the Low Countries is Kaartpuzzel's map of the Netherlands (web/games/kaart/packs/nl.js,
+// Natural Earth, public domain): tools/gen-kaart.mjs projects it plate carrée at 52.2° N (x = lon · cos 52.2°,
+// y = -lat), fits the provinces' box with a 4% margin into 1000 wide with a 6 px pad. These are that box and
+// scale, computed from the same Natural Earth files (tests/verhalen.test.js checks them against the capitals
+// in the pack). Dendermonde (51.03 N, 4.10 E) lies inside the frame, on the grey land of Flanders.
+export const NL_X0 = 1.958515;
+export const NL_Y0 = -53.652457;
+export const NL_SCALE = 387.775522;
+const NL_PAD = 6;
+const NL_COS = Math.cos(52.2 * RAD);
+
+/** [x, y] on the map of the Netherlands (1000 x 1175) of a place at [longitude, latitude]. */
+export function nlPin([lon, lat]) {
+  return [(lon * NL_COS - NL_X0) * NL_SCALE + NL_PAD, (-lat - NL_Y0) * NL_SCALE + NL_PAD];
 }

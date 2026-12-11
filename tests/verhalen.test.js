@@ -6,11 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { STORIES, STORY_IDS, MAX_WORDS, storyById, scenesOf, pageKey, wordCount, turn, swipeDir, nextStory, mapPin, SWIPE_PX } from '../web/games/verhalen/stories.js';
+import { STORIES, STORY_IDS, MAX_WORDS, storyById, scenesOf, pageKey, wordCount, turn, swipeDir, nextStory, mapPin, nlPin, SHELVES, shelvesShown, SWIPE_PX } from '../web/games/verhalen/stories.js';
 import { SCENES } from '../web/games/verhalen/scenes.js';
 import { THINGS, BACKGROUND_IDS, sceneSvg, coverSvg, worldSvg, tileSvg } from '../web/games/verhalen/art.js';
 import { meta } from '../web/games/verhalen/meta.js';
 import continents from '../web/games/kaart/packs/continents.js';
+import nl from '../web/games/kaart/packs/nl.js';
+import { LL_THINGS, LL_BACKGROUNDS } from '../web/games/verhalen/art-ll.js';
+import { RELEASE } from '../web/js/release.js';
 import { shapeOf, insideRings } from '../web/games/kaart/map.js';
 import { allStrings, LANGS } from '../web/js/i18n.js';
 import '../web/games/verhalen/strings.js';
@@ -18,8 +21,10 @@ import '../web/games/verhalen/strings.js';
 const T = allStrings();
 const DIR = new URL('../web/games/verhalen/', import.meta.url);
 
-test('five stories from five places, 6 to 10 pages each, every id once', () => {
-  assert.equal(STORIES.length, 5);
+test('eleven stories from eleven places (five from around the world, six from the Low Countries), 6 to 10 pages each, every id once', () => {
+  assert.equal(STORIES.length, 11);
+  assert.equal(STORIES.filter((s) => s.map === 'world').length, 5);
+  assert.equal(STORIES.filter((s) => s.map === 'nl').length, 6);
   assert.equal(new Set(STORY_IDS).size, STORY_IDS.length);
   assert.equal(new Set(STORIES.map((s) => s.place)).size, STORIES.length, 'every story from another place');
   for (const s of STORIES) {
@@ -147,8 +152,11 @@ test('"Nog een verhaal" goes to the next story, after the last to the first', ()
   assert.equal(nextStory('nope'), null);
 });
 
-test('the free part: the first two stories; the full version opens every story; a free story leads to a locked one (the offer at the end of the free part)', () => {
-  assert.deepEqual([...meta.freeStories], STORY_IDS.slice(0, 2));
+test('the free part: the first two stories of every shelf (on Uit de Lage Landen De Kamper steur and Het vrouwtje van Stavoren: Mark, 11 Dec 2026); the full version opens every story; a free story leads to a locked one (the offer at the end of the free part)', () => {
+  assert.deepEqual([...meta.freeStories], SHELVES.flatMap((sh) => sh.stories.slice(0, 2)));
+  assert.ok(meta.freeStories.includes('steur') && meta.freeStories.includes('stavoren'));
+  for (const sh of SHELVES) for (const id of sh.stories.slice(2)) assert.equal(meta.isLocked({ story: id }, false), true, `${sh.id}: ${id} is in the full version`);
+  for (const sh of SHELVES) assert.equal(meta.isLocked({ story: nextStory(sh.stories[1], STORY_IDS) }, false), true, `${sh.id}: after its free stories comes a locked one`);
   for (const id of STORY_IDS) {
     assert.equal(meta.isLocked({ story: id }, true), false, `${id} with the full version`);
     assert.equal(meta.isLocked({ story: id }, false), !meta.freeStories.includes(id), id);
@@ -167,7 +175,7 @@ test("the end page's pin is where the story comes from, on Kaartpuzzel's world m
   }
   // each pin is on its continent (inside that region's outline as the map draws it; Kaartpuzzel's own test of a drop)
   const CONTINENT = { schildpad: 'eu', anansi: 'af', rijstbal: 'as', olifanten: 'as', feest: 'sa' };
-  for (const s of STORIES) {
+  for (const s of STORIES.filter((x) => x.map === 'world')) {
     const region = continents.regions.find((r) => r.id === CONTINENT[s.id]);
     assert.ok(region, s.id);
     const [x, y] = mapPin(s.at);
@@ -203,4 +211,98 @@ test('the Boekenplank: its own section on the home screen, and every story on ex
   assert.deepEqual(SHELVES.flatMap((s) => s.stories).sort(), [...STORY_IDS].sort());
   assert.equal(new Set(SHELVES.flatMap((s) => s.stories)).size, STORY_IDS.length, 'a story on two shelves');
   assert.equal(new Set(SHELVES.map((s) => s.id)).size, SHELVES.length);
+});
+
+// ---- Uit de Lage Landen (flag verhalen-lage-landen; Mark's reply of 11 Dec 2026, 13:07: "ja, lage landen, en deels betaald. deels vrij") ----
+
+test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in order, the two free ones first; off it is not shown', () => {
+  const laag = SHELVES.find((sh) => sh.id === 'laag');
+  assert.ok(laag);
+  assert.equal(laag.flag, 'verhalen-lage-landen');
+  assert.ok(['test', true, false].includes(RELEASE['verhalen-lage-landen']), 'a release flag: test, then true on his "live", false after a kill');
+  assert.deepEqual([...laag.stories], ['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']);
+  assert.ok(laag.stories.every((id) => storyById(id).map === 'nl'));
+  assert.deepEqual(SHELVES.map((sh) => sh.id), ['wereld', 'laag'], 'the world first, as before');
+  // off (as for players while the flag is 'test'): only the world shelf, and "Nog een verhaal" never reaches the Low Countries
+  const off = shelvesShown(() => false);
+  assert.deepEqual(off.map((sh) => sh.id), ['wereld']);
+  const offIds = off.flatMap((sh) => sh.stories);
+  assert.deepEqual(offIds, ['schildpad', 'anansi', 'rijstbal', 'olifanten', 'feest']);
+  assert.equal(nextStory('feest', offIds), 'schildpad');
+  for (const v of ['test', 1, 'true', undefined]) assert.deepEqual(shelvesShown(() => v).map((sh) => sh.id), ['wereld'], `on(flag) = ${String(v)} is off`);
+  // on: both shelves, the world's last story leads to Stavoren, Beiaard back to the start
+  const onIds = shelvesShown((f) => f === 'verhalen-lage-landen').flatMap((sh) => sh.stories);
+  assert.deepEqual(onIds, STORY_IDS);
+  assert.equal(nextStory('feest', onIds), 'stavoren');
+  assert.equal(nextStory('beiaard', onIds), 'schildpad');
+  // the reader asks for the flag and opens no story of a shelf that is not shown
+  const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
+  assert.match(src, /shelvesShown\(isOn\)/);
+  assert.match(src, /!shown\(\)\.includes\(id\)/);
+  assert.match(src, /t\('verhalen\.lockedLeadShelves'\)/);
+});
+
+test("the Low Countries' map: the projection is Kaartpuzzel's map of the Netherlands (its capitals land on their points)", () => {
+  // Natural Earth's places for the capitals (tools/gen-kaart.mjs), and Lelystad placed by hand there
+  const CAPITALS = { gr: [6.580001, 53.220407], fr: [5.783357, 53.250379], dr: [6.550003, 53.000001], ov: [6.096997, 52.524], fl: [5.471, 52.518], ge: [5.923, 51.987996], ut: [5.120039, 52.100346], nh: [4.629991, 52.380432], zh: [4.269961, 52.080037], ze: [3.61, 51.501996], nb: [5.316661, 51.683337], li: [5.677003, 50.852997] };
+  for (const c of nl.points.list) {
+    const [x, y] = nlPin(CAPITALS[c.id]);
+    assert.ok(Math.hypot(x - c.at[0][0], y - c.at[0][1]) < 0.2, `${c.id}: ${x.toFixed(1)},${y.toFixed(1)} vs ${c.at[0]}`);
+  }
+});
+
+test('each pin of the Low Countries lies in its province, and Dendermonde in Flanders: on the grey land south-west of the border, in no Dutch province', () => {
+  const inRegion = (id, x, y) => insideRings(shapeOf(nl.regions.find((r) => r.id === id)).rings, x, y);
+  const maastricht = nl.points.list.find((c) => c.id === 'li').at[0];
+  for (const s of STORIES.filter((x) => x.map === 'nl')) {
+    const [x, y] = nlPin(s.at);
+    assert.ok(x > 0 && y > 0 && x < nl.w && y < nl.h, `${s.id}: the pin is on the map`);
+    if (s.region === 'VL') {
+      const provinces = nl.regions.filter((r) => inRegion(r.id, x, y)).map((r) => r.id);
+      assert.deepEqual(provinces, [], `${s.id}: in no Dutch province`);
+      assert.ok(insideRings(shapeOf({ d: nl.bg }).rings, x, y), `${s.id}: on the land around (Belgium)`);
+      assert.ok(x < maastricht[0] && y > nl.regions.find((r) => r.id === 'ZE').c[1], `${s.id}: west of Maastricht and south of Zeeland: Flanders, not Germany`);
+    } else {
+      assert.ok(nl.regions.some((r) => r.id === s.region), `${s.id}: ${s.region} is a province`);
+      assert.ok(inRegion(s.region, x, y), `${s.id}: the pin ${x.toFixed(0)},${y.toFixed(0)} is not in ${s.region}`);
+    }
+  }
+  assert.deepEqual(STORIES.filter((x) => x.map === 'nl').map((s) => s.region), ['FR', 'OV', 'DR', 'ZH', 'LI', 'VL']);
+});
+
+test("the Low Countries' end page: the map of the Netherlands, the story's province marked, the pin; the world stories keep the world map", () => {
+  for (const s of STORIES) {
+    const svg = worldSvg(s);
+    if (s.map === 'nl') {
+      assert.match(svg, new RegExp(`viewBox="0 0 ${nl.w} ${nl.h}"`), s.id);
+      assert.ok(svg.includes(nl.bg.slice(0, 40)), `${s.id}: the land around is drawn`);
+      if (s.region !== 'VL') assert.ok(svg.includes(`<path d="${nl.regions.find((r) => r.id === s.region).d}" fill="#f2d98a"/>`), `${s.id}: its province marked`);
+      else assert.ok(!svg.includes('fill="#f2d98a"'), 'Flanders has no outline of its own: no province marked');
+    } else assert.match(svg, /viewBox="0 0 1000 430"/, s.id);
+  }
+  const strings = { nl: 'Een kaart van Nederland en Vlaanderen, met een speld in {place}', en: 'A map of the Netherlands and Flanders, with a pin in {place}' };
+  for (const [l, v] of Object.entries(strings)) assert.equal(T[l]['verhalen.mapNl'], v);
+  assert.ok(T.de['verhalen.mapNl'].includes('{place}'));
+  for (const l of LANGS) assert.ok(T[l]['verhalen.shelf.laag'] && T[l]['verhalen.lockedLeadShelves'], l);
+  assert.equal(T.nl['verhalen.shelf.laag'], 'Uit de Lage Landen');
+  assert.equal(T.en['verhalen.shelf.laag'], 'From the Low Countries');
+  assert.equal(T.de['verhalen.shelf.laag'], 'Aus den Niederlanden und Flandern');
+});
+
+test('the Low Countries art: its own things and backgrounds, none hiding one of the world stories, three Kaartpuzzel pictures reused', () => {
+  const art = readFileSync(new URL('art.js', DIR), 'utf8');
+  const base = art.slice(art.indexOf('export const THINGS = Object.freeze({'), art.indexOf('...LL_THINGS'));
+  for (const k of Object.keys(LL_THINGS)) assert.doesNotMatch(base, new RegExp(`^\\s+${k},$`, 'm'), `${k} would replace a thing of the world stories`);
+  const bases = art.slice(art.indexOf('const BACKGROUNDS = Object.freeze({'), art.indexOf('...LL_BACKGROUNDS'));
+  for (const k of Object.keys(LL_BACKGROUNDS)) assert.doesNotMatch(bases, new RegExp(`^\\s+${k}: `, 'm'), `${k} would replace a background of the world stories`);
+  for (const k of Object.keys(LL_THINGS)) assert.equal(THINGS[k], LL_THINGS[k], k);
+  const used = new Set(Object.entries(SCENES).filter(([id]) => storyById(id.split('.')[0])?.map === 'nl').flatMap(([, sc]) => sc.items.filter(([k]) => k === 'icon').map(([, , , , o]) => o.id)));
+  assert.deepEqual([...used].sort(), ['DR', 'LI', 'ZH'], 'the hunebed, the Limburg hill and the windmill of Kaartpuzzel');
+  const src = readFileSync(new URL('art-ll.js', DIR), 'utf8');
+  assert.match(src, /never a pointed hat/, 'the earth folk are our own design (no gnome of a known illustrator)');
+});
+
+test('the Low Countries stories are offline once opened: every file in the service worker', () => {
+  const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
+  for (const f of ['games/verhalen/art-ll.js', 'games/verhalen/draw.js', 'games/kaart/icons.js', 'games/kaart/packs/nl.js', 'games/kaart/packs/continents.js']) assert.ok(sw.includes(`'${f}'`), f);
 });
