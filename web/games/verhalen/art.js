@@ -8,34 +8,12 @@
 // nothing that makes fun of where a story comes from; no national flags (the end page marks the
 // place with a pin on Kaartpuzzel's world map, Natural Earth, public domain).
 import continents from '../kaart/packs/continents.js';
+import nl from '../kaart/packs/nl.js';
 import { SCENES } from './scenes.js';
-import { mapPin } from './stories.js';
+import { mapPin, nlPin } from './stories.js';
+import { LL_THINGS, LL_BACKGROUNDS } from './art-ll.js';
 
-const INK = '#3a2f6b';
-const SW = 3;
-const S = `stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"`;
-const S2 = `stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
-const CHEEK = '#f7b3c2';
-const SKIN = '#f1c9a5';
-const n1 = (v) => Math.round(v * 10) / 10;
-
-/** A thing placed at (x, y) (its feet), scaled by s, mirrored when it faces left, turned by r degrees. */
-const place = (body, x, y, s = 1, flip = false, r = 0) => `<g transform="translate(${n1(x)} ${n1(y)})${r ? ` rotate(${r})` : ''} scale(${flip ? -s : s} ${s})">${body}</g>`;
-
-const eye = (x, y, r = 3.4) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${INK}"/><circle cx="${n1(x + r * 0.35)}" cy="${n1(y - r * 0.4)}" r="${n1(r * 0.38)}" fill="#fff"/>`;
-const shut = (x, y, w = 3.6) => `<path d="M${n1(x - w)} ${n1(y)}q${w} ${n1(w * 0.9)} ${n1(w * 2)} 0" fill="none" ${S2}/>`;
-const smile = (x, y, w = 5) => `<path d="M${n1(x - w)} ${n1(y)}q${w} ${n1(w * 0.85)} ${n1(w * 2)} 0" fill="none" ${S2}/>`;
-const laugh = (x, y, w = 6) => `<path d="M${n1(x - w)} ${n1(y)}q${w} ${n1(w * 1.3)} ${n1(w * 2)} 0z" fill="#e8708a" ${S2}/>`;
-const oh = (x, y, r = 3) => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${r}" ry="${n1(r * 1.25)}" fill="#e8708a" ${S2}/>`;
-const cheek = (x, y, r = 4) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${CHEEK}"/>`;
-/** Round shapes with one outline round all of them (each drawn with a stroke, then again without). */
-const blob = (circles, fill, sw = SW) =>
-  circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="${sw * 2}"/>`).join('') +
-  circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
-/** A thick line with an outline (a trunk, a neck): the ink a little wider, the colour on top. */
-const tube = (d, fill, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + SW * 2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const star4 = (x, y, r = 8, fill = '#ffd166') => `<path d="M${x} ${y - r}L${n1(x + r * 0.28)} ${n1(y - r * 0.28)}L${x + r} ${y}L${n1(x + r * 0.28)} ${n1(y + r * 0.28)}L${x} ${y + r}L${n1(x - r * 0.28)} ${n1(y + r * 0.28)}L${x - r} ${y}L${n1(x - r * 0.28)} ${n1(y - r * 0.28)}Z" fill="${fill}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
-const note = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="5.5" ry="4.2" transform="rotate(-20)" fill="${INK}"/><path d="M4.6 -1.5V-20q7 2 9 9" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+import { INK, S, S2, CHEEK, SKIN, n1, place, eye, shut, smile, laugh, oh, cheek, blob, tube, star4, note } from './draw.js';
 
 // ---------- the animals ----------
 
@@ -471,6 +449,7 @@ export const THINGS = Object.freeze({
   heart,
   table,
   mallet,
+  ...LL_THINGS, // the shelf Uit de Lage Landen (art-ll.js)
 });
 
 // ---------- backgrounds (400 x 300) ----------
@@ -508,6 +487,7 @@ const BACKGROUNDS = Object.freeze({
   sky: () => `${rect('#bfe0ff')}${place(cloud(), 70, 70, 0.9)}${place(cloud(), 340, 50, 0.8)}${place(cloud(), 90, 270, 1.4)}${place(cloud(), 320, 280, 1.3)}`,
   above: () => `${rect('#bfe0ff')}${place(cloud(), 330, 50, 0.8)}<path d="M0 230q120 -24 220 -8t180 -10V${H}H0z" fill="#9fd67a" ${S}/><ellipse cx="200" cy="262" rx="120" ry="22" fill="#8cc6e8" ${S}/>`,
   pond: () => `${rect('#cfe8ff')}${sun(60, 50, 22)}${place(tree('palm'), 50, 210, 0.9)}${place(tree('palm'), 370, 200, 0.8)}<path d="M0 206q200 -16 400 0V${H}H0z" fill="#9fd67a" ${S}/><ellipse cx="200" cy="250" rx="180" ry="40" fill="#8cc6e8" ${S}/>`,
+  ...LL_BACKGROUNDS, // the shelf Uit de Lage Landen (art-ll.js)
 });
 export const BACKGROUND_IDS = Object.freeze(Object.keys(BACKGROUNDS));
 
@@ -523,6 +503,7 @@ export function sceneSvg(id, { cls = 'vh-art' } = {}) {
 function drawThing(kind, o) {
   const f = THINGS[kind];
   if (!f) return '';
+  if (Object.hasOwn(LL_THINGS, kind)) return LL_THINGS[kind](o); // the Lage Landen things take their options as they are
   switch (kind) {
     case 'bird':
       return bird(o.colour, o.pose);
@@ -558,15 +539,34 @@ export function coverSvg(story) {
   return sceneSvg(`${story.id}.${story.cover}`, { cls: 'vh-cover-art' });
 }
 
-/** The end page: the world (Kaartpuzzel's continents, Natural Earth) with a pin where the story comes from. */
+const pin = (x, y) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="34" fill="#e85d75" opacity="0.25"/>
+    <g transform="translate(${n1(x)} ${n1(y)})"><path d="M0 0C-8 -16 -26 -30 -26 -50a26 26 0 0 1 52 0C26 -30 8 -16 0 0Z" fill="#e85d75" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="0" cy="-50" r="10" fill="#fff" stroke="${INK}" stroke-width="3.5"/></g>`;
+
+/** The end page of a story of the Low Countries: Kaartpuzzel's map of the Netherlands (Natural Earth),
+ *  the twelve provinces with Belgium and Germany grey around them (Flanders is in its frame), the
+ *  story's province in a warm yellow (Flanders has no outline of its own: only the pin), and the pin,
+ *  half as big again as on the world map (the map stands upright, so it is drawn smaller). */
+export function lowlandsSvg(story) {
+  const [x, y] = nlPin(story.at);
+  const land = nl.regions.map((r) => `<path d="${r.d}" fill="${r.id === story.region ? '#f2d98a' : '#cfe3b5'}"/>`).join('');
+  return `<svg class="vh-map-art" viewBox="0 0 ${nl.w} ${nl.h}" aria-hidden="true" focusable="false">
+    <rect x="0" y="0" width="${nl.w}" height="${nl.h}" rx="40" fill="#dceefa"/>
+    <path d="${nl.bg}" fill="#e6e1ee" fill-rule="evenodd" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" fill-rule="evenodd">${land}</g>
+    <g transform="translate(${n1(x)} ${n1(y)}) scale(1.5) translate(${n1(-x)} ${n1(-y)})">${pin(x, y)}</g>
+  </svg>`;
+}
+
+/** The end page: the world (Kaartpuzzel's continents, Natural Earth) with a pin where the story comes from;
+ *  a story of the Low Countries (`map: 'nl'`) gets the map of the Netherlands and Flanders instead. */
 export function worldSvg(story) {
+  if (story.map === 'nl') return lowlandsSvg(story);
   const [x, y] = mapPin(story.at);
   const land = continents.regions.filter((r) => r.id !== 'an').map((r) => `<path d="${r.d}"/>`).join('');
   return `<svg class="vh-map-art" viewBox="0 0 ${continents.w} 430" aria-hidden="true" focusable="false">
     <rect x="0" y="0" width="${continents.w}" height="430" rx="36" fill="#dceefa"/>
     <g fill="#cfe3b5" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round">${land}</g>
-    <circle cx="${n1(x)}" cy="${n1(y)}" r="34" fill="#e85d75" opacity="0.25"/>
-    <g transform="translate(${n1(x)} ${n1(y)})"><path d="M0 0C-8 -16 -26 -30 -26 -50a26 26 0 0 1 52 0C26 -30 8 -16 0 0Z" fill="#e85d75" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="0" cy="-50" r="10" fill="#fff" stroke="${INK}" stroke-width="3.5"/></g>
+    ${pin(x, y)}
   </svg>`;
 }
 

@@ -2810,7 +2810,9 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) .vh-frame { width: min(100cqw, 133.33cqh); border: calc(3px * var(--bz-ui)) solid var(--bz-ink); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); }
 :where(html.groot-scherm) .vh-frame > svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .vh-frame.vh-map { width: min(100cqw, 232.5cqh); background: #dceefa; }
+:where(html.groot-scherm) .vh-frame.vh-map.vh-map-nl { width: min(100cqw, 85.1cqh); }
 @supports not (width: 1cqw) { :where(html.groot-scherm) .vh-frame, :where(html.groot-scherm) .vh-frame.vh-map { width: 100%; max-height: 100%; } }
+@supports not (width: 1cqw) { :where(html.groot-scherm) .vh-frame.vh-map.vh-map-nl { width: auto; height: 100%; } }
 :where(html.groot-scherm) .vh-words { flex: 1 0 auto; flex-direction: column; gap: var(--bz-space-3); }
 :where(html.groot-scherm) .vh-text { margin: 0; max-width: 34em; min-height: 2.7em; font-size: clamp(1.2rem, 1.6vh + 0.75rem, 1.75rem); font-weight: var(--bz-weight-head); line-height: 1.35; }
 :where(html.groot-scherm) .vh-end-title { font-size: 1.3em; font-weight: var(--bz-weight-brand); }

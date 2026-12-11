@@ -19202,6 +19202,153 @@ def verhalen_layouts(browser, base, problems):
         ctx.close()
 
 
+
+# Uit de Lage Landen (flag verhalen-lage-landen, 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
+# betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
+LL_ON = {"verhalen": True, "verhalen-lage-landen": True}
+LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
+LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "kinderdijk": "Kinderdijk", "aardmannetjes": "Limburg", "beiaard": "Dendermonde"}
+
+
+def verhalen_lage_landen(browser, base, problems):
+    """Uit de Lage Landen. Off (the flag forced off, as for players while it is 'test'): one shelf, five covers,
+    no word of it. On, at 390x844 by real touch under the real CSP: the shelf "Uit de Lage Landen" under "Van over
+    de wereld", its six covers, Het vrouwtje van Stavoren and De Kamper steur open and the other four in the fold
+    under the shelf's name; a locked cover offers only OK on the web, with the line that two stories on every shelf
+    are free; De Kamper steur read by real swipes to its end page: the map of the Netherlands (upright, on screen)
+    with the pin, "Dit verhaal komt uit Kampen", the map named for a screen reader; Nog een verhaal there is the end
+    of the free part (Het vrouwtje van Stavoren is before it; the next, De reuzen en de hunebedden, is locked): the
+    list with the offer; axe on the menu, the fold, a page and the end page. With the full version (owned) at 360x640:
+    every page of every story of the shelf on screen (the picture, the text, the arrows), each end page with its
+    pin, in Dutch, and Het Ros Beiaard in English and German at 320x568; Nog een verhaal after Het feest in de
+    wolken opens Het vrouwtje van Stavoren. Screenshots shots/verhalen-ll-*."""
+    label = "verhalen lage landen"
+    # off
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**LL_ON, "verhalen-lage-landen": False})
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
+    if sorted(covers) != sorted(VH_STORIES) or page.locator("#vh-shelf-laag").count() or "Lage Landen" in page.inner_text("#verhalen-menu"):
+        problems.append(f"{label} off: the covers are {covers}, the shelf shown {page.locator('#vh-shelf-laag').count()}")
+    page.evaluate("window.__bubbels.verhalen.open('steur')")
+    page.wait_for_timeout(150)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label} off: a story of the hidden shelf opened: {where(page)}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+
+    # on, as a child without the full version
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=LL_ON)
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    heads = page.eval_on_selector_all("#verhalen-menu .vh-shelf", "els => els.filter(e => !e.closest('details')).map(e => e.textContent.trim())")
+    if heads != ["Van over de wereld", "Uit de Lage Landen"]:
+        problems.append(f"{label}: the shelves are {heads}")
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)] + [[s, i >= 2, i >= 2] for i, s in enumerate(LL_STORIES)]
+    if sorted(covers) != sorted(want):
+        problems.append(f"{label}: the covers are {covers}")
+    subs = page.eval_on_selector_all("#verhalen-menu [data-story='steur'], #verhalen-menu [data-story='stavoren']", "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
+    if not any("uit Kampen" in x for x in subs) or not any("uit Stavoren" in x for x in subs):
+        problems.append(f"{label}: the free covers say {subs}")
+    page.locator("#vh-shelf-laag").scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "verhalen-ll-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verhalen-ll-menu", problems)
+    fold_heads = page.eval_on_selector_all("#verhalen-menu details.full-fold .vh-shelf", "els => els.map(e => e.textContent.trim())")
+    if "Uit de Lage Landen" not in fold_heads:
+        problems.append(f"{label}: the fold has the shelf names {fold_heads}")
+    choose(page, "#verhalen-menu [data-story='beiaard']", tap=True)
+    page.wait_for_timeout(150)
+    card = page.inner_text("#overlay") if page.is_visible("#overlay") else ""
+    if card_buttons(page) != [TEXT["nl"]["ok"]] or "Op elke plank zijn twee verhalen gratis" not in card:
+        problems.append(f"{label}: the locked Ros Beiaard offers {card_buttons(page)} with {card[:120]!r}")
+    page.screenshot(path=str(SHOTS / "verhalen-ll-offer-390x844.png"))
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    vm_axe(page, "verhalen-ll-fold", problems)
+    # De Kamper steur by real swipes
+    page.locator("#verhalen-menu [data-story='steur']").scroll_into_view_if_needed()
+    page.locator("#verhalen-menu [data-story='steur']").tap()
+    page.wait_for_timeout(200)
+    st = vh_state(page)
+    if where(page) != ["verhalen", False] or not st or st["id"] != "steur" or "IJssel" not in page.inner_text("#vh-text"):
+        problems.append(f"{label}: the cover of De Kamper steur opened {where(page)} {st} {page.inner_text('#vh-text')!r}")
+    vh_page_ok(page, f"{label} steur 1", 390, 844, problems, "verhalen-ll-steur-1-390x844.png")
+    vm_axe(page, "verhalen-ll-page", problems)
+    for n in range(1, 10):
+        vh_swipe(page, cdp, "next")
+        if vh_state(page)["page"] != n:
+            problems.append(f"{label}: swiping on, page {vh_state(page)['page'] + 1} instead of {n + 1}")
+            break
+    st = vh_state(page)
+    if not st["end"]:
+        problems.append(f"{label}: the swipes did not reach the end page: {st}")
+    vh_page_ok(page, f"{label} steur end", 390, 844, problems, "verhalen-ll-steur-end-390x844.png")
+    end_text = page.inner_text("#vh-text")
+    if "Het einde" not in end_text or "Dit verhaal komt uit Kampen, in Overijssel" not in end_text:
+        problems.append(f"{label}: the end page says {end_text!r}")
+    if page.get_attribute("#vh-scene", "aria-label") != "Een kaart van Nederland en Vlaanderen, met een speld in Kampen":
+        problems.append(f"{label}: the map is named {page.get_attribute('#vh-scene', 'aria-label')!r}")
+    box = page.locator("#vh-scene .vh-map-nl").bounding_box()
+    if not box or box["height"] < box["width"] or box["height"] < 150:
+        problems.append(f"{label}: the map of the Netherlands is {box} (upright, big enough)")
+    vm_axe(page, "verhalen-ll-end", problems)
+    # Nog een verhaal: the next story (De reuzen en de hunebedden) is locked: the end of the free part
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["verhalen-menu", True] or card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Nog een verhaal after De Kamper steur: {where(page)}, {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    save = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))")
+    if "steur" in save or "stavoren" in save:
+        problems.append(f"{label}: something was saved: {save[:200]}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # every page of every story of the shelf, with the full version
+    for w, h, lang, stories in ((360, 640, "nl", LL_STORIES), (320, 568, "en", ["beiaard"]), (320, 568, "de", ["beiaard", "aardmannetjes"])):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release={**LL_ON, "taal-de": True})
+        page.locator("#tile-verhalen").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen").tap()
+        page.wait_for_timeout(200)
+        for s in LL_STORIES:
+            b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
+            if not b or b["x"] < -0.5 or b["x"] + b["width"] > w + 0.5 or b["height"] < 48:
+                problems.append(f"{lab}: the cover of {s} is {b}")
+        if lang == "nl":
+            page.screenshot(path=str(SHOTS / f"verhalen-ll-menu-{w}x{h}-owned.png"), full_page=True)
+        for s in stories:
+            page.evaluate(f"window.__bubbels.verhalen.open('{s}')")
+            page.wait_for_timeout(120)
+            n = vh_state(page)["pages"]
+            for k in range(n + 1):
+                shot = f"verhalen-ll-{s}-{k + 1}-{w}x{h}-{lang}.png" if lang == "nl" or k == n else None
+                vh_page_ok(page, f"{lab} {s} page {k + 1}", w, h, problems, shot)
+                if k < n:
+                    page.evaluate("window.__bubbels.verhalen.go(1)")
+                    vh_calm(page)
+            end = page.inner_text("#vh-text")
+            if LL_PLACES[s] not in end:
+                problems.append(f"{lab}: {s}'s end page says {end!r}")
+        if lang == "nl":
+            page.evaluate("window.__bubbels.verhalen.open('feest')")
+            page.wait_for_timeout(120)
+            for _ in range(10):
+                page.evaluate("window.__bubbels.verhalen.go(1)")
+                vh_calm(page)
+            page.locator("#vh-another").tap()
+            page.wait_for_timeout(200)
+            if (vh_state(page) or {}).get("id") != "stavoren":
+                problems.append(f"{lab}: Nog een verhaal after Het feest in de wolken opened {vh_state(page)}")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -24264,7 +24411,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
-         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts),
+         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
@@ -24414,6 +24561,7 @@ FULL_RUN = [
     ("verhalen_hidden", verhalen_hidden),
     ("verhalen_flow", verhalen_flow),
     ("verhalen_layouts", verhalen_layouts),
+    ("verhalen_lage_landen", verhalen_lage_landen),
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),

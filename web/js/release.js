@@ -64,6 +64,7 @@ export const RELEASE = Object.freeze({
   'instellingen-tegels': true, // Settings as tiles, Variant A: Taal and Geluid on top, then two groups of tiles that press the buttons Settings already has, the parental gate unchanged (Mark's mail of 10 Dec 2026, "Doe een voorstel", and his answer to issue #326: "Variant A"); live on Mark's "Mag live allemaal." (11 Dec 2026)
   'donker-instelling': 'test', // Licht of donker: Settings › Automatisch / Licht / Donker, and the app's own dark colours following the device (js/theme.js; a parent's mail Mark forwarded on 11 Dec 2026, "Deze inbouwen aub"); off: no attribute, the page exactly as before
   verhalen: true, // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?"); live on Mark's "Mag live allemaal." (11 Dec 2026)
+  'verhalen-lage-landen': 'test', // Verhalen, the shelf Uit de Lage Landen: six stories of the Netherlands and Flanders, two free, the end page on Kaartpuzzel's map of the Netherlands (Mark's reply of 11 Dec 2026, 13:07, to the research: "ja, lage landen, en deels betaald. deels vrij"); off: the one shelf Van over de wereld as before
 });
 
 /** The value that shows a flag in the test builds only (see above). */

@@ -112,6 +112,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tools/gen-groot-css.mjs` from every stylesheet: `npm run stamp` runs it, so after any CSS change it comes along;
   a px cap a game sets from JavaScript multiplies by `uiScale()`; px inside an SVG are its own units (`USER_UNITS`); smoke parts `groot`;
   [large screens](large-screens.md)).
+  `'test'`, waiting for his "live" (his reply of 11 Dec 2026, 13:07, to the research: "ja, lage landen, en deels betaald.
+  deels vrij"): `'verhalen-lage-landen'`, Verhalen's second shelf Uit de Lage Landen, six stories of the Netherlands and
+  Flanders (two free), the end page on Kaartpuzzel's map of the Netherlands ([Verhalen](../games/verhalen.md#uit-de-lage-landen-the-second-shelf);
+  smoke part `verhalen_lage_landen`). Off: the one shelf as before.
   On since 11 Dec 2026 (above; "Boekenplank ook leuk"), `'test'` before (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read

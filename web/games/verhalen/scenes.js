@@ -243,4 +243,176 @@ export const SCENES = Object.freeze({
       ['toucan', 110, 150, 0.9, { pose: 'fly' }],
     ],
   },
+
+  // ---- Uit de Lage Landen (flag verhalen-lage-landen; the things and backgrounds in art-ll.js) ----
+
+  // Het vrouwtje van Stavoren (Friesland)
+  'stavoren.1': { bg: 'harbour', items: [['ship', 300, 236, 0.75], ['sparkles', 170, 150, 1], ['folk', 110, 284, 1.15, { who: 'lady', pose: 'wave' }]] },
+  'stavoren.2': { bg: 'harbour', items: [['ship', 310, 236, 0.75], ['folk', 90, 284, 1.1, { who: 'lady', pose: 'point' }], ['folk', 190, 286, 1.05, { who: 'captain' }]] },
+  'stavoren.3': { bg: 'harbour', items: [['ship', 310, 236, 0.75, { load: true }], ['sack', 40, 286, 0.9], ['sack', 74, 290, 0.9, { open: true }], ['wheat', 230, 288, 0.9], ['folk', 150, 288, 1.05, { who: 'captain', pose: 'think' }]] },
+  'stavoren.4': { bg: 'harbour', items: [['ship', 320, 236, 0.75, { load: true }], ['folk', 100, 284, 1.15, { who: 'lady', pose: 'point', face: 'oh' }], ['folk', 220, 288, 1, { who: 'captain', face: 'oh' }]] },
+  'stavoren.5': { bg: 'harbour', items: [['ship', 330, 236, 0.7, { load: true }], ['folk', 60, 284, 1.05, { who: 'lady', face: 'quiet' }], ['folk', 170, 288, 1.05, { who: 'captain', pose: 'share' }], ['bread', 250, 290, 0.9]] },
+  'stavoren.6': {
+    bg: 'harbour',
+    items: [
+      ['ship', 270, 236, 0.8, { load: true }],
+      ['sack', 346, 222, 0.5, { r: 40 }],
+      ['splash', 360, 238, 0.5],
+      ['folk', 60, 286, 0.95, { who: 'townA', face: 'quiet' }],
+      ['folk', 130, 288, 0.95, { who: 'townB', face: 'quiet' }],
+      ['folk', 196, 286, 0.95, { who: 'townC', face: 'quiet' }],
+    ],
+  },
+  'stavoren.7': { bg: 'harbour', items: [['sandbank', 290, 238, 1.2, { sprouts: true }], ['folk', 90, 286, 1.05, { who: 'townC', pose: 'point', face: 'oh' }], ['folk', 170, 288, 0.95, { who: 'townA', face: 'oh' }]] },
+  'stavoren.8': { bg: 'harbour', items: [['ship', 380, 206, 0.4], ['sandbank', 280, 238, 1.3, { sprouts: true }], ['folk', 100, 286, 1.15, { who: 'lady', face: 'quiet' }]] },
+  'stavoren.9': {
+    bg: 'harbour',
+    items: [
+      ['sandbank', 310, 238, 1, { sprouts: true }],
+      ['folk', 90, 284, 1.1, { who: 'lady', pose: 'share', face: 'happy' }],
+      ['bread', 160, 288, 0.9],
+      ['folk', 236, 288, 0.95, { who: 'townA', pose: 'wave', face: 'happy' }],
+      ['folk', 300, 290, 0.95, { who: 'kidA', pose: 'up', face: 'happy' }],
+      ['folk', 352, 288, 0.95, { who: 'townB', face: 'happy' }],
+    ],
+  },
+
+  // De Kamper steur (Overijssel)
+  'steur.1': { bg: 'river', items: [['folk', 108, 214, 0.75, { who: 'fisherA', pose: 'wave' }], ['folk', 146, 214, 0.75, { who: 'fisherB' }], ['boat', 180, 236, 1.4]] },
+  'steur.2': { bg: 'river', items: [['folk', 92, 214, 0.75, { who: 'fisherA', pose: 'up', face: 'oh' }], ['folk', 148, 214, 0.75, { who: 'fisherB', pose: 'up', face: 'oh' }], ['sturgeon', 126, 128, 0.9, { pose: 'held' }], ['boat', 180, 236, 1.5]] },
+  'steur.3': { bg: 'river', items: [['folk', 90, 290, 1.05, { who: 'mayor', pose: 'point' }], ['folk', 220, 292, 0.9, { who: 'fisherA', pose: 'hold' }], ['folk', 330, 292, 0.9, { who: 'fisherB', pose: 'hold' }], ['sturgeon', 275, 248, 0.85, { pose: 'held' }]] },
+  'steur.4': { bg: 'river', items: [['sturgeon', 300, 226, 0.75], ['folk', 90, 290, 1.05, { who: 'mayor', pose: 'point' }], ['folk', 190, 292, 0.9, { who: 'townC', face: 'oh' }]] },
+  'steur.5': { bg: 'river', items: [['folk', 110, 290, 1.05, { who: 'mayor', pose: 'think' }], ['bulb', 150, 186, 1.4], ['folk', 230, 292, 0.9, { who: 'fisherA', pose: 'think' }], ['folk', 310, 292, 0.9, { who: 'fisherB' }]] },
+  'steur.6': { bg: 'river', items: [['sturgeon', 230, 236, 1.1, { bell: true, pose: 'held' }], ['bell', 236, 186, 0.8], ['folk', 80, 290, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }], ['folk', 350, 292, 0.85, { who: 'fisherA', pose: 'wave', face: 'happy' }]] },
+  'steur.7': { bg: 'river', items: [['sturgeon', 320, 226, 0.7, { bell: true }], ['splash', 250, 232, 0.6], ['folk', 80, 292, 0.95, { who: 'fisherA' }], ['folk', 150, 290, 1, { who: 'mayor', pose: 'wave' }]] },
+  'steur.8': {
+    bg: 'river',
+    items: [
+      ['folk', 70, 292, 0.95, { who: 'fisherA', face: 'happy' }],
+      ['folk', 160, 290, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }],
+      ['folk', 250, 292, 0.95, { who: 'fisherB', face: 'happy' }],
+      ['folk', 330, 292, 0.9, { who: 'kidB', pose: 'up', face: 'happy' }],
+    ],
+  },
+  'steur.9': {
+    bg: 'square',
+    items: [
+      ['folk', 70, 286, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }],
+      ['pancakes', 200, 280, 1.4],
+      ['folk', 300, 286, 0.95, { who: 'fisherB', pose: 'wave', face: 'happy' }],
+      ['folk', 360, 290, 0.9, { who: 'kidA', pose: 'up', face: 'happy' }],
+      ['folk', 140, 290, 0.9, { who: 'kidB', face: 'happy' }],
+    ],
+  },
+
+  // De reuzen en de hunebedden (Drenthe)
+  'hunebed.1': { bg: 'heath', items: [['icon', 200, 270, 2.1, { id: 'DR' }]] },
+  'hunebed.2': { bg: 'heath', items: [['icon', 270, 262, 1.6, { id: 'DR' }], ['folk', 70, 276, 1, { who: 'grandpa' }], ['folk', 136, 280, 1.05, { who: 'fenna', pose: 'point' }], ['folk', 176, 282, 1.05, { who: 'jelle' }]] },
+  'hunebed.3': { bg: 'heath', items: [['icon', 310, 256, 1.2, { id: 'DR' }], ['folk', 100, 276, 1.05, { who: 'grandpa', pose: 'up' }], ['folk', 186, 282, 1.05, { who: 'fenna', face: 'oh' }], ['folk', 228, 282, 1.05, { who: 'jelle', face: 'oh' }]] },
+  'hunebed.4': { bg: 'heath', items: [['icon', 336, 262, 0.9, { id: 'DR' }], ['giant', 210, 276, 0.92, { pose: 'lift' }], ['sparkles', 300, 80, 1], ['folk', 70, 284, 1, { who: 'jelle', face: 'happy' }]] },
+  'hunebed.5': { bg: 'heath', items: [['icon', 296, 258, 1.15, { id: 'DR' }], ['folk', 100, 276, 1.05, { who: 'grandpa', pose: 'point' }], ['folk', 176, 282, 1.05, { who: 'fenna' }], ['folk', 216, 282, 1.05, { who: 'jelle' }]] },
+  'hunebed.6': { bg: 'heath', items: [['stones', 250, 266, 1.6], ['cloud', 290, 110, 1.6], ['elephant', 296, 120, 0.32], ['folk', 90, 282, 1.1, { who: 'fenna', pose: 'up', face: 'oh' }]] },
+  'hunebed.7': {
+    bg: 'heath',
+    items: [
+      ['log', 280, 280, 0.9],
+      ['stones', 280, 262, 1],
+      ['rope', 126, 232, 1.1],
+      ['folk', 70, 284, 0.95, { who: 'townA', pose: 'pull' }],
+      ['folk', 130, 284, 0.95, { who: 'townB', pose: 'pull' }],
+      ['folk', 190, 284, 0.95, { who: 'townC', pose: 'pull' }],
+    ],
+  },
+  'hunebed.8': { bg: 'heath', items: [['pebble', 200, 274, 1.7], ['folk', 120, 282, 1.15, { who: 'fenna', pose: 'pull', face: 'happy' }], ['folk', 290, 282, 1.15, { who: 'jelle', pose: 'up', face: 'happy' }]] },
+  'hunebed.9': { bg: 'heath', items: [['icon', 310, 256, 1.15, { id: 'DR' }], ['folk', 90, 276, 1.05, { who: 'grandpa', face: 'happy' }], ['folk', 160, 282, 1.05, { who: 'jelle', pose: 'up', face: 'happy' }], ['folk', 206, 282, 1.05, { who: 'fenna', pose: 'wave', face: 'happy' }]] },
+
+  // Het kindje en de kat (Kinderdijk, Zuid-Holland)
+  'kinderdijk.1': { bg: 'storm', items: [['icon', 90, 206, 0.7, { id: 'ZH' }], ['icon', 320, 204, 0.6, { id: 'ZH' }], ['rain', 200, 210, 1]] },
+  'kinderdijk.2': {
+    bg: 'dykestorm',
+    items: [
+      ['cow', 30, 200, 0.55],
+      ['hen', 128, 200, 0.6],
+      ['folk', 64, 214, 0.75, { who: 'townA' }],
+      ['folk', 102, 216, 0.7, { who: 'kidB' }],
+      ['folk', 150, 230, 0.75, { who: 'townB', pose: 'wave' }],
+    ],
+  },
+  'kinderdijk.3': { bg: 'dyke', items: [['cradle', 300, 250, 0.55, { float: true }], ['folk', 60, 214, 0.8, { who: 'townC', pose: 'point', face: 'oh' }], ['folk', 120, 222, 0.75, { who: 'townA', face: 'oh' }]] },
+  'kinderdijk.4': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true }]] },
+  'kinderdijk.5': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true, r: -6 }], ['cat', 236, 210, 1]] },
+  'kinderdijk.6': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true, r: 6 }], ['cat', 160, 206, 1, { pose: 'jump', flip: true }]] },
+  'kinderdijk.7': { bg: 'dyke', items: [['folk', 70, 214, 0.85, { who: 'townA', pose: 'pull' }], ['pole', 86, 172, 1.05], ['cradle', 260, 252, 0.9, { float: true }], ['cat', 284, 222, 0.7]] },
+  'kinderdijk.8': { bg: 'dyke', items: [['folk', 60, 214, 0.75, { who: 'townB', pose: 'up', face: 'happy' }], ['cradle', 230, 266, 1.4, { baby: true }], ['cat', 306, 220, 1.05, { pose: 'nuzzle' }]] },
+  'kinderdijk.9': { bg: 'warmroom', items: [['stove', 330, 266, 1.1], ['cradle', 120, 268, 1, { baby: true }], ['milk', 214, 270, 1.1], ['cat', 260, 270, 1, { pose: 'nuzzle' }], ['love', 262, 196, 1]] },
+
+  // De aardmannetjes die potten leenden (Limburg)
+  'aardmannetjes.1': {
+    bg: 'hills',
+    items: [
+      ['icon', 350, 176, 0.55, { id: 'LI' }],
+      ['farmhouse', 200, 240, 1.2],
+      ['folk', 80, 282, 0.95, { who: 'mum' }],
+      ['folk', 320, 282, 0.95, { who: 'dad' }],
+      ['folk', 140, 286, 1.05, { who: 'lotte', pose: 'wave' }],
+    ],
+  },
+  'aardmannetjes.2': { bg: 'kitchen', items: [['shelf', 140, 160, 1.2, { empty: true }], ['folk', 280, 282, 1.25, { who: 'lotte', pose: 'up', face: 'oh' }]] },
+  'aardmannetjes.3': { bg: 'kitchen', items: [['shelf', 140, 160, 1.2], ['sparkles', 150, 96, 1], ['folk', 280, 282, 1.25, { who: 'lotte', face: 'happy' }]] },
+  'aardmannetjes.4': { bg: 'nighthills', items: [['nightWindow', 200, 296, 1.1], ['folk', 200, 300, 1.4, { who: 'lotte', face: 'oh' }], ['nightWindow', 200, 300, 1.1, { sill: true }]] },
+  'aardmannetjes.5': {
+    bg: 'nighthills',
+    items: [
+      ['earthling', 100, 272, 1.8, { carry: 'pan' }],
+      ['earthling', 200, 276, 1.7, { coat: '#6a7a4a', carry: 'pan' }],
+      ['earthling', 300, 272, 1.8, { coat: '#9a5a3a', pose: 'wave' }],
+    ],
+  },
+  'aardmannetjes.6': {
+    bg: 'nighthills',
+    items: [
+      ['hillDoor', 270, 270, 1.1],
+      ['earthling', 90, 272, 1.6, { carry: 'pan' }],
+      ['earthling', 170, 276, 1.5, { coat: '#6a7a4a', carry: 'pan' }],
+    ],
+  },
+  'aardmannetjes.7': {
+    bg: 'dawn',
+    items: [
+      ['farmhouse', 300, 236, 0.95],
+      ['earthling', 90, 272, 1.7, { pose: 'polish', carry: 'pan' }],
+      ['earthling', 190, 276, 1.6, { coat: '#9a5a3a', pose: 'polish', carry: 'pan' }],
+    ],
+  },
+  'aardmannetjes.8': { bg: 'dawn', items: [['farmhouse', 260, 240, 1.1], ['folk', 100, 284, 1.15, { who: 'lotte', pose: 'share', face: 'happy' }], ['bowl', 176, 282, 1.2]] },
+  'aardmannetjes.9': { bg: 'hills', items: [['farmhouse', 270, 238, 1.1], ['bowl', 160, 280, 1.4, { empty: true, note: true }], ['folk', 80, 284, 1.15, { who: 'lotte', pose: 'up', face: 'happy' }], ['love', 206, 210, 0.9]] },
+
+  // Het Ros Beiaard (Dendermonde, Flanders)
+  'beiaard.1': {
+    bg: 'fields',
+    items: [
+      ['folk', 80, 280, 1, { who: 'reinout', pose: 'wave', face: 'happy' }],
+      ['folk', 160, 282, 1, { who: 'adelaert' }],
+      ['folk', 240, 282, 1, { who: 'writsaert', pose: 'wave' }],
+      ['folk', 320, 280, 1, { who: 'ritsaert', face: 'happy' }],
+    ],
+  },
+  'beiaard.2': { bg: 'ardennes', items: [['horse', 250, 276, 0.85], ['folk', 90, 282, 1.05, { who: 'reinout', pose: 'point', face: 'oh' }]] },
+  'beiaard.3': { bg: 'fields', items: [['stream', 200, 276, 1], ['horse', 190, 236, 0.85, { riders: 1, pose: 'jump' }]] },
+  'beiaard.4': { bg: 'fields', items: [['horse', 260, 270, 0.85, { riders: 1 }], ['folk', 50, 282, 0.9, { who: 'adelaert', pose: 'point' }], ['folk', 100, 284, 0.9, { who: 'writsaert', face: 'oh' }], ['folk', 150, 282, 0.9, { who: 'ritsaert' }]] },
+  'beiaard.5': { bg: 'fields', items: [['horse', 250, 270, 0.75, { riders: 2 }], ['sparkles', 230, 100, 1], ['folk', 56, 284, 0.9, { who: 'writsaert', pose: 'up', face: 'happy' }], ['folk', 110, 284, 0.9, { who: 'ritsaert', pose: 'wave', face: 'happy' }]] },
+  'beiaard.6': { bg: 'fields', items: [['horse', 186, 272, 0.66, { riders: 4 }], ['sparkles', 330, 90, 0.9]] },
+  'beiaard.7': { bg: 'fields', items: [['horse', 220, 262, 0.6, { riders: 4, pose: 'run' }], ['folk', 50, 290, 0.95, { who: 'kidA', pose: 'wave', face: 'happy' }], ['folk', 360, 290, 0.95, { who: 'kidB', pose: 'wave', face: 'happy' }]] },
+  'beiaard.8': {
+    bg: 'ardennes',
+    items: [
+      ['horse', 290, 274, 0.7],
+      ['folk', 60, 284, 0.85, { who: 'reinout', pose: 'hold', face: 'happy' }],
+      ['folk', 110, 286, 0.85, { who: 'adelaert', pose: 'wave' }],
+      ['folk', 160, 286, 0.85, { who: 'writsaert', pose: 'hold' }],
+      ['folk', 210, 284, 0.85, { who: 'ritsaert', pose: 'wave', face: 'happy' }],
+      ['love', 300, 120, 1],
+    ],
+  },
+  'beiaard.9': { bg: 'ardennes', items: [['horse', 250, 262, 0.6, { pose: 'run' }], ['sparkles', 110, 110, 1], ['tree', 380, 270, 0.8, { kind: 'pine' }]] },
 });

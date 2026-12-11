@@ -10,10 +10,11 @@
 //
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
-import { STORIES, SHELVES, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
+import { shelvesShown, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
 import { sceneSvg, coverSvg, worldSvg } from './art.js';
 import { optionCard, menuLine, menuHead } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
+import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const TURN_MS = 260; // one calm slide out and in
@@ -24,6 +25,10 @@ export function createVerhalen(shell) {
   const locked = (id) => meta.isLocked({ story: id }, owned());
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the shelves this page shows (Uit de Lage Landen only while 'verhalen-lage-landen' is on) and their stories in order
+  const shelves = () => shelvesShown(isOn);
+  const shown = () => shelves().flatMap((sh) => sh.stories);
+  const lowlands = () => shelves().some((sh) => sh.id === 'laag');
 
   // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
   let book = null;
@@ -68,7 +73,7 @@ export function createVerhalen(shell) {
     lead.appendChild(menuLine(t('verhalen.lead'), { cls: 'vh-lead' }));
     box.appendChild(lead);
     // one row of covers per shelf, under its name (the fold keeps that name above a locked cover)
-    for (const shelf of SHELVES) {
+    for (const shelf of shelves()) {
       const head = menuHead(t(`verhalen.shelf.${shelf.id}`), { cls: 'vh-shelf' });
       head.id = `vh-shelf-${shelf.id}`;
       box.appendChild(head);
@@ -106,14 +111,14 @@ export function createVerhalen(shell) {
   });
 
   function offer() {
-    shell.offerUnlock(t('verhalen.lockedLead'));
+    shell.offerUnlock(lowlands() ? t('verhalen.lockedLeadShelves') : t('verhalen.lockedLead'));
   }
 
   // ---------- the book ----------
 
   function openStory(id) {
     const s = storyById(id);
-    if (!s) return;
+    if (!s || !shown().includes(id)) return; // a story on a shelf whose flag is off does not open
     if (locked(id)) return offer();
     finishTurn();
     book = { id, page: 0 };
@@ -148,9 +153,9 @@ export function createVerhalen(shell) {
     const scene = $('#vh-scene');
     const text = $('#vh-text');
     if (end) {
-      scene.innerHTML = `<div class="vh-frame vh-map">${worldSvg(s)}</div>`;
+      scene.innerHTML = `<div class="vh-frame vh-map${s.map === 'nl' ? ' vh-map-nl' : ''}">${worldSvg(s)}</div>`;
       scene.setAttribute('role', 'img');
-      scene.setAttribute('aria-label', t('verhalen.map', { place: place(s) }));
+      scene.setAttribute('aria-label', s.map === 'nl' ? t('verhalen.mapNl', { place: place(s) }) : t('verhalen.map', { place: place(s) }));
       text.textContent = '';
       const head = document.createElement('strong');
       head.className = 'vh-end-title';
@@ -290,7 +295,7 @@ export function createVerhalen(shell) {
   });
   $('#vh-another').addEventListener('click', () => {
     tap();
-    const next = book && nextStory(book.id);
+    const next = book && nextStory(book.id, shown());
     if (!next) return leave();
     if (locked(next)) {
       // the end of the free part: the offer over the story list (never over the book)
@@ -381,7 +386,7 @@ export function createVerhalen(shell) {
         state: () => book && { id: book.id, page: book.page, pages: storyById(book.id).pages, end: book.page >= storyById(book.id).pages, turning: !!turning },
         open: (id) => openStory(id),
         go: (dir) => go(dir),
-        stories: () => STORIES.map((s) => ({ id: s.id, pages: s.pages, locked: locked(s.id) })),
+        stories: () => shown().map(storyById).map((s) => ({ id: s.id, pages: s.pages, locked: locked(s.id) })),
       };
     },
   };
