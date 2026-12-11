@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a0498f2cc1';
+const VERSION = 'bubbels-85df9f8f0a';
 const ASSETS = [
   './',
   'index.html',
@@ -604,13 +604,13 @@ const HASHES = {
   'games/slang/slang.css': '02adfbdec165ad1e',
   'games/slang/slang.js': 'e83a90949960a883',
   'games/slang/strings.js': 'be7392f383a2ca1a',
-  'games/kleuren/art.js': 'b7021e5707c2b933',
+  'games/kleuren/art.js': 'd866499780c01d93',
   'games/kleuren/kleuren.css': '24c1459d44b339bf',
   'games/kleuren/colour-in.js': '62756a1853b5df64',
   'games/kleuren/foto.js': '81b30db5c458a916',
   'games/kleuren/foto-lijnen.js': '7f996c41abc70984',
   'games/kleuren/foto-puzzel.js': '49571ea28333a655',
-  'games/kleuren/kleuren.js': '12216cd835bdffda',
+  'games/kleuren/kleuren.js': 'f9c2131c28293c7c',
   'games/kleuren/mandala.js': 'd3f85ccd41cc6a4f',
   'games/kleuren/meta.js': '0616cd5a9e40a032',
   'games/kleuren/pages.js': 'e4d2a0dcf23a9408',

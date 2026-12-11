@@ -21,7 +21,8 @@ import { allStrings } from '../web/js/i18n.js';
 
 const K = allStrings();
 
-const closed = (d) => /^M/.test(d) && /Z$/.test(d) && !/[^MLHVQCATZ0-9 .,\-e]/i.test(d) && d.split('M').slice(1).every((sub) => /Z\s*$/.test(sub));
+// one closed path: absolute commands only (raster.js reads them so), one M, ending in Z
+const closed = (d) => /^M/.test(d) && /Z$/.test(d) && !/[^MLHVQCATZ0-9 .,\-e]/.test(d) && d.split('M').length === 2;
 const on = (flags) => useFlags(resolveFlags({ ...RELEASE, ...flags }, false));
 const BOTH = { [BG_FLAG]: true, [MORE_FLAG]: true };
 afterEach(() => useFlags(null));
@@ -116,11 +117,19 @@ test('background: blank, a page draws the same pixels as before; nothing white i
   }
 });
 
-test('background: the home tile and the Letters pictures do not change', () => {
+test('background: the home tile does not change; a blank background is left out of thumbnails', () => {
   const before = tileMandalaSvg();
   on(BOTH);
   assert.equal(tileMandalaSvg(), before);
   assert.ok(!before.includes('stroke="none"'));
+  // a thumbnail (list, done card) of a page with a blank background is the SVG of before (no white square)
+  for (const key of ['p:zon', 'p:koe', FREE_MANDALA_KEYS[0]]) {
+    const page = pageFor(key);
+    const own = { ...page, regions: page.regions.slice(1) };
+    assert.equal(pageSvg(page, { x: 1 }), pageSvg(own, { x: 1 }), key);
+    assert.equal(pageSvg(page, { bg: 15 }), pageSvg(own, {}), `${key}: white is blank`);
+    assert.ok(pageSvg(page, { bg: 3 }).includes(`fill="${PALETTE[3]}" stroke="none"`), `${key}: a coloured background shows`);
+  }
 });
 
 test('more pictures: closed parts with unique ids, their own ids, names in nl, en and de, the simplest free', () => {

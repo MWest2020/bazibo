@@ -34,6 +34,8 @@ export function pageSvg(page, fills = {}, { live = false, cls = '' } = {}) {
   const paths = page.regions
     .map((r) => {
       const c = fills[r.id];
+      // a thumbnail leaves out a blank part without an outline (the background), so it looks as before
+      if (!live && r.line === false && !(Number.isInteger(c) && PALETTE[c] && c !== WHITE)) return '';
       const fill = Number.isInteger(c) && PALETTE[c] ? PALETTE[c] : '#ffffff';
       // a part without an outline (pages.js bgRegion: the background) adds stroke="none"; nothing else changes
       return `<path${live ? ` data-r="${r.id}"` : ''} d="${r.d}" fill="${fill}"${r.line === false ? ' stroke="none"' : ''}/>`;

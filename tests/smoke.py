@@ -3124,9 +3124,34 @@ def kleuren_achtergrond(browser, base, problems):
     page.click("#kleur-palette .swatch[data-c='6']")
     kleur_tap(page, 0.06, 0.06)
     st = page.evaluate("window.__bubbels.kleur.state()")
-    if st["fills"] or "bg" in st["regions"] or not is_white(kleur_pixel(page, 0.06, 0.06)):
+    if st["key"] != "p:zon" or st["fills"] or "bg" in st["regions"] or not is_white(kleur_pixel(page, 0.06, 0.06)):
         problems.append(f"{label} off: a tap beside the sun changed something: {st['fills']} {kleur_pixel(page, 0.06, 0.06)}")
     bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+    # off, with a background colour in the save (the flag killed, or a transfer from the acceptance site):
+    # not drawn, not listed under my pictures, not done, and kept in the save
+    save = {"version": 1, "games": {"kleuren": {"art": {"p:zon": {"f": {"bg": 6}, "t": 1000, "done": True}}}}, "settings": {}, "purchase": {}}
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(seeded(save))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", "start")
+    page.locator("#tile-kleuren").click()
+    page.wait_for_timeout(250)
+    if page.locator("#kleur-list .kleur-mine").count() or page.locator("#kleur-list .kleur-card[data-page='p:zon'] .kleur-badge.check").count():
+        problems.append(f"{label} off: a background-only save shows under my pictures or as done")
+    choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
+    page.wait_for_timeout(300)
+    st = page.evaluate("window.__bubbels.kleur.state()")
+    if st["key"] != "p:zon" or not page.is_disabled("#kleur-done") or not is_white(kleur_pixel(page, 0.06, 0.06)):
+        problems.append(f"{label} off: a background-only save opens with Done on or a colour beside the sun: {st}")
+    page.locator("#kleur-back").click()
+    page.wait_for_timeout(200)
+    if page.evaluate("window.__bubbels.kleur.art()").get("p:zon", {}).get("f") != {"bg": 6}:
+        problems.append(f"{label} off: the saved background colour was not kept")
+    if errors:
+        problems.append(f"{label} off save: page errors {errors[:2]}")
     ctx.close()
 
     # on, free website, 360x640, real touch
@@ -3246,8 +3271,8 @@ def kleuren_achtergrond(browser, base, problems):
 def kleuren_meer(browser, base, problems):
     """Ten more pictures (flag kleuren-meer). Off: the thirteen as before, none of the new ones (not
     even from a save). On, at 360x640 on the free website: 23 pictures, the balloon, planet, whale
-    and snowman open, the other six locked in the fold with only OK and a line counting 13 of 26; the
-    snowman coloured by a real tap; axe on the list and the page; then the full version on a
+    and snowman unlocked outside the fold, the other six locked in the fold with only OK and a line counting 13 of 26; the
+    snowman opened and coloured by a real tap; axe on the list and the page; then the full version on a
     classroom display (1920x1080): every new picture opens and fits."""
     label = "kleuren-meer"
     save = {"version": 1, "games": {"kleuren": {"art": {"p:koe": {"f": {"body": 3}, "t": 1000}}}}, "settings": {}, "purchase": {}}

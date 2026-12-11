@@ -70,6 +70,15 @@ keep their place and their free or locked state; saves are keyed by id (`p:ballo
 moves. Off: the thirteen as before and no way in to a new one (a saved new page is not listed).
 Every part of a new picture shows at least 12×12 px on a phone (the mandalas' rule).
 
+A page counts as coloured (Done, "done", Mijn kleurplaten) only with a colour on a part it draws other
+than the background: a page with only its background is not done, and a new mandala finished that way
+is not counted; with the flag off a background colour in a save is not drawn, not listed and kept.
+Thumbnails leave a blank background out, so they look as before (also in the dark look). Start over
+clears only what the page draws.
+
+When `'kleuren-meer'` goes live (the "live" PR): `meta.free` becomes 13, and the store texts
+(`store/listing-nl.md` and the others) name 23 pictures instead of 13.
+
 Tests: `tests/kleuren-meer.test.js` (both flags off = before, the background on every page and
 every generated mandala, the pixels, the new pictures' parts and strings, saves and transfer); smoke
 parts `kleuren-achtergrond` (off: a tap beside the sun does nothing; on at 360x640 by real touch:
