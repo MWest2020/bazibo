@@ -13,7 +13,7 @@
 /** No page has more words than this, in any language (tested): 1 to 3 short sentences. */
 export const MAX_WORDS = 24;
 
-const story = (id, { place, at, pages, cover, map = 'world', region = null }) => Object.freeze({ id, place, at: Object.freeze(at), pages, cover, map, region });
+const story = (id, { place, at, pages, cover, map = 'world', region = null, flag = null }) => Object.freeze({ id, place, at: Object.freeze(at), pages, cover, map, region, flag });
 
 // `at`: [longitude, latitude] of the pin on the end page's map; `pages`: how many; `cover`: the page
 // whose scene is the cover in the menu.
@@ -21,6 +21,9 @@ export const STORIES = Object.freeze([
   story('schildpad', { place: 'greece', at: [22.4, 38.6], pages: 9, cover: 4 }), // Aesop, ancient Greece
   story('anansi', { place: 'ghana', at: [-1.6, 6.7], pages: 9, cover: 7 }), // the Akan, Ghana (West Africa)
   story('rijstbal', { place: 'japan', at: [138.3, 36.2], pages: 9, cover: 3 }), // Omusubi kororin, Japan
+  // its second half, the greedy neighbour, in a gentle telling (flag verhalen-omusubi2; Mark's mail of 11 Dec 2026: "het heeft een
+  // vervolg met een buurman. Die moeten we ook doen. Kiddy version"): a story of its own right after the first, so each keeps 9-10 pages
+  story('rijstbal2', { place: 'japan', at: [138.3, 36.2], pages: 10, cover: 6, flag: 'verhalen-omusubi2' }),
   story('olifanten', { place: 'india', at: [78.9, 22.6], pages: 9, cover: 8 }), // the Panchatantra, India
   story('feest', { place: 'brazil', at: [-47.9, -15.8], pages: 9, cover: 5 }), // Festa no céu, Brazil
   // Uit de Lage Landen (flag verhalen-lage-landen; Mark's answer of 11 Dec 2026 to the research: "ja, lage
@@ -42,15 +45,45 @@ export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 // his mail of 10 Dec) would be one more, e.g. { id: 'echt', stories: [...] } ("Echt gebeurd"). Every story
 // is on exactly one shelf (tests/verhalen.test.js).
 export const SHELVES = Object.freeze([
-  Object.freeze({ id: 'wereld', stories: Object.freeze(['schildpad', 'anansi', 'rijstbal', 'olifanten', 'feest']) }),
+  Object.freeze({ id: 'wereld', stories: Object.freeze(['schildpad', 'anansi', 'rijstbal', 'rijstbal2', 'olifanten', 'feest']) }),
   Object.freeze({ id: 'laag', flag: 'verhalen-lage-landen', stories: Object.freeze(['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']) }),
 ]);
 
-/** The shelves to show: those without a flag, and those whose flag `on(flag)` says is on. */
-export const shelvesShown = (on) => SHELVES.filter((sh) => !sh.flag || on(sh.flag) === true);
-
 /** The story with this id, or null. */
 export const storyById = (id) => STORIES.find((s) => s.id === id) || null;
+
+/** Is this story shown? One with a `flag` only while that release flag is on (`on(flag) === true`). */
+export const storyShown = (s, on) => !!s && (!s.flag || on(s.flag) === true);
+
+/**
+ * The shelves to show: those without a flag, and those whose flag `on(flag)` says is on; on each, only the
+ * stories shown (De rollende rijstbal, deel 2 only while 'verhalen-omusubi2' is on). A shelf left empty is not shown.
+ */
+export const shelvesShown = (on) =>
+  SHELVES.filter((sh) => !sh.flag || on(sh.flag) === true)
+    .map((sh) => Object.freeze({ ...sh, stories: Object.freeze(sh.stories.filter((id) => storyShown(storyById(id), on))) }))
+    .filter((sh) => sh.stories.length > 0);
+
+// The mice's song in De rollende rijstbal (Mark's mail of 11 Dec 2026: "moge de muizen omusubi kororin zingen (tekst zegt
+// het)"): on these pages the text is followed by the song, `verhalen.rijstbal.song` ("Omusubi kororin, sutton ton!", the
+// refrain of the Japanese tale, the same in every language), shown as a sung line between notes. In the first part only
+// while 'verhalen-omusubi2' is on, and then its page reads `verhalen.rijstbal.<n>.sung` (the sentence that leads into the
+// song); off, the page is as before. Text and song together stay within MAX_WORDS (tested).
+export const SONG_KEY = 'verhalen.rijstbal.song';
+export const SONGS = Object.freeze({
+  rijstbal: Object.freeze({ flag: 'verhalen-omusubi2', pages: Object.freeze([3, 4, 7]), sung: true }),
+  rijstbal2: Object.freeze({ pages: Object.freeze([2, 4, 10]), sung: false }),
+});
+
+/**
+ * What page `n` (1-based) of story `id` shows: `{ text, song }`, the string keys of its text and of the song
+ * under it (null: no song on this page). `on(flag)`: the release flags.
+ */
+export function pageLines(id, n, on) {
+  const sg = SONGS[id];
+  if (!sg || !sg.pages.includes(n) || (sg.flag && on(sg.flag) !== true)) return { text: pageKey(id, n), song: null };
+  return { text: sg.sung ? `${pageKey(id, n)}.sung` : pageKey(id, n), song: SONG_KEY };
+}
 
 /** The scene ids of a story's pages, in order. */
 export const scenesOf = (s) => Array.from({ length: s.pages }, (_, k) => `${s.id}.${k + 1}`);

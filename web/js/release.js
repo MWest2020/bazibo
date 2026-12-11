@@ -65,6 +65,7 @@ export const RELEASE = Object.freeze({
   'donker-instelling': true, // Licht of donker: Settings › Licht / Automatisch / Donker and the app's own dark colours; Licht the default, only Automatisch follows the device (Mark's mail of 11 Dec 2026, 15:15: "Default light"; js/theme.js; a parent's mail Mark forwarded on 11 Dec 2026, "Deze inbouwen aub"); off: no attribute, the page exactly as before; live on Mark's "Rest mag vannacht live" (mail of 11 Dec 2026, 13:07)
   verhalen: true, // Verhalen / Stories, short picture stories from around the world, page by page (a trial: Mark's mail of 10 Dec 2026, "Kunnen we een proef doen met ... stories?"); live on Mark's "Mag live allemaal." (11 Dec 2026)
   'verhalen-lage-landen': 'test', // Verhalen, the shelf Uit de Lage Landen: six stories of the Netherlands and Flanders, two free, the end page on Kaartpuzzel's map of the Netherlands (Mark's reply of 11 Dec 2026, 13:07, to the research: "ja, lage landen, en deels betaald. deels vrij"); off: the one shelf Van over de wereld as before
+  'verhalen-omusubi2': 'test', // Verhalen, De rollende rijstbal: the mice's song shown as a sung line ("Omusubi kororin, sutton ton!") and its second part, the neighbour, as a gentle story of its own right after it (Mark's mail of 11 Dec 2026: "moge de muizen omusubi kororin zingen (tekst zegt het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version"); off: the story as before, five stories on the shelf
 });
 
 /** The value that shows a flag in the test builds only (see above). */

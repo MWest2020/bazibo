@@ -59,13 +59,73 @@ app (`art.js`, `scenes.js`).
 |---|---|---|---|
 | De schildpad en de haas (`schildpad`) | Greece | A fable attributed to Aesop (6th century BC), among the best known of all fables | Ends kindly: the hare laughs and asks to walk back together; the moral in our own words ("Rustig doorgaan helpt ook") |
 | Anansi en de pot vol slimme ideeën (`anansi`) | Ghana (the Akan / Asante) | The Anansi folk tale of the pot of wisdom; Ntikuma is Anansi's child in the tradition | The sky god of some tellings is left out (a secular telling: Anansi gathers the ideas himself); the pot is not thrown in anger: Anansi laughs, it wobbles and cracks open |
-| De rollende rijstbal (`rijstbal`) | Japan | The folk tale *Omusubi kororin* ("kororin" is the sound of the rolling rice ball) | The greedy neighbour and the cat of some tellings are left out; the box holds rice cakes that the old couple share with the village (in some tellings, gold) |
+| De rollende rijstbal (`rijstbal`) | Japan | The folk tale *Omusubi kororin* ("kororin" is the sound of the rolling rice ball) | The box holds rice cakes that the old couple share with the village (in some tellings, gold). The greedy neighbour is its own story, part 2 (below; flag `verhalen-omusubi2`) |
+| De rollende rijstbal, deel 2 (`rijstbal2`, flag `verhalen-omusubi2`) | Japan | The second half of *Omusubi kororin*: the greedy neighbour copies the old man, meows like a cat to scare the mice off the treasure, and is punished (in many tellings he is left in the dark underground and digs his way out like a mole, or never comes back) | See [the song and part 2](#de-rollende-rijstbal-the-song-and-part-2) |
 | De olifanten en de muizen (`olifanten`) | India | The Panchatantra (written down roughly between 200 BC and 300 AD), the fable of the mice who set the elephants free | No hunters and no traps: the elephants get tangled in thick creepers; the mice nibble them free |
 | Het feest in de wolken (`feest`) | Brazil | The folk tale *A festa no céu* (the party in the sky) | A heron carries the guitar (in many tellings a vulture with a viola); the toad does not land on stones: it floats into the lake, laughs and says next time it will just ask |
 
 Cultural care: the stories are secular folk tales, not sacred stories; Anansi is a spider and the
 other stories are about animals, so nobody's people are drawn as a joke; the old couple and their
 neighbour in Rijstbal are plain and friendly people, no costume. The place is a pin on a map, never a flag.
+
+## De rollende rijstbal: the song and part 2
+
+Mark's mail of 11 Dec 2026 (15:44): "Omusubi kororin moge de muizen omusubi kororin zingen (tekst zegt het) en het heeft
+een vervolg met een buurman. Die moeten we ook doen. Kiddy version." Behind the release flag `verhalen-omusubi2`
+(`'test'`): it changes a live story, so Mark reads it on the acceptance site first. Off, the story and the shelf are
+exactly as before (tested: the texts of before, five covers, Nog een verhaal from Rijstbal to De olifanten).
+
+- **The song.** Where the text says the mice sing (pages 3, 4 and 7), the page now ends on a colon and the song
+  follows as a line of its own: "Omusubi kororin, sutton ton!", between two drawn notes, in a soft pill in the shelf's
+  colour, in italics (`.vh-song`; `SONGS` and `pageLines` in `stories.js`). It is the refrain of the Japanese tale
+  (おむすびころりん すっとんとん, "the rice ball rolls, plop, down it goes"), kept in Japanese in all three languages, as
+  "kororin" already was: it is the sound of the story and the name it has in Japan. No audio (the app's rule: no voice).
+  With the flag on those three pages read `verhalen.rijstbal.<n>.sung` (the sentence that leads into the song); the
+  sentence and the song stay within 24 words together (tested).
+- **Part 2 as its own story, not more pages.** Every story on the shelf has 9 or 10 pages, the dots under the page
+  stay one row, and a cover is how the shelf shows a story: "De rollende rijstbal, deel 2" stands right after the first
+  part (`rijstbal2`, 10 pages, a story with `flag: 'verhalen-omusubi2'`; `shelvesShown` leaves it out while the flag is
+  off), Nog een verhaal on the first part's end page leads to it, and it is in the full version, as the first part is.
+- **What we softened in part 2.** The neighbour hears about the box and wants an even bigger one; he pushes a rice ball
+  in on purpose (the song comes, page 2), does not stay to listen and crawls in himself. The mice are surprised but dance
+  and sing for him anyway. He only looks at the boxes and plays a cat, "Miauw! Miauw!", thinking it a clever plan (as in
+  the tale). The mice get a fright and hide; the little lamps go out; it is quiet and dark. He feels around, finds
+  nothing and crawls back up with empty hands and sand in his hair. At home the old man shares his rice cakes with him:
+  "De muizen zingen voor wie vriendelijk is." The next day he brings the mice a rice ball and says sorry, and the mice
+  sing again. Left out: any punishment, being stuck or turned into a mole, digging in the dark, gold, and anyone laughing
+  at him. The dark burrow is dim purple, not black, with the mice's ears peeping out (`burrowDark`, mouse pose `hide`);
+  the neighbour is drawn with a round "oh" mouth or a small sorry mouth, never cross (person poses `meow`, `lost`,
+  `sorry`).
+- **Cultural care.** A Japanese folk tale (a *mukashi banashi*), not a sacred story; the people are the same plain,
+  friendly old couple and neighbour of part 1, no costume and nothing of Japan drawn as a joke; the refrain is quoted as
+  it is sung there, not made into a funny sound. The end line names it: "Dit is het tweede deel van “Omusubi kororin”,
+  een verhaal uit Japan."
+
+## The page turn (Mark's mail of 11 Dec 2026: "Sommige pagina's lopen niet helemaal lekker in de overgang")
+
+Measured with Playwright (every page of a story at 390x844 with 6x CPU slowdown and at 1280x800: one sample per animation
+frame of the page's opacity and text, the boxes of the picture, the text and the bar per page):
+
+- **The picture jumped.** The text box was as high as the page's own text (at least two lines), and the picture sits right
+  above it: a page with a line more pushed the picture up 29 px on a phone, the next page let it drop again (De schildpad
+  en de haas: 2 to 4 lines, the picture at 254, 283 and 312 px). Now `fitText` measures every page of the story once, in
+  a hidden copy of the text box at its width (again on a new width or language), and the box keeps the height of the
+  longest page (`--vh-text-h`): the picture stays in one place. Not on the end page (its own layout) or on a phone on its
+  side (text beside the picture).
+- **The bar moved on the end page.** Its second line (the page number) was empty there and collapsed: the whole page moved
+  5 px up. It keeps its height now (`#vh-sub:empty`).
+- **A quick second swipe was lost.** While the page slides out it moves a third of its width away from under the finger;
+  a second swipe started there landed beside the page and did nothing (measured: two quick swipes turned one page).
+  The finger is now caught on the stage around the page (`#vh-stage`, also `touch-action: none`), which never moves.
+- **A held press could stick.** A mouse press on the page that left it before it was a swipe (let go outside the page) was
+  never ended, and every swipe after it was ignored. A new press, or the let-go anywhere on the page's document, ends it.
+- **The next picture is built ahead.** Once the page has landed (when the browser is idle), the next page's picture is
+  made off the page (`prepareNext`); the turn only puts it in, so nothing is parsed in the frame where the page slides in.
+- The text box is measured again when the font size changes (screen height, the large-screen tier) and once the web
+  font has arrived.
+- No flash and no long frames were found: the old page fades fully out before the next one's text is in, and the frames
+  came every 17 ms. Reduced motion: the page changes at once, nothing animates (unchanged), and the picture stays put
+  there too. Smoke part `verhalen_turns` guards all of it.
 
 ## Uit de Lage Landen (the second shelf)
 
@@ -129,11 +189,15 @@ as Planeten's facts do.
   `<id>.1` ... `<id>.<n>`, and `verhalen.<id>.title`, `.place`, `.from`, `.1` ... `.<n>` in all three
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
-- Tests: `tests/verhalen.test.js` (with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
+- Tests: `tests/verhalen.test.js` (with Rijstbal's song and part 2: the flag, off the shelf and texts as before, the song on
+  its pages within 24 words, the gentle words, the dim dark burrow; with the Lage Landen shelf: the flag and `shelvesShown`, the free two, the
   map's projection against the pack's capitals, each pin inside its province and Dendermonde on the grey land
   of Flanders, the art's names, offline in `sw.js`); `back`, `i18n`, `release`; smoke part `verhalen` (`verhalen_lage_landen`:
   off one shelf; on the second shelf, its covers and fold, the offer, De Kamper steur by real swipes to the map,
-  every page of the six at 360x640 and Het Ros Beiaard in English and German at 320x568; `verhalen_hidden`:
+  every page of the six at 360x640 and Het Ros Beiaard in English and German at 320x568; `verhalen_omusubi`: off
+the story as before, on the cover of part 2, the song on the right pages by real swipes, all of part 2, axe, German at
+320x568 and English at 844x390; `verhalen_turns`: the picture, text box and bar in place on every page, no flash, the next
+picture built ahead, two quick swipes, a press let go outside the page, reduced motion; `verhalen_hidden`:
   nothing while the flag is off; `verhalen_flow`: the tile in its own section Boekenplank right after Leren, the shelf heading, the covers and the fold, a story
   read to the end by real swipes, the arrows and the keys, the end page, Nog een verhaal, the offer at
   the end of the free part, the Android back, axe; `verhalen_layouts`: every page of a story at 360x640,

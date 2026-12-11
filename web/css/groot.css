@@ -2814,7 +2814,13 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 @supports not (width: 1cqw) { :where(html.groot-scherm) .vh-frame, :where(html.groot-scherm) .vh-frame.vh-map { width: 100%; max-height: 100%; } }
 @supports not (width: 1cqw) { :where(html.groot-scherm) .vh-frame.vh-map.vh-map-nl { width: auto; height: 100%; } }
 :where(html.groot-scherm) .vh-words { flex: 1 0 auto; flex-direction: column; gap: var(--bz-space-3); }
-:where(html.groot-scherm) .vh-text { margin: 0; max-width: 34em; min-height: 2.7em; font-size: clamp(1.2rem, 1.6vh + 0.75rem, 1.75rem); font-weight: var(--bz-weight-head); line-height: 1.35; }
+:where(html.groot-scherm) .vh-text { margin: 0; max-width: 34em; min-height: var(--vh-text-h, 2.7em); font-size: clamp(1.2rem, 1.6vh + 0.75rem, 1.75rem); font-weight: var(--bz-weight-head); line-height: 1.35; }
+:where(html.groot-scherm) .vh-at-end .vh-text { min-height: 0; }
+:where(html.groot-scherm) .vh-text.vh-probe { left: 0; right: 0; margin: 0 auto; min-height: 0; }
+:where(html.groot-scherm) .vh-song { gap: 0.35em; width: fit-content; margin: 0.3em auto 0; padding: 0.12em 0.7em; border-radius: var(--bz-radius-pill); background: var(--bz-group-tint, #efe9ff); font-size: 0.92em; font-style: italic; font-weight: var(--bz-weight-brand); letter-spacing: 0.01em; }
+:where(html.groot-scherm) .vh-note { flex: none; width: 0.8em; height: 0.95em; }
+:where(html.groot-scherm) .vh-song .vh-note:first-child { transform: rotate(-12deg) translateY(-0.1em); }
+:where(html.groot-scherm) .vh-song .vh-note:last-child { transform: rotate(10deg) translateY(0.12em); }
 :where(html.groot-scherm) .vh-end-title { font-size: 1.3em; font-weight: var(--bz-weight-brand); }
 :where(html.groot-scherm) .vh-from { margin-top: var(--bz-space-1); font-size: max(1rem, 0.8em); font-weight: var(--bz-weight-text); }
 :where(html.groot-scherm) .vh-end { flex-wrap: wrap; gap: var(--bz-space-3); }

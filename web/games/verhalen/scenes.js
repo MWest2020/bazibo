@@ -113,6 +113,82 @@ export const SCENES = Object.freeze({
     ],
   },
 
+  // De rollende rijstbal, deel 2: the neighbour (Omusubi kororin's second half, in a gentle telling; flag verhalen-omusubi2)
+  'rijstbal2.1': {
+    bg: 'mountain',
+    items: [
+      ['house', 70, 238, 1],
+      ['person', 140, 262, 1, { who: 'grandpa', pose: 'hold' }],
+      ['box', 140, 240, 0.75, { open: true }],
+      ['person', 205, 262, 0.95, { who: 'grandma', pose: 'wave' }],
+      ['bush', 290, 250, 0.8],
+      ['person', 330, 264, 1.1, { who: 'neighbour', pose: 'lean' }],
+    ],
+  },
+  'rijstbal2.2': { bg: 'mountain', items: [['tree', 350, 236, 0.9, { kind: 'pine' }], ['person', 120, 262, 1.2, { who: 'neighbour', pose: 'give' }], ['riceball', 196, 256, 0.9, { pose: 'roll', r: 25 }], ['hole', 260, 258, 1.3], ['notes', 290, 216, 1.2]] },
+  'rijstbal2.3': { bg: 'mountain', items: [['hole', 210, 252, 1.6], ['person', 210, 262, 1.15, { who: 'neighbour', pose: 'slide' }], ['hole', 210, 252, 1.6, { front: true }]] },
+  'rijstbal2.4': {
+    bg: 'burrow',
+    items: [
+      ['mouse', 80, 272, 0.95, { pose: 'dance' }],
+      ['mouse', 140, 276, 0.75, { pose: 'dance', fur: '#cdb8a4' }],
+      ['person', 220, 268, 1.05, { who: 'neighbour', pose: 'stand' }],
+      ['mouse', 300, 272, 0.95, { pose: 'dance', fur: '#cdb8a4' }],
+      ['mouse', 350, 276, 0.7, { pose: 'dance' }],
+      ['notes', 200, 130, 1.2],
+    ],
+  },
+  'rijstbal2.5': {
+    bg: 'burrow',
+    items: [
+      ['box', 270, 270, 0.9],
+      ['box', 320, 270, 0.9],
+      ['box', 295, 245, 0.9],
+      ['person', 170, 268, 1.05, { who: 'neighbour', pose: 'lean' }],
+      ['mouse', 70, 274, 0.8, { pose: 'dance' }],
+    ],
+  },
+  'rijstbal2.6': {
+    bg: 'burrow',
+    items: [
+      ['person', 200, 268, 1.1, { who: 'neighbour', pose: 'meow' }],
+      ['mouse', 80, 274, 0.9, { pose: 'wonder' }],
+      ['mouse', 320, 274, 0.85, { pose: 'wonder', fur: '#cdb8a4' }],
+      ['box', 360, 272, 0.7],
+    ],
+  },
+  'rijstbal2.7': {
+    bg: 'burrowDark',
+    items: [
+      ['person', 200, 270, 1.05, { who: 'neighbour', pose: 'lost' }],
+      ['box', 330, 274, 0.8],
+      ['mouse', 330, 250, 0.7, { pose: 'hide', fur: '#cdb8a4' }],
+      ['mouse', 70, 276, 0.7, { pose: 'hide' }],
+    ],
+  },
+  'rijstbal2.8': { bg: 'mountain', items: [['bush', 340, 246, 0.9], ['hole', 140, 258, 1.3], ['person', 230, 264, 1.2, { who: 'neighbour', pose: 'sorry' }], ['sand', 230, 166, 1]] },
+  'rijstbal2.9': {
+    bg: 'room',
+    items: [
+      ['table', 190, 268, 1.2],
+      ['cakes', 190, 242, 0.9],
+      ['person', 90, 282, 0.95, { who: 'grandpa', pose: 'give' }],
+      ['person', 300, 282, 0.95, { who: 'neighbour', pose: 'stand' }],
+    ],
+  },
+  'rijstbal2.10': {
+    bg: 'mountain',
+    items: [
+      ['person', 110, 262, 1.15, { who: 'neighbour', pose: 'give' }],
+      ['riceball', 175, 254, 0.8],
+      ['hole', 250, 258, 1.4],
+      ['mouse', 250, 262, 0.75, { pose: 'wave' }],
+      ['hole', 250, 258, 1.4, { front: true }],
+      ['notes', 300, 200, 1.2],
+      ['heart', 330, 150, 1],
+    ],
+  },
+
   // De olifanten en de muizen (the Panchatantra, India)
   'olifanten.1': {
     bg: 'lake',

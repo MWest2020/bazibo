@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { STORIES, STORY_IDS, MAX_WORDS, storyById, scenesOf, pageKey, wordCount, turn, swipeDir, nextStory, mapPin, nlPin, SHELVES, shelvesShown, SWIPE_PX } from '../web/games/verhalen/stories.js';
+import { STORIES, STORY_IDS, MAX_WORDS, storyById, scenesOf, pageKey, wordCount, turn, swipeDir, nextStory, mapPin, nlPin, SHELVES, shelvesShown, storyShown, SWIPE_PX, SONGS, SONG_KEY, pageLines } from '../web/games/verhalen/stories.js';
 import { SCENES } from '../web/games/verhalen/scenes.js';
 import { THINGS, BACKGROUND_IDS, sceneSvg, coverSvg, worldSvg, tileSvg } from '../web/games/verhalen/art.js';
 import { meta } from '../web/games/verhalen/meta.js';
@@ -21,12 +21,15 @@ import '../web/games/verhalen/strings.js';
 const T = allStrings();
 const DIR = new URL('../web/games/verhalen/', import.meta.url);
 
-test('eleven stories from eleven places (five from around the world, six from the Low Countries), 6 to 10 pages each, every id once', () => {
-  assert.equal(STORIES.length, 11);
-  assert.equal(STORIES.filter((s) => s.map === 'world').length, 5);
+test('twelve stories (six from around the world, one of them the second part of Rijstbal; six from the Low Countries), 6 to 10 pages each, every id once', () => {
+  assert.equal(STORIES.length, 12);
+  assert.equal(STORIES.filter((s) => s.map === 'world').length, 6);
   assert.equal(STORIES.filter((s) => s.map === 'nl').length, 6);
   assert.equal(new Set(STORY_IDS).size, STORY_IDS.length);
-  assert.equal(new Set(STORIES.map((s) => s.place)).size, STORIES.length, 'every story from another place');
+  // every story from another place, but a second part comes from where its first part comes from
+  const firsts = STORIES.filter((s) => s.id !== 'rijstbal2');
+  assert.equal(new Set(firsts.map((s) => s.place)).size, firsts.length, 'every story from another place');
+  assert.equal(storyById('rijstbal2').place, storyById('rijstbal').place);
   for (const s of STORIES) {
     assert.ok(s.pages >= 6 && s.pages <= 10, `${s.id}: ${s.pages} pages`);
     assert.ok(s.cover >= 1 && s.cover <= s.pages, `${s.id}: its cover is one of its pages`);
@@ -174,7 +177,7 @@ test("the end page's pin is where the story comes from, on Kaartpuzzel's world m
     assert.ok(Math.hypot(x - sea.at[0][0], y - sea.at[0][1]) < 1, `${sea.id}: ${x},${y} vs ${sea.at[0]}`);
   }
   // each pin is on its continent (inside that region's outline as the map draws it; Kaartpuzzel's own test of a drop)
-  const CONTINENT = { schildpad: 'eu', anansi: 'af', rijstbal: 'as', olifanten: 'as', feest: 'sa' };
+  const CONTINENT = { schildpad: 'eu', anansi: 'af', rijstbal: 'as', rijstbal2: 'as', olifanten: 'as', feest: 'sa' };
   for (const s of STORIES.filter((x) => x.map === 'world')) {
     const region = continents.regions.find((r) => r.id === CONTINENT[s.id]);
     assert.ok(region, s.id);
@@ -199,6 +202,8 @@ test('the reader turns the page by swipe, by the arrows and by the arrow keys, a
   }
   const css = readFileSync(new URL('verhalen.css', DIR), 'utf8');
   assert.match(css, /\.vh-page\s*\{[^}]*touch-action:\s*none/, 'the finger is the page turn\'s: no scroll or fling that swallows the next tap');
+  assert.match(css, /\.vh-stage\s*\{[^}]*touch-action:\s*none/, 'the swipe is caught on the stage, which never moves');
+  assert.match(src, /stageEl\.addEventListener\('pointerdown'/, 'a second quick swipe lands on the stage, not beside a page that slid away');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   for (const id of ['vh-prev', 'vh-next', 'vh-another', 'vh-done']) assert.match(html, new RegExp(`id="${id}"[^>]*type="button"`), id);
   assert.match(html, /id="vh-text"[^>]*aria-live="polite"/, 'a new page is read out by a screen reader');
@@ -232,7 +237,7 @@ test('Uit de Lage Landen: a second shelf behind its own flag, the six stories in
   for (const v of ['test', 1, 'true', undefined]) assert.deepEqual(shelvesShown(() => v).map((sh) => sh.id), ['wereld'], `on(flag) = ${String(v)} is off`);
   // on: both shelves, the world's last story leads to Stavoren, Beiaard back to the start
   const onIds = shelvesShown((f) => f === 'verhalen-lage-landen').flatMap((sh) => sh.stories);
-  assert.deepEqual(onIds, STORY_IDS);
+  assert.deepEqual(onIds, STORY_IDS.filter((id) => id !== 'rijstbal2'));
   assert.equal(nextStory('feest', onIds), 'stavoren');
   assert.equal(nextStory('beiaard', onIds), 'schildpad');
   // the reader asks for the flag and opens no story of a shelf that is not shown
@@ -305,4 +310,103 @@ test('the Low Countries art: its own things and backgrounds, none hiding one of 
 test('the Low Countries stories are offline once opened: every file in the service worker', () => {
   const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
   for (const f of ['games/verhalen/art-ll.js', 'games/verhalen/draw.js', 'games/kaart/icons.js', 'games/kaart/packs/nl.js', 'games/kaart/packs/continents.js']) assert.ok(sw.includes(`'${f}'`), f);
+});
+
+// ---- De rollende rijstbal: the mice's song and the second part, the neighbour (flag verhalen-omusubi2; Mark's mail of
+// 11 Dec 2026: "moge de muizen omusubi kororin zingen (tekst zegt het) en het heeft een vervolg met een buurman. Die moeten
+// we ook doen. Kiddy version") ----
+
+const OMUSUBI = (f) => f === 'verhalen-omusubi2';
+
+test("Rijstbal's second part: a story of its own right after the first, behind its own flag; off, the shelf and Nog een verhaal as before", () => {
+  assert.ok(['test', true, false].includes(RELEASE['verhalen-omusubi2']), 'a release flag: test, then true on his "live", false after a kill');
+  const s = storyById('rijstbal2');
+  assert.equal(s.flag, 'verhalen-omusubi2');
+  assert.equal(s.pages, 10);
+  assert.deepEqual(s.at, storyById('rijstbal').at, 'the same pin: Japan');
+  const wereld = SHELVES.find((sh) => sh.id === 'wereld');
+  assert.equal(wereld.stories.indexOf('rijstbal2'), wereld.stories.indexOf('rijstbal') + 1, 'right after the first part');
+  assert.equal(meta.isLocked({ story: 'rijstbal2' }, false), true, 'in the full version, as its first part');
+  // off (players while it is 'test'): the world shelf exactly as before
+  for (const v of ['test', 1, 'true', undefined, false]) {
+    const ids = shelvesShown(() => v).flatMap((sh) => sh.stories);
+    assert.deepEqual(ids, ['schildpad', 'anansi', 'rijstbal', 'olifanten', 'feest'], `on(flag) = ${String(v)} is off`);
+    assert.equal(nextStory('rijstbal', ids), 'olifanten');
+    assert.equal(storyShown(s, () => v), false);
+  }
+  // on: right after the first part, and Nog een verhaal leads there
+  const on = shelvesShown(OMUSUBI).flatMap((sh) => sh.stories);
+  assert.deepEqual(on, ['schildpad', 'anansi', 'rijstbal', 'rijstbal2', 'olifanten', 'feest']);
+  assert.equal(nextStory('rijstbal', on), 'rijstbal2');
+  assert.equal(nextStory('rijstbal2', on), 'olifanten');
+  // both flags: both shelves, every story
+  assert.deepEqual(shelvesShown((f) => f === 'verhalen-omusubi2' || f === 'verhalen-lage-landen').flatMap((sh) => sh.stories), STORY_IDS);
+  // the reader opens only a story that is shown
+  const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
+  assert.match(src, /pageLines\(id, n, isOn\)/);
+});
+
+test("the mice's song: on the pages where they sing, a line of its own after the text; in the first part only while the flag is on", () => {
+  for (const l of LANGS) assert.equal(T[l][SONG_KEY], 'Omusubi kororin, sutton ton!', `${l}: the refrain of the Japanese tale, the same in every language`);
+  assert.deepEqual([...SONGS.rijstbal.pages], [3, 4, 7]);
+  assert.equal(SONGS.rijstbal.flag, 'verhalen-omusubi2');
+  // off: every page of the first part reads as before, and no song
+  for (let n = 1; n <= 9; n++) assert.deepEqual(pageLines('rijstbal', n, () => 'test'), { text: pageKey('rijstbal', n), song: null });
+  for (let n = 1; n <= 9; n++) assert.deepEqual(pageLines('schildpad', n, OMUSUBI), { text: pageKey('schildpad', n), song: null }, 'no other story sings');
+  // on: pages 3, 4 and 7 lead into the song with their own sentence; the others are as before
+  for (let n = 1; n <= 9; n++) {
+    const want = SONGS.rijstbal.pages.includes(n) ? { text: `${pageKey('rijstbal', n)}.sung`, song: SONG_KEY } : { text: pageKey('rijstbal', n), song: null };
+    assert.deepEqual(pageLines('rijstbal', n, OMUSUBI), want, `rijstbal page ${n}`);
+  }
+  for (const [id, sg] of Object.entries(SONGS)) {
+    const s = storyById(id);
+    for (const n of sg.pages) {
+      assert.ok(n >= 1 && n <= s.pages, `${id}: page ${n}`);
+      for (const l of LANGS) {
+        const { text } = pageLines(id, n, OMUSUBI);
+        assert.ok(T[l][text]?.trim(), `${l}: ${text}`);
+        const words = wordCount(T[l][text]) + wordCount(T[l][SONG_KEY]);
+        assert.ok(words <= MAX_WORDS, `${l}: ${id} page ${n} with its song has ${words} words`);
+        assert.match(T[l][text], /:$/, `${l}: ${text} leads into the song`);
+        assert.doesNotMatch(T[l][text], /kororin/i, `${l}: ${text}: the song is the line under it, not in the sentence`);
+      }
+    }
+  }
+  // the sung lines of the first part exist for exactly its sung pages; the texts of before stay (flag off)
+  for (const l of LANGS) {
+    const sung = Object.keys(T[l]).filter((k) => /^verhalen\.[a-z0-9]+\.\d+\.sung$/.test(k)).sort();
+    assert.deepEqual(sung, ['verhalen.rijstbal.3.sung', 'verhalen.rijstbal.4.sung', 'verhalen.rijstbal.7.sung'], l);
+  }
+  assert.equal(T.nl['verhalen.rijstbal.3'], 'Het rolt in een klein holletje in de grond. Uit het holletje klinkt een liedje: “Kororin, kororin!”', 'the page as it is live, unchanged');
+  // the reader draws the song as its own line between two notes, inside the text a screen reader reads
+  const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
+  assert.match(src, /song\.className = 'vh-song'/);
+  assert.match(src, /class="vh-note"[^']*aria-hidden="true"/);
+  const css = readFileSync(new URL('verhalen.css', DIR), 'utf8');
+  assert.match(css, /\.vh-song\s*\{[^}]*display:\s*flex/);
+});
+
+test("Rijstbal's second part is gentle: the neighbour wants the treasure, plays a cat, the mice hide, it goes dark, he comes out empty-handed, the old man shares and he says sorry", () => {
+  const nl = Array.from({ length: 10 }, (_, k) => T.nl[pageKey('rijstbal2', k + 1)]);
+  assert.match(nl[1], /expres/, 'he pushes a rice ball in on purpose');
+  assert.match(nl[5], /Miauw/, 'he meows like a cat, as in the tale');
+  assert.match(nl[6], /verstoppen/, 'the mice hide');
+  assert.match(nl[6], /donker/, 'it goes dark');
+  assert.match(nl[7], /lege handen/, 'he comes out empty-handed');
+  assert.match(nl[8], /deelt/, 'the old man shares');
+  assert.match(nl[8], /vriendelijk/, 'kindness makes the mice sing');
+  assert.match(nl[9], /sorry/);
+  // no harm and no mocking, in any language: nobody is hit, bitten, stuck, punished or laughed at
+  const NOPE = {
+    nl: /\b(slaan|slaat|bijt|bijten|straf|gestraft|vast|klem|pijn|dom|stom|uitlachen|lachen hem uit|mol)\b/i,
+    en: /\b(hit|hits|bite|bites|punish|punished|stuck|trapped|hurt|pain|stupid|silly|laugh at|mole)\b/i,
+    de: /\b(schlägt|beißt|Strafe|bestraft|stecken|feststeckt|Schmerz|dumm|blöd|auslachen|Maulwurf)\b/i,
+  };
+  for (const l of LANGS) for (let n = 1; n <= 10; n++) assert.doesNotMatch(T[l][pageKey('rijstbal2', n)], NOPE[l], `${l}: rijstbal2 page ${n}`);
+  // the neighbour is drawn kind: no cross face; the burrow with its lamps out is dim, not black, and the mice peep out
+  const dark = sceneSvg('rijstbal2.7');
+  assert.match(dark, /#5e4a63/);
+  assert.doesNotMatch(dark, /#000\b|#000000|black/);
+  assert.ok(SCENES['rijstbal2.7'].items.some(([k, , , , o]) => k === 'mouse' && o?.pose === 'hide'));
+  assert.ok(SCENES['rijstbal2.9'].items.some(([k, , , , o]) => k === 'person' && o?.who === 'grandpa' && o?.pose === 'give'), 'the old man shares');
 });

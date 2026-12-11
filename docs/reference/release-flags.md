@@ -119,6 +119,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   deels vrij"): `'verhalen-lage-landen'`, Verhalen's second shelf Uit de Lage Landen, six stories of the Netherlands and
   Flanders (two free), the end page on Kaartpuzzel's map of the Netherlands ([Verhalen](../games/verhalen.md#uit-de-lage-landen-the-second-shelf);
   smoke part `verhalen_lage_landen`). Off: the one shelf as before.
+  `'test'`, waiting for his "live" (his mail of 11 Dec 2026, 15:44: "moge de muizen omusubi kororin zingen (tekst zegt
+  het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version"): `'verhalen-omusubi2'`, De
+  rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
+  gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
+  part `verhalen_omusubi`). Off: the story as it is live, five stories on the shelf.
   On since 11 Dec 2026 (above; "Boekenplank ook leuk"), `'test'` before (his mail of 10 Dec 2026, 15:16: "Kunnen we een proef doen met onder action stories? ...
   korte verhaaltjes van over de wereld. Slide right voor een page turn of zo"): the game `verhalen` (Verhalen / Stories /
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read

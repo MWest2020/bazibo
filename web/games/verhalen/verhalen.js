@@ -10,7 +10,7 @@
 //
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
-import { shelvesShown, storyById, pageKey, turn, swipeDir, nextStory } from './stories.js';
+import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory, SONGS } from './stories.js';
 import { sceneSvg, coverSvg, worldSvg } from './art.js';
 import { optionCard, menuLine, menuHead } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
@@ -18,6 +18,8 @@ import { isOn } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const TURN_MS = 260; // one calm slide out and in
+// two small notes around the mice's sung line (Rijstbal); drawn, not a ♪ character (the app's fonts are subset)
+const NOTE = '<svg class="vh-note" viewBox="0 0 20 24" aria-hidden="true" focusable="false"><ellipse cx="7" cy="18" rx="5.5" ry="4.2" transform="rotate(-20 7 18)" fill="currentColor"/><path d="M11.6 16.5V2q6 1.6 7.4 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
 export function createVerhalen(shell) {
   const { t, tap } = shell;
@@ -33,6 +35,8 @@ export function createVerhalen(shell) {
   // { id, page } — page 0..pages-1 a page of the story, `pages` the end page with the map; memory only
   let book = null;
   let turning = null; // the running page turn: { anims, swap }; finished at once by the next one (finishTurn)
+  let ready = null; // the next page's picture, built ahead while the child reads (prepareNext): { key, node }
+  let fitKey = ''; // what the text box's height was measured for (fitText): story, language, width
 
   shell.unlock.onChange(() => {
     if (onScreen('verhalen-menu')) renderMenu();
@@ -44,6 +48,17 @@ export function createVerhalen(shell) {
     if (onScreen('verhalen-menu')) renderMenu();
     if (book) render();
   });
+  // the web font arrived: lines may break elsewhere, so the text box is measured again
+  document.fonts?.ready?.then(() => {
+    fitKey = '';
+    if (book && onScreen('verhalen')) fitText();
+  });
+  // a new width (a phone turned, a window resized): the text box is measured again for it
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      if (book && onScreen('verhalen')) fitText();
+    }).observe($('#vh-stage'));
+  }
 
   // ---------- the story picker ----------
 
@@ -122,6 +137,7 @@ export function createVerhalen(shell) {
     if (locked(id)) return offer();
     finishTurn();
     book = { id, page: 0 };
+    ready = null;
     shell.show('verhalen');
     render();
     $('#vh-next').focus({ preventScroll: true });
@@ -165,15 +181,85 @@ export function createVerhalen(shell) {
       from.textContent = t(`verhalen.${s.id}.from`);
       text.append(head, from);
     } else {
-      scene.innerHTML = `<div class="vh-frame">${sceneSvg(`${s.id}.${book.page + 1}`)}</div>`;
+      const key = `${s.id}.${book.page + 1}`;
+      // the picture built ahead (prepareNext) goes in as it is: nothing to parse in the frame the page slides in
+      if (ready && ready.key === key) scene.replaceChildren(ready.node);
+      else scene.innerHTML = frameHtml(key);
+      ready = null;
       scene.removeAttribute('role');
       scene.removeAttribute('aria-label');
-      text.textContent = t(pageKey(s.id, book.page + 1));
+      fillText(text, s.id, book.page + 1);
     }
     $('#vh-end').hidden = !end;
     $('#vh-prev').disabled = book.page <= 0;
     $('#vh-next').disabled = end;
     renderDots(s);
+    fitText();
+    later(prepareNext);
+  }
+
+  // after the frame in hand (the one the page slides in): when the browser is idle, or else two frames on
+  const later = (fn) =>
+    typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 200 }) : requestAnimationFrame(() => requestAnimationFrame(fn));
+
+  const frameHtml = (key) => `<div class="vh-frame">${sceneSvg(key)}</div>`;
+
+  /** Page `n`'s text in `el`, and under it the mice's song where they sing (stories.js pageLines; Rijstbal). */
+  function fillText(el, id, n) {
+    const lines = pageLines(id, n, isOn);
+    el.textContent = t(lines.text);
+    if (!lines.song) return;
+    const song = document.createElement('span');
+    song.className = 'vh-song';
+    const words = document.createElement('span');
+    words.className = 'vh-song-words';
+    words.textContent = t(lines.song);
+    song.insertAdjacentHTML('afterbegin', NOTE);
+    song.appendChild(words);
+    song.insertAdjacentHTML('beforeend', NOTE);
+    el.append(' ', song); // the space: a screen reader reads the sentence and the song apart
+  }
+
+  /** The next page's picture, built now (off the page) so the turn only has to put it in. */
+  function prepareNext() {
+    const s = book && storyById(book.id);
+    if (!s || book.page + 1 >= s.pages) return;
+    const key = `${s.id}.${book.page + 2}`;
+    if (ready && ready.key === key) return; // built already
+    const box = document.createElement('div');
+    box.innerHTML = frameHtml(key);
+    ready = { key, node: box.firstElementChild };
+  }
+
+  /**
+   * The text box as high as the story's longest page at this width (in rows of lines), so the picture above
+   * it stays in one place from page to page: before, it jumped up or down a line whenever a page had a line
+   * more or less (measured: 29 px a line on a phone). Measured once per story, language and width, in a
+   * hidden copy of the text box; on a phone on its side (text beside the picture) the CSS ignores it.
+   */
+  function fitText() {
+    const s = book && storyById(book.id);
+    const text = $('#vh-text');
+    if (!s || !text.isConnected) return;
+    const width = Math.round(text.parentElement.getBoundingClientRect().width);
+    const song = SONGS[s.id] && (!SONGS[s.id].flag || isOn(SONGS[s.id].flag) === true);
+    // the font size is in the key too: it follows the screen's height, the large-screen tier and the web font
+    const key = `${s.id}|${document.documentElement.lang}|${width}|${getComputedStyle(text).fontSize}|${song ? 1 : 0}`;
+    if (key === fitKey || !width) return;
+    fitKey = key;
+    const probe = text.cloneNode(false);
+    probe.removeAttribute('id');
+    probe.removeAttribute('aria-live');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.classList.add('vh-probe');
+    text.parentElement.appendChild(probe);
+    let tallest = 0;
+    for (let n = 1; n <= s.pages; n++) {
+      fillText(probe, s.id, n);
+      tallest = Math.max(tallest, probe.getBoundingClientRect().height);
+    }
+    probe.remove();
+    $('#screen-verhalen').style.setProperty('--vh-text-h', `${Math.ceil(tallest)}px`);
   }
 
   function renderDots(s) {
@@ -315,22 +401,32 @@ export function createVerhalen(shell) {
   // One finger (or the mouse) across the page: the page follows it sideways, and when it went far
   // enough the page turns (stories.js swipeDir). The page has touch-action: none (nothing in it scrolls),
   // so the browser starts no scroll or fling that would swallow the next tap on an arrow.
+  // The finger is caught on the stage around the page, which never moves: a second quick swipe while the page
+  // slides out (a third of its width away from under the finger) used to land beside the page and was lost
+  // (measured 11 Dec 2026: two quick swipes turned one page).
   const pageEl = $('#vh-page');
+  const stageEl = $('#vh-stage');
   let drag = null; // { id, x0, y0, dx, dy, on, shift (px the page is moved now) }
-  // and a touch that starts on the page (not on a button) is ours from the start: the browser makes no
+  // and a touch that starts on the stage (not on a button) is ours from the start: the browser makes no
   // gesture of it, whose end would swallow the next tap on an arrow as a "stop the fling" tap
-  pageEl.addEventListener(
+  stageEl.addEventListener(
     'touchstart',
     (e) => {
       if (!e.target.closest('button')) e.preventDefault();
     },
     { passive: false },
   );
-  pageEl.addEventListener('pointerdown', (e) => {
+  stageEl.addEventListener('pointerdown', (e) => {
+    // a drag whose finger or mouse let go somewhere else (outside the page, before it was a swipe) never ended
+    // here: it no longer holds the page, or every swipe after it was ignored (a stuck book)
+    if (drag && e.isPrimary !== false) {
+      drag = null;
+      pageEl.style.transform = '';
+    }
     if (!book || drag || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button')) return; // one finger turns the page
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, on: false, shift: 0 };
   });
-  pageEl.addEventListener('pointermove', (e) => {
+  stageEl.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.dx = e.clientX - drag.x0;
     drag.dy = e.clientY - drag.y0;
@@ -338,7 +434,7 @@ export function createVerhalen(shell) {
       drag.on = true;
       finishTurn();
       try {
-        pageEl.setPointerCapture(e.pointerId);
+        stageEl.setPointerCapture(e.pointerId);
       } catch {
         /* a pointer already gone */
       }
@@ -361,8 +457,11 @@ export function createVerhalen(shell) {
       go(dir, { from: moved });
     } else settle(pageEl, moved);
   };
-  pageEl.addEventListener('pointerup', (e) => endDrag(e, false));
-  pageEl.addEventListener('pointercancel', (e) => endDrag(e, true));
+  stageEl.addEventListener('pointerup', (e) => endDrag(e, false));
+  stageEl.addEventListener('pointercancel', (e) => endDrag(e, true));
+  // let go outside the stage before the drag was a swipe (no capture yet): it ends there too, as nothing
+  document.addEventListener('pointerup', (e) => drag && e.pointerId === drag.id && endDrag(e, !drag.on));
+  document.addEventListener('pointercancel', (e) => endDrag(e, true));
 
   // the arrow keys turn the page too (a keyboard, a remote, a classroom display with a keyboard)
   document.addEventListener('keydown', (e) => {
@@ -387,6 +486,7 @@ export function createVerhalen(shell) {
         open: (id) => openStory(id),
         go: (dir) => go(dir),
         stories: () => shown().map(storyById).map((s) => ({ id: s.id, pages: s.pages, locked: locked(s.id) })),
+        ready: () => ready && ready.key, // the next page's picture built ahead (prepareNext)
       };
     },
   };

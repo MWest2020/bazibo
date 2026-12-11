@@ -19384,6 +19384,288 @@ def verhalen_lage_landen(browser, base, problems):
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
+# De rollende rijstbal's song and second part (flag verhalen-omusubi2, 'test': Mark's mail of 11 Dec 2026, "moge de muizen
+# omusubi kororin zingen (tekst zegt het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version").
+OMUSUBI_ON = {"verhalen": True, "verhalen-omusubi2": True}
+OMUSUBI_SONG = "Omusubi kororin, sutton ton!"
+
+
+def vh_song(page):
+    """The sung line on the page in hand: (its words, its box, how many notes) or None."""
+    if not page.locator("#vh-text .vh-song").count():
+        return None
+    return (page.inner_text("#vh-text .vh-song").strip(), page.locator("#vh-text .vh-song").bounding_box(), page.locator("#vh-text .vh-song .vh-note").count())
+
+
+def verhalen_omusubi(browser, base, problems):
+    """De rollende rijstbal with its song and second part. Off (the flag forced off, as for players while it is 'test'):
+    five covers on the shelf, page 3 as it is live ("Kororin, kororin!" in the sentence, no sung line), Nog een verhaal
+    after it to De olifanten en de muizen. On, at 390x844 by real touch under the real CSP with the full version: the
+    cover of De rollende rijstbal, deel 2 right after the first part, "uit Japan"; the first part read by real swipes,
+    with the sung line between two notes under the text on pages 3, 4 and 7 (on screen, inside the text box, clear of the
+    arrows) and on no other page; axe on a sung page; Nog een verhaal on its end page opens the second part; all ten of
+    its pages on screen with the song on 2, 4 and 10, the dark burrow on 7, the end page with the map and its line;
+    Nog een verhaal there to De olifanten en de muizen. Then the sung pages at 320x568 in German and 844x390 in English.
+    Screenshots shots/verhalen-omusubi-*."""
+    label = "verhalen omusubi"
+    # off
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**OMUSUBI_ON, "verhalen-omusubi2": False})
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
+    if covers != VH_STORIES:
+        problems.append(f"{label} off: the covers are {covers}")
+    page.evaluate("window.__bubbels.verhalen.open('rijstbal2')")
+    page.wait_for_timeout(150)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label} off: the second part opened: {where(page)}")
+    page.locator("#verhalen-menu [data-story='rijstbal']").tap()
+    page.wait_for_timeout(200)
+    for _ in range(2):
+        page.locator("#vh-next").tap()
+        vh_calm(page)
+    if vh_song(page) or "“Kororin, kororin!”" not in page.inner_text("#vh-text"):
+        problems.append(f"{label} off: page 3 is {page.inner_text('#vh-text')!r}, song {vh_song(page)}")
+    for _ in range(7):
+        page.evaluate("window.__bubbels.verhalen.go(1)")
+        vh_calm(page)
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if (vh_state(page) or {}).get("id") != "olifanten":
+        problems.append(f"{label} off: Nog een verhaal after Rijstbal opened {vh_state(page)}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+
+    # on
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=OMUSUBI_ON)
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
+    want = VH_STORIES[:3] + ["rijstbal2"] + VH_STORIES[3:]
+    if covers != want:
+        problems.append(f"{label}: the covers are {covers}")
+    sub = page.inner_text("#verhalen-menu [data-story='rijstbal2']").replace("\n", " ")
+    if "De rollende rijstbal, deel 2" not in sub or "uit Japan" not in sub:
+        problems.append(f"{label}: the cover of the second part says {sub!r}")
+    page.locator("#verhalen-menu [data-story='rijstbal2']").screenshot(path=str(SHOTS / "verhalen-omusubi-cover-390x844.png"))
+    page.locator("#verhalen-menu [data-story='rijstbal']").tap()
+    page.wait_for_timeout(200)
+    for k in range(9):
+        song = vh_song(page)
+        sung = k + 1 in (3, 4, 7)
+        if sung and (not song or song[0] != OMUSUBI_SONG or song[2] != 2):
+            problems.append(f"{label}: rijstbal page {k + 1} has the song {song}")
+        elif not sung and song:
+            problems.append(f"{label}: rijstbal page {k + 1} sings {song}")
+        if sung and "Kororin" in page.inner_text("#vh-text").split(OMUSUBI_SONG)[0]:
+            problems.append(f"{label}: rijstbal page {k + 1}: the sentence still holds the song: {page.inner_text('#vh-text')!r}")
+        vh_page_ok(page, f"{label} rijstbal page {k + 1}", 390, 844, problems, f"verhalen-omusubi-rijstbal-{k + 1}-390x844.png" if sung else None)
+        if song:
+            text = page.locator("#vh-text").bounding_box()
+            if not bz_on_screen(song[1], 390, 844) or song[1]["y"] + song[1]["height"] > text["y"] + text["height"] + 1:
+                problems.append(f"{label}: rijstbal page {k + 1}: the song {song[1]} is outside the text {text}")
+        if k == 2:
+            vm_axe(page, "verhalen-omusubi-song", problems)
+        vh_swipe(page, cdp, "next")
+    if not vh_state(page)["end"]:
+        problems.append(f"{label}: swiping did not reach Rijstbal's end page: {vh_state(page)}")
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    st = vh_state(page)
+    if not st or st["id"] != "rijstbal2" or st["pages"] != 10 or "deel 2" not in page.inner_text("#vh-title"):
+        problems.append(f"{label}: Nog een verhaal after Rijstbal opened {st}")
+    for k in range(11):
+        st = vh_state(page)
+        if st["end"]:
+            break
+        song = vh_song(page)
+        sung = k + 1 in (2, 4, 10)
+        if sung != bool(song) or (song and song[0] != OMUSUBI_SONG):
+            problems.append(f"{label}: rijstbal2 page {k + 1} has the song {song}")
+        vh_page_ok(page, f"{label} rijstbal2 page {k + 1}", 390, 844, problems, f"verhalen-omusubi-deel2-{k + 1}-390x844.png")
+        if k == 6:
+            vm_axe(page, "verhalen-omusubi-dark", problems)
+        page.locator("#vh-next").tap()
+        vh_calm(page)
+    vh_page_ok(page, f"{label} rijstbal2 end", 390, 844, problems, "verhalen-omusubi-deel2-end-390x844.png")
+    end = page.inner_text("#vh-text")
+    if "Het einde" not in end or "tweede deel van “Omusubi kororin”" not in end:
+        problems.append(f"{label}: the second part's end page says {end!r}")
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if (vh_state(page) or {}).get("id") != "olifanten":
+        problems.append(f"{label}: Nog een verhaal after the second part opened {vh_state(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    for w, h, lang in ((320, 568, "de"), (844, 390, "en")):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release={**OMUSUBI_ON, "taal-de": True})
+        for sid, pages in (("rijstbal", (3, 4, 7)), ("rijstbal2", (2, 4, 10))):
+            page.evaluate(f"window.__bubbels.verhalen.open('{sid}')")
+            page.wait_for_timeout(150)
+            for k in range(max(pages)):
+                if k + 1 in pages:
+                    song = vh_song(page)
+                    if not song or song[0] != OMUSUBI_SONG:
+                        problems.append(f"{lab}: {sid} page {k + 1} has the song {song}")
+                    vh_page_ok(page, f"{lab} {sid} page {k + 1}", w, h, problems, f"verhalen-omusubi-{sid}-{k + 1}-{w}x{h}-{lang}.png")
+                page.evaluate("window.__bubbels.verhalen.go(1)")
+                vh_calm(page)
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
+# The page turn runs smoothly (Mark's mail of 11 Dec 2026: "Sommige pagina's lopen niet helemaal lekker in de overgang"):
+# what was measured then, guarded here. Reads one frame's look of the page per animation frame during a turn.
+VH_TURN_SAMPLER = r"""(dir) => new Promise((resolve) => {
+  const page = document.querySelector('#vh-page');
+  const text = () => document.querySelector('#vh-text').textContent;
+  const before = text();
+  const frames = [];
+  let last = 0;
+  const t0 = performance.now();
+  const tick = (now) => {
+    const cs = getComputedStyle(page);
+    frames.push({ t: now - t0, d: last ? now - last : 0, op: +cs.opacity, txt: text() === before ? 'old' : 'new' });
+    last = now;
+    if (now - t0 < 650) requestAnimationFrame(tick); else resolve(frames);
+  };
+  window.__bubbels.verhalen.go(dir);
+  requestAnimationFrame(tick);
+})"""
+
+
+def vh_layout(page):
+    """Where the picture, the text box and the bar are now (px, rounded)."""
+    return page.evaluate("""(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
+      return { frame: document.querySelector('#vh-scene .vh-frame:not(.vh-map)') ? r('#vh-scene .vh-frame') : null, text: r('#vh-text'), bar: r('#screen-verhalen .bar') }; })()""")
+
+
+def verhalen_turns(browser, base, problems):
+    """The page turn without a hitch (Mark, 11 Dec 2026), on a phone (390x844, 360x640 and 320x568, touch) and a laptop
+    (1280x800, mouse), the flags of every shelf and Rijstbal's song on:
+    - the picture stays in one place: on every page of a story the picture has the same place and size (within 1 px),
+      also when a page has a line more or less (before: 29 px up or down a line); the text box keeps its height; the
+      bar keeps its height on the end page (before: 5 px lower, the page moved up);
+    - no flash: while the old page slides out, the next page's text never shows, and once it shows, the old one is gone;
+      the frames of a turn (requestAnimationFrame) come at least every 100 ms;
+    - the next page's picture is built ahead while the child reads (`ready()` is the next scene);
+    - two quick swipes turn two pages and leave the page in its place: no transform, full opacity, no animation left
+      (before: the second finger landed where the page had slid away from, and was lost);
+    - a press that leaves the page before it was a swipe (the mouse let go outside it) does not hold the book: the next
+      swipe turns the page;
+    - with reduced motion a turn changes the page at once, nothing animates, and the picture stays put too.
+    Screenshots shots/verhalen-turn-*."""
+    label = "verhalen turns"
+    flags = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-omusubi2": True}
+    for w, h, touch, lang in ((390, 844, True, "nl"), (360, 640, True, "en"), (320, 568, True, "de"), (1280, 800, False, "nl")):
+        lab = f"{label} {w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=touch, release={**flags, "taal-de": True})
+        for sid in ("schildpad", "feest", "rijstbal", "rijstbal2", "steur"):
+            page.evaluate(f"window.__bubbels.verhalen.open('{sid}')")
+            page.wait_for_timeout(150)
+            n = vh_state(page)["pages"]
+            first = vh_layout(page)
+            for k in range(n + 1):
+                lay = vh_layout(page)
+                if k < n:
+                    if any(abs(a - b) > 1 for a, b in zip(lay["frame"], first["frame"])):
+                        problems.append(f"{lab}: {sid} page {k + 1}: the picture is at {lay['frame']}, on page 1 at {first['frame']}")
+                    if abs(lay["text"][3] - first["text"][3]) > 1:
+                        problems.append(f"{lab}: {sid} page {k + 1}: the text box is {lay['text'][3]} px high, on page 1 {first['text'][3]}")
+                    if k + 1 < n:
+                        bz_wait(page, f"window.__bubbels.verhalen.ready() === '{sid}.{k + 2}'", 1500)  # built when the browser is idle after the turn
+                    if k + 1 < n and page.evaluate("window.__bubbels.verhalen.ready()") != f"{sid}.{k + 2}":
+                        problems.append(f"{lab}: {sid} page {k + 1}: the next picture is not built ahead ({page.evaluate('window.__bubbels.verhalen.ready()')})")
+                if abs(lay["bar"][3] - first["bar"][3]) > 0.5:
+                    problems.append(f"{lab}: {sid} page {k + 1}: the bar is {lay['bar'][3]} px high, on page 1 {first['bar'][3]}")
+                if k < n:
+                    frames = page.evaluate(VH_TURN_SAMPLER, 1)
+                    gone = False
+                    for f in frames:
+                        if f["op"] < 0.05:
+                            gone = True
+                        if f["txt"] == "new" and not gone and f["op"] > 0.05:
+                            problems.append(f"{lab}: {sid} page {k + 1}: the next page shows before the old one slid out ({f})")
+                            break
+                    if not gone:
+                        problems.append(f"{lab}: {sid} page {k + 1}: the turn never faded out: {frames[:4]}")
+                    if frames[-1]["txt"] != "new" or frames[-1]["op"] < 0.99:
+                        problems.append(f"{lab}: {sid} page {k + 1}: after the turn {frames[-1]}")
+                    slow = [round(f["d"]) for f in frames if f["d"] > 100]
+                    if slow:
+                        problems.append(f"{lab}: {sid} page {k + 1}: frames of {slow} ms during the turn")
+                    vh_calm(page)
+            if w == 390 and sid == "feest":
+                page.screenshot(path=str(SHOTS / "verhalen-turn-feest-end-390x844.png"))
+        # two quick swipes (or a swipe and a tap on the arrow at once)
+        page.evaluate("window.__bubbels.verhalen.open('schildpad')")
+        page.wait_for_timeout(150)
+        if touch:
+            b = page.locator("#vh-page").bounding_box()
+            y = b["y"] + b["height"] * 0.35
+            for _ in range(2):
+                bz_finger(cdp, page, [(b["x"] + b["width"] * 0.8, y), (b["x"] + b["width"] * 0.2, y)], steps=4)
+        else:
+            page.click("#vh-next")
+            page.click("#vh-next")
+        page.wait_for_timeout(700)
+        st = vh_state(page)
+        look = page.evaluate("(() => { const p = document.querySelector('#vh-page'); const cs = getComputedStyle(p); return [cs.transform, +cs.opacity, p.getAnimations().length, p.style.transform]; })()")
+        if st["page"] != 2 or st["turning"] or look[0] != "none" or look[1] < 0.99 or look[2] or look[3]:
+            problems.append(f"{lab}: after two quick turns the book is {st}, the page {look}")
+        # a press that leaves the page before it is a swipe, let go outside it, then a real swipe
+        b = page.locator("#vh-page").bounding_box()
+        bar = page.locator("#screen-verhalen .bar").bounding_box()
+        x = b["x"] + b["width"] / 2
+        if touch:
+            # a touch is captured by the page; a press on the page that goes up and down (no swipe) ends as nothing
+            bz_finger(cdp, page, [(x, b["y"] + b["height"] * 0.4), (x + 4, b["y"] + b["height"] * 0.1)], steps=4)
+        else:
+            page.mouse.move(x, b["y"] + b["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(x + 3, bar["y"] + bar["height"] / 2, steps=5)  # up onto the bar, outside the stage
+            page.mouse.up()
+        page.wait_for_timeout(100)
+        before = vh_state(page)["page"]
+        if touch:
+            vh_swipe(page, cdp, "next")
+        else:
+            y = b["y"] + b["height"] * 0.35
+            page.mouse.move(b["x"] + b["width"] * 0.8, y)
+            page.mouse.down()
+            page.mouse.move(b["x"] + b["width"] * 0.2, y, steps=8)
+            page.mouse.up()
+            vh_calm(page)
+        if vh_state(page)["page"] != before + 1:
+            problems.append(f"{lab}: after a press let go outside the page, a swipe turned {before + 1} -> {vh_state(page)['page'] + 1}")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+    # reduced motion: at once, nothing animates, the picture stays put
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on(flags))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", f"{label} still")
+    page.evaluate("window.__bubbels.verhalen.open('feest')")
+    page.wait_for_timeout(150)
+    first = vh_layout(page)
+    for k in range(1, 9):
+        page.click("#vh-next")
+        st = vh_state(page)
+        anims = page.evaluate("document.querySelector('#vh-page').getAnimations().length")
+        lay = vh_layout(page)
+        if st["page"] != k or st["turning"] or anims:
+            problems.append(f"{label} still: page {k + 1} is {st}, {anims} animations")
+        if any(abs(a - b) > 1 for a, b in zip(lay["frame"], first["frame"])):
+            problems.append(f"{label} still: page {k + 1}: the picture is at {lay['frame']}, on page 1 at {first['frame']}")
+    ctx.close()
+
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -24446,7 +24728,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
-         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen),
+         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen, verhalen_omusubi, verhalen_turns),
+         "verhalen-omusubi2": (verhalen_omusubi,),
+         "verhalen-turns": (verhalen_turns,),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
@@ -24597,6 +24881,8 @@ FULL_RUN = [
     ("verhalen_flow", verhalen_flow),
     ("verhalen_layouts", verhalen_layouts),
     ("verhalen_lage_landen", verhalen_lage_landen),
+    ("verhalen_omusubi", verhalen_omusubi),
+    ("verhalen_turns", verhalen_turns),
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),
