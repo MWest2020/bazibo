@@ -65,13 +65,41 @@
 .vh-text {
   margin: 0;
   max-width: 34em;
-  min-height: 2.7em; /* two lines at least: the picture jumps less from page to page */
+  min-height: var(--vh-text-h, 2.7em); /* as high as the story's longest page (verhalen.js fitText): the picture stays put from page to page */
   font-size: clamp(1.2rem, 1.6vh + 0.75rem, 1.75rem);
   font-weight: var(--bz-weight-head);
   line-height: 1.35;
   text-align: center;
   color: var(--bz-ink);
 }
+/* the end page has its own layout (the map, two buttons): no reserved rows */
+.vh-at-end .vh-text { min-height: 0; }
+/* the hidden copy of the text box that fitText measures the pages in */
+.vh-text.vh-probe { position: absolute; left: 0; right: 0; margin: 0 auto; min-height: 0; visibility: hidden; pointer-events: none; }
+.vh-words { position: relative; }
+/* the mice's song (Rijstbal): a sung line of its own, between two notes, in the shelf's colour */
+.vh-song {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  width: fit-content;
+  margin: 0.3em auto 0;
+  padding: 0.12em 0.7em;
+  border-radius: var(--bz-radius-pill);
+  background: var(--bz-group-tint, #efe9ff);
+  color: var(--bz-group-ink);
+  font-size: 0.92em;
+  font-style: italic;
+  font-weight: var(--bz-weight-brand);
+  letter-spacing: 0.01em;
+}
+.vh-note { flex: none; width: 0.8em; height: 0.95em; }
+.vh-song .vh-note:first-child { transform: rotate(-12deg) translateY(-0.1em); }
+.vh-song .vh-note:last-child { transform: rotate(10deg) translateY(0.12em); }
+/* the bar keeps its second line on the end page too (it has no page number there): the page does not move up */
+#vh-sub:empty { display: block; }
+#vh-sub:empty::before { content: '\00a0'; }
 .vh-end-title { display: block; font-size: 1.3em; font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
 .vh-from { display: block; margin-top: var(--bz-space-1); font-size: max(1rem, 0.8em); font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); }
 .vh-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bz-space-3); }

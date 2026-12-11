@@ -88,8 +88,13 @@ function frog(pose = 'sit') {
     <ellipse cx="0" cy="-10" rx="12" ry="7" fill="#d8f0b8"/>${eye(-10, -28, 3.2)}${eye(10, -28, 3.2)}${pose === 'cheer' ? laugh(0, -16, 5) : smile(0, -16, 5)}${cheek(-13, -15, 3)}${cheek(13, -15, 3)}`;
 }
 
-/** A mouse, upright, facing us. Poses: stand, wave, dance, pound (with a mallet), gnaw, hold (a box), wonder. */
+/** A mouse, upright, facing us. Poses: stand, wave, dance, pound (with a mallet), gnaw, hold (a box), wonder;
+ *  hide: only its ears and the top of its head with its eyes peep up over (0, 0), behind something (Rijstbal, deel 2). */
 function mouse(pose = 'stand', fur = '#b8b3cc') {
+  if (pose === 'hide') {
+    return `<path d="M-14 0a14 14 0 0 1 28 0z" fill="${fur}" ${S}/><circle cx="-12" cy="-13" r="8" fill="${fur}" ${S}/><circle cx="-12" cy="-13" r="4.4" fill="${CHEEK}"/><circle cx="12" cy="-13" r="8" fill="${fur}" ${S}/><circle cx="12" cy="-13" r="4.4" fill="${CHEEK}"/>
+      <path d="M-14 0a14 14 0 0 1 28 0z" fill="${fur}"/>${eye(-5, -4, 2.6)}${eye(5, -4, 2.6)}`;
+  }
   const light = '#e9e6f2';
   const arm = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="9" transform="rotate(${r} ${x} ${y})" fill="${fur}" ${S2}/>`;
   const arms =
@@ -267,7 +272,9 @@ function elephant(pose = 'walk') {
 
 /** A friendly old person, facing us: `grandpa` (blue jacket, a little beard) or `grandma` (rose
  *  jacket, hair in a bun), or a `neighbour` (green, dark hair). Poses: stand, walk (a basket on the
- *  back), sit, wave, dance, lean, slide, hold (a box), give. */
+ *  back), sit, wave, dance, lean, slide, hold (a box), give; and for the neighbour of Rijstbal, deel 2:
+ *  meow (hands up beside the head, playing a cat, mouth round), lost (arms out, feeling about in the
+ *  dark), sorry (arms down, a small sorry mouth). Never cross or mean: he is a person who learns. */
 function person(who = 'grandpa', pose = 'stand') {
   const coat = { grandpa: '#5b7fc7', grandma: '#d9736b', neighbour: '#4bb08a' }[who];
   const hair = who === 'neighbour' ? '#4a3f6b' : '#dcd8e6';
@@ -278,16 +285,25 @@ function person(who = 'grandpa', pose = 'stand') {
       ? `${sleeve(-19, -56, 20)}${sleeve(19, -56, -150)}`
       : armsUp
         ? `${sleeve(-19, -56, 150)}${sleeve(19, -56, -150)}`
-        : pose === 'hold' || pose === 'give'
-          ? `${sleeve(-19, -56, -50)}${sleeve(19, -56, 50)}`
-          : `${sleeve(-19, -56, 14)}${sleeve(19, -56, -14)}`;
+        : pose === 'meow'
+          ? `${sleeve(-19, -56, 165)}${sleeve(19, -56, -165)}`
+          : pose === 'hold' || pose === 'give' || pose === 'lost'
+            ? `${sleeve(-19, -56, pose === 'lost' ? -80 : -50)}${sleeve(19, -56, pose === 'lost' ? 80 : 50)}`
+            : `${sleeve(-19, -56, 14)}${sleeve(19, -56, -14)}`;
   const legs =
     pose === 'sit'
       ? `<rect x="-16" y="-20" width="34" height="12" rx="6" fill="#5a5a78" ${S}/><ellipse cx="22" cy="-8" rx="8" ry="5" fill="#6b4128" ${S2}/>`
       : `<rect x="-13" y="-26" width="11" height="24" rx="5" fill="#5a5a78" ${S}/><rect x="2" y="-26" width="11" height="24" rx="5" fill="#5a5a78" ${S}/>
          <ellipse cx="-8" cy="-2" rx="9" ry="4.5" fill="#6b4128" ${S2}/><ellipse cx="8" cy="-2" rx="9" ry="4.5" fill="#6b4128" ${S2}/>`;
   const happy = pose === 'dance' || pose === 'give';
-  const face = pose === 'slide' ? `${eye(-6, -80, 3.2)}${eye(6, -80, 3.2)}${oh(0, -70, 3)}` : happy ? `${shut(-6, -80, 3.2)}${shut(6, -80, 3.2)}${laugh(0, -71, 5)}` : `${eye(-6, -80, 2.8)}${eye(6, -80, 2.8)}${smile(0, -71, 4.4)}`;
+  const face =
+    pose === 'slide' || pose === 'meow' || pose === 'lost'
+      ? `${eye(-6, -80, 3.2)}${eye(6, -80, 3.2)}${oh(0, -70, 3)}`
+      : pose === 'sorry'
+        ? `${eye(-6, -79, 2.8)}${eye(6, -79, 2.8)}<path d="M-4 -68q4 -3 8 0" fill="none" ${S2}/>`
+        : happy
+          ? `${shut(-6, -80, 3.2)}${shut(6, -80, 3.2)}${laugh(0, -71, 5)}`
+          : `${eye(-6, -80, 2.8)}${eye(6, -80, 2.8)}${smile(0, -71, 4.4)}`;
   const top =
     who === 'grandma'
       ? `<circle cx="0" cy="-101" r="9" fill="${hair}" ${S}/><path d="M-18 -80q0 -22 18 -22q18 0 18 22q-6 -12 -18 -12q-12 0 -18 12z" fill="${hair}" ${S}/>`
@@ -389,6 +405,7 @@ function vines(w = 140, h = 100, cut = false) {
 const lily = (flower = true) => `<path d="M-30 -4a30 10 0 1 0 60 0a30 10 0 1 0 -60 0z" fill="#5fb85a" ${S}/><path d="M0 -4l14 -6" stroke="${INK}" stroke-width="2"/>${flower ? `<path d="M-10 -6q-4 -14 6 -18q4 10 -2 18zM10 -6q4 -14 -6 -18q-4 10 2 18zM0 -6q-6 -16 0 -22q6 6 0 22z" fill="#f49ac1" ${S2}/>` : ''}`;
 const splash = () => `<ellipse cx="0" cy="0" rx="46" ry="10" fill="none" stroke="#fff" stroke-width="4"/><path d="M-26 -6q-6 -22 -14 -26M-10 -10q-2 -24 -6 -34M10 -10q2 -24 6 -34M26 -6q6 -22 14 -26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="-40" cy="-38" r="4" fill="#fff"/><circle cx="40" cy="-38" r="4" fill="#fff"/><circle cx="0" cy="-50" r="4" fill="#fff"/>`;
 const cloud = () => blob([[-30, -10, 18], [-8, -20, 24], [18, -14, 20], [36, -8, 14]], '#fff', 2.4);
+const sand = () => [[-14, 0], [-4, -8], [8, -2], [16, -10], [0, 6], [-20, -10]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#b98b5e"/>`).join('');
 const zzz = () => `<path d="M0 0h10l-10 12h10M16 -18h8l-8 10h8M28 -32h6l-6 8h6" fill="none" ${S2}/>`;
 const notes = () => `${note(0, 0)}${note(18, -14, 0.85)}${note(-14, -24, 0.75)}`;
 const speed = () => `<path d="M0 -20h-40M6 -40h-52M0 -60h-36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
@@ -447,6 +464,7 @@ export const THINGS = Object.freeze({
   confetti,
   bulb,
   heart,
+  sand,
   table,
   mallet,
   ...LL_THINGS, // the shelf Uit de Lage Landen (art-ll.js)
@@ -479,6 +497,8 @@ const BACKGROUNDS = Object.freeze({
   mountain: () => `${rect('#e3f1ff')}<path d="M0 170l70 -70 50 40 70 -90 90 100 50 -40 70 60V${H}H0z" fill="#b7d3c4" ${S}/><path d="M150 80l40 -30 30 34" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${grass(232, '#a8d68a', '#cfe6b8')}`,
   slope: () => `${rect('#e3f1ff')}<path d="M0 150l80 -60 60 40 80 -70 90 80 90 -30V${H}H0z" fill="#b7d3c4" ${S}/><path d="M0 180q160 10 400 80V${H}H0z" fill="#a8d68a" ${S}/>`,
   burrow: () => `${rect('#b98b5e')}<ellipse cx="200" cy="170" rx="190" ry="120" fill="#e8c79d" ${S}/><path d="M60 40q20 20 10 50M330 30q-16 24 -6 54" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/>${[[90, 90], [310, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#ffd166" ${S2}/>`).join('')}<path d="M10 260q190 -20 380 0V${H}H10z" fill="#d6ad7c"/>`,
+  // the burrow with its lamps out (Rijstbal, deel 2): dim, not black; the shapes still show, nothing hides in it
+  burrowDark: () => `${rect('#5e4a63')}<ellipse cx="200" cy="170" rx="190" ry="120" fill="#7d6a84" ${S}/><path d="M60 40q20 20 10 50M330 30q-16 24 -6 54" fill="none" stroke="#4a3a52" stroke-width="3" stroke-linecap="round"/>${[[90, 90], [310, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#9a8fa8" ${S2}/>`).join('')}<path d="M10 260q190 -20 380 0V${H}H10z" fill="#6d5a72"/>`,
   room: () => `${rect('#f3e3c6')}<rect x="0" y="236" width="${W}" height="64" fill="#d9b987" ${S}/><rect x="250" y="40" width="120" height="96" rx="4" fill="#cfe8ff" ${S}/><path d="M250 120l30 -24 26 18 30 -26 34 30v18h-120z" fill="#a8d68a"/><path d="M310 40v96M250 88h120" stroke="${INK}" stroke-width="2.4"/><rect x="262" y="104" width="18" height="14" fill="#f3e3c6" ${S2}/><path d="M258 106l13 -10 13 10" fill="#b5674a" ${S2}/>`,
   lake: () => `${rect('#fff0d6')}${sun(70, 54, 22)}<path d="M0 150q100 -24 200 -6t200 -10V${H}H0z" fill="#9ccf86"/><ellipse cx="270" cy="200" rx="170" ry="40" fill="#8cc6e8" ${S}/><path d="M0 232q140 -10 400 6V${H}H0z" fill="#b8dc8a" ${S}/>${place(lily(), 300, 206, 0.6)}${tufts(262)}`,
   jungle: () => `${rect('#d7efc9')}${blob([[20, 60, 50], [90, 30, 40], [180, 50, 36], [280, 30, 44], [370, 60, 50]], '#6cbf5a', 2.4)}<path d="M40 0v120M150 0v80M330 0v110" stroke="${LEAF2}" stroke-width="5"/><path d="M0 236q200 -14 400 0V${H}H0z" fill="#a8d68a" ${S}/>`,
