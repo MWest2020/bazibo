@@ -21,6 +21,7 @@
   gap: var(--bz-space-2);
   padding: 0 var(--bz-space-4) var(--bz-space-3);
   overflow: hidden;
+  touch-action: none; /* the swipe is caught here, on the stage that never moves (verhalen.js) */
 }
 .vh-page {
   flex: 1;

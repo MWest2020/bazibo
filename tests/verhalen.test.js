@@ -205,6 +205,8 @@ test('the reader turns the page by swipe, by the arrows and by the arrow keys, a
   }
   const css = readFileSync(new URL('verhalen.css', DIR), 'utf8');
   assert.match(css, /\.vh-page\s*\{[^}]*touch-action:\s*none/, 'the finger is the page turn\'s: no scroll or fling that swallows the next tap');
+  assert.match(css, /\.vh-stage\s*\{[^}]*touch-action:\s*none/, 'the swipe is caught on the stage, which never moves');
+  assert.match(src, /stageEl\.addEventListener\('pointerdown'/, 'a second quick swipe lands on the stage, not beside a page that slid away');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   for (const id of ['vh-prev', 'vh-next', 'vh-another', 'vh-done']) assert.match(html, new RegExp(`id="${id}"[^>]*type="button"`), id);
   assert.match(html, /id="vh-text"[^>]*aria-live="polite"/, 'a new page is read out by a screen reader');
