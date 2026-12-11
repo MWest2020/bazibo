@@ -119,8 +119,10 @@ frame of the page's opacity and text, the boxes of the picture, the text and the
   The finger is now caught on the stage around the page (`#vh-stage`, also `touch-action: none`), which never moves.
 - **A held press could stick.** A mouse press on the page that left it before it was a swipe (let go outside the page) was
   never ended, and every swipe after it was ignored. A new press, or the let-go anywhere on the page's document, ends it.
-- **The next picture is built ahead.** While the child reads, the next page's picture is already made off the page
-  (`prepareNext`); the turn only puts it in, so nothing is parsed in the frame where the page slides in.
+- **The next picture is built ahead.** Once the page has landed (when the browser is idle), the next page's picture is
+  made off the page (`prepareNext`); the turn only puts it in, so nothing is parsed in the frame where the page slides in.
+- The text box is measured again when the font size changes (screen height, the large-screen tier) and once the web
+  font has arrived.
 - No flash and no long frames were found: the old page fades fully out before the next one's text is in, and the frames
   came every 17 ms. Reduced motion: the page changes at once, nothing animates (unchanged), and the picture stays put
   there too. Smoke part `verhalen_turns` guards all of it.

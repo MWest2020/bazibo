@@ -19560,6 +19560,8 @@ def verhalen_turns(browser, base, problems):
                         problems.append(f"{lab}: {sid} page {k + 1}: the picture is at {lay['frame']}, on page 1 at {first['frame']}")
                     if abs(lay["text"][3] - first["text"][3]) > 1:
                         problems.append(f"{lab}: {sid} page {k + 1}: the text box is {lay['text'][3]} px high, on page 1 {first['text'][3]}")
+                    if k + 1 < n:
+                        bz_wait(page, f"window.__bubbels.verhalen.ready() === '{sid}.{k + 2}'", 1500)  # built when the browser is idle after the turn
                     if k + 1 < n and page.evaluate("window.__bubbels.verhalen.ready()") != f"{sid}.{k + 2}":
                         problems.append(f"{lab}: {sid} page {k + 1}: the next picture is not built ahead ({page.evaluate('window.__bubbels.verhalen.ready()')})")
                 if abs(lay["bar"][3] - first["bar"][3]) > 0.5:

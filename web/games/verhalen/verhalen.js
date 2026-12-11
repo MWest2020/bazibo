@@ -10,7 +10,7 @@
 //
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
-import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory } from './stories.js';
+import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory, SONGS } from './stories.js';
 import { sceneSvg, coverSvg, worldSvg } from './art.js';
 import { optionCard, menuLine, menuHead } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
@@ -47,6 +47,11 @@ export function createVerhalen(shell) {
   shell.onLangChange(() => {
     if (onScreen('verhalen-menu')) renderMenu();
     if (book) render();
+  });
+  // the web font arrived: lines may break elsewhere, so the text box is measured again
+  document.fonts?.ready?.then(() => {
+    fitKey = '';
+    if (book && onScreen('verhalen')) fitText();
   });
   // a new width (a phone turned, a window resized): the text box is measured again for it
   if (typeof ResizeObserver === 'function') {
@@ -190,8 +195,12 @@ export function createVerhalen(shell) {
     $('#vh-next').disabled = end;
     renderDots(s);
     fitText();
-    prepareNext();
+    later(prepareNext);
   }
+
+  // after the frame in hand (the one the page slides in): when the browser is idle, or else two frames on
+  const later = (fn) =>
+    typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 200 }) : requestAnimationFrame(() => requestAnimationFrame(fn));
 
   const frameHtml = (key) => `<div class="vh-frame">${sceneSvg(key)}</div>`;
 
@@ -216,6 +225,7 @@ export function createVerhalen(shell) {
     const s = book && storyById(book.id);
     if (!s || book.page + 1 >= s.pages) return;
     const key = `${s.id}.${book.page + 2}`;
+    if (ready && ready.key === key) return; // built already
     const box = document.createElement('div');
     box.innerHTML = frameHtml(key);
     ready = { key, node: box.firstElementChild };
@@ -232,7 +242,9 @@ export function createVerhalen(shell) {
     const text = $('#vh-text');
     if (!s || !text.isConnected) return;
     const width = Math.round(text.parentElement.getBoundingClientRect().width);
-    const key = `${s.id}|${document.documentElement.lang}|${width}|${pageLines(s.id, 3, isOn).song ? 1 : 0}`;
+    const song = SONGS[s.id] && (!SONGS[s.id].flag || isOn(SONGS[s.id].flag) === true);
+    // the font size is in the key too: it follows the screen's height, the large-screen tier and the web font
+    const key = `${s.id}|${document.documentElement.lang}|${width}|${getComputedStyle(text).fontSize}|${song ? 1 : 0}`;
     if (key === fitKey || !width) return;
     fitKey = key;
     const probe = text.cloneNode(false);
