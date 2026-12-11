@@ -3035,6 +3035,9 @@ def kleuren_fits(browser, base, problems):
 # achtergronden ook inkleuren?", and "En misschien al wat meer kleurplaten nu doen?")
 KLEUR_BG_ON = {"kleuren-achtergrond": True}
 KLEUR_MEER_ON = {"kleuren-meer": True}
+# live since Mark's "ja, meenemen" (11 Dec 2026): the checks of the pages as before force both flags off, as
+# a kill (promote.yml) would; every other part with ?test starts with them off too (DEFAULTS_OFF)
+KLEUR_OFF = {"kleuren-achtergrond": False, "kleuren-meer": False}
 KLEUR_LIGHTBLUE, KLEUR_YELLOW = (0x7C, 0xC6, 0xFE), (0xFF, 0xD2, 0x3F)  # PALETTE[6], PALETTE[2] in kleuren/art.js
 KLEUR_NEW = ["ballon", "planeet", "walvis", "sneeuwpop", "tractor", "taart", "kasteel", "dino", "uil", "koe"]
 
@@ -3116,8 +3119,8 @@ def kleuren_achtergrond(browser, base, problems):
     on; an old save without a background opens with it white and its own colours; axe on the page;
     then a classroom display (groot-scherm, 1920x1080, full version)."""
     label = "kleuren-achtergrond"
-    # off: exactly as before
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640)
+    # off (forced, as after a kill): exactly as before
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640, release=KLEUR_OFF)
     kleur_open(page, "p:zon")
     if page.locator("#kleur-page path[data-r='bg']").count():
         problems.append(f"{label} off: a background part on the page")
@@ -3133,6 +3136,7 @@ def kleuren_achtergrond(browser, base, problems):
     save = {"version": 1, "games": {"kleuren": {"art": {"p:zon": {"f": {"bg": 6}, "t": 1000, "done": True}}}}, "settings": {}, "purchase": {}}
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(seeded(save))
+    ctx.add_init_script(release_on(KLEUR_OFF))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -3278,6 +3282,7 @@ def kleuren_meer(browser, base, problems):
     save = {"version": 1, "games": {"kleuren": {"art": {"p:koe": {"f": {"body": 3}, "t": 1000}}}}, "settings": {}, "purchase": {}}
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(seeded(save))
+    ctx.add_init_script(release_on(KLEUR_OFF))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -3295,6 +3300,26 @@ def kleuren_meer(browser, base, problems):
         problems.append(f"{label} off: the offer says {page.inner_text('#ov-text')!r}")
     if errors:
         problems.append(f"{label} off: page errors {errors[:2]}")
+    ctx.close()
+
+    # as players get it: no ?test, release.js as it ships (both live since 11 Dec 2026, unless killed)
+    meer, bg = not flag_off("kleuren-meer"), not flag_off("kleuren-achtergrond")
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html", "start")
+    page.locator("#tile-kleuren").click()
+    page.wait_for_selector("#kleur-list .kleur-card[data-page='p:zon']", timeout=15000)
+    pics = page.evaluate("[...document.querySelectorAll('#kleur-list .kleur-card[data-page^=\"p:\"]')].map((c) => c.dataset.page)")
+    if len(pics) != (23 if meer else 13):
+        problems.append(f"{label} as shipped (kleuren-meer {'on' if meer else 'off'}): the list shows {len(pics)} pictures")
+    choose(page, "#kleur-list .kleur-card[data-page='p:zon']")
+    page.wait_for_timeout(350)
+    if (page.locator("#kleur-page path[data-r='bg']").count() > 0) != bg:
+        problems.append(f"{label} as shipped (kleuren-achtergrond {'on' if bg else 'off'}): a background part is {not bg}")
+    if errors:
+        problems.append(f"{label} as shipped: page errors {errors[:2]}")
     ctx.close()
 
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 360, "height": 640}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -24488,7 +24513,9 @@ def run_parts(browser, base, todo, problems):
 # Settings as tiles (flag instellingen-tegels) changes the whole Settings screen, and every part from before
 # opens Settings's own blocks: so every context of the run starts with it off, and the part
 # instellingen_tegels turns it on (release_on, added after this one, wins). The same for any flag here.
-DEFAULTS_OFF = {"instellingen-tegels": False}
+# Kleurplaten's background and ten more pictures (live 11 Dec 2026) likewise: the parts from before see the
+# thirteen pages as they were; kleuren_achtergrond and kleuren_meer turn them on, and check them as shipped.
+DEFAULTS_OFF = {"instellingen-tegels": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):

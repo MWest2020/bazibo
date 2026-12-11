@@ -3,5 +3,5 @@ export const meta = Object.freeze({
   id: 'kleuren',
   titleKey: 'games.kleuren',
   group: 'creative', // the section on the home screen (GROUPS in js/games.js)
-  free: 9, // 6 pictures and 3 mandalas are free (FREE_PICTURES, FREE_MANDALAS); 13 with 'kleuren-meer' on (FREE_MORE, pages.js freePictureCount)
+  free: 13, // 6 + 4 pictures and 3 mandalas are free (FREE_PICTURES, FREE_MORE, FREE_MANDALAS) since 'kleuren-meer' is live (11 Dec 2026); 9 if it is killed (the offer counts with pages.js freePictureCount)
 });

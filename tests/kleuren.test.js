@@ -8,6 +8,11 @@ import { visibleAreas, maskOf } from '../web/games/kleuren/raster.js';
 import { meta } from '../web/games/kleuren/meta.js';
 import { backAction } from '../web/js/back.js';
 import * as store from '../web/js/storage.js';
+import { RELEASE, useFlags, resolveFlags } from '../web/js/release.js';
+
+// The thirteen pages as they were: the background and the ten more pictures (live since 11 Dec 2026) are
+// off here, as after a kill; kleuren-meer.test.js checks them on.
+useFlags(resolveFlags({ ...RELEASE, 'kleuren-achtergrond': false, 'kleuren-meer': false }, false));
 
 // A path is closed when every subpath ends with Z and only uses the commands we draw with.
 const closed = (d) => /^M/.test(d) && /Z$/.test(d) && !/[^MLHVQCATZ0-9 .,\-e]/i.test(d) && d.split('M').slice(1).every((sub) => /Z\s*$/.test(sub));
@@ -111,7 +116,7 @@ test('pictures: closed regions with unique ids, details on top, from few parts t
 
 test('page keys: pictures, the free mandalas and generated ones; anything else is refused', () => {
   assert.equal(LIST_KEYS.length, PICTURES.length + FREE_MANDALAS.length);
-  assert.equal(meta.free, FREE_PICTURES + FREE_MANDALAS.length);
+  assert.equal(meta.free, FREE_PICTURES + 4 + FREE_MANDALAS.length, "6 + 4 pictures and 3 mandalas ('kleuren-meer' live, kleuren-meer.test.js)");
   for (const key of LIST_KEYS) assert.ok(pageFor(key), key);
   assert.equal(pageFor(pictureKey('zon')).free, true);
   assert.equal(pageFor(pictureKey(PICTURES[FREE_PICTURES].id)).free, false);

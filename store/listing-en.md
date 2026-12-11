@@ -62,7 +62,7 @@ BOARD GAMES: TOGETHER OR AGAINST THE COMPUTER
 • Quartets and Rock, Paper, Scissors.
 
 CREATIVE
-• Colouring: 13 pictures from age 3, mandalas from age 7.
+• Colouring: 23 pictures from age 3, mandalas from age 7.
 • Drawing: with a finger, every colour and an eraser.
 • Mixing Paint: what do yellow and blue make?
 • Dress Up and My Garden: dress Disco's friends and make your own garden.

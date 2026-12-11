@@ -6,8 +6,8 @@ flood fill is needed. Parts are layered (later ones on top), so no shape is cut 
 
 - **Pictures** (`pictures.js`, ages 3-6): 13 friendly pictures from a sun (9 parts) to a gazebo
   (15 parts); eyes and smiles are details on top that taps ignore. The first 6 are free. Ten more
-  behind `'kleuren-meer'`, and a colourable background behind `'kleuren-achtergrond'`
-  ([below](#achtergrond-en-meer-kleurplaten)).
+  behind `'kleuren-meer'`, and a colourable background behind `'kleuren-achtergrond'`, both live
+  since 11 Dec 2026 ([below](#achtergrond-en-meer-kleurplaten)).
 - **Mandalas** (`mandala.js`, ages 7-10): made from a seed (the same seed always gives the same
   mandala), 6- to 12-fold, rings of petals, drops, scallops, dots and chequered bands around a
   centre. Every shape knows its group (its copies around the circle), and the mirror button colours
@@ -40,7 +40,12 @@ region); the white around and behind the drawing, and every gap between its part
 sun's rays, under the elephant, the corners of a mandala), was the page's own white CSS background,
 not a path, so a tap there hit nothing.
 
-**Release flag `'kleuren-achtergrond'`** (`'test'`: acceptance site and previews only). On, `pageFor`
+**Live:** both flags `true` since Mark's "ja, meenemen - mooi om te tonen: we listen." (mail of 11 Dec 2026, to
+"Zullen ze vannacht om 23:07 mee live gaan, met 4 van de 10 nieuwe gratis?"), so four of the ten new pictures
+are free, 13 of the 26 pages (#345). A kill (promote.yml) writes `false` over either; then the pages are
+exactly as before.
+
+**Release flag `'kleuren-achtergrond'`** (`'test'` before, acceptance site and previews only). On, `pageFor`
 (`pages.js`) puts one extra region first, under everything: `bg`, a closed rectangle over the whole
 viewBox (`bgRegion`), drawn with `stroke="none"` (`line: false`), so a blank page looks exactly as
 before and the line art stays on top. Every white spot of a page is then either one of its own parts
@@ -57,7 +62,7 @@ picture's own regions only, so they never change. `raster.js` now also reads ell
 (pictures' `E`); circular arcs (every mandala) give exactly the same numbers as before, so every
 mandala stays byte for byte the same.
 
-**Release flag `'kleuren-meer'`** (`'test'`): ten more pictures in `pictures-meer.js`, after the
+**Release flag `'kleuren-meer'`** (`'test'` before): ten more pictures in `pictures-meer.js`, after the
 thirteen, from few parts to more: luchtballon / hot-air balloon / Heißluftballon (9 parts), planeet
 (9, a tie-in with Planeten), walvis / whale (10), sneeuwpop / snowman (11), tractor (11, farm and
 vehicles), verjaardagstaart / birthday cake (12), kasteel / castle (12), dinosaurus (14, a friendly
@@ -76,15 +81,19 @@ is not counted; with the flag off a background colour in a save is not drawn, no
 Thumbnails leave a blank background out, so they look as before (also in the dark look). Start over
 clears only what the page draws.
 
-When `'kleuren-meer'` goes live (the "live" PR): `meta.free` becomes 13, and the store texts
-(`store/listing-nl.md` and the others) name 23 pictures instead of 13.
+Gone live (the "live" PR, 11 Dec 2026): `meta.free` is 13 (6 + 4 pictures and 3 mandalas; it stays 13 after a
+kill, when the offer, counted by `freePictureCount`, says 9 of 16); the offer needed no change, it counts
+(`kleur.lockedLead`: "13 kleurplaten en mandala's zijn gratis ... alle 26"). The store texts
+(`store/listing-nl.md`, `-en`, `-de` and `forms.md`) name 23 pictures, in `store/` only: they reach Google Play
+with the store version of 13 Dec 2026, not before.
 
 Tests: `tests/kleuren-meer.test.js` (both flags off = before, the background on every page and
 every generated mandala, the pixels, the new pictures' parts and strings, saves and transfer); smoke
 parts `kleuren-achtergrond` (off: a tap beside the sun does nothing; on at 360x640 by real touch:
 the background light blue in the corner and between the rays by its screen pixel, the outline still
 on top, undo, Done, the thumbnail, kept after a reload, a mandala with the mirror, an old save, axe,
-and a 1920x1080 classroom display) and `kleuren-meer` (off: 13 pictures and 9 of 16; on at 360x640:
+and a 1920x1080 classroom display) and `kleuren-meer` (off, forced with `KLEUR_OFF` as after a kill: 13 pictures and 9 of 16;
+as shipped without `?test`: 23 or 13 pictures and the background part as release.js says; on at 360x640:
 23 pictures, the four new free ones open, the six others in the fold with only OK and 13 of 26, the
 snowman coloured by a real tap, axe on the list and the page; every new picture on a 1920x1080
 display in the full version).
