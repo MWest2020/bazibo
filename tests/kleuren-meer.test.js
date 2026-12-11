@@ -23,9 +23,13 @@ const K = allStrings();
 
 // one closed path: absolute commands only (raster.js reads them so), one M, ending in Z
 const closed = (d) => /^M/.test(d) && /Z$/.test(d) && !/[^MLHVQCATZ0-9 .,\-e]/.test(d) && d.split('M').length === 2;
-const on = (flags) => useFlags(resolveFlags({ ...RELEASE, ...flags }, false));
+// both off, as after a kill (promote.yml writes false over true): exactly as before. Live since 11 Dec 2026,
+// so every test starts from here and turns on only what it names.
+const OFF = resolveFlags({ ...RELEASE, [BG_FLAG]: false, [MORE_FLAG]: false }, false);
+const on = (flags) => useFlags(resolveFlags({ ...OFF, ...flags }, false));
 const BOTH = { [BG_FLAG]: true, [MORE_FLAG]: true };
-afterEach(() => useFlags(null));
+useFlags(OFF);
+afterEach(() => useFlags(OFF));
 
 // the generated mandalas a child can get (the same spread as kleuren.test.js)
 const SEEDS = Array.from({ length: 60 }, (_, s) => ((s + 1) * 2654435761) % 1e9);
@@ -36,16 +40,17 @@ function fakePreferences(initial = {}) {
   return { get: async ({ key }) => ({ value: m.has(key) ? m.get(key) : null }), set: async ({ key, value }) => void m.set(key, value), dump: () => Object.fromEntries(m) };
 }
 
-test("both flags are 'test': on the acceptance site and previews, off for players", () => {
-  assert.equal(RELEASE[BG_FLAG], TEST);
-  assert.equal(RELEASE[MORE_FLAG], TEST);
+// live on Mark's "ja, meenemen - mooi om te tonen: we listen." (mail of 11 Dec 2026), 4 of the 10 new ones free (#345)
+test('both flags are live for players: true, or false after a kill (never back to test)', () => {
+  for (const f of [BG_FLAG, MORE_FLAG]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  assert.notEqual(RELEASE[BG_FLAG], TEST);
   useFlags(resolveFlags(RELEASE, false));
-  assert.equal(pictureList(), PICTURES);
-  assert.ok(!pageFor('p:zon').regions.some((r) => r.id === BG));
+  assert.equal(pictureList().length, RELEASE[MORE_FLAG] === true ? PICTURES.length + MORE_PICTURES.length : PICTURES.length);
+  assert.equal(pageFor('p:zon').regions.some((r) => r.id === BG), RELEASE[BG_FLAG] === true);
 });
 
 test('flags off: exactly as before (the same regions, the same SVG, no new pictures, the same counts)', () => {
-  for (const flags of [null, resolveFlags(RELEASE, false)]) {
+  for (const flags of [OFF, resolveFlags(OFF, true)]) {
     useFlags(flags);
     assert.equal(pictureList(), PICTURES);
     assert.deepEqual(listKeys(), LIST_KEYS);
@@ -68,7 +73,14 @@ test('flags off: exactly as before (the same regions, the same SVG, no new pictu
     // the save can hold a background colour from the acceptance site: it is ignored when drawing
     assert.equal(pageSvg(pageFor('p:zon'), { bg: 6 }), pageSvg(pageFor('p:zon'), {}));
   }
-  assert.equal(meta.free, FREE_PICTURES + FREE_MANDALAS.length);
+});
+
+test("meta.free counts the free pages with 'kleuren-meer' live: 6 + 4 pictures and 3 mandalas, 13 of 26", () => {
+  assert.equal(meta.free, FREE_PICTURES + FREE_MORE + FREE_MANDALAS.length);
+  assert.equal(meta.free, 13);
+  on({ [MORE_FLAG]: true });
+  assert.equal(freePictureCount() + FREE_MANDALAS.length, meta.free);
+  assert.equal(pictureList().length + FREE_MANDALAS.length, 26);
 });
 
 test('background: every page has one closed part `bg` first (under everything), the whole page, no outline', () => {
@@ -211,7 +223,7 @@ test('save: a background colour is kept, merged and travels like any part; old s
   await store.flushed();
   assert.equal(JSON.parse(prefs.dump()[store.SAVE_KEY]).games.kleuren.art['p:zon'].f.bg, 6);
   // the flag off again (killed): the colour is not drawn but stays in the save
-  useFlags(resolveFlags(RELEASE, false));
+  useFlags(OFF);
   assert.ok(!pageSvg(pageFor('p:zon'), store.loadArtPage(meta.id, 'p:zon').f).includes(PALETTE[6]));
   assert.equal(store.loadArtPage(meta.id, 'p:zon').f.bg, 6);
 });
