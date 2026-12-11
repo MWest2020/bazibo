@@ -17,6 +17,16 @@
 //   GET  /<container>?fields=status_code         EXPIRED, ERROR, FINISHED, IN_PROGRESS, PUBLISHED
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
+// Collab and story (checked 11 Dec 2026, v27.0):
+//   collaborators=["markwesterweel"]             on the image, carousel or reel container: "For Feed
+//                                                image, Reels and Carousels only. A list of up to 3
+//                                                instagram usernames"; not on carousel items, not for stories
+//   GET  /<COLLAB_IG_ID>/collaboration_invites   the invites of the invited account (Facebook Login only)
+//   POST /<COLLAB_IG_ID>/collaboration_invites   media_id, accept=true -> { success }; 50 calls a day
+//   POST /<IG_ID>/media                          media_type=STORIES, image_url | video_url,
+//                                                user_tags=[{"username":...}] (a mention; x/y optional for
+//                                                stories). No link sticker: "Publishing stickers (i.e., link,
+//                                                poll, location) is not supported"
 import { existsSync, lstatSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -31,7 +41,7 @@ export const fbTokenFile = () => process.env.FB_ENV_FILE || join(homedir(), '.co
 
 /** The KEY=VALUE pairs of a private file (mode 0600 or stricter). Errors never contain a value. */
 function readEnvFile(file) {
-  if (!existsSync(file)) throw new Error(`no token file at ${file} (docs/how-to/instagram.md, "The token")`);
+  if (!existsSync(file)) throw new Error(`no token file at ${file} (docs/how-to/social.md, "The token")`);
   const mode = statSync(file).mode & 0o777;
   if (mode & 0o077) throw new Error(`${file} is readable by others (mode ${mode.toString(8)}): chmod 600 it`);
   const vars = {};
@@ -75,7 +85,7 @@ export function loadCredentials() {
   try { lstatSync(fb); } catch (e) { if (e.code === 'ENOENT') present = false; else throw new Error(`cannot read ${fb}: ${e.code}`); }
   if (present) return loadFbToken(fb);
   const file = tokenFile();
-  if (!existsSync(file)) throw new Error(`no token file: neither ${fb} (FB_TOKEN + IG_USER_ID) nor ${file} (IG_ACCESS_TOKEN); see docs/how-to/instagram.md, "The token"`);
+  if (!existsSync(file)) throw new Error(`no token file: neither ${fb} (FB_TOKEN + IG_USER_ID) nor ${file} (IG_ACCESS_TOKEN); see docs/how-to/social.md, "The token"`);
   return { kind: 'instagram', token: loadToken(file), igUserId: null, file, host: HOSTS.instagram };
 }
 
@@ -179,16 +189,18 @@ export async function waitFinished(g, id, { tries = 6, interval = 60_000, sleep 
  * items). `reel` is { video_url, cover_url?, thumb_offset? } instead of images: Instagram fetches
  * the video, and the reel is shared to the feed too (share_to_feed), like any other post.
  */
-export async function createContainer(g, igId, { images, reel, caption }) {
+export async function createContainer(g, igId, { images, reel, caption, collaborators = [] }) {
+  // the Collab goes on the post's own container (the carousel, not its items)
+  const collab = collaborators.length ? { collaborators: JSON.stringify(collaborators) } : {};
   if (reel) {
-    const params = { media_type: 'REELS', video_url: reel.video_url, caption, share_to_feed: 'true' };
+    const params = { media_type: 'REELS', video_url: reel.video_url, caption, share_to_feed: 'true', ...collab };
     if (reel.cover_url) params.cover_url = reel.cover_url;
     else if (reel.thumb_offset != null) params.thumb_offset = String(reel.thumb_offset);
     const r = await g.post(`${igId}/media`, params);
     return r.id;
   }
   if (images.length === 1) {
-    const r = await g.post(`${igId}/media`, { image_url: images[0].url, alt_text: images[0].alt, caption });
+    const r = await g.post(`${igId}/media`, { image_url: images[0].url, alt_text: images[0].alt, caption, ...collab });
     return r.id;
   }
   const children = [];
@@ -196,7 +208,7 @@ export async function createContainer(g, igId, { images, reel, caption }) {
     const r = await g.post(`${igId}/media`, { image_url: im.url, alt_text: im.alt, is_carousel_item: 'true' });
     children.push(r.id);
   }
-  const r = await g.post(`${igId}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption });
+  const r = await g.post(`${igId}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption, ...collab });
   return r.id;
 }
 
@@ -205,7 +217,10 @@ export async function createContainer(g, igId, { images, reel, caption }) {
  * record it before media_publish: after a crash, a container that is PUBLISHED is never published
  * again (see resume in insta.mjs). `isToday(timestamp)`, when given, makes it refuse when the
  * account already has a post from today (at most one post a day, also without the state file).
- * Returns { container_id, ig_media_id, permalink }.
+ * `post.collaborators` (usernames) makes it a Collab; when Instagram refuses the container with
+ * them, it is made once more without, and `collab_error` says why (the caller then posts the story
+ * fallback). Returns { container_id, ig_media_id, permalink, collaborators, collab_error }, where
+ * `collaborators` is who was invited in a new container (null for a saved one: the caller knows).
  */
 export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, isToday } = {}) {
   let id = containerId;
@@ -222,9 +237,22 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
   const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
   if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
+  let invited = null;
+  let collabError = null;
   if (!id) {
-    id = await createContainer(g, igId, post);
-    await onContainer(id);
+    const wanted = post.collaborators || [];
+    try {
+      id = await createContainer(g, igId, post);
+      invited = wanted;
+    } catch (e) {
+      // only a refusal falls back to no Collab; a server error, a rate limit or a network failure is
+      // tried again by the next run, with the Collab (Graph codes 1, 2, 4, 17, 32, 341, 613 are transient)
+      if (!wanted.length || !(e instanceof GraphError) || !e.status || e.status >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(Number(e.code))) throw e;
+      collabError = e.message;
+      id = await createContainer(g, igId, { ...post, collaborators: [] });
+      invited = [];
+    }
+    await onContainer(id, { collaborators: invited, collab_error: collabError });
   }
   // PUBLISHED while waiting (another run, or by hand): never publish it a second time
   if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
@@ -235,5 +263,33 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   const { id: mediaId } = await g.post(`${igId}/media_publish`, { creation_id: id });
   let permalink = null;
   try { permalink = (await g.get(mediaId, { fields: 'permalink' })).permalink || null; } catch { /* the post is live; the link is a nicety */ }
-  return { container_id: id, ig_media_id: String(mediaId), permalink };
+  return { container_id: id, ig_media_id: String(mediaId), permalink, collaborators: invited, collab_error: collabError };
+}
+
+/**
+ * Accepts the Collab invite for `mediaId` on the invited account `collabIgId` (its owner asked for
+ * the Collab, Mark 11 Dec 2026; the system-user token is assigned to both accounts). Returns
+ * { status: 'accepted' | 'pending', note }: pending when the invite is not listed yet (the next run
+ * tries again). Errors are thrown for the caller to record.
+ */
+export async function acceptCollab(g, collabIgId, mediaId) {
+  const r = await g.get(`${collabIgId}/collaboration_invites`, { fields: 'media_id,media_owner_username' });
+  const invite = (r.data || []).find((i) => String(i.media_id) === String(mediaId));
+  if (!invite) return { status: 'pending', note: 'the invite is not listed yet' };
+  const a = await g.post(`${collabIgId}/collaboration_invites`, { media_id: String(mediaId), accept: 'true' });
+  if (a.success === false) throw new GraphError(`accepting the invite for media ${mediaId} returned success=false`);
+  return { status: 'accepted', note: null };
+}
+
+/**
+ * Posts a story on account `igId`: one image (`image_url`) or video (`video_url`) with a mention of
+ * `mention` (no link sticker: the API has none). Returns the story's media id.
+ */
+export async function publishStory(g, igId, { image_url, video_url, mention }, { sleep, interval, tries } = {}) {
+  const params = { media_type: 'STORIES', ...(video_url ? { video_url } : { image_url }) };
+  if (mention) params.user_tags = JSON.stringify([{ username: mention }]);
+  const { id } = await g.post(`${igId}/media`, params);
+  if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw new GraphError(`story container ${id} is already PUBLISHED`);
+  const { id: mediaId } = await g.post(`${igId}/media_publish`, { creation_id: id });
+  return String(mediaId);
 }

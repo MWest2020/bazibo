@@ -1,4 +1,4 @@
-# Post to Instagram with Mark's approval
+# Post to Instagram and X with Mark's approval
 
 Posts for `bazibo_app`, and since 4 Dec 2026 for Mark's own `markwesterweel` ([Accounts](#accounts)),
 go out through the Instagram API, one at a time, each only after Mark
@@ -7,12 +7,16 @@ post waarop ik in het begin zeg akkoord of niet. later moet je het zelfstandig k
 release."). [Social post](social-post.md) makes the images and the draft caption of an update;
 [Reels](#reels) below records a short video of a game being played. This page is what happens
 after: the queue, the approval mail, pacing and publishing. A post is one image, a carousel or a reel.
+Since 11 Dec 2026 every Bazibo post also goes to X and is a Collab with Mark's own account
+([X and Collab](#x-and-collab)).
 
 Nothing is published unless it is `approved`. `post-due` is a dry run unless `--live`.
 
 ## What still needs Mark
 
-His answer to each approval mail: `akkoord` or `niet`. The token is there since 2 Dec 2026 (below).
+His answer to each approval mail: `akkoord` or `niet`. The Instagram token is there since 2 Dec 2026
+(below). For X: the app and its Client ID, then one authorization ([X: the keys](#x-the-keys)); until
+then the X part of each run says it waits and calls nothing.
 
 ## The token
 
@@ -238,9 +242,159 @@ For each account (`--account bazibo_app`, `--account markwesterweel`):
 3. Between 19:00 and 22:00, any day: `npm run insta -- post-due --live` (the timer does this, below).
    It posts at most one post, and only one that is due, and records it in the host's state only.
 4. Now and then: `npm run insta -- record-posted --pr`, so git has the media ids too.
+5. For `bazibo_app`, `post-due --live` then does the Collab, the story fallback and X
+   ([X and Collab](#x-and-collab)); `npm run insta -- x-status` shows where each post is.
 
 Run 1 and 2 from a worktree of an up-to-date main (not the shared `~/bazibo` checkout), so the
 images match what is hosted.
+
+## X and Collab
+
+Mark, 11 Dec 2026 (mail "Bazibo: elke Instagram-post ook op X en op mijn eigen Instagram"):
+
+> 1. X: dezelfde post op het Bazibo-account op X, op hetzelfde moment, met dezelfde afbeelding of
+>    video. De tekst kort genoeg voor X (maximaal 280 tekens), met een link naar bazibo.nl. Geen andere
+>    inhoud dan op Instagram.
+> 2. Mijn persoonlijke Instagram: maak de post als Collab met mijn eigen account, zodat hij op beide
+>    profielen staat. Lukt dat niet, dan een story op mijn account die naar de Bazibo-post verwijst.
+> 3. Inhalen: X heeft nu maar 1 oude post. Zet de laatste Instagram-posts er ook op, maar niet
+>    allemaal tegelijk: één per dag, de nieuwste eerst.
+> 4. In de akkoordmail die ik krijg, laat je voortaan per post zien wat er op Instagram, op X en op
+>    mijn eigen account komt. Ik keur het in één keer goed.
+
+`social/queue.json` opts in with `crosspost` (Mark's own queue has none, so it works as before):
+
+```json
+"crosspost": { "x": { "link": "bazibo.nl" }, "collaborators": ["markwesterweel"], "story_fallback": "markwesterweel" }
+```
+
+A post can narrow it, by PR like any content change: `x_caption` (the X text, instead of the derived
+one), `x_media` (1 to 4 image numbers, in order, instead of the first four), `x_skip` and
+`collab_skip` (a reason; then no X, or no Collab). `tools/social/crosspost.mjs` holds the rules.
+
+### One akkoord for all three
+
+The approval mail of a cross-posted post has three blocks: `1. Instagram (@bazibo_app)` (the caption
+and alt texts, as before), `2. X` (the X text in a code box with its length, which images or the
+video) and `3. Jouw account (@markwesterweel)` (Collab, else the story). The subject stays
+`Instagram-post ter akkoord: <titel>`. The approval hash (`approvalHash` in `queue.mjs`) covers the
+Instagram post and the X text, the bytes of the X media, the collaborators and the story fallback,
+so a change to any of them after the mail blocks `approve`, and after the akkoord blocks `post-due`.
+A carousel of more than four: X takes four images per post, so the first four go, and the mail says
+so and how to pick others ("X: 1, 3, 5, 8" in Mark's answer becomes `x_media` in a PR and a new mail).
+
+An akkoord on a mail asked before cross-posting began (`CROSSPOST_SINCE`, the end of 11 Dec 2026;
+its hash is the Instagram-only one) still counts, for Instagram only: that post goes out without Collab and without X (`approve` and `post-due` say so),
+and X gets it through the catch-up below.
+
+### The X text
+
+Derived from the caption, the same every time (`deriveXCaption`), so X never says what Instagram does
+not: it drops the hashtag lines, the lines about Instagram (the DM invitation), any GoFundMe line and
+inline hashtags; keeps the first paragraph (whole sentences if it is long), then the next paragraphs
+or their first sentences while they fit; and ends with the caption's sentence with the link ("Speel
+gratis op bazibo.nl."; a carousel's "Swipe voor …, en" goes) or the bare link. It stays 5 under 280,
+counted as X does (a link is 23, an emoji 2). `npm test` checks every queued post. A post that
+mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
+
+### At publishing
+
+`post-due --live` for `bazibo_app`, after the Instagram steps above:
+
+1. **Collab**: the post's own container (the image, the carousel, not its items, or the reel) has
+   `collaborators=["markwesterweel"]` (Graph API v27.0: "For Feed image, Reels and Carousels only. A
+   list of up to 3 instagram usernames"). If Instagram refuses the container with it, the same post
+   is made without, and the reason is kept for the story. A server error, a rate limit or a network
+   failure is no refusal: the run stops and the next one tries again, with the Collab.
+2. **The invite**: the system-user token is assigned to `markwesterweel` too, so the run accepts the
+   invite for Mark, as he asked: `GET /<his id>/collaboration_invites`, then
+   `POST /<his id>/collaboration_invites` with `media_id` and `accept=true` (Instagram API with
+   Facebook Login, `instagram_basic`, 50 calls a day). An invite that is not listed yet stays
+   `pending` and the next runs try again (six tries in three days); then it waits for Mark in the app
+   (Instagram › Profile › Menu › Tags and mentions, or the notification). Once accepted, the post
+   may also be listed among @markwesterweel's own media, so his own queue's "a post from today"
+   check can see it and wait for the next day.
+3. **The story**, only when the Collab was refused: a story on `markwesterweel` with the post's first
+   image (or the reel's video) and a mention of `@bazibo_app` (`media_type=STORIES`, `user_tags`). A
+   link sticker is not possible: "Publishing stickers (i.e., link, poll, location) is not supported".
+   Tried once (recorded before the call, so never twice).
+4. **X**: the same post on X, at once: the X text and the same files from git (images by simple
+   upload, the reel's MP4 in 4 MB chunks), then `POST /2/tweets` with the media ids. Before it, the
+   keys must answer as `X_USERNAME`, and the account's last 10 posts must not have the same text
+   (links aside); if one does, that post is recorded instead (a lost state file never posts twice).
+
+Commands that change the state (`ask`, `approve`, `reject`, `reopen`, `x-retry`,
+`x-catchup-approve`) take the same lock as `post-due --live`, so neither overwrites the other; while
+a run holds it they wait up to ten minutes, then stop with "try again in a few minutes". The X
+token refresh has its own lock, and reads the token file again once it holds it. The catch-up never
+takes a post with a hand-written `x_caption` that Mark's akkoord did not show.
+
+Each outcome goes into the state file (`collab_invited`, `collab_error`, `collab`, `story`, `x`),
+never into the checkout. None of them stops the Instagram part, and an Instagram error is reported
+after they ran. Three failed X tries stop that post (`x-retry <id>` clears it). The lines the run
+prints start with `collab:`, `story:` or `x:` (`FAILED` when something went wrong); the round script
+copies those into the digest notes.
+
+### The X catch-up
+
+The posts that are on Instagram and not on X go to X one a day, the newest first, in the posting
+window. Mark approved that in his mail; `npm run insta -- x-catchup-approve --mail <its Gmail id>`
+records it in the state (`x_catchup`: the mail, and per post the hash of its X text and media at
+that moment) and prints each post's X text, so the mail to Mark can show them. A post whose content
+changed since it went on Instagram (its approved hash no longer matches) is skipped. The round then takes, in the window: a post that went on Instagram today first (that
+is "the same moment"); otherwise, if nothing went to X today, the newest waiting post. A post whose
+X content changed after the mail waits. A post approved before 11 Dec that goes on Instagram later
+joins the catch-up by itself, under the same mail. Nothing goes to X without either a full akkoord or
+that recorded mail.
+
+### X: the keys
+
+X API, pay per use since February 2026 (docs.x.com, 11 Dec 2026): `$0.015` per post, `$0.20` per post
+with a link. Every Bazibo post has the link to bazibo.nl, so about `$0.20` a post: one a day is about
+`$6` a month. Credits are bought in advance in the console; set a spending limit there. New apps get
+OAuth 2.0 only ("OAuth 1.0a is disabled for newly created apps and is scheduled to be retired on March
+31, 2027"), so:
+
+1. Mark, logged in on X as the Bazibo account: `console.x.com` › **Create App** (name `Bazibo posts`).
+2. In the app: **User authentication settings** › **Set up**: OAuth 2.0 on, type of app **Native App**
+   (a public client: no secret to keep), callback URI
+   `https://agent-lxc.<tailnet>.ts.net:8443/x/callback` (the agent host on the tailnet), website
+   `https://bazibo.nl`. Save.
+3. **Keys and tokens**: copy the **Client ID** (not secret). Billing: buy credits, set a limit.
+4. Coding session, on the agent host:
+
+   ```sh
+   install -d -m 700 ~/.config/bazibo-social
+   install -m 600 /dev/null ~/.config/bazibo-social/x.env
+   printf 'X_USERNAME=%s\nX_CLIENT_ID=%s\nX_REDIRECT_URI=%s\n' '<handle>' '<client id>' 'https://agent-lxc.<tailnet>.ts.net:8443/x/callback' > ~/.config/bazibo-social/x.env
+   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8765   # HTTPS, on the tailnet only
+   npm run insta -- x-authorize     # prints the address, waits up to 24 hours
+   ```
+
+5. Mark opens that address on a device with Tailscale on (his phone), logged in on X as the Bazibo
+   account, and taps **Authorize app**. X sends the browser back to the agent host, which trades the
+   code for the tokens within its 30 seconds (it waits for exactly that redirect, with that `state`),
+   checks `/2/users/me` is `X_USERNAME`, and writes `~/.config/bazibo-social/x-oauth2.json` (0600).
+   The page says "Gelukt". Then `sudo tailscale serve --https=8443 off`.
+6. `npm run insta -- x-verify` prints `X keys ok: @<handle>`. Back up `x.env` and the token file in
+   OpenBao (`kv/westerweel/bazibo-x`).
+
+The access token lasts two hours; each run refreshes it with the refresh token (`offline.access`)
+and writes the new pair at once. Scopes: `tweet.read tweet.write users.read media offline.access`. An
+older app that still has OAuth 1.0a can use `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN` and
+`X_ACCESS_TOKEN_SECRET` instead (until 31 Mar 2027; generated after setting **Read and write**). The
+tools never print a key or token (`redactX`), and refuse a keys file others can read.
+
+### Commands
+
+```sh
+npm run insta -- x-status                       # per posted post: on X, waiting, or why not; the next round's pick
+npm run insta -- x-catchup-approve --mail <id>  # record Mark's mail as the catch-up approval
+npm run insta -- x-authorize                    # OAuth 2.0, once (above)
+npm run insta -- x-verify                       # the keys answer as X_USERNAME (one paid read)
+npm run insta -- x-retry <id>                   # try X again after three failures
+npm run insta -- post-due                       # the dry run also says what X gets this round
+```
 
 ## The image host
 
@@ -418,7 +572,8 @@ right after it (not before 14 Dec, Mark: "ergens volgende week").
 
 ## Code and tests
 
-`tools/social/queue.mjs` (queue, state, pacing, mail), `tools/social/instagram.mjs` (the API),
+`tools/social/crosspost.mjs` (the X text, X media, Collab settings), `tools/social/x.mjs` (the X
+API, OAuth 1.0a and 2.0), `tools/social/queue.mjs` (queue, state, pacing, mail), `tools/social/instagram.mjs` (the API),
 `tools/social/insta.mjs` (the commands), `tools/social/mp4.mjs` (the reel checks),
 `tools/social/reel.mjs` and `tools/social/record-reel.mjs` (the recorder) with its scenes in
 `tools/social/reels/`. `tests/insta.test.js` (part of `npm test`) checks the queue
@@ -427,4 +582,7 @@ token files and the API calls of both routes against a fake server, without a ne
 `tests/reel.test.js` checks the reels: the MP4 rules on built files, the reels in the queue, the
 hash, the mail with the video link, the REELS container and a video still processing against a fake
 server, the live run writing only the state, `record-posted`, the scenes, the frame timeline and the
-ffmpeg arguments.
+ffmpeg arguments. `tests/crosspost.test.js` checks the X text of every queued post, the hash covering
+X and the Collab, the three-block mail, `collaborators` on the containers, the invite, the story
+fallback, the X uploads and post against a fake X API (OAuth 1.0a signature against X's own example,
+OAuth 2.0 exchange and refresh), and the catch-up's order and pacing.

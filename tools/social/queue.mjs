@@ -1,13 +1,16 @@
 // The Instagram post queues and their approval state: validation, the state machine, pacing and
 // the approval mail. One queue per account (ACCOUNTS): social/queue.json for bazibo_app,
 // social/<account>/queue.json for the others, each with its own images and state file.
-// Pure apart from reading files; no network. How it is used: docs/how-to/instagram.md.
+// Pure apart from reading files; no network. How it is used: docs/how-to/social.md.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lint } from './caption.mjs';
+import {
+  X_IMAGE_MAX_BYTES, X_MAX, X_VIDEO_MAX_BYTES, X_VIDEO_MAX_SECONDS, collaboratorsFor, crosspostOf, crosspostProblems, crossposts, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason,
+} from './crosspost.mjs';
 import { mp4Info, videoProblems } from './mp4.mjs';
 
 export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -143,6 +146,21 @@ export function validateQueue(q, { imgDir } = {}) {
   try { new Intl.DateTimeFormat('en', { timeZone: p.timezone }); } catch { errs.push(`pacing.timezone is not a time zone: ${p.timezone}`); }
   if (typeof q.auto_approve_releases !== 'boolean') errs.push('auto_approve_releases must be true or false');
   if (!Array.isArray(q.posts)) return [...errs, 'posts is missing'];
+  errs.push(...crosspostProblems(q, ACCOUNTS));
+  if (imgDir && crosspostOf(q)?.x) {
+    for (const post of q.posts) {
+      if (xSkipReason(q, post)) continue;
+      for (const m of xMediaFor(q, post)) {
+        const path = m.file && join(imgDir, m.file);
+        if (m.type === 'image/jpeg' && path && existsSync(path) && readFileSync(path).length > X_IMAGE_MAX_BYTES) errs.push(`post ${post.id}: ${m.file} is over 5 MB, X takes images up to 5 MB`);
+        if (m.type === 'video/mp4' && path && existsSync(path)) {
+          if (readFileSync(path).length > X_VIDEO_MAX_BYTES) errs.push(`post ${post.id}: ${m.file} is over 512 MB, X takes videos up to 512 MB`);
+          const secs = reelSeconds(post, imgDir);
+          if (secs && secs > X_VIDEO_MAX_SECONDS) errs.push(`post ${post.id}: ${m.file} is ${Math.round(secs)} s, X takes videos up to ${X_VIDEO_MAX_SECONDS} s`);
+        }
+      }
+    }
+  }
   const ids = new Set();
   const files = new Set();
   for (const post of q.posts) {
@@ -235,6 +253,39 @@ export function contentHash(post, imgDir = IMG_DIR) {
   }));
 }
 
+/** A fingerprint of what goes to X: its text and the bytes of its media, in order. */
+export function xHash(q, post, imgDir = accountImgDir(q)) {
+  return sha256(JSON.stringify({ text: xCaptionFor(q, post), media: xMediaFor(q, post).map((m) => ({ file: m.file, sha: sha256(readFileSync(join(imgDir, m.file))) })) }));
+}
+
+/**
+ * What Mark approves with one akkoord: the Instagram post (contentHash) and, when the queue
+ * cross-posts (Mark, 11 Dec 2026), the X text and media and the Collab (with its story fallback).
+ * For a post that is not cross-posted it is contentHash itself, so Mark's own queue is unchanged.
+ */
+export function approvalHash(q, post, imgDir = accountImgDir(q)) {
+  const ig = contentHash(post, imgDir);
+  if (!crossposts(q, post)) return ig;
+  return sha256(JSON.stringify({
+    v: 2, ig,
+    x: xSkipReason(q, post) ? null : xHash(q, post, imgDir),
+    collaborators: collaboratorsFor(q, post),
+    story_fallback: storyFallbackFor(q, post),
+  }));
+}
+
+/**
+ * Which approval a post's approved hash is: 'all' (Instagram, X and the Collab, as the mail showed
+ * since 11 Dec 2026), 'instagram' (an akkoord from before, for the Instagram post only: it goes out
+ * without X and Collab, and X gets it through the catch-up), or null when the content changed.
+ */
+export function approvalScope(q, post, hash, imgDir = accountImgDir(q)) {
+  if (!hash) return null;
+  if (hash === approvalHash(q, post, imgDir)) return 'all';
+  if (hash === contentHash(post, imgDir)) return 'instagram';
+  return null;
+}
+
 /* ---------- the approval state (outside git, on the posting host) ---------- */
 
 export function loadState(file = STATE_FILE) {
@@ -281,7 +332,7 @@ export function transition(q, state, id, to, { at = new Date(), by = 'cli', note
   s.status = to;
   s.history = [...(s.history || []), { at: at.toISOString(), from, to, by, ...(note ? { note } : {}) }];
   if (to === 'approved') s.approved_hash = hash;
-  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; }
+  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; delete s.collab_invited; delete s.collab_error; }
   Object.assign(s, extra);
   return state;
 }
@@ -330,7 +381,8 @@ export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
   if (!v) return { post: null, reason: 'the queue is empty: everything is posted or rejected' };
   if (v.hold) return { post: null, reason: `${v.id} is on hold: ${v.hold}` };
   if (v.status !== 'approved') return { post: null, reason: `${v.id} is next and is ${v.status}, not approved` };
-  if (v.approved_hash !== contentHash(v, imgDir)) return { post: null, reason: `${v.id} changed after it was approved: ask again (reopen, then ask)` };
+  const scope = approvalScope(q, v, v.approved_hash, imgDir);
+  if (!scope) return { post: null, reason: `${v.id} changed after it was approved: ask again (reopen, then ask)` };
   const pacing = q.pacing;
   const today = localParts(now, pacing.timezone).date;
   if (v.not_before && today < v.not_before) return { post: null, reason: `${v.id} waits until ${v.not_before}` };
@@ -339,7 +391,7 @@ export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
     return { post: null, reason: `last post on ${last}; the next one from ${addDays(last, pacing.min_days_between)}` };
   }
   if (!slotOpen(now, pacing)) return { post: null, reason: `not a posting window (weekdays ${pacing.weekdays.join(',')}, ${pacing.time} for ${pacing.window_minutes} min, ${pacing.timezone})` };
-  return { post: v, reason: 'due' };
+  return { post: v, reason: 'due', scope };
 }
 
 /**
@@ -399,6 +451,60 @@ const NL_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli
 export const nlDate = (ymd) => `${NL_DAYS[weekdayOf(ymd)]} ${+ymd.slice(8, 10)} ${NL_MONTHS[+ymd.slice(5, 7) - 1]} ${ymd.slice(0, 4)}`;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const PRE = 'style="white-space:pre-wrap;font-family:monospace;background:#f4f1ea;padding:12px;border-radius:6px"';
+
+/**
+ * What goes to X and to Mark's own account, as mail lines: [{ head }, { line }, { box: [title, text] }].
+ * Empty when the post is not cross-posted.
+ */
+export function crosspostMailParts(q, post) {
+  if (!crossposts(q, post)) return [];
+  const parts = [{ head: '2. X (het Bazibo-account op X)' }];
+  const skip = xSkipReason(q, post);
+  if (skip) parts.push({ line: `Deze post gaat niet naar X: ${skip}.` });
+  else {
+    const t = xCaptionFor(q, post);
+    const media = xMediaFor(q, post);
+    const n = (post.images || []).length;
+    parts.push({ box: [`Tekst op X (${xLength(t)} van ${X_MAX} tekens; X telt een link als 23)`, t] });
+    if (isReel(post)) parts.push({ line: 'Beeld op X: hetzelfde filmpje.' });
+    else {
+      parts.push({ line: `Beeld op X: ${media.length === 1 ? `beeld ${media[0].index}` : `beelden ${media.map((m) => m.index).join(', ')}`}${n > 1 ? ` van de ${n}` : ''}, in die volgorde.` });
+      if (n > media.length) parts.push({ line: `X neemt maximaal 4 beelden per post, dus de andere ${n - media.length} gaan niet mee. Liever andere? Zet in je antwoord bijvoorbeeld: X: 1, 3, 5, 8.` });
+    }
+    parts.push({ line: 'Op hetzelfde moment als op Instagram.' });
+  }
+  const collab = collaboratorsFor(q, post);
+  parts.push({ head: `3. Jouw account (${collab.length ? collab.map((u) => `@${u}`).join(', ') : 'geen'})` });
+  if (!collab.length) parts.push({ line: `Geen Collab bij deze post${post.collab_skip ? `: ${post.collab_skip}` : ''}.` });
+  else {
+    parts.push({ line: `Collab: de post komt ook op het profiel van ${collab.map((u) => `@${u}`).join(', ')}. De uitnodiging accepteer ik meteen namens jou, via de API.` });
+    const story = storyFallbackFor(q, post);
+    if (story) parts.push({ line: `Lukt de Collab niet, dan komt er een story op @${story} met hetzelfde ${isReel(post) ? 'filmpje' : 'eerste beeld'} en een vermelding van @${q.account}. Een link-sticker kan niet via de API.` });
+  }
+  return parts;
+}
+
+/** The text and HTML body of an approval mail: the intro, the Instagram blocks, then X and Mark's own account. */
+function mailBody(q, post, intro, igBlocks, imgDir, htmlLine = (l) => `<p>${esc(l)}</p>`) {
+  const more = crosspostMailParts(q, post);
+  const parts = [
+    ...(more.length ? [{ line: 'Eén akkoord geldt voor alle drie: Instagram, X en jouw eigen account.' }, { head: `1. Instagram (@${q.account})` }] : []),
+    ...igBlocks.map((b) => ({ box: b })),
+    ...more,
+  ];
+  const outro = more.length
+    ? ['Antwoord akkoord of niet. Eén akkoord is voor alle drie.', 'Bij niet: zet erbij wat er anders moet (ook als het alleen X of jouw account is). Dan pas ik het aan en stuur ik een nieuwe mail.']
+    : ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
+  const text = [...intro, '', ...parts.flatMap((p) => (p.head ? [`== ${p.head} ==`, ''] : p.line ? [p.line, ''] : [`${p.box[0]}:`, '', '```', p.box[1], '```', ''])), ...outro, ''].join('\n');
+  const html = [
+    ...intro.map((l) => (l ? htmlLine(l) : '')),
+    ...parts.map((p) => (p.head ? `<h3>${esc(p.head)}</h3>` : p.line ? `<p>${esc(p.line)}</p>` : `<p><b>${esc(p.box[0])}:</b></p>\n<pre ${PRE}>${esc(p.box[1])}</pre>`)),
+    `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
+  ].filter(Boolean).join('\n');
+  return { text, html };
+}
+
 /**
  * The mail that asks Mark to approve one post: to, subject, attachments (absolute paths, in
  * order), and the body as text and as HTML (captions and alt texts in code boxes).
@@ -411,22 +517,15 @@ export function approvalMail(q, post, { date, imgDir = accountImgDir(q) } = {}) 
     'Hoi Mark,',
     '',
     ...(post.preface ? [post.preface, ''] : []),
-    `Dit is de volgende post voor Instagram (@${q.account}), ter akkoord.`,
+    crossposts(q, post) ? `Dit is de volgende post van @${q.account}, voor Instagram, X en jouw eigen account, ter akkoord.` : `Dit is de volgende post voor Instagram (@${q.account}), ter akkoord.`,
     '',
     `Titel: ${post.title} (${post.id})`,
     n > 1 ? `Beelden: een carrousel van ${n}, in de bijlage in deze volgorde: ${names.join(', ')}` : `Beeld: 1, in de bijlage: ${names[0]}`,
     date ? `Gaat online: op zijn vroegst ${nlDate(date)} rond ${q.pacing.time}, als je vóór die tijd akkoord geeft.` : null,
     post.note ? `Let op: ${post.note}` : null,
   ].filter((l) => l !== null);
-  const blocks = [['Bijschrift', post.caption], ...post.images.map((im, i) => [n > 1 ? `Alt-tekst beeld ${i + 1}` : 'Alt-tekst', im.alt])];
-  const outro = ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
-  const text = [...intro, '', ...blocks.flatMap(([h, b]) => [`${h}:`, '', '```', b, '```', '']), ...outro, ''].join('\n');
-  const pre = 'style="white-space:pre-wrap;font-family:monospace;background:#f4f1ea;padding:12px;border-radius:6px"';
-  const html = [
-    ...intro.map((l) => (l ? `<p>${esc(l)}</p>` : '')),
-    ...blocks.map(([h, b]) => `<p><b>${esc(h)}:</b></p>\n<pre ${pre}>${esc(b)}</pre>`),
-    `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
-  ].filter(Boolean).join('\n');
+  const igBlocks = [['Bijschrift', post.caption], ...post.images.map((im, i) => [n > 1 ? `Alt-tekst beeld ${i + 1}` : 'Alt-tekst', im.alt])];
+  const { text, html } = mailBody(q, post, intro, igBlocks, imgDir);
   return {
     to: q.approval_to,
     // bazibo_app keeps the subject the daily round already looks for; another account is named in it
@@ -449,7 +548,7 @@ function reelMail(q, post, { date, imgDir }) {
     'Hoi Mark,',
     '',
     ...(post.preface ? [post.preface, ''] : []),
-    `Dit is de volgende post voor Instagram (@${q.account}), ter akkoord: een reel (een filmpje${secs ? ` van ${Math.round(secs)} seconden` : ''}, staand), die ook in de feed komt.`,
+    `Dit is de volgende post ${crossposts(q, post) ? `van @${q.account}, voor Instagram, X en jouw eigen account` : `voor Instagram (@${q.account})`}, ter akkoord: een reel (een filmpje${secs ? ` van ${Math.round(secs)} seconden` : ''}, staand), die ook in de feed komt.`,
     '',
     `Titel: ${post.title} (${post.id})`,
     `Bekijk het filmpje: ${url}`,
@@ -458,14 +557,8 @@ function reelMail(q, post, { date, imgDir }) {
     post.note ? `Let op: ${post.note}` : null,
     'Alt-tekst: Instagram neemt bij een reel geen alt-tekst aan (alleen bij foto\'s).',
   ].filter((l) => l !== null);
-  const outro = ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
-  const text = [...intro, '', 'Bijschrift:', '', '```', post.caption, '```', '', ...outro, ''].join('\n');
-  const pre = 'style="white-space:pre-wrap;font-family:monospace;background:#f4f1ea;padding:12px;border-radius:6px"';
-  const html = [
-    ...intro.map((l) => (!l ? '' : l.startsWith('Bekijk het filmpje: ') ? `<p>Bekijk het filmpje: <a href="${esc(url)}">${esc(url)}</a></p>` : `<p>${esc(l)}</p>`)),
-    `<p><b>Bijschrift:</b></p>\n<pre ${pre}>${esc(post.caption)}</pre>`,
-    `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
-  ].filter(Boolean).join('\n');
+  const line = (l) => (l.startsWith('Bekijk het filmpje: ') ? `<p>Bekijk het filmpje: <a href="${esc(url)}">${esc(url)}</a></p>` : `<p>${esc(l)}</p>`);
+  const { text, html } = mailBody(q, post, intro, [['Bijschrift', post.caption]], imgDir, line);
   return {
     to: q.approval_to,
     // the same subject start as a post, which the daily round looks for; "(reel)" at the end

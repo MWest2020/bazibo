@@ -1,5 +1,5 @@
 {
-  "$comment": "The Instagram post queue for @markwesterweel, Mark's own account (Mark, 3 Dec 2026). Same tools and safeties as social/queue.json: npm run insta -- --account markwesterweel <command>. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/instagram.md",
+  "$comment": "The Instagram post queue for @markwesterweel, Mark's own account (Mark, 3 Dec 2026). Same tools and safeties as social/queue.json: npm run insta -- --account markwesterweel <command>. Content lives here (changed by PR); the approval state lives on the posting host. How: docs/how-to/social.md",
   "account": "markwesterweel",
   "approval_to": "mark@westerweel.work",
   "media_base": "https://ig-markwesterweel.bazibo-accept.pages.dev",

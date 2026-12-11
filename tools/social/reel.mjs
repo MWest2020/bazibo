@@ -1,7 +1,7 @@
 // The pure parts of the reel recorder (record-reel.mjs): scene checks, the frame timeline, the WAV
 // writer, the ffmpeg arguments, the title cards as HTML and the two scripts the recorder puts into
 // the page (the audio tap and the finger dot). No browser, no ffmpeg, so tests/reel.test.js checks
-// them in npm test. How: docs/how-to/instagram.md, "Reels".
+// them in npm test. How: docs/how-to/social.md, "Reels".
 import { C, CSS, ASSETS, GROUP_IDS, esc, ftr, hdr } from './layout.mjs';
 
 export const VIEW = { width: 360, height: 640, scale: 3 }; // a phone in portrait; x3 = 1080x1920 (9:16)
