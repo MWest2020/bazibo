@@ -19704,7 +19704,7 @@ def verhalen_books(browser, base, problems):
     ctx.close()
 
 
-# Uit de Lage Landen (flag verhalen-lage-landen, 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
+# Uit de Lage Landen (flag verhalen-lage-landen, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
 LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False}  # Esopet off: this part counts the books
 LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
@@ -20134,7 +20134,7 @@ def verhalen_turns(browser, base, problems):
     ctx.close()
 
 
-# Esopet (flag verhalen-esopet, 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
+# Esopet (flag verhalen-esopet, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
 # fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
 ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False}  # Lage Landen off: this part counts the books
 ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
