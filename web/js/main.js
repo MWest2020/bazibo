@@ -530,7 +530,7 @@ const SHELF_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" 
  *  story behind the full version is locked inside its book, as every locked choice is in a menu. */
 function tilesOf(game) {
   if (!game.shelves) return [{ game, book: null }];
-  return game.shelves.filter((sh) => !sh.flag || isOn(sh.flag) === true).map((book) => ({ game, book }));
+  return game.booksShown(isOn).map((book) => ({ game, book })); // only a flag that is `true` (meta.js booksShown)
 }
 
 /** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is

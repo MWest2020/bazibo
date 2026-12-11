@@ -140,8 +140,8 @@ export function createVerhalen(shell) {
   function openStory(id) {
     const s = storyById(id);
     if (!s || !shown().includes(id)) return; // a story on a shelf whose flag is off does not open
-    bookId = shelfOf(id).id; // Terug and Nog een verhaal stay in this story's book
     if (locked(id)) return offer();
+    bookId = shelfOf(id).id; // Terug and Nog een verhaal stay in this story's book
     finishTurn();
     book = { id, page: 0 };
     ready = null;

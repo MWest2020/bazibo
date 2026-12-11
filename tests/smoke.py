@@ -14163,7 +14163,8 @@ def unlock_codes(browser, base):
 def wu_locked_counts(page, base, url):
     """Per game, how many locked choices (or a "Volledige versie" fold) its first screen shows."""
     out = {}
-    ids = page.evaluate("[...document.querySelectorAll('#tile-groups .tile[data-game]')].map(t => t.dataset.game)")
+    # by the tile's own id (`#tile-<id>`): a game with books (Verhalen) has a tile per book, `verhalen-<book>`
+    ids = page.evaluate("[...document.querySelectorAll('#tile-groups .tile[data-game]')].map(t => t.id.slice(5))")
     for gid in ids:
         try:
             start_page(page, url, f"unlock: the start before {gid}")
@@ -23842,7 +23843,7 @@ def a11y(browser, base, problems):
             axe_check(page, f"{gid}-play", src, found)
         # every other game's first screen too, so a new game passes the check from its first PR
         home()
-        rest = [g for g in page.eval_on_selector_all("#tile-groups .tile[data-game]", "els => els.map((e) => e.dataset.game)")
+        rest = [g for g in page.eval_on_selector_all("#tile-groups .tile[data-game]", "els => els.map((e) => e.id.slice(5))")  # a book: verhalen-<book>
                 if g not in ("bubbels", "memory", "vier", "klok", "kleuren")]
         for gid in rest:
             home()
@@ -24855,7 +24856,8 @@ DE_FIT = r"""(root) => {
 # the CSP's complaints, kept per page (a new page starts a new window)
 DE_CSP = "document.addEventListener('securitypolicyviolation', (e) => console.log(`CSP ${e.violatedDirective} ${e.blockedURI}`))"
 # the games in view on the home screen (not a hidden word game, not a coming-soon tile)
-DE_TILES = "[...document.querySelectorAll('#tile-groups .tile-group:not([hidden]) .tile[data-game]:not(.soon):not([hidden])')].filter((t) => t.offsetParent).map((t) => t.dataset.game)"
+# the tiles by their own id (`#tile-<id>`): a game with books (Verhalen) has a tile per book, `verhalen-<book>`
+DE_TILES = "[...document.querySelectorAll('#tile-groups .tile-group:not([hidden]) .tile[data-game]:not(.soon):not([hidden])')].filter((t) => t.offsetParent).map((t) => t.id.slice(5))"
 
 
 def de_context(browser, w, h, flags=DE_FLAGS, locale="de-DE", csp=True):
@@ -25212,7 +25214,7 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
     groot_check(page, f"{tag} gate", k, problems)
     page.screenshot(path=str(SHOTS / f"groot-{tag}-gate.png"))
     home()
-    ids = page.eval_on_selector_all("#tile-groups .tile[data-game]:not([hidden])", "els => els.map((e) => e.dataset.game)")
+    ids = page.eval_on_selector_all("#tile-groups .tile[data-game]:not([hidden])", "els => els.map((e) => e.id.slice(5))")  # a book: verhalen-<book>
     for gid in ids:
         home()
         page.locator(f"#tile-{gid}").scroll_into_view_if_needed()

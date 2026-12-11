@@ -252,14 +252,15 @@ test('the Boekenplank shows a book per collection: the world always, Uit de Lage
 
 test('the home screen: a tile per book shown (its flag on), none for Verhalen itself and no lock; a book opens its own list', () => {
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /game\.shelves\.filter\(\(sh\) => !sh\.flag \|\| isOn\(sh\.flag\) === true\)/, 'a book whose flag is off has no tile');
+  assert.equal(meta.booksShown, booksShown);
+  assert.match(main, /game\.booksShown\(isOn\)\.map/, 'a book whose flag is off has no tile');
   assert.match(main, /tile-\$\{game\.id\}-\$\{book\.id\}/);
   assert.match(main, /startGame\(game\.id, tile\.dataset\.book\)/);
   const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
   assert.match(src, /open\(id\) \{\s*if \(shelves\(\)\.some\(\(sh\) => sh\.id === id\)\) bookId = id;/, 'a book whose flag is off never opens (shelves() is the books shown)');
   // the website names only the books a player sees (released: a 'test' book is not named)
   const site = readFileSync(new URL('../tools/gen-site.mjs', import.meta.url), 'utf8');
-  assert.match(site, /g\.shelves\.filter\(\(sh\) => !sh\.flag \|\| released\(sh\.flag\)\)/);
+  assert.match(site, /g\.booksShown\(\(flag\) => released\(flag\)\)/);
 });
 
 // ---- Uit de Lage Landen (flag verhalen-lage-landen; Mark's reply of 11 Dec 2026, 13:07: "ja, lage landen, en deels betaald. deels vrij") ----

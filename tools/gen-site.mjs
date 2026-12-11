@@ -108,7 +108,7 @@ const LINES = plannenLines();
  *  only those whose release flag is on (a book still 'test' is not named), with their names; null for any other game. */
 function booksOf(g) {
   if (!g.shelves) return null;
-  return g.shelves.filter((sh) => !sh.flag || released(sh.flag)).map((sh) => {
+  return g.booksShown((flag) => released(flag)).map((sh) => {
     const key = `${g.id}.shelf.${sh.id}`;
     const title = {};
     for (const lang of LANGS) {

@@ -27,6 +27,7 @@ export const meta = Object.freeze({
   titleKey: 'games.verhalen',
   group: 'books', // the section on the home screen (GROUPS in js/games.js): Boekenplank, its own section (Mark's mail of 10 Dec 2026)
   shelves: SHELVES, // a tile per book shown on the home screen, not one for the game (main.js buildTiles)
+  booksShown, // which books: main.js (isOn) and the website (released) ask the same function
   freeStories: Object.freeze(['schildpad', 'anansi', 'stavoren', 'steur', 'hond', 'vosraaf']),
   /** Is this story (`{ story }`) behind the full version? */
   isLocked(item, owned) {

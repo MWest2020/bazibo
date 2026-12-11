@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-60a41532f0';
+const VERSION = 'bubbels-349e4de112';
 const ASSETS = [
   './',
   'index.html',
@@ -452,12 +452,12 @@ const HASHES = {
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '73356d943467c0ff',
+  'js/main.js': '9f6c5e4e75f7a1f8',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'f522677928469814',
   'js/games.js': '7d3661e243fb9f41',
-  'js/release.js': '1d25b9809b4ec5cd',
+  'js/release.js': '84b8665d01868f4f',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '0851fb7523bd2418',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -707,12 +707,12 @@ const HASHES = {
   'games/verhalen/art-ll.js': 'e2023bb93ff4ea8a',
   'games/verhalen/art.js': 'c3759aacf3131566',
   'games/verhalen/draw.js': 'd63c8183bfd7f436',
-  'games/verhalen/meta.js': '0ece16a45552141f',
+  'games/verhalen/meta.js': 'da7944aa98b52cf1',
   'games/verhalen/scenes.js': 'b165bd633fa6b12e',
   'games/verhalen/stories.js': '17b74e5713921e8b',
   'games/verhalen/strings.js': '09e0b3730984d2de',
   'games/verhalen/verhalen.css': '07a89ff88d80d6e2',
-  'games/verhalen/verhalen.js': 'ef7754a4ece1ce15',
+  'games/verhalen/verhalen.js': 'fca750bf17beacbf',
   'games/verf/art.js': '24a31f75331bc171',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
