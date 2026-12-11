@@ -63,6 +63,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   side (DayNight application theme, WebView darkening off said explicitly) cannot be flagged and reaches players
   only with the next Play version; the dark Android 7-11 splash was removed again with the default ([dark mode](dark-mode.md); smoke parts
   `donker_setting` and `donker_a11y`; a check of the old light-only page forces it off with `DONKER_OFF`). A flag of the whole app (`APP` in `tests/release.test.js`).
+  `'test'` since 11 Dec 2026, waiting for his "live" (a parent's mail he forwarded on 11 Dec 2026, "Kunnen we die achtergronden ook
+  inkleuren?", and "En misschien al wat meer kleurplaten nu doen?"): Kleurplaten's `'kleuren-achtergrond'` (the white around
+  and behind every page is one more part to colour, `bg`; off: the pages exactly as before) and `'kleuren-meer'` (ten more
+  pictures after the thirteen, four of them free; off: the thirteen as before); smoke parts `kleuren-achtergrond` and
+  `kleuren-meer` ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een

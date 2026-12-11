@@ -5,7 +5,9 @@ is drawn in code as SVG, one closed path per part ("region"), so colouring is ju
 flood fill is needed. Parts are layered (later ones on top), so no shape is cut out of another.
 
 - **Pictures** (`pictures.js`, ages 3-6): 13 friendly pictures from a sun (9 parts) to a gazebo
-  (15 parts); eyes and smiles are details on top that taps ignore. The first 6 are free.
+  (15 parts); eyes and smiles are details on top that taps ignore. The first 6 are free. Ten more
+  behind `'kleuren-meer'`, and a colourable background behind `'kleuren-achtergrond'`
+  ([below](#achtergrond-en-meer-kleurplaten)).
 - **Mandalas** (`mandala.js`, ages 7-10): made from a seed (the same seed always gives the same
   mandala), 6- to 12-fold, rings of petals, drops, scallops, dots and chequered bands around a
   centre. Every shape knows its group (its copies around the circle), and the mirror button colours
@@ -25,6 +27,58 @@ flood fill is needed. Parts are layered (later ones on top), so no shape is cut 
   tier's minimum (a shape that is small itself, or the shapes covering a background left as a
   sliver). `npm test` checks over 200 seeds per tier that every part shows at least 12×12 px:
   7-8 at phone size, 9-10 zoomed in 2.2×.
+
+## Achtergrond en meer kleurplaten
+
+A parent's mail Mark forwarded on 11 Dec 2026: "Super leuke app, dochter heeft er net voor het eerst dus
+heel fijn mee gespeeld. Ze vond het alleen jammer dat de achtergronden bij de kleurplaten niet
+meegekleurd konden worden. Die blijft wit." Mark: "Kunnen we die achtergronden ook inkleuren?" and "En
+misschien al wat meer kleurplaten nu doen?"
+
+**Why the background stayed white:** a page is only its regions (`pageSvg` draws one path per
+region); the white around and behind the drawing, and every gap between its parts (between the
+sun's rays, under the elephant, the corners of a mandala), was the page's own white CSS background,
+not a path, so a tap there hit nothing.
+
+**Release flag `'kleuren-achtergrond'`** (`'test'`: acceptance site and previews only). On, `pageFor`
+(`pages.js`) puts one extra region first, under everything: `bg`, a closed rectangle over the whole
+viewBox (`bgRegion`), drawn with `stroke="none"` (`line: false`), so a blank page looks exactly as
+before and the line art stays on top. Every white spot of a page is then either one of its own parts
+or the background; the gaps between parts are part of the background (one tap colours them all,
+like a sky behind the drawing), so no gap is left uncolourable (`tests/kleuren-meer.test.js` rasters
+every page: every cell is some part, the background shows exactly where the page was white, and
+every own part shows as much as before). A tap on the background colours only the background, also
+with a mandala's mirror on (`targets`). It is saved as the part `bg` like any other (`saveArt`,
+the merge per part, Voortgang overzetten's `cleanArt`); undo, start over and Done treat it like any
+part. Old saves have no `bg`: the background opens white. Off: no background part, the pages, the
+SVG and the saves exactly as before; a `bg` colour already in a save (from the acceptance site) is
+then not drawn but stays in the save. The home tile (`tile.js`) and Letters' pictures draw the
+picture's own regions only, so they never change. `raster.js` now also reads elliptical arcs
+(pictures' `E`); circular arcs (every mandala) give exactly the same numbers as before, so every
+mandala stays byte for byte the same.
+
+**Release flag `'kleuren-meer'`** (`'test'`): ten more pictures in `pictures-meer.js`, after the
+thirteen, from few parts to more: luchtballon / hot-air balloon / Heißluftballon (9 parts), planeet
+(9, a tie-in with Planeten), walvis / whale (10), sneeuwpop / snowman (11), tractor (11, farm and
+vehicles), verjaardagstaart / birthday cake (12), kasteel / castle (12), dinosaurus (14, a friendly
+long neck, no teeth), uil / owl (14), koe / cow (16, with Kwartet's farm set). Our own drawings in
+the house style (the same 200-unit canvas, 3-unit ink line, eyes and smiles as details on top),
+nothing taken from another product. **Free:** the first four of them (`FREE_MORE`: balloon, planet,
+whale, snowman, the simplest), the other six in the full version, as the first six of the thirteen
+are free: 13 of the 26 pages free with the flag on (the offer says so), 9 of 16 off. The thirteen
+keep their place and their free or locked state; saves are keyed by id (`p:ballon`...), so nothing
+moves. Off: the thirteen as before and no way in to a new one (a saved new page is not listed).
+Every part of a new picture shows at least 12×12 px on a phone (the mandalas' rule).
+
+Tests: `tests/kleuren-meer.test.js` (both flags off = before, the background on every page and
+every generated mandala, the pixels, the new pictures' parts and strings, saves and transfer); smoke
+parts `kleuren-achtergrond` (off: a tap beside the sun does nothing; on at 360x640 by real touch:
+the background light blue in the corner and between the rays by its screen pixel, the outline still
+on top, undo, Done, the thumbnail, kept after a reload, a mandala with the mirror, an old save, axe,
+and a 1920x1080 classroom display) and `kleuren-meer` (off: 13 pictures and 9 of 16; on at 360x640:
+23 pictures, the four new free ones open, the six others in the fold with only OK and 13 of 26, the
+snowman coloured by a real tap, axe on the list and the page; every new picture on a 1920x1080
+display in the full version).
 
 ## Van een foto
 

@@ -20,14 +20,14 @@ export const Rr = (x, y, w, h, r = 0) =>
 /** A polygon through the given [x, y] points. */
 export const P = (...pts) => `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
 /** A five-pointed star. */
-const star = (cx, cy, r) =>
+export const star = (cx, cy, r) =>
   P(...Array.from({ length: 10 }, (_, i) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     const rr = i % 2 ? r * 0.45 : r;
     return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
   }));
 /** A lens-shaped leaf from (x1, y1) to (x2, y2), bulging by `b` on both sides. */
-const leaf = (x1, y1, x2, y2, b) => {
+export const leaf = (x1, y1, x2, y2, b) => {
   const mx = (x1 + x2) / 2;
   const my = (y1 + y2) / 2;
   const dx = x2 - x1;
@@ -44,12 +44,12 @@ const stripe = (cx, cy, rx, ry, x1, x2) => {
   return `M${x1} ${n(cy - h(x1))}A${rx} ${ry} 0 0 1 ${x2} ${n(cy - h(x2))}L${x2} ${n(cy + h(x2))}A${rx} ${ry} 0 0 1 ${x1} ${n(cy + h(x1))}Z`;
 };
 
-const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.38}" r="${r * 0.36}" fill="#fff"/>`;
-const smile = (x, y, w) => `<path d="M${x - w} ${y}Q${x} ${y + w * 0.9} ${x + w} ${y}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-const line = (d, w = 3) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.38}" r="${r * 0.36}" fill="#fff"/>`;
+export const smile = (x, y, w) => `<path d="M${x - w} ${y}Q${x} ${y + w * 0.9} ${x + w} ${y}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+export const line = (d, w = 3) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** [id, d] pairs to regions. */
-const regs = (...list) => list.map(([id, d]) => ({ id, d }));
+export const regs = (...list) => list.map(([id, d]) => ({ id, d }));
 
 export const PICTURES = Object.freeze([
   {

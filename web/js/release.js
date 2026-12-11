@@ -38,6 +38,8 @@ export const RELEASE = Object.freeze({
   gevoelens: true, // Gevoelens / Feelings, a new game in Leren (Mark, 7 Dec 2026: "mag altijd via accept"); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   planeten: true, // Planeten / Planets, a touchable solar system (Mark's OK to build it, 7 Dec 2026); live on Mark's "Als je deze verwerkt, mag het door" (8 Dec 2026)
   'kleuren-foto': 'test', // Kleurplaten, Van een foto (Mark's assignment of 4 Dec 2026)
+  'kleuren-achtergrond': 'test', // Kleurplaten: the white around and behind every page is a part to colour too (a parent's mail Mark forwarded on 11 Dec 2026: "Kunnen we die achtergronden ook inkleuren?"); off: no background part, the pages exactly as before
+  'kleuren-meer': 'test', // Kleurplaten: ten more pictures (balloon, planet, whale, snowman free; tractor, cake, castle, dinosaur, owl, cow in the full version) after the thirteen (Mark's mail of 11 Dec 2026: "En misschien al wat meer kleurplaten nu doen?"); off: the thirteen as before
   'taal-de': true, // Deutsch: the app in German, step 1 (Mark's mail of 6 Dec 2026; docs/reference/i18n-de.md); live on Mark's "Top, mag door (live)!" (8 Dec 2026)
   'kaart-nl': true, // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)

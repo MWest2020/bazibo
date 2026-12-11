@@ -27,7 +27,7 @@ export const WHITE = PALETTE.length - 1;
 export const COLOUR_KEYS = PALETTE.map((_, i) => `kleur.colour.${i}`);
 
 /**
- * The SVG for a page. `page`: { regions: [{id, d}], deco?, viewBox, stroke }. `fills`: region id ->
+ * The SVG for a page. `page`: { regions: [{id, d, line?}], deco?, viewBox, stroke }. `fills`: region id ->
  * palette index. `live`: the big page (regions get data-r so taps find them) or a thumbnail.
  */
 export function pageSvg(page, fills = {}, { live = false, cls = '' } = {}) {
@@ -35,7 +35,8 @@ export function pageSvg(page, fills = {}, { live = false, cls = '' } = {}) {
     .map((r) => {
       const c = fills[r.id];
       const fill = Number.isInteger(c) && PALETTE[c] ? PALETTE[c] : '#ffffff';
-      return `<path${live ? ` data-r="${r.id}"` : ''} d="${r.d}" fill="${fill}"/>`;
+      // a part without an outline (pages.js bgRegion: the background) adds stroke="none"; nothing else changes
+      return `<path${live ? ` data-r="${r.id}"` : ''} d="${r.d}" fill="${fill}"${r.line === false ? ' stroke="none"' : ''}/>`;
     })
     .join('');
   const deco = page.deco ? `<g class="kleur-deco" pointer-events="none">${page.deco}</g>` : '';

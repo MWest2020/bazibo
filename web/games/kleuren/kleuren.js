@@ -4,9 +4,9 @@
 // again later. No reading is needed: the list is pictures, the palette is colours.
 // The shell (web/js/main.js) owns the overlay card, the sound settings and the purchase.
 import { meta } from './meta.js';
-import { PICTURES, FREE_PICTURES } from './pictures.js';
+import { PICTURES } from './pictures.js';
 import { MANDALA_TIERS, FREE_MANDALAS } from './mandala.js';
-import { pageFor, pictureKey, mandalaKey, FREE_MANDALA_KEYS, targets } from './pages.js';
+import { pageFor, pictureKey, mandalaKey, FREE_MANDALA_KEYS, targets, pictureList, freePictureCount } from './pages.js';
 import { PALETTE, WHITE, pageSvg, ICONS } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -22,7 +22,8 @@ const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const CHECK = '<path d="M4.5 12.5 9.5 17.5 19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
 const SAVE_DELAY = 400; // ms after the last tap before the page is written
-export const TOTAL_PAGES = PICTURES.length + FREE_MANDALAS.length;
+export const TOTAL_PAGES = PICTURES.length + FREE_MANDALAS.length; // with 'kleuren-meer' off (totalPages() now)
+const totalPages = () => pictureList().length + FREE_MANDALAS.length;
 
 export function createKleuren(shell) {
   const { t, tap } = shell;
@@ -117,7 +118,7 @@ export function createKleuren(shell) {
       }
     }
     const pics = section(t('kleur.pictures'), t('kleur.picturesAge'));
-    for (const pic of PICTURES) {
+    for (const pic of pictureList()) {
       const key = pictureKey(pic.id);
       pics.appendChild(card(pageFor(key), art[key], () => openPage(key)));
     }
@@ -191,7 +192,7 @@ export function createKleuren(shell) {
   }
 
   function offer() {
-    shell.offerUnlock(t('kleur.lockedLead', { free: FREE_PICTURES + FREE_MANDALAS.length, total: TOTAL_PAGES }));
+    shell.offerUnlock(t('kleur.lockedLead', { free: freePictureCount() + FREE_MANDALAS.length, total: totalPages() }));
   }
 
   // ---------- colouring ----------
@@ -347,7 +348,7 @@ export function createKleuren(shell) {
   function doneCard(p) {
     const buttons = [];
     if (p.kind === 'picture') {
-      const next = PICTURES.slice(p.index + 1).map((x) => pageFor(pictureKey(x.id))).find((x) => !locked(x));
+      const next = pictureList().slice(p.index + 1).map((x) => pageFor(pictureKey(x.id))).find((x) => !locked(x));
       if (next) buttons.push([t('kleur.next'), 'big primary', () => openPage(next.key)]);
     } else if (owned()) {
       buttons.push([t('kleur.newOne'), 'big primary', () => newMandala(p.tier)]);

@@ -92,9 +92,9 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
-// kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
+// kleuren-foto parked (#248); kleuren-achtergrond and kleuren-meer wait for Mark's look on acceptance (11 Dec 2026); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
 // flags wait for the store forms and a store version (#174, #163).
-const WAITING = ['verhalen-lage-landen', 'verhalen-omusubi2', 'verhalen-esopet', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+const WAITING = ['verhalen-lage-landen', 'verhalen-omusubi2', 'verhalen-esopet', 'kleuren-foto', 'kleuren-achtergrond', 'kleuren-meer', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
