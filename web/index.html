@@ -136,6 +136,7 @@
   <link rel="modulepreload" href="games/beweeg/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="js/release.js" fetchpriority="low">
   <link rel="modulepreload" href="js/groot.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/theme.js" fetchpriority="low">
   <link rel="modulepreload" href="js/home-grid.js" fetchpriority="low">
   <link rel="modulepreload" href="js/i18n.js" fetchpriority="low">
   <link rel="modulepreload" href="js/bubble-art.js" fetchpriority="low">
@@ -299,7 +300,7 @@
       </div>
     </section>
 
-    <!-- settings: language, sound, the full version, transfer, about, for parents (Instagram), privacy, terms, questions and complaints, the maker -->
+    <!-- settings: language, sound, light or dark, the full version, transfer, about, for parents (Instagram), privacy, terms, questions and complaints, the maker -->
     <section id="screen-settings" class="screen" aria-label="Instellingen" data-i18n-aria="settings.title">
       <header class="bar">
         <button class="btn icon" type="button" data-go="home" data-i18n-aria="common.back" aria-label="Terug">
@@ -322,6 +323,16 @@
           <div class="seg" role="group" data-i18n-aria="settings.sound" aria-label="Geluid">
             <button type="button" class="seg-btn" data-sound="on" data-i18n="settings.on">Aan</button>
             <button type="button" class="seg-btn" data-sound="off" data-i18n="settings.off">Uit</button>
+          </div>
+        </div>
+        <!-- Licht of donker (release flag 'donker-instelling', js/theme.js): shown by main.js while the flag is on -->
+        <div id="setting-theme" class="setting" hidden>
+          <h3 id="theme-title" data-i18n="settings.theme">Licht of donker</h3>
+          <p class="setting-text" data-i18n="settings.themeText">Automatisch doet wat je toestel doet.</p>
+          <div class="seg seg-theme" role="group" aria-labelledby="theme-title">
+            <button type="button" class="seg-btn" data-theme-choice="auto" data-i18n="settings.themeAuto">Automatisch</button>
+            <button type="button" class="seg-btn" data-theme-choice="light" data-i18n="settings.themeLight">Licht</button>
+            <button type="button" class="seg-btn" data-theme-choice="dark" data-i18n="settings.themeDark">Donker</button>
           </div>
         </div>
         <div class="setting">

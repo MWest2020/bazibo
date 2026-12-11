@@ -27,6 +27,8 @@
   --bz-accent: #f08a5e;       /* the warm accent (the board scrap's night shade): shapes and fills; text on it is ink (5.7:1), never white */
   --bz-accent-dark: #d9663f;  /* pressed edge of an accent button: the board scrap */
   --bz-on-accent: var(--bz-ink);
+  --bz-on-brand: #fff;        /* text and icons on a brand fill (white 7.2:1) */
+  --bz-brand-press: var(--bz-brand-dark); /* the pressed edge under a brand fill (in the light look the heading colour) */
   --bz-star: #ffc531;         /* an earned star */
   --bz-star-edge: #c98a00;    /* its thin outline, so a gold star still reads as a shape on white */
   --bz-star-empty: var(--bz-ink-quiet); /* an empty star is an outline in this colour, never only a paler fill */
@@ -107,6 +109,88 @@
   color-scheme: light;
 }
 
+/* ---------- Licht of donker: the dark look (docs/reference/dark-mode.md) ----------
+   Only with `data-theme="dark"` on <html>, which js/theme.js sets while the release flag 'donker-instelling'
+   is on and the choice (Automatisch: the device; or Donker) asks for it; never a media query here, so with
+   the flag off nothing below applies. The same roles as above, for a night page: calm deep indigo, never
+   black; text light, the brand a soft lavender with dark text on it (Material's way: white on a light
+   lavender would fail). tests/theme.test.js checks the same contrast rules as tests/brand.test.js:
+   text 4.5:1 or more on the page, the cards and the tint; group accents 3:1 on the page and the cards;
+   group ink 4.5:1 on its tint. The games' own art (boards, cards, pictures) keeps its colours; where
+   it sits on its own light paper the light text colours come back with it (the end of this file). */
+:root[data-theme="dark"] {
+  --bz-base: #16142b;
+  --bz-surface: #232043;
+  --bz-ink: #f3f1ff;
+  --bz-ink-soft: #cdc8ee;
+  --bz-ink-quiet: #b6b0dc;
+  --bz-brand: #aea5ff;
+  --bz-brand-dark: #c9c2ff;
+  --bz-brand-tint: #2f2a5c;
+  --bz-brand-edge: #0e0c1f;
+  --bz-brand-press: #6a60d2;
+  --bz-on-brand: #16142b;
+  --bz-on-accent: #28245c;
+  --bz-scrim: rgba(6, 5, 18, 0.72);
+  --bz-learning-acc: #d9a234; --bz-learning-tint: #3a2e14; --bz-learning-ink: #f3cf86;
+  --bz-puzzles-acc: #46b8ae;  --bz-puzzles-tint: #15332f;  --bz-puzzles-ink: #99e0d8;
+  --bz-board-acc: #ef8a62;    --bz-board-tint: #3c2118;    --bz-board-ink: #ffb898;
+  --bz-creative-acc: #e683b3; --bz-creative-tint: #3b1c2d; --bz-creative-ink: #f6b4d3;
+  --bz-action-acc: #6aa8eb;   --bz-action-tint: #182a40;   --bz-action-ink: #a8cbf5;
+  --bz-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+  --bz-shadow-s: 0 8px 16px rgba(0, 0, 0, 0.32);
+  color-scheme: dark;
+}
+
+/* the shell's translucent white veils (paper showing through) as night veils: the cards' colour, see-through */
+:root[data-theme="dark"] :is(.tagline, .promise, .store-soon, .setting, .menu-age) { background: rgba(35, 32, 67, 0.88); }
+:root[data-theme="dark"] .tile-group { background: rgba(35, 32, 67, 0.5); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.07); }
+:root[data-theme="dark"] .tile-group[data-group] { background: var(--bz-group-tint); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06); }
+:root[data-theme="dark"] :is(.tile.soon, .option-card.locked, .option-box.locked, .seg-card.locked, .player-slot.kind-off, .player-slot.locked, .level-cell.locked, .full-fold-head) { background: rgba(35, 32, 67, 0.6); }
+:root[data-theme="dark"] .transfer-frame { border-color: rgba(243, 241, 255, 0.85); }
+
+/* The games' own light paper in the dark look: cards, bubbles, boards, keys and chips that a game draws on white
+   or a pale colour of its own keep the light look's text colours inside them, so their words stay dark on light
+   (4.5:1 as in the light look) and the art stays as designed. Each is a game element with a light background
+   of its own in its stylesheet (docs/reference/dark-mode.md: add a new one here). */
+:root[data-theme="dark"] [data-group="learning"] { --bz-paper-acc: #b97f0a; --bz-paper-tint: #f7edd4; --bz-paper-ink: #7d5606; }
+:root[data-theme="dark"] [data-group="puzzles"] { --bz-paper-acc: #2a8f88; --bz-paper-tint: #e2f1ef; --bz-paper-ink: #1d6b66; }
+:root[data-theme="dark"] [data-group="board"] { --bz-paper-acc: #d9663f; --bz-paper-tint: #fbe8de; --bz-paper-ink: #9d4524; }
+:root[data-theme="dark"] [data-group="creative"] { --bz-paper-acc: #c8508a; --bz-paper-tint: #fae4ef; --bz-paper-ink: #993963; }
+:root[data-theme="dark"] [data-group="action"] { --bz-paper-acc: #3f86d0; --bz-paper-tint: #e4eefa; --bz-paper-ink: #2a5f94; }
+:root[data-theme="dark"] :is(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
+  .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
+  .gsq.special .num, .count-pop, .gv-level, .km-ask, .km-chip, .kg-prompt, .kg-linebox, .kg-hop.undo, .kg-option, .kg-pip,
+  .kk-bubble, .kk-show, .kk-ans, .ke-bubble, .ke-slot, .ke-opt, .kleur-page, .ov-kleur, .kleur-badge.lock,
+  .klok-prompt, .klok-face.activity .klok-activity, .klok-option, .kseat, .kpile, .kbubble, .kcard, .kbadge, .kwartet-stack i,
+  .puzzel-board, .letters-picbox, .letters-gap, .letters-slot, .letters-tile, .memory-sample, .mcard-front, .memory-chip .score,
+  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
+  .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
+  .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) {
+  --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e;
+  --bz-brand: #4f43c4; --bz-brand-dark: #382e9c; --bz-brand-tint: #edeafb; --bz-brand-edge: #c8c2f0;
+  --bz-brand-press: #382e9c; --bz-on-brand: #fff; --bz-on-accent: #28245c; --bz-surface: #ffffff;
+  --ink: #28245c; --ink-soft: #5a5585; --primary: #4f43c4; --primary-dark: #382e9c; --primary-light: #edeafb; --card: #ffffff;
+  --bz-group-acc: var(--bz-paper-acc, #4f43c4); --bz-group-tint: var(--bz-paper-tint, #edeafb); --bz-group-ink: var(--bz-paper-ink, #382e9c);
+  color-scheme: light;
+}
+/* light paper that is see-through white in the light look (over the paper page it reads as white): solid in the
+   dark one, or the dark page would turn it grey and its words would lose contrast */
+:root[data-theme="dark"] :is(.slang-target, .klok-prompt, .klok-face.activity .klok-activity, .kg-prompt, .km-ask, .vz-ask,
+  .doolhof-target, .letters-picbox, .drums-muted, .drums-bar, .piano-muted, .piano-songbar, .teken-tray, .rule) { background: #ffffff; }
+/* their words: the light ink, unless the game says otherwise (no weight, so any rule of the game wins) */
+:where(:root[data-theme="dark"]) :where(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
+  .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
+  .gsq.special .num, .count-pop, .gv-level, .km-ask, .km-chip, .kg-prompt, .kg-linebox, .kg-hop.undo, .kg-option, .kg-pip,
+  .kk-bubble, .kk-show, .kk-ans, .ke-bubble, .ke-slot, .ke-opt, .kleur-page, .ov-kleur, .kleur-badge.lock,
+  .klok-prompt, .klok-face.activity .klok-activity, .klok-option, .kseat, .kpile, .kbubble, .kcard, .kbadge, .kwartet-stack i,
+  .puzzel-board, .letters-picbox, .letters-gap, .letters-slot, .letters-tile, .memory-sample, .mcard-front, .memory-chip .score,
+  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
+  .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
+  .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) { color: var(--bz-ink); }
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -146,14 +230,14 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: var(--bz-space-3);
-  color: #fff;
+  color: var(--bz-on-brand);
   background: var(--bz-brand);
   border-radius: var(--bz-radius-pill);
-  box-shadow: var(--bz-edge) var(--bz-brand-dark), var(--bz-shadow);
+  box-shadow: var(--bz-edge) var(--bz-brand-press), var(--bz-shadow);
   transition: transform var(--bz-motion), box-shadow var(--bz-motion);
   touch-action: manipulation;
 }
-.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--bz-brand-dark), 0 4px 10px rgba(40, 36, 92, 0.25); }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--bz-brand-press), 0 4px 10px rgba(40, 36, 92, 0.25); }
 .btn:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 4px; }
 .btn svg { width: 30px; height: 30px; fill: currentColor; flex: none; }
 
@@ -395,7 +479,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
   border-radius: 14px;
   padding: 10px;
   resize: vertical;
-  background: #fff;
+  background: var(--bz-surface);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -418,7 +502,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
   pointer-events: none;
 }
 .transfer-pane .btn { min-height: 56px; padding: 0 20px; font-size: 1.05rem; font-weight: 800; }
-.transfer-pane .btn.secondary[aria-pressed='true'] { background: var(--primary); color: #fff; box-shadow: 0 6px 0 var(--primary-dark); }
+.transfer-pane .btn.secondary[aria-pressed='true'] { background: var(--primary); color: var(--bz-on-brand); box-shadow: 0 6px 0 var(--bz-brand-press); }
 .transfer-paste-head { margin: 8px 0 0; font-size: 1.1rem; font-weight: 900; color: var(--primary-dark); }
 @media (orientation: landscape) and (max-height: 500px) {
   /* short and wide: the code (or camera) on the left, the text and buttons beside it */
@@ -504,6 +588,8 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .tiles-on > .setting:not(.test-setting), .tiles-on > .small-links { display: none; }
 .tiles-on .set-quick { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 1040px; margin: 0 auto; }
 .tiles-on .set-quick > .setting { max-width: none; margin: 0; }
+/* Licht of donker (flag 'donker-instelling') under Taal and Geluid: across the whole row on a wide screen */
+.tiles-on .set-quick > #setting-theme { grid-column: 1 / -1; }
 .tiles-on > .made-by, .tiles-on > .test-setting { margin-top: 0; }
 .stile-group { width: 100%; max-width: 1040px; margin: 0 auto; padding: 10px 12px 14px; border-radius: 26px; background: var(--bz-brand-tint); }
 .stile-group > h3 { margin: 2px 4px 10px; font-size: 1.15rem; font-weight: 900; color: var(--bz-brand-dark); }
@@ -564,7 +650,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
   cursor: pointer;
   touch-action: manipulation;
 }
-.seg-btn[aria-pressed="true"] { background: var(--bz-brand); border-color: var(--bz-brand); color: #fff; }
+.seg-btn[aria-pressed="true"] { background: var(--bz-brand); border-color: var(--bz-brand); color: var(--bz-on-brand); }
 .seg-btn:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
 .btn.wide { width: 100%; max-width: 360px; min-height: 60px; padding: 0 20px; font-size: 1.15rem; font-weight: 800; }
 .btn[hidden] { display: none; }

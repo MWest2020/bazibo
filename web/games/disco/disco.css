@@ -130,7 +130,7 @@
 .btn.dc-song[aria-pressed='true'] { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
 .btn.dc-song.locked svg:not(.lock) { opacity: 0.55; }
 .btn.dc-song .lock { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--bz-surface); fill: var(--bz-ink-quiet); box-shadow: var(--bz-shadow-s); }
-.btn.dc-play { width: 64px; height: 64px; border-radius: 22px; background: var(--bz-brand); color: #fff; box-shadow: var(--bz-edge-s) var(--bz-brand-dark); }
+.btn.dc-play { width: 64px; height: 64px; border-radius: 22px; background: var(--bz-brand); color: var(--bz-on-brand); box-shadow: var(--bz-edge-s) var(--bz-brand-press); }
 .btn.dc-play svg { width: 30px; height: 30px; fill: currentColor; }
 .btn.dc-play[aria-pressed='true'] { background: var(--bz-group-acc); box-shadow: var(--bz-edge-s) var(--bz-group-ink); }
 .dc-songrow { display: flex; align-items: center; gap: 12px; }

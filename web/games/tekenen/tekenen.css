@@ -16,14 +16,14 @@
   justify-content: center;
   gap: 4px;
   background: var(--primary);
-  color: #fff;
-  box-shadow: 0 5px 0 var(--primary-dark), 0 8px 16px rgba(59, 47, 168, 0.18);
+  color: var(--bz-on-brand);
+  box-shadow: 0 5px 0 var(--bz-brand-press), 0 8px 16px rgba(59, 47, 168, 0.18);
   font-weight: 900;
   font-size: 0.95rem;
   line-height: 1.1;
   text-align: center;
 }
-.kleur-card.teken-new:active { box-shadow: 0 2px 0 var(--primary-dark); }
+.kleur-card.teken-new:active { box-shadow: 0 2px 0 var(--bz-brand-press); }
 .kleur-card.teken-new > svg:first-child { width: 46%; height: 46%; }
 .kleur-card.teken-new.full { opacity: 0.75; }
 
@@ -68,7 +68,7 @@
 .teken-choice canvas { width: 40px; height: 40px; display: block; }
 .teken-choice svg { width: 30px; height: 30px; }
 .teken-choice b { position: absolute; right: 3px; bottom: 1px; font-size: 0.85rem; font-weight: 900; }
-.teken-choice[aria-pressed="true"] { background: var(--primary); color: #fff; box-shadow: 0 5px 0 var(--primary-dark); }
+.teken-choice[aria-pressed="true"] { background: var(--primary); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
 
 .teken-side { width: min(100%, 460px); }
 #teken-stage.side .teken-side { width: 236px; flex: none; }

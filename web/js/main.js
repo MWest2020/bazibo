@@ -6,6 +6,7 @@ import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
 import { useLargeScreens, largeSheets, uiScale } from './groot.js';
+import { watchTheme } from './theme.js';
 import { homeLayout } from './home-grid.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
@@ -155,6 +156,16 @@ if (inApp(window) && !APP_COUNTS) {
 }
 // Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.
 useLargeScreens(isOn('groot-scherm'));
+// Licht of donker (flag 'donker-instelling'; js/theme.js): the device's choice from the first moment, the saved
+// one once the save has loaded (boot). With the flag off the page stays exactly as it was. In the apps one
+// console line per change says what the device and the page are (the emulator check reads it).
+const theme = watchTheme({
+  win: window,
+  doc: document,
+  on: isOn('donker-instelling'),
+  save: (v) => store.saveTheme(v),
+  log: inApp(window) ? (line) => console.info(line) : null,
+});
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
@@ -271,6 +282,18 @@ document.querySelectorAll('[data-sound]').forEach((b) =>
   }),
 );
 
+// ---------- licht of donker (flag 'donker-instelling', js/theme.js) ----------
+
+$('#setting-theme').hidden = !isOn('donker-instelling');
+document.querySelectorAll('[data-theme-choice]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    theme.set(b.dataset.themeChoice);
+    renderSettings();
+  }),
+);
+
 /** The website's price as the language writes it: "€1", in German "1 €". */
 const webPrice = () => (getLang() === 'de' ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
@@ -299,6 +322,7 @@ let renderTiles = null; // Settings as tiles, when 'instellingen-tegels' is on (
 function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
+  for (const b of document.querySelectorAll('[data-theme-choice]')) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === theme.get()));
   $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
@@ -1373,6 +1397,7 @@ async function boot() {
   listenForBack(); // first, so the button works even if loading fails below
   await store.init();
   settings = store.loadSettings();
+  theme.load(store.loadTheme());
   // a saved choice first, then the address (?lang=, for search engines: js/seo.js), then the device
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);

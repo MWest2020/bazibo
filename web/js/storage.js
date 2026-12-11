@@ -20,8 +20,9 @@
 //     settings: { muted: false, lang: 'nl' | 'en' | null,
 //                 favorites: ['treintje', 'piano'],   // a parked feature's list (7 Dec 2026): not
 //                                         // shown or changed, kept as it is; travels in a transfer
-//                 micGate: true },        // a grown-up passed the gate for Papegaai's microphone on this
+//                 micGate: true,          // a grown-up passed the gate for Papegaai's microphone on this
 //                                         // device (never anything recorded; does not travel in a transfer)
+//                 theme: 'auto' | 'light' | 'dark' },  // Licht of donker (theme.js); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -269,6 +270,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
+  // Licht of donker chosen meanwhile (a session that could not read the save has a theme only if one was chosen)
+  if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
   return out;
 }
 
@@ -405,6 +408,19 @@ export function saveSettings(settings) {
   save.settings = { ...save.settings, muted: !!settings.muted, lang: settings.lang || null };
   settingsTouched = true;
   persist();
+}
+
+/** Licht of donker (theme.js): the choice on this device, 'auto' when none (or one this version does not
+ *  know) is stored. Not part of a transfer: a phone and a tablet may each look their own way. */
+export function loadTheme() {
+  const v = save.settings.theme;
+  return v === 'light' || v === 'dark' ? v : 'auto';
+}
+
+export function saveTheme(theme) {
+  if (!['auto', 'light', 'dark'].includes(theme)) return;
+  save.settings = { ...save.settings, theme };
+  persist(); // not settingsTouched: after a failed read only the theme is merged in, never the sound or the language
 }
 
 /**

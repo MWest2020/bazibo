@@ -18,6 +18,7 @@ const APP = Object.freeze({
   'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',
   'groot-scherm': 'classroom displays: the whole app larger (js/groot.js, docs/reference/large-screens.md)',
   'instellingen-tegels': 'Settings as tiles, Variant A (js/settings-tiles.js; issue #326)',
+  'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
 });
 
 test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
@@ -93,7 +94,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
 // flags wait for the store forms and a store version (#174, #163).
-const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+const WAITING = ['donker-instelling', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

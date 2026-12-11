@@ -57,7 +57,7 @@
 }
 .kseat:disabled { cursor: default; opacity: 1; color: var(--ink); }
 .kseat.pickable { cursor: pointer; background: #fff; }
-.kseat.target { border-color: var(--primary); background: #fff; box-shadow: 0 4px 0 var(--primary-dark); }
+.kseat.target { border-color: var(--primary); background: #fff; box-shadow: 0 4px 0 var(--bz-brand-press); }
 .kseat.turn { border-color: var(--gold); background: #fff; box-shadow: 0 4px 0 #f0d98a; }
 .kseat.out { opacity: 0.55; }
 .kseat .ks-face { grid-column: 1 / -1; justify-self: center; width: 44px; height: 44px; }

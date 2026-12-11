@@ -233,3 +233,7 @@
 .coop-diag { margin: 4px 0 0; font: 600 0.8rem/1.3 ui-monospace, monospace; color: var(--bz-ink-quiet); text-align: center; }
 .coop-diag[hidden] { display: none; }
 #coop-pick .btn.big { width: min(100%, 360px); }
+
+/* Licht of donker (docs/reference/dark-mode.md): the chip of whose turn it is not is a card of the dark look (the
+   one whose turn it is stays white, style.css's light paper) */
+:root[data-theme="dark"] .vier-chip:not(.on):not(.winner):not(.solo) { background: rgba(35, 32, 67, 0.88); }

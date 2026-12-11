@@ -19,6 +19,10 @@ html, body { margin: 0; background: #fbf7f0; }
   transition: opacity 0.2s ease-out;
 }
 #splash.out { opacity: 0; pointer-events: none; }
+/* Licht of donker (js/theme.js, flag 'donker-instelling'): main.js puts data-theme on <html> as it starts, while
+   the splash still shows, so a dark start fades from a dark splash into the dark home (--bz-base of the dark look) */
+html[data-theme="dark"], html[data-theme="dark"] body, html[data-theme="dark"] #splash { background: #16142b; }
+html[data-theme="dark"] .splash-spin { border-color: rgba(174, 165, 255, 0.25); border-top-color: #aea5ff; }
 #splash svg { width: 112px; height: 112px; display: block; }
 .splash-spin {
   width: 30px;
