@@ -12,6 +12,7 @@ import nl from '../kaart/packs/nl.js';
 import { SCENES } from './scenes.js';
 import { mapPin, nlPin } from './stories.js';
 import { LL_THINGS, LL_BACKGROUNDS } from './art-ll.js';
+import { ES_THINGS, ES_BACKGROUNDS, bookSvg } from './art-esopet.js';
 
 import { INK, S, S2, CHEEK, SKIN, n1, place, eye, shut, smile, laugh, oh, cheek, blob, tube, star4, note } from './draw.js';
 
@@ -468,6 +469,7 @@ export const THINGS = Object.freeze({
   table,
   mallet,
   ...LL_THINGS, // the shelf Uit de Lage Landen (art-ll.js)
+  ...ES_THINGS, // the booklet Esopet (art-esopet.js)
 });
 
 // ---------- backgrounds (400 x 300) ----------
@@ -508,15 +510,22 @@ const BACKGROUNDS = Object.freeze({
   above: () => `${rect('#bfe0ff')}${place(cloud(), 330, 50, 0.8)}<path d="M0 230q120 -24 220 -8t180 -10V${H}H0z" fill="#9fd67a" ${S}/><ellipse cx="200" cy="262" rx="120" ry="22" fill="#8cc6e8" ${S}/>`,
   pond: () => `${rect('#cfe8ff')}${sun(60, 50, 22)}${place(tree('palm'), 50, 210, 0.9)}${place(tree('palm'), 370, 200, 0.8)}<path d="M0 206q200 -16 400 0V${H}H0z" fill="#9fd67a" ${S}/><ellipse cx="200" cy="250" rx="180" ry="40" fill="#8cc6e8" ${S}/>`,
   ...LL_BACKGROUNDS, // the shelf Uit de Lage Landen (art-ll.js)
+  ...ES_BACKGROUNDS, // the booklet Esopet (art-esopet.js)
 });
 export const BACKGROUND_IDS = Object.freeze(Object.keys(BACKGROUNDS));
 
 /** One scene as SVG (scenes.js): its background, then its things in order. */
 export function sceneSvg(id, { cls = 'vh-art' } = {}) {
+  const body = sceneBody(id);
+  if (!body) return '';
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+
+/** A scene's inside: its background, then its things in order ('' for no such scene). */
+function sceneBody(id) {
   const sc = SCENES[id];
   if (!sc) return '';
-  const body = sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${BACKGROUNDS[sc.bg]()}${body}</svg>`;
+  return BACKGROUNDS[sc.bg]() + sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
 }
 
 /** A thing by name with its options from scenes.js ({ pose, ... }). */
@@ -524,6 +533,7 @@ function drawThing(kind, o) {
   const f = THINGS[kind];
   if (!f) return '';
   if (Object.hasOwn(LL_THINGS, kind)) return LL_THINGS[kind](o); // the Lage Landen things take their options as they are
+  if (Object.hasOwn(ES_THINGS, kind)) return ES_THINGS[kind](o); // and so do Esopet's
   switch (kind) {
     case 'bird':
       return bird(o.colour, o.pose);
@@ -581,6 +591,7 @@ export function lowlandsSvg(story) {
  *  a story of the Low Countries (`map: 'nl'`) gets the map of the Netherlands and Flanders instead. */
 export function worldSvg(story) {
   if (story.map === 'nl') return lowlandsSvg(story);
+  if (story.map === 'book') return bookSvg(sceneBody(`${story.id}.${story.cover}`)); // a fable of Esopet: the old booklet, open at it
   const [x, y] = mapPin(story.at);
   const land = continents.regions.filter((r) => r.id !== 'an').map((r) => `<path d="${r.d}"/>`).join('');
   return `<svg class="vh-map-art" viewBox="0 0 ${continents.w} 430" aria-hidden="true" focusable="false">

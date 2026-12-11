@@ -13,7 +13,7 @@
 /** No page has more words than this, in any language (tested): 1 to 3 short sentences. */
 export const MAX_WORDS = 24;
 
-const story = (id, { place, at, pages, cover, map = 'world', region = null, flag = null }) => Object.freeze({ id, place, at: Object.freeze(at), pages, cover, map, region, flag });
+const story = (id, { place, at = null, pages, cover, map = 'world', region = null, flag = null }) => Object.freeze({ id, place, at: at && Object.freeze(at), pages, cover, map, region, flag });
 
 // `at`: [longitude, latitude] of the pin on the end page's map; `pages`: how many; `cover`: the page
 // whose scene is the cover in the menu.
@@ -36,6 +36,17 @@ export const STORIES = Object.freeze([
   story('kinderdijk', { place: 'kinderdijk', at: [4.64, 51.89], pages: 9, cover: 5, map: 'nl', region: 'ZH' }), // Het kindje en de kat, Kinderdijk (Zuid-Holland)
   story('aardmannetjes', { place: 'limburg', at: [5.92, 51.27], pages: 9, cover: 5, map: 'nl', region: 'LI' }), // De aardmannetjes, Roggel (Limburg)
   story('beiaard', { place: 'dendermonde', at: [4.1, 51.03], pages: 9, cover: 6, map: 'nl', region: 'VL' }), // Het Ros Beiaard, Dendermonde (Flanders)
+  // Esopet (flag verhalen-esopet; Mark's mail of 11 Dec 2026: "Esopet mag een eigen boekje hebben"): fables of the Middle Dutch
+  // fable book Esopet (about 1250, 67 fables in rhyme, public domain), in our own words. `map: 'book'`: no pin, the end page shows
+  // the old booklet open at the fable (its cover picture), the moral (`verhalen.<id>.moral`) and where it comes from. 4 to 6
+  // pages each, the number of the fable in Esopet with each. The first two are free (meta.js).
+  story('hond', { place: 'esopet', pages: 5, cover: 3, map: 'book' }), // V: the dog and its reflection
+  story('vosraaf', { place: 'esopet', pages: 5, cover: 4, map: 'book' }), // XV: the fox and the raven
+  story('leeuwmuis', { place: 'esopet', pages: 5, cover: 5, map: 'book' }), // XVIII: the lion and the mouse
+  story('stadsmuis', { place: 'esopet', pages: 6, cover: 4, map: 'book' }), // XII: the town mouse and the country mouse
+  story('kikkers', { place: 'esopet', pages: 6, cover: 4, map: 'book' }), // XXV: the frogs who wanted a king
+  story('ooievaar', { place: 'esopet', pages: 5, cover: 4, map: 'book' }), // XXXVII: the fox and the stork
+  story('berg', { place: 'esopet', pages: 5, cover: 4, map: 'book' }), // XXIX: the mountain that rumbled and the mouse
 ]);
 export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 
@@ -47,6 +58,8 @@ export const STORY_IDS = Object.freeze(STORIES.map((s) => s.id));
 export const SHELVES = Object.freeze([
   Object.freeze({ id: 'wereld', stories: Object.freeze(['schildpad', 'anansi', 'rijstbal', 'rijstbal2', 'olifanten', 'feest']) }),
   Object.freeze({ id: 'laag', flag: 'verhalen-lage-landen', stories: Object.freeze(['stavoren', 'steur', 'hunebed', 'kinderdijk', 'aardmannetjes', 'beiaard']) }),
+  // Esopet, a booklet of its own (flag verhalen-esopet): its covers look like little books (a spine, verhalen.css)
+  Object.freeze({ id: 'esopet', flag: 'verhalen-esopet', stories: Object.freeze(['hond', 'vosraaf', 'leeuwmuis', 'stadsmuis', 'kikkers', 'ooievaar', 'berg']) }),
 ]);
 
 /** The story with this id, or null. */

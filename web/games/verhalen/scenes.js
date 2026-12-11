@@ -491,4 +491,74 @@ export const SCENES = Object.freeze({
     ],
   },
   'beiaard.9': { bg: 'ardennes', items: [['horse', 250, 262, 0.6, { pose: 'run' }], ['sparkles', 110, 110, 1], ['tree', 380, 270, 0.8, { kind: 'pine' }]] },
+  // Esopet (flag verhalen-esopet): fables of the Middle Dutch fable book (about 1250), in our own words
+  // De hond en het bot (Esopet V)
+  'hond.1': { bg: 'meadow', items: [['bush', 60, 244, 0.9], ['tree', 340, 236, 0.8], ['dog', 180, 256, 1.3, { bone: true }]] },
+  'hond.2': { bg: 'brook', items: [['bridge', 200, 214, 1.2], ['dog', 170, 202, 1, { bone: true }]] },
+  'hond.3': { bg: 'brook', items: [['bridge', 200, 214, 1.2], ['reflection', 190, 228, 1], ['dog', 190, 202, 1, { pose: 'look', bone: true }]] },
+  'hond.4': { bg: 'brook', items: [['bridge', 200, 214, 1.2], ['ripples', 262, 252, 1], ['bone', 262, 240, 0.6, { r: 40 }], ['dog', 180, 202, 1, { pose: 'oops' }]] },
+  'hond.5': { bg: 'sunset', items: [['bush', 60, 244, 0.8], ['tree', 350, 236, 0.7], ['dog', 200, 256, 1.3, { pose: 'sad' }]] },
+
+  // De vos en de raaf (Esopet XV)
+  'vosraaf.1': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['bird', 320, 180, 0.8, { colour: '#e5534b', pose: 'fly' }]] },
+  'vosraaf.2': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['fox', 300, 256, 1.15, { pose: 'sniff', flip: true }]] },
+  'vosraaf.3': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true }], ['fox', 270, 256, 1.15, { pose: 'talk', flip: true }]] },
+  'vosraaf.4': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sing' }], ['cheese', 168, 200, 0.6, { r: 30 }], ['fox', 250, 256, 1.15, { pose: 'sniff', flip: true }]] },
+  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad' }], ['fox', 320, 256, 1.1, { pose: 'laugh', cheese: true }]] },
+
+  // De leeuw en de muis (Esopet XVIII)
+  'leeuwmuis.1': { bg: 'savanna', items: [['lion', 180, 252, 1.3, { pose: 'sleep' }], ['zzz', 270, 150, 1.2], ['mouse', 240, 184, 0.45, { pose: 'dance' }]] },
+  'leeuwmuis.2': { bg: 'savanna', items: [['lion', 160, 256, 1.15, { pose: 'stand' }], ['mouse', 262, 256, 0.6, { pose: 'wave' }]] },
+  'leeuwmuis.3': { bg: 'savanna', items: [['lion', 150, 256, 1.15, { pose: 'laugh' }], ['mouse', 320, 256, 0.55, { pose: 'dance' }]] },
+  'leeuwmuis.4': { bg: 'savanna', items: [['lion', 190, 252, 1.2, { pose: 'caught' }], ['net', 200, 258, 1.35]] },
+  'leeuwmuis.5': { bg: 'savanna', items: [['netOpen', 190, 262, 1.2], ['lion', 160, 256, 1.15, { pose: 'happy' }], ['mouse', 280, 256, 0.6, { pose: 'wave' }], ['heart', 236, 150, 1]] },
+
+  // De stadsmuis en de veldmuis (Esopet XII)
+  'stadsmuis.1': { bg: 'wheatfield', items: [['mousehole', 90, 244, 1], ['mouse', 160, 256, 0.9, { pose: 'wave' }], ['mouse', 250, 256, 0.9, { pose: 'wave', fur: '#cdb8a4' }]] },
+  'stadsmuis.2': { bg: 'burrow', items: [['table', 200, 270, 1.2], ['acorn', 196, 244, 1.2], ['mouse', 100, 274, 0.9, { pose: 'hold' }], ['mouse', 310, 274, 0.9, { pose: 'wonder', fur: '#cdb8a4' }]] },
+  'stadsmuis.3': { bg: 'meadow', items: [['house', 340, 214, 0.7], ['house', 380, 220, 0.6], ['mouse', 150, 256, 0.85, { pose: 'dance', fur: '#cdb8a4' }], ['mouse', 210, 256, 0.85, { pose: 'dance' }]] },
+  'stadsmuis.4': {
+    bg: 'room',
+    items: [
+      ['table', 170, 268, 1.4],
+      ['cake', 140, 240, 1],
+      ['cakes', 210, 240, 0.8],
+      ['mouse', 105, 240, 0.5, { pose: 'wonder' }],
+      ['mouse', 246, 240, 0.5, { pose: 'wonder', fur: '#cdb8a4' }],
+      ['cat', 340, 284, 1],
+    ],
+  },
+  'stadsmuis.5': {
+    bg: 'room',
+    items: [
+      ['cupboard', 330, 284, 1],
+      ['mouse', 372, 270, 0.6, { pose: 'hide', r: 90 }],
+      ['mouse', 372, 244, 0.55, { pose: 'hide', r: 90, fur: '#cdb8a4' }],
+      ['table', 130, 268, 1.2],
+      ['cat', 200, 284, 0.95, { pose: 'sit' }],
+    ],
+  },
+  'stadsmuis.6': { bg: 'wheatfield', items: [['mousehole', 90, 244, 1], ['mouse', 150, 256, 0.9, { pose: 'wave' }], ['mouse', 300, 256, 0.8, { pose: 'wave', fur: '#cdb8a4' }], ['heart', 150, 170, 0.8]] },
+
+  // De kikkers die een koning wilden (Esopet XXV; gentle: a bossy heron, no serpent)
+  'kikkers.1': { bg: 'frogpond', items: [['lily', 110, 246, 1], ['frog', 110, 240, 0.9, { pose: 'cheer' }], ['lily', 230, 236, 0.9], ['frog', 230, 230, 0.8], ['lily', 320, 256, 0.9], ['frog', 320, 250, 0.8, { pose: 'cheer' }]] },
+  'kikkers.2': { bg: 'frogpond', items: [['log', 210, 190, 1, { r: -10 }], ['splash', 210, 240, 0.9], ['frog', 80, 250, 0.8, { pose: 'cheer' }], ['frog', 340, 250, 0.8, { pose: 'cheer' }]] },
+  'kikkers.3': { bg: 'frogpond', items: [['log', 200, 246, 1.3], ['frog', 170, 222, 0.7], ['frog', 236, 222, 0.7], ['lily', 330, 256, 0.9], ['frog', 330, 250, 0.75]] },
+  'kikkers.4': { bg: 'frogpond', items: [['heron', 270, 252, 1.3], ['frog', 80, 244, 0.55], ['frog', 120, 248, 0.55], ['frog', 160, 252, 0.55]] },
+  'kikkers.5': { bg: 'frogpond', items: [['heron', 300, 252, 1.2], ['frog', 90, 246, 0.6], ['lily', 92, 252, 1.2], ['frog', 190, 250, 0.6], ['lily', 192, 256, 1.2]] },
+  'kikkers.6': { bg: 'frogpond', items: [['heron', 310, 90, 0.9, { pose: 'fly' }], ['frog', 110, 244, 0.85, { pose: 'cheer' }], ['frog', 200, 250, 0.85, { pose: 'cheer' }], ['frog', 290, 244, 0.85, { pose: 'cheer' }], ['notes', 200, 170, 1]] },
+
+  // De vos en de ooievaar (Esopet XXXVII)
+  'ooievaar.1': { bg: 'picnic', items: [['dish', 200, 268, 1], ['fox', 100, 270, 1.05, { pose: 'talk' }], ['stork', 320, 270, 0.95, { flip: true }]] },
+  'ooievaar.2': { bg: 'picnic', items: [['dish', 210, 270, 1, { empty: true }], ['stork', 150, 272, 0.95, { pose: 'peck' }], ['fox', 310, 270, 1.05, { pose: 'laugh', flip: true }]] },
+  'ooievaar.3': { bg: 'picnic', items: [['jar', 200, 270, 0.8], ['stork', 110, 270, 0.95, { pose: 'happy' }], ['fox', 310, 270, 1.05, { pose: 'sit', flip: true }]] },
+  'ooievaar.4': { bg: 'picnic', items: [['jar', 200, 270, 0.7], ['stork', 150, 272, 0.95, { pose: 'drink' }], ['fox', 300, 270, 1.05, { pose: 'sad', flip: true }]] },
+  'ooievaar.5': { bg: 'picnic', items: [['jar', 170, 268, 0.6], ['dish', 240, 270, 0.8], ['stork', 100, 272, 0.95, { pose: 'happy' }], ['fox', 320, 270, 1.05, { pose: 'laugh', flip: true }], ['heart', 205, 150, 1]] },
+
+  // De berg en het muisje (Esopet XXIX)
+  'berg.1': { bg: 'mountain', items: [['rumble', 190, 110, 1.4], ['shake', 190, 210, 1.4], ['tree', 340, 236, 0.8, { kind: 'pine' }]] },
+  'berg.2': { bg: 'mountain', items: [['bird', 70, 190, 1, { colour: '#4f8fe0', pose: 'fly' }], ['tortoise', 110, 262, 0.9], ['hare', 230, 262, 1, { flip: true }], ['frog', 330, 262, 0.9]] },
+  'berg.3': { bg: 'mountain', items: [['rumble', 190, 110, 1.6], ['stomp', 120, 262, 1.4], ['stomp', 280, 262, 1.4], ['tortoise', 90, 262, 0.85], ['hare', 250, 262, 0.95, { pose: 'wake', flip: true }], ['frog', 340, 262, 0.85]] },
+  'berg.4': { bg: 'mountain', items: [['door', 200, 238, 1.1], ['mouse', 200, 238, 0.42, { pose: 'wave' }], ['tortoise', 80, 266, 0.8], ['hare', 300, 266, 0.9, { pose: 'wake', flip: true }]] },
+  'berg.5': { bg: 'mountain', items: [['door', 200, 238, 1.1], ['mouse', 200, 262, 0.7, { pose: 'wave' }], ['tortoise', 90, 266, 0.85, { pose: 'happy' }], ['hare', 300, 266, 0.95, { pose: 'laugh', flip: true }], ['frog', 360, 266, 0.8, { pose: 'cheer' }], ['bird', 120, 170, 0.9, { colour: '#e5534b', pose: 'happy' }]] },
 });

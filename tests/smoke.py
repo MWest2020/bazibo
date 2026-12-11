@@ -19647,6 +19647,142 @@ def verhalen_turns(browser, base, problems):
     ctx.close()
 
 
+# Esopet (flag verhalen-esopet, 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
+# fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
+ESOPET_ON = {"verhalen": True, "verhalen-esopet": True}
+ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
+
+
+def verhalen_esopet(browser, base, problems):
+    """Esopet. Off (the flag forced off, as for players while it is 'test'): no shelf, no word of it, no fable opens.
+    On, at 390x844 by real touch under the real CSP, without the full version: the shelf "Esopet: fabels van Esopus"
+    after Van over de wereld, its seven covers drawn as little books (a spine), De hond en het bot and De vos en de raaf
+    open and the other five in the fold under the shelf's name, a locked cover offering only OK; De hond en het bot by
+    real swipes to its end page: the old booklet open at the fable (named for a screen reader), "Het einde", the moral
+    "Wees blij met wat je hebt." and Esopet named; Nog een verhaal there to De vos en de raaf, and after it the list
+    with the offer (the end of the free part); axe on the menu, a page and the end page. With the full version at
+    360x640 every page and end page of every fable in Dutch; De kikkers die een koning wilden in German at 320x568 and
+    De vos en de ooievaar in English at 844x390. Screenshots shots/verhalen-esopet-*."""
+    label = "verhalen esopet"
+    # off
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**ESOPET_ON, "verhalen-esopet": False})
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => e.dataset.story)")
+    if sorted(covers) != sorted(VH_STORIES) or page.locator("#vh-shelf-esopet").count() or "Esopet" in page.inner_text("#verhalen-menu"):
+        problems.append(f"{label} off: the covers are {covers}, the shelf shown {page.locator('#vh-shelf-esopet').count()}")
+    page.evaluate("window.__bubbels.verhalen.open('hond')")
+    page.wait_for_timeout(150)
+    if where(page) != ["verhalen-menu", False]:
+        problems.append(f"{label} off: a fable opened: {where(page)}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+
+    # on, as a child without the full version
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=ESOPET_ON)
+    page.locator("#tile-verhalen").scroll_into_view_if_needed()
+    page.locator("#tile-verhalen").tap()
+    page.wait_for_timeout(200)
+    heads = page.eval_on_selector_all("#verhalen-menu .vh-shelf", "els => els.filter(e => !e.closest('details')).map(e => e.textContent.trim())")
+    if heads != ["Van over de wereld", "Esopet: fabels van Esopus"]:
+        problems.append(f"{label}: the shelves are {heads}")
+    covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [[s, i >= 2, i >= 2] for i, s in enumerate(VH_STORIES)] + [[s, i >= 2, i >= 2] for i, s in enumerate(ESOPET_FABLES)]
+    if sorted(covers) != sorted(want):
+        problems.append(f"{label}: the covers are {covers}")
+    spine = page.evaluate("getComputedStyle(document.querySelector(\"#verhalen-menu [data-story='hond'] .option-art > svg\")).borderLeftWidth")
+    if spine != "9px":
+        problems.append(f"{label}: the cover of De hond en het bot has no spine ({spine})")
+    sub = page.inner_text("#verhalen-menu [data-story='hond']").replace("\n", " ")
+    if "De hond en het bot" not in sub or "uit Esopet" not in sub:
+        problems.append(f"{label}: the cover says {sub!r}")
+    page.locator("#vh-shelf-esopet").scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "verhalen-esopet-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verhalen-esopet-menu", problems)
+    fold_heads = page.eval_on_selector_all("#verhalen-menu details.full-fold .vh-shelf", "els => els.map(e => e.textContent.trim())")
+    if "Esopet: fabels van Esopus" not in fold_heads:
+        problems.append(f"{label}: the fold has the shelf names {fold_heads}")
+    choose(page, "#verhalen-menu [data-story='kikkers']", tap=True)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the locked Kikkers offers {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    page.locator("#verhalen-menu [data-story='hond']").scroll_into_view_if_needed()
+    page.locator("#verhalen-menu [data-story='hond']").tap()
+    page.wait_for_timeout(200)
+    st = vh_state(page)
+    if where(page) != ["verhalen", False] or not st or st["id"] != "hond" or st["pages"] != 5 or "bot gevonden" not in page.inner_text("#vh-text"):
+        problems.append(f"{label}: the cover of De hond en het bot opened {where(page)} {st} {page.inner_text('#vh-text')!r}")
+    vh_page_ok(page, f"{label} hond 1", 390, 844, problems, "verhalen-esopet-hond-1-390x844.png")
+    vm_axe(page, "verhalen-esopet-page", problems)
+    for n in range(1, 6):
+        vh_swipe(page, cdp, "next")
+        if vh_state(page)["page"] != n:
+            problems.append(f"{label}: swiping on, page {vh_state(page)['page'] + 1} instead of {n + 1}")
+            break
+    if not vh_state(page)["end"]:
+        problems.append(f"{label}: the swipes did not reach the end page: {vh_state(page)}")
+    vh_page_ok(page, f"{label} hond end", 390, 844, problems, "verhalen-esopet-hond-end-390x844.png")
+    end = page.inner_text("#vh-text")
+    if "Het einde" not in end or "Wees blij met wat je hebt." not in end or "Esopet" not in end or not page.locator("#vh-text .vh-moral").count():
+        problems.append(f"{label}: the end page says {end!r}")
+    if page.get_attribute("#vh-scene", "aria-label") != "Een oud fabelboek, open bij deze fabel":
+        problems.append(f"{label}: the booklet is named {page.get_attribute('#vh-scene', 'aria-label')!r}")
+    if not page.locator("#vh-scene .vh-map-book .vh-map-art").count():
+        problems.append(f"{label}: no booklet on the end page")
+    vm_axe(page, "verhalen-esopet-end", problems)
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if (vh_state(page) or {}).get("id") != "vosraaf" or where(page) != ["verhalen", False]:
+        problems.append(f"{label}: Nog een verhaal after De hond en het bot opened {vh_state(page)}, {where(page)}")
+    for _ in range(6):
+        page.evaluate("window.__bubbels.verhalen.go(1)")
+        vh_calm(page)
+    page.locator("#vh-another").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["verhalen-menu", True] or card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Nog een verhaal after De vos en de raaf: {where(page)}, {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    save = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))")
+    if "hond" in save or "vosraaf" in save:
+        problems.append(f"{label}: something was saved: {save[:200]}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # every page of every fable, with the full version
+    for w, h, lang, fables in ((360, 640, "nl", ESOPET_FABLES), (320, 568, "de", ["kikkers"]), (844, 390, "en", ["ooievaar"])):
+        lab = f"{label} {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release={**ESOPET_ON, "taal-de": True})
+        page.locator("#tile-verhalen").scroll_into_view_if_needed()
+        page.locator("#tile-verhalen").tap()
+        page.wait_for_timeout(200)
+        for s in ESOPET_FABLES:
+            b = page.locator(f"#verhalen-menu [data-story='{s}']").bounding_box()
+            if not b or b["x"] < -0.5 or b["x"] + b["width"] > w + 0.5 or b["height"] < 48:
+                problems.append(f"{lab}: the cover of {s} is {b}")
+        if lang == "nl":
+            page.locator("#vh-shelf-esopet").scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOTS / f"verhalen-esopet-menu-{w}x{h}-owned.png"))
+        for s in fables:
+            page.evaluate(f"window.__bubbels.verhalen.open('{s}')")
+            page.wait_for_timeout(120)
+            n = vh_state(page)["pages"]
+            for k in range(n + 1):
+                vh_page_ok(page, f"{lab} {s} page {k + 1}", w, h, problems, f"verhalen-esopet-{s}-{k + 1}-{w}x{h}-{lang}.png")
+                if k < n:
+                    page.evaluate("window.__bubbels.verhalen.go(1)")
+                    vh_calm(page)
+            if not page.locator("#vh-text .vh-moral").count():
+                problems.append(f"{lab}: {s}'s end page has no moral")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- batch 2 (1 Dec 2026, issue #136): Disco, DJ-set, Afval sorteren, Limonade ----------
 
 B2_SIZES = ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "en"), (844, 390, "nl"))
@@ -24709,7 +24845,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
          "gevoelens-meer": (gevoelens_meer,),
          "planeten": (planeten_hidden, planeten_flow, planeten_full, planeten_turn, planeten_layouts),
-         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen, verhalen_omusubi, verhalen_turns),
+         "verhalen": (verhalen_hidden, verhalen_flow, verhalen_layouts, verhalen_lage_landen, verhalen_omusubi, verhalen_turns, verhalen_esopet),
+         "verhalen-esopet": (verhalen_esopet,),
          "verhalen-omusubi2": (verhalen_omusubi,),
          "verhalen-turns": (verhalen_turns,),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
@@ -24864,6 +25001,7 @@ FULL_RUN = [
     ("verhalen_lage_landen", verhalen_lage_landen),
     ("verhalen_omusubi", verhalen_omusubi),
     ("verhalen_turns", verhalen_turns),
+    ("verhalen_esopet", verhalen_esopet),
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),

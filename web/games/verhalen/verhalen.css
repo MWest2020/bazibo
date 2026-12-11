@@ -6,6 +6,8 @@
 .vh-cover .option-art > svg { aspect-ratio: 4 / 3; border: 2px solid var(--bz-ink); }
 .vh-cover .option-title { line-height: 1.2; }
 .vh-cover.locked .option-art > svg { opacity: 1; }
+/* the booklet Esopet: its covers are little books, with a spine on the left */
+.vh-covers[data-shelf="esopet"] .vh-cover .option-art > svg { border-left: 9px solid #a8473e; border-radius: 4px 10px 10px 4px; }
 
 /* ---------- the book ---------- */
 .vh-stage {
@@ -48,6 +50,8 @@
 }
 .vh-frame > svg { display: block; width: 100%; height: 100%; }
 .vh-frame.vh-map { width: min(100cqw, 232.5cqh); aspect-ratio: 1000 / 430; background: #dceefa; }
+/* a fable of Esopet: the old booklet, open, 4:3 as the pictures */
+.vh-frame.vh-map.vh-map-book { width: min(100cqw, 133.33cqh); aspect-ratio: 4 / 3; background: #efe6d6; }
 /* the map of the Netherlands and Flanders (Uit de Lage Landen): upright, as Kaartpuzzel draws it */
 .vh-frame.vh-map.vh-map-nl { width: min(100cqw, 85.1cqh); aspect-ratio: 1000 / 1175; }
 @supports not (width: 1cqw) {
@@ -101,6 +105,7 @@
 #vh-sub:empty { display: block; }
 #vh-sub:empty::before { content: '\00a0'; }
 .vh-end-title { display: block; font-size: 1.3em; font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
+.vh-moral { display: block; margin-top: var(--bz-space-1); font-style: italic; color: var(--bz-group-ink); }
 .vh-from { display: block; margin-top: var(--bz-space-1); font-size: max(1rem, 0.8em); font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); }
 .vh-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bz-space-3); }
 .vh-end[hidden] { display: none; }
