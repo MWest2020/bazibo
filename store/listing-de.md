@@ -65,7 +65,7 @@ BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 • Quartett und Schere, Stein, Papier.
 
 KREATIV
-• Ausmalbilder: 13 Bilder ab 3 Jahren, Mandalas ab 7.
+• Ausmalbilder: 23 Bilder ab 3 Jahren, Mandalas ab 7.
 • Malen: mit dem Finger, allen Farben und einem Radiergummi.
 • Farben mischen: Wie wird aus Gelb und Blau Grün?
 • Anziehen und Mein Garten: Zieh Discos Freunde an und gestalte deinen eigenen Garten.
