@@ -99,6 +99,7 @@ export function autoTopics({ flagsBefore, flagsAfter, gamesBefore, gamesAfter, n
     const game = known?.game || (gamesAfter.includes(f) ? f : gamesAfter.includes(f.split('-')[0]) ? f.split('-')[0] : null);
     if (known && !known.game) { topics.push({ title: known.title, text: known.text, shot: known.shot, group: known.group, flags: [f] }); continue; }
     if (!game) continue; // a flag of something that is no game and not known: nothing to show
+    if (!on(game)) continue; // a part of a game that is not live itself: not in the recap
     const t = forGame(game);
     t.flags.push(f);
     if (known?.title && !t.titleSet) { t.title = known.title; t.titleSet = true; }
@@ -254,7 +255,7 @@ const flagsAt = (commit) => parseFlags(git(['show', `${commit}:web/js/release.js
 
 /** What production says about a week: the flags and games at its start and now. */
 export function productionWeek(week, ref = 'origin/production') {
-  const startIso = `${week.monday}T00:00:00+01:00`;
+  const startIso = amsterdamMidnight(week.monday);
   const before = commitAt(ref, startIso);
   const after = git(['rev-parse', ref]).trim();
   return {
@@ -344,6 +345,15 @@ export async function renderRecap({ week, topics, store, outDir, ref = 'origin/p
     site.close();
     rmSync(tmpWeb, { recursive: true, force: true });
   }
+}
+
+/** Midnight at the start of a day in Amsterdam, as an ISO time with its offset (+01:00, or +02:00 in summer). */
+export function amsterdamMidnight(ymd) {
+  for (const off of ['+01:00', '+02:00']) {
+    const l = localParts(new Date(`${ymd}T00:00:00${off}`), 'Europe/Amsterdam');
+    if (l.date === ymd && l.minutes === 0) return `${ymd}T00:00:00${off}`;
+  }
+  return `${ymd}T00:00:00+01:00`;
 }
 
 /** Today in Amsterdam. */

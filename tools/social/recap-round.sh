@@ -30,7 +30,12 @@ fail() { note "FAILED: $*"; ping "Bazibo-terugblik: mislukt ($*). Zie digest-not
 
 # the coming Sunday (on a Saturday: tomorrow); --week <date> for a run by hand
 sunday=$(date -d 'next sunday' +%F)
-[ "${1:-}" = "--week" ] && [ -n "${2:-}" ] && sunday=$(date -d "$2" +%F)
+if [ "${1:-}" = "--week" ] && [ -n "${2:-}" ]; then
+  sunday=$(date -d "$2" +%F)
+elif [ "$(date +%u)" != 6 ]; then
+  # only on a Saturday (a run caught up on another day would draft the wrong week from half its changes)
+  log "not a Saturday: nothing to do (by hand: --week <sunday>)"; exit 0
+fi
 id="recap-$sunday"
 log "recap round for $id"
 
@@ -56,7 +61,9 @@ else
   trap 'drop "$wt"' EXIT
   cd "$wt" || fail "cd $wt"
   # one browser at a time on this host (docs/how-to/social-post.md): wait up to 30 minutes for a free one
-  for _ in $(seq 60); do [ "$(pgrep -c chrome-headless)" = 0 ] && break; sleep 30; done
+  free=""
+  for _ in $(seq 60); do [ "$(pgrep -c -f 'chrome-headless|chromium')" = 0 ] && { free=1; break; }; sleep 30; done
+  [ -n "$free" ] || fail "another browser ran for 30 minutes (one at a time on this host); run it by hand: --week $sunday"
   out=$(timeout -s KILL 1500 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \
     node tools/social/insta.mjs weekly-recap --week "$sunday" --write 2>&1); rc=$?
   echo "$out" | tail -40
@@ -87,13 +94,14 @@ $(echo "$out" | sed -n '/^recap-/,/^in the queue/p')
   ok=""
   for _ in $(seq 150); do
     sleep 30
-    s=$(gh pr checks "$pr" --json bucket --jq '[.[].bucket] | (length|tostring) + " " + (map(select(.=="pending"))|length|tostring) + " " + (map(select(.=="fail" or .=="cancel"))|length|tostring)' 2>/dev/null) || continue
-    read -r n pending failed <<<"$s"
+    s=$(gh pr checks "$pr" --json name,bucket --jq '(map(select(.bucket=="pending"))|length|tostring) + " " + (map(select(.bucket=="fail" or .bucket=="cancel"))|length|tostring) + " " + (map(select(.bucket=="pass" and (.name=="test" or .name=="smoke")))|length|tostring)' 2>/dev/null) || continue
+    read -r pending failed needed <<<"$s"
     [ "${failed:-0}" != 0 ] && fail "$pr: a check failed; not merged (the draft waits for the coding session)"
-    [ "${n:-0}" -gt 0 ] && [ "${pending:-1}" = 0 ] && { ok=1; break; }
+    # none pending, and the two that matter there and green: the unit tests and the smoke summary
+    [ "${pending:-1}" = 0 ] && [ "${needed:-0}" = 2 ] && { ok=1; break; }
   done
   [ -n "$ok" ] || fail "$pr: the checks did not finish in 75 minutes; not merged"
-  gh pr merge "$pr" --squash --match-head-commit "$head" >/dev/null || fail "$pr: merge refused"
+  gh pr merge "$pr" --squash --delete-branch --match-head-commit "$head" >/dev/null || fail "$pr: merge refused"
   note "$id drafted and merged: $pr"
   cd "$HOME" && drop "$wt" && trap - EXIT
   git -C "$REPO" fetch -q origin main
@@ -113,12 +121,15 @@ wt=$(worktree "recap-ask-$sunday") || fail "no worktree for the ask"
 trap 'drop "$wt"' EXIT
 cd "$wt" || fail "cd $wt"
 insta() { node tools/social/insta.mjs "$@"; }
-# the recap goes first: a post behind it that waits for Mark's answer goes back to draft (asked again after Sunday)
+# the recap goes first: a post behind it that waits for Mark's answer goes back to draft (asked again
+# after Sunday), but only when the recap is the first post still to go (else no mail is sent anyway)
 behind=$(insta status --json | python3 -c "
 import json,sys
 rows=json.load(sys.stdin); ids=[r['id'] for r in rows]
 i=ids.index('$id') if '$id' in ids else -1
-print(' '.join(r['id'] for r in rows[i+1:] if i>=0 and r['status']=='awaiting-approval'))")
+gone=('posted','rejected','expired')
+first = i >= 0 and rows[i]['status'] == 'draft' and all(r['status'] in gone for r in rows[:i])
+print(' '.join(r['id'] for r in rows[i+1:] if first and r['status']=='awaiting-approval'))")
 for b in $behind; do
   insta reopen "$b" --reason "de terugblik van $sunday gaat voor (één mail tegelijk); daarna opnieuw gevraagd" >/dev/null && note "$b back to draft: the recap of $sunday goes first"
 done

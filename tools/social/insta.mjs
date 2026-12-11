@@ -255,7 +255,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       for (const v of views(q, state)) {
         if (v.status !== 'posted') continue;
         const x = state.posts?.[v.id]?.x;
-        const c = xCandidate(q, state, v, imgDir);
+        const c = xCandidate(q, state, v, imgDir, now);
         out(`${v.id.padEnd(22)} ${x?.tweet_id ? `on X: ${x.url}` : xSkipReason(q, v) ? `not for X: ${xSkipReason(q, v)}` : c ? `to X (${c.kind}${x?.last_error ? `; last error: ${x.last_error}` : ''})` : 'not approved for X'}`);
       }
       const next = xNext(q, state, now, imgDir);
@@ -314,7 +314,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       }
       saveState(state, stateFile);
       out(added.length ? `recorded Mark's mail ${o.mail} as the X approval of: ${added.join(', ')}` : `recorded Mark's mail ${o.mail}; no new posts to add`);
-      const order = xOrder(q, state, imgDir).map((c) => c.post.id);
+      const order = xOrder(q, state, imgDir, now).map((c) => c.post.id);
       out(`order on X (one a day, newest first): ${order.join(', ') || 'none'}`);
       return 0;
     }
@@ -586,8 +586,10 @@ const DAY = 86400000;
  * his mail of 11 Dec 2026 approved it for X (x-catchup-approve), with the X content it had then.
  * Never when it is on X, not for X (GoFundMe, x_skip), or failed X_TRIES times.
  */
-function xCandidate(q, state, v, imgDir) {
+function xCandidate(q, state, v, imgDir, now = new Date()) {
   if (v.status !== 'posted' || !v.ig_media_id || xSkipReason(q, v)) return null;
+  // a post about one day (the Sunday recap) goes to X that day or not at all, also after a failed try
+  if (v.expires && localParts(now, q.pacing.timezone).date > v.expires) return null;
   const s = state.posts?.[v.id] || {};
   if (s.x?.tweet_id || (s.x?.tries || 0) >= X_TRIES) return null;
   if (approvalScope(q, v, s.approved_hash, imgDir) === 'all') return { post: v, kind: 'approved' };
@@ -597,8 +599,8 @@ function xCandidate(q, state, v, imgDir) {
 }
 
 /** Every post that may go to X, newest Instagram post first. */
-function xOrder(q, state, imgDir) {
-  return views(q, state).map((v) => xCandidate(q, state, v, imgDir)).filter(Boolean)
+function xOrder(q, state, imgDir, now = new Date()) {
+  return views(q, state).map((v) => xCandidate(q, state, v, imgDir, now)).filter(Boolean)
     .sort((a, b) => String(b.post.posted_at || '').localeCompare(String(a.post.posted_at || '')));
 }
 
@@ -612,7 +614,7 @@ function xNext(q, state, now, imgDir) {
   if (!slotOpen(now, q.pacing)) return { post: null, reason: 'not a posting window' };
   const day = (iso) => localParts(new Date(iso), q.pacing.timezone).date;
   const today = day(now);
-  const list = xOrder(q, state, imgDir);
+  const list = xOrder(q, state, imgDir, now);
   const fresh = list.find((c) => c.post.posted_at && day(c.post.posted_at) === today);
   if (fresh) return { ...fresh, reason: 'on Instagram today' };
   if (Object.values(state.posts || {}).some((s) => s.x?.posted_at && day(s.x.posted_at) === today)) {

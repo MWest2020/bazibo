@@ -639,13 +639,16 @@ on Saturday at 21:35, after the 19:05 and 21:05 rounds:
    change, or it stops. A commit, a PR, then it waits for every CI check to pass (at most 75 minutes; a
    failed check stops it, unmerged), merges with `--match-head-commit`, and waits until the image host
    has the last slide byte for byte.
-2. **Ask**, in a fresh worktree of the new main: a post behind the recap that waits for Mark's answer
-   goes back to draft (one mail at a time; it is asked again after Sunday), then `ask --dry-run`; only
+2. **Ask**, in a fresh worktree of the new main: when the recap is the first post still to go, a post
+   behind it that waits for Mark's answer goes back to draft (one mail at a time; it is asked again after Sunday), then `ask --dry-run`; only
    when the post it would ask is the recap, `ask --json` and `tools/social/send-ask.py` send the mail.
    A post before it that is not out yet (Saturday's own post still waiting for an akkoord) means no
    mail: the run says so in the digest notes and a ping, and the coding session's round asks later.
 
-It never approves and never posts, and never touches the checkout `~/bazibo`. Every outcome goes to
+It runs on a Saturday only (no `Persistent`: a run caught up on Monday would draft the wrong week),
+stops when another browser is still running after 30 minutes, and merges only when no check is pending
+or failed and `test` and `smoke` passed. It never approves and never posts, and never touches the checkout `~/bazibo`. The recap is never approved
+without a mail, even with `auto_approve_releases`, and goes to X on its Sunday only, also after a failed X try. Every outcome goes to
 `~/.local/state/experiments/digest-notes.md` and a Ratatoskr ping; the run's log is
 `~/.local/state/bazibo-social/recap.log`. When nothing went live that week there is no recap.
 
@@ -673,7 +676,6 @@ StandardError=append:%h/.local/state/bazibo-social/recap.log
 Description=Bazibo Sunday recap, Saturday 21:35
 [Timer]
 OnCalendar=Sat *-*-* 21:35 Europe/Amsterdam
-Persistent=true
 [Install]
 WantedBy=timers.target
 ```

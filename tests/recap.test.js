@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  FLAG_TOPICS, MAX_TOPICS, QUIET_FLAGS, autoTopics, coverHtml, endHtml, flagsTurnedOn, hasSlide, insertIndex, parseFlags, recapAlts, recapCaption, recapId,
+  FLAG_TOPICS, MAX_TOPICS, QUIET_FLAGS, amsterdamMidnight, autoTopics, coverHtml, endHtml, flagsTurnedOn, hasSlide, insertIndex, parseFlags, recapAlts, recapCaption, recapId,
   recapPost, specProblems, topicHtml, weekOf, weekWords,
 } from '../tools/social/recap.mjs';
-import { ROOT, duePost, expired, lintPost, loadQueue, nextInLine, nextToAsk, plan, transition, validateQueue, views } from '../tools/social/queue.mjs';
+import { ROOT, autoApproves, duePost, expired, lintPost, loadQueue, nextInLine, nextToAsk, plan, transition, validateQueue, views } from '../tools/social/queue.mjs';
 import { X_MAX, xCaptionFor, xLength } from '../tools/social/crosspost.mjs';
 
 const at = (iso) => new Date(iso);
@@ -67,6 +67,9 @@ test('autoTopics: new games first, then the app\'s own things, then the parts pe
   assert.equal(many.at(-1).shot, null);
   assert.match(many.at(-1).text, /^ook vernieuwd: .+ en .+\.$/);
   assert.match(many.at(-1).text, /Grote schermen/, 'a topic without a picture is named there');
+  // a part of a game that is not live itself stays out
+  const off = autoTopics({ flagsBefore: { 'kwartet-tien': 'test' }, flagsAfter: { kwartet: 'test', 'kwartet-tien': true }, gamesBefore: GAMES, gamesAfter: GAMES, names });
+  assert.deepEqual(off, []);
   // nothing turned on: no topics (and so no recap)
   assert.deepEqual(autoTopics({ flagsBefore: { a: true }, flagsAfter: { a: true }, gamesBefore: GAMES, gamesAfter: GAMES, names }), []);
 });
@@ -172,4 +175,12 @@ test('expires: after its day a post that did not go out is skipped like a reject
   transition(q, p2, 'recap-2026-12-13', 'awaiting-approval'); transition(q, p2, 'recap-2026-12-13', 'approved', { by: 'mark', hash: 'h' });
   transition(q, p2, 'recap-2026-12-13', 'posted', { extra: { posted_at: '2026-12-13T18:05:00Z', ig_media_id: '1' } });
   assert.equal(expired(views(q, p2)[0], '2026-12-20'), false);
+});
+
+test('the week starts at midnight in Amsterdam, winter and summer; the recap is never approved without Mark\'s mail', () => {
+  assert.equal(amsterdamMidnight('2026-12-07'), '2026-12-07T00:00:00+01:00');
+  assert.equal(amsterdamMidnight('2027-06-07'), '2027-06-07T00:00:00+02:00');
+  const post = recapPost({ week: WEEK, caption: recapCaption({ week: WEEK, topics: TOPICS }), alts: recapAlts({ week: WEEK, topics: TOPICS }), sha: 'a', spec: false });
+  assert.equal(autoApproves({ ...Q, auto_approve_releases: true }, post), false);
+  assert.equal(autoApproves({ ...Q, auto_approve_releases: true }, { ...post, id: 'dec-20-update' }), true);
 });

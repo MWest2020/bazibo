@@ -738,3 +738,19 @@ test('review fixes: a broken token file never quotes itself; approve waits for a
     await assert.rejects(c.run(['approve', '00-dertig-spellen'], '2026-12-12T11:00:00Z'), /changed after the approval mail/);
   } finally { c.done(); }
 });
+
+test('a post with expires goes to X on its day only, also after a failed try (the Sunday recap)', async () => {
+  const q = clone(F);
+  q.posts.find((p) => p.id === 'dec-8-update').expires = '2026-12-10';
+  const c = cli({ queue: JSON.stringify(q, null, 2) + '\n' });
+  try {
+    writeFileSync(c.stateFile, JSON.stringify(postedState(loadQueue(c.queueFile))));
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-10T12:00:00Z');
+    assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-8-update, dec-7-appstore, 00-dertig-spellen/);
+    c.log.length = 0;
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-11T12:00:00Z');
+    assert.match(c.log.join(''), /order on X \(one a day, newest first\): dec-7-appstore, 00-dertig-spellen\n/);
+    await c.run(['post-due', '--live'], '2026-12-11T18:05:00Z');
+    assert.ok(c.tweets.every((t) => t.text !== xCaptionFor(q, q.posts.find((p) => p.id === 'dec-8-update'))));
+  } finally { c.done(); }
+});

@@ -457,7 +457,8 @@ export function nextToAsk(q, state, now = new Date()) {
 }
 
 /** True when this post may skip Mark's mail: only releases, and only with auto_approve_releases on. */
-export const autoApproves = (q, post) => q.auto_approve_releases === true && post.kind === 'release';
+// never the Sunday recap (Mark, 11 Dec 2026): it always goes by his akkoord, whatever the setting
+export const autoApproves = (q, post) => q.auto_approve_releases === true && post.kind === 'release' && !/^recap-/.test(post.id);
 
 /* ---------- the approval mail ---------- */
 
