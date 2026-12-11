@@ -58,9 +58,10 @@ reports the system's `prefers-color-scheme` as it is.
   a style was tried and dropped in review: on Android 7-14 the app is not edge to edge, the bars keep the
   theme's own colour (black in night mode), and forced dark icons vanished there. Known limit: on Android
   15+ (edge to edge, the page under the bars) with Licht or Donker chosen against the phone, the icons
-  follow the phone, not the page; and with the flag off a dark phone already shows light icons over the
-  light page there (as before this change). Both go once the flag is live and the page follows the phone
-  by default; a per-API style is a possible follow-up. The system splash of
+  follow the phone, not the page (with the flag live the page follows the phone by default, so only that
+  choice against the phone remains; after a kill a dark phone shows light icons over the light page there, as
+  before this change); a per-API style is a possible follow-up. The night splash shows from Android 10 (7-9
+  have no system dark mode) and, like the light one, cannot follow an in-app Licht or Donker. The system splash of
   Android 12+ (`Theme.SplashScreen`, DayNight) was already dark on a dark phone. The old splash image of
   Android 7-11 (`drawable*/splash.png`, paper) has a night twin since the flag went live:
   `drawable-night/` and `drawable-{land,port}-night-*/splash.png`, the mark on the dark look's base `#16142b`
