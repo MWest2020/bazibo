@@ -22,7 +22,7 @@ import '../web/games/verhalen/strings.js';
 const T = allStrings();
 const DIR = new URL('../web/games/verhalen/', import.meta.url);
 
-test('nineteen stories (six from around the world, one of them the second part of Rijstbal; six from the Low Countries; seven fables of Esopet), 6 to 10 pages each (a fable 4 to 6), every id once', () => {
+test('nineteen stories (six from around the world, one of them the second part of Rijstbal; six from the Low Countries; seven fables of Esopet), 6 to 10 pages each (a fable 5 or 6), every id once', () => {
   assert.equal(STORIES.length, 19);
   assert.equal(STORIES.filter((s) => s.map === 'world').length, 6);
   assert.equal(STORIES.filter((s) => s.map === 'nl').length, 6);
@@ -33,7 +33,7 @@ test('nineteen stories (six from around the world, one of them the second part o
   assert.equal(new Set(firsts.map((s) => s.place)).size, firsts.length, 'every story from another place');
   assert.equal(storyById('rijstbal2').place, storyById('rijstbal').place);
   for (const s of STORIES) {
-    if (s.map === 'book') assert.ok(s.pages >= 4 && s.pages <= 6, `${s.id}: a fable of ${s.pages} pages`);
+    if (s.map === 'book') assert.ok(s.pages >= 5 && s.pages <= 6, `${s.id}: a fable of ${s.pages} pages`);
     else assert.ok(s.pages >= 6 && s.pages <= 10, `${s.id}: ${s.pages} pages`);
     assert.ok(s.cover >= 1 && s.cover <= s.pages, `${s.id}: its cover is one of its pages`);
     assert.equal(storyById(s.id), s);
@@ -422,7 +422,7 @@ const ESOPET_IDS = ['hond', 'vosraaf', 'leeuwmuis', 'stadsmuis', 'kikkers', 'ooi
 // the number of each fable in Esopet (the edition of J. te Winkel, 1881, on DBNL), checked by hand there
 const ESOPET_NO = { hond: 'V', vosraaf: 'XV', leeuwmuis: 'XVIII', stadsmuis: 'XII', kikkers: 'XXV', ooievaar: 'XXXVII', berg: 'XXIX' };
 
-test('Esopet: a booklet of its own behind its own flag, seven fables of 4 to 6 pages, the first two free; off, no shelf and no fable opens', () => {
+test('Esopet: a booklet of its own behind its own flag, seven fables of 5 or 6 pages, the first two free; off, no shelf and no fable opens', () => {
   assert.ok(['test', true, false].includes(RELEASE['verhalen-esopet']), 'a release flag: test, then true on his "live", false after a kill');
   const shelf = SHELVES.find((sh) => sh.id === 'esopet');
   assert.ok(shelf);

@@ -176,7 +176,7 @@ en het bot..." Behind the release flag `verhalen-esopet` (`'test'`). Off: no she
   retelling from the plot; no sentence of a modern Dutch translation or edition was used.
 - **Where on the Boekenplank.** A third shelf, "Esopet: fabels van Esopus" (EN "Esopet: fables of Aesop", DE "Esopet:
   Fabeln von Äsop"), after the others (`SHELVES` id `esopet`). Its covers are drawn as little books, with a red spine on
-  the left (`verhalen.css`), and say "uit Esopet". A fable is a story of 4 to 6 pages (`map: 'book'`), so the reader,
+  the left (`verhalen.css`), and say "uit Esopet". A fable is a story of 5 or 6 pages (`map: 'book'`), so the reader,
   the dots, Nog een verhaal and the fold need nothing new. Its end page is the old booklet open at the fable (the
   fable's cover picture on the left page, lines of writing on the right; `bookSvg` in `art-esopet.js`), "Het einde",
   the moral in italics (`verhalen.<id>.moral`) and "Deze fabel staat in Esopet, een fabelboek uit de Lage Landen van
@@ -187,16 +187,16 @@ en het bot..." Behind the release flag `verhalen-esopet` (`'test'`). Off: no she
 | Fable (id) | Esopet | What we softened or changed |
 |---|---|---|
 | De hond en het bot (`hond`) | V (the dog carries "I been", a bone) | The dog sighs and walks home; moral "Wees blij met wat je hebt." |
-| De vos en de raaf (`vosraaf`) | XV (the raven holds "I case", a cheese) | As told; the raven "will remember that". Moral "Pas op voor mooie praatjes." |
+| De vos en de raaf (`vosraaf`) | XV (the raven holds "I case", a cheese) | The fox trots off quickly (he does not laugh at the raven); the raven "will remember that". Moral "Pas op voor mooie praatjes." |
 | De leeuw en de muis (`leeuwmuis`) | XVIII (the lion caught "in I strec", a snare) | The snare is a net of rope; nobody hunts; the mouse nibbles it loose and is thanked. Moral "Ook wie klein is, kan een groot iemand helpen." |
 | De stadsmuis en de veldmuis (`stadsmuis`) | XII (an acorn and a barley grain) | The cat only comes in; the mice hide behind the cupboard and the field mouse goes home. Moral "Rust en een veilig huis zijn ook veel waard." |
-| De kikkers die een koning wilden (`kikkers`) | XXV (in Esopet the frogs get a serpent that devours them) | No serpent and nobody eaten: first a log that does nothing (as in the older Aesop tellings), then a bossy heron who only orders them about ("Stil, op een rij, en niet kwaken!"); they hide, miss their singing, and he flies off. Moral "Wie het samen goed heeft, hoeft geen baas." |
-| De vos en de ooievaar (`ooievaar`) | XXXVII (the flat dish, "I coelbat", and the narrow jar) | Ends with a meal together, a dish for the fox and a jar for the stork. Moral "Doe een ander zoals je wilt dat een ander jou doet." |
-| De berg en het muisje (`berg`) | XXIX (the mountain's noise, "Mettien quam I muus daer uut") | A little door opens and a mouse waves hello; everyone laughs. Moral "Veel lawaai is niet altijd iets groots." |
+| De kikkers die een koning wilden (`kikkers`) | XXV (in Esopet the frogs get a serpent that devours them) | No serpent and nobody eaten: first a log that does nothing (as in the older Aesop tellings), then a bossy heron who only orders them about ("Stil, op een rij, en niet kwaken!"); they hide, miss their singing, and he flies off. Moral "Wie het samen goed heeft, heeft geen baas nodig." |
+| De vos en de ooievaar (`ooievaar`) | XXXVII (the flat dish, "I coelbat", and the narrow jar) | Ends with a meal together, a dish for the fox and a jar for the stork. Moral "Behandel een ander zoals je zelf behandeld wilt worden." |
+| De berg en het muisje (`berg`) | XXIX (the mountain's noise, "Mettien quam I muus daer uut") | A little door opens and a mouse waves hello; everyone laughs, the mouse too (nobody laughs at it). Moral "Veel lawaai is niet altijd iets groots." |
 
 **Not in Esopet, so not here (yet).** "Esopus en de boog" (Aesop and the unstrung bow: rest is good too) is a fable of
 Phaedrus (III.14), and "De mier en de krekel" (the ant and the grasshopper) is in the Greek Aesop and in La Fontaine;
-neither is among Esopet's 67 (Esopet XL is the fly and the wind, where the Latin has an ant). Both are public domain
+neither is among Esopet's 67 (Esopet XL has a fly where the Latin source has an ant, but it is not that fable). Both are public domain
 too, but they belong on an "Aesopus" shelf, not in a booklet called Esopet. Ready to write if Mark wants them.
 
 **Art.** In `art-esopet.js`, the house style: a new dog, fox, raven, lion and stork (no teeth, no claws, nobody hurt; the

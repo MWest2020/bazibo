@@ -504,7 +504,7 @@ export const SCENES = Object.freeze({
   'vosraaf.2': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true }], ['fox', 300, 256, 1.15, { pose: 'sniff', flip: true }]] },
   'vosraaf.3': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true }], ['fox', 270, 256, 1.15, { pose: 'talk', flip: true }]] },
   'vosraaf.4': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sing', flip: true }], ['cheese', 224, 200, 0.6, { r: 30 }], ['fox', 250, 256, 1.15, { pose: 'sniff', flip: true }]] },
-  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad', flip: true }], ['fox', 320, 256, 1.1, { pose: 'laugh', cheese: true }]] },
+  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad', flip: true }], ['fox', 320, 256, 1.1, { pose: 'stand', cheese: true }]] },
 
   // De leeuw en de muis (Esopet XVIII)
   'leeuwmuis.1': { bg: 'savanna', items: [['lion', 180, 252, 1.3, { pose: 'sleep' }], ['zzz', 270, 150, 1.2], ['mouse', 240, 184, 0.45, { pose: 'dance' }]] },
@@ -550,7 +550,7 @@ export const SCENES = Object.freeze({
 
   // De vos en de ooievaar (Esopet XXXVII)
   'ooievaar.1': { bg: 'picnic', items: [['dish', 200, 268, 1], ['fox', 100, 270, 1.05, { pose: 'talk' }], ['stork', 320, 270, 0.95, { flip: true }]] },
-  'ooievaar.2': { bg: 'picnic', items: [['dish', 210, 270, 1, { empty: true }], ['stork', 150, 272, 0.95, { pose: 'peck' }], ['fox', 310, 270, 1.05, { pose: 'laugh', flip: true }]] },
+  'ooievaar.2': { bg: 'picnic', items: [['dish', 210, 270, 1, { empty: true }], ['stork', 150, 272, 0.95, { pose: 'peck' }], ['fox', 310, 270, 1.05, { pose: 'sit', flip: true }]] },
   'ooievaar.3': { bg: 'picnic', items: [['jar', 200, 270, 0.8], ['stork', 110, 270, 0.95, { pose: 'happy' }], ['fox', 310, 270, 1.05, { pose: 'sit', flip: true }]] },
   'ooievaar.4': { bg: 'picnic', items: [['jar', 200, 270, 0.7], ['stork', 150, 272, 0.95, { pose: 'drink' }], ['fox', 300, 270, 1.05, { pose: 'sad', flip: true }]] },
   'ooievaar.5': { bg: 'picnic', items: [['jar', 170, 268, 0.6], ['dish', 240, 270, 0.8], ['stork', 100, 272, 0.95, { pose: 'happy' }], ['fox', 320, 270, 1.05, { pose: 'laugh', flip: true }], ['heart', 205, 150, 1]] },

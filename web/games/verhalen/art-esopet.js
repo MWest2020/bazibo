@@ -164,9 +164,9 @@ const ripples = () => `<ellipse cx="0" cy="0" rx="34" ry="8" fill="none" stroke=
 const rumble = () => `<path d="M-60 0q-8 -10 0 -20M-74 -4q-12 -14 0 -30M60 0q8 -10 0 -20M74 -4q12 -14 0 -30" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
 /** A small wooden door in the side of the mountain, open. */
 const door = ({ open = true } = {}) => `<path d="M-18 0v-30q18 -22 36 0v30z" fill="#4a3426" ${S}/>${open ? `<path d="M18 0v-30l12 -6v40z" fill="#a0703f" ${S2}/>` : ''}`;
-/** A hole in the ground of the field, with a little round door (the field mouse's home). */
 /** A tall wooden cupboard (the town house, Stadsmuis 5). */
 const cupboard = () => `<rect x="-36" y="-120" width="72" height="120" rx="4" fill="#b07a4f" ${S}/><path d="M0 -116v112" stroke="${INK}" stroke-width="2.2"/><circle cx="-6" cy="-60" r="3" fill="#ffd166" ${S2}/><circle cx="6" cy="-60" r="3" fill="#ffd166" ${S2}/><path d="M-40 -122h80" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+/** A hole in the ground of the field, with a little round door (the field mouse's home). */
 const mousehole = () => `<path d="M-30 0q0 -34 30 -34q30 0 30 34z" fill="#8a5a3b" ${S}/><path d="M-18 0q0 -20 18 -20q18 0 18 20z" fill="#4a3426"/>`;
 
 /** Every thing of the booklet, by name: (options) => SVG with its feet at (0, 0). */

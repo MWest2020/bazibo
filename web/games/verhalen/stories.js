@@ -38,7 +38,7 @@ export const STORIES = Object.freeze([
   story('beiaard', { place: 'dendermonde', at: [4.1, 51.03], pages: 9, cover: 6, map: 'nl', region: 'VL' }), // Het Ros Beiaard, Dendermonde (Flanders)
   // Esopet (flag verhalen-esopet; Mark's mail of 11 Dec 2026: "Esopet mag een eigen boekje hebben"): fables of the Middle Dutch
   // fable book Esopet (about 1250, 67 fables in rhyme, public domain), in our own words. `map: 'book'`: no pin, the end page shows
-  // the old booklet open at the fable (its cover picture), the moral (`verhalen.<id>.moral`) and where it comes from. 4 to 6
+  // the old booklet open at the fable (its cover picture), the moral (`verhalen.<id>.moral`) and where it comes from. 5 or 6
   // pages each, the number of the fable in Esopet with each. The first two are free (meta.js).
   story('hond', { place: 'esopet', pages: 5, cover: 3, map: 'book' }), // V: the dog and its reflection
   story('vosraaf', { place: 'esopet', pages: 5, cover: 4, map: 'book' }), // XV: the fox and the raven
