@@ -11277,6 +11277,9 @@ def maker_and_help(browser, base, problems):
 # A parent's mail Mark forwarded on 11 Dec 2026 ("Deze inbouwen aub"): dark mode in the Android app, as the
 # browser does it. The page's own dark colours (style.css :root[data-theme="dark"]) and Settings › Licht of donker.
 DONKER_ON = {"donker-instelling": True}
+# live since Mark's "Rest mag vannacht live" (11 Dec 2026): a check of the old light-only page forces the flag off,
+# as a kill (promote.yml) would
+DONKER_OFF = {"donker-instelling": False}
 DONKER_SIZES = ((360, 640), (1920, 1080))
 # the sample: a canvas game, a card game, a board game, a learning game, a drawing game and the parrot (its
 # bubble and buttons were white with light text before their fix), each its menu and one screen in play
@@ -11306,15 +11309,17 @@ def donker_state(page):
 
 
 def donker_setting(browser, base, problems):
-    """Settings › Licht of donker. With the flag off (as for players), even on a dark device: no data-theme,
-    the paper page, the block hidden. With it on, under the real CSP at 390x844 by real taps: Automatisch
+    """Settings › Licht of donker. With the flag forced off (as after a kill), even on a dark device: no
+    data-theme, the paper page, the block hidden. With the flag as release.js ships it (true since 11 Dec 2026,
+    unless killed) on a dark device: the dark page and the block shown, or, killed, the paper page. With it
+    on, under the real CSP at 390x844 by real taps: Automatisch
     pressed and the page as the device says; Donker on a light device turns the page dark (data-theme, the
     color-scheme and theme-color metas), is saved and kept after a reload; Licht on a dark device keeps it
     light with `only light` (a browser does not darken it); Automatisch follows the device when it changes
     while the page is open; with Settings as tiles (instellingen-tegels) the block sits with Taal and Geluid.
     Screenshots shots/donker-setting-*."""
     label = "donker setting"
-    ctx, page, errors = donker_ctx(browser, "dark")
+    ctx, page, errors = donker_ctx(browser, "dark", release=DONKER_OFF)
     start_page(page, base + "/index.html?test", label)
     st = donker_state(page)
     if st["theme"] is not None or st["bg"] != "rgb(251, 247, 240)" or st["meta"] != "light":
@@ -11323,6 +11328,20 @@ def donker_setting(browser, base, problems):
     page.wait_for_selector("#screen-settings.active")
     if page.is_visible("#setting-theme"):
         problems.append(f"{label} off: Licht of donker shows while its flag is off")
+    ctx.close()
+
+    # as players get it: the flag as release.js has it, no override, a dark device, no ?test
+    live = not flag_off("donker-instelling")
+    ctx, page, errors = donker_ctx(browser, "dark")
+    start_page(page, base + "/index.html", label)
+    st = donker_state(page)
+    want = ("dark", "rgb(22, 20, 43)") if live else (None, "rgb(251, 247, 240)")
+    if (st["theme"], st["bg"]) != want:
+        problems.append(f"{label} as shipped (flag {'on' if live else 'off'}): a dark device gives {st}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.is_visible("#setting-theme") != live:
+        problems.append(f"{label} as shipped (flag {'on' if live else 'off'}): Licht of donker shown is {page.is_visible('#setting-theme')}")
     ctx.close()
 
     ctx, page, errors = donker_ctx(browser, "light", release=DONKER_ON, csp=True)
