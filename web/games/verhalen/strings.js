@@ -82,7 +82,7 @@ addStrings({
     'verhalen.rijstbal2.6': 'Dan doet hij net als een kat: “Miauw! Miauw!” Hij vindt het een slim plan.',
     'verhalen.rijstbal2.7': 'De muizen schrikken en verstoppen zich snel. De lampjes gaan uit. Het wordt stil en donker.',
     'verhalen.rijstbal2.8': 'De buurman tast rond, maar hij vindt niets. Hij kruipt naar boven, met lege handen en zand in zijn haar.',
-    'verhalen.rijstbal2.9': 'Thuis deelt de oude man zijn rijstkoekjes met hem. “De muizen zingen voor wie vriendelijk is,” zegt hij.',
+    'verhalen.rijstbal2.9': 'Bij hem thuis deelt de oude man zijn rijstkoekjes met hem. “De muizen zingen voor wie vriendelijk is,” zegt hij.',
     'verhalen.rijstbal2.10': 'De volgende dag brengt de buurman de muizen een rijstbal en zegt sorry. En de muizen zingen weer:',
 
     // De olifanten en de muizen: a fable from the Panchatantra (India)
@@ -350,7 +350,7 @@ addStrings({
     'verhalen.rijstbal2.6': 'Then he pretends to be a cat: “Meow! Meow!” He thinks it is a clever plan.',
     'verhalen.rijstbal2.7': 'The mice get a fright and quickly hide. The little lamps go out. It is quiet and dark.',
     'verhalen.rijstbal2.8': 'The neighbour feels around, but he finds nothing. He crawls back up with empty hands and sand in his hair.',
-    'verhalen.rijstbal2.9': 'At home the old man shares his rice cakes with him. “The mice sing for those who are kind,” he says.',
+    'verhalen.rijstbal2.9': 'At his home the old man shares his rice cakes with him. “The mice sing for those who are kind,” he says.',
     'verhalen.rijstbal2.10': 'The next day the neighbour brings the mice a rice ball and says sorry. And the mice sing again:',
 
     'verhalen.olifanten.title': 'The Elephants and the Mice',
@@ -593,14 +593,14 @@ addStrings({
     'verhalen.rijstbal2.from': 'Das ist der zweite Teil von „Omusubi kororin“, einer Geschichte aus Japan.',
     'verhalen.rijstbal2.1': 'Der Nachbar hört von dem Kästchen mit Reiskuchen. „So ein Kästchen will ich auch!“, sagt er. „Ein noch größeres!“',
     'verhalen.rijstbal2.2': 'Er geht zu dem kleinen Loch und schiebt mit Absicht ein Reisbällchen hinein. Da klingt das Lied:',
-    'verhalen.rijstbal2.3': 'Er bleibt nicht zum Zuhören. Er krabbelt sofort selbst in das Loch, ganz nach unten.',
+    'verhalen.rijstbal2.3': 'Er bleibt nicht stehen, um zuzuhören. Er krabbelt sofort selbst in das Loch, ganz nach unten.',
     'verhalen.rijstbal2.4': 'Die Mäuse sind überrascht. Trotzdem tanzen sie für ihn und singen ihr Lied:',
     'verhalen.rijstbal2.5': 'Aber der Nachbar schaut nur auf die Kästchen. „Wenn die Mäuse weg sind, nehme ich alle mit“, denkt er.',
     'verhalen.rijstbal2.6': 'Dann macht er es wie eine Katze: „Miau! Miau!“ Er hält das für einen schlauen Plan.',
     'verhalen.rijstbal2.7': 'Die Mäuse erschrecken und verstecken sich schnell. Die Lämpchen gehen aus. Es wird still und dunkel.',
     'verhalen.rijstbal2.8': 'Der Nachbar tastet herum, aber er findet nichts. Er krabbelt nach oben, mit leeren Händen und Sand im Haar.',
-    'verhalen.rijstbal2.9': 'Zu Hause teilt der alte Mann seine Reiskuchen mit ihm. „Die Mäuse singen für alle, die freundlich sind“, sagt er.',
-    'verhalen.rijstbal2.10': 'Am nächsten Tag bringt der Nachbar den Mäusen ein Reisbällchen und sagt Entschuldigung. Und die Mäuse singen wieder:',
+    'verhalen.rijstbal2.9': 'Bei sich zu Hause teilt der alte Mann seine Reiskuchen mit ihm. „Die Mäuse singen für alle, die freundlich sind“, sagt er.',
+    'verhalen.rijstbal2.10': 'Am nächsten Tag bringt der Nachbar den Mäusen ein Reisbällchen und entschuldigt sich. Und die Mäuse singen wieder:',
 
     'verhalen.olifanten.title': 'Die Elefanten und die Mäuse',
     'verhalen.olifanten.place': 'Indien',
