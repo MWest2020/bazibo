@@ -10,6 +10,13 @@
 // `x_media`, `x_skip` and `collab_skip`. Pure: no network, no files apart from the hashes' reads.
 // How: docs/how-to/social.md.
 
+/**
+ * When cross-posting began: an approval mail asked before this showed Instagram only, so its akkoord
+ * is for Instagram only (the end of 11 Dec 2026 in Amsterdam; the code was merged that evening, and
+ * every mail asked by it carries the full hash anyway).
+ */
+export const CROSSPOST_SINCE = '2026-12-11T23:00:00.000Z';
+
 /** GoFundMe is only for Instagram (Mark, 7 Dec 2026): a post that mentions it never goes to X. */
 export const GOFUNDME = /go\s*fund\s*me/i;
 export const X_MAX = 280; // X's limit, in its weighted characters
@@ -22,8 +29,12 @@ export const X_VIDEO_MAX_BYTES = 512 * 1024 * 1024; // tweet_video
 export const X_VIDEO_MAX_SECONDS = 140;
 export const COLLAB_MAX = 3; // Graph API v27.0: "up to 3 instagram usernames"
 
-// a link as X sees one: a scheme, or a host with a known top-level domain (bazibo.nl, x.com)
-const URL_RE = /\b(?:https?:\/\/[^\s]+|(?:[a-z0-9-]+\.)+(?:nl|com|be|de|eu|org|net|app|dev|io)(?:\/[^\s]*)?)/gi;
+// what X may see as a link: a scheme, or labels with dots ending in a top-level domain of letters
+// (bazibo.nl, speel.games). X knows the real list; xLength counts each as the larger of 23 and its
+// own length, so it is never low whichever way X decides
+// sure to be a link for X: a scheme, or a top-level domain X certainly knows
+const SURE_LINK = /^(?:https?:\/\/|(?:[a-z0-9-]+\.)+(?:nl|com|be|de|eu|org|net|app|dev|io)(?:\/|$))/i;
+const URL_RE = /\b(?:https?:\/\/[^\s]+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?)/gi;
 // the code points X counts as 1 (twitter-text v3 config); everything else counts 2
 const LIGHT = [[0, 4351], [8192, 8205], [8208, 8223], [8242, 8247]];
 
@@ -33,7 +44,7 @@ const LIGHT = [[0, 4351], [8192, 8205], [8208, 8223], [8242, 8247]];
  */
 export function xLength(text) {
   let n = 0;
-  const s = String(text).replace(URL_RE, (u) => { n += X_URL_WEIGHT; return ''; });
+  const s = String(text).replace(URL_RE, (u) => { n += SURE_LINK.test(u) ? X_URL_WEIGHT : Math.max(X_URL_WEIGHT, [...u].length); return ''; });
   for (const ch of s) {
     const cp = ch.codePointAt(0);
     n += LIGHT.some(([a, b]) => cp >= a && cp <= b) ? 1 : 2;
@@ -71,12 +82,14 @@ export function deriveXCaption(caption, link = 'bazibo.nl') {
     const m = /^swipe\b[^,]*,\s*en\s+(.*)$/i.exec(cta);
     if (m) cta = m[1].charAt(0).toUpperCase() + m[1].slice(1);
   }
-  const tail = cta || link;
+  // a link sentence too long to leave room for the opening: the bare link instead
+  const tail = cta && xLength(cta) <= (X_MAX - X_MARGIN) / 2 ? cta : link;
   const budget = X_MAX - X_MARGIN - xLength(tail) - 2; // two newlines before the tail
   const body = [];
   let used = 0;
   const fits = (t) => used + (body.length ? 2 : 0) + xLength(t) <= budget;
   for (const [i, p] of paras.entries()) {
+    if (ctaPara >= 0 && i > ctaPara) break; // what comes after the link sentence stays off X: the order holds
     // the paragraph that holds the call to action keeps only what comes before it
     let text = p;
     if (i === ctaPara) {

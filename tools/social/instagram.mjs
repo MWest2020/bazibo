@@ -245,7 +245,9 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
       id = await createContainer(g, igId, post);
       invited = wanted;
     } catch (e) {
-      if (!wanted.length) throw e;
+      // only a refusal falls back to no Collab; a server error, a rate limit or a network failure is
+      // tried again by the next run, with the Collab (Graph codes 1, 2, 4, 17, 32, 341, 613 are transient)
+      if (!wanted.length || !(e instanceof GraphError) || !e.status || e.status >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(Number(e.code))) throw e;
       collabError = e.message;
       id = await createContainer(g, igId, { ...post, collaborators: [] });
       invited = [];

@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lint } from './caption.mjs';
 import {
-  X_IMAGE_MAX_BYTES, X_MAX, collaboratorsFor, crosspostOf, crosspostProblems, crossposts, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason,
+  X_IMAGE_MAX_BYTES, X_MAX, X_VIDEO_MAX_BYTES, X_VIDEO_MAX_SECONDS, collaboratorsFor, crosspostOf, crosspostProblems, crossposts, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason,
 } from './crosspost.mjs';
 import { mp4Info, videoProblems } from './mp4.mjs';
 
@@ -153,6 +153,11 @@ export function validateQueue(q, { imgDir } = {}) {
       for (const m of xMediaFor(q, post)) {
         const path = m.file && join(imgDir, m.file);
         if (m.type === 'image/jpeg' && path && existsSync(path) && readFileSync(path).length > X_IMAGE_MAX_BYTES) errs.push(`post ${post.id}: ${m.file} is over 5 MB, X takes images up to 5 MB`);
+        if (m.type === 'video/mp4' && path && existsSync(path)) {
+          if (readFileSync(path).length > X_VIDEO_MAX_BYTES) errs.push(`post ${post.id}: ${m.file} is over 512 MB, X takes videos up to 512 MB`);
+          const secs = reelSeconds(post, imgDir);
+          if (secs && secs > X_VIDEO_MAX_SECONDS) errs.push(`post ${post.id}: ${m.file} is ${Math.round(secs)} s, X takes videos up to ${X_VIDEO_MAX_SECONDS} s`);
+        }
       }
     }
   }
@@ -327,7 +332,7 @@ export function transition(q, state, id, to, { at = new Date(), by = 'cli', note
   s.status = to;
   s.history = [...(s.history || []), { at: at.toISOString(), from, to, by, ...(note ? { note } : {}) }];
   if (to === 'approved') s.approved_hash = hash;
-  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; }
+  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; delete s.collab_invited; delete s.collab_error; }
   Object.assign(s, extra);
   return state;
 }

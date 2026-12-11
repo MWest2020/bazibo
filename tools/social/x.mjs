@@ -25,7 +25,7 @@
 // Price (pay-per-use since Feb 2026): $0.015 per post, $0.20 per post with a link; the link to
 // bazibo.nl makes every Bazibo post the second kind.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { existsSync, renameSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, renameSync, rmSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -75,7 +75,9 @@ export function loadXCredentials(file = xEnvFile(), { authorizing = false } = {}
     if (authorizing) return creds;
     if (!existsSync(tokenFile)) throw new XError(`the X account is not authorized yet: no ${tokenFile} (npm run insta -- x-authorize)`, { code: 'NO_KEYS' });
     privateFile(tokenFile);
-    const t = JSON.parse(readFileSync(tokenFile, 'utf8'));
+    let t;
+    // never JSON.parse's own message: it quotes a piece of the file, which holds the tokens
+    try { t = JSON.parse(readFileSync(tokenFile, 'utf8')); } catch { throw new XError(`${tokenFile} is not valid JSON: authorize again (x-authorize)`); }
     if (!t.access_token || !t.refresh_token) throw new XError(`${tokenFile} has no access_token and refresh_token: authorize again (x-authorize)`);
     return { ...creds, accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_at || 0 };
   }
@@ -133,7 +135,11 @@ async function tokenCall(creds, params, fetch, host = X_HOST) {
   try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
   Object.assign(hide, { accessToken: data.access_token, refreshToken: data.refresh_token });
   if (!res.ok || !data.access_token) throw new XError(redactX(`POST /2/oauth2/token (${params.grant_type}): HTTP ${res.status}: ${data.error_description || data.error || 'no token'}`, hide), { status: res.status, code: data.error });
-  if (!data.refresh_token) throw new XError('POST /2/oauth2/token returned no refresh token: was offline.access granted?');
+  if (!data.refresh_token) {
+    // keep the old refresh token rather than none (X rotates them, but a reply without one must not lose it)
+    if (params.refresh_token) return { ...data, refresh_token: params.refresh_token };
+    throw new XError('POST /2/oauth2/token returned no refresh token: was offline.access granted?');
+  }
   return data;
 }
 
@@ -177,12 +183,33 @@ export async function exchangeCode(creds, { code, verifier, fetch = globalThis.f
   return saveTokens(creds.tokenFile, t, now);
 }
 
-/** A new access token from the refresh token; the new pair is saved before it is used. Mutates creds. */
-export async function refreshX(creds, { fetch = globalThis.fetch, now = Date.now() } = {}) {
-  const t = await tokenCall(creds, { grant_type: 'refresh_token', refresh_token: creds.refreshToken }, fetch);
-  const saved = saveTokens(creds.tokenFile, t, now);
-  Object.assign(creds, { accessToken: saved.access_token, refreshToken: saved.refresh_token, expiresAt: saved.expires_at });
-  return creds;
+/**
+ * A new access token from the refresh token; the new pair is saved before it is used. Mutates creds.
+ * One refresh at a time (`<token file>.lock`): X rotates refresh tokens, so two at once would leave
+ * one with a dead token; the one that waits takes the pair the other saved.
+ */
+export async function refreshX(creds, { fetch = globalThis.fetch, now = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const lock = `${creds.tokenFile}.lock`;
+  let fd = null;
+  for (let i = 0; i < 30 && fd === null; i++) {
+    try { fd = openSync(lock, 'wx'); } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      await wait(500);
+      if (existsSync(creds.tokenFile)) {
+        try {
+          const t = JSON.parse(readFileSync(creds.tokenFile, 'utf8'));
+          if (t.refresh_token !== creds.refreshToken && t.expires_at - 120_000 > now) { Object.assign(creds, { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_at }); return creds; }
+        } catch { /* half written: wait on */ }
+      }
+    }
+  }
+  if (fd === null) throw new XError(`${lock} is held: another refresh is running, or a crashed one left it (remove it)`);
+  try {
+    const t = await tokenCall(creds, { grant_type: 'refresh_token', refresh_token: creds.refreshToken }, fetch);
+    const saved = saveTokens(creds.tokenFile, t, now);
+    Object.assign(creds, { accessToken: saved.access_token, refreshToken: saved.refresh_token, expiresAt: saved.expires_at });
+    return creds;
+  } finally { closeSync(fd); rmSync(lock, { force: true }); }
 }
 
 // RFC 3986 percent-encoding, as OAuth 1.0a wants it
@@ -256,7 +283,10 @@ export async function verifyX(x, username) {
 }
 
 /** A text without its links (X turns them into t.co links and adds one for the media), for the twin check. */
-export const xComparable = (s) => String(s).replace(/https?:\/\/\S+/g, '').replace(/\b(?:[a-z0-9-]+\.)+(?:nl|com|be|de|eu|org|net|app|dev|io)\b\S*/gi, '').replace(/\s+/g, ' ').trim();
+export const xComparable = (s) => String(s)
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&') // X returns text HTML-escaped
+  .replace(/https?:\/\/\S+/g, '').replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b\S*/gi, '')
+  .replace(/\s+/g, ' ').trim();
 
 /** Uploads one image (JPEG bytes); returns the media id. */
 export async function uploadImage(x, bytes) {

@@ -21,7 +21,7 @@ import {
   isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
 import { HOSTS, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
-import { collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
+import { CROSSPOST_SINCE, X_MAX, collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
 import { authorizeUrl, exchangeCode, loadXCredentials, pkce, publishX, redactX, verifyX, waitForCallback, xClient } from './x.mjs';
 
 const USAGE = `npm run insta -- <command>
@@ -120,6 +120,11 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   if (o.account !== undefined && q.account !== o.account) fail(`${queueFile} is the queue of ${q.account}, not ${o.account}`);
   const imgDir = imgDirFor(q.account);
   const stateFile = o.state ? resolve(o.state) : stateFileFor(q.account);
+  // a command that changes the state takes the live run's lock, so neither overwrites the other
+  // (a reopen lost under a run that saves its own copy would let the post go out)
+  const mutates = MUTATING.has(cmd) && !o['dry-run'];
+  const held = mutates ? takeLock(stateFile, 'a post-due --live (or another command) is busy with') : null;
+  try {
   const state = loadState(stateFile);
   const need = (id) => findPost(q, id) || fail(`no post ${id || '(none given)'} in ${queueFile}`);
   if (o.now && (cmd !== 'post-due' || o.live)) fail('--now is for a post-due dry run only');
@@ -180,7 +185,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       let note = '';
       // a mail from before 11 Dec 2026 showed Instagram only: that akkoord is for the Instagram post
       // only (no X, no Collab at publishing; X follows through the catch-up)
-      if (asked !== hash && asked === contentHash(post, imgDir)) { hash = asked; note = ' for Instagram only (its mail was from before X and Collab)'; }
+      if (asked !== hash && asked === contentHash(post, imgDir) && askedBeforeCrosspost(state.posts?.[arg])) { hash = asked; note = ' for Instagram only (its mail was from before X and Collab)'; }
       if (hash !== asked) fail(`${arg} changed after the approval mail went out: not approving. Run reopen ${arg}, then ask again`);
       transition(q, state, arg, 'approved', { at: now, by: 'mark', hash });
       saveState(state, stateFile);
@@ -204,19 +209,12 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     case 'post-due': {
       if (!o.live) return postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
       // one live run at a time: a second one would make its own container and post twice
-      const lock = `${stateFile}.lock`;
-      mkdirSync(dirname(lock), { recursive: true });
-      let fd;
-      try { fd = openSync(lock, 'wx'); } catch (e) {
-        if (e.code === 'EEXIST') fail(`another post-due --live holds ${lock}; if none is running (a crash), check Instagram, then remove the file`);
-        throw e;
-      }
+      const release = takeLock(stateFile, 'another post-due --live holds');
       try {
-        writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
         const fresh = loadQueue(queueFile);
         if (fresh.account !== q.account) fail(`${queueFile} changed account during the run: not posting`);
         return await postDue(fresh, loadState(stateFile), stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
-      } finally { closeSync(fd); rmSync(lock, { force: true }); }
+      } finally { release(); }
     }
     case 'verify-token': {
       if (settingsProblems(q).length) fail(`the queue settings have problems:\n${settingsProblems(q).join('\n')}`);
@@ -291,8 +289,13 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       for (const v of views(q, state)) {
         if (v.status !== 'posted' || state.posts?.[v.id]?.x?.tweet_id || xSkipReason(q, v)) continue;
         if (cu.items.some((i) => i.id === v.id)) continue;
+        // only what went out on Instagram: the content must still be what Mark approved for it
+        if (!approvalScope(q, v, state.posts?.[v.id]?.approved_hash, imgDir)) { out(`skipped ${v.id}: its content changed after Instagram (or the state has no approval for it); not for the catch-up`); continue; }
+        const text = xCaptionFor(q, v);
+        if (xLength(text) > X_MAX) { out(`skipped ${v.id}: its X text is ${xLength(text)} characters`); continue; }
         cu.items.push({ id: v.id, x_hash: xHash(q, v, imgDir), added_at: now.toISOString(), mail: o.mail });
         added.push(v.id);
+        out(`${v.id} on X: ${xMediaFor(q, v).length} media, this text:\n${text.split('\n').map((l) => `  | ${l}`).join('\n')}`);
       }
       saveState(state, stateFile);
       out(added.length ? `recorded Mark's mail ${o.mail} as the X approval of: ${added.join(', ')}` : `recorded Mark's mail ${o.mail}; no new posts to add`);
@@ -327,6 +330,21 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     }
     default: fail(`unknown command ${cmd}\n\n${USAGE}`);
   }
+  } finally { if (held) held(); }
+}
+
+const MUTATING = new Set(['ask', 'approve', 'reject', 'reopen', 'x-retry', 'x-catchup-approve']);
+/** Takes `<state>.lock` (fails when it is held); returns the function that releases it. */
+function takeLock(stateFile, what) {
+  const lock = `${stateFile}.lock`;
+  mkdirSync(dirname(lock), { recursive: true });
+  let fd;
+  try { fd = openSync(lock, 'wx'); } catch (e) {
+    if (e.code === 'EEXIST') fail(`${what} ${lock}: try again in a few minutes; if nothing is running (a crash), check Instagram and X, then remove the file`);
+    throw e;
+  }
+  writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+  return () => { closeSync(fd); rmSync(lock, { force: true }); };
 }
 
 const KIND = { facebook: 'system-user token', instagram: 'Instagram Login token' };
@@ -358,7 +376,7 @@ async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl
   let err = null;
   try { rc = await postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock); } catch (e) { err = e; }
   if (crosspostOf(q)) {
-    try { await crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock); } catch (e) { out(`crosspost: FAILED: ${e.message}`); }
+    try { await crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock); } catch (e) { out(`crosspost: FAILED: ${scrub(e.message)}`); }
   }
   if (err) throw err;
   return rc;
@@ -435,7 +453,8 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
     const r = await publish(g, me.user_id, reel ? { reel: reelMedia, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
       sleep, containerId: post.container_id,
-      onContainer: (id, info = {}) => save({ container_id: id, ...(info.collaborators ? { collab_invited: info.collaborators } : {}), ...(info.collab_error ? { collab_error: redact(info.collab_error, creds.token) } : {}) }),
+      // a new container replaces what an earlier one said about the Collab (a stale refusal must not post a story)
+      onContainer: (id, info = {}) => save({ container_id: id, collab_invited: info.collaborators || [], collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null }),
       isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
     });
     const postedAt = clock().toISOString();
@@ -443,7 +462,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     // an akkoord from before 11 Dec 2026 (Instagram only): X gets the post through the catch-up,
     // under the approval Mark gave for that by mail (x-catchup-approve), once it is recorded
     const cu = state.x_catchup;
-    if (scope === 'instagram' && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
+    if (scope === 'instagram' && askedBeforeCrosspost(state.posts[post.id]) && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
       cu.items.push({ id: post.id, x_hash: xHash(q, post, imgDir), added_at: postedAt, mail: cu.approval.mail, note: 'approved for Instagram before 11 Dec 2026' });
     }
     saveState(state, stateFile);
@@ -460,6 +479,18 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
   }
 }
 
+/** True when the post's last approval mail went out before cross-posting began (it showed Instagram only). */
+const askedBeforeCrosspost = (s) => {
+  const asked = (s?.history || []).filter((h) => h.to === 'awaiting-approval').at(-1);
+  return !!asked && asked.at < CROSSPOST_SINCE;
+};
+/** A message without any token the run may hold (Instagram, X). */
+function scrub(msg) {
+  let m = String(msg);
+  try { m = redact(m, loadCredentials().token); } catch { /* no token file */ }
+  try { m = redactX(m, loadXCredentials()); } catch { /* no X keys */ }
+  return m;
+}
 const collabParam = (c) => (c.length ? `, collaborators=${JSON.stringify(c)}` : '');
 function xKeysNote() { try { const c = loadXCredentials(); return `@${c.username} in ${c.file}`; } catch (e) { return e.message; } }
 const X_TRIES = 3;
@@ -501,7 +532,7 @@ function xNext(q, state, now, imgDir) {
   const list = xOrder(q, state, imgDir);
   const fresh = list.find((c) => c.post.posted_at && day(c.post.posted_at) === today);
   if (fresh) return { ...fresh, reason: 'on Instagram today' };
-  if (Object.values(state.posts || {}).some((s) => s.x?.posted_at && !s.x.existing && day(s.x.posted_at) === today)) {
+  if (Object.values(state.posts || {}).some((s) => s.x?.posted_at && day(s.x.posted_at) === today)) {
     return { post: null, reason: 'there is a post on X from today already; the catch-up goes on tomorrow' };
   }
   if (!list.length) return { post: null, reason: 'nothing waits for X' };
@@ -570,6 +601,7 @@ async function crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock) {
   s.x = { ...(s.x || {}), kind: next.kind, tries: (s.x?.tries || 0) + 1, last_try: clock().toISOString() };
   save();
   try {
+    if (xLength(xCaptionFor(q, next.post)) > X_MAX) throw new Error(`the X text is ${xLength(xCaptionFor(q, next.post))} characters, more than ${X_MAX}`);
     const media = xMediaFor(q, next.post).map((m) => ({ type: m.type, bytes: readFileSync(join(imgDir, m.file)) }));
     const r = await publishX(xClient({ creds: xc, fetch: fetchImpl }), { text: xCaptionFor(q, next.post), media }, { username: xc.username, sleep });
     s.x = { status: 'posted', kind: next.kind, tweet_id: r.tweet_id, url: r.url, posted_at: clock().toISOString(), existing: r.existing, x_hash: xHash(q, next.post, imgDir), tries: s.x.tries };

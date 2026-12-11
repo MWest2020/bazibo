@@ -431,7 +431,7 @@ test('the CLI: nothing goes to X or as a Collab without an akkoord that covered 
     // an akkoord from before 11 Dec 2026: asked and approved with the Instagram-only hash
     const s = { posts: {} };
     const q = loadQueue(c.queueFile);
-    transition(q, s, '00-dertig-spellen', 'awaiting-approval', { extra: { asked_hash: contentHash(q.posts[0]) } });
+    transition(q, s, '00-dertig-spellen', 'awaiting-approval', { at: at('2026-12-10T20:06:00Z'), extra: { asked_hash: contentHash(q.posts[0]) } });
     writeFileSync(c.stateFile, JSON.stringify(s));
     await c.run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
     assert.match(c.log.join(''), /approved for Instagram only/);
@@ -486,7 +486,7 @@ function postedState(q) {
   const s = { posts: {} };
   for (const [id, t, mid] of [['00-dertig-spellen', '2026-12-03T18:05:58.301Z', '18102859442390858'], ['dec-7-appstore', '2026-12-07T18:06:06.315Z', '17967931890248872'], ['dec-8-update', '2026-12-10T18:07:40.217Z', '18105305495430787']]) {
     const p = q.posts.find((x) => x.id === id);
-    transition(q, s, id, 'awaiting-approval', {});
+    transition(q, s, id, 'awaiting-approval', { at: at('2026-12-02T19:05:00Z') });
     transition(q, s, id, 'approved', { by: 'mark', hash: contentHash(p) });
     transition(q, s, id, 'posted', { extra: { ig_media_id: mid, posted_at: t } });
   }
@@ -645,5 +645,68 @@ test('the CLI with OAuth 2.0 keys: an expired access token is refreshed, the pos
     assert.equal(xs[0].path, '/2/oauth2/token');
     assert.ok(xs.slice(1).every((x) => x.auth === 'Bearer ATnew'));
     assert.ok(!c.log.join('').includes('ATold') && !c.log.join('').includes('RTold') && !c.log.join('').includes('RTnew'));
+  } finally { c.done(); }
+});
+
+test('review fixes: the X text keeps the caption\'s order and stays under 280 with a long link sentence; xLength counts an unknown domain at its full length; the twin check reads X\'s escaped text', () => {
+  assert.equal(deriveXCaption('Intro.\n\nSpeel op bazibo.nl.\n\nNieuw elke week.'), 'Intro.\n\nSpeel op bazibo.nl.');
+  const longCta = `Intro.\n\n${'Heel lang verhaal en '.repeat(12)}speel op bazibo.nl.`;
+  const t = deriveXCaption(longCta);
+  assert.ok(xLength(t) <= X_MAX, `${xLength(t)}`);
+  assert.ok(t.startsWith('Intro.') && t.endsWith('bazibo.nl'));
+  assert.equal(xLength('Kijk op speel.games'), 'Kijk op '.length + 23);
+  assert.equal(xLength('Kijk op een-heel-lange-naam.games'), 'Kijk op '.length + 'een-heel-lange-naam.games'.length);
+  assert.equal(xComparable('Bol &amp; Punt &lt;3\n\nhttps://t.co/x'), xComparable('Bol & Punt <3\n\nbazibo.nl'));
+  assert.equal(xComparable('Kijk op speel.games nu'), 'Kijk op nu');
+});
+
+test('review fixes: a transient Graph error never drops the Collab; moving back to draft forgets the Collab outcome', async () => {
+  const flaky = fakeGraph((m, path, p) => {
+    if (m === 'GET' && path === '42/media') return { data: [] };
+    if (m === 'POST' && path === '42/media') return { error: { message: 'Service temporarily unavailable', code: 2 } };
+    return {};
+  });
+  await assert.rejects(publish(flaky.g, '42', { images: [{ url: 'u', alt: 'a' }], caption: 'c', collaborators: ['markwesterweel'] }, { sleep: noSleep }), /temporarily unavailable/);
+  assert.equal(flaky.calls.filter((c) => c.method === 'POST').length, 1, 'not made again without the Collab');
+  const q = clone(F);
+  const s = { posts: {} };
+  transition(q, s, q.posts[0].id, 'awaiting-approval', {});
+  transition(q, s, q.posts[0].id, 'approved', { hash: 'h', by: 'mark' });
+  Object.assign(s.posts[q.posts[0].id], { collab_invited: [], collab_error: 'refused once' });
+  transition(q, s, q.posts[0].id, 'draft', {});
+  assert.equal(s.posts[q.posts[0].id].collab_error, undefined);
+  assert.equal(s.posts[q.posts[0].id].collab_invited, undefined);
+});
+
+test('review fixes: a broken token file never quotes itself; approve waits for a live run\'s lock; the catch-up skips a post changed since Instagram; an Instagram-only akkoord is only for mails from before 11 Dec', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'x-broken-'));
+  try {
+    writeFileSync(join(dir, 'x.env'), 'X_USERNAME=bazibo_nl\nX_CLIENT_ID=cid\n', { mode: 0o600 });
+    writeFileSync(join(dir, 'x-oauth2.json'), '{"access_token": SECRETTOKEN', { mode: 0o600 });
+    assert.throws(() => loadXCredentials(join(dir, 'x.env')), (e) => /not valid JSON/.test(e.message) && !e.message.includes('SECRET'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const c = cli();
+  try {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    writeFileSync(`${c.stateFile}.lock`, 'busy');
+    await assert.rejects(c.run(['approve', '00-dertig-spellen'], '2026-12-12T10:05:00Z'), /busy with .*\.lock: try again/);
+    rmSync(`${c.stateFile}.lock`);
+    await c.run(['approve', '00-dertig-spellen'], '2026-12-12T10:05:00Z');
+    // the catch-up: a post whose caption changed after it went on Instagram is not taken
+    const q = loadQueue(c.queueFile);
+    writeFileSync(c.stateFile, JSON.stringify(postedState(q)));
+    const changed = clone(q);
+    changed.posts.find((p) => p.id === 'dec-7-appstore').caption += ' Extra.';
+    writeFileSync(c.queueFile, JSON.stringify(changed, null, 2) + '\n');
+    await c.run(['x-catchup-approve', '--mail', MAIL], '2026-12-12T12:00:00Z');
+    assert.match(c.log.join(''), /skipped dec-7-appstore: its content changed after Instagram/);
+    assert.deepEqual(c.state().x_catchup.items.map((i) => i.id).sort(), ['00-dertig-spellen', 'dec-8-update']);
+    writeFileSync(c.queueFile, FIXTURE);
+    // asked on 12 Dec with an Instagram-only hash (it was not cross-posted then), then cross-posted: no akkoord
+    const s = { posts: {} };
+    const qq = loadQueue(c.queueFile);
+    transition(qq, s, '00-dertig-spellen', 'awaiting-approval', { at: at('2026-12-12T09:00:00Z'), extra: { asked_hash: contentHash(qq.posts[0]) } });
+    writeFileSync(c.stateFile, JSON.stringify(s));
+    await assert.rejects(c.run(['approve', '00-dertig-spellen'], '2026-12-12T11:00:00Z'), /changed after the approval mail/);
   } finally { c.done(); }
 });

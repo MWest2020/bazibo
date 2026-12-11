@@ -283,8 +283,8 @@ so a change to any of them after the mail blocks `approve`, and after the akkoor
 A carousel of more than four: X takes four images per post, so the first four go, and the mail says
 so and how to pick others ("X: 1, 3, 5, 8" in Mark's answer becomes `x_media` in a PR and a new mail).
 
-An akkoord on a mail from before 11 Dec 2026 (its hash is the Instagram-only one) still counts, for
-Instagram only: that post goes out without Collab and without X (`approve` and `post-due` say so),
+An akkoord on a mail asked before cross-posting began (`CROSSPOST_SINCE`, the end of 11 Dec 2026;
+its hash is the Instagram-only one) still counts, for Instagram only: that post goes out without Collab and without X (`approve` and `post-due` say so),
 and X gets it through the catch-up below.
 
 ### The X text
@@ -304,7 +304,8 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
 1. **Collab**: the post's own container (the image, the carousel, not its items, or the reel) has
    `collaborators=["markwesterweel"]` (Graph API v27.0: "For Feed image, Reels and Carousels only. A
    list of up to 3 instagram usernames"). If Instagram refuses the container with it, the same post
-   is made without, and the reason is kept for the story.
+   is made without, and the reason is kept for the story. A server error, a rate limit or a network
+   failure is no refusal: the run stops and the next one tries again, with the Collab.
 2. **The invite**: the system-user token is assigned to `markwesterweel` too, so the run accepts the
    invite for Mark, as he asked: `GET /<his id>/collaboration_invites`, then
    `POST /<his id>/collaboration_invites` with `media_id` and `accept=true` (Instagram API with
@@ -322,6 +323,10 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
    keys must answer as `X_USERNAME`, and the account's last 10 posts must not have the same text
    (links aside); if one does, that post is recorded instead (a lost state file never posts twice).
 
+Commands that change the state (`ask`, `approve`, `reject`, `reopen`, `x-retry`,
+`x-catchup-approve`) take the same lock as `post-due --live`, so neither overwrites the other; while
+a run holds it they stop with "try again in a few minutes". The X token refresh has its own lock.
+
 Each outcome goes into the state file (`collab_invited`, `collab_error`, `collab`, `story`, `x`),
 never into the checkout. None of them stops the Instagram part, and an Instagram error is reported
 after they ran. Three failed X tries stop that post (`x-retry <id>` clears it). The lines the run
@@ -333,7 +338,8 @@ copies those into the digest notes.
 The posts that are on Instagram and not on X go to X one a day, the newest first, in the posting
 window. Mark approved that in his mail; `npm run insta -- x-catchup-approve --mail <its Gmail id>`
 records it in the state (`x_catchup`: the mail, and per post the hash of its X text and media at
-that moment). The round then takes, in the window: a post that went on Instagram today first (that
+that moment) and prints each post's X text, so the mail to Mark can show them. A post whose content
+changed since it went on Instagram (its approved hash no longer matches) is skipped. The round then takes, in the window: a post that went on Instagram today first (that
 is "the same moment"); otherwise, if nothing went to X today, the newest waiting post. A post whose
 X content changed after the mail waits. A post approved before 11 Dec that goes on Instagram later
 joins the catch-up by itself, under the same mail. Nothing goes to X without either a full akkoord or
