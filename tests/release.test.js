@@ -12,7 +12,7 @@ import { LANGS } from '../web/js/i18n.js';
 const WEB = new URL('../web/', import.meta.url);
 
 // Flags for one change shared by several games, each named here with the games it touches.
-const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier'] }); // the final board stays in sight (web/js/endboard.js)
+const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'] }); // the final board stays in sight (web/js/endboard.js)
 // Flags of the whole app, no game of its own, each named here with what it switches.
 const APP = Object.freeze({
   'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',
@@ -94,7 +94,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
 // flags wait for the store forms and a store version (#174, #163).
-const WAITING = ['verhalen-lage-landen', 'verhalen-omusubi2', 'verhalen-esopet', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+const WAITING = ['kamertje', 'verhalen-lage-landen', 'verhalen-omusubi2', 'verhalen-esopet', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

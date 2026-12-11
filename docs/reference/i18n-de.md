@@ -108,6 +108,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | vier | Vier op een rij | Vier in einer Reihe* (not "Vier gewinnt", a trademark) |
 | dammen | Dammen | Dame |
 | baghchal | Tijgers en geitjes (Bagh‑Chal) | Tiger und Ziegen (Bagh‑Chal) |
+| kamertje | Kamertje verhuren | Käsekästchen (the traditional German name of the paper game) |
 | schaak | Schaken | Schach |
 | ganzen | Ganzenbord | Gänsespiel |
 | pachisi | Ludo, "met één dobbelsteen" | Ludo, "mit einem Würfel" (not "Mensch ärgere Dich nicht", a trademark) |

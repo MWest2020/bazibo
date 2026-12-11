@@ -13,6 +13,7 @@ export const LOADERS = Object.freeze({
   vier: () => import('../games/vier/vier.js').then((m) => m.createVier),
   dammen: () => import('../games/dammen/dammen.js').then((m) => m.createDammen),
   baghchal: () => import('../games/baghchal/baghchal.js').then((m) => m.createBaghchal),
+  kamertje: () => import('../games/kamertje/kamertje.js').then((m) => m.createKamertje),
   schaak: () => import('../games/schaak/schaak.js').then((m) => m.createSchaak),
   ganzen: () => import('../games/ganzen/ganzen.js').then((m) => m.createGanzen),
   pachisi: () => import('../games/pachisi/pachisi.js').then((m) => m.createPachisi),

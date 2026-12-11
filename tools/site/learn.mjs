@@ -28,6 +28,7 @@ export const LEARN = Object.freeze({
   vier: { nl: 'Vooruitdenken en om de beurt spelen.', en: 'Thinking ahead and taking turns.' },
   dammen: { nl: 'Een bordspel met echte regels: vooruitdenken, slaan en om de beurt spelen.', en: 'A board game with real rules: thinking ahead, capturing and taking turns.' },
   baghchal: { nl: 'Samen insluiten of springen: twee kanten met elk eigen regels.', en: 'Hemming in or jumping: two sides with rules of their own.' },
+  kamertje: { nl: 'Vooruitdenken, tellen en om de beurt spelen: geef je tegenstander geen hokje cadeau.', en: 'Thinking ahead, counting and taking turns: never hand your opponent a box.' },
   schaak: { nl: 'Schaken met alle regels: elk stuk laat zien waar het heen mag.', en: 'Chess with every rule: each piece shows where it may go.' },
   ganzen: { nl: 'Tellen met twee dobbelstenen en vakjes aftellen.', en: 'Counting two dice and counting the squares.', area: 'rekenen' },
   pachisi: { nl: 'Ogen van de dobbelsteen tellen, om de beurt spelen en tegen je verlies kunnen.', en: 'Counting the dots on a die, taking turns and being a good sport.' },

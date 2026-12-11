@@ -20,6 +20,7 @@ row in the README's games table.
 - [Vier op een rij / Four in a Row](games/vier.md) (`vier`)
 - [Dammen / Checkers](games/dammen.md) (`dammen`)
 - [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](games/baghchal.md) (`baghchal`)
+- [Kamertje verhuren / Dots and Boxes](games/kamertje.md) (`kamertje`)
 - [Schaken / Chess](games/schaak.md) (`schaak`)
 - [Ganzenbord / Game of the Goose](games/ganzen.md) (`ganzen`)
 - [Ludo / Ludo](games/pachisi.md) (`pachisi`)

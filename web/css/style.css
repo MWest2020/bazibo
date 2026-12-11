@@ -167,7 +167,7 @@
   .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
-  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) {
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key, .kv-board) {
   --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e;
   --bz-brand: #4f43c4; --bz-brand-dark: #382e9c; --bz-brand-tint: #edeafb; --bz-brand-edge: #c8c2f0;
   --bz-brand-press: #382e9c; --bz-on-brand: #fff; --bz-on-accent: #28245c; --bz-surface: #ffffff;
@@ -189,7 +189,7 @@
   .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
-  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key) { color: var(--bz-ink); }
+  [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key, .kv-board) { color: var(--bz-ink); }
 
 * { box-sizing: border-box; }
 
