@@ -497,7 +497,7 @@ same queue, approval mail, pacing and checks as any post. A reel is that day's o
 - `video`: an MP4 under the account's `img/` folder. `npm test` and `check` hold it to Instagram's
   reel specs (Graph API reference, checked 10 Dec 2026, v27.0): MP4 with the moov atom first and no
   edit list, H.264 (or HEVC), 23-60 fps, AAC at most 48 kHz mono or stereo. And to Bazibo's own:
-  1080x1920 (9:16), 3-60 s (the recorder makes 15-30 s, up to 35 for a scene with `maxSeconds`), at most 20 MB (Cloudflare Pages serves 25 MiB
+  1080x1920 (9:16), 3-60 s (the recorder makes 15-30 s, up to 60 for a scene with `maxSeconds`), at most 20 MB (Cloudflare Pages serves 25 MiB
   per file). `tools/social/mp4.mjs` reads this from the file itself, without ffprobe.
 - `cover` (optional): a JPEG of 1080x1920 under 8 MB, sent as `cover_url`. Or `thumb_offset`
   (milliseconds into the video) instead; not both, as Instagram ignores `thumb_offset` next to a cover.
@@ -538,11 +538,11 @@ timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySw
    dot where the finger is. Only the game: no camera, no microphone, no people, no data of anyone.
 4. The sound is the game's own: every Web Audio context the app makes also feeds a tap that keeps
    its samples and when they played. No other music, ever. A scene with no sound gets a silent track.
-5. ffmpeg puts a title card before (2.2 s: the kit's header, the game's tile, the title, the
-   footer "bazibo.nl · 3–10 jaar · zonder reclame"; also the cover) and a card after (2.6 s, on ink:
-   "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
+5. ffmpeg puts a title card before (2.2 s, or its reading time with `pace: 'calm'`: the kit's header,
+   the game's tile, the title, the footer "bazibo.nl · 3–10 jaar · zonder reclame"; also the cover)
+   and a card after (2.6 s, or its reading time, on ink: "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
    CRF 22, at most 6 Mbit/s), AAC 128 kbps 48 kHz stereo, `+faststart`, no edit list. The whole reel
-   must be 15-30 s (a scene may set `maxSeconds`, at most 35), or the tool stops and names the length.
+   must be 15-30 s (a scene may set `maxSeconds`, at most 60), or the tool stops and names the length.
 
 ffmpeg needs libx264: `FFMPEG=<path>`, an `ffmpeg` on the PATH, or else the static build of the
 `imageio-ffmpeg` wheel through `uv` (what the agent host uses).
@@ -575,8 +575,18 @@ cards (Fredoka, the kicker small above), and the steps after it run under it, so
 unseen (`{ open: '<game>', fast: true }` skips the smooth scroll there); `{ unsay: true }` fades it away
 (a scene may not end with it up). The card is styled through the CSSOM and its font loaded from bytes
 (FontFace), as the app's CSP allows no inline style. A scene of several games may
-set `maxSeconds` (at most 35), and `intro: { dark: true, mark: true }` makes the title card ink with the
-Bazibo mark instead of a game's tile.
+set `maxSeconds` (at most 60, the queue's limit for a reel), and `intro: { dark: true, mark: true }`
+makes the title card ink with the Bazibo mark instead of a game's tile.
+
+**Tempo.** Mark, 12 Dec 2026, on the first updates reel (28 s): "Opzet filmpje is goed, maar gaat
+allemaal iets te snel. het tempo ligt te hoog om het goed te volgen." So a card stays up long enough to
+read: about 2.5 words a second plus 1 s, at least 2.5 s (`readSeconds` in `tools/social/reel.mjs`;
+a say card's kicker is a short label and does not count). `unsay` waits until the say card has been up
+that long, however quickly the steps under it ran (`hold: <ms>` on the say step sets another time).
+A scene with `pace: 'calm'` also holds its title card and the card after by that rule, and pauses
+450 ms before and after every tap the viewer sees (not under a say card), with drags and lines of
+1.1 s; then give each result a wait of 1.5-2 s and cut fewer shots rather than hurry. The updates reel
+does this and is 40-55 s.
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it

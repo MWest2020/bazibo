@@ -2,7 +2,7 @@
 // Records a reel of a Bazibo game: Playwright plays a scripted scene (tools/social/reels/<name>.mjs)
 // on a phone in portrait (360x640 at 3x = 1080x1920), the page is filmed with Chrome's screencast and
 // the game's own sound is taken from its Web Audio graph; ffmpeg puts a title card before and a
-// card after it and encodes the reel (H.264/AAC MP4, 9:16, 15-30 s) plus a cover JPEG into
+// card after it and encodes the reel (H.264/AAC MP4, 9:16, 15-30 s, a scene of several games up to 60 s) plus a cover JPEG into
 // social/img/<scene id>/. Only the game: no people, no camera, no microphone, no user data.
 // By default it plays a copy of origin/production (git archive), served on 127.0.0.1, so the flags are
 // production's: what the reel shows is live on bazibo.nl. How: docs/how-to/social.md, "Reels".
@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { launch } from './browser.mjs';
 import { ROOT } from './queue.mjs';
 import { videoProblems } from './mp4.mjs';
-import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, VIEW, concatList, encodeArgs, introCard, maxSeconds, outroCard, sayScript, sceneProblems, wav } from './reel.mjs';
+import { AUDIO_TAP, CALM, FINGER_DOT, LENGTH, OUT, VIEW, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, readSeconds, sayScript, sceneProblems, wav } from './reel.mjs';
 
 const USAGE = `npm run reel -- <scene> [options]
 
@@ -80,9 +80,15 @@ async function loadScene(name) {
   return scene;
 }
 
-/** The scene's steps on the page: real taps and finger drags (CDP touch events), with waits. */
-export async function play(page, cdp, steps) {
+/**
+ * The scene's steps on the page: real taps and finger drags (CDP touch events), with waits. pace
+ * 'calm' (CALM): a pause before and after each touch the viewer sees, and slower drags. A say card
+ * stays up at least its `hold` (default: the reading rule) before `unsay` takes it away.
+ */
+export async function play(page, cdp, steps, { pace } = {}) {
   const wait = (ms) => page.waitForTimeout(ms);
+  const calm = pace === 'calm';
+  let say = null; // { at (ms, Date.now), hold (ms) } while a say card is up
   const box = async (sel) => {
     const el = page.locator(sel).filter({ visible: true }).first();
     await el.waitFor({ state: 'visible', timeout: 8000 });
@@ -114,6 +120,11 @@ export async function play(page, cdp, steps) {
   };
   const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
   for (const [n, s] of steps.entries()) {
+    // calm: the viewer sees the screen before a finger comes, and the result after it (not under a say card)
+    const seen = calm && !say && (s.open || s.tap || s.drag || s.path);
+    // by the clock from the step's start, so finding the element on a busy machine is part of the pause
+    const t0 = Date.now();
+    const ready = () => (seen ? wait(Math.max(0, t0 + CALM.before - Date.now())) : null);
     try {
       if (s.open) {
         const tile = page.locator(`#tile-${s.open}`);
@@ -121,26 +132,34 @@ export async function play(page, cdp, steps) {
         await tile.evaluate((el, fast) => el.scrollIntoView({ behavior: fast ? 'instant' : 'smooth', block: 'center' }), !!s.fast);
         await wait(s.fast ? 60 : 700);
         const [x, y] = centre(await box(`#tile-${s.open}`));
+        await ready();
         await touch('touchStart', x, y); await wait(90); await touch('touchEnd');
       } else if (s.tap) {
         const b = await box(s.tap);
         const [x, y] = s.at ? [b.x + s.at[0] * b.width, b.y + s.at[1] * b.height] : centre(b);
+        await ready();
         await touch('touchStart', x, y); await wait(90); await touch('touchEnd');
       } else if (s.drag) {
         const from = centre(await box(s.drag));
         const [tx, ty] = centre(await box(s.to));
+        await ready();
         // a little first move, so the game sees a drag and lifts the piece, then the way there
-        await line([from, [from[0], from[1] - 12], [tx, ty + (s.dy || 0)]], s.ms || 700);
+        await line([from, [from[0], from[1] - 12], [tx, ty + (s.dy || 0)]], s.ms || (calm ? CALM.dragMs : 700));
       } else if (s.path) {
         const b = await box(s.path);
-        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || 900);
+        await ready();
+        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || (calm ? CALM.dragMs : 900));
       } else if (s.scroll) {
         await page.locator(s.scroll).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         await wait(600);
       } else if ('say' in s) {
         await page.evaluate(([t, k]) => window.__reelSay(t, k), [s.say, s.kicker || '']);
         await wait(300); // its fade in
+        say = { at: Date.now(), hold: s.hold ?? Math.round(readSeconds(s.say) * 1000) };
       } else if (s.unsay) {
+        // long enough to read, however quick the steps under it were
+        if (say) await wait(Math.max(0, say.at + say.hold - Date.now()));
+        say = null;
         await page.evaluate(() => window.__reelUnsay());
         await wait(300); // its fade out
       } else if (s.card) {
@@ -152,6 +171,7 @@ export async function play(page, cdp, steps) {
     } catch (e) {
       throw new Error(`step ${n + 1} (${JSON.stringify(s)}): ${e.message.split('\n')[0]}`);
     }
+    if (seen) await wait(CALM.after);
     if (typeof s.wait === 'number') await wait(s.wait);
   }
 }
@@ -233,7 +253,7 @@ export async function main(argv = process.argv.slice(2)) {
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: OUT.width, maxHeight: OUT.height, everyNthFrame: 1 });
     await page.waitForTimeout(400);
     const start = Date.now() / 1000;
-    await play(page, cdp, scene.steps);
+    await play(page, cdp, scene.steps, { pace: scene.pace });
     const end = Date.now() / 1000;
     await page.waitForTimeout(300);
     await cdp.send('Page.stopScreencast');
@@ -258,8 +278,9 @@ export async function main(argv = process.argv.slice(2)) {
     await render(introCard(scene.intro, { tile: pathToFileURL(tileFile).href }), introFile);
     await render(outroCard(scene.outro), outroFile);
 
-    const intro = cards ? { file: introFile, seconds: LENGTH.intro } : null;
-    const outro = cards ? { file: outroFile, seconds: LENGTH.outro } : null;
+    const held = cardSeconds(scene);
+    const intro = cards ? { file: introFile, seconds: held.intro } : null;
+    const outro = cards ? { file: outroFile, seconds: held.outro } : null;
     const { text, seconds } = concatList(frames, { start, end, intro, outro });
     // --no-cards is a look at the scene only: no length rule then
     if (cards && (seconds < LENGTH.min || seconds > maxSeconds(scene))) throw new Error(`${seconds.toFixed(1)} s in all: this reel is ${LENGTH.min}-${maxSeconds(scene)} s. Change the waits in the scene`);
