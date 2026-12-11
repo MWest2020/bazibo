@@ -7,6 +7,13 @@ wrote to hallo@bazibo.nl on 11 Dec 2026 and Mark forwarded it with "Deze inbouwe
 android app een optie kunnen maken om donkere modus in te stellen? In de browser gaat dit automatisch met
 de instellingen van de telefoon maar de app niet."
 
+**Licht is the default.** Mark's answer of 11 Dec 2026, 15:15: "Ja, live. Default light. Als users automatisch
+hebben, dan die setting". With nothing chosen the page is light (`data-theme="light"`, `color-scheme: only
+light`, so no browser or WebView darkens it either), also on a phone in dark mode. The page follows the phone
+only for a player who picks Automatisch in Settings › Licht of donker; Donker is a choice of its own. A
+stored Automatisch is never migrated (only players who chose it have it); everyone else, including every
+player from before this change, gets Licht.
+
 ## Why the app stayed light
 
 Before this change Bazibo had no dark look of its own: `index.html` and both stylesheets declared
@@ -41,34 +48,35 @@ reports the system's `prefers-color-scheme` as it is.
   turned light on white). Papegaai's bubble and voice buttons became cards of the dark look instead
   (a dark-only block at the end of its stylesheet). A new game element with a light background of its
   own goes in that list.
-- **The choice.** Settings › Licht of donker: Automatisch (the device), Licht, Donker. Kept in the save as
-  `settings.theme` (`storage.js` `loadTheme`/`saveTheme`; [save data](save-data.md)), on this device only:
-  it does not travel in Voortgang overzetten. With Settings as tiles (`'instellingen-tegels'`) the block
+- **The choice.** Settings › Licht of donker: Licht (the default, pressed when nothing is chosen),
+  Automatisch (the device), Donker, in that order. Kept in the save as `settings.theme` (`storage.js`
+  `loadTheme`/`saveTheme`; [save data](save-data.md)); nothing stored, or a value this version does not know,
+  reads as Licht (`theme.js` `DEFAULT_THEME`). On this device only: it does not travel in Voortgang overzetten. With Settings as tiles (`'instellingen-tegels'`) the block
   stands with Taal and Geluid on top (a child's one-tap setting), across the row on a wide screen.
 - **How it reaches the page** (`web/js/theme.js`): `data-theme="light|dark"` on `<html>`, set by main.js
-  as it starts (while the splash still shows; `splash.css` has the dark splash) and again once the save
-  has loaded. Automatisch follows the device while the page is open (a `matchMedia` listener). The
-  `color-scheme` meta and the root's own `color-scheme` say `dark` for the dark look and `only light` when
-  Licht is chosen, so a browser never darkens the page on top of its own colours. `theme-color` follows.
+  as it starts (Licht, while the splash still shows; `splash.css` has the dark splash) and again once the save
+  has loaded (a stored Donker or Automatisch on a dark device turns dark only then: a moment of the light
+  splash first). Automatisch follows the device while the page is open (a `matchMedia` listener). The
+  `color-scheme` meta and the root's own `color-scheme` say `dark` for the dark look and `only light` for
+  Licht (chosen or the default), so a browser never darkens the page on top of its own colours; Automatisch on
+  a light device says `light`. `theme-color` follows.
 - **Android, native** (reaches users only with the next Play version, on Mark's word):
   `styles.xml` `AppTheme` is DayNight too; `MainActivity` turns WebView algorithmic darkening off
   explicitly (`WebSettingsCompat.setAlgorithmicDarkeningAllowed(false)`, androidx.webkit, already in the
   app through Capacitor). Neither changes what a player sees while the flag is off. The system bars stay
-  Capacitor's own (SystemBars `DEFAULT`: they follow the phone's dark mode, as Automatisch does). Forcing
+  Capacitor's own (SystemBars `DEFAULT`: they follow the phone's dark mode, as Automatisch does). With Licht the
+  default, the page on a dark phone stays light anyway: `color-scheme: only light` and `data-theme="light"` win
+  over the `prefers-color-scheme: dark` the DayNight theme hands the WebView (the emulator check below proves it). Forcing
   a style was tried and dropped in review: on Android 7-14 the app is not edge to edge, the bars keep the
-  theme's own colour (black in night mode), and forced dark icons vanished there. Known limit: on Android
-  15+ (edge to edge, the page under the bars) with Licht or Donker chosen against the phone, the icons
-  follow the phone, not the page (with the flag live the page follows the phone by default, so only that
-  choice against the phone remains; after a kill a dark phone shows light icons over the light page there, as
-  before this change); a per-API style is a possible follow-up. The night splash shows from Android 10 (7-9
-  have no system dark mode) and, like the light one, cannot follow an in-app Licht or Donker. The system splash of
-  Android 12+ (`Theme.SplashScreen`, DayNight) was already dark on a dark phone. The old splash image of
-  Android 7-11 (`drawable*/splash.png`, paper) has a night twin since the flag went live:
-  `drawable-night/` and `drawable-{land,port}-night-*/splash.png`, the mark on the dark look's base `#16142b`
-  (`tools/icons.html` `splash(w, h, NIGHT)`, `tools/make_icons.py --native`), so a dark phone fades from a dark
-  splash into the dark page. Like the rest of the native side it reaches players only with the next Play
-  version; after a kill of the flag a dark phone on Android 7-11 shows the dark splash before the light page,
-  as Android 12+ already does.
+  theme's own colour (black in night mode), and forced dark icons vanished there. Known limit: on a dark
+  phone the status-bar icons follow the phone, not the page; on Android 15+ (edge to edge, the page under the
+  bars) that means light icons over the light page with Licht (the default), accepted for now (a per-API style is a
+  possible follow-up). No night splash: the old splash image of Android 7-11 (`drawable*/splash.png`, paper)
+  had a dark twin for a few hours (#336, `drawable-night/`, `drawable-{land,port}-night-*/`); with Licht the
+  default a dark splash before the light page was jarring, so it was removed again and the splash is paper on
+  every phone (`res/values-night` does not exist, nothing else forces night). The system splash of Android 12+
+  (`Theme.SplashScreen`, DayNight) was dark on a dark phone before this feature and still is: a known gap, a
+  fix needs a new Play version.
 - **iOS**: nothing native to change.
 
 ## Light is unchanged
@@ -79,27 +87,32 @@ pixel with `main` before the merge (the home screen, Settings, the gate and ever
 
 ## Tests
 
-- `tests/theme.test.js`: the choice, Automatisch following the device, the flag off leaving the page
-  alone, the metas, the save (kept, unknown values read as Automatisch and kept, merged
+- `tests/theme.test.js`: the choice, Licht as the default (nothing chosen is light with `only light` on a dark
+  device, also as the page boots), Automatisch following the device, the flag off leaving the page
+  alone, the metas, the save (kept, nothing stored and unknown values read as Licht, unknown values kept, a
+  stored Automatisch kept, merged
   after a failed read, never transferred), the shipped block, no `prefers-color-scheme` in any sheet, and
   the dark tokens' contrast.
-- Smoke parts `donker_setting` and `donker_a11y` (`tests/smoke.py donker`): the setting by real taps under
-  the real CSP; axe on both looks at 360x640 and 1920x1080 for the home screen, Settings, the parental gate
+- Smoke parts `donker_setting` and `donker_a11y` (`tests/smoke.py donker`): on a dark device, by real taps
+  under the real CSP: light by default, dark after Donker, the device followed after Automatisch, light again
+  after Licht; axe on both looks (on a dark device: Licht as shipped, Donker tapped) at 360x640 and 1920x1080 for the home screen, Settings, the parental gate
   and a sample of games, each menu and one screen in play; any colour-contrast finding fails.
   Screenshots `shots/donker-*`.
 - The partner emulator check (`tools/partner-emulator.mjs --night`, CI `partner-apk.yml` on a PR) starts
   the debuggable twin with the emulator in night mode and reads the page's own console line
-  (`bazibo theme: system dark, ...`): the native DayNight theme reaches the page.
+  (`bazibo theme: system dark, page light`): the native DayNight theme reaches the page, and the page, with
+  nothing chosen, stays light (a `page dark` line fails the check).
 
 ## Live
 
 `'donker-instelling': true` in `web/js/release.js` (one line) on Mark's "Rest mag vannacht live" (reply of
 11 Dec 2026, 13:07, to the Verhalen research mail), after he had seen it on acceptance. The web changes with
-the next promote; the native parts (DayNight application theme, darkening off, the dark Android 7-11 splash)
-need a new Play version (ask Mark first). Smoke parts that check the old light-only page force the flag off
+the next promote; Licht the default on his "Default light" (15:15 the same day), before that promote. The native
+parts (DayNight application theme, darkening off) need a new Play version (ask Mark first). Smoke parts that check the old light-only page force the flag off
 (`DONKER_OFF` in `tests/smoke.py`), as a kill would; `donker_setting` also checks the page as shipped (no
-`?test`, a dark device: dark while the flag is true, paper after a kill).
+`?test`, a dark device: paper with `only light` while the flag is true, Licht being the default; paper without
+`data-theme` after a kill).
 
-Known gap: on Android 15+ with Licht or Donker chosen against the phone the system-bar icons follow the
-phone (above). Rollback: promote `kill=donker-instelling` (minutes, no smoke run), then land the `false` on
+Known gaps: on a dark phone the system-bar icons follow the phone, not the light page; the Android 12+ system
+splash is dark on a dark phone (both above). Rollback: promote `kill=donker-instelling` (minutes, no smoke run), then land the `false` on
 `main`.

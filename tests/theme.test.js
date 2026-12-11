@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { THEMES, cleanTheme, resolveTheme, colorSchemeFor, applyTheme, watchTheme, THEME_COLOR } from '../web/js/theme.js';
+import { THEMES, DEFAULT_THEME, cleanTheme, resolveTheme, colorSchemeFor, applyTheme, watchTheme, THEME_COLOR } from '../web/js/theme.js';
 import * as store from '../web/js/storage.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 
@@ -44,16 +44,40 @@ function fakeWin(dark = false) {
   };
 }
 
-test('the choice: Automatisch, Licht or Donker; anything else is Automatisch', () => {
-  assert.deepEqual([...THEMES], ['auto', 'light', 'dark']);
+test('the choice: Licht (the default), Automatisch or Donker; anything else is Licht', () => {
+  assert.deepEqual([...THEMES], ['light', 'auto', 'dark']);
+  assert.equal(DEFAULT_THEME, 'light', 'Mark, 11 Dec 2026: "Default light"');
   for (const t of THEMES) assert.equal(cleanTheme(t), t);
-  for (const v of [undefined, null, '', 'Dark', 'night', 1, true, {}, ['dark']]) assert.equal(cleanTheme(v), 'auto', String(v));
+  for (const v of [undefined, null, '', 'Dark', 'night', 'Auto', 1, true, {}, ['dark']]) assert.equal(cleanTheme(v), 'light', String(v));
+});
+
+test('nothing chosen is Licht, also on a dark device: data-theme light and `only light` (no browser darkening)', () => {
+  for (const choice of [undefined, null, 'sepia']) {
+    assert.equal(resolveTheme(choice, true), 'light', String(choice));
+    assert.equal(colorSchemeFor(choice, resolveTheme(choice, true)), 'only light', String(choice));
+    const doc = fakeDoc();
+    assert.equal(applyTheme(doc, { on: true, choice, dark: true }), 'light');
+    assert.equal(doc.attrs.get('data-theme'), 'light');
+    assert.equal(doc.metas['color-scheme'].content, 'only light');
+    assert.equal(doc.documentElement.style.colorScheme, 'only light');
+    assert.equal(doc.metas['theme-color'].content, THEME_COLOR.light);
+  }
+  // the page as it boots: watchTheme before the save has loaded, a dark device
+  const doc = fakeDoc();
+  const lines = [];
+  const theme = watchTheme({ win: fakeWin(true), doc, on: true, log: (l) => lines.push(l) });
+  assert.equal(theme.get(), 'light');
+  assert.equal(doc.attrs.get('data-theme'), 'light');
+  assert.equal(doc.documentElement.style.colorScheme, 'only light');
+  theme.load(undefined); // a save without a theme (every player before this change who never chose)
+  assert.equal(doc.attrs.get('data-theme'), 'light');
+  assert.deepEqual(lines, ['bazibo theme: system dark, page light', 'bazibo theme: system dark, page light'], 'what the emulator check reads');
 });
 
 test('Automatisch follows the device, Licht and Donker override it both ways', () => {
   assert.equal(resolveTheme('auto', true), 'dark');
   assert.equal(resolveTheme('auto', false), 'light');
-  assert.equal(resolveTheme(undefined, true), 'dark', 'nothing stored is Automatisch');
+  assert.equal(resolveTheme(undefined, true), 'light', 'nothing stored is Licht');
   assert.equal(resolveTheme('light', true), 'light');
   assert.equal(resolveTheme('dark', false), 'dark');
   assert.equal(resolveTheme('auto', 'yes'), 'light', 'only a real true is dark');
@@ -100,7 +124,13 @@ test('watchTheme: the device watched while the app is open, the choice saved, th
   const saved = [];
   const lines = [];
   const theme = watchTheme({ win, doc, on: true, save: (v) => saved.push(v), log: (l) => lines.push(l) });
-  assert.equal(theme.get(), 'auto');
+  assert.equal(theme.get(), 'light', 'nothing chosen: Licht');
+  assert.equal(doc.attrs.get('data-theme'), 'light');
+  win.flip(true);
+  assert.equal(doc.attrs.get('data-theme'), 'light', 'the default does not follow the device');
+  theme.load('auto'); // a stored Automatisch (a player who chose it)
+  assert.equal(doc.attrs.get('data-theme'), 'dark', 'Automatisch on a dark device');
+  win.flip(false);
   assert.equal(doc.attrs.get('data-theme'), 'light');
   win.flip(true);
   assert.equal(doc.attrs.get('data-theme'), 'dark', 'Automatisch follows a change of the device at once');
@@ -114,7 +144,7 @@ test('watchTheme: the device watched while the app is open, the choice saved, th
   assert.deepEqual(saved, ['dark']);
   assert.equal(theme.shown(), 'dark');
   theme.set('nonsense');
-  assert.deepEqual(saved, ['dark', 'auto'], 'an unknown choice is saved as Automatisch');
+  assert.deepEqual(saved, ['dark', 'light'], 'an unknown choice is saved as Licht');
   assert.match(lines[0], /^bazibo theme: system light, page light$/);
   assert.ok(lines.includes('bazibo theme: system dark, page dark'));
 });
@@ -138,10 +168,14 @@ function memBackend(initial = null) {
   return { name: 'mem', get: async () => v, set: async (_, text) => void (v = text), raw: () => v };
 }
 
-test('the choice is kept in the save (settings.theme), read back after a start; unknown values read as Automatisch and are kept', async () => {
+test('the choice is kept in the save (settings.theme), read back after a start; none or unknown values read as Licht and are kept', async () => {
   const b = memBackend();
   await store.init({ backend: b, legacyStorage: null });
-  assert.equal(store.loadTheme(), 'auto');
+  assert.equal(store.loadTheme(), 'light', 'nothing stored: Licht (the default)');
+  store.saveTheme('auto');
+  await store.flushed();
+  await store.init({ backend: b, legacyStorage: null });
+  assert.equal(store.loadTheme(), 'auto', 'a chosen Automatisch stays Automatisch (never migrated)');
   store.saveTheme('dark');
   await store.flushed();
   assert.equal(JSON.parse(b.raw()).settings.theme, 'dark');
@@ -154,10 +188,14 @@ test('the choice is kept in the save (settings.theme), read back after a start; 
   store.saveSettings({ muted: true, lang: 'en' });
   await store.flushed();
   assert.equal(JSON.parse(b.raw()).settings.theme, 'dark');
-  // a newer version's value: read as Automatisch, never dropped
+  // a save from before Licht of donker (no theme): Licht
+  const old = memBackend(JSON.stringify({ version: 1, games: {}, settings: { muted: false, lang: null }, purchase: { owned: false } }));
+  await store.init({ backend: old, legacyStorage: null });
+  assert.equal(store.loadTheme(), 'light');
+  // a newer version's value: read as Licht, never dropped
   const newer = memBackend(JSON.stringify({ version: 1, games: {}, settings: { muted: false, lang: null, theme: 'sepia' }, purchase: { owned: false } }));
   await store.init({ backend: newer, legacyStorage: null });
-  assert.equal(store.loadTheme(), 'auto');
+  assert.equal(store.loadTheme(), 'light');
   store.saveSettings({ muted: true, lang: null });
   await store.flushed();
   assert.equal(JSON.parse(newer.raw()).settings.theme, 'sepia');
@@ -178,11 +216,11 @@ test('the choice never travels in Voortgang overzetten: a phone and a tablet eac
 
 // ---- the page ----
 
-test('Settings: the block ships hidden with three buttons and their words in every language; the flag is one line (live, or false after a kill)', () => {
+test('Settings: the block ships hidden with three buttons, Licht first; the flag is one line (live, or false after a kill)', () => {
   const html = read('web/index.html');
   const block = /<div id="setting-theme" class="setting" hidden>([\s\S]*?)<\/div>\s*<\/div>/.exec(html);
   assert.ok(block, 'the Licht of donker block, shipped hidden');
-  assert.deepEqual([...block[1].matchAll(/data-theme-choice="(\w+)"/g)].map((m) => m[1]), ['auto', 'light', 'dark']);
+  assert.deepEqual([...block[1].matchAll(/data-theme-choice="(\w+)"/g)].map((m) => m[1]), [...THEMES]);
   // live since Mark's "Rest mag vannacht live" (11 Dec 2026); the kill switch writes false over it
   assert.match(read('web/js/release.js'), /^  'donker-instelling': (true|false),/m);
   assert.match(read('web/js/main.js'), /\$\('#setting-theme'\)\.hidden = !isOn\('donker-instelling'\)/);

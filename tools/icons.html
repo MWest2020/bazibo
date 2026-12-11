@@ -8,7 +8,6 @@
 // tools/make_icons.py; open it through a local server at the repository root to look at it.
 const INK = '#28245c';   // the icon's field (design/brand/tokens.json: ink)
 const PAPER = '#fbf7f0'; // the launch screen (base)
-const NIGHT = '#16142b'; // the launch screen on a phone in dark mode (the dark look's --bz-base, css/splash.css)
 
 const load = (path) => new Promise((resolve, reject) => {
   const img = new Image();
@@ -58,11 +57,10 @@ function mark(size) {
   return c.toDataURL('image/png');
 }
 
-// Launch screen: the paper with the mark in the middle, as the home screen opens. `bg` NIGHT for the
-// Android 7-11 splash of a phone in dark mode (drawable-*-night: Licht of donker, docs/reference/dark-mode.md).
-function splash(w, h, bg = PAPER) {
+// Launch screen: the paper with the mark in the middle, as the home screen opens.
+function splash(w, h) {
   const [c, ctx] = canvas(w, h);
-  ctx.fillStyle = bg;
+  ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, w, h);
   const size = Math.round(Math.min(w, h) * 0.3);
   ctx.drawImage(MARK, Math.round((w - size) / 2), Math.round((h - size) / 2), size, size);
@@ -82,11 +80,8 @@ function nativeSet() {
   for (const [d, [w, h]] of Object.entries(splashes)) {
     out[`android/app/src/main/res/drawable-land-${d}/splash.png`] = splash(w, h);
     out[`android/app/src/main/res/drawable-port-${d}/splash.png`] = splash(h, w);
-    out[`android/app/src/main/res/drawable-land-night-${d}/splash.png`] = splash(w, h, NIGHT);
-    out[`android/app/src/main/res/drawable-port-night-${d}/splash.png`] = splash(h, w, NIGHT);
   }
   out['android/app/src/main/res/drawable/splash.png'] = splash(480, 320);
-  out['android/app/src/main/res/drawable-night/splash.png'] = splash(480, 320, NIGHT);
   out['ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'] = icon(1024, 'square');
   for (const n of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
     out[`ios/App/App/Assets.xcassets/Splash.imageset/${n}`] = splash(2732, 2732);

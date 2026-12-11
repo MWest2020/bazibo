@@ -56,9 +56,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   A flag of the whole app (`APP` in `tests/release.test.js`).
   On since his "Rest mag vannacht live" (reply of 11 Dec 2026, 13:07), `'test'` before (a parent's mail he forwarded on 11 Dec 2026, "Deze inbouwen aub"):
   `'donker-instelling'`, Licht of donker: the page's own dark colours (`:root[data-theme="dark"]` in
-  style.css) and Settings › Licht of donker (Automatisch, Licht, Donker; `js/theme.js`). Off: no `data-theme`,
-  the page exactly as before. The Android side (DayNight application theme, WebView darkening off said
-  explicitly, the dark Android 7-11 splash) cannot be flagged and reaches players only with the next Play version ([dark mode](dark-mode.md); smoke parts
+  style.css) and Settings › Licht of donker (Licht, Automatisch, Donker; `js/theme.js`). Licht is the default
+  (Mark's mail of 11 Dec 2026, 15:15: "Ja, live. Default light. Als users automatisch hebben, dan die setting"): with
+  the flag on and nothing chosen the page is light with `color-scheme: only light`, also on a dark phone; only a
+  player who chose Automatisch follows the device. Off: no `data-theme`, the page exactly as before. The Android
+  side (DayNight application theme, WebView darkening off said explicitly) cannot be flagged and reaches players
+  only with the next Play version; the dark Android 7-11 splash was removed again with the default ([dark mode](dark-mode.md); smoke parts
   `donker_setting` and `donker_a11y`; a check of the old light-only page forces it off with `DONKER_OFF`). A flag of the whole app (`APP` in `tests/release.test.js`).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
