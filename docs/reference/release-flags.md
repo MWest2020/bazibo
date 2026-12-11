@@ -111,6 +111,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Geschichten, since Mark's mail of 10 Dec 2026, 18:39 in its own home section Boekenplank / Bookshelf / Bücherregal): five short picture stories from Greece, Ghana, Japan, India and Brazil in our own words, read
   page by page by a swipe or the arrows, the end page with a pin on the world map; two stories free (smoke part `verhalen`:
   `verhalen_hidden` checks nothing shows while it is off, and says "nothing to check" while it is on; [Verhalen](../games/verhalen.md)). No other smoke part needs it
-  off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its tile (off: no section at all).
+  off: no game or screen of today changes with it; on, the home screen gets the section Boekenplank with its tile (off: no section at all),
+  so `home_targets` expects the sections from the flag (`home_order()`: Boekenplank after Leren while it is on).
   The website now has its pages (`tools/gen-site.mjs`: Verhalen / Stories in the group Boekenplank, with their screenshots), so a kill
   rewrites them with the stamp, as for Kwartet (#329).
