@@ -18,7 +18,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 
 ## Games: Learning (Leren)
 
-- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
+- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10; taught in Dutch school groep 3-5. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
   Set and read the clock, analogue and digital, from whole hours to the 24-hour clock.
   NL: De klok zetten en aflezen, analoog en digitaal, van hele uren tot de 24-uursklok.
 - [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.

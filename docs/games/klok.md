@@ -22,7 +22,7 @@ blue minute hand that are easy to tell apart.
     wins more than about 40%).
   - **Dagritme / Daily rhythm** (youngest, whole hours): a picture (breakfast, school, lunch,
     playing outside, dinner, bath, bed) and three clocks with a sun (day) or a moon (evening).
-  - **Digitaal / Digital** (ages 7-10, as Dutch schools teach it in groep 4-5), three tiers of
+  - **Digitaal / Digital** (ages 7-10; Dutch schools teach the digital clock in groep 3-5: whole hours by the end of groep 3, quarters by the end of groep 4, every time by the end of groep 5, after SLO's tussendoelen, sources in `tools/site/learn.mjs`), three tiers of
     10 mixed questions: (1) a digital time such as 03:30 to its analogue clock and back, whole
     hours then half hours, 12-hour; (2) quarters then five minutes: set a digital clock with big
     + and − buttons for the hour and the minutes to an analogue clock or to words ("kwart over
@@ -80,7 +80,7 @@ Klok kijken: the time logic in `web/games/klok/time.js` (pure). Dutch phrasing w
 half hour ("vijf voor half drie" = 2:25); every 5-minute step of every hour is tested in both
 languages, so a change to `phrase()` must keep those tests green. Answer options stay on the
 tier's grid and never show the same clock twice. Stars through `recordStars`, random rounds
-through `recordRandomSolved`. Digitaal (mode `dig`, three tiers in `DIG_TIERS`, as groep 4-5 learns
+through `recordRandomSolved`. Digitaal (mode `dig`, three tiers in `DIG_TIERS`, as groep 3-5 learns
 it): t1 a 12-hour digital time ("03:30", always two digits) to its analogue clock and back, whole
 then half hours; t2 quarters then five minutes: set a digital clock with hour and minute steppers
 (`stepDigit`: the hour goes round 1-12, the minutes round on their own) to a clock or to words,

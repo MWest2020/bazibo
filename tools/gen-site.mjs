@@ -31,7 +31,7 @@ const WEB = join(ROOT, 'web');
 for (const g of GAMES) await import(`../web/games/${g.id}/strings.js`);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
-export const UPDATED = { nl: '10 december 2026', en: '10 December 2026' };
+export const UPDATED = { nl: '12 december 2026', en: '12 December 2026' };
 const LANGS = ['nl', 'en'];
 const OTHER = { nl: 'en', en: 'nl' };
 const DIRS = {
@@ -91,12 +91,21 @@ export function groepen([min, max]) {
   return { peuters: min < 4, from, to };
 }
 
-function ageLine(ages, lang) {
+/** The ages of game `g` and its groep: where Dutch schools teach what it practises (`school` in
+ *  tools/site/learn.mjs, sourced), otherwise the groep derived from the ages. */
+function ageLine(g, lang) {
+  const ages = agesOf(g, lang);
+  const school = g.learn.school;
+  if (ages && school) {
+    const s = school[0] === school[1] ? `${school[0]}` : `${school[0]}–${school[1]}`;
+    if (lang === 'nl') return `${ages[0]}–${ages[1]} jaar · op school in groep ${s}`;
+    return `ages ${ages[0]}–${ages[1]} · taught in Dutch school groep ${s}`;
+  }
   if (!ages) return lang === 'nl' ? 'geen eigen leeftijdsniveaus, voor heel Bazibo (3–10 jaar)' : 'no age levels of its own, for all of Bazibo (ages 3–10)';
   const { peuters, from, to } = groepen(ages);
-  const g = from === to ? `${from}` : `${from}–${to}`;
-  if (lang === 'nl') return `${ages[0]}–${ages[1]} jaar · ${peuters ? 'peuters en ' : ''}groep ${g}`;
-  return `ages ${ages[0]}–${ages[1]} · Dutch school ${peuters ? 'pre-school and ' : ''}groep ${g}`;
+  const gr = from === to ? `${from}` : `${from}–${to}`;
+  if (lang === 'nl') return `${ages[0]}–${ages[1]} jaar · ${peuters ? 'peuters en ' : ''}groep ${gr}`;
+  return `ages ${ages[0]}–${ages[1]} · Dutch school ${peuters ? 'pre-school and ' : ''}groep ${gr}`;
 }
 
 const AGES = readmeAges();
@@ -344,9 +353,11 @@ function gamePage(g, lang, games) {
   const [w, h] = hasShot ? webpSize(file) : [0, 0];
   const gr = groupTitle(g.group, lang);
   const area = g.learn.area ? `\n  <h2>${u.area}</h2>\n  <p>${AREAS[g.learn.area][lang]}. <span class="note">${u.areaNote}</span></p>` : '';
+  // where Dutch schools teach it, sourced in learn.mjs (`school`, `schoolText`)
+  const school = g.learn.schoolText ? `\n  <p>${esc(g.learn.schoolText[lang])}</p>` : '';
   const others = games.filter((o) => o.group === g.group && o.id !== g.id);
   const body = `  <h1>${esc(g.title[lang])}</h1>
-  <p class="meta">${esc(gr)} · ${ageLine(agesOf(g, lang), lang)}</p>
+  <p class="meta">${esc(gr)} · ${ageLine(g, lang)}</p>
   <div class="game">
 ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" height="${h}" alt="${esc(u.shot(g.title[lang]))}"></figure>\n` : ''}    <div class="game-text">
   <h2>${u.learns}</h2>
@@ -354,14 +365,14 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <h2>${u.does}</h2>
   <p>${g.does[lang]}</p>
   <h2>${u.free}</h2>
-  <p>${u.freeText}</p>${area}
+  <p>${u.freeText}</p>${area}${school}
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
   <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang])))}</p>
     </div>
   </div>${others.length ? `
   <h2>${u.more} ${esc(gr)}</h2>
   <ul class="game-list">
-${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.title[lang])}</a> <span class="meta">${ageLine(agesOf(o, lang), lang)}</span></li>`).join('\n')}
+${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.title[lang])}</a> <span class="meta">${ageLine(o, lang)}</span></li>`).join('\n')}
   </ul>` : ''}`;
   return page({ dir, lang, twin: gameDir(g, OTHER[lang]), title: gameTitle(g, lang), description: gameDescription(g, lang), body, ld: gameLd(g, lang, dir, img) });
 }
@@ -384,7 +395,7 @@ function indexPage(lang, games) {
     if (!list.length) return '';
     return `  <h2>${esc(groupTitle(gr.id, lang))}</h2>
   <ul class="game-list">
-${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(agesOf(g, lang), lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
+${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a> <span class="meta">${ageLine(g, lang)}</span><br>${esc(g.learn[lang])}</li>`).join('\n')}
   </ul>`;
   }).filter(Boolean).join('\n');
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
@@ -401,13 +412,16 @@ ${groups}`;
   return page({ dir, lang, twin: DIRS.games[OTHER[lang]], title, description, body });
 }
 
-// the bands of the teachers' page: which games fit a groep, by the ages of the game
+// the bands of the teachers' page: which games fit a groep, by the ages of the game, or by the
+// groepen in which schools teach it where learn.mjs has a sourced `school` range (Klok kijken)
 const BANDS = [
-  { ages: [4, 5], nl: 'Groep 1–2 (4–5 jaar)', en: 'Groep 1–2 (ages 4–5)' },
-  { ages: [6, 7], nl: 'Groep 3–4 (6–7 jaar)', en: 'Groep 3–4 (ages 6–7)' },
-  { ages: [8, 10], nl: 'Groep 5–7 (8–10 jaar)', en: 'Groep 5–7 (ages 8–10)' },
+  { ages: [4, 5], groep: [1, 2], nl: 'Groep 1–2 (4–5 jaar)', en: 'Groep 1–2 (ages 4–5)' },
+  { ages: [6, 7], groep: [3, 4], nl: 'Groep 3–4 (6–7 jaar)', en: 'Groep 3–4 (ages 6–7)' },
+  { ages: [8, 10], groep: [5, 7], nl: 'Groep 5–7 (8–10 jaar)', en: 'Groep 5–7 (ages 8–10)' },
 ];
 export const inBand = (g, band, lang = 'nl') => {
+  const s = g.learn?.school;
+  if (s) return s[0] <= band.groep[1] && s[1] >= band.groep[0];
   const a = agesOf(g, lang);
   return !!a && a[0] <= band.ages[1] && a[1] >= band.ages[0];
 };
@@ -455,7 +469,7 @@ function teachersPage(lang, games) {
   <p class="note">Een link die meteen één spel opent, is er nog niet: je kiest het spel op het startscherm. Na het eerste bezoek laadt Bazibo ook zonder internet.</p>
 
   <h2 id="groepen">Spellen per groep</h2>
-  <p class="note">De groep is een richtlijn, afgeleid van de leeftijd: een kind van 4 begint in groep 1, een kind van 6 in groep 3. Veel spellen hebben niveaus voor 3–5, 6–7 en 8–10 jaar; een spel staat bij elke groep waar het een niveau voor heeft.</p>
+  <p class="note">De groep is een richtlijn, afgeleid van de leeftijd: een kind van 4 begint in groep 1, een kind van 6 in groep 3. Veel spellen hebben niveaus voor 3–5, 6–7 en 8–10 jaar; een spel staat bij elke groep waar het een niveau voor heeft. Bij Klok kijken staat de groep waarin het op school geleerd wordt (groep 3–5, naar de tussendoelen van SLO): hele uren in groep 3, halve uren in groep 3–4, kwartieren in groep 4, minuten en alle tijden op de digitale klok in groep 5.</p>
 ${bands}
   <h3>Voor elke groep (geen eigen leeftijdsniveaus)</h3>
   <ul>
@@ -497,7 +511,7 @@ ${areas}
   <p class="note">There is no link yet that opens one game straight away: choose the game on the home screen. After the first visit Bazibo loads without internet too.</p>
 
   <h2 id="groups">Games by school year</h2>
-  <p class="note">Dutch schools count in groepen: a child of 4 starts in groep 1, a child of 6 in groep 3. This is a guide derived from the ages. Many games have levels for ages 3–5, 6–7 and 8–10; a game is listed under every groep it has a level for.</p>
+  <p class="note">Dutch schools count in groepen: a child of 4 starts in groep 1, a child of 6 in groep 3. This is a guide derived from the ages. Many games have levels for ages 3–5, 6–7 and 8–10; a game is listed under every groep it has a level for. Telling Time is listed by the groepen in which Dutch schools teach it (groep 3–5, after SLO's interim goals): whole hours in groep 3, half hours in groep 3–4, quarters in groep 4, minutes and every time on the digital clock in groep 5.</p>
 ${bands}
   <h3>For every groep (no age levels of their own)</h3>
   <ul>
@@ -583,7 +597,9 @@ function llms(games, full) {
   const en = (g) => `${SITE}${gameDir(g, 'en')}`;
   const ageText = (g) => {
     const a = agesOf(g, 'en');
-    return a ? `ages ${a[0]}-${a[1]}${g.agesEn ? ` (${g.ages[0]}-${g.ages[1]} with the Dutch map)` : ''}` : 'no age levels of its own';
+    const s = g.learn.school;
+    const taught = s ? `; taught in Dutch school groep ${s[0]}-${s[1]}` : '';
+    return a ? `ages ${a[0]}-${a[1]}${g.agesEn ? ` (${g.ages[0]}-${g.ages[1]} with the Dutch map)` : ''}${taught}` : 'no age levels of its own';
   };
   const lines = [
     `# ${BRAND.name}`,

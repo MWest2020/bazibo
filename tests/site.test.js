@@ -47,6 +47,42 @@ test('every game in the menu has a page in Dutch and in English, and nothing els
   assert.equal(pages.length, games.length * 2 + 6);
 });
 
+// Mark, 12 Dec 2026: "Klokkijken snappen kinderen wel tegen groep 5, niet zeven. Dit soort zaken
+// moeten dubbelgecheckt worden." Every learning claim on the pages names where it comes from.
+test('every learning claim in tools/site/learn.mjs names its source', () => {
+  const url = /https:\/\/[^\s)]+/;
+  for (const [k, a] of Object.entries(AREAS)) {
+    assert.ok(Array.isArray(a.src) && a.src.length && a.src.every((s) => url.test(s)), `learn.mjs AREAS.${k}: no source for the learning area`);
+  }
+  for (const [id, l] of Object.entries(LEARN)) {
+    assert.ok(l.src, `learn.mjs ${id}: no src`);
+    assert.equal(l.src.learn, `docs/games/${id}.md`, `learn.mjs ${id}: src.learn is the game's own page`);
+    assert.ok(existsSync(join(ROOT, l.src.learn)), `learn.mjs ${id}: ${l.src.learn} is missing`);
+    if (l.area) assert.match(l.src.area ?? '', url, `learn.mjs ${id}: the area ${l.area} has no source (src.area)`);
+    else assert.equal(l.src.area, undefined, `learn.mjs ${id}: a source for an area it does not claim`);
+    if (l.school || l.schoolText) {
+      assert.ok(Array.isArray(l.school) && l.school.length === 2 && l.school[0] <= l.school[1] && l.school[0] >= 1 && l.school[1] <= 8, `learn.mjs ${id}: school is [from, to] groep`);
+      assert.ok(Array.isArray(l.src.school) && l.src.school.length >= 2 && l.src.school.every((s) => url.test(s)), `learn.mjs ${id}: a groep range needs two sources (src.school)`);
+    }
+    if (l.schoolText) for (const lang of ['nl', 'en']) assert.ok(l.schoolText[lang], `learn.mjs ${id}: schoolText.${lang}`);
+    for (const k of Object.keys(l.src)) assert.ok(['learn', 'area', 'school'].includes(k), `learn.mjs ${id}: src.${k}`);
+  }
+});
+
+test('Klok kijken shows the groep where schools teach it (3-5), not one derived from its ages', () => {
+  const klok = games.find((g) => g.id === 'klok');
+  assert.deepEqual(klok.learn.school, [3, 5]);
+  const nl = files[`nl/spellen/${klok.slug.nl}/index.html`];
+  assert.match(nl, /5–10 jaar · op school in groep 3–5/);
+  assert.doesNotMatch(nl, /groep 2–7/);
+  assert.match(files[`en/games/${klok.slug.en}/index.html`], /ages 5–10 · taught in Dutch school groep 3–5/);
+  const teachers = files['nl/leerkrachten/index.html'];
+  const band12 = teachers.slice(teachers.indexOf('<h3>Groep 1–2'), teachers.indexOf('<h3>Groep 3–4'));
+  assert.doesNotMatch(band12, /klok-kijken/);
+  assert.match(teachers.slice(teachers.indexOf('<h3>Groep 5–7')), /klok-kijken/);
+  assert.match(files['llms.txt'], /Telling Time[^\n]*taught in Dutch school groep 3-5/);
+});
+
 test('ages come from the README table, the groep from the age', () => {
   const ages = readmeAges();
   for (const g of GAMES) assert.ok(g.id in ages, `README.md has no row for ${g.id}`);

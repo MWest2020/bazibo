@@ -63,7 +63,9 @@ The teachers' page and the game pages group games by the learning areas of the D
 (Rekenen/wiskunde, Nederlands, Oriëntatie op jezelf en de wereld, Kunstzinnige oriëntatie,
 Bewegingsonderwijs), by topic only and only where the game is about that topic (`area` in
 `tools/site/learn.mjs`). We give no kerndoel numbers: we cannot check a number against SLO's text
-here with enough certainty, and SLO has not reviewed any of it; the pages say so.
+here with enough certainty, and SLO has not reviewed any of it; the pages say so. Each area and each
+game's area names its source in `learn.mjs` (`src`); the audit of every claim is in
+[site facts](site-facts.md).
 
 ## Steps that need Mark
 
