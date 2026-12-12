@@ -247,7 +247,8 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   // Kaartpuzzel's reel moved to 14 Dec ("Kaartpuzzel schuift door"), Aankleden's behind it.
   // 12 Dec: the reel could not be published (media_publish 2207085, #364), so the recap (13 Dec, that
   // day only) goes in front of it and the reel follows from 14 Dec
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']);
+  // Mark, 12 Dec 2026 21:16: "Terugblik maandag": the recap on Monday 14 Dec (and that day only), the rest after it
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
