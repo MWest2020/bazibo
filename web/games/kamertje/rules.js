@@ -11,15 +11,29 @@
 // r * cols + c. The dots are named for screen readers like a map: a letter per column (A, B, C ...) and a
 // number per row (1, 2, 3 ...), so the top-left dot is A1 and the line to its right is "A1 en B1".
 
-/** The board sizes, smallest first: boxes per side, and the age from which it is offered. */
+/**
+ * The board sizes, smallest first: boxes per side, the age from which it is offered and its age band (the
+ * app's 3-5, 6-7 and 8-10). Mark's mail of 12 Dec 2026: "3 jaar 3x3, 4 jaar 5x5, 6-7 6x6, 8 8x8 of 10x10".
+ * `minShort`: the shortest side of the screen (CSS px) a board needs to be offered at all: 10×10 only from a
+ * tablet, where its cells are 44 px or more (a phone gives it about 32 px, too small for a child's finger;
+ * turning the phone does not help a square board). `sizeFits` checks it.
+ */
 export const SIZES = Object.freeze({
-  '2x2': Object.freeze({ id: '2x2', rows: 2, cols: 2, age: 3 }),
-  '3x3': Object.freeze({ id: '3x3', rows: 3, cols: 3, age: 3 }),
-  '4x4': Object.freeze({ id: '4x4', rows: 4, cols: 4, age: 6 }),
-  '5x5': Object.freeze({ id: '5x5', rows: 5, cols: 5, age: 8 }),
-  '6x6': Object.freeze({ id: '6x6', rows: 6, cols: 6, age: 8 }),
+  '3x3': Object.freeze({ id: '3x3', rows: 3, cols: 3, age: 3, band: '3-5' }),
+  '5x5': Object.freeze({ id: '5x5', rows: 5, cols: 5, age: 4, band: '3-5' }),
+  '6x6': Object.freeze({ id: '6x6', rows: 6, cols: 6, age: 6, band: '6-7' }),
+  '8x8': Object.freeze({ id: '8x8', rows: 8, cols: 8, age: 8, band: '8-10' }),
+  '10x10': Object.freeze({ id: '10x10', rows: 10, cols: 10, age: 8, band: '8-10', minShort: 560 }),
 });
+/** The app's age bands, youngest first. */
+export const BANDS = Object.freeze(['3-5', '6-7', '8-10']);
 export const SIZE_IDS = Object.freeze(Object.keys(SIZES));
+
+/** The boards of an age band, smallest first. */
+export const sizesForBand = (band) => SIZE_IDS.filter((id) => SIZES[id].band === band);
+
+/** Whether board `id` is offered on a screen whose shorter side is `short` CSS px. */
+export const sizeFits = (id, short) => !!SIZES[id] && short >= (SIZES[id].minShort || 0);
 
 /** The number of horizontal lines (they come first). */
 export const hCount = (cfg) => (cfg.rows + 1) * cfg.cols;
@@ -159,31 +173,100 @@ export function lineMid(cfg, i) {
   return { x: (c1 + c2) / 2, y: (r1 + r2) / 2 };
 }
 
+// ---------- a finger: from dot to dot ----------
+// Mark's mail of 12 Dec 2026: "strepen trekken werkt niet lekker, vaak pakt hij de verkeerde lijn. Iets groter
+// en oplichten welke dot?". A line is drawn the way a child draws it on paper: from a dot to the dot next to it.
+// The finger goes down: the nearest dot lights up (every point of the board belongs to its nearest dot, so a
+// dot's own area is a whole cell). The finger slides toward a neighbour: that line and that dot light up.
+// Letting go draws it. Only the direction of the slide counts, never where exactly the finger stops, so a
+// shaky finger still draws the line it meant; a slide that is too short, too diagonal or too long, or one that
+// leaves the board, draws nothing. A tap without a slide draws a line only when it is clearly on one line,
+// away from the dots (`tapLine`).
+
+/** A slide shorter than this (in cells) is not a slide yet: no line. */
+export const DRAG_MIN = 0.3;
+/** A slide longer than this went past the neighbour: no line (the finger meant somewhere else). */
+export const DRAG_MAX = 1.6;
+/** Across and down must differ this much (the smaller at most this part of the larger), or it is too
+ *  diagonal to tell which line: about 37 degrees either side of the line still counts. */
+export const DIAG = 0.75;
+/** A tap on a line: this near to it (in cells) ... */
+export const TAP_NEAR = 0.32;
+/** ... and this much nearer to it than to any other line. */
+export const TAP_GAP = 0.12;
+/** A tap this close to a dot (CSS px) is a tap on the dot, never a line (a finger going down anywhere starts a
+ *  slide from its nearest dot: that area is a whole cell). Small enough that a tap on the middle of a line, up
+ *  to 10 px off, still draws it on the boards with big cells. */
+export const DOT_PX = 16;
+
+/** The dot nearest to a point (x, y in cells: 0..cols across, 0..rows down), as [row, col], and how far. */
+export function nearestDot(cfg, x, y) {
+  const c = Math.max(0, Math.min(cfg.cols, Math.round(x)));
+  const r = Math.max(0, Math.min(cfg.rows, Math.round(y)));
+  return { dot: [r, c], d: Math.hypot(x - c, y - r) };
+}
+
 /**
- * The free line nearest to a point (x, y in dot units: 0..cols across, 0..rows down), within `reach`
- * dot units of the line itself; -1 when none is that close. A tap anywhere near a line finds it, so
- * the board needs no tiny targets: each line has the area around it that is nearer to it than to any
- * other line (on the smallest phone with the largest board that is about a cell wide).
+ * The neighbour of dot `from` that a finger slid from it to (x, y) points at, or null: the direction counts,
+ * not the end point; a slide shorter than DRAG_MIN, longer than DRAG_MAX or too diagonal (DIAG) points at
+ * nothing, and neither does one off the board's dots.
  */
-export function nearestLine(cfg, lines, x, y, reach = 0.5) {
+export function dragTarget(cfg, from, x, y) {
+  const [r, c] = from;
+  const dx = x - c;
+  const dy = y - r;
+  const len = Math.hypot(dx, dy);
+  if (len < DRAG_MIN || len > DRAG_MAX) return null;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (Math.min(ax, ay) > DIAG * Math.max(ax, ay)) return null;
+  const to = ax > ay ? [r, c + Math.sign(dx)] : [r + Math.sign(dy), c];
+  if (to[0] < 0 || to[1] < 0 || to[0] > cfg.rows || to[1] > cfg.cols) return null;
+  return to;
+}
+
+/** The line a slide from dot `from` to (x, y) draws (drawn or not), or -1. */
+export function dragLine(cfg, from, x, y) {
+  const to = dragTarget(cfg, from, x, y);
+  return to ? lineBetween(cfg, from, to) : -1;
+}
+
+/** How near (in cells) a tap must be to a dot to be a tap on that dot: DOT_PX, at least 0.22 and at most
+ *  0.4 of a cell (`cell`: the cell in CSS px). */
+export const dotZone = (cell) => Math.min(0.4, Math.max(0.22, DOT_PX / Math.max(1, cell)));
+
+/**
+ * A tap (the finger down and up without a slide) at (x, y): the line it is clearly on (drawn or not), or -1
+ * when it is near a dot (within `zone` cells, see dotZone) or not clearly nearer to one line than to the rest.
+ */
+export function tapLine(cfg, x, y, zone = 0.3) {
+  if (nearestDot(cfg, x, y).d < zone) return -1;
   let best = -1;
-  let bestD = Infinity;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i]) continue;
+  let d1 = Infinity;
+  let d2 = Infinity;
+  for (let i = 0; i < lineCount(cfg); i++) {
     const [[r1, c1], [r2, c2]] = lineEnds(cfg, i);
-    // distance from the point to the segment
     const dx = c2 - c1;
     const dy = r2 - r1;
-    const tt = Math.max(0, Math.min(1, ((x - c1) * dx + (y - r1) * dy) / (dx * dx + dy * dy)));
-    const px = c1 + tt * dx;
-    const py = r1 + tt * dy;
-    const d = Math.hypot(x - px, y - py);
-    if (d < bestD - 1e-9) {
-      bestD = d;
+    const tt = Math.max(0, Math.min(1, (x - c1) * dx + (y - r1) * dy));
+    const d = Math.hypot(x - (c1 + tt * dx), y - (r1 + tt * dy));
+    if (d < d1) {
+      d2 = d1;
+      d1 = d;
       best = i;
-    }
+    } else if (d < d2) d2 = d;
   }
-  return bestD <= reach ? best : -1;
+  return d1 <= TAP_NEAR && d2 - d1 >= TAP_GAP ? best : -1;
+}
+
+/** The dots next to dot `[r, c]` with a free line to it (where a finger on it can go). */
+export function freeNeighbours(cfg, lines, [r, c]) {
+  const out = [];
+  for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+    const l = lineBetween(cfg, [r, c], [nr, nc]);
+    if (l >= 0 && !lines[l]) out.push([nr, nc]);
+  }
+  return out;
 }
 
 /**

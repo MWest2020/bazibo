@@ -27,6 +27,8 @@
 }
 #kamertje-stage.side { flex-direction: row; gap: 14px; }
 #kamertje-stage.side .kv-side { width: 170px; }
+/* beside the board the turn chips stand in a column (a sideways tablet too, not only a short phone) */
+#kamertje-stage.side .vier-turn { flex-direction: column; }
 .kv-board {
   --cell: 48px;
   --w: 3.76;
@@ -88,7 +90,6 @@
   .kv-hud { flex: none; width: 104px; }
   .kv-hud .hud-mid { min-width: 0; text-align: center; }
   .kv-hud .dogu-title { font-size: 1.05rem; line-height: 1.15; white-space: normal; }
-  #kamertje-stage.side .vier-turn { flex-direction: column; }
 }
 @media (max-width: 360px) {
   .kv-friend-pick .kv-friend { width: 58px; height: 58px; }

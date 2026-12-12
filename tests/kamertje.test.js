@@ -1,23 +1,27 @@
 // Kamertje verhuren (Dots and Boxes): the rules (lines, boxes, the extra turn, the end, the score), the
 // computer at every level (legal lines only, the balance between the levels, a child's simple strategy
-// against easy), the free part, the save keys, the keyboard steps and the release flag.
+// against easy), the boards per age band and the screens they fit, the free part, the save keys, the finger
+// (point -> nearest dot -> the line a slide or a tap draws), the keyboard steps and the release flag.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SIZES, SIZE_IDS, hCount, lineCount, boxCount, lineEnds, lineBetween, lineBoxes, boxLines, sidesDrawn, newGame, play,
-  freeLines, isOver, scores, result, dotName, lineName, lineMid, nearestLine, stepLine, other,
+  freeLines, isOver, scores, result, dotName, lineName, lineMid, stepLine, other, BANDS, sizesForBand, sizeFits,
+  nearestDot, dragTarget, dragLine, tapLine, dotZone, freeNeighbours, DRAG_MIN, DRAG_MAX, DOT_PX,
 } from '../web/games/kamertje/rules.js';
 import { chooseMove, captureLines, safeLines, giftOf, components, endValue, mulberry32 } from '../web/games/kamertje/ai.js';
 import { meta } from '../web/games/kamertje/meta.js';
-import { winKey, PAD, REACH, MIN_CELL } from '../web/games/kamertje/kamertje.js';
+import { winKey, PAD, OFF, MIN_CELL, DOT_R, DOT_MIN_PX } from '../web/games/kamertje/kamertje.js';
 import { FRIENDS, TINT, nextFriend, friendSvg, markSvg, tileSvg, sizeSvg } from '../web/games/kamertje/art.js';
 import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 
-const S2 = SIZES['2x2'];
+// 2×2 and 4×4 are no longer offered (Mark's mail of 12 Dec 2026), but they are handy small boards for the
+// rules and the computer, which work on any size
+const S2 = Object.freeze({ id: '2x2', rows: 2, cols: 2 });
 const S3 = SIZES['3x3'];
-const S4 = SIZES['4x4'];
+const S4 = Object.freeze({ id: '4x4', rows: 4, cols: 4 });
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 /** Draw lines in order (the player to move draws each); returns the state. */
@@ -31,17 +35,46 @@ function drawAll(cfg, lines, starter = 1) {
   return s;
 }
 
-test('boards: 2×2 to 6×6 boxes, their lines, and the ages', () => {
-  assert.deepEqual(SIZE_IDS, ['2x2', '3x3', '4x4', '5x5', '6x6']);
+test('boards: 3×3 to 10×10 boxes, their lines, and the ages', () => {
+  assert.deepEqual(SIZE_IDS, ['3x3', '5x5', '6x6', '8x8', '10x10']);
   for (const id of SIZE_IDS) {
     const cfg = SIZES[id];
     assert.equal(cfg.rows, cfg.cols);
     assert.equal(lineCount(cfg), 2 * cfg.rows * (cfg.rows + 1), id);
     assert.equal(boxCount(cfg), cfg.rows * cfg.cols);
   }
-  assert.deepEqual(SIZE_IDS.map((id) => SIZES[id].age), [3, 3, 6, 8, 8]);
+  assert.deepEqual(SIZE_IDS.map((id) => SIZES[id].age), [3, 4, 6, 8, 8]);
   assert.equal(lineCount(S2), 12);
   assert.equal(lineCount(SIZES['6x6']), 84);
+  assert.equal(lineCount(SIZES['10x10']), 220);
+});
+
+test('the boards per age band, as Mark gave them: 3-5 3×3 and 5×5, 6-7 6×6, 8-10 8×8 and 10×10', () => {
+  assert.deepEqual(BANDS, ['3-5', '6-7', '8-10']);
+  assert.deepEqual(sizesForBand('3-5'), ['3x3', '5x5']);
+  assert.deepEqual(sizesForBand('6-7'), ['6x6']);
+  assert.deepEqual(sizesForBand('8-10'), ['8x8', '10x10']);
+  assert.deepEqual(BANDS.flatMap(sizesForBand), SIZE_IDS, 'every board in exactly one band, smallest first');
+  for (const id of SIZE_IDS) {
+    const { age, band } = SIZES[id];
+    const [lo, hi] = band.split('-').map(Number);
+    assert.ok(age >= lo && age <= hi, `${id}: from ${age} in ${band}`);
+  }
+  assert.equal(SIZES['3x3'].age, 3, '"3 jaar 3x3"');
+  assert.equal(SIZES['5x5'].age, 4, '"4 jaar 5x5"');
+});
+
+test('10×10 only from a tablet; every other board on every phone from 320 px', () => {
+  for (const id of SIZE_IDS) if (id !== '10x10') for (const short of [320, 360, 390, 430, 768]) assert.ok(sizeFits(id, short), `${id} at ${short}`);
+  for (const short of [320, 360, 390, 412, 430, 480]) assert.equal(sizeFits('10x10', short), false, `10x10 on a phone (${short})`);
+  for (const short of [600, 768, 800, 1080]) assert.equal(sizeFits('10x10', short), true, `10x10 on a tablet (${short})`);
+  assert.equal(sizeFits('2x2', 1000), false, 'a board no longer offered');
+  // the cell it gets there: the shorter side (less the stage's 16 px) over the board with its paper
+  const cellAt = (id, short) => (short - 16) / (SIZES[id].cols + PAD * 2);
+  assert.ok(cellAt('10x10', 560) >= 44 * 1.1, 'from 560 px a 10x10 cell is well over 44 px');
+  assert.ok(cellAt('10x10', 390) < 36, 'on a phone it would be too small');
+  assert.ok(cellAt('8x8', 320) >= 34, '8x8 on the smallest phone: 34 px or more');
+  for (const id of ['3x3', '5x5', '6x6']) assert.ok(cellAt(id, 320) >= MIN_CELL, `${id} at 320`);
 });
 
 test('every line joins two neighbouring dots and lies beside one or two boxes; every box has four lines', () => {
@@ -126,25 +159,116 @@ test('the end: every box closed; the most boxes wins, the same number is a draw'
   assert.equal(other(2), 1);
 });
 
-test('a tap finds the nearest free line, within reach; the whole board is covered', () => {
+test('a finger: the nearest dot, on the whole board and its paper', () => {
+  for (const id of SIZE_IDS) {
+    const cfg = SIZES[id];
+    for (let y = -PAD - OFF; y <= cfg.rows + PAD + OFF; y += 0.09) {
+      for (let x = -PAD - OFF; x <= cfg.cols + PAD + OFF; x += 0.09) {
+        const { dot, d } = nearestDot(cfg, x, y);
+        const [r, c] = dot;
+        assert.ok(r >= 0 && c >= 0 && r <= cfg.rows && c <= cfg.cols, `${id} ${x},${y}`);
+        // no other dot is nearer
+        for (let rr = 0; rr <= cfg.rows; rr++) for (let cc = 0; cc <= cfg.cols; cc++) assert.ok(Math.hypot(x - cc, y - rr) >= d - 1e-9);
+      }
+    }
+  }
+  assert.deepEqual(nearestDot(S3, 0.2, -0.3).dot, [0, 0], 'on the paper above A1');
+  assert.deepEqual(nearestDot(S3, 2.6, 1.4).dot, [1, 3]);
+});
+
+test('a slide from a dot: its direction picks the neighbour, not where it stops', () => {
+  assert.deepEqual(dragTarget(S3, [1, 1], 2, 1), [1, 2], 'right');
+  assert.deepEqual(dragTarget(S3, [1, 1], 0.1, 1.2), [1, 0], 'left, a little low');
+  assert.deepEqual(dragTarget(S3, [1, 1], 1.3, 0.2), [0, 1], 'up, a little right');
+  assert.deepEqual(dragTarget(S3, [1, 1], 0.8, 2.3), [2, 1], 'down, a little past');
+  assert.equal(dragTarget(S3, [1, 1], 1.1, 1.1), null, 'too short: still on the dot');
+  assert.equal(dragTarget(S3, [1, 1], 1 + DRAG_MIN * 0.9, 1), null);
+  assert.deepEqual(dragTarget(S3, [1, 1], 1 + DRAG_MIN * 1.1, 1), [1, 2]);
+  assert.equal(dragTarget(S3, [1, 1], 1.8, 1.8), null, 'diagonal: which line? none');
+  assert.equal(dragTarget(S3, [1, 1], 1 + DRAG_MAX + 0.1, 1), null, 'far past the neighbour: none');
+  assert.equal(dragTarget(S3, [0, 0], -1, 0), null, 'off the dots: none');
+  assert.equal(dragTarget(S3, [0, 0], 0, -0.9), null);
+  assert.equal(dragLine(S3, [0, 0], 1, 0), 0, 'A1 to B1');
+  assert.equal(dragLine(S3, [0, 1], 0, 0), 0, 'B1 to A1: the same line');
+  assert.equal(dragLine(S3, [0, 0], 0, 1), hCount(S3), 'A1 to A2');
+  assert.equal(dragLine(S3, [0, 0], 0.7, 0.7), -1);
+});
+
+test('a jittered slide between neighbours never picks another line, on every board at its smallest cell', () => {
+  // the finger goes down and lets go up to 10 px off each dot (as the smoke test kamertje_touch does by real
+  // touch), on the smallest cell each board gets on a phone (8x8: 34 px at 320 wide; 10x10 from a tablet)
+  const rand = mulberry32(5);
+  const smallest = { '3x3': 44, '5x5': 44, '6x6': 44, '8x8': 34, '10x10': 44 };
+  for (const id of SIZE_IDS) {
+    const cfg = SIZES[id];
+    const j = 10 / smallest[id];
+    for (let k = 0; k < 4000; k++) {
+      const i = Math.floor(rand() * lineCount(cfg));
+      const ends = lineEnds(cfg, i);
+      const [a, b] = rand() < 0.5 ? ends : [ends[1], ends[0]];
+      const down = { x: a[1] + (rand() * 2 - 1) * j, y: a[0] + (rand() * 2 - 1) * j };
+      const up = { x: b[1] + (rand() * 2 - 1) * j, y: b[0] + (rand() * 2 - 1) * j };
+      const from = nearestDot(cfg, down.x, down.y).dot;
+      assert.deepEqual(from, a, `${id}: the finger down near ${dotName(a)}`);
+      assert.equal(dragLine(cfg, from, up.x, up.y), i, `${id}: ${dotName(a)} to ${dotName(b)}`);
+    }
+  }
+  // even at the 32 px a 10x10 board would get on a phone
+  const cfg = SIZES['10x10'];
+  for (let k = 0; k < 2000; k++) {
+    const i = Math.floor(rand() * lineCount(cfg));
+    const [a, b] = lineEnds(cfg, i);
+    const j = 10 / 32;
+    const from = nearestDot(cfg, a[1] + (rand() * 2 - 1) * j, a[0] + (rand() * 2 - 1) * j).dot;
+    assert.equal(dragLine(cfg, from, b[1] + (rand() * 2 - 1) * j, b[0] + (rand() * 2 - 1) * j), i);
+  }
+});
+
+test('a tap: on a line away from the dots draws it; on a dot or between lines nothing', () => {
+  const z = dotZone(90);
+  assert.equal(z, 0.22, 'a big cell: 0.22 of it');
+  assert.equal(dotZone(60), DOT_PX / 60, `${DOT_PX} px`);
+  assert.equal(dotZone(34), 0.4, 'a small cell: never up to the middle of a line');
+  assert.equal(tapLine(S3, 0.5, 0.05, z), 0, 'the middle of A1-B1');
+  assert.equal(tapLine(S3, 0.5, -0.2, z), 0, 'just above it, on the paper');
+  assert.equal(tapLine(S3, 0.05, 0.5, z), hCount(S3), 'the middle of A1-A2');
+  assert.equal(tapLine(S3, 0.1, 0.1, z), -1, 'on a dot: no line');
+  assert.equal(tapLine(S3, 1.5, 1.5, z), -1, 'the middle of a box: four lines as near');
+  assert.equal(tapLine(S3, 1.5, 1.4, z), -1, 'not near enough to a line');
+  assert.equal(tapLine(S3, 1.5, 1.3, z), 4, 'near enough to B2-C2');
+  // jittered taps on the middle of a line (10 px off at the cell each board gets at 360x640, 8x8 at 320x568):
+  // that line, or nothing; never another; on the bigger cells nearly always the line
+  const rand = mulberry32(9);
+  for (const [id, cell] of [['3x3', 90], ['5x5', 59], ['6x6', 50], ['8x8', 34]]) {
+    const cfg = SIZES[id];
+    let hit = 0;
+    for (let k = 0; k < 3000; k++) {
+      const i = Math.floor(rand() * lineCount(cfg));
+      const m = lineMid(cfg, i);
+      const j = 10 / cell;
+      const l = tapLine(cfg, m.x + (rand() * 2 - 1) * j, m.y + (rand() * 2 - 1) * j, dotZone(cell));
+      assert.ok(l === i || l === -1, `${id}: a tap on ${i} drew ${l}`);
+      if (l === i) hit++;
+    }
+    assert.ok(hit >= { '3x3': 2950, '5x5': 2950, '6x6': 2600, '8x8': 900 }[id], `${id}: ${hit}/3000 taps drew their line`);
+  }
+});
+
+test('the dots a finger on a dot can go to', () => {
   const lines = newGame(S3).lines;
-  assert.equal(nearestLine(S3, lines, 0.5, 0.05), 0, 'just under the top-left line');
-  assert.equal(nearestLine(S3, lines, 0.05, 0.5), hCount(S3), 'just right of the left edge');
-  assert.equal(nearestLine(S3, lines, 0.5, -0.3, REACH), 0, 'above the board, on the paper');
-  assert.equal(nearestLine(S3, lines, 5, 5, REACH), -1, 'far away: nothing');
-  // a drawn line is skipped: the next nearest free one
+  assert.deepEqual(freeNeighbours(S3, lines, [0, 0]), [[1, 0], [0, 1]]);
+  assert.equal(freeNeighbours(S3, lines, [1, 1]).length, 4);
   const l2 = lines.slice();
   l2[0] = 1;
-  assert.notEqual(nearestLine(S3, l2, 0.5, 0.05, REACH), 0);
-  // every point of the board and its paper finds a line
-  for (let y = -PAD; y <= S3.rows + PAD; y += 0.07) for (let x = -PAD; x <= S3.cols + PAD; x += 0.07) assert.ok(nearestLine(S3, lines, x, y, REACH) >= 0, `${x},${y}`);
-  assert.ok(REACH > 0.5 && REACH >= PAD + 0.1, 'the paper outside the outer lines reaches them');
-  assert.ok(MIN_CELL >= 44, 'a line\'s own area is a cell wide: 44 px or more');
+  assert.deepEqual(freeNeighbours(S3, l2, [0, 0]), [[1, 0]], 'a drawn line: not that way');
+  assert.ok(PAD + OFF >= 0.6, 'a finger a little off the paper still draws');
+  assert.ok(MIN_CELL >= 44);
+  assert.ok(DOT_R >= 0.12 && DOT_MIN_PX >= 5, 'the dots: big enough to see');
 });
 
 test('keys: the arrows move over the lines, down and up come back, Home and End', () => {
-  for (const id of ['2x2', '4x4']) {
-    const cfg = SIZES[id];
+  for (const cfg of [S2, S4, SIZES['10x10']]) {
+    const id = cfg.id;
     const L = lineCount(cfg);
     assert.equal(stepLine(cfg, 5, 'Home'), 0);
     assert.equal(stepLine(cfg, 0, 'End'), L - 1);
@@ -213,8 +337,9 @@ function tally(cfg, a, b, n, seed0 = 1) {
 test('every level plays only free lines, one at a time, to the end of every board', () => {
   for (const id of SIZE_IDS) {
     for (const lv of [1, 2, 3]) {
-      const r = tally(SIZES[id], level(lv), level(lv), id === '6x6' ? 3 : 6, 11);
-      assert.equal(r.a + r.b + r.draw, id === '6x6' ? 3 : 6);
+      const n = SIZES[id].cols >= 6 ? 3 : 6;
+      const r = tally(SIZES[id], level(lv), level(lv), n, 11);
+      assert.equal(r.a + r.b + r.draw, n);
     }
   }
   assert.equal(chooseMove(S2, drawAll(S2, Array.from({ length: 12 }, (_, i) => i)), 3), -1, 'nothing to draw');
@@ -329,8 +454,9 @@ test('hard opens a chain of two in the middle (nothing to keep for later)', () =
 });
 
 test('balance: a child who takes boxes and avoids third sides beats easy most of the time', () => {
-  for (const id of ['2x2', '3x3', '4x4']) {
-    const r = tally(SIZES[id], simple, level(1), 120);
+  for (const cfg of [S2, S3, S4]) {
+    const id = cfg.id;
+    const r = tally(cfg, simple, level(1), 120);
     assert.ok(r.a >= 2 * r.b, `${id}: simple ${r.a}, easy ${r.b}, draws ${r.draw}`);
     assert.ok(r.b > 0 || id !== '2x2' || r.draw > 0, `${id}: easy is not a wall`);
   }
@@ -340,13 +466,14 @@ test('balance: a child who takes boxes and avoids third sides beats easy most of
 });
 
 test('balance: medium beats easy, hard beats easy nearly always and medium most of the time', () => {
-  for (const id of ['3x3', '4x4', '5x5']) {
+  for (const cfg of [S3, S4, SIZES['5x5']]) {
+    const id = cfg.id;
     const n = id === '5x5' ? 60 : 120;
-    const me = tally(SIZES[id], level(2), level(1), n);
+    const me = tally(cfg, level(2), level(1), n);
     assert.ok(me.a >= 0.8 * n, `${id}: medium ${me.a}/${n} against easy`);
-    const he = tally(SIZES[id], level(3), level(1), n);
+    const he = tally(cfg, level(3), level(1), n);
     assert.ok(he.a >= 0.85 * n, `${id}: hard ${he.a}/${n} against easy`);
-    const hm = tally(SIZES[id], level(3), level(2), n);
+    const hm = tally(cfg, level(3), level(2), n);
     assert.ok(hm.a > hm.b, `${id}: hard ${hm.a}, medium ${hm.b}, draws ${hm.draw}`);
     assert.ok(hm.b > 0, `${id}: hard can be beaten (by medium ${hm.b}/${n})`);
   }
@@ -372,16 +499,17 @@ test('the hard level answers quickly on every board', () => {
 
 // ---------- the game around it ----------
 
-test('meta: the three small boards, together and easy and medium are free; the big boards and hard are full', () => {
+test('meta: the smallest board of each age band, together and easy and medium are free; the rest and hard are full', () => {
   assert.equal(meta.id, 'kamertje');
   assert.equal(meta.group, 'board');
-  for (const size of ['2x2', '3x3', '4x4']) {
+  assert.deepEqual(meta.freeSizes, BANDS.map((b) => sizesForBand(b)[0]), 'the smallest of each band');
+  for (const size of ['3x3', '6x6', '8x8']) {
     assert.equal(meta.isLocked({ size, mode: 'duo', level: 1 }, false), false, size);
     assert.equal(meta.isLocked({ size, mode: 'cpu', level: 1 }, false), false);
     assert.equal(meta.isLocked({ size, mode: 'cpu', level: 2 }, false), false);
     assert.equal(meta.isLocked({ size, mode: 'cpu', level: 3 }, false), true);
   }
-  for (const size of ['5x5', '6x6']) {
+  for (const size of ['5x5', '10x10']) {
     assert.equal(meta.isLocked({ size, mode: 'duo', level: 1 }, false), true, size);
     assert.equal(meta.isLocked({ size, mode: 'cpu', level: 1 }, false), true);
   }
@@ -408,7 +536,7 @@ test('art: three friends, each its own colour and sign; no ids, url(#), use, sty
   assert.match(markSvg('blokje', 0.5, 0.5, 0.4), /^<rect /);
   assert.match(markSvg('bol', 0.5, 0.5, 0.4), /^<circle /);
   assert.match(markSvg('punt', 0.5, 0.5, 0.4), /^<path /);
-  for (const svg of [tileSvg(), sizeSvg(2), sizeSvg(6), ...FRIENDS.map((f) => friendSvg(f))]) {
+  for (const svg of [tileSvg(), sizeSvg(3), sizeSvg(10), ...FRIENDS.map((f) => friendSvg(f))]) {
     assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text|<image/);
     assert.match(svg, /aria-hidden="true"/);
   }
