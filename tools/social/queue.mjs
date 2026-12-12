@@ -407,6 +407,28 @@ export function duePost(q, state, now, { imgDir = accountImgDir(q) } = {}) {
 }
 
 /**
+ * Whether post `id` may go out now on command (post-now; Mark, 12 Dec 2026: "dat moet ook op
+ * commando kunnen indien het niet automatisch lukt"): approved, with the content Mark approved, not
+ * posted, not on hold, not expired, and nothing posted today (one post a day stays). Queue order,
+ * not_before and the posting window do not apply: Mark asked for it now. Returns { post, scope,
+ * reason }; post is null when it may not, with the reason.
+ */
+export function nowPost(q, state, id, now, { imgDir = accountImgDir(q) } = {}) {
+  const p = findPost(q, id);
+  if (!p) return { post: null, reason: `no post ${id}` };
+  const v = view(q, state, p);
+  if (v.status === 'posted' || v.ig_media_id) return { post: null, reason: `${id} is posted already${v.permalink ? ` (${v.permalink})` : v.ig_media_id ? ` (media ${v.ig_media_id})` : ''}` };
+  if (v.status !== 'approved') return { post: null, reason: `${id} is ${v.status}, not approved` };
+  if (v.hold) return { post: null, reason: `${id} is on hold: ${v.hold}` };
+  const today = todayIn(q, now);
+  if (expired(v, today)) return { post: null, reason: `${id} expired on ${v.expires}` };
+  const scope = approvalScope(q, v, v.approved_hash, imgDir);
+  if (!scope) return { post: null, reason: `${id} changed after it was approved: ask again (reopen, then ask)` };
+  if (lastPostedDate(q, state) === today) return { post: null, reason: `there is a post from today already (${today}); at most one post a day` };
+  return { post: v, scope, reason: 'on command' };
+}
+
+/**
  * The earliest date each remaining post could go out, if Mark approves in time: the first posting
  * weekday on or after today (tomorrow once today's window has passed), its not_before and
  * min_days_between after the post before it. Returns [{ id, status, date }] in queue order.
@@ -512,11 +534,14 @@ function mailBody(q, post, intro, igBlocks, imgDir, htmlLine = (l) => `<p>${esc(
   const outro = more.length
     ? ['Antwoord akkoord of niet. Eén akkoord is voor alle drie.', 'Bij niet: zet erbij wat er anders moet (ook als het alleen X of jouw account is). Dan pas ik het aan en stuur ik een nieuwe mail.']
     : ['Antwoord akkoord of niet.', 'Bij niet: zet erbij wat er anders moet. Dan pas ik het aan en stuur ik een nieuwe mail.'];
+  // Mark, 12 Dec 2026: when the round cannot publish it, one word puts it online (post-now)
+  outro.push('Lukt het automatisch niet? Antwoord dan "nu" en hij gaat meteen online.');
   const text = [...intro, '', ...parts.flatMap((p) => (p.head ? [`== ${p.head} ==`, ''] : p.line ? [p.line, ''] : [`${p.box[0]}:`, '', '```', p.box[1], '```', ''])), ...outro, ''].join('\n');
   const html = [
     ...intro.map((l) => (l ? htmlLine(l) : '')),
     ...parts.map((p) => (p.head ? `<h3>${esc(p.head)}</h3>` : p.line ? `<p>${esc(p.line)}</p>` : `<p><b>${esc(p.box[0])}:</b></p>\n<pre ${PRE}>${esc(p.box[1])}</pre>`)),
     `<p><b>${esc(outro[0])}</b><br>${esc(outro[1])}</p>`,
+    ...outro.slice(2).map((l) => `<p>${esc(l)}</p>`),
   ].filter(Boolean).join('\n');
   return { text, html };
 }

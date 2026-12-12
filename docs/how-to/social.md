@@ -235,6 +235,8 @@ npm run insta -- reopen <id>           # back to draft after a change
 npm run insta -- post-due              # dry run: what would go out now, every check but the API
 npm run insta -- post-due --live       # publish the post that is due, if any
 npm run insta -- post-due --id <id>    # dry run of one post as if it were due (--now <iso> too)
+npm run insta -- post-now <id>         # dry run: may this approved post go out now, on command?
+npm run insta -- post-now <id> --live  # publish it now (Mark answered "nu"), the same path as post-due
 npm run insta -- verify-token          # also: --verify-token
 npm run insta -- refresh-token         # only for the 60-day Instagram Login token
 npm run insta -- record-posted         # posted ids in the state that git lacks; --pr: a PR from a worktree
@@ -246,6 +248,38 @@ attachments (absolute paths, in order) and the body, with the caption and each a
 box and "Antwoord akkoord of niet." With `--json` they print `to`, `subject`, `attachments[]`
 (`path`, `name`, `content_type`), `text` and `html` (the code boxes as `<pre>`). The coding session
 sends it with its mail connector; the script never sends mail.
+
+### Post now, on command
+
+Mark, 12 Dec 2026, after the first reel failed in the round: "dat moet ook op commando kunnen indien
+het niet automatisch lukt". `npm run insta -- post-now <id> --live` publishes that one post at once,
+if and only if:
+
+- it is `approved`, and its content (and X text and Collab) is still what Mark's akkoord covered;
+- it is not posted (not in the state, not in git), not on hold and not expired;
+- nothing went out today (Amsterdam), and its caption is not on the account (the same checks as
+  post-due: one post a day stays);
+- the token is for the account.
+
+Queue order, `not_before` and the posting window do not apply: Mark asked for it now. It goes the
+same way as `post-due --live` (hosted copies checked, the Collab with its fallback, the story, X at
+once in a posting window or else through the catch-up, only the state written), except that it
+always makes a new container (after checking a saved one is not `PUBLISHED`). Without `--live` it is
+a dry run that calls no API. `--account markwesterweel` for Mark's own.
+
+**Mark's word.** Every approval mail ends with "Lukt het automatisch niet? Antwoord dan "nu" en
+hij gaat meteen online." The coordinator session reads Mark's mail every 2 hours. When Mark answers
+`nu` to the approval mail of a post (or writes `post <id> nu`, or `reel nu` for the approved reel
+that has not gone out), it runs, from a worktree of an up-to-date main:
+
+```sh
+npm run insta -- post-now <id>          # the dry run: says why not, if not
+npm run insta -- post-now <id> --live
+```
+
+and answers Mark in that thread with the permalink, or with the reason it did not go out. Nothing
+else: `nu` alone is no akkoord (post-now refuses a post that is not approved), and nothing in the
+post changes.
 
 ### The daily round (coding session)
 
@@ -453,11 +487,28 @@ system-user token, `graph.instagram.com` for an Instagram Login token), API vers
    `POST /<IG_ID>/media` per image with `image_url`, `alt_text`, `is_carousel_item=true`, then
    `POST /<IG_ID>/media` with `media_type=CAROUSEL`, `children=<id,id,...>`, `caption`. A reel: one
    `POST /<IG_ID>/media` with `media_type=REELS`, `video_url`, `cover_url` (or `thumb_offset`),
-   `share_to_feed=true` and `caption`. The container id is saved to the state at once.
+   `share_to_feed=true` and `caption`; with the system-user token the video goes up as the approved
+   file's bytes: `upload_type=resumable` on the container (no `video_url`), then
+   `POST https://rupload.facebook.com/ig-api-upload/v27.0/<container>` with the headers
+   `Authorization: OAuth <token>`, `offset: 0`, `file_size: <bytes>` and the bytes (a 400 from
+   rupload is sent again, at most 3 times). The container id is saved to the state at once.
 3. `GET /<container>?fields=status_code` once a minute until `FINISHED` (at most 6 times); `ERROR` or
    `EXPIRED` stops.
 4. `GET /<IG_ID>/content_publishing_limit`: stops when the 24-hour quota is used.
-5. `POST /<IG_ID>/media_publish` with `creation_id`, then `GET /<media>?fields=permalink`.
+5. `POST /<IG_ID>/media_publish` with `creation_id`, then `GET /<media>?fields=permalink`. An answer
+   `-1/2207085` ("Fatal", Meta's generic error) is tried again on the same container, at most 3
+   times, after 45 and 90 seconds, each time only after checking the container is not `PUBLISHED`
+   and the caption is not on the account. Still refused with the Collab: the container without it
+   (#362). Still refused: the run fails, and the state keeps that container as `publish_refused`
+   (with `publish_error`), so the next run makes a new one instead of trying it again.
+
+Why (#364): on 12 Dec 2026 `media_publish` answered `-1/2207085` to three FINISHED reel containers
+made from `video_url`, with and without the Collab, while images and carousels published fine on the
+same token (permissions `instagram_basic`, `instagram_content_publish`; quota 0/100). Meta does not
+document 2207085. Others report it for reels from `video_url` (gone with the resumable upload), right
+after `FINISHED` (gone on a retry a little later), and for a missing asset role in the business
+portfolio. The first two change nothing Mark approved (the same file, caption and cover), so those
+are what the tools do.
 
 If it stops after step 2, the next run checks the saved container: `FINISHED` is published,
 `EXPIRED`/`ERROR` is made again, and `PUBLISHED` is never published again (look the post up and
@@ -741,6 +792,8 @@ hash, the mail with the video link, the REELS container and a video still proces
 server, the live run writing only the state, `record-posted`, the scenes, the frame timeline and the
 ffmpeg arguments. `tests/recap.test.js` checks the recap: the week, the topics from the flags or a spec, the
 caption and its X text, the alt texts, the slides' HTML, its place in the queue and `expires`.
+`tests/reel.test.js` also checks the resumable upload, the 2207085 retry on the same container,
+`publish_refused`, `nowPost` and `post-now`, and the "nu" line in the mail.
 `tests/crosspost.test.js` checks the X text of every queued post, the hash covering
 X and the Collab, the three-block mail, `collaborators` on the containers, the invite, the story
 fallback, the X uploads and post against a fake X API (OAuth 1.0a signature against X's own example,

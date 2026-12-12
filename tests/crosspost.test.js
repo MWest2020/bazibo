@@ -11,7 +11,7 @@ import {
   ACCOUNTS, IMG_DIR, approvalHash, approvalMail, approvalScope, contentHash, duePost, imgDirFor, loadQueue, queueFileFor, transition, validateQueue, xHash,
 } from '../tools/social/queue.mjs';
 import { X_MAX, collaboratorsFor, deriveXCaption, xCaptionFor, xLength, xMediaFor, xSkipReason } from '../tools/social/crosspost.mjs';
-import { acceptCollab, createContainer, graph, publish } from '../tools/social/instagram.mjs';
+import { PUBLISH_TRIES, acceptCollab, createContainer, graph, publish } from '../tools/social/instagram.mjs';
 import {
   authorizeUrl, exchangeCode, loadXCredentials, oauthHeader, pkce, publishX, redactX, saveTokens, waitForCallback, xClient, xComparable,
 } from '../tools/social/x.mjs';
@@ -247,8 +247,9 @@ test('publish: media_publish refuses the Collab container (2207085) -> a new con
   assert.match(seen[1][1].collab_error, /2207085/);
   assert.equal(containers.c2.collaborators, undefined);
   assert.equal(containers.c2.media_type, 'REELS');
-  assert.equal(f.calls.filter((c) => c.path === '42/media_publish').length, 2, 'one refused, one published');
-  assert.equal(f.calls.filter((c) => c.method === 'GET' && c.path === '42/media').length, 2, 'checked again for a twin before the second container');
+  assert.equal(f.calls.filter((c) => c.path === '42/media_publish').length, PUBLISH_TRIES + 1, 'refused on every try, then one published without the Collab');
+  // a twin check first, after each refused try, and before the second container
+  assert.equal(f.calls.filter((c) => c.method === 'GET' && c.path === '42/media').length, PUBLISH_TRIES + 1);
 });
 
 test('publish: a saved FINISHED container with the Collab (the failed 19:05 run) takes the same fallback on the next run', async () => {
@@ -267,9 +268,10 @@ test('publish: no fallback without a Collab on the container, on a transient err
   let f = publishRefusingCollab({ containers: {} });
   await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep, containerId: 'saved1', containerCollaborators: [] }), /2207085/);
   assert.equal(f.calls.filter((c) => c.method === 'POST' && c.path === '42/media').length, 0);
-  // a temporary Instagram error (2207001, "server error, try again"): the next run tries the Collab again
+  // a temporary Instagram error (2207001, "server error, try again"): the next run tries the Collab again,
+  // with the same container (not recorded as refused)
   f = publishRefusingCollab({ refusal: { message: 'error', code: -1, error_subcode: 2207001 } });
-  await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep }), /2207001/);
+  await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep }), (e) => /2207001/.test(e.message) && e.container_id === undefined);
   assert.equal(f.calls.filter((c) => c.method === 'POST' && c.path === '42/media').length, 1);
   // the refused container turns out PUBLISHED: never a second post
   f = publishRefusingCollab({ statusOf: { c1: 'PUBLISHED' } });
@@ -283,8 +285,9 @@ test('publish: no fallback without a Collab on the container, on a transient err
   let k = 0;
   const all = fakeGraph((m, path) => (path === '42/media_publish' ? { error: { message: 'Fatal', code: -1, error_subcode: 2207085 } }
     : m === 'GET' && path === '42/media' ? { data: [] } : m === 'POST' ? { id: `c${++k}` } : path.endsWith('limit') ? { data: [] } : { status_code: 'FINISHED' }));
-  await assert.rejects(publish(all.g, '42', REEL, { sleep: noSleep }), /2207085/);
-  assert.equal(all.calls.filter((c) => c.path === '42/media_publish').length, 2);
+  await assert.rejects(publish(all.g, '42', REEL, { sleep: noSleep }), (e) => /2207085/.test(e.message) && e.container_id === 'c2');
+  assert.equal(all.calls.filter((c) => c.path === '42/media_publish').length, 2 * PUBLISH_TRIES, 'each container tried PUBLISH_TRIES times, no third container');
+  assert.equal(all.calls.filter((c) => c.method === 'POST' && c.path === '42/media').length, 2);
 });
 
 test('acceptCollab: pending until the invite is listed, then POST accept=true on the invited account', async () => {
@@ -446,6 +449,10 @@ function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, q
   const fetchImpl = async (url, init = {}) => {
     if (files[url]) return { status: 200, ok: true, headers: new Map([['content-type', files[url].type]]), arrayBuffer: async () => files[url].bytes };
     const u = new URL(url);
+    if (u.origin === 'https://rupload.facebook.com') {
+      calls.push({ api: 'rupload', method: init.method, path: u.pathname, headers: init.headers, size: init.body.length });
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    }
     if (u.origin === 'https://api.x.com') {
       let body = null;
       if (typeof init.body === 'string') { try { body = JSON.parse(init.body); } catch { body = Object.fromEntries(new URLSearchParams(init.body)); } }
@@ -573,8 +580,8 @@ test('the CLI: media_publish refuses the Collab container (2207085, 12 Dec 2026)
     assert.match(s.collab_error, /2207085/);
     assert.deepEqual(s.collab_invited, []);
     const pub = c.calls.filter((x) => x.method === 'POST' && x.path === `${BAZIBO}/media_publish`);
-    assert.equal(pub.length, 2, 'the refused Collab container and the one without it');
-    assert.equal(c.containers[pub[1].params.creation_id].collaborators, undefined);
+    assert.equal(pub.length, PUBLISH_TRIES + 1, 'the refused Collab container (tried again), then the one without it');
+    assert.equal(c.containers[pub.at(-1).params.creation_id].collaborators, undefined);
     assert.equal(s.story.status, 'posted');
     assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path === `${MARK}/media_publish`).length, 1);
     assert.ok(!c.log.join('').includes('EABsecretfbtoken'));

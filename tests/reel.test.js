@@ -11,9 +11,9 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REEL, mp4Info, videoProblems } from '../tools/social/mp4.mjs';
 import {
-  IMG_DIR, QUEUE_FILE, ROOT, approvalMail, contentHash, coverProblems, jpegInfo, lintPost, loadQueue, mediaFiles, sha256, transition, validateQueue,
+  IMG_DIR, QUEUE_FILE, ROOT, approvalHash, approvalMail, contentHash, coverProblems, duePost, jpegInfo, lintPost, loadQueue, mediaFiles, nowPost, sha256, transition, validateQueue,
 } from '../tools/social/queue.mjs';
-import { graph, publish } from '../tools/social/instagram.mjs';
+import { PUBLISH_TRIES, graph, publish } from '../tools/social/instagram.mjs';
 import { main, recordPosted } from '../tools/social/insta.mjs';
 import { AUDIO_TAP, CALM, FINGER_DOT, LENGTH, OUT, READ, STEADY, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, paceOf, readSeconds, sayHold, sayScript, sceneProblems, wav } from '../tools/social/reel.mjs';
 
@@ -302,22 +302,27 @@ function cliSetup(post, { hosted = {} } = {}) {
   writeFileSync(fb, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
   const files = Object.fromEntries(mediaFiles(post).map((m) => [`${Q.media_base}/${m.file}`, { bytes: readFileSync(join(IMG_DIR, m.file)), type: m.type }]));
   const calls = [];
-  const env = { status: 'FINISHED', published: 0 };
+  const env = { status: 'FINISHED', published: 0, refuse: 0, made: 0 };
   const fetchImpl = async (url, init = {}) => {
     const f = files[url];
     if (f) { const h = hosted[url] || {}; return { status: 200, ok: true, headers: new Map([['content-type', h.type || f.type]]), arrayBuffer: async () => h.bytes || f.bytes }; }
     const u = new URL(url);
+    if (u.origin === 'https://rupload.facebook.com') {
+      calls.push({ method: init.method, rupload: u.pathname, headers: init.headers, bytes: init.body });
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    }
     const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
     const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
     calls.push({ method: init.method, path, params });
     const ID = '17841466631602586';
     const body = path === ID ? { id: ID, username: 'bazibo_app' }
       : path === `${ID}/media` && init.method === 'GET' ? { data: [] }
-        : path === `${ID}/media` ? { id: 'r1' }
-          : path === 'r1' ? { status_code: env.status }
+        : path === `${ID}/media` ? { id: `r${++env.made}` }
+          : /^r\d+$/.test(path) ? { status_code: env.status }
             : path === `${ID}/content_publishing_limit` ? { data: [{ quota_usage: 0, config: { quota_total: 100 } }] }
-              : path === `${ID}/media_publish` ? (env.published++, { id: '1792' }) : { permalink: 'https://www.instagram.com/reel/y/' };
-    return { ok: true, status: 200, json: async () => body };
+              : path === `${ID}/media_publish` && env.refuse > 0 ? (env.refuse--, { error: { message: 'Fatal', type: 'OAuthException', code: -1, error_subcode: 2207085 } })
+                : path === `${ID}/media_publish` ? (env.published++, { id: '1792' }) : { permalink: 'https://www.instagram.com/reel/y/' };
+    return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
   };
   const log = [];
   const run = (args, now) => main([...args, '--state', state, '--queue', queue], { now: at(now), clock: () => at(now), fetchImpl, sleep: noSleep });
@@ -348,16 +353,22 @@ test('the CLI with a reel: ask prints the video link, approve, a dry run shows t
     assert.equal(c.env.published, 0);
     await c.run(['post-due', '--id', post.id], '2026-12-14T09:00:00Z');
     assert.match(c.log.join(''), /would post reel-kaart-nl .*\(reel, \d+\.\d s video, also in the feed\)/);
-    assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, video_url, cover_url, share_to_feed=true, caption/);
+    assert.match(c.log.join(''), /POST \/17841466631602586\/media {2}media_type=REELS, upload_type=resumable, cover_url, share_to_feed=true, caption/);
+    assert.match(c.log.join(''), /POST https:\/\/rupload\.facebook\.com\/ig-api-upload\/v27\.0\/<container> {2}the bytes of .*reel-kaart-nl\/reel\.mp4/);
     assert.equal(c.calls.length, 0, 'a dry run calls no API');
     // --live always checks the hosted copies: --offline is for a dry run only
-    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-14T18:10:00Z'), /--offline is for a post-due dry run only/);
+    await assert.rejects(c.run(['post-due', '--live', '--offline'], '2026-12-14T18:10:00Z'), /--offline is for a post-due or post-now dry run only/);
     assert.equal(c.env.published, 0);
     await c.run(['post-due', '--live'], '2026-12-14T18:10:00Z'); // 19:10 in Amsterdam
     assert.equal(c.env.published, 1);
-    const create = c.calls.find((x) => x.method === 'POST' && x.path.endsWith('/media'));
-    assert.deepEqual([create.params.media_type, create.params.video_url, create.params.cover_url, create.params.share_to_feed],
-      ['REELS', `${Q.media_base}/${post.video}`, `${Q.media_base}/${post.cover}`, 'true']);
+    // since #364 (12 Dec 2026) the approved file's bytes go up (resumable upload), not a video_url
+    const create = c.calls.find((x) => x.method === 'POST' && x.path?.endsWith('/media'));
+    assert.deepEqual([create.params.media_type, create.params.upload_type, create.params.video_url, create.params.cover_url, create.params.share_to_feed],
+      ['REELS', 'resumable', undefined, `${Q.media_base}/${post.cover}`, 'true']);
+    const up = c.calls.find((x) => x.rupload);
+    assert.equal(up.rupload, '/ig-api-upload/v27.0/r1');
+    assert.deepEqual([up.headers.authorization, up.headers.offset, up.headers.file_size], ['OAuth EABsecrettoken', '0', String(readFileSync(join(IMG_DIR, post.video)).length)]);
+    assert.ok(Buffer.compare(up.bytes, readFileSync(join(IMG_DIR, post.video))) === 0, 'the approved file, byte for byte');
     const st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
     assert.deepEqual([st.status, st.ig_media_id, st.container_id], ['posted', '1792', 'r1']);
     assert.equal(readFileSync(c.queue, 'utf8'), c.fixture, 'the queue file is never written by the live run');
@@ -407,8 +418,201 @@ test('the CLI with a reel Instagram is still processing: "not online yet", exit 
     c.env.status = 'FINISHED';
     await c.run(['post-due', '--live'], '2026-12-12T20:10:00Z');
     assert.equal(c.env.published, 1);
-    assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path.endsWith('/media')).length, 1, 'one container');
+    assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path?.endsWith('/media')).length, 1, 'one container');
   });
+});
+
+// #364 (12 Dec 2026): media_publish answered -1/2207085 "Fatal" to FINISHED reel containers made from
+// a video_url. Since then a reel goes up as the approved file's bytes, a 2207085 is tried again on the
+// same container, and post-now publishes one approved post on Mark's command.
+test('publish a reel by resumable upload: the container without video_url, the bytes to rupload with the token in the header only; a transient rupload 400 is sent again', async () => {
+  const calls = [];
+  let uploads = 0;
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.origin === 'https://rupload.facebook.com') {
+      calls.push({ rupload: u.pathname, headers: init.headers, bytes: init.body });
+      return ++uploads === 1 ? { ok: false, status: 400, json: async () => ({ debug_info: { message: 'try again' } }) } : { ok: true, status: 200, json: async () => ({ success: true }) };
+    }
+    const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
+    const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+    calls.push({ method: init.method, path, params });
+    const a = path === '42/media' && init.method === 'GET' ? { data: [] } : path === '42/media' ? { id: 'r1' } : path === 'r1' ? { status_code: 'FINISHED' }
+      : path === '42/media_publish' ? { id: '1793' } : path === '42/content_publishing_limit' ? { data: [] } : { permalink: 'https://www.instagram.com/reel/z/' };
+    return { ok: true, status: 200, json: async () => a };
+  };
+  const g = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch });
+  const bytes = Buffer.from('the approved mp4');
+  const r = await publish(g, '42', { reel: { video_url: 'https://h/v.mp4', cover_url: 'https://h/c.jpg', bytes }, caption: 'C' }, { sleep: noSleep });
+  assert.equal(r.ig_media_id, '1793');
+  const { access_token: tok, ...params } = calls.find((c) => c.method === 'POST' && c.path === '42/media').params;
+  assert.equal(tok, 'EABtok');
+  assert.deepEqual(params, { media_type: 'REELS', upload_type: 'resumable', caption: 'C', share_to_feed: 'true', cover_url: 'https://h/c.jpg' });
+  const ups = calls.filter((c) => c.rupload);
+  assert.equal(ups.length, 2, 'the 400 once, then the same bytes again');
+  for (const up of ups) {
+    assert.equal(up.rupload, '/ig-api-upload/v27.0/r1');
+    assert.deepEqual([up.headers.authorization, up.headers.offset, up.headers.file_size], ['OAuth EABtok', '0', String(bytes.length)]);
+    assert.equal(up.bytes, bytes);
+  }
+  // the order: container, upload, then the status checks and media_publish
+  assert.ok(calls.indexOf(ups[1]) < calls.findIndex((c) => c.path === '42/media_publish'));
+  // an upload that keeps failing: the error names rupload, never the token, and nothing is published
+  const bad = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch: async (url) => (url.includes('rupload') ? { ok: false, status: 400, json: async () => ({ error: { message: 'bad EABtok' } }) } : { ok: true, status: 200, json: async () => (url.includes('/media?') ? { data: [] } : { id: 'r2' }) }) });
+  await assert.rejects(publish(bad, '42', { reel: { video_url: 'v', bytes }, caption: 'C' }, { sleep: noSleep }), (e) => /POST rupload r2: HTTP 400/.test(e.message) && !e.message.includes('EABtok'));
+  // a failed upload of a Collab container is no refused Collab: thrown, no second container without it
+  const made = [];
+  const collabBad = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch: async (url, init = {}) => {
+    if (url.includes('rupload')) return { ok: false, status: 400, json: async () => ({}) };
+    if (init.method === 'POST') { made.push(Object.fromEntries(new URLSearchParams(init.body))); return { ok: true, status: 200, json: async () => ({ id: `r${made.length}` }) }; }
+    return { ok: true, status: 200, json: async () => ({ data: [] }) };
+  } });
+  await assert.rejects(publish(collabBad, '42', { reel: { video_url: 'v', bytes }, caption: 'C', collaborators: ['markwesterweel'] }, { sleep: noSleep }), /POST rupload r1: HTTP 400/);
+  assert.equal(made.length, 1);
+  assert.equal(made[0].collaborators, '["markwesterweel"]');
+  // the Instagram Login host has no upload: video_url as before
+  const ig = graph({ token: 'IGtok', host: 'https://graph.instagram.com', version: 'v27.0', fetch: async () => ({ ok: true, json: async () => ({}) }) });
+  assert.equal(ig.upload, undefined);
+});
+
+test('media_publish answering 2207085: the same container again after a wait, checked for PUBLISHED and a twin each time; never a second container without a Collab', async () => {
+  const run = async ({ refusals, recentAfter = [], statusAfter = 'FINISHED' }) => {
+    const calls = [];
+    const waits = [];
+    let left = refusals;
+    const f = async (url, init = {}) => {
+      const u = new URL(url);
+      const params = Object.fromEntries(init.body ? new URLSearchParams(init.body) : u.searchParams);
+      const path = u.pathname.replace(/^\/v\d+\.\d+\//, '');
+      calls.push({ method: init.method, path, params });
+      const refused = calls.some((c) => c.path === '42/media_publish');
+      const a = path === '42/media' && init.method === 'GET' ? { data: refused ? recentAfter : [] } : path === '42/media' ? { id: 'r1' }
+        : path === 'r1' ? { status_code: refused ? statusAfter : 'FINISHED' } : path === '42/content_publishing_limit' ? { data: [] }
+          : path === '42/media_publish' ? (left-- > 0 ? { error: { message: 'Fatal', type: 'OAuthException', code: -1, error_subcode: 2207085 } } : { id: '1794' }) : { permalink: 'p' };
+      return { ok: !a.error, status: a.error ? 400 : 200, json: async () => a };
+    };
+    const g = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch: f });
+    const out = await publish(g, '42', { reel: { video_url: 'v' }, caption: 'C' }, { sleep: async (ms) => { waits.push(ms); } }).catch((e) => e);
+    return { out, calls, waits, publishes: calls.filter((c) => c.path === '42/media_publish'), made: calls.filter((c) => c.method === 'POST' && c.path === '42/media').length };
+  };
+  const ok = await run({ refusals: PUBLISH_TRIES - 1 });
+  assert.equal(ok.out.ig_media_id, '1794');
+  assert.equal(ok.made, 1, 'one container');
+  assert.ok(ok.publishes.every((c) => c.params.creation_id === 'r1'));
+  assert.equal(ok.publishes.length, PUBLISH_TRIES);
+  assert.deepEqual(ok.waits, [45_000, 90_000]);
+  const gaveUp = await run({ refusals: 99 });
+  assert.match(gaveUp.out.message, /2207085/);
+  assert.equal(gaveUp.out.container_id, 'r1', 'the refused container travels with the error');
+  assert.equal(gaveUp.publishes.length, PUBLISH_TRIES);
+  assert.equal(gaveUp.made, 1);
+  // online after all: never again
+  const twin = await run({ refusals: 99, recentAfter: [{ id: '700', caption: 'C', timestamp: '2026-12-12T21:00:00+0000' }] });
+  assert.match(twin.out.message, /already on Instagram as media 700/);
+  assert.equal(twin.publishes.length, 1);
+  const pub = await run({ refusals: 99, statusAfter: 'PUBLISHED' });
+  assert.match(pub.out.message, /already PUBLISHED/);
+  assert.equal(pub.publishes.length, 1);
+});
+
+test('nowPost: only an approved, unchanged, unposted post, and nothing posted today; queue order, not_before and the window do not count', () => {
+  const q = clone(Q);
+  for (const p of q.posts) Object.assign(p, { ig_media_id: null, posted_at: null });
+  const reel = q.posts.find((p) => p.id === 'reel-updates-open');
+  const s = { posts: {} };
+  const now = at('2026-12-12T21:40:00Z'); // 22:40 in Amsterdam: after the window
+  assert.match(nowPost(q, s, 'nope', now).reason, /no post nope/);
+  assert.match(nowPost(q, s, reel.id, now).reason, /is draft, not approved/);
+  transition(q, s, reel.id, 'awaiting-approval', { at: now, extra: { asked_hash: approvalHash(q, reel) } });
+  assert.match(nowPost(q, s, reel.id, now).reason, /awaiting-approval, not approved/);
+  transition(q, s, reel.id, 'approved', { at: now, by: 'mark', hash: approvalHash(q, reel) });
+  // behind recap-2026-12-13 in the queue and outside the window: on command it may go
+  assert.equal(duePost(q, s, now).post, null);
+  const pick = nowPost(q, s, reel.id, now);
+  assert.deepEqual([pick.post.id, pick.scope], [reel.id, 'all']);
+  // the caption changed after the akkoord
+  const changed = clone(q);
+  changed.posts.find((p) => p.id === reel.id).caption += ' x';
+  assert.match(nowPost(changed, s, reel.id, now).reason, /changed after it was approved/);
+  // on hold, or expired
+  const held = clone(q);
+  held.posts.find((p) => p.id === reel.id).hold = 'wacht op Mark';
+  assert.match(nowPost(held, s, reel.id, now).reason, /on hold: wacht op Mark/);
+  const old = clone(q);
+  old.posts.find((p) => p.id === reel.id).expires = '2026-12-11';
+  assert.match(nowPost(old, s, reel.id, now).reason, /expired on 2026-12-11/);
+  // a post from today already (Amsterdam): one a day stays
+  const dec8 = q.posts.find((p) => p.id === 'dec-8-update');
+  Object.assign(dec8, { ig_media_id: '1', posted_at: '2026-12-12T18:06:00Z' });
+  assert.match(nowPost(q, s, reel.id, now).reason, /a post from today already \(2026-12-12\)/);
+  Object.assign(dec8, { posted_at: '2026-12-10T18:06:00Z' });
+  assert.equal(nowPost(q, s, reel.id, now).post.id, reel.id);
+  // posted: never again
+  transition(q, s, reel.id, 'posted', { extra: { ig_media_id: '9', permalink: 'https://www.instagram.com/reel/q/', posted_at: '2026-12-12T21:41:00Z' } });
+  assert.match(nowPost(q, s, reel.id, at('2026-12-13T10:00:00Z')).reason, /posted already \(https:\/\/www\.instagram\.com\/reel\/q\/\)/);
+});
+
+test('the CLI post-now: a dry run calls no API; --live posts the approved reel outside the window, with a new container, the bytes, and records it; never twice', async () => {
+  const post = REELS.find((p) => p.id === 'reel-updates-open');
+  await withCli(post, {}, async (c) => {
+    await assert.rejects(c.run(['post-now', post.id, '--live'], '2026-12-12T21:30:00Z'), /not posting reel-updates-open now: reel-updates-open is draft, not approved/);
+    assert.equal(c.calls.length, 0, 'a refused post-now calls no API at all (no Collab, story or X either)');
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T11:00:00Z');
+    // the round's refused container is saved in the state
+    const s = JSON.parse(readFileSync(c.state, 'utf8'));
+    Object.assign(s.posts[post.id], { container_id: 'r9', collab_invited: [] });
+    writeFileSync(c.state, JSON.stringify(s));
+    await c.run(['post-now', post.id], '2026-12-12T21:30:00Z'); // 22:30 in Amsterdam
+    const dry = c.log.join('');
+    assert.match(dry, /post-now reel-updates-open: approved, unchanged since the akkoord, not posted/);
+    assert.match(dry, /would post reel-updates-open .*\(reel, \d+\.\d s video, also in the feed\)/);
+    assert.match(dry, /upload_type=resumable/);
+    assert.equal(c.calls.length, 0, 'a dry run calls no API');
+    await assert.rejects(c.run(['post-now'], '2026-12-12T21:30:00Z'), /no post \(none given\)/);
+    await assert.rejects(c.run(['post-now', post.id, '--live', '--offline'], '2026-12-12T21:30:00Z'), /--offline is for a post-due or post-now dry run only/);
+    assert.equal(await c.run(['post-now', post.id, '--live'], '2026-12-12T21:30:00Z'), 0);
+    assert.equal(c.env.published, 1);
+    assert.ok(c.calls.some((x) => x.method === 'GET' && x.path === 'r9'), 'the saved container is checked (not PUBLISHED)');
+    const made = c.calls.filter((x) => x.method === 'POST' && x.path?.endsWith('/media'));
+    assert.equal(made.length, 1, 'one new container, not the saved r9');
+    assert.equal(made[0].params.upload_type, 'resumable');
+    assert.equal(made[0].params.collaborators, '["markwesterweel"]', 'the Collab Mark approved');
+    assert.equal(c.calls.find((x) => x.path?.endsWith('/media_publish')).params.creation_id, 'r1');
+    const st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
+    assert.deepEqual([st.status, st.ig_media_id, st.container_id, st.approved_scope], ['posted', '1792', 'r1', 'all']);
+    assert.equal(readFileSync(c.queue, 'utf8'), c.fixture, 'the queue file is never written');
+    assert.match(c.log.join(''), /posted reel-updates-open: media 1792/);
+    await assert.rejects(c.run(['post-now', post.id, '--live'], '2026-12-12T21:40:00Z'), /reel-updates-open is posted already/);
+    assert.equal(c.env.published, 1, 'once');
+    assert.ok(!c.log.join('').includes('EABsecrettoken'));
+  });
+});
+
+test('the CLI: a container media_publish refused is recorded, and the next run makes a new one instead of trying it again', async () => {
+  const post = REELS.find((p) => p.id === 'reel-tekenen-spiegel');
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T10:05:00Z');
+    c.env.refuse = 2 * PUBLISH_TRIES; // the Collab container and the one without it, every try
+    await assert.rejects(c.run(['post-due', '--live'], '2026-12-12T18:10:00Z'), /2207085/);
+    let st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
+    assert.deepEqual([st.status, st.container_id, st.publish_refused], ['approved', 'r2', 'r2']);
+    assert.match(st.publish_error, /media_publish: HTTP 400 OAuthException -1\/2207085: Fatal/);
+    assert.equal(c.env.published, 0);
+    await c.run(['post-due', '--live'], '2026-12-12T20:10:00Z');
+    st = JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id];
+    assert.equal(c.env.published, 1);
+    assert.deepEqual([st.status, st.container_id], ['posted', 'r3']);
+  });
+});
+
+test('the approval mail says how to post it at once when the round cannot: answer "nu"', () => {
+  for (const p of [Q.posts.find((x) => x.id === 'reel-updates-open'), Q.posts.find((x) => x.id === 'dec-8-update')]) {
+    const m = approvalMail(Q, p);
+    assert.match(m.text, /Lukt het automatisch niet\? Antwoord dan "nu" en hij gaat meteen online\./);
+    assert.match(m.html, /Antwoord dan &quot;nu&quot;|Antwoord dan "nu"/);
+  }
 });
 
 test('recordPosted: only posted ids from the state that the queue lacks; the queue given is not changed', () => {
