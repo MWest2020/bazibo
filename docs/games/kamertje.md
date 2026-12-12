@@ -172,8 +172,8 @@ already carries (`sanitizePayload`'s counters and options).
   middle, the balance (a simple child beats easy; medium and hard beat easy; hard beats medium more often than
   not, and medium still beats hard sometimes), hard's speed on every board, the free part (the smallest board of
   each band), the save keys, the art rules and the release flag.
-- Smoke part `kamertje` (`tests/smoke.py kamertje`, the flag forced on): `kamertje_hidden` (flag off: no
-  tile, no way in, the Plannen and Roadmap lines hidden), `kamertje_flow` (at 360x640: the menu without 10×10;
+- Smoke part `kamertje` (`tests/smoke.py kamertje`, the flag forced on): `kamertje_hidden` (the flag forced off with
+  ?test, as after a kill: no tile, no way in; the Plannen and Roadmap lines hidden only while release.js has it off), `kamertje_flow` (at 360x640: the menu without 10×10;
   a finger down near a dot lights it and rings its neighbours, a crooked slide lights the line and the next dot,
   sliding off the board draws nothing, a tap on a dot says how; a whole game against easy on 3×3 dot to dot by
   real touch to the end card, a take-back, keep playing, the win counted once; Samen spelen with the extra

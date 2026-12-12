@@ -25,7 +25,7 @@ Kinderspiele ohne Werbung: Puzzles, Zahlen, Uhr lesen, Malen. Auch offline.
 
 ## Werbetext, nur App Store (170)
 
-41 Spiele wie Blasen schießen, Pärchen, Puzzle, Disco, DJ-Pult, Dame, Klavier und Uhr lesen: spielen und lernen, 3–10 Jahre, ohne Werbung.
+Über 40 Spiele wie Blasen schießen, Pärchen, Puzzle, Disco, DJ-Pult, Dame, Klavier und Uhr lesen: spielen und lernen, 3–10 Jahre, ohne Werbung.
 
 ## Schlüsselwörter, nur App Store (100, Kommas ohne Leerzeichen)
 
@@ -33,7 +33,7 @@ lernspiele,puzzle,pärchen,quartett,klavier,sudoku,dame,schach,ausmalbilder,uhr 
 
 ## Beschreibung (4000)
 
-Kinderspiele ohne Werbung und ohne Tracking: 41 Spiele für Kinder von 3 bis 10 Jahren. Puzzles, Brettspiele, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
+Kinderspiele ohne Werbung und ohne Tracking: über 40 Spiele für Kinder von 3 bis 10 Jahren. Puzzles, Brettspiele, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
 
 LERNEN
 • Planeten: ein Sonnensystem zum Anfassen. Bring jeden Planeten auf seine Bahn.
