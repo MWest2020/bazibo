@@ -579,10 +579,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { container_id: r.container_id, ig_media_id: r.ig_media_id, permalink: r.permalink, posted_at: postedAt, approved_scope: scope } });
     // an akkoord from before 11 Dec 2026 (Instagram only): X gets the post through the catch-up,
     // under the approval Mark gave for that by mail (x-catchup-approve), once it is recorded
-    const cu = state.x_catchup;
-    if (scope === 'instagram' && post.x_caption === undefined && askedBeforeCrosspost(state.posts[post.id]) && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
-      cu.items.push({ id: post.id, x_hash: xHash(q, post, imgDir), added_at: postedAt, mail: cu.approval.mail, note: 'approved for Instagram before 11 Dec 2026' });
-    }
+    catchUpOldAkkoord(q, state, post, scope, imgDir, postedAt);
     saveState(state, stateFile);
     // only the host's state: the run never writes into the checkout (a changed queue.json there
     // blocked the round's git pull, #285 and #293). record-posted brings the ids to git by a PR.
@@ -626,8 +623,9 @@ async function markPostedCmd(q, state, stateFile, imgDir, id, o, now, fetchImpl)
   } catch (e) { fail(redact(e.message, creds.token)); }
   if (!m) fail(`media ${o.media} is not among the last 50 posts of @${q.account}: not recording`);
   if (!sameCaption(m.caption, post.caption)) fail(`media ${o.media} does not have the caption of ${id} (it starts "${captionKey(m.caption).slice(0, 60)}"): not recording`);
-  const postedAt = new Date(m.timestamp);
-  if (Number.isNaN(+postedAt)) fail(`media ${o.media} has no timestamp Instagram gave: not recording`);
+  // only a real time from Instagram: new Date(null) would be 1970 and miss the one-a-day rule
+  const postedAt = typeof m.timestamp === 'string' && m.timestamp.trim() ? new Date(m.timestamp) : new Date(NaN);
+  if (Number.isNaN(+postedAt)) fail(`media ${o.media} has no timestamp from Instagram: not recording`);
   const exact = (m.caption || '').trim() === post.caption.trim();
   transition(q, state, id, 'posted', {
     at: now, by: 'mark (manual, in app)', note: `posted by Mark in the Instagram app; recorded with mark-posted --media ${o.media}`,
@@ -637,11 +635,20 @@ async function markPostedCmd(q, state, stateFile, imgDir, id, o, now, fetchImpl)
       collab_invited: [], story: { status: 'not-needed', note: 'Mark posted it himself in the Instagram app' },
     },
   });
+  catchUpOldAkkoord(q, state, v, scope, imgDir, postedAt.toISOString());
   saveState(state, stateFile);
   out(`${id} recorded as posted by Mark (in the app): media ${m.id} ${m.permalink || ''}, at ${postedAt.toISOString()}
 caption: ${exact ? 'the same' : "the same apart from line breaks, spaces and '#'"}
 recorded in ${stateFile}; post-due and post-now skip it, no story; X as for any approved post (x-status). record-posted --pr puts the id in git`);
   return 0;
+}
+
+/** A post approved for Instagram only (a mail from before 11 Dec 2026) goes to X through the catch-up, once Mark's mail for that is recorded. */
+function catchUpOldAkkoord(q, state, post, scope, imgDir, postedAt) {
+  const cu = state.x_catchup;
+  if (scope === 'instagram' && post.x_caption === undefined && askedBeforeCrosspost(state.posts[post.id]) && crosspostOf(q)?.x && cu?.approval && !xSkipReason(q, post) && !cu.items.some((i) => i.id === post.id)) {
+    cu.items.push({ id: post.id, x_hash: xHash(q, post, imgDir), added_at: postedAt, mail: cu.approval.mail, note: 'approved for Instagram before 11 Dec 2026' });
+  }
 }
 
 /** True when the post's last approval mail went out before cross-posting began (it showed Instagram only). */

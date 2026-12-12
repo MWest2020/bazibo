@@ -874,6 +874,7 @@ test('mark-posted: Mark posted an approved post himself in the app (13 Dec 2026,
   const media = [
     { id: '555', caption: byHand, timestamp: '2026-12-02T18:20:00+0000', permalink: 'https://www.instagram.com/reel/hand/' },
     { id: '556', caption: 'Iets anders.', timestamp: '2026-12-01T18:20:00+0000', permalink: 'https://www.instagram.com/p/other/' },
+    { id: '557', caption: byHand, timestamp: null, permalink: 'https://www.instagram.com/p/notime/' },
   ];
   const c = cli({ media });
   try {
@@ -882,13 +883,22 @@ test('mark-posted: Mark posted an approved post himself in the app (13 Dec 2026,
     await c.run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
     // the API refused it earlier (2207085 on the Collab container): a story would follow a posted post
     const st = c.state();
-    Object.assign(st.posts['00-dertig-spellen'], { collab_error: 'media_publish refused the container with the Collab: -1/2207085', publish_refused: 'c9' });
+    // and a stale Collab invite from a container that never went online
+    Object.assign(st.posts['00-dertig-spellen'], { collab_error: 'media_publish refused the container with the Collab: -1/2207085', publish_refused: 'c9', collab_invited: ['markwesterweel'] });
     writeFileSync(c.stateFile, JSON.stringify(st));
     const hash = st.posts['00-dertig-spellen'].approved_hash;
 
     await assert.rejects(c.run(['mark-posted', '00-dertig-spellen'], '2026-12-02T19:00:00Z'), /needs --media/);
     await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '999'], '2026-12-02T19:00:00Z'), /not among the last 50 posts of @bazibo_app/);
     await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '556'], '2026-12-02T19:00:00Z'), /does not have the caption of 00-dertig-spellen/);
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '557'], '2026-12-02T19:00:00Z'), /no timestamp from Instagram/);
+    // a live run holds the lock: mark-posted waits for it and gives up after lockWaitMs
+    writeFileSync(`${c.stateFile}.lock`, '1 x\n');
+    await assert.rejects(main(['mark-posted', '00-dertig-spellen', '--media', '555', '--state', c.stateFile, '--queue', c.queueFile], { now: at('2026-12-02T19:00:00Z'), fetchImpl: async () => { throw new Error('must not call'); }, sleep: noSleep, lockWaitMs: 0 }), /busy with .*\.lock/);
+    rmSync(`${c.stateFile}.lock`);
+    // a Graph error never shows the token
+    await assert.rejects(main(['mark-posted', '00-dertig-spellen', '--media', '555', '--state', c.stateFile, '--queue', c.queueFile], { now: at('2026-12-02T19:00:00Z'), fetchImpl: async (url) => ({ ok: false, status: 500, json: async () => ({ error: { message: `boom ${new URL(url).searchParams.get('access_token')}` } }) }), sleep: noSleep }),
+      (e) => /boom/.test(e.message) && !e.message.includes('EABsecretfbtoken'));
     await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '555'], '2026-12-02T19:00:00Z'), /01-welkom is draft/);
     await assert.rejects(c.run(['status', '--media', '555'], '2026-12-02T19:00:00Z'), /--media is for mark-posted only/);
     assert.equal(c.state().posts['00-dertig-spellen'].status, 'approved', 'a refused mark-posted changes nothing');
@@ -902,20 +912,35 @@ test('mark-posted: Mark posted an approved post himself in the app (13 Dec 2026,
     assert.equal(s.permalink, 'https://www.instagram.com/reel/hand/');
     assert.equal(s.posted_at, '2026-12-02T18:20:00.000Z', "Instagram's time, not the time of the command");
     assert.equal(s.story.status, 'not-needed');
+    assert.deepEqual(s.collab_invited, [], 'no stale invite to accept');
     assert.match(c.log.join(''), /recorded as posted by Mark \(in the app\): media 555 .*caption: the same apart from line breaks, spaces and '#'/s);
     // only GETs: nothing is posted to check it
     assert.ok(c.calls.every((x) => x.method === 'GET'));
 
     await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '555'], '2026-12-02T19:01:00Z'), /posted already/);
+    // the same media for another post, and a post whose content changed after the akkoord
+    await c.run(['ask'], '2026-12-02T19:01:00Z');
+    await c.run(['approve', '01-welkom'], '2026-12-02T19:02:00Z');
+    await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '555'], '2026-12-02T19:03:00Z'), /media 555 is 00-dertig-spellen already/);
+    const raw = JSON.parse(readFileSync(c.queueFile, 'utf8'));
+    const changed = clone(raw);
+    changed.posts.find((p) => p.id === '01-welkom').caption += ' Nieuw.';
+    writeFileSync(c.queueFile, JSON.stringify(changed, null, 2) + '\n');
+    await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '556'], '2026-12-02T19:03:00Z'), /changed after it was approved/);
+    writeFileSync(c.queueFile, JSON.stringify(raw, null, 2) + '\n');
     await assert.rejects(c.run(['post-now', '00-dertig-spellen'], '2026-12-02T19:01:00Z'), /posted already \(https:\/\/www\.instagram\.com\/reel\/hand\/\)/);
     // the round of the same evening: nothing on Instagram, no story, no Collab; X gets it as any approved post
     await c.run(['post-due', '--live'], '2026-12-02T19:30:00Z');
-    assert.equal(c.calls.filter((x) => x.api === 'graph' && x.method === 'POST').length, 0, 'no container, no publish, no story, no Collab');
+    assert.equal(c.calls.filter((x) => x.api === 'graph' && x.method === 'POST').length, 0, 'no container, no publish, no story, no Collab (01-welkom, approved, waits for tomorrow)');
+    assert.match(c.log.join(''), /nothing to post: last post on 2026-12-02; the next one from 2026-12-03/);
     assert.equal(c.state().posts['00-dertig-spellen'].story.status, 'not-needed');
     assert.equal(c.tweets.length, 1);
     assert.equal(c.state().posts['00-dertig-spellen'].x.status, 'posted');
     await c.run(['post-due', '--live'], '2026-12-03T18:30:00Z');
-    assert.equal(c.calls.filter((x) => x.api === 'graph' && x.method === 'POST' && x.path.endsWith('/media_publish')).length, 0, 'not the next day either');
+    const pubs = c.calls.filter((x) => x.api === 'graph' && x.method === 'POST' && x.path === `${BAZIBO}/media_publish`);
+    assert.equal(pubs.length, 1, 'the next day: the next post, once');
+    assert.equal(c.state().posts['01-welkom'].status, 'posted');
+    assert.equal(c.state().posts['00-dertig-spellen'].ig_media_id, '555', 'the hand-posted one is never posted again');
     assert.ok(!c.log.join('').includes('EABsecretfbtoken'));
   } finally { c.done(); }
 });

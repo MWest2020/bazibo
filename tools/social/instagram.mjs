@@ -360,7 +360,6 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   return { container_id: id, ig_media_id: String(mediaId), permalink, collaborators: invited, collab_error: collabError };
 }
 
-/** How often media_publish is tried on one container when it answers 2207085, and the wait (x try). */
 /**
  * The caption as a fingerprint for "is this the same post": without '#' and with every run of
  * white space as one space. Mark's own post of reel-updates-open from the Instagram app (13 Dec 2026)
@@ -370,6 +369,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
 export const captionKey = (s) => String(s ?? '').replace(/#/g, '').replace(/\s+/g, ' ').trim();
 export const sameCaption = (a, b) => captionKey(a) !== '' && captionKey(a) === captionKey(b);
 
+/** How often media_publish is tried on one container when it answers 2207085, and the wait (x try). */
 export const PUBLISH_TRIES = 3;
 export const PUBLISH_WAIT = 45_000;
 /** Meta's generic "Fatal" (-1/2207085), which media_publish gave a FINISHED reel container on 12 Dec 2026. */
