@@ -11,7 +11,7 @@ import {
   ACCOUNTS, IMG_DIR, approvalHash, approvalMail, approvalScope, contentHash, duePost, imgDirFor, loadQueue, queueFileFor, transition, validateQueue, xHash,
 } from '../tools/social/queue.mjs';
 import { X_MAX, collaboratorsFor, deriveXCaption, xCaptionFor, xLength, xMediaFor, xSkipReason } from '../tools/social/crosspost.mjs';
-import { PUBLISH_TRIES, acceptCollab, createContainer, graph, publish } from '../tools/social/instagram.mjs';
+import { PUBLISH_TRIES, acceptCollab, createContainer, graph, publish, sameCaption } from '../tools/social/instagram.mjs';
 import {
   authorizeUrl, exchangeCode, loadXCredentials, oauthHeader, pkce, publishX, redactX, saveTokens, waitForCallback, xClient, xComparable,
 } from '../tools/social/x.mjs';
@@ -406,7 +406,7 @@ test('loadXCredentials: no file means "waiting for the keys"; the file must be p
  * The CLI against one fake internet: the image host (the files in git), the Graph API (system-user
  * token, both accounts) and the X API. Returns { run, calls, state(), log, done }.
  */
-function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, queue = FIXTURE, invites = true, oauth2 = false } = {}) {
+function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, queue = FIXTURE, invites = true, oauth2 = false, media = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'crosspost-cli-'));
   const stateFile = join(dir, 'state.json');
   const queueFile = join(dir, 'queue.json');
@@ -430,7 +430,7 @@ function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, q
   const containers = {};
   const graphAnswer = (m, path, p) => {
     if (m === 'GET' && path === BAZIBO) return { id: BAZIBO, username: 'bazibo_app' };
-    if (m === 'GET' && path === `${BAZIBO}/media`) return { data: [] };
+    if (m === 'GET' && path === `${BAZIBO}/media`) return { data: media };
     if (m === 'POST' && (path === `${BAZIBO}/media` || path === `${MARK}/media`)) {
       if (refuseCollab && p.collaborators) return { error: { message: 'Collaborator not allowed', code: 100 } };
       const id = `c${++n}`; containers[id] = p; return { id };
@@ -862,4 +862,98 @@ test('a post with expires goes to X on its day only, also after a failed try (th
     await c.run(['post-due', '--live'], '2026-12-11T18:05:00Z');
     assert.ok(c.tweets.every((t) => t.text !== xCaptionFor(q, q.posts.find((p) => p.id === 'dec-8-update'))));
   } finally { c.done(); }
+});
+
+test('mark-posted: Mark posted an approved post himself in the app (13 Dec 2026, reel-updates-open): checked on the account, recorded once, never posted again, no story, X as usual', async () => {
+  const cap = F.posts[0].caption;
+  // what the Instagram app made of the pasted caption: other line breaks, trailing spaces, hashtags without '#'
+  const byHand = cap.replace(/\n\n/g, ' \n').replace(/#(\w)/g, '$1');
+  assert.notEqual(byHand, cap);
+  assert.ok(sameCaption(byHand, cap));
+  assert.ok(!sameCaption('', '') && !sameCaption(`${cap} extra`, cap));
+  const media = [
+    { id: '555', caption: byHand, timestamp: '2026-12-02T18:20:00+0000', permalink: 'https://www.instagram.com/reel/hand/' },
+    { id: '556', caption: 'Iets anders.', timestamp: '2026-12-01T18:20:00+0000', permalink: 'https://www.instagram.com/p/other/' },
+    { id: '557', caption: byHand, timestamp: null, permalink: 'https://www.instagram.com/p/notime/' },
+  ];
+  const c = cli({ media });
+  try {
+    await c.run(['ask'], '2026-12-02T10:00:00Z');
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '555'], '2026-12-02T10:30:00Z'), /awaiting-approval: only an approved post/);
+    await c.run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
+    // the API refused it earlier (2207085 on the Collab container): a story would follow a posted post
+    const st = c.state();
+    // and a stale Collab invite from a container that never went online
+    Object.assign(st.posts['00-dertig-spellen'], { collab_error: 'media_publish refused the container with the Collab: -1/2207085', publish_refused: 'c9', collab_invited: ['markwesterweel'] });
+    writeFileSync(c.stateFile, JSON.stringify(st));
+    const hash = st.posts['00-dertig-spellen'].approved_hash;
+
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen'], '2026-12-02T19:00:00Z'), /needs --media/);
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '999'], '2026-12-02T19:00:00Z'), /not among the last 50 posts of @bazibo_app/);
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '556'], '2026-12-02T19:00:00Z'), /does not have the caption of 00-dertig-spellen/);
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '557'], '2026-12-02T19:00:00Z'), /no timestamp from Instagram/);
+    // a live run holds the lock: mark-posted waits for it and gives up after lockWaitMs
+    writeFileSync(`${c.stateFile}.lock`, '1 x\n');
+    await assert.rejects(main(['mark-posted', '00-dertig-spellen', '--media', '555', '--state', c.stateFile, '--queue', c.queueFile], { now: at('2026-12-02T19:00:00Z'), fetchImpl: async () => { throw new Error('must not call'); }, sleep: noSleep, lockWaitMs: 0 }), /busy with .*\.lock/);
+    rmSync(`${c.stateFile}.lock`);
+    // a Graph error never shows the token
+    await assert.rejects(main(['mark-posted', '00-dertig-spellen', '--media', '555', '--state', c.stateFile, '--queue', c.queueFile], { now: at('2026-12-02T19:00:00Z'), fetchImpl: async (url) => ({ ok: false, status: 500, json: async () => ({ error: { message: `boom ${new URL(url).searchParams.get('access_token')}` } }) }), sleep: noSleep }),
+      (e) => /boom/.test(e.message) && !e.message.includes('EABsecretfbtoken'));
+    await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '555'], '2026-12-02T19:00:00Z'), /01-welkom is draft/);
+    await assert.rejects(c.run(['status', '--media', '555'], '2026-12-02T19:00:00Z'), /--media is for mark-posted only/);
+    assert.equal(c.state().posts['00-dertig-spellen'].status, 'approved', 'a refused mark-posted changes nothing');
+
+    await c.run(['mark-posted', '00-dertig-spellen', '--media', '555'], '2026-12-02T19:00:00Z');
+    const s = c.state().posts['00-dertig-spellen'];
+    assert.equal(s.status, 'posted');
+    assert.deepEqual(s.history.at(-1), { at: '2026-12-02T19:00:00.000Z', from: 'approved', to: 'posted', by: 'mark (manual, in app)', note: 'posted by Mark in the Instagram app; recorded with mark-posted --media 555' });
+    assert.equal(s.approved_hash, hash, 'the approval hash stays');
+    assert.equal(s.ig_media_id, '555');
+    assert.equal(s.permalink, 'https://www.instagram.com/reel/hand/');
+    assert.equal(s.posted_at, '2026-12-02T18:20:00.000Z', "Instagram's time, not the time of the command");
+    assert.equal(s.story.status, 'not-needed');
+    assert.deepEqual(s.collab_invited, [], 'no stale invite to accept');
+    assert.match(c.log.join(''), /recorded as posted by Mark \(in the app\): media 555 .*caption: the same apart from line breaks, spaces and '#'/s);
+    // only GETs: nothing is posted to check it
+    assert.ok(c.calls.every((x) => x.method === 'GET'));
+
+    await assert.rejects(c.run(['mark-posted', '00-dertig-spellen', '--media', '555'], '2026-12-02T19:01:00Z'), /posted already/);
+    // the same media for another post, and a post whose content changed after the akkoord
+    await c.run(['ask'], '2026-12-02T19:01:00Z');
+    await c.run(['approve', '01-welkom'], '2026-12-02T19:02:00Z');
+    await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '555'], '2026-12-02T19:03:00Z'), /media 555 is 00-dertig-spellen already/);
+    const raw = JSON.parse(readFileSync(c.queueFile, 'utf8'));
+    const changed = clone(raw);
+    changed.posts.find((p) => p.id === '01-welkom').caption += ' Nieuw.';
+    writeFileSync(c.queueFile, JSON.stringify(changed, null, 2) + '\n');
+    await assert.rejects(c.run(['mark-posted', '01-welkom', '--media', '556'], '2026-12-02T19:03:00Z'), /changed after it was approved/);
+    writeFileSync(c.queueFile, JSON.stringify(raw, null, 2) + '\n');
+    await assert.rejects(c.run(['post-now', '00-dertig-spellen'], '2026-12-02T19:01:00Z'), /posted already \(https:\/\/www\.instagram\.com\/reel\/hand\/\)/);
+    // the round of the same evening: nothing on Instagram, no story, no Collab; X gets it as any approved post
+    await c.run(['post-due', '--live'], '2026-12-02T19:30:00Z');
+    assert.equal(c.calls.filter((x) => x.api === 'graph' && x.method === 'POST').length, 0, 'no container, no publish, no story, no Collab (01-welkom, approved, waits for tomorrow)');
+    assert.match(c.log.join(''), /nothing to post: last post on 2026-12-02; the next one from 2026-12-03/);
+    assert.equal(c.state().posts['00-dertig-spellen'].story.status, 'not-needed');
+    assert.equal(c.tweets.length, 1);
+    assert.equal(c.state().posts['00-dertig-spellen'].x.status, 'posted');
+    await c.run(['post-due', '--live'], '2026-12-03T18:30:00Z');
+    const pubs = c.calls.filter((x) => x.api === 'graph' && x.method === 'POST' && x.path === `${BAZIBO}/media_publish`);
+    assert.equal(pubs.length, 1, 'the next day: the next post, once');
+    assert.equal(c.state().posts['01-welkom'].status, 'posted');
+    assert.equal(c.state().posts['00-dertig-spellen'].ig_media_id, '555', 'the hand-posted one is never posted again');
+    assert.ok(!c.log.join('').includes('EABsecretfbtoken'));
+  } finally { c.done(); }
+});
+
+test('the twin check sees a caption Mark pasted in the app (other line breaks, spaces, no #): no second post', async () => {
+  const cap = 'Hallo.\n\nNieuw in Bazibo.\n\n#bazibo #kleuters';
+  const calls = [];
+  const g = graph({ token: 'EABx', host: 'https://graph.facebook.com', version: 'v27.0', fetch: async (url, init = {}) => {
+    const path = new URL(url).pathname.replace(/^\/v\d+\.\d+\//, '');
+    calls.push([init.method, path]);
+    const a = path === '42/media' && init.method === 'GET' ? { data: [{ id: '77', caption: 'Hallo. \nNieuw in Bazibo. \n\n#bazibo kleuters ' }] } : { error: { message: 'must not be called' } };
+    return { ok: !a.error, status: a.error ? 400 : 200, json: async () => a };
+  } });
+  await assert.rejects(publish(g, '42', { images: [{ url: 'https://h/a.jpg', alt: 'a' }], caption: cap }, { sleep: noSleep }), /already on Instagram as media 77/);
+  assert.deepEqual(calls, [['GET', '42/media']]);
 });

@@ -40,7 +40,7 @@ const accountImgDir = (q) => (Object.hasOwn(ACCOUNTS, q.account || '') ? imgDirF
 export const stateFileFor = (account) => (knownAccount(account) && account === DEFAULT_ACCOUNT ? STATE_FILE : join(dirname(STATE_FILE), account, 'state.json'));
 
 export const STATUSES = ['draft', 'awaiting-approval', 'approved', 'posted', 'rejected'];
-/** Which status may follow which. `posted` is final; only post-due sets it. */
+/** Which status may follow which. `posted` is final; only post-due (or mark-posted, for a post Mark put online himself) sets it. */
 export const NEXT = {
   draft: ['awaiting-approval', 'approved'], // approved straight from draft only for auto_approve_releases
   'awaiting-approval': ['approved', 'rejected', 'draft'],

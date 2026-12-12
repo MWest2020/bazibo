@@ -284,7 +284,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   // post it again, and never two posts on one day
   const guard = async () => {
     const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
-    const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
+    const twin = (recent.data || []).find((m) => sameCaption(m.caption, post.caption));
     if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
     const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
     if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
@@ -359,6 +359,15 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   try { permalink = (await g.get(mediaId, { fields: 'permalink' })).permalink || null; } catch { /* the post is live; the link is a nicety */ }
   return { container_id: id, ig_media_id: String(mediaId), permalink, collaborators: invited, collab_error: collabError };
 }
+
+/**
+ * The caption as a fingerprint for "is this the same post": without '#' and with every run of
+ * white space as one space. Mark's own post of reel-updates-open from the Instagram app (13 Dec 2026)
+ * came out with other line breaks, trailing spaces and four hashtags without their '#'; it is still
+ * that caption, and the twin check must see it (mark-posted checks it too).
+ */
+export const captionKey = (s) => String(s ?? '').replace(/#/g, '').replace(/\s+/g, ' ').trim();
+export const sameCaption = (a, b) => captionKey(a) !== '' && captionKey(a) === captionKey(b);
 
 /** How often media_publish is tried on one container when it answers 2207085, and the wait (x try). */
 export const PUBLISH_TRIES = 3;

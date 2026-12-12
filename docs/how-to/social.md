@@ -242,6 +242,7 @@ npm run insta -- post-now <id> --live  # publish it now (Mark answered "nu"), th
 npm run insta -- verify-token          # also: --verify-token
 npm run insta -- refresh-token         # only for the 60-day Instagram Login token
 npm run insta -- record-posted         # posted ids in the state that git lacks; --pr: a PR from a worktree
+npm run insta -- mark-posted <id> --media <ig_media_id>   # Mark posted it himself in the app: record it
 npm run insta -- --account markwesterweel status   # any command, for Mark's own account
 ```
 
@@ -282,6 +283,33 @@ npm run insta -- post-now <id> --live
 and answers Mark in that thread with the permalink, or with the reason it did not go out. Nothing
 else: `nu` alone is no akkoord (post-now refuses a post that is not approved), and nothing in the
 post changes.
+
+### Posted by hand in the app
+
+When the API will not take an approved post and Mark posts it himself in the Instagram app (13 Dec
+2026: `reel-updates-open`, after `media_publish` kept answering 2207085, #364; he used the video,
+cover and caption from the mail), record it so nothing tries it again:
+
+```sh
+npm run insta -- mark-posted <id> --media <ig_media_id>
+```
+
+The media id comes from the account's recent media (`GET /<IG_ID>/media?fields=id,caption,timestamp,permalink`
+with the tool's token). The command checks, with that token, that the media is among the last 50
+posts of the account and has the post's caption, where line breaks, spaces and `#` do not count:
+pasted into the app, Mark's caption came out with other line breaks, trailing spaces and four
+hashtags without their `#`. Then it moves the post from `approved` to `posted` in the host's state,
+with `by: "mark (manual, in app)"`, Instagram's `ig_media_id`, `permalink` and timestamp as
+`posted_at`, and keeps the approval hash. Only an approved post whose content is still what Mark
+approved can be recorded this way.
+
+After that `post-due` and `post-now` skip it, and the one-a-day rule counts it on the day Instagram
+shows. No story is posted for it (`story: not-needed`): the story is the fallback for a Collab of
+ours that Instagram refused, and Mark posted this one himself. X takes it like any approved post,
+once there are keys: the same day if the round runs then, otherwise through the catch-up.
+`record-posted --pr` then brings the id to git. The twin check of `post-due --live` (see
+[Status](#status)) treats captions the same way, so it also sees a caption that was pasted into the
+app.
 
 ### The daily round (coding session)
 
