@@ -535,7 +535,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     const me = await verifyAccount(g, q.account, creds);
     const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
     const r = await publish(g, me.user_id, reel ? { reel: reelMedia, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
-      sleep, containerId: post.container_id,
+      sleep, containerId: post.container_id, containerCollaborators: state.posts[post.id]?.collab_invited || [],
       // a new container replaces what an earlier one said about the Collab (a stale refusal must not post a story)
       onContainer: (id, info = {}) => save({ container_id: id, collab_invited: info.collaborators || [], collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null }),
       isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
