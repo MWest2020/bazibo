@@ -2,63 +2,93 @@
 // short line per language, in our own words, true to the game's page in docs/games/ and to the
 // parents' pages Plannen / Roadmap (which give what the child does and what is free).
 // `area`: the learning area of the Dutch kerndoelen it fits by topic, only where the game is about
-// that topic itself; our own reading, never reviewed by SLO, and no kerndoel numbers
+// that topic itself; our own reading, never reviewed by SLO, and no kerndoel numbers on the page
 // (docs/reference/ai-search.md#kerndoelen). `agesEn`: the ages for an English reader where they differ
-// from the README's. tests/site.test.js: every game in js/games.js has a line.
+// from the README's. `school`: [from, to], the groepen in which Dutch schools teach what the game
+// practises, shown instead of the groep derived from the age; only with a source that says so
+// (Mark, 12 Dec 2026: "Klokkijken snappen kinderen wel tegen groep 5, niet zeven. Dit soort zaken
+// moeten dubbelgecheckt worden.").
+//
+// Every claim is sourced, and tests/site.test.js fails on one without a source: `src.learn` is the
+// game's own page in docs/games/ (what the game really does), `src.area` the kerndoel the topic fits
+// (a link to the official text, the kerndoel named in the note), `src.school` where the groep range
+// comes from (links). The audit of 12 Dec 2026, with old and new wording, sources and confidence per
+// claim, is in docs/reference/site-facts.md.
+export const SOURCES = Object.freeze({
+  // Besluit kerndoelen primair onderwijs (Staatsblad 2005, 551; the kerndoelen of 2006): the learning
+  // areas Oriëntatie op jezelf en de wereld (34-53), Kunstzinnige oriëntatie (54-56), Bewegingsonderwijs (57-58)
+  kerndoelen2006: 'https://zoek.officielebekendmakingen.nl/stb-2005-551.pdf',
+  // Besluit kerndoelen primair en speciaal onderwijs 2026 (Staatsblad 2026, 198), in force 1 Aug 2026:
+  // the renewed kerndoelen Nederlands and rekenen en wiskunde (kerndoel 11: tijd and geld among the
+  // quantities a pupil measures and calculates with)
+  kerndoelen2026: 'https://zoek.officielebekendmakingen.nl/stb-2026-198.pdf',
+  // SLO, Tussendoelen rekenen-wiskunde voor het primair onderwijs (2017), the goals per end of groep
+  // 2 to 8: Meten: tijd and Meten: geld on pp. 51-52 of the PDF, Verbanden (patterns) p. 69,
+  // Optellen en aftrekken p. 23
+  sloRekenen: 'https://www.slo.nl/publish/pages/3176/tussendoelen-rekenen-wiskunde-po-2017_1.pdf',
+  // Ouders van Nu, "Klokkijken leren": groep 3 whole then half hours, groep 4 quarters (sometimes
+  // five past / to the half), groep 5 minutes and the digital clock
+  oudersKlok: 'https://www.oudersvannu.nl/kind/school/klokkijken-leren',
+});
+const S = SOURCES;
+const doc = (id) => `docs/games/${id}.md`;
+
 export const AREAS = Object.freeze({
-  rekenen: { nl: 'Rekenen/wiskunde', en: 'Mathematics' },
-  taal: { nl: 'Nederlands', en: 'Dutch language' },
-  orientatie: { nl: 'Oriëntatie op jezelf en de wereld', en: 'Orientation on yourself and the world' },
-  kunst: { nl: 'Kunstzinnige oriëntatie', en: 'Arts' },
-  bewegen: { nl: 'Bewegingsonderwijs', en: 'Physical education' },
+  rekenen: { nl: 'Rekenen/wiskunde', en: 'Mathematics', src: [S.kerndoelen2006, S.kerndoelen2026] },
+  taal: { nl: 'Nederlands', en: 'Dutch language', src: [S.kerndoelen2006, S.kerndoelen2026] },
+  orientatie: { nl: 'Oriëntatie op jezelf en de wereld', en: 'Orientation on yourself and the world', src: [S.kerndoelen2006] },
+  kunst: { nl: 'Kunstzinnige oriëntatie', en: 'Arts', src: [S.kerndoelen2006] },
+  bewegen: { nl: 'Bewegingsonderwijs', en: 'Physical education', src: [S.kerndoelen2006] },
 });
 
 export const LEARN = Object.freeze({
-  bubbels: { nl: 'Mikken, kleuren herkennen en vooruitdenken.', en: 'Aiming, matching colours and thinking ahead.' },
-  dogudoku: { nl: 'Logisch redeneren: elke rij en kolom één hondje, nooit naast elkaar.', en: 'Logical reasoning: one puppy in every row and column, never side by side.' },
-  picturedoku: { nl: 'Logisch redeneren met plaatjes, ook voor wie nog niet leest of telt.', en: 'Logical reasoning with pictures, for children who cannot read or count yet too.' },
-  memory: { nl: 'Onthouden, om de beurt spelen en kijken wat er al omgedraaid is.', en: 'Remembering, taking turns and keeping track of what was turned over.' },
-  legpuzzel: { nl: 'Vormen en plaatjes passen, ruimtelijk kijken en volhouden.', en: 'Fitting shapes and pictures, seeing in space and keeping at it.' },
-  verstop: { nl: 'Goed kijken en onthouden waar je al hebt gezocht.', en: 'Looking carefully and remembering where you already searched.' },
-  treintje: { nl: 'Plannen en ruimtelijk denken: één route door alle vakjes, de stations op volgorde.', en: 'Planning and spatial thinking: one route through every square, the stations in order.' },
-  mollen: { nl: 'Tellen en logisch redeneren: de stippen en cijfers zeggen hoeveel mollen ernaast slapen.', en: 'Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.' },
-  schenken: { nl: 'Vooruitdenken en ordenen: welke stap eerst?', en: 'Thinking ahead and sorting: which step comes first?' },
-  woordzoeker: { nl: 'Woorden lezen en letters in een rooster terugvinden.', en: 'Reading words and finding letters in a grid.', area: 'taal' },
-  zweeds: { nl: 'Woorden spellen bij een plaatje, later bij een zinnetje.', en: 'Spelling words for a picture, later for a short sentence.', area: 'taal' },
-  vier: { nl: 'Vooruitdenken en om de beurt spelen.', en: 'Thinking ahead and taking turns.' },
-  dammen: { nl: 'Een bordspel met echte regels: vooruitdenken, slaan en om de beurt spelen.', en: 'A board game with real rules: thinking ahead, capturing and taking turns.' },
-  baghchal: { nl: 'Samen insluiten of springen: twee kanten met elk eigen regels.', en: 'Hemming in or jumping: two sides with rules of their own.' },
-  kamertje: { nl: 'Vooruitdenken, tellen en om de beurt spelen: geef je tegenstander geen hokje cadeau.', en: 'Thinking ahead, counting and taking turns: never hand your opponent a box.' },
-  schaak: { nl: 'Schaken met alle regels: elk stuk laat zien waar het heen mag.', en: 'Chess with every rule: each piece shows where it may go.' },
-  ganzen: { nl: 'Tellen met twee dobbelstenen en vakjes aftellen.', en: 'Counting two dice and counting the squares.', area: 'rekenen' },
-  pachisi: { nl: 'Ogen van de dobbelsteen tellen, om de beurt spelen en tegen je verlies kunnen.', en: 'Counting the dots on a die, taking turns and being a good sport.' },
-  kwartet: { nl: 'Groeperen in sets, vragen wat je mist en onthouden wie wat heeft.', en: 'Grouping into sets, asking for what you miss and remembering who has what.' },
-  sps: { nl: 'Wie wint van wie: een plaatje laat zien waarom.', en: 'Who beats whom: a picture shows why.' },
-  slang: { nl: 'Getallen op volgorde, de letters van een woord en kleuren herkennen.', en: 'Numbers in order, the letters of a word and recognising colours.' },
-  blokken: { nl: 'Vormen draaien en passen in een rij.', en: 'Turning shapes and fitting them into a row.' },
-  beweeg: { nl: 'Bewegen op muziek: nadoen wat Blokje voordoet, met opwarmen en afbouwen.', en: 'Moving to music: copying what Cube shows, with a warm-up and a cool-down.', area: 'bewegen' },
-  kleuren: { nl: 'Kleuren kiezen en vlakken inkleuren; mandala\'s voor oudere kinderen.', en: 'Choosing colours and filling shapes; mandalas for older children.', area: 'kunst' },
-  tekenen: { nl: 'Vrij tekenen met je vinger.', en: 'Free drawing with a finger.', area: 'kunst' },
-  verf: { nl: 'Hoe verf mengt: twee kleuren maken een derde, lichter met wit, donkerder met zwart.', en: 'How paint mixes: two colours make a third, lighter with white, darker with black.', area: 'kunst' },
-  aankleden: { nl: 'Combineren en zelf ontwerpen: kies kleren en kleur je eigen shirt in.', en: 'Combining and designing: pick clothes and colour your own top.', area: 'kunst' },
-  tuintje: { nl: 'Zelf een tuin inrichten met planten en dieren.', en: 'Making your own garden with plants and animals.', area: 'kunst' },
-  piano: { nl: 'Liedjes naspelen: de volgende toets licht op.', en: 'Playing songs: the next key lights up.', area: 'kunst' },
-  drums: { nl: 'Ritme: speel een ritme mee, eerst in je eigen tempo, later op de maat.', en: 'Rhythm: play along with a rhythm, first at your own pace, later on the beat.', area: 'kunst' },
-  papegaai: { nl: 'Spelen met je eigen stem: de papegaai zegt het na.', en: 'Playing with your own voice: the parrot says it back.' },
-  disco: { nl: 'Muziek en beweging kiezen: liedjes, dansjes en lichtjes.', en: 'Choosing music and moves: songs, dances and lights.' },
-  dj: { nl: 'Muziek opbouwen in lagen: ritme, bas en melodie die in de maat blijven.', en: 'Building music in layers: beat, bass and melody that stay in time.', area: 'kunst' },
-  klok: { nl: 'Klokkijken: hele en halve uren, kwartieren, minuten, digitaal en de 24-uursklok.', en: 'Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.', area: 'rekenen' },
-  letters: { nl: 'Letters herkennen, de begin- en middenletter van een woord en een woordje maken.', en: 'Recognising letters, the first and middle letter of a word and building a word.', area: 'taal' },
-  doolhof: { nl: 'Het alfabet, de letters van een woord en getallen op volgorde.', en: 'The alphabet, the letters of a word and numbers in order.', area: 'taal' },
-  kangoeroe: { nl: 'Plussen en minnen op de getallenlijn, tot 10, 20 en 100.', en: 'Adding and taking away on the number line, up to 10, 20 and 100.', area: 'rekenen' },
-  keuken: { nl: 'Wat er in een gerecht gaat, waar het vandaan komt en de stappen van een recept.', en: 'What goes into a dish, where it comes from and the steps of a recipe.', area: 'orientatie' },
-  afval: { nl: 'Afval scheiden in de Nederlandse bakken, met een korte uitleg waarom.', en: 'Sorting rubbish into the Dutch bins, with a short reason why.', area: 'orientatie' },
-  winkel: { nl: 'Rekenen met geld: euro\'s tellen, later centen en wisselgeld.', en: 'Counting money: whole euros, later cents and change.', area: 'rekenen' },
-  kermis: { nl: 'Kleuren en kleurwoorden; vanaf 8 jaar de kleur van de letters en niet het woord.', en: 'Colours and colour words; from age 8 the colour of the letters, not the word.' },
+  bubbels: { nl: 'Mikken, kleuren herkennen en vooruitdenken.', en: 'Aiming, matching colours and thinking ahead.', src: { learn: doc('bubbels') } },
+  dogudoku: { nl: 'Logisch redeneren: elke rij en kolom één hondje, nooit naast elkaar.', en: 'Logical reasoning: one puppy in every row and column, never side by side.', src: { learn: doc('dogudoku') } },
+  picturedoku: { nl: 'Logisch redeneren met plaatjes, ook voor wie nog niet leest of telt.', en: 'Logical reasoning with pictures, for children who cannot read or count yet too.', src: { learn: doc('picturedoku') } },
+  memory: { nl: 'Onthouden, om de beurt spelen en kijken wat er al omgedraaid is.', en: 'Remembering, taking turns and keeping track of what was turned over.', src: { learn: doc('memory') } },
+  legpuzzel: { nl: 'Vormen en plaatjes passen, ruimtelijk kijken en volhouden.', en: 'Fitting shapes and pictures, seeing in space and keeping at it.', src: { learn: doc('legpuzzel') } },
+  verstop: { nl: 'Goed kijken en onthouden waar je al hebt gezocht.', en: 'Looking carefully and remembering where you already searched.', src: { learn: doc('verstop') } },
+  treintje: { nl: 'Plannen en ruimtelijk denken: één route door alle vakjes, de stations op volgorde.', en: 'Planning and spatial thinking: one route through every square, the stations in order.', src: { learn: doc('treintje') } },
+  mollen: { nl: 'Tellen en logisch redeneren: de stippen en cijfers zeggen hoeveel mollen ernaast slapen.', en: 'Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.', src: { learn: doc('mollen') } },
+  schenken: { nl: 'Vooruitdenken en ordenen: welke stap eerst?', en: 'Thinking ahead and sorting: which step comes first?', src: { learn: doc('schenken') } },
+  woordzoeker: { nl: 'Woorden terugvinden in een rooster van letters: eerst bij een plaatje, later bij het geschreven woord.', en: 'Finding words in a grid of letters: first for a picture, later from the written word.', area: 'taal', src: { learn: doc('woordzoeker'), area: `${S.kerndoelen2026} (Nederlands: reading)` } },
+  zweeds: { nl: 'Woordjes bij een plaatje maken met letters op grote toetsen; later spellen, ook bij een zinnetje.', en: 'Making little words for a picture from letters on big keys; later spelling, for a short sentence too.', area: 'taal', src: { learn: doc('zweeds'), area: `${S.kerndoelen2026} (Nederlands: spelling)` } },
+  vier: { nl: 'Vooruitdenken en om de beurt spelen.', en: 'Thinking ahead and taking turns.', src: { learn: doc('vier') } },
+  dammen: { nl: 'Een bordspel met echte regels: vooruitdenken, slaan en om de beurt spelen.', en: 'A board game with real rules: thinking ahead, capturing and taking turns.', src: { learn: doc('dammen') } },
+  baghchal: { nl: 'Samen insluiten of springen: twee kanten met elk eigen regels.', en: 'Hemming in or jumping: two sides with rules of their own.', src: { learn: doc('baghchal') } },
+  kamertje: { nl: 'Vooruitdenken, tellen en om de beurt spelen: geef je tegenstander geen hokje cadeau.', en: 'Thinking ahead, counting and taking turns: never hand your opponent a box.', src: { learn: doc('kamertje') } },
+  schaak: { nl: 'Schaken met alle regels: elk stuk laat zien waar het heen mag.', en: 'Chess with every rule: each piece shows where it may go.', src: { learn: doc('schaak') } },
+  ganzen: { nl: 'Tellen met twee dobbelstenen en vakjes aftellen.', en: 'Counting two dice and counting the squares.', area: 'rekenen', src: { learn: doc('ganzen'), area: `${S.sloRekenen} (end of groep 2: dice patterns, counting on)` } },
+  pachisi: { nl: 'Ogen van de dobbelsteen tellen, om de beurt spelen en tegen je verlies kunnen.', en: 'Counting the dots on a die, taking turns and being a good sport.', src: { learn: doc('pachisi') } },
+  kwartet: { nl: 'Groeperen in sets, vragen wat je mist en onthouden wie wat heeft.', en: 'Grouping into sets, asking for what you miss and remembering who has what.', src: { learn: doc('kwartet') } },
+  sps: { nl: 'Wie wint van wie: een plaatje laat zien waarom.', en: 'Who beats whom: a picture shows why.', src: { learn: doc('sps') } },
+  slang: { nl: 'Getallen op volgorde, de letters van een woord en kleuren herkennen.', en: 'Numbers in order, the letters of a word and recognising colours.', src: { learn: doc('slang') } },
+  blokken: { nl: 'Vormen draaien en passen in een rij.', en: 'Turning shapes and fitting them into a row.', src: { learn: doc('blokken') } },
+  beweeg: { nl: 'Bewegen op muziek: nadoen wat Blokje voordoet, met opwarmen en afbouwen.', en: 'Moving to music: copying what Cube shows, with a warm-up and a cool-down.', area: 'bewegen', src: { learn: doc('beweeg'), area: `${S.kerndoelen2006} (Bewegingsonderwijs: moving to music, kerndoelen 57-58)` } },
+  kleuren: { nl: 'Kleuren kiezen en vlakken inkleuren; mandala\'s voor oudere kinderen.', en: 'Choosing colours and filling shapes; mandalas for older children.', area: 'kunst', src: { learn: doc('kleuren'), area: `${S.kerndoelen2006} (kerndoel 54: images to express and communicate)` } },
+  tekenen: { nl: 'Vrij tekenen met je vinger.', en: 'Free drawing with a finger.', area: 'kunst', src: { learn: doc('tekenen'), area: `${S.kerndoelen2006} (kerndoel 54: images)` } },
+  verf: { nl: 'Hoe verf mengt: twee kleuren maken een derde, lichter met wit, donkerder met zwart.', en: 'How paint mixes: two colours make a third, lighter with white, darker with black.', area: 'kunst', src: { learn: doc('verf'), area: `${S.kerndoelen2006} (kerndoel 54: images; the possibilities of materials)` } },
+  aankleden: { nl: 'Combineren en zelf ontwerpen: kies kleren en kleur je eigen shirt in.', en: 'Combining and designing: pick clothes and colour your own top.', area: 'kunst', src: { learn: doc('aankleden'), area: `${S.kerndoelen2006} (kerndoel 54: images, designing)` } },
+  tuintje: { nl: 'Zelf een tuin inrichten met planten en dieren.', en: 'Making your own garden with plants and animals.', area: 'kunst', src: { learn: doc('tuintje'), area: `${S.kerndoelen2006} (kerndoel 54: images, designing)` } },
+  piano: { nl: 'Liedjes naspelen: de volgende toets licht op.', en: 'Playing songs: the next key lights up.', area: 'kunst', src: { learn: doc('piano'), area: `${S.kerndoelen2006} (kerndoel 54: music)` } },
+  drums: { nl: 'Ritme: speel een ritme mee, eerst in je eigen tempo, later op de maat.', en: 'Rhythm: play along with a rhythm, first at your own pace, later on the beat.', area: 'kunst', src: { learn: doc('drums'), area: `${S.kerndoelen2006} (kerndoel 54: music)` } },
+  papegaai: { nl: 'Spelen met je eigen stem: de papegaai zegt het na.', en: 'Playing with your own voice: the parrot says it back.', src: { learn: doc('papegaai') } },
+  disco: { nl: 'Muziek en beweging kiezen: liedjes, dansjes en lichtjes.', en: 'Choosing music and moves: songs, dances and lights.', src: { learn: doc('disco') } },
+  dj: { nl: 'Muziek opbouwen in lagen: ritme, bas en melodie die in de maat blijven.', en: 'Building music in layers: beat, bass and melody that stay in time.', area: 'kunst', src: { learn: doc('dj'), area: `${S.kerndoelen2006} (kerndoel 54: music)` } },
+  klok: { nl: 'Klokkijken: hele en halve uren, kwartieren, minuten, digitaal en de 24-uursklok.', en: 'Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.', area: 'rekenen', school: [3, 5],
+    schoolText: { nl: 'Op de meeste scholen, naar de tussendoelen van SLO: hele uren in groep 3, halve uren in groep 3–4, kwartieren in groep 4, en in groep 5 alle tijden op de minuut, analoog en digitaal. Het spel gaat door tot 10 jaar om te blijven oefenen.', en: 'At most Dutch schools, after SLO\'s interim goals: whole hours in groep 3, half hours in groep 3–4, quarters in groep 4, and in groep 5 every time to the minute, analogue and digital. The game goes on to age 10 for more practice.' },
+    src: { learn: doc('klok'), area: `${S.kerndoelen2026} (kerndoel 11: tijd); ${S.sloRekenen} (Meten: tijd)`, school: [`${S.sloRekenen} (Meten: tijd: whole hours end of groep 3, half hours and quarters end of groep 4, every time to the minute, analogue and digital, and the 24 hours of a day end of groep 5)`, S.oudersKlok] } },
+  letters: { nl: 'Letters herkennen, de begin- en middenletter van een woord en een woordje maken.', en: 'Recognising letters, the first and middle letter of a word and building a word.', area: 'taal', src: { learn: doc('letters'), area: `${S.kerndoelen2026} (Nederlands, kerndoel 6A: letterklanken)` } },
+  doolhof: { nl: 'Het alfabet, de letters van een woord en getallen op volgorde.', en: 'The alphabet, the letters of a word and numbers in order.', area: 'taal', src: { learn: doc('doolhof'), area: `${S.kerndoelen2026} (Nederlands, kerndoel 6A: letterklanken, and the letters of a word; its numbers-in-order rounds are rekenen, the area names its main topic)` } },
+  kangoeroe: { nl: 'Plussen en minnen op de getallenlijn, tot 10, 20 en 100.', en: 'Adding and taking away on the number line, up to 10, 20 and 100.', area: 'rekenen', src: { learn: doc('kangoeroe'), area: `${S.sloRekenen} (Optellen en aftrekken; the number line)` } },
+  keuken: { nl: 'Wat er in een gerecht gaat, waar het vandaan komt en de stappen van een recept.', en: 'What goes into a dish, where it comes from and the steps of a recipe.', area: 'orientatie', src: { learn: doc('keuken'), area: `${S.kerndoelen2006} (the area's text names (food) safety and health; kerndoel 34: health, 44: products from their own surroundings; no kerndoel names food itself, so: medium)` } },
+  afval: { nl: 'Afval scheiden in de Nederlandse bakken, met een korte uitleg waarom.', en: 'Sorting rubbish into the Dutch bins, with a short reason why.', area: 'orientatie', src: { learn: doc('afval'), area: `${S.kerndoelen2006} (kerndoel 39: care for the environment)` } },
+  winkel: { nl: 'Rekenen met geld: euro\'s tellen, later centen en wisselgeld.', en: 'Counting money: whole euros, later cents and change.', area: 'rekenen', src: { learn: doc('winkel'), area: `${S.kerndoelen2026} (kerndoel 11: geld); ${S.sloRekenen} (Meten: geld)` } },
+  kermis: { nl: 'Kleuren en kleurwoorden; vanaf 8 jaar de kleur van de letters en niet het woord.', en: 'Colours and colour words; from age 8 the colour of the letters, not the word.', src: { learn: doc('kermis') } },
   // the 3-5 tier with pictures is for the Dutch map only (kaart's PICTURE_PACKS): an English reader's country starts at 6
-  kaart: { nl: 'Topografie: werelddelen, Europa en je eigen land, met provincies, landen en hoofdsteden.', en: 'Geography: continents, Europe and your own country, with provinces, countries and capitals.', area: 'orientatie', agesEn: [6, 12] },
-  kralen: { nl: 'Patronen zien en afmaken: kleuren, vormen, grootte en getallen.', en: 'Seeing and finishing patterns: colours, shapes, sizes and numbers.', area: 'rekenen' },
-  gevoelens: { nl: 'Gevoelens herkennen en benoemen, en wat helpt als je je zo voelt.', en: 'Recognising and naming feelings, and what helps when you feel like that.', area: 'orientatie' },
-  verhalen: { nl: 'Voorlezen en zelf lezen: korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde.', en: 'Being read to and reading: short stories from around the world, page by page.' },
-  planeten: { nl: 'Het zonnestelsel: de planeten op volgorde, groot en klein, warm en koud, manen.', en: 'The solar system: the planets in order, big and small, warm and cold, moons.', area: 'orientatie' },
+  kaart: { nl: 'Topografie: werelddelen, Europa en je eigen land, met provincies, landen en hoofdsteden.', en: 'Geography: continents, Europe and your own country, with provinces, countries and capitals.', area: 'orientatie', agesEn: [6, 12], src: { learn: doc('kaart'), area: `${S.kerndoelen2006} (kerndoel 50: map and atlas, basic topography of the Netherlands, Europe and the world)` } },
+  kralen: { nl: 'Patronen zien en afmaken: kleuren, vormen, grootte en getallen.', en: 'Seeing and finishing patterns: colours, shapes, sizes and numbers.', area: 'rekenen', src: { learn: doc('kralen'), area: `${S.kerndoelen2026} (kerndoel 13: continue patterns in rows of numbers and figures); ${S.sloRekenen} (end of groep 2: continue a pattern, as with beads, under Meetkunde p. 65 and Verbanden p. 69; patterns in rows of numbers, Verbanden, end of groep 5)` } },
+  gevoelens: { nl: 'Gevoelens herkennen en benoemen, en wat helpt als je je zo voelt.', en: 'Recognising and naming feelings, and what helps when you feel like that.', area: 'orientatie', src: { learn: doc('gevoelens'), area: `${S.kerndoelen2006} (kerndoel 34: physical and psychological health of themselves and others)` } },
+  verhalen: { nl: 'Voorlezen en zelf lezen: korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde.', en: 'Being read to and reading: short stories from around the world, page by page.', src: { learn: doc('verhalen') } },
+  planeten: { nl: 'Het zonnestelsel: de planeten op volgorde, groot en klein, warm en koud, manen.', en: 'The solar system: the planets in order, big and small, warm and cold, moons.', area: 'orientatie', src: { learn: doc('planeten'), area: `${S.kerndoelen2006} (Natuur en techniek, kerndoel 46: the earth and the sun; narrower than the whole solar system, so: medium)` } },
 });

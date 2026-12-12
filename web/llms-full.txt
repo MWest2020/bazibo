@@ -18,7 +18,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 
 ## Games: Learning (Leren)
 
-- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
+- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10; taught in Dutch school groep 3-5. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
   Set and read the clock, analogue and digital, from whole hours to the 24-hour clock.
   NL: De klok zetten en aflezen, analoog en digitaal, van hele uren tot de 24-uursklok.
 - [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.
@@ -87,10 +87,10 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
   Pour lemonade from glass to glass until every glass holds one kind. Every level can be solved, and you can always go back. The levels with three kinds (ages 3-5) are free; the full version goes up to eight kinds.
   NL: Schenk limonade van glas naar glas tot elk glas één soort heeft. Elk level kan opgelost worden, en terug kan altijd. De levels met drie soorten (3-5 jaar) zijn gratis; de volledige versie gaat tot acht soorten.
-- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Reading words and finding letters in a grid.
+- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Finding words in a grid of letters: first for a picture, later from the written word.
   Find the words in a grid of letters. For ages 4-5 a small 5 by 5 grid with three pictures, the words left to right (free); the full version adds bigger grids with pictures and words, diagonal and backwards for the oldest. Help points at a word when your child is stuck.
   NL: Zoek de woorden in een rooster van letters. Voor 4-5 jaar een klein rooster van 5 bij 5 met drie plaatjes, de woorden van links naar rechts (gratis); in de volledige versie grotere roosters met plaatjes en woorden, schuin en achterstevoren voor de oudsten. Help wijst een woord aan als het even niet lukt.
-- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Spelling words for a picture, later for a short sentence.
+- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Making little words for a picture from letters on big keys; later spelling, for a short sentence too.
   A small crossword with pictures in the clue squares. The arrow shows where the word goes, and your child taps the letters on big keys. For ages 4-5 two three-letter words and two puzzles for ages 6-7 (free); the full version adds more puzzles for 6-7 and, for ages 8-10, short sentences too. A right word turns green, and Help helps without penalty.
   NL: Een kleine kruiswoordpuzzel met plaatjes in de vakjes. Het pijltje wijst waar het woord staat, en je kind tikt de letters op grote toetsen. Voor 4-5 jaar twee woordjes van drie letters en twee puzzels voor 6-7 jaar (gratis); in de volledige versie meer puzzels voor 6-7 en voor 8-10 jaar ook korte zinnetjes. Een goed woord wordt groen, en Help helpt zonder te straffen.
 

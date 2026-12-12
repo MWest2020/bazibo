@@ -18,7 +18,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 
 ## Games: Learning (Leren)
 
-- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
+- [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10; taught in Dutch school groep 3-5. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
 - [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.
 - [Little Hedgehog (Egeltje)](https://bazibo.nl/en/games/little-hedgehog/): ages 4-8. The alphabet, the letters of a word and numbers in order.
 - [Kangaroo Hops (Kangoeroe op de getallenlijn)](https://bazibo.nl/en/games/kangaroo-hops/): ages 5-8. Adding and taking away on the number line, up to 10, 20 and 100.
@@ -45,8 +45,8 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
 - [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
 - [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
-- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Reading words and finding letters in a grid.
-- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Spelling words for a picture, later for a short sentence.
+- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Finding words in a grid of letters: first for a picture, later from the written word.
+- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Making little words for a picture from letters on big keys; later spelling, for a short sentence too.
 
 ## Games: Board games (Bordspellen)
 

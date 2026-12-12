@@ -22,7 +22,7 @@ blue minute hand that are easy to tell apart.
     wins more than about 40%).
   - **Dagritme / Daily rhythm** (youngest, whole hours): a picture (breakfast, school, lunch,
     playing outside, dinner, bath, bed) and three clocks with a sun (day) or a moon (evening).
-  - **Digitaal / Digital** (ages 7-10, as Dutch schools teach it in groep 4-5), three tiers of
+  - **Digitaal / Digital** (ages 7-10; SLO's tussendoelen place the digital clock in groep 3-5: whole hours by the end of groep 3, quarters by the end of groep 4, every time by the end of groep 5; Ouders van Nu says most schools bring it in groep 5, sometimes at the end of groep 4; sources in `tools/site/learn.mjs`), three tiers of
     10 mixed questions: (1) a digital time such as 03:30 to its analogue clock and back, whole
     hours then half hours, 12-hour; (2) quarters then five minutes: set a digital clock with big
     + and − buttons for the hour and the minutes to an analogue clock or to words ("kwart over
@@ -45,7 +45,7 @@ blue minute hand that are easy to tell apart.
     10 questions (`ALARM_TIERS` in `time.js`): (1) ages 6-7, whole hours (round 1) then half hours,
     12-hour, the time in words and on the analogue clock; only the hour arrows for whole hours;
     (2) ages 7-9, quarters (round 1) then five minutes, 12-hour, the words only ("vijf voor half
-    acht"), with a bed as the picture; (3) ages 9-10, the 24-hour alarm clock (hours 00-23),
+    acht"), with a bed as the picture; (3) ages 8-10 (9-10 until 12 Dec 2026), the 24-hour alarm clock (hours 00-23),
     quarters then five minutes, the words with the part of the day ("kwart over drie ’s middags"
     is 15:15) and the strip of the day with that part lit. The sleepers are Bloempje, Beer,
     Konijn, Poes, Muis and Opa (Blossom, Bear, Bunny, Kitty, Mouse, Grandpa); on the 24-hour
@@ -53,7 +53,9 @@ blue minute hand that are easy to tell apart.
     start is never right and needs both arrows (where there are minutes). A Klaar too early shows
     the clock and the alarm clock side by side and explains it, like Digitaal.
 - Five tiers: whole hours (5-6), half hours (6-7), quarters (7-8), five minutes (8-9), single minutes
-  and the 24-hour clock with a sun or moon on the face (9-10).
+  and the 24-hour clock with a sun or moon on the face (8-10; 9-10 until 12 Dec 2026, when the labels
+  followed SLO's tussendoelen: every time to the minute, analogue and digital, by the end of groep 5,
+  age 8-9; the 24-hour notation is used from groep 3-4. Only the label changed, not the questions).
 - Dutch phrasing follows the half hour: "vijf voor half drie" (2:25), "tien over half drie"
   (2:40), "kwart voor drie" (2:45); single minutes "acht minuten voor half vier" (3:22). English
   counts past and to the hour. `npm test` checks every 5-minute step of every hour in both
@@ -80,7 +82,7 @@ Klok kijken: the time logic in `web/games/klok/time.js` (pure). Dutch phrasing w
 half hour ("vijf voor half drie" = 2:25); every 5-minute step of every hour is tested in both
 languages, so a change to `phrase()` must keep those tests green. Answer options stay on the
 tier's grid and never show the same clock twice. Stars through `recordStars`, random rounds
-through `recordRandomSolved`. Digitaal (mode `dig`, three tiers in `DIG_TIERS`, as groep 4-5 learns
+through `recordRandomSolved`. Digitaal (mode `dig`, three tiers in `DIG_TIERS`, as groep 3-5 learns
 it): t1 a 12-hour digital time ("03:30", always two digits) to its analogue clock and back, whole
 then half hours; t2 quarters then five minutes: set a digital clock with hour and minute steppers
 (`stepDigit`: the hour goes round 1-12, the minutes round on their own) to a clock or to words,

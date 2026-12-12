@@ -30,9 +30,11 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
 - `/nl/spellen/<slug>/` and `/en/games/<slug>/`: one page per game a player can see (its release flag on),
   with what a child practises (`tools/site/learn.mjs`), what it does and what is free (the game's line on
   Plannen / Roadmap), its group, its ages (the README's games table) and the Dutch school groep (age minus
-  3: a child of 4 starts in groep 1), a real screenshot (`web/img/site/<id>-<lang>.webp`, shot from
+  3: a child of 4 starts in groep 1; for a game with a sourced `school` range in `learn.mjs`, Klok kijken,
+  the groepen in which schools teach it instead, "op school in groep 3-5"), a real screenshot (`web/img/site/<id>-<lang>.webp`, shot from
   production's free version by `tools/site_shots.py`), "Speel nu" to the home screen, and one schema.org
-  `VideoGame` block. A new game needs its line in `learn.mjs`, its README row and its Plannen / Roadmap line
+  `VideoGame` block. A new game needs its line in `learn.mjs` with its sources (`src`, see
+  [site facts](site-facts.md); `npm test` fails without), its README row and its Plannen / Roadmap line
   before its flag turns on, or the generator stops; its screenshot may follow (the page shows none until then).
 - `/nl/spellen/` and `/en/games/`: every game by group.
 - `/nl/leerkrachten/` and `/en/teachers/`: why it suits a school, opening a game on the whiteboard (there is

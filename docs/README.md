@@ -98,6 +98,7 @@ row in the README's games table.
   preview image and the store screenshots.
 - [Search engines](reference/seo.md): robots, sitemap, the pages' heads, structured data.
 - [AI search](reference/ai-search.md): what llms.txt does and does not do, what changes AI answers, steps for Mark.
+- [Site facts](reference/site-facts.md): where each learning claim on the website comes from, and the audit of 12 Dec 2026.
 - [Smoke coverage](reference/smoke-coverage.md): what `npm test` and every `tests/smoke.py` part
   check, game by game.
 - [First load](reference/first-load.md): the home screen first, each game's code on demand or at
