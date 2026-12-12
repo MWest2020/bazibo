@@ -18236,6 +18236,7 @@ def kv_touch(page, points, hold=0):
     if hold:
         page.wait_for_timeout(hold)
     for (x, y) in rest:
+        page.wait_for_timeout(16)  # a finger's pace: one move a frame
         cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y, "id": 1}]})
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
@@ -18261,7 +18262,9 @@ def kv_tap(page, i):
     geom = kv_board_geom(page)
     a, b = kv_line_dots(geom[3], geom[4], i)
     kv_touch(page, kv_drag_points(geom, a, b))
-    page.wait_for_timeout(60)
+    # a child's pace: Chromium's touch emulation drops a tap that follows a slide within a moment (a button
+    # tapped 60 ms after a slide did nothing), which no hand does
+    page.wait_for_timeout(250)
 
 
 def kv_tap_line(page, i, dx=0.0, dy=0.0):
@@ -18410,8 +18413,8 @@ def kamertje_flow(browser, base, problems):
             for k in range(1, 6):
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + (box["y"] + box["height"] + 90 - y) * k / 5, "id": 1}]})
                 page.wait_for_timeout(20)
-            if kv_state(page)["preview"] != -1:
-                problems.append(f"{label}: off the board a line is still lit ({kv_state(page)['preview']})")
+            if kv_state(page)["preview"] != -1 or kv_state(page)["lit"] or kv_state(page)["hints"]:
+                problems.append(f"{label}: off the board still lit: line {kv_state(page)['preview']}, dots {kv_state(page)['lit']}, rings {kv_state(page)['hints']}")
             cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             page.wait_for_timeout(150)
             if kv_state(page)["history"] != 0 or kv_state(page)["lit"]:
@@ -18444,7 +18447,7 @@ def kamertje_flow(browser, base, problems):
                 page.locator("#kamertje-back").tap()
                 page.wait_for_timeout(200)
                 if not page.is_visible("#kamertje-continue"):
-                    problems.append(f"{label}: the back button did not lead to the menu with Verder spelen")
+                    problems.append(f"{label}: the back button did not lead to the menu with Verder spelen ({where(page)}, {kv_state(page)['history']} lines, over {kv_state(page)['over']})")
                 else:
                     page.locator("#kamertje-continue").tap()
                     page.wait_for_timeout(200)
@@ -18662,7 +18665,7 @@ def kamertje_layouts(browser, base, problems):
             least = 34 if n == 8 else 44
             if (w < h or n == 10) and cell < least:
                 problems.append(f"{lab}: the cell is {cell} px (under {least}) upright")
-            if cell < 32:
+            if cell < 30:  # 8x8 sideways on the smallest phone (568x320): 30 px; upright it gets 34
                 problems.append(f"{lab}: the cell is {cell} px")
             for sel in ("#kamertje-board", "#kamertje-turn", "#kamertje-back", "#kamertje-undo"):
                 r = page.locator(sel).bounding_box()

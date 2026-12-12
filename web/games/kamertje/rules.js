@@ -194,8 +194,10 @@ export const DIAG = 0.75;
 export const TAP_NEAR = 0.32;
 /** ... and this much nearer to it than to any other line. */
 export const TAP_GAP = 0.12;
-/** The dot hit area, in CSS px: a tap this close to a dot is a tap on the dot (never a line). */
-export const DOT_PX = 24;
+/** A tap this close to a dot (CSS px) is a tap on the dot, never a line (a finger going down anywhere starts a
+ *  slide from its nearest dot: that area is a whole cell). Small enough that a tap on the middle of a line, up
+ *  to 10 px off, still draws it on the boards with big cells. */
+export const DOT_PX = 16;
 
 /** The dot nearest to a point (x, y in cells: 0..cols across, 0..rows down), as [row, col], and how far. */
 export function nearestDot(cfg, x, y) {
@@ -229,9 +231,9 @@ export function dragLine(cfg, from, x, y) {
   return to ? lineBetween(cfg, from, to) : -1;
 }
 
-/** How near (in cells) a tap must be to a dot to be a tap on that dot: DOT_PX, at least 0.3 and at most
- *  0.45 of a cell (`cell`: the cell in CSS px). */
-export const dotZone = (cell) => Math.min(0.45, Math.max(0.3, DOT_PX / Math.max(1, cell)));
+/** How near (in cells) a tap must be to a dot to be a tap on that dot: DOT_PX, at least 0.22 and at most
+ *  0.4 of a cell (`cell`: the cell in CSS px). */
+export const dotZone = (cell) => Math.min(0.4, Math.max(0.22, DOT_PX / Math.max(1, cell)));
 
 /**
  * A tap (the finger down and up without a slide) at (x, y): the line it is clearly on (drawn or not), or -1

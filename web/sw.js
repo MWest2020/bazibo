@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6c66c3bc71';
+const VERSION = 'bubbels-98b4002b34';
 const ASSETS = [
   './',
   'index.html',
@@ -451,10 +451,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '826fa3724b62fb3f',
-  'index.html': '826fa3724b62fb3f',
+  './': '9a0c8aec8f462bef',
+  'index.html': '9a0c8aec8f462bef',
   'css/style.css': '4a20bc22309600db',
-  'css/groot.css': '7a29b16569edae9e',
+  'css/groot.css': '0b9697f6e55bfa1d',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -571,11 +571,11 @@ const HASHES = {
   'games/baghchal/strings.js': 'd83012670effea20',
   'games/kamertje/ai.js': '0fd01fe54037f898',
   'games/kamertje/art.js': '9e92b2abb97528bf',
-  'games/kamertje/kamertje.css': '0cf2cce20ad1b102',
-  'games/kamertje/kamertje.js': '24201b3493d442ec',
+  'games/kamertje/kamertje.css': '4cb82f8568cc47bc',
+  'games/kamertje/kamertje.js': '33490460c6e173d7',
   'games/kamertje/meta.js': '21271b33e1a31d3b',
-  'games/kamertje/rules.js': '69c866f545f927f8',
-  'games/kamertje/strings.js': 'f0c8ce3a74e32b82',
+  'games/kamertje/rules.js': '6ac5223496a3cd98',
+  'games/kamertje/strings.js': 'fcc1d923a9c4dd70',
   'games/schaak/ai.js': 'ee1f0d38fe883235',
   'games/schaak/ai-worker.js': 'cb3d4583532935ee',
   'games/schaak/art.js': '6bb1966b409d03f5',

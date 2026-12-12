@@ -137,7 +137,7 @@ export function createKamertje(shell) {
   });
   window.addEventListener('resize', () => {
     if (onScreen('kamertje')) fitBoard();
-    else if (onScreen('kamertje-menu') && choice && (choice.size !== fitSize(choice.size) || !!$(`#kamertje-menu .size-10x10`) !== fits('10x10'))) renderMenu();
+    else if (onScreen('kamertje-menu') && choice && (choice.size !== fitSize(choice.size) || SIZE_IDS.some((id) => !!$(`#kamertje-menu .size-${id}`) !== fits(id)))) renderMenu();
   });
 
   // ---------- menu ----------
@@ -315,7 +315,7 @@ export function createKamertje(shell) {
     const cfg = SIZES[setup.size];
     cancelCpu();
     cancelCard();
-    pointer = null;
+    clearPointer();
     game = { setup, cfg, friends: choice.friends.slice(), state: newGame(cfg, starter), starter, history: [], over: null, counted: false, glow: [], glowBy: 0, fresh: [], said: '' };
     cursor = Math.floor(cfg.cols / 2); // a line near the middle of the top row
     preview = -1;
@@ -329,7 +329,7 @@ export function createKamertje(shell) {
 
   function resume() {
     if (!game) return;
-    pointer = null;
+    clearPointer();
     buildBoard();
     renderHud();
     renderTurn();
@@ -493,7 +493,7 @@ export function createKamertje(shell) {
     $('#kamertje-board').classList.toggle('endboard', !!game.over && endBoardOn());
     $('#kamertje-board').classList.toggle('waiting', !humanTurn());
     if (preview >= 0 && (state.lines[preview] || !humanTurn())) setPreview(-1);
-    if (!pointer && lit.dots.length) setLit([], []);
+    if (!pointer && (lit.dots.length || lit.hints.length)) setLit([], []);
     updateTurn();
   }
 
@@ -514,6 +514,13 @@ export function createKamertje(shell) {
   const turnColour = () => LOOK[game.friends[game.state.turn - 1]]?.body || INK;
   /** The dot radius in cells for the board's cell size now (fitBoard). */
   let dotR = DOT_R;
+
+  /** No finger on the board any more: nothing lit (a game starts or ends, a take-back, leaving). */
+  function clearPointer() {
+    pointer = null;
+    setPreview(-1);
+    setLit([], []);
+  }
 
   /** Light `dots` (the dot under the finger and the one it points at: bigger, with a glow in the colour of the
    *  player whose turn it is) and put a ring on `hints` (the dots it can go to). */
@@ -607,7 +614,7 @@ export function createKamertje(shell) {
   function finish(over) {
     game.over = over;
     cancelCpu();
-    setPreview(-1);
+    clearPointer();
     const { setup } = game;
     if (over.winner === 1 && setup.mode === 'cpu' && !game.counted) {
       game.counted = true; // one win a game: taking the last line back and closing it again does not count twice
@@ -673,9 +680,7 @@ export function createKamertje(shell) {
     cancelCpu(); // the computer was still thinking: its line is dropped
     cancelCard();
     shell.hideOverlay();
-    pointer = null; // a finger still on the board (the other hand tapped Zet terugnemen) draws nothing on the board taken back
-    setPreview(-1);
-    setLit([], []);
+    clearPointer(); // a finger still on the board (the other hand tapped Zet terugnemen) draws nothing on the board taken back
     for (;;) {
       const h = game.history.pop();
       game.state = h.prev;
@@ -705,22 +710,28 @@ export function createKamertje(shell) {
   /** What the finger on the board points at now: a tap's line before it slid, the slide's line after. */
   function aim(p) {
     const { cfg } = game;
-    if (offBoard(p)) return { line: -1, to: null };
+    if (offBoard(p)) return { line: -1, to: null, off: true };
     const cell = cellPx();
     if (!pointer.slid && Math.hypot(p.x - pointer.down.x, p.y - pointer.down.y) >= Math.max(SLIDE_CELLS, SLIDE_PX / cell)) pointer.slid = true;
-    if (!pointer.slid) return { line: tapLine(cfg, p.x, p.y, dotZone(cell)), to: null };
-    return { line: dragLine(cfg, pointer.from, p.x, p.y), to: dragTarget(cfg, pointer.from, p.x, p.y) };
+    if (!pointer.slid) return { line: tapLine(cfg, p.x, p.y, dotZone(cell)), to: null, off: false };
+    return { line: dragLine(cfg, pointer.from, p.x, p.y), to: dragTarget(cfg, pointer.from, p.x, p.y), off: false };
   }
 
   /** Show what the finger points at: the dot it went down at, the line and the dot it goes to (a free one). */
   function showAim() {
     const { lines } = game.state;
+    if (pointer.off) {
+      // off the board: letting go draws nothing, so nothing is lit
+      setPreview(-1);
+      setLit([], []);
+      return;
+    }
     const free = pointer.line >= 0 && !lines[pointer.line];
     setPreview(free ? pointer.line : -1);
     const dots = [pointer.from];
     if (free && pointer.to) dots.push(pointer.to);
     if (free && !pointer.to) dots.length = 0; // a tap on a line: the line lights, not a dot
-    setLit(dots, pointer.slid && free ? [] : freeNeighbours(game.cfg, lines, pointer.from));
+    setLit(dots, free ? [] : freeNeighbours(game.cfg, lines, pointer.from));
   }
 
   const boardEl = $('#kamertje-board');
@@ -732,7 +743,7 @@ export function createKamertje(shell) {
     }
     const p = cellPoint(e);
     if (!p) return;
-    pointer = { id: e.pointerId, from: nearestDot(game.cfg, p.x, p.y).dot, down: p, slid: false, line: -1, to: null };
+    pointer = { id: e.pointerId, from: nearestDot(game.cfg, p.x, p.y).dot, down: p, slid: false, line: -1, to: null, off: false };
     try {
       boardEl.setPointerCapture(e.pointerId);
     } catch {
@@ -743,6 +754,10 @@ export function createKamertje(shell) {
   });
   boardEl.addEventListener('pointermove', (e) => {
     if (!pointer || e.pointerId !== pointer.id || !game) return;
+    if (game.over || !humanTurn()) {
+      clearPointer(); // the game moved on under the finger (a key, the end)
+      return;
+    }
     Object.assign(pointer, aim(cellPoint(e)));
     showAim();
   });
@@ -751,9 +766,7 @@ export function createKamertje(shell) {
     const p = cellPoint(e);
     const { line } = aim(p); // let go: the line the finger points at now (none when it slid off)
     const tapped = !pointer.slid;
-    pointer = null;
-    setPreview(-1);
-    setLit([], []);
+    clearPointer();
     if (line >= 0) playLine(line);
     else if (tapped && !offBoard(p) && humanTurn()) {
       // a tap on a dot: how to draw a line
@@ -763,9 +776,7 @@ export function createKamertje(shell) {
   });
   const dropPointer = (e) => {
     if (!pointer || e.pointerId !== pointer.id) return;
-    pointer = null;
-    setPreview(-1);
-    setLit([], []);
+    clearPointer();
   };
   boardEl.addEventListener('pointercancel', dropPointer);
   boardEl.addEventListener('lostpointercapture', dropPointer);
@@ -800,9 +811,7 @@ export function createKamertje(shell) {
     shell.hideOverlay();
     cancelCpu(); // the computer draws again when the child comes back ("keep playing")
     cancelCard(); // a pending end card must not pop up over the menu
-    pointer = null;
-    setPreview(-1);
-    setLit([], []);
+    clearPointer();
     shell.show('kamertje-menu');
   }
 

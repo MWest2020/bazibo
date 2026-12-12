@@ -226,9 +226,9 @@ test('a jittered slide between neighbours never picks another line, on every boa
 
 test('a tap: on a line away from the dots draws it; on a dot or between lines nothing', () => {
   const z = dotZone(90);
-  assert.equal(z, 0.3, 'a big cell: 0.3 of it');
+  assert.equal(z, 0.22, 'a big cell: 0.22 of it');
   assert.equal(dotZone(60), DOT_PX / 60, `${DOT_PX} px`);
-  assert.equal(dotZone(34), 0.45, 'a small cell: never past the middle of a line');
+  assert.equal(dotZone(34), 0.4, 'a small cell: never up to the middle of a line');
   assert.equal(tapLine(S3, 0.5, 0.05, z), 0, 'the middle of A1-B1');
   assert.equal(tapLine(S3, 0.5, -0.2, z), 0, 'just above it, on the paper');
   assert.equal(tapLine(S3, 0.05, 0.5, z), hCount(S3), 'the middle of A1-A2');
@@ -236,9 +236,10 @@ test('a tap: on a line away from the dots draws it; on a dot or between lines no
   assert.equal(tapLine(S3, 1.5, 1.5, z), -1, 'the middle of a box: four lines as near');
   assert.equal(tapLine(S3, 1.5, 1.4, z), -1, 'not near enough to a line');
   assert.equal(tapLine(S3, 1.5, 1.3, z), 4, 'near enough to B2-C2');
-  // jittered taps on the middle of a line (10 px at the smallest cell): that line, or nothing; never another
+  // jittered taps on the middle of a line (10 px off at the cell each board gets at 360x640, 8x8 at 320x568):
+  // that line, or nothing; never another; on the bigger cells nearly always the line
   const rand = mulberry32(9);
-  for (const [id, cell] of [['3x3', 90], ['6x6', 44], ['8x8', 34]]) {
+  for (const [id, cell] of [['3x3', 90], ['5x5', 59], ['6x6', 50], ['8x8', 34]]) {
     const cfg = SIZES[id];
     let hit = 0;
     for (let k = 0; k < 3000; k++) {
@@ -249,7 +250,7 @@ test('a tap: on a line away from the dots draws it; on a dot or between lines no
       assert.ok(l === i || l === -1, `${id}: a tap on ${i} drew ${l}`);
       if (l === i) hit++;
     }
-    assert.ok(hit > (cell >= 90 ? 2400 : 150), `${id}: ${hit}/3000 taps drew their line`);
+    assert.ok(hit >= { '3x3': 2950, '5x5': 2950, '6x6': 2600, '8x8': 900 }[id], `${id}: ${hit}/3000 taps drew their line`);
   }
 });
 

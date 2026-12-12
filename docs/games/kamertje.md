@@ -80,11 +80,14 @@ so it often drew the wrong one. Now a line is drawn **from dot to dot** (pure an
   than 0.3 cell (`OFF`): nothing is lit.
 - **Let go**: draws the lit line. Nothing lit, nothing drawn (sliding off the board is the way to change your
   mind). A line that is already there says "Die lijn staat er al. Kies een andere.".
-- **A tap** (the finger moved less than 10 px and a quarter cell): a tap clearly on one line, away from the
-  dots (more than `dotZone` from every dot: 24 px, at least 0.3 and at most 0.45 of a cell; within 0.32 cell of
-  the line and 0.12 cell nearer to it than to any other, `TAP_NEAR`, `TAP_GAP`), draws that line, lit while the
-  finger is down. A tap on a dot draws nothing and the status says "Zet je vinger op een stip en schuif naar de
-  stip ernaast.". On the small cells of 6×6 and 8×8 most of a line is near a dot, so there the slide is the way.
+- **A tap** (the finger moved less than the larger of 10 px and a quarter cell): a tap clearly on one line,
+  away from the dots (more than `dotZone` from every dot: 16 px, at least 0.22 and at most 0.4 of a cell; within
+  0.32 cell of the line and 0.12 cell nearer to it than to any other, `TAP_NEAR`, `TAP_GAP`), draws that line,
+  lit while the finger is down. A tap on a dot, or between lines, draws nothing and the status says "Zet je
+  vinger op een stip en schuif naar de stip ernaast.". On the small cells of 8×8 much of a line is near a dot or
+  near another line, so there the slide is the way. A tapped dot does not stay chosen for a second tap on a
+  neighbour (tap A, then tap B): a child tapping at lines near their dots would then get lines it did not mean,
+  the very thing Mark saw.
 - **The dots**: radius 0.12 cell and at least 5.5 px (`DOT_R`, `DOT_MIN_PX`), up to 0.17 cell on the big boards,
   ink `#28245c` on the cream paper (the board keeps its paper in the dark look). A lit dot is 1.75 times that
   with a ring and a glow of 0.3 cell or more.
@@ -95,7 +98,14 @@ per board; taps up to 10 px off a line's middle), before (main at 20728e2, the o
 
 | Board (screen) | Drag, wrong before | Drag, wrong after | Tap on a line, wrong before | Tap on a line, wrong after |
 |---|---|---|---|---|
-RESULTS
+| 3×3 (360x640) | 18 of 40 (45%) | 0 of 40 | 0 of 40 (none missed) | 0 of 40 (none missed) |
+| 5×5 (360x640) | 21 of 40 (52%) | 0 of 40 | 0 of 40 (none missed) | 0 of 40 (none missed) |
+| 6×6 (360x640) | 22 of 40 (55%) | 0 of 40 | 0 of 40 (none missed) | 0 of 40 (3 drew nothing) |
+| 8×8 (360x640, 320x568, 844x390) | not offered | 0 of 120 | not offered | 0 of 120 (57 drew nothing: near a dot or a corner) |
+| 10×10 (768x1024) | not offered | 0 of 40 | not offered | 0 of 40 (none missed) |
+| **All** | **61 of 120 (51%)** | **0 of 280** | 0 of 120 | 0 of 280 (60 drew nothing) |
+
+A slide never drew nothing after the change (0 of 280). A tap that draws nothing says how to draw instead.
 
 - **Keyboard and screen readers**: every line also has its own button (invisible, under the drawing,
   `pointer-events: none`) with a roving focus: one button in the tab order, the arrow keys move over the

@@ -56,7 +56,7 @@ addStrings({
     'kamertje.winText': 'De meeste hokjes!',
     'kamertje.cpuWinsText': 'Goed gespeeld! Neem een zet terug of probeer het nog een keer.',
     'kamertje.drawText': 'Evenveel hokjes. Goed gespeeld, allebei!',
-    'kamertje.lockedLead': '5 bij 5, 10 bij 10 en Moeilijk tegen de computer zitten in de volledige versie. 3 bij 3, 6 bij 6, 8 bij 8, Samen spelen, Makkelijk en Gemiddeld zijn gratis.',
+    'kamertje.lockedLead': '5 bij 5, 10 bij 10 (op een tablet) en Moeilijk tegen de computer zitten in de volledige versie. 3 bij 3, 6 bij 6, 8 bij 8, Samen spelen, Makkelijk en Gemiddeld zijn gratis.',
   },
   en: {
     'games.kamertje': 'Dots and Boxes',
@@ -112,7 +112,7 @@ addStrings({
     'kamertje.winText': 'The most boxes!',
     'kamertje.cpuWinsText': 'Well played! Take back a move or try again.',
     'kamertje.drawText': 'The same number of boxes. Well played, both of you!',
-    'kamertje.lockedLead': '5 by 5, 10 by 10 and Hard against the computer are in the full version. 3 by 3, 6 by 6, 8 by 8, Playing together, Easy and Medium are free.',
+    'kamertje.lockedLead': '5 by 5, 10 by 10 (on a tablet) and Hard against the computer are in the full version. 3 by 3, 6 by 6, 8 by 8, Playing together, Easy and Medium are free.',
   },
 });
 
@@ -172,6 +172,6 @@ addStrings({
     'kamertje.winText': 'Die meisten Kästchen!',
     'kamertje.cpuWinsText': 'Gut gespielt! Nimm einen Zug zurück oder probier es noch mal.',
     'kamertje.drawText': 'Gleich viele Kästchen. Gut gespielt, ihr beide!',
-    'kamertje.lockedLead': '5 mal 5, 10 mal 10 und Schwer gegen den Computer sind in der Vollversion. 3 mal 3, 6 mal 6, 8 mal 8, Zusammen spielen, Leicht und Mittel sind kostenlos.',
+    'kamertje.lockedLead': '5 mal 5, 10 mal 10 (auf einem Tablet) und Schwer gegen den Computer sind in der Vollversion. 3 mal 3, 6 mal 6, 8 mal 8, Zusammen spielen, Leicht und Mittel sind kostenlos.',
   },
 });
