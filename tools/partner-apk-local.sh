@@ -74,15 +74,16 @@ tries=$(cat "$STATE/tries/$tag" 2>/dev/null || echo 0)
 [ "$tries" -lt "$MAX_TRIES" ] || exit 0
 
 releases=$(gh api "repos/$RELEASES_REPO/releases?per_page=100")
-# a draft of ours left by a run that stopped halfway (no done mark, so it never finished): away with it
-jq -r --arg t "$tag" '.[] | select(.tag_name == $t and .draft and ((.body // "") | contains("tools/partner-apk-local.sh"))) | .id' <<< "$releases" |
+# a draft of ours left by a run that stopped halfway (the APK never fully uploaded): away with it; a
+# finished draft of ours (both files there) counts as a release below
+jq -r --arg t "$tag" '.[] | select(.tag_name == $t and .draft and ((.body // "") | contains("tools/partner-apk-local.sh")) and ([.assets[] | select(.name == "bazibo-partner.apk" and .state == "uploaded")] | length == 0)) | .id' <<< "$releases" |
   while read -r id; do
     log "removing the unfinished draft $id of $tag"
     $DRY || gh api -X DELETE "repos/$RELEASES_REPO/releases/$id" > /dev/null
   done
 $DRY || releases=$(gh api "repos/$RELEASES_REPO/releases?per_page=100")
-# any other release with the tag, a draft too (the workflow's): done; never a second one
-any=$(jq --arg t "$tag" '[.[] | select(.tag_name == $t and ((.draft and ((.body // "") | contains("tools/partner-apk-local.sh"))) | not))] | length' <<< "$releases")
+# any release with the tag, a draft too (the workflow's, or a finished one of ours): done; never a second one
+any=$(jq --arg t "$tag" '[.[] | select(.tag_name == $t and ((.draft and ((.body // "") | contains("tools/partner-apk-local.sh")) and ([.assets[] | select(.name == "bazibo-partner.apk" and .state == "uploaded")] | length == 0)) | not))] | length' <<< "$releases")
 if [ "$any" -gt 0 ]; then
   log "$tag has a release already ($any): nothing to do"; echo "exists" > "$STATE/done/$tag"; exit 0
 fi
@@ -127,20 +128,29 @@ A DRAFT, built by hand on the agent host by tools/partner-apk-local.sh: only Mar
 
 Verify: \`sha256sum -c SHA256SUMS\`
 EOF
+# look again (the build took minutes): the workflow may have made its draft meanwhile
+n=$(gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$tag\")] | length")
+if [ "$n" != 0 ]; then
+  log "$tag got a release while this built: nothing to do"; echo "exists" > "$STATE/done/$tag"; rm -f "$STATE/tries/$tag"; exit 0
+fi
 # a draft, never published here: only Mark publishes a partner release
 gh release create "$tag" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $name" \
   --notes-file "$out/notes.md" "$out/bazibo-partner.apk" "$out/SHA256SUMS" > /dev/null || fail "release upload"
 after=$(gh api "repos/$RELEASES_REPO/releases?per_page=100")
 mine=$(jq -r --arg t "$tag" '[.[] | select(.tag_name == $t and .draft and ((.body // "") | contains("tools/partner-apk-local.sh")))] | max_by(.id) | .id // empty' <<< "$after")
 [ -n "$mine" ] || fail "the draft is missing"
-if [ "$(jq --arg t "$tag" '[.[] | select(.tag_name == $t)] | length' <<< "$after")" -gt 1 ]; then
-  # someone else made a release with this tag meanwhile: keep theirs, ours goes (it reached nobody)
-  gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || log "could not remove the second draft $mine"
+keep=$(jq -r --arg t "$tag" '[.[] | select(.tag_name == $t)] | min_by(.id) | .id' <<< "$after")
+if [ "$keep" != "$mine" ]; then
+  # another release with this tag came first: the oldest stays (the workflow keeps the oldest too), ours goes
+  gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || fail "could not remove the second draft $mine of $tag"
   log "$tag got a second release meanwhile: our draft $mine removed"
   echo "exists" > "$STATE/done/$tag"; exit 0
 fi
 got=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "bazibo-partner.apk") | .digest')
-[ "$got" = "sha256:$sum" ] || fail "uploaded digest $got is not sha256:$sum"
+if [ "$got" != "sha256:$sum" ]; then
+  gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || log "could not remove the draft $mine with the wrong digest"
+  fail "uploaded digest $got is not sha256:$sum"
+fi
 url=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq 'select(.draft) | .html_url')
 [ -n "$url" ] || fail "not a draft"
 echo "$url" > "$STATE/done/$tag"

@@ -15523,7 +15523,7 @@ def herstart_break(page, path, which):
     return failed
 
 
-def herstart_splash_gone(page, ms=3000):
+def herstart_splash_gone(page, ms=1000):
     """Whether the splash leaves the page within `ms`. hideSplash (js/main.js) fades it at data-home and removes
     it 250 ms later, and data-ready can come before that: checking the count right at data-ready flaked once
     (PR #355, "after Opnieuw proberen 3 loads, splash 1")."""
@@ -18158,7 +18158,8 @@ def schaak_terug(browser, base, problems):
 # turn the flag on for their page (?test only); kamertje_hidden checks that without it there is no way in.
 KAMERTJE_ON = {"kamertje": True}
 # The seed for the computer's dice in kamertje_flow: with Random(7) for the child, the first game against easy
-# is a win (checked when it was chosen; a change to ai.js that changes that fails here every run, not by chance).
+# is a win (7-2). A change to ai.js or kv_pick that uses the dice differently plays other games: the part then
+# says so every run (not by chance), and a new seed is picked with KAMERTJE_SEED=<n> tests/smoke.py kamertje.
 KAMERTJE_SEED = int(os.environ.get("KAMERTJE_SEED", "1"))
 
 
@@ -18380,6 +18381,8 @@ def kamertje_flow(browser, base, problems):
             page.wait_for_timeout(200)
             continue
         won = True
+        if attempt > 0 and "KAMERTJE_SEED" not in os.environ:
+            problems.append(f"{label}: the seeded first game is no longer a win (won game {attempt + 1}): pick a new KAMERTJE_SEED")
         page.screenshot(path=str(SHOTS / "kamertje-end-board-360x640.png"))
         vm_axe(page, "kamertje-end", problems)
         page.locator("#kamertje-end").tap()

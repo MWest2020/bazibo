@@ -125,7 +125,8 @@ the device) and installs the new one. Restore it from OpenBao instead.
    skipped.
 7. **One release per tag, always a draft.** Right before it makes the draft the workflow looks again
    (the build takes minutes), and afterwards it checks that its draft is the only release with that
-   tag; if another one appeared meanwhile, its own draft is deleted again. Nothing here publishes.
+   tag; if another one appeared meanwhile, the oldest stays and its own draft is deleted again (the
+   by-hand script below keeps the oldest too, so a race never leaves none). Nothing here publishes.
 8. **Mark is told.** A separate step opens an issue in the private repository, labelled
    `waiting-on-mark`: "Partner-APK <versie> klaar: uitgeven?", with the draft's link and the
    checksum; the daily digest mails it. Default: niet uitgeven. This step is **not fatal**
@@ -144,7 +145,7 @@ GitHub has no API to make a fine-grained token, so Mark makes it once:
 5. Generate, copy, then https://github.com/MWest2020/bazibo/settings/environments, environment
    `partner`, Add environment secret: name `PARTNER_RELEASES_TOKEN`, the token as value.
 
-Without the token the release job stops with "No PARTNER_RELEASES_TOKEN" before it builds (red run,
+Without the token the `pick` job stops with "No PARTNER_RELEASES_TOKEN" before anything is built (red run,
 in the digest). The token exists since 10 Dec 2026 with Contents read and write; Issues read and
 write is still missing (the 403 of 11 Dec 2026, run 48886117020), and Mark has been asked to add it
 (step 4).
@@ -168,13 +169,14 @@ systemd user timer `bazibo-partner-apk.timer`.
   `tools/partner-apk-local.sh --by-hand [--dry-run]` from a checkout of main, which
   1. runs one at a time (`flock`), and not while another Gradle build runs on the host;
   2. takes the newest `prod/*` tag; versionCode and versionName from its time, as in the workflow;
-  3. does nothing when any release with that tag exists, a draft too, or when the code is not above
-     the last release's (`versionCode:` in the release bodies);
+  3. deletes a draft of its own whose APK never finished uploading (a run that stopped halfway),
+     then does nothing when any release with that tag exists, a draft too, or when the code is not
+     above the last release's (`versionCode:` in the release bodies);
   4. builds with `tools/build-partner-apk.sh`, the key in `~/.config/bubbels/` and all its checks
      (`check-no-test-build`, aapt badging, the permission allowlist, dexdump, the certificate);
-  5. makes a **draft** with `bazibo-partner.apk` and `SHA256SUMS`, compares the uploaded digest, and
-     deletes its own draft again if another release with the tag appeared meanwhile; it never
-     publishes;
+  5. looks again after the build, makes a **draft** with `bazibo-partner.apk` and `SHA256SUMS`,
+     compares the uploaded digest (a wrong one: the draft goes), and deletes its own draft again if an
+     older release with the tag appeared meanwhile; it never publishes;
   6. pings Mark (`IDENT=odin CHAN=general`) with the link and the checksum.
 - **On the host**: the unit `~/.config/systemd/user/bazibo-partner-apk.{service,timer}` runs
   `~/.local/state/experiments/partner-apk-auto.sh`, which checks out origin/main in

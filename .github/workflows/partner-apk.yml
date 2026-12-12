@@ -265,12 +265,14 @@ jobs:
           EOF
           url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/out/bazibo-partner.apk" "$RUNNER_TEMP/out/SHA256SUMS")
-          # ours: the one gh just printed (else the newest draft with the tag)
+          # ours: exactly the one gh just printed
           gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")]" > "$RUNNER_TEMP/mine.json"
-          mine=$(jq -r --arg u "$url" '(map(select(.html_url == $u)) + (map(select(.draft)) | sort_by(-.id)) | first | .id) // empty' "$RUNNER_TEMP/mine.json")
+          mine=$(jq -r --arg u "$url" 'map(select(.html_url == $u)) | first | .id // empty' "$RUNNER_TEMP/mine.json")
           [ -n "$mine" ] || { echo "::error::the draft $url is not in $RELEASES_REPO"; exit 1; }
-          if [ "$(jq length "$RUNNER_TEMP/mine.json")" != 1 ]; then
-            # another release with this tag appeared meanwhile: ours goes (a draft, it reached nobody)
+          # another release with this tag appeared meanwhile: the oldest one stays (the by-hand script
+          # keeps the oldest too, so a race never leaves none); ours goes if it is not the oldest
+          keep=$(jq -r 'min_by(.id) | .id' "$RUNNER_TEMP/mine.json")
+          if [ "$keep" != "$mine" ]; then
             gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null
             echo "::warning::$TAG got another release while this one was made: this draft ($mine) removed again" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "made=false" >> "$GITHUB_OUTPUT"
@@ -284,7 +286,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Draft release: $url (only Mark sees it)" >> "$GITHUB_STEP_SUMMARY"
       - name: tell Mark (a waiting-on-mark issue in the releases repository)
-        # Not fatal: the draft is made, and a red run here invites a re-run (and so a second draft). The
+        # Not fatal: the draft is made; a red run here would be re-run for nothing and look like a failed
+        # release. The
         # token needs Issues read and write for this (docs/how-to/partner-apk.md, the token); without it
         # GitHub answers 403 and Mark sees the draft in the releases list and the run's summary instead.
         if: env.RELEASE == 'true' && steps.draft.outputs.made == 'true'
@@ -309,7 +312,7 @@ jobs:
           if $ok; then
             # one question at a time: an older draft that was never released is replaced by this one
             gh issue list --repo "$RELEASES_REPO" --label waiting-on-mark --state open --search 'Partner-APK in:title' --json number,title --jq '.[] | select(.title | startswith("Partner-APK ")) | .number' |
-              while read -r n; do gh issue close "$n" --repo "$RELEASES_REPO" --comment "A newer partner APK ($NAME) is ready; this one stays a draft." > /dev/null; done
+              while read -r n; do gh issue close "$n" --repo "$RELEASES_REPO" --comment "A newer partner APK ($NAME) is ready; this one stays a draft." > /dev/null || ok=false; done
             gh issue create --repo "$RELEASES_REPO" --label waiting-on-mark --title "Partner-APK $NAME klaar: uitgeven?" --body-file "$RUNNER_TEMP/issue.md" || ok=false
           fi
           if $ok; then
