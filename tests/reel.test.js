@@ -15,7 +15,7 @@ import {
 } from '../tools/social/queue.mjs';
 import { graph, publish } from '../tools/social/instagram.mjs';
 import { main, recordPosted } from '../tools/social/insta.mjs';
-import { AUDIO_TAP, CALM, FINGER_DOT, LENGTH, OUT, READ, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, readSeconds, sayScript, sceneProblems, wav } from '../tools/social/reel.mjs';
+import { AUDIO_TAP, CALM, FINGER_DOT, LENGTH, OUT, READ, STEADY, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, paceOf, readSeconds, sayHold, sayScript, sceneProblems, wav } from '../tools/social/reel.mjs';
 
 const Q = loadQueue();
 const REELS = Q.posts.filter((p) => p.kind === 'reel');
@@ -88,7 +88,7 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
   assert.deepEqual(videoProblems(Buffer.from('<html>'), 'v'), ['v: not an MP4']);
 });
 
-test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (up to 60 for the updates reel) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
+test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (longer for a scene with maxSeconds) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
   assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
   assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('dec-8-update') + 1, 'the updates reel is next after the update carousel (Mark, 11 Dec 2026)');
@@ -519,7 +519,8 @@ test('sceneProblems catches a broken scene', () => {
   bad((s) => { s.maxSeconds = 61; }, /maxSeconds is 15-60/);
   // the calm pace and a say card's hold
   assert.deepEqual(sceneProblems({ ...clone(ok), pace: 'calm', steps: [{ say: 'Donker', hold: 3000 }, { unsay: true }] }), []);
-  bad((s) => { s.pace = 'slow'; }, /pace is 'calm'/);
+  bad((s) => { s.pace = 'slow'; }, /pace is 'calm', 'steady' or left out/);
+  assert.deepEqual(sceneProblems({ ...clone(ok), pace: 'steady' }), []);
   assert.deepEqual(sceneProblems({ ...clone(ok), pace: 'calm', steps: [{ tap: '#a', quick: true }] }), []);
   bad((s) => { s.steps = [{ open: 'disco', quick: true }]; }, /quick is true on a tap step/);
   bad((s) => { s.steps = [{ tap: '#a', hold: 3000 }]; }, /hold is 0-10000 ms on a say step/);
@@ -546,12 +547,33 @@ test('the reading rule: about 2.5 words a second plus 1 s, at least 2.5 s; the c
   assert.ok(CALM.before >= 300 && CALM.after >= 300 && CALM.dragMs >= 1000);
 });
 
-test('the updates reel is the slower one: calm, up to 60 s, every say card readable', async () => {
+test('the steady pace: 3 s cards, say cards of 2-2.5 s, pauses between quick and calm (Mark, 12 Dec 2026: "probeer 35 seconden")', () => {
+  const scene = { pace: 'steady', intro: { title: 'Nieuw deze week', lead: 'Gebouwd met de tips van ouders en kinderen' }, outro: { title: 'We bouwen in het open', lead: 'Tips welkom via hallo@bazibo.nl' } };
+  assert.deepEqual(cardSeconds(scene), { intro: 3, outro: 3 });
+  assert.equal(sayHold('Licht of donker', 'steady'), 2000);
+  assert.equal(sayHold('De achtergrond inkleuren en tien nieuwe platen', 'steady'), 2300);
+  assert.equal(sayHold('Het bord blijft staan, en een zet kan terug', 'steady'), 2500);
+  assert.equal(sayHold('Een kaart met heel veel woorden die je nooit langer dan tweeënhalve seconde ziet staan', 'steady'), 2500, 'never longer than 2.5 s');
+  assert.equal(sayHold('Licht of donker', 'calm'), 2500, 'calm keeps the reading rule');
+  assert.equal(sayHold('Het bord blijft staan, en een zet kan terug'), Math.round(readSeconds('Het bord blijft staan, en een zet kan terug') * 1000));
+  assert.ok(STEADY.before < CALM.before && STEADY.after < CALM.after && STEADY.dragMs < CALM.dragMs && STEADY.pathMs < CALM.pathMs);
+  assert.ok(STEADY.dragMs > 700 && STEADY.pathMs > 900, 'drags and lines slower than the quick default (700 and 900 ms)');
+  assert.equal(paceOf('toString'), null);
+  assert.ok(STEADY.before > 0 && STEADY.after > 0, 'still a short pause around a tap');
+  assert.equal(paceOf('calm'), CALM);
+  assert.equal(paceOf('steady'), STEADY);
+  assert.equal(paceOf(undefined), null);
+});
+
+test('the updates reel at about 35 s: steady, at most 40 s, say cards 2-2.5 s', async () => {
   const scene = (await import('../tools/social/reels/updates-open.mjs')).default;
-  assert.equal(scene.pace, 'calm');
-  assert.equal(maxSeconds(scene), 60);
+  assert.equal(scene.pace, 'steady');
+  assert.equal(maxSeconds(scene), 40);
   assert.deepEqual(sceneProblems(scene), []);
-  for (const s of scene.steps.filter((x) => 'say' in x)) assert.ok(s.hold === undefined || s.hold >= readSeconds(s.say) * 1000, s.say);
+  for (const s of scene.steps.filter((x) => 'say' in x)) {
+    const h = s.hold ?? sayHold(s.say, scene.pace);
+    assert.ok(h >= 2000 && h <= 2500, `${s.say}: ${h} ms`);
+  }
 });
 
 test('the say card and the title card on ink: deep blue over the whole screen, never in the way of a tap; the dot hides under it', () => {

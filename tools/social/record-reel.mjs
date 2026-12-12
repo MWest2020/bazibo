@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { launch } from './browser.mjs';
 import { ROOT } from './queue.mjs';
 import { videoProblems } from './mp4.mjs';
-import { AUDIO_TAP, CALM, FINGER_DOT, LENGTH, OUT, VIEW, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, readSeconds, sayScript, sceneProblems, wav } from './reel.mjs';
+import { AUDIO_TAP, FINGER_DOT, LENGTH, OUT, VIEW, cardSeconds, concatList, encodeArgs, introCard, maxSeconds, outroCard, paceOf, sayHold, sayScript, sceneProblems, wav } from './reel.mjs';
 
 const USAGE = `npm run reel -- <scene> [options]
 
@@ -83,12 +83,13 @@ async function loadScene(name) {
 
 /**
  * The scene's steps on the page: real taps and finger drags (CDP touch events), with waits. pace
- * 'calm' (CALM): a pause before and after each touch the viewer sees, and slower drags. A say card
- * stays up at least its `hold` (default: the reading rule) before `unsay` takes it away.
+ * 'calm' (CALM) or 'steady' (STEADY, shorter): a pause before and after each touch the viewer sees,
+ * and slower drags. A say card stays up at least its `hold` (default: sayHold, by the pace) before
+ * `unsay` takes it away.
  */
 export async function play(page, cdp, steps, { pace, timing = false } = {}) {
   const wait = (ms) => page.waitForTimeout(ms);
-  const calm = pace === 'calm';
+  const slow = paceOf(pace); // { before, after, dragMs, pathMs } or null
   let say = null; // { at (ms, Date.now), hold (ms) } while a say card is up
   const box = async (sel) => {
     const el = page.locator(sel).filter({ visible: true }).first();
@@ -121,11 +122,11 @@ export async function play(page, cdp, steps, { pace, timing = false } = {}) {
   };
   const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
   for (const [n, s] of steps.entries()) {
-    // calm: the viewer sees the screen before a finger comes, and the result after it (not under a say card)
-    const seen = calm && !say && !s.quick && (s.open || s.tap || s.drag || s.path);
+    // calm or steady: the viewer sees the screen before a finger comes, and the result after it (not under a say card)
+    const seen = slow && !say && !s.quick && (s.open || s.tap || s.drag || s.path);
     // by the clock from the step's start, so finding the element on a busy machine is part of the pause
     const t0 = Date.now();
-    const ready = () => (seen ? wait(Math.max(0, t0 + CALM.before - Date.now())) : null);
+    const ready = () => (seen ? wait(Math.max(0, t0 + slow.before - Date.now())) : null);
     try {
       if (s.open) {
         const tile = page.locator(`#tile-${s.open}`);
@@ -145,18 +146,18 @@ export async function play(page, cdp, steps, { pace, timing = false } = {}) {
         const [tx, ty] = centre(await box(s.to));
         await ready();
         // a little first move, so the game sees a drag and lifts the piece, then the way there
-        await line([from, [from[0], from[1] - 12], [tx, ty + (s.dy || 0)]], s.ms || (calm ? CALM.dragMs : 700));
+        await line([from, [from[0], from[1] - 12], [tx, ty + (s.dy || 0)]], s.ms || (slow ? slow.dragMs : 700));
       } else if (s.path) {
         const b = await box(s.path);
         await ready();
-        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || (calm ? CALM.dragMs : 900));
+        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || (slow ? slow.pathMs : 900));
       } else if (s.scroll) {
         await page.locator(s.scroll).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         await wait(600);
       } else if ('say' in s) {
         await page.evaluate(([t, k]) => window.__reelSay(t, k), [s.say, s.kicker || '']);
         await wait(300); // its fade in
-        say = { at: Date.now(), hold: s.hold ?? Math.round(readSeconds(s.say) * 1000) };
+        say = { at: Date.now(), hold: s.hold ?? sayHold(s.say, pace) };
       } else if (s.unsay) {
         // long enough to read, however quick the steps under it were
         if (say) await wait(Math.max(0, say.at + say.hold - Date.now()));
@@ -172,7 +173,7 @@ export async function play(page, cdp, steps, { pace, timing = false } = {}) {
     } catch (e) {
       throw new Error(`step ${n + 1} (${JSON.stringify(s)}): ${e.message.split('\n')[0]}`);
     }
-    if (seen) await wait(CALM.after);
+    if (seen) await wait(slow.after);
     if (typeof s.wait === 'number') await wait(s.wait);
     if (timing) console.log(`step ${n + 1}: ${((Date.now() - t0) / 1000).toFixed(2)} s${say ? ' (under a say card)' : ''} ${JSON.stringify(s)}`);
   }

@@ -127,8 +127,8 @@ first shot de blauwe stijl, misschien beginnen met dark mode en de rest van de v
 zien dat we in het open bouwen") and a recap every Sunday. So `reel-updates-open` (not before 12 Dec;
 scene `tools/social/reels/updates-open.mjs`: the title card on ink, the app turning dark, the chess end
 board and a move taken back, Kleurplaten's background and new pictures, then the Boekenplank and Kwartet
-with ten sets, each part behind a say card; recorded again slower on 12 Dec, 55 s instead of 28 s, see
-[A new scene](#a-new-scene), "Tempo") and `recap-2026-12-13`, the first
+with ten sets, each part behind a say card; recorded again slower on 12 Dec, 55 s instead of 28 s,
+then at about 35 s with pace `'steady'` the same morning, see [A new scene](#a-new-scene), "Tempo") and `recap-2026-12-13`, the first
 [Sunday recap](#the-sunday-recap), go in front of Kaartpuzzel's reel. Kaartpuzzel's was asked on 11 Dec
 in the mail from before X and Collab and not answered: it went back to draft ("Kaartpuzzel schuift
 door"), `not_before` 14 Dec, and is asked again, with X and Collab, after the recap.
@@ -539,9 +539,9 @@ timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySw
    dot where the finger is. Only the game: no camera, no microphone, no people, no data of anyone.
 4. The sound is the game's own: every Web Audio context the app makes also feeds a tap that keeps
    its samples and when they played. No other music, ever. A scene with no sound gets a silent track.
-5. ffmpeg puts a title card before (2.2 s, or its reading time with `pace: 'calm'`: the kit's header,
+5. ffmpeg puts a title card before (2.2 s, or its reading time with `pace: 'calm'`, or 3 s with `pace: 'steady'`: the kit's header,
    the game's tile, the title, the footer "bazibo.nl · 3–10 jaar · zonder reclame"; also the cover)
-   and a card after (2.6 s, or its reading time, on ink: "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
+   and a card after (2.6 s, or its reading time, or 3 s, on ink: "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
    CRF 22, at most 6 Mbit/s), AAC 128 kbps 48 kHz stereo, `+faststart`, no edit list. The whole reel
    must be 15-30 s (a scene may set `maxSeconds`, at most 60), or the tool stops and names the length.
 
@@ -588,8 +588,15 @@ A scene with `pace: 'calm'` also holds its title card and the card after by that
 400 ms before and 350 ms after every touch the viewer sees (taps, opening a game, drags and lines; not
 under a say card), with drags and lines of
 1.1 s (`quick: true` on a tap leaves its pauses out: the first half of one move, like picking up a
-chess piece); then give each result a wait of 1.5-2 s and cut shots rather than hurry. The updates reel
-does this and is about 55 s (aim for 40-55 s; 60 is the hard limit, keep some room under it).
+chess piece); then give each result a wait of 1.5-2 s and cut shots rather than hurry. A calm reel of
+several games comes out at 40-55 s (60 is the hard limit, keep some room under it).
+
+Mark, 12 Dec 2026 (09:00), on that 55 s version: "Dit is weer te langzaam als de vorige 28 was, probeer 35
+seconden. Dan is het 25% i.p.v. gelijk 100%". So `pace: 'steady'` sits between the two: the title card
+and the card after 3 s each, a say card 2 s plus 0.1 s for each word over four, at most 2.5 s
+(`sayHold`; `hold` still overrides it), and 200 ms before and 150 ms after each touch the viewer sees,
+with drags of 0.85 s and lines of 1 s (`STEADY`). Results get about 1 s. The updates reel is steady now:
+about 36 s, with `maxSeconds: 40`.
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it

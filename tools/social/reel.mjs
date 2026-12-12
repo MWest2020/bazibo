@@ -20,15 +20,30 @@ export const maxSeconds = (scene) => scene?.maxSeconds ?? LENGTH.max;
 export const READ = { wordsPerSecond: 2.5, plus: 1, min: 2.5 };
 /** Seconds to read these texts comfortably. */
 export function readSeconds(...texts) {
-  const words = texts.filter(Boolean).join(' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  return Math.max(READ.min, READ.plus + words / READ.wordsPerSecond);
+  return Math.max(READ.min, READ.plus + countWords(...texts) / READ.wordsPerSecond);
 }
+const countWords = (...texts) => texts.filter(Boolean).join(' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 // pace 'calm' (a scene of several games, for parents who watch it once): the title card and the card
 // after held by the reading rule, and a pause before and after every touch the viewer sees (not under
 // a say card), so each tap can be followed and each result seen. Drags and lines take longer too.
-export const CALM = { before: 400, after: 350, dragMs: 1100 };
+export const CALM = { before: 400, after: 350, dragMs: 1100, pathMs: 1100 };
+// pace 'steady', between the first quick reel and 'calm' (Mark, 12 Dec 2026, 09:00, on the 55 s calm
+// updates reel: "Dit is weer te langzaam als de vorige 28 was, probeer 35 seconden. Dan is het 25%
+// i.p.v. gelijk 100%"): the title card and the card after 3 s each, a say card 2 s plus 0.1 s for
+// each word over four, at most 2.5 s, and shorter pauses around a touch the viewer sees. Drags and lines
+// between the default (700 and 900 ms) and calm (1100 ms).
+export const STEADY = { before: 200, after: 150, dragMs: 850, pathMs: 1000, card: 3, say: { min: 2, perWord: 0.1, freeWords: 4, max: 2.5 } };
+/** The pauses of a scene's pace ({ before, after, dragMs, pathMs } in ms), or null for the quick default. */
+export const paceOf = (pace) => (pace === 'calm' ? CALM : pace === 'steady' ? STEADY : null);
+/** How long a say card stays up at least, in ms, when its step sets no `hold`. */
+export function sayHold(text, pace) {
+  if (pace !== 'steady') return Math.round(readSeconds(text) * 1000);
+  const h = STEADY.say;
+  return Math.round(Math.min(h.max, h.min + Math.max(0, countWords(text) - h.freeWords) * h.perWord) * 1000);
+}
 /** How long the cards before and after this scene's game are on, in seconds. */
 export function cardSeconds(scene) {
+  if (scene?.pace === 'steady') return { intro: STEADY.card, outro: STEADY.card };
   if (scene?.pace !== 'calm') return { intro: LENGTH.intro, outro: LENGTH.outro };
   return {
     intro: Math.max(LENGTH.intro, readSeconds(scene.intro?.title, scene.intro?.lead)),
@@ -45,7 +60,7 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  *   { open: '<game id>', fast? }           from the home screen: scroll to its tile and tap it (fast:
  *                                          no smooth scroll, for under a say card)
  *   { tap: '<selector>', at?, quick? }     tap the first visible match (at: [x, y], fractions of its
- *                                          box; default its centre; quick: no calm pauses, for the
+ *                                          box; default its centre; quick: no calm or steady pauses, for the
  *                                          first half of one move, like picking up a chess piece)
  *   { drag: '<selector>', to: '<selector>', dy?, ms? }   a finger drag; dy: px below the target's
  *                                          centre to let go (a game that lifts a dragged piece)
@@ -58,10 +73,12 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  *                                          verzoek van een ouder"); it stays while the next steps
  *                                          run under it (open the next game unseen), until
  *   { unsay: true }                        it fades away, but never before it was up `hold` ms
- *                                          (default: the reading rule, readSeconds of its text)
+ *                                          (default: the reading rule, readSeconds of its text;
+ *                                          with pace 'steady' 2-2.5 s, sayHold)
  *   { wait: <ms> }
  * and every step may also have `wait` (ms after it). Optional: `maxSeconds` (at most 60) for a
- * scene of several games, `pace: 'calm'` (CALM: cards by the reading rule, pauses around each tap),
+ * scene of several games, `pace: 'calm'` (CALM: cards by the reading rule, pauses around each tap)
+ * or `pace: 'steady'` (STEADY: 3 s cards, say cards of 2-2.5 s, shorter pauses),
  * `intro.dark` for a title card on ink, like the card after, and `intro.mark` for the Bazibo mark on
  * it instead of the first game's tile.
  */
@@ -76,7 +93,7 @@ export function sceneProblems(scene) {
   if (i.group && !GROUP_IDS.includes(i.group)) errs.push(`intro.group is one of ${GROUP_IDS.join(', ')}`);
   for (const k of ['dark', 'mark']) if (i[k] !== undefined && typeof i[k] !== 'boolean') errs.push(`intro.${k} is true or false`);
   if (!scene.outro?.title) errs.push('outro needs a title');
-  if (scene.pace !== undefined && scene.pace !== 'calm') errs.push("pace is 'calm' or left out");
+  if (scene.pace !== undefined && !['calm', 'steady'].includes(scene.pace)) errs.push("pace is 'calm', 'steady' or left out");
   if (scene.maxSeconds !== undefined && !(Number.isFinite(scene.maxSeconds) && scene.maxSeconds >= LENGTH.min && scene.maxSeconds <= LENGTH.longest)) errs.push(`maxSeconds is ${LENGTH.min}-${LENGTH.longest}`);
   if (!Array.isArray(scene.steps) || !scene.steps.length) return [...errs, 'steps is a non-empty list'];
   scene.steps.forEach((s, n) => {
