@@ -18198,10 +18198,79 @@ def kv_line_xy(page, i):
     return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
 
+def kv_board_geom(page):
+    """The board as drawn: (x0, y0, cell, rows, cols): dot (r, c) is at (x0 + c * cell, y0 + r * cell) in CSS px.
+    Read from the drawing's viewBox (-PAD -PAD W H) and its box, so it also works on an older kamertje.js."""
+    return page.evaluate("""(() => {
+      const svg = document.querySelector('#kamertje-board .kv-svg');
+      const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(/\\s+/).map(Number);
+      const r = svg.getBoundingClientRect();
+      const cell = r.width / vw;
+      const lines = window.__bubbels.kamertje.state().lines.length;
+      const cols = Math.round(vw + 2 * vx), rows = Math.round(vh + 2 * vy);
+      return [r.left - vx * cell, r.top - vy * cell, cell, rows, cols, lines];
+    })()""")
+
+
+def kv_line_dots(n_rows, n_cols, i):
+    """The two dots of line i as rules.js numbers the lines: ((r1, c1), (r2, c2))."""
+    H = (n_rows + 1) * n_cols
+    if i < H:
+        r, c = divmod(i, n_cols)
+        return (r, c), (r, c + 1)
+    r, c = divmod(i - H, n_cols + 1)
+    return (r, c), (r + 1, c)
+
+
+def kv_cdp(page):
+    if not hasattr(page, "_kv_cdp"):
+        page._kv_cdp = page.context.new_cdp_session(page)
+    return page._kv_cdp
+
+
+def kv_touch(page, points, hold=0):
+    """One finger by real touch events: down at the first point, through the others, up at the last."""
+    cdp = kv_cdp(page)
+    (x, y), rest = points[0], points[1:]
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+    if hold:
+        page.wait_for_timeout(hold)
+    for (x, y) in rest:
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
+def kv_drag_points(geom, a, b, jitter=0.0, rnd=None, steps=6, wobble=0.0):
+    """A finger from dot a to dot b: down up to `jitter` px off a, up to `jitter` px off b, `steps` moves between
+    (each up to `wobble` px off the straight way)."""
+    x0, y0, cell = geom[0], geom[1], geom[2]
+    j = (lambda: (rnd() * 2 - 1) * jitter) if jitter else (lambda: 0.0)
+    w = (lambda: (rnd() * 2 - 1) * wobble) if wobble else (lambda: 0.0)
+    ax, ay = x0 + a[1] * cell + j(), y0 + a[0] * cell + j()
+    bx, by = x0 + b[1] * cell + j(), y0 + b[0] * cell + j()
+    pts = [(ax, ay)]
+    for k in range(1, steps):
+        f = k / steps
+        pts.append((ax + (bx - ax) * f + w(), ay + (by - ay) * f + w()))
+    pts.append((bx, by))
+    return pts
+
+
 def kv_tap(page, i):
-    """A real tap on line i: the finger goes down on the line's middle and lets go (the board finds the line)."""
-    x, y = kv_line_xy(page, i)
-    page.touchscreen.tap(x, y)
+    """A child draws line i by real touch, as on paper: the finger goes down on one dot and slides to the other."""
+    geom = kv_board_geom(page)
+    a, b = kv_line_dots(geom[3], geom[4], i)
+    kv_touch(page, kv_drag_points(geom, a, b))
+    page.wait_for_timeout(60)
+
+
+def kv_tap_line(page, i, dx=0.0, dy=0.0):
+    """A real tap on the middle of line i (the fallback for a tap clearly on one line)."""
+    geom = kv_board_geom(page)
+    (r1, c1), (r2, c2) = kv_line_dots(geom[3], geom[4], i)
+    x = geom[0] + (c1 + c2) / 2 * geom[2] + dx
+    y = geom[1] + (r1 + r2) / 2 * geom[2] + dy
+    kv_touch(page, [(x, y)])
     page.wait_for_timeout(60)
 
 
@@ -18272,12 +18341,14 @@ def kamertje_hidden(browser, base, problems):
 
 def kamertje_flow(browser, base, problems):
     """Kamertje verhuren at 360x640 by real touch under the real CSP, the flag on: the tile in Bordspellen; the menu
-    (2x2, 3x3, 4x4 open, 5x5, 6x6 and Moeilijk in the fold offering only OK on the web; axe); a game against easy on
-    3x3: a finger that goes down on a line lights it and draws nothing when it slides off the board; then a whole
-    game by real taps with a child's simple strategy (take a box, never a third side), a take-back, the back button
+    (3x3, 6x6, 8x8 open, 5x5 and Moeilijk in the fold offering only OK on the web, no 10x10 on a phone; axe); a game
+    against easy on 3x3: a finger down near a dot lights that dot with rings on its neighbours, sliding toward one
+    lights that line and that dot, sliding off the board and letting go draws nothing; a tap on a dot only says how
+    (nothing drawn); then a whole game dot to dot by real touch with a child's simple strategy (take a box, never a
+    third side), a take-back, the back button
     and Verder spelen; the end: the final board with "Bekijk hoe het afliep." and Verder, the end card with Bekijk
     het bord, the win counted once (taken back after the end and won again: still one); at most four games until
-    the child wins, both sides seeded (KAMERTJE_SEED), so the same games every run: the first is a win. Samen spelen on 2x2: a closed box keeps the turn (the extra line), the status says so, a
+    the child wins, both sides seeded (KAMERTJE_SEED), so the same games every run: the first is a win. Samen spelen on 3x3: a closed box keeps the turn (the extra line), the status says so, a
     take-back of the last line, played to the end, nothing counted. axe on the board and the end."""
     import random
     label = "kamertje"
@@ -18286,12 +18357,12 @@ def kamertje_flow(browser, base, problems):
     if where(page) != ["kamertje-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     cards = page.eval_on_selector_all("#kamertje-menu .option-card[class*='size-']", "els => els.map((e) => [[...e.classList].find((c) => c.startsWith('size-')), e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    want = [["size-2x2", False, False], ["size-3x3", False, False], ["size-4x4", False, False], ["size-5x5", True, True], ["size-6x6", True, True]]
+    want = [["size-3x3", False, False], ["size-5x5", True, True], ["size-6x6", False, False], ["size-8x8", False, False]]
     if sorted(cards) != sorted(want):
         problems.append(f"{label}: the board cards are {cards}")
     page.screenshot(path=str(SHOTS / "kamertje-menu-360x640.png"), full_page=True)
     vm_axe(page, "kamertje-menu", problems)
-    bz_locked_offers_ok(page, "#kamertje-menu .option-card.size-6x6", "kamertje-menu", label, problems)
+    bz_locked_offers_ok(page, "#kamertje-menu .option-card.size-5x5", "kamertje-menu", label, problems)
     bz_locked_offers_ok(page, "#kamertje-menu .kv-level[data-level='3']", "kamertje-menu", label, problems)
     vm_axe(page, "kamertje-menu-fold", problems)
     page.locator("#screen-kamertje-menu [data-go=home]").tap()
@@ -18312,18 +18383,30 @@ def kamertje_flow(browser, base, problems):
         if cell < 44:
             problems.append(f"{label}: the 3x3 board's cell is {cell} px at 360x640")
         if attempt == 0:
-            if "Tik op een lijn" not in page.inner_text("#kamertje-status"):
+            if "Trek een lijn van stip naar stip." not in page.inner_text("#kamertje-status"):
                 problems.append(f"{label}: the first status says {page.inner_text('#kamertje-status')!r}")
             page.screenshot(path=str(SHOTS / "kamertje-board-3x3-360x640.png"))
             vm_axe(page, "kamertje-board", problems)
-            # a finger down on a line lights it; sliding off the board and letting go draws nothing
-            x, y = kv_line_xy(page, 4)
+            # a finger down a little off dot B2 lights B2 and rings its four neighbours
+            geom = kv_board_geom(page)
+            x0, y0, cl = geom[0], geom[1], geom[2]
+            x, y = x0 + 1 * cl + 7, y0 + 1 * cl - 6
             cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
             page.wait_for_timeout(80)
-            if kv_state(page)["preview"] != 4:
-                problems.append(f"{label}: a finger on line 4 lights {kv_state(page)['preview']}")
+            st = kv_state(page)
+            if st["lit"] != ["B2"] or sorted(st["hints"]) != ["A2", "B1", "B3", "C2"] or st["preview"] != -1:
+                problems.append(f"{label}: a finger on B2 lights {st['lit']}, rings {st['hints']}, line {st['preview']}")
             page.screenshot(path=str(SHOTS / "kamertje-finger-down-360x640.png"))
+            # sliding toward C2 (a little crooked) lights the line B2-C2 and C2
+            for k in range(1, 5):
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + (cl - 7) * k / 4, "y": y + 9 * k / 4, "id": 1}]})
+                page.wait_for_timeout(20)
+            st = kv_state(page)
+            if st["lit"] != ["B2", "C2"] or st["preview"] != 4:
+                problems.append(f"{label}: sliding from B2 to C2 lights {st['lit']} and line {st['preview']} (want 4)")
+            page.screenshot(path=str(SHOTS / "kamertje-finger-slide-360x640.png"))
             box = page.locator("#kamertje-board").bounding_box()
+            x, y = x + cl - 7, y + 9
             for k in range(1, 6):
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + (box["y"] + box["height"] + 90 - y) * k / 5, "id": 1}]})
                 page.wait_for_timeout(20)
@@ -18331,8 +18414,13 @@ def kamertje_flow(browser, base, problems):
                 problems.append(f"{label}: off the board a line is still lit ({kv_state(page)['preview']})")
             cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             page.wait_for_timeout(150)
-            if kv_state(page)["history"] != 0:
-                problems.append(f"{label}: a finger that slid off the board drew a line")
+            if kv_state(page)["history"] != 0 or kv_state(page)["lit"]:
+                problems.append(f"{label}: a finger that slid off the board drew a line, or left {kv_state(page)['lit']} lit")
+            # a tap on a dot draws nothing and says how
+            kv_touch(page, [(x0 + 2 * cl + 3, y0 + 1 * cl + 4)])
+            page.wait_for_timeout(120)
+            if kv_state(page)["history"] != 0 or "schuif naar de stip ernaast" not in page.inner_text("#kamertje-status"):
+                problems.append(f"{label}: a tap on a dot: {kv_state(page)['history']} lines, the status says {page.inner_text('#kamertje-status')!r}")
         moves = 0
         took_back = back_done = False
         while kv_wait_child(page) and not kv_state(page)["over"] and moves < 40:
@@ -18418,14 +18506,14 @@ def kamertje_flow(browser, base, problems):
         break
     if not won:
         problems.append(f"{label}: four games with the simple strategy never beat easy")
-    # Samen spelen on 2x2: box 0 is top 0, bottom 2, left 6, right 7
-    kv_open(page, "2x2", "duo")
+    # Samen spelen on 3x3: box 0 is top 0, bottom 3, left 12, right 13
+    kv_open(page, "3x3", "duo")
     st = kv_state(page)
     if not st or st["setup"]["mode"] != "duo":
         problems.append(f"{label}: Samen spelen opened {st and st['setup']}")
     else:
         first = st["turn"]
-        for line in (0, 6, 2, 7):
+        for line in (0, 12, 3, 13):
             kv_tap(page, line)
             page.wait_for_timeout(80)
         st = kv_state(page)
@@ -18436,14 +18524,14 @@ def kamertje_flow(browser, base, problems):
         name = "Bol" if closer == 2 else "Blokje"
         if f"Een hokje voor {name}!" not in status:
             problems.append(f"{label}: Samen, the status after a box says {status!r}")
-        page.screenshot(path=str(SHOTS / "kamertje-samen-2x2-360x640.png"))
+        page.screenshot(path=str(SHOTS / "kamertje-samen-3x3-360x640.png"))
         page.locator("#kamertje-undo").tap()
         page.wait_for_timeout(150)
         st2 = kv_state(page)
         if st2["history"] != 3 or st2["boxes"][0] != 0 or st2["turn"] != closer:
             problems.append(f"{label}: Samen, the take-back of the last line left {st2['history']} lines, boxes {st2['boxes']}, turn {st2['turn']}")
         guard = 0
-        while not kv_state(page)["over"] and guard < 20:
+        while not kv_state(page)["over"] and guard < 30:
             s = kv_state(page)
             kv_tap(page, next(i for i, v in enumerate(s["lines"]) if not v))
             guard += 1
@@ -18458,14 +18546,14 @@ def kamertje_flow(browser, base, problems):
     # start to finish at 390x844 too (AGENTS.md: every new game from its tile to the end card by real taps)
     lab = f"{label} 390x844"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=KAMERTJE_ON)
-    kv_open(page, "2x2", "cpu", 2)
+    kv_open(page, "3x3", "cpu", 2)
     guard = 0
-    while kv_wait_child(page) and not kv_state(page)["over"] and guard < 20:
-        kv_tap(page, kv_pick(kv_state(page), 2, rnd))
+    while kv_wait_child(page) and not kv_state(page)["over"] and guard < 30:
+        kv_tap(page, kv_pick(kv_state(page), 3, rnd))
         guard += 1
     page.wait_for_timeout(300)
     if not kv_state(page)["over"] or not page.is_visible("#kamertje-end"):
-        problems.append(f"{lab}: the game against medium on 2x2 did not end with Verder ({kv_state(page)['history']} lines)")
+        problems.append(f"{lab}: the game against medium on 3x3 did not end with Verder ({kv_state(page)['history']} lines)")
     else:
         page.locator("#kamertje-end").tap()
         page.wait_for_timeout(300)
@@ -18491,7 +18579,7 @@ def kamertje_keys(browser, base, problems):
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, touch=False, release=KAMERTJE_ON)
     page.click("#tile-kamertje")
     page.wait_for_timeout(250)
-    page.click("#kamertje-menu .option-card.size-2x2")
+    page.click("#kamertje-menu .option-card.size-3x3")
     page.click("#kamertje-menu .kv-level[data-level='1']")
     page.click("#kamertje-play")
     page.wait_for_timeout(300)
@@ -18504,8 +18592,12 @@ def kamertje_keys(browser, base, problems):
     if focused()[1] != "Lijn tussen B1 en C1" or kv_state(page)["preview"] != 1:
         problems.append(f"{label}: the first line is {focused()}, lit {kv_state(page)['preview']}")
     page.keyboard.press("ArrowRight")
-    if focused()[0] != "1":
+    if focused()[:2] != ["2", "Lijn tussen C1 en D1"]:
+        problems.append(f"{label}: ArrowRight gave {focused()}")
+    page.keyboard.press("ArrowRight")
+    if focused()[0] != "2":
         problems.append(f"{label}: ArrowRight at the end of the row moved to {focused()}")
+    page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowLeft")
     if focused()[:2] != ["0", "Lijn tussen A1 en B1"]:
         problems.append(f"{label}: ArrowLeft gave {focused()}")
@@ -18539,27 +18631,38 @@ def kamertje_keys(browser, base, problems):
 
 
 def kamertje_layouts(browser, base, problems):
-    """Kamertje verhuren on every board (the full version) at 320x568, 360x640, 390x844 and sideways at 568x320 and
-    844x390: the board, the turn chips, back and take-back on screen, the board clear of the side panel, no sideways
-    scroll, and the cell (each line's own area) 44 px or more upright; then the dark look (Donker by a real tap,
-    axe on the board) and a classroom display (1920x1080 with groot-scherm: the menu and the board big enough)."""
+    """Kamertje verhuren on every board it offers (the full version) at 320x568, 360x640, 390x844, sideways at 568x320
+    and 844x390, and on a tablet at 768x1024 and 1024x768: 10x10 only on the tablet; the board, the turn chips, back
+    and take-back on screen, the board clear of the side panel, no sideways scroll, and the cell (each dot's own
+    area) 44 px or more upright up to 6x6 and for 10x10, 34 px or more for 8x8; a box drawn dot to dot by real touch
+    on each; then the dark look (Donker by a real tap, axe on the board, a dot lit under a finger) and a classroom
+    display (1920x1080 with groot-scherm: the menu and the board big enough)."""
     label = "kamertje layouts"
-    for w, h in ((320, 568), (360, 640), (390, 844), (568, 320), (844, 390)):
+    for w, h in ((320, 568), (360, 640), (390, 844), (568, 320), (844, 390), (768, 1024), (1024, 768)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=KAMERTJE_ON)
         page.locator("#tile-kamertje").scroll_into_view_if_needed()
         page.locator("#tile-kamertje").tap()
         page.wait_for_timeout(200)
         cells = {}
-        for size in ("2x2", "3x3", "4x4", "5x5", "6x6"):
+        tablet = min(w, h) >= 560
+        offered = page.eval_on_selector_all("#kamertje-menu .option-card[class*='size-']", "els => els.map((e) => [...e.classList].find((c) => c.startsWith('size-')).slice(5))")
+        want = ["3x3", "5x5", "6x6", "8x8"] + (["10x10"] if tablet else [])
+        if sorted(offered) != sorted(want):
+            problems.append(f"{label} {w}x{h}: the menu offers {offered}, want {want}")
+        for size in want:
             lab = f"{label} {w}x{h} {size}"
             page.evaluate(f"window.__bubbels.kamertje.choose({{ size: '{size}', mode: 'duo', level: 1 }})")
             page.evaluate("window.__bubbels.kamertje.start(1)")
             page.wait_for_timeout(250)
+            if kv_state(page)["setup"]["size"] != size:
+                problems.append(f"{lab}: started {kv_state(page)['setup']['size']}")
             cell = kv_cell(page)
             cells[size] = cell
-            if w < h and cell < 44:
-                problems.append(f"{lab}: the cell is {cell} px (under 44) upright")
-            if cell < 36:
+            n = int(size.split("x")[0])
+            least = 34 if n == 8 else 44
+            if (w < h or n == 10) and cell < least:
+                problems.append(f"{lab}: the cell is {cell} px (under {least}) upright")
+            if cell < 32:
                 problems.append(f"{lab}: the cell is {cell} px")
             for sel in ("#kamertje-board", "#kamertje-turn", "#kamertje-back", "#kamertje-undo"):
                 r = page.locator(sel).bounding_box()
@@ -18569,10 +18672,14 @@ def kamertje_layouts(browser, base, problems):
                 problems.append(f"{lab}: the turn chips overlap the board")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-kamertje').scrollWidth > innerWidth"):
                 problems.append(f"{lab}: sideways scroll")
-            if size in ("3x3", "6x6"):
-                # a few lines and a box, so the picture shows the look
-                for line in ((0, 3, 12, 13) if size == "3x3" else (0, 6, 42, 43)):
-                    kv_tap(page, line)
+            # a box drawn dot to dot by real touch (top, bottom, left, right of box 0), so the picture shows the look
+            H = (n + 1) * n
+            for line in (0, n, H, H + 1):
+                kv_tap(page, line)
+            st = kv_state(page)
+            if st["history"] != 4 or st["boxes"][0] == 0:
+                problems.append(f"{lab}: four lines dot to dot drew {st['history']}, box 0 {st['boxes'][0]}")
+            if size in ("3x3", "6x6", "8x8", "10x10"):
                 page.screenshot(path=str(SHOTS / f"kamertje-{size}-{w}x{h}.png"))
             page.locator("#kamertje-back").tap()
             page.wait_for_timeout(150)
@@ -18599,6 +18706,25 @@ def kamertje_layouts(browser, base, problems):
     kv_wait_child(page)
     page.screenshot(path=str(SHOTS / "kamertje-dark-360x640.png"))
     vm_axe(page, "kamertje-dark-board", problems)
+    # a finger sliding along a free line in the dark: both dots lit, the line lit; then off the board (nothing drawn)
+    st = kv_state(page)
+    free = next(i for i, v in enumerate(st["lines"]) if not v)
+    geom = kv_board_geom(page)
+    a, b = kv_line_dots(3, 3, free)
+    pts = kv_drag_points(geom, a, b)
+    cdp = kv_cdp(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": pts[0][0], "y": pts[0][1], "id": 1}]})
+    for (x, y) in pts[1:]:
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+    page.wait_for_timeout(80)
+    if kv_state(page)["preview"] != free or len(kv_state(page)["lit"]) != 2:
+        problems.append(f"{lab}: a slide along line {free} lights {kv_state(page)['preview']}, dots {kv_state(page)['lit']}")
+    page.screenshot(path=str(SHOTS / "kamertje-dark-slide-360x640.png"))
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": pts[-1][0], "y": 630, "id": 1}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(100)
+    if kv_state(page)["history"] != st["history"]:
+        problems.append(f"{lab}: a finger that slid off the board drew a line")
     page.locator("#kamertje-back").tap()
     page.wait_for_timeout(200)
     vm_axe(page, "kamertje-dark-menu", problems)
@@ -18632,6 +18758,80 @@ def kamertje_layouts(browser, base, problems):
     if errs:
         problems.append(f"{lab}: page errors {errs[:3]}")
     ctx.close()
+
+
+def kamertje_touch(browser, base, problems):
+    """The wrong-line rate by real touch (Mark's mail of 12 Dec 2026: "vaak pakt hij de verkeerde lijn"): on each
+    board at its phone size (3x3, 5x5, 6x6 and 8x8 at 360x640, 8x8 at 320x568 and 844x390) and 10x10 on a tablet
+    (768x1024), KAMERTJE_JITTER_N (40) random free lines each way, played together:
+    - drag: the finger goes down up to 10 px off one dot (each direction), slides in six moves that wander up to 4 px,
+      and lets go up to 10 px off the other dot; it must draw exactly that line, every time;
+    - tap: a tap up to 10 px off the middle of the line: that line or nothing (a tap near a dot only says how),
+      never another line.
+    Prints "[kamertje touch] <size> <w>x<h> <kind>: n tries, wrong, nothing" per board (the numbers in the PR and on
+    the game's page). A board the menu does not offer is skipped (also on an older kamertje.js: the same part
+    measured the wrong lines before the dot-to-dot finger)."""
+    import random
+    label = "kamertje touch"
+    rnd = random.Random(int(os.environ.get("KAMERTJE_JITTER_SEED", "3"))).random
+    per = int(os.environ.get("KAMERTJE_JITTER_N", "40"))
+    totals = {}
+    for w, h, size in ((360, 640, "3x3"), (360, 640, "5x5"), (360, 640, "6x6"), (360, 640, "8x8"), (320, 568, "8x8"), (844, 390, "8x8"), (768, 1024, "10x10")):
+        lab = f"{label} {size} {w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=KAMERTJE_ON)
+        page.locator("#tile-kamertje").scroll_into_view_if_needed()
+        page.locator("#tile-kamertje").tap()
+        page.wait_for_timeout(200)
+        if not page.locator(f"#kamertje-menu .option-card.size-{size}").count():
+            print(f"[kamertje touch] {size} {w}x{h}: not offered here, skipped")
+            ctx.close()
+            continue
+        for kind in ("drag", "tap"):
+            page.evaluate(f"window.__bubbels.kamertje.choose({{ size: '{size}', mode: 'duo', level: 1 }})")
+            page.evaluate("window.__bubbels.kamertje.start(1)")
+            page.wait_for_timeout(250)
+            tries = wrong = none = 0
+            for _ in range(per):
+                st = kv_state(page)
+                if st["over"]:
+                    page.evaluate("window.__bubbels.kamertje.start(1)")
+                    page.wait_for_timeout(200)
+                    st = kv_state(page)
+                free = [i for i, v in enumerate(st["lines"]) if not v]
+                i = free[int(rnd() * len(free))]
+                geom = kv_board_geom(page)
+                a, b = kv_line_dots(geom[3], geom[4], i)
+                if rnd() < 0.5:
+                    a, b = b, a
+                if kind == "drag":
+                    kv_touch(page, kv_drag_points(geom, a, b, jitter=10, rnd=rnd, steps=6, wobble=4))
+                else:
+                    x = geom[0] + (a[1] + b[1]) / 2 * geom[2] + (rnd() * 2 - 1) * 10
+                    y = geom[1] + (a[0] + b[0]) / 2 * geom[2] + (rnd() * 2 - 1) * 10
+                    kv_touch(page, [(x, y)])
+                page.wait_for_timeout(40)
+                after = kv_state(page)
+                drawn = [j for j, (u, v) in enumerate(zip(st["lines"], after["lines"])) if v and not u]
+                tries += 1
+                if not drawn:
+                    none += 1
+                elif drawn != [i]:
+                    wrong += 1
+            totals[(size, w, h, kind)] = (tries, wrong, none)
+            print(f"[kamertje touch] {size} {w}x{h} {kind}: {tries} tries, {wrong} wrong ({100 * wrong / tries:.0f}%), {none} nothing ({100 * none / tries:.0f}%)")
+            if wrong:
+                problems.append(f"{lab} {kind}: {wrong} of {tries} jittered {kind}s drew another line")
+            if kind == "drag" and none:
+                problems.append(f"{lab} drag: {none} of {tries} jittered drags between neighbours drew nothing")
+        if size in ("8x8", "10x10") and w < h:
+            page.screenshot(path=str(SHOTS / f"kamertje-touch-{size}-{w}x{h}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+    for kind in ("drag", "tap"):
+        t = [v for k, v in totals.items() if k[3] == kind]
+        n, wr, no = (sum(x[0] for x in t), sum(x[1] for x in t), sum(x[2] for x in t))
+        if n:
+            print(f"[kamertje touch] all boards {kind}: {n} tries, {wr} wrong ({100 * wr / n:.1f}%), {no} nothing ({100 * no / n:.1f}%)")
 
 
 # ---------- Verf mengen (Mixing Paint) ----------
@@ -25804,7 +26004,8 @@ def groot_scherm_4k(browser, base, problems):
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
-         "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts),
+         "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
+         "kamertje-touch": (kamertje_touch,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
          "schaak-terug": (schaak_terug,),
@@ -25933,6 +26134,7 @@ FULL_RUN = [
     ("kamertje_flow", kamertje_flow),
     ("kamertje_keys", kamertje_keys),
     ("kamertje_layouts", kamertje_layouts),
+    ("kamertje_touch", kamertje_touch),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),

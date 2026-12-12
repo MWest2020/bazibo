@@ -14,17 +14,29 @@ only, until Mark says live).
 - Whoever draws the fourth side of a box closes it: the box gets that player's colour and sign, scores one,
   and that player draws again. One line can close two boxes at once (two points, one extra turn).
 - When every box is closed the game is over: the most boxes wins. The same number is a draw ("Gelijkspel!"),
-  which can happen on 2×2, 4×4 and 6×6.
+  which can happen on the boards with an even number of boxes (6×6, 8×8, 10×10).
 
 ## Boards and ages
 
-| Board | Boxes | Lines | From age | Free |
-|---|---|---|---|---|
-| 2 bij 2 | 4 | 12 | 3 | yes |
-| 3 bij 3 | 9 | 24 | 3 | yes |
-| 4 bij 4 | 16 | 40 | 6 | yes |
-| 5 bij 5 | 25 | 60 | 8 | full version |
-| 6 bij 6 | 36 | 84 | 8 | full version |
+Mark's mail of 12 Dec 2026, after trying it on acceptance: "3 jaar 3x3, 4 jaar 5x5, 6-7 6x6, 8 8x8 of 10x10".
+Mapped onto the app's age bands (3-5, 6-7, 8-10; `SIZES[id].band`, `sizesForBand` in `rules.js`): 3-5 gets 3×3
+and 5×5, 6-7 gets 6×6, 8-10 gets 8×8 and 10×10. The menu shows each board with "vanaf N jaar". The 2×2 and 4×4
+boards of the first version are gone from the menu (the game was only on acceptance, so no player had them).
+
+| Board | Boxes | Lines | From age | Band | Free | Where |
+|---|---|---|---|---|---|---|
+| 3 bij 3 | 9 | 24 | 3 | 3-5 | yes | everywhere |
+| 5 bij 5 | 25 | 60 | 4 | 3-5 | full version | everywhere |
+| 6 bij 6 | 36 | 84 | 6 | 6-7 | yes | everywhere |
+| 8 bij 8 | 64 | 144 | 8 | 8-10 | yes | everywhere |
+| 10 bij 10 | 100 | 220 | 8 | 8-10 | full version | from a tablet (shorter side 560 px or more) |
+
+**10×10 only from a tablet** (`minShort`, `sizeFits`): on a phone it would get cells of about 32 px (360 px
+wide: 344 px over 10.76 cells), too small for a child's finger and for the boxes' signs. Turning the phone
+does not help a square board (its shorter side stays the limit), and pinch-zoom with a pan fights the finger
+that draws and is hard for young children. So a phone (shorter side under 560 px) does not show 10×10 at all;
+8×8 is its biggest board. A 10×10 chosen on a tablet opens as 8×8 on a phone (`fitSize`). On a tablet 10×10
+gets 66 px or more (768x1024).
 
 ## Two ways to play
 
@@ -50,15 +62,41 @@ only, until Mark says live).
 
 ## Playing a line
 
-- **Touch and mouse**: a finger going down near a line lights the nearest free line in the colour of the
-  player whose turn it is; it follows the finger; **letting go draws it**. A finger that slides off the
-  board draws nothing (a way to change your mind). The board is `touch-action: none`.
-- **The targets**: there are no small buttons to hit. A tap goes to the nearest free line within 0.62 of a
-  cell (`REACH`), so every point of the board and of the paper around it belongs to a line; each line's own
-  area is a cell wide along it and a cell deep at its middle. The board is drawn as big as fits; at 360x640
-  upright every board, also 6×6, has a cell of 44 px or more (`MIN_CELL`; the smoke part `kamertje` measures
-  it at 320x568, 360x640, 390x844, 568x320 and 844x390: the 6×6 board gets 44 px at 320x568 and 45 px sideways at
-  568x320, 50 px at 360x640, the smaller boards more).
+Mark's mail of 12 Dec 2026: "strepen trekken werkt niet lekker, vaak pakt hij de verkeerde lijn. Iets groter en
+oplichten welke dot?". The first version lit the free line nearest to the finger and drew the one under the
+finger when it let go; a child who draws from dot to dot, as on paper, lets go on a dot, where four lines meet,
+so it often drew the wrong one. Now a line is drawn **from dot to dot** (pure and tested in `rules.js`:
+`nearestDot`, `dragTarget`, `dragLine`, `tapLine`, `dotZone`, `freeNeighbours`):
+
+- **Finger down**: the nearest dot lights up (bigger, ringed and with a glow in the colour of the player whose
+  turn it is), with a ring on each neighbour it has a free line to. Every point of the board and its paper
+  belongs to its nearest dot, so a dot's own area is a whole cell (44 px or more up to 6×6 on a phone, 34 px or
+  more for 8×8).
+- **Slide** toward a neighbour: that line lights up in the player's colour and the dot it goes to lights up
+  too. Only the **direction** of the slide counts, measured from the dot (not from where the finger went down),
+  never where exactly it stops: a slide of 0.3 to 1.6 cells (`DRAG_MIN`, `DRAG_MAX`) that is clearly across or
+  clearly down (the smaller part at most 0.75 of the larger, `DIAG`: about 37 degrees either side) picks that
+  neighbour. Too short, too diagonal, too far past the neighbour, off the dots, or off the board's paper by more
+  than 0.3 cell (`OFF`): nothing is lit.
+- **Let go**: draws the lit line. Nothing lit, nothing drawn (sliding off the board is the way to change your
+  mind). A line that is already there says "Die lijn staat er al. Kies een andere.".
+- **A tap** (the finger moved less than 10 px and a quarter cell): a tap clearly on one line, away from the
+  dots (more than `dotZone` from every dot: 24 px, at least 0.3 and at most 0.45 of a cell; within 0.32 cell of
+  the line and 0.12 cell nearer to it than to any other, `TAP_NEAR`, `TAP_GAP`), draws that line, lit while the
+  finger is down. A tap on a dot draws nothing and the status says "Zet je vinger op een stip en schuif naar de
+  stip ernaast.". On the small cells of 6×6 and 8×8 most of a line is near a dot, so there the slide is the way.
+- **The dots**: radius 0.12 cell and at least 5.5 px (`DOT_R`, `DOT_MIN_PX`), up to 0.17 cell on the big boards,
+  ink `#28245c` on the cream paper (the board keeps its paper in the dark look). A lit dot is 1.75 times that
+  with a ring and a glow of 0.3 cell or more.
+
+**Wrong lines, measured** by the smoke part `kamertje_touch` (real touch through Chromium, the finger down and up
+each up to 10 px off its dot in both directions, six moves between that wander up to 4 px; 40 random free lines
+per board; taps up to 10 px off a line's middle), before (main at 20728e2, the old finger) and after:
+
+| Board (screen) | Drag, wrong before | Drag, wrong after | Tap on a line, wrong before | Tap on a line, wrong after |
+|---|---|---|---|---|
+RESULTS
+
 - **Keyboard and screen readers**: every line also has its own button (invisible, under the drawing,
   `pointer-events: none`) with a roving focus: one button in the tab order, the arrow keys move over the
   lines (left and right along a row of lines, up and down to the nearest line of the next row), Home and
@@ -67,9 +105,9 @@ only, until Mark says live).
   "..., al getekend"; Enter or Space draws it. The status line (`aria-live`) says what happened and whose
   turn it is ("De computer tekende de lijn tussen B2 en C2. Jij bent aan de beurt.", "Een hokje voor
   jou! Je mag nog een lijn."). A drawn line only says "Die lijn staat er al. Kies een andere." (calm, never
-  "fout"). The line buttons take no pointer events (a tap goes to the board, which finds the nearest line), so a
-  phone's screen reader reaches them by swiping from one to the next and draws with a double tap, not by exploring
-  the board with a finger.
+  "fout"). The line buttons take no pointer events (a finger goes to the board), so a phone's screen reader
+  reaches them by swiping from one to the next and draws with a double tap, not by exploring the board with
+  a finger. This stays line-first: a line is one step for a key, where dot first would be two.
 
 ## The friends
 
@@ -95,9 +133,10 @@ computer the computer plays a friend too, with the robot beside its name. The tu
 
 ## Free and full
 
-As Vier op een rij: the free part is the three small boards (2×2, 3×3, 4×4), playing together and the easy
-and medium computer on them. The full version adds the big boards (5×5 and 6×6, for 8-10) and Moeilijk
-(`meta.js`). Locked choices sit in the menu's Volledige versie fold; a tap offers the full version (only OK on
+The smallest board of each age band is free: 3×3 (3-5), 6×6 (6-7) and 8×8 (8-10), with playing together and
+the easy and medium computer on them. The full version adds the bigger board of a band, 5×5 (3-5) and 10×10
+(8-10, tablets only), and Moeilijk (`meta.js`). So every age has a free board, as before (when 2×2 to 4×4 were
+free and the two 8-10 boards, 5×5 and 6×6, full). Locked choices sit in the menu's Volledige versie fold; a tap offers the full version (only OK on
 the website). Mark's first suggestion also put Samen spelen in the full version; it is free here to mirror
 Vier op een rij (one line in `meta.js` to change; the question to Mark is [#352](https://github.com/MWest2020/bazibo/issues/352), default: free).
 
@@ -109,17 +148,25 @@ already carries (`sanitizePayload`'s counters and options).
 
 ## Tests
 
-- `tests/kamertje.test.js`: the lines and boxes of every board, the names of the dots, the extra turn, two
-  boxes with one line, the end and the draw, the nearest line to a tap over the whole board, the arrow keys
-  (every line reachable), every level only free lines to the end of every board, every level takes a box on
-  offer, medium and hard never give a third side while a safe line is left, medium's smallest gift, chain
-  counting (`endValue`), hard leaving the last two of a long chain and opening a chain of two in the middle,
-  the balance (a simple child beats easy; medium and hard beat easy; hard beats medium more often than not,
-  and medium still beats hard sometimes), hard's speed, the free part, the save keys, the art rules and
-  the release flag.
+- `tests/kamertje.test.js`: the lines and boxes of every board, the boards per age band (3-5: 3×3 and 5×5,
+  6-7: 6×6, 8-10: 8×8 and 10×10) and the screens they fit (10×10 only from 560 px), the names of the dots, the
+  extra turn, two boxes with one line, the end and the draw, the finger (the nearest dot over the whole board
+  and its paper; a slide's direction picks the neighbour; too short, diagonal, far or off the dots: nothing;
+  4000 jittered slides per board at its smallest cell, 10 px off at both ends, never another line; taps on a
+  line: that line or nothing, never another; a tap on a dot or in a box: nothing; the dots a finger can go to),
+  the arrow keys (every line reachable), every level only free lines to the end of every board, every level
+  takes a box on offer, medium and hard never give a third side while a safe line is left, medium's smallest
+  gift, chain counting (`endValue`), hard leaving the last two of a long chain and opening a chain of two in the
+  middle, the balance (a simple child beats easy; medium and hard beat easy; hard beats medium more often than
+  not, and medium still beats hard sometimes), hard's speed on every board, the free part (the smallest board of
+  each band), the save keys, the art rules and the release flag.
 - Smoke part `kamertje` (`tests/smoke.py kamertje`, the flag forced on): `kamertje_hidden` (flag off: no
-  tile, no way in, the Plannen and Roadmap lines hidden), `kamertje_flow` (a whole game against easy on 3×3 by
-  real taps at 360x640 to the end card, the highlight under a finger that slides off, a take-back, keep
-  playing, the win counted once; Samen spelen with the extra turn; the locked choices offer only OK; axe on
-  the menu, the board and the end), `kamertje_keys` (the roving focus and Enter), `kamertje_layouts` (every
-  board at 320x568 and 360x640 with its cell size, sideways, the dark look and a classroom display).
+  tile, no way in, the Plannen and Roadmap lines hidden), `kamertje_flow` (at 360x640: the menu without 10×10;
+  a finger down near a dot lights it and rings its neighbours, a crooked slide lights the line and the next dot,
+  sliding off the board draws nothing, a tap on a dot says how; a whole game against easy on 3×3 dot to dot by
+  real touch to the end card, a take-back, keep playing, the win counted once; Samen spelen with the extra
+  turn; the locked choices offer only OK; axe on the menu, the board and the end), `kamertje_keys` (the roving
+  focus and Enter), `kamertje_layouts` (every board offered at 320x568, 360x640, 390x844, 568x320, 844x390,
+  768x1024 and 1024x768 with its cell size and a box drawn dot to dot by real touch, 10×10 only on the tablets;
+  the dark look with a lit slide; a classroom display), `kamertje_touch` (also alone as `kamertje-touch`: the
+  wrong-line rate by real touch, jittered slides and taps on every board, see [Playing a line](#playing-a-line)).

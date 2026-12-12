@@ -4,8 +4,12 @@
 // boards are in the full version (meta.js). The rules live in rules.js, the pictures in art.js; the shell
 // (web/js/main.js) owns the overlay card, the sound settings and the purchase, and passes them in as `shell`.
 //
-// A line is drawn by a tap near it: on the finger going down the nearest free line lights up under it (it
-// follows the finger), and only letting go draws it; a finger that slides off the board draws nothing.
+// A line is drawn from dot to dot (Mark's mail of 12 Dec 2026: "vaak pakt hij de verkeerde lijn. Iets groter en
+// oplichten welke dot?"): the finger goes down and the nearest dot lights up, with a ring on each dot it can
+// go to; sliding toward one lights that line and that dot; letting go draws it. Only the direction of the
+// slide counts (rules.js dragTarget), so a shaky finger draws the line it meant. A tap clearly on one line,
+// away from the dots, draws that line too; a tap on a dot only says how (slide to the dot next to it). A
+// finger that slides off the board, or too far, draws nothing.
 // Every line also has its own (invisible) button for the keyboard and screen readers: a roving focus over
 // the lines, moved with the arrow keys, read as "Lijn tussen A1 en B1", drawn with Enter or Space.
 //
@@ -23,7 +27,7 @@
 // The end (release flag eindbord, js/endboard.js): the final board stays in sight; the side panel says who
 // won with "Bekijk hoe het afliep." and Verder opens the end card, which has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
-import { SIZES, SIZE_IDS, newGame, play, isOver, result, scores, lineCount, boxCount, lineEnds, lineName, lineMid, nearestLine, stepLine, isH, other } from './rules.js';
+import { SIZES, SIZE_IDS, sizeFits, newGame, play, isOver, result, scores, lineCount, boxCount, lineEnds, lineName, lineMid, stepLine, isH, other, nearestDot, dragLine, dragTarget, tapLine, dotZone, freeNeighbours, dotName } from './rules.js';
 import { chooseMove, mulberry32 } from './ai.js';
 import { TINT, INK, PAPER, GUIDE, GLOW, friendOk, nextFriend, friendSvg, markSvg, sizeSvg } from './art.js';
 import { robotSvg, duoSvg, TROPHY } from '../vier/art.js';
@@ -43,14 +47,20 @@ export const DEFAULT_SETUP = Object.freeze({ size: '3x3', mode: 'cpu', level: 1 
 export const DEFAULT_FRIENDS = Object.freeze(['blokje', 'bol']);
 const CPU_DELAY = 620; // ms before the computer draws its first line of a turn, so it feels like a turn
 const CPU_AGAIN = 480; // ms before each further line when it closed a box and draws again
-/** The paper around the dots, in cells: room for the outer lines' touch area. */
+/** The paper around the dots, in cells: room for a finger on the outer dots. */
 export const PAD = 0.38;
-/** How far from a line (in cells) a finger may be and still pick it: more than half a cell, so a tap just
- *  outside the outer lines still finds them. Inside the board every point is nearer to some line. */
-export const REACH = 0.62;
-/** The smallest cell (px, before uiScale) the board is drawn at: each line's own area is then a cell wide
- *  and a cell deep at its middle, 44 px or more (docs/games/kamertje.md). */
+/** How far off the paper (in cells) a finger may go and still draw: further is "slid off", nothing drawn. */
+export const OFF = 0.3;
+/** The smallest cell (px, before uiScale) of the boards up to 6×6 on a phone held upright from 320 px wide:
+ *  each dot's own area is a cell square (docs/games/kamertje.md). 8×8 gets 34 px or more there, 10×10 is
+ *  offered only from a tablet (rules.js sizeFits), where it gets 44 px or more. */
 export const MIN_CELL = 44;
+/** The dots' radius (in cells): at least DOT_MIN_PX, so they stay clear on the biggest board. */
+export const DOT_R = 0.12;
+export const DOT_MIN_PX = 5.5;
+/** A finger has slid (not tapped) once it moved this far from where it went down: the larger of these. */
+const SLIDE_PX = 10;
+const SLIDE_CELLS = 0.25;
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** The counter key for a result. */
@@ -80,10 +90,18 @@ export function createKamertje(shell) {
   let cardTimer = null; // the end card, shown a moment after the last line (only with eindbord off)
   let cursor = 0; // the line with the keyboard focus (the roving focus)
   let preview = -1; // the line lit under the finger (or the keyboard focus)
-  let pointer = null; // the finger (or mouse) on the board: { id }
+  // the finger (or mouse) on the board: { id, from: the dot it went down nearest to, down: where (cells),
+  // slid: it moved (not a tap), line: the line it points at now (-1: none), to: that line's other dot }
+  let pointer = null;
+  let lit = { dots: [], hints: [] }; // the dots lit under the finger, and the rings on the dots it can go to
   let lineButtons = [];
 
   const locked = (setup) => meta.isLocked(setup, shell.unlock.owned);
+  /** The screen's shorter side: which boards fit (10×10 only from a tablet; rules.js sizeFits). */
+  const shortSide = () => Math.min(window.innerWidth, window.innerHeight);
+  const fits = (id) => sizeFits(id, shortSide());
+  /** Board `id`, or the biggest smaller board that fits this screen. */
+  const fitSize = (id) => (fits(id) ? id : SIZE_IDS.slice(0, Math.max(1, SIZE_IDS.indexOf(id))).filter(fits).pop() || DEFAULT_SETUP.size);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const friendName = (id) => t(`kamertje.f.${id}`);
   const isCpu = () => game?.setup.mode === 'cpu';
@@ -117,12 +135,16 @@ export function createKamertje(shell) {
       updateBoard();
     }
   });
-  window.addEventListener('resize', () => onScreen('kamertje') && fitBoard());
+  window.addEventListener('resize', () => {
+    if (onScreen('kamertje')) fitBoard();
+    else if (onScreen('kamertje-menu') && choice && (choice.size !== fitSize(choice.size) || !!$(`#kamertje-menu .size-10x10`) !== fits('10x10'))) renderMenu();
+  });
 
   // ---------- menu ----------
 
   function renderMenu() {
     if (!choice) choice = { ...savedSetup(), friends: savedFriends() };
+    choice.size = fitSize(choice.size); // 10×10 chosen on a tablet, now on a phone
     if (locked({ ...choice, mode: 'duo' })) choice.size = DEFAULT_SETUP.size; // refunded, or the website
     if (locked(choice)) choice.level = 2;
     const box = $('#kamertje-menu');
@@ -147,7 +169,7 @@ export function createKamertje(shell) {
     head('kamertje.sizeHead');
     const sizes = document.createElement('div');
     sizes.className = 'option-row kv-sizes';
-    for (const id of SIZE_IDS) {
+    for (const id of SIZE_IDS.filter(fits)) {
       const cfg = SIZES[id];
       const isLocked = locked({ size: id, mode: 'duo', level: 1 });
       sizes.appendChild(
@@ -281,7 +303,7 @@ export function createKamertje(shell) {
   /** Start a new game with the menu's choice. `starter`: who draws first (1 = the child or player 1). */
   function start(starter = 1) {
     if (!choice) choice = { ...savedSetup(), friends: savedFriends() };
-    const setup = { size: choice.size, mode: choice.mode, level: choice.level };
+    const setup = { size: fitSize(choice.size), mode: choice.mode, level: choice.level };
     if (locked(setup)) {
       shell.offerUnlock(t('kamertje.lockedLead'));
       return;
@@ -339,9 +361,9 @@ export function createKamertje(shell) {
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML =
       `<rect class="kv-paper" x="${-PAD}" y="${-PAD}" width="${W}" height="${Hh}" rx="${PAD * 0.9}" fill="${PAPER}"/>` +
-      '<g class="kv-art"></g><path class="kv-preview" d="" fill="none" stroke-width="0.2" stroke-linecap="round"/><g class="kv-dots"></g>';
+      '<g class="kv-art"></g><path class="kv-preview" d="" fill="none" stroke-width="0.22" stroke-linecap="round"/><g class="kv-hints"></g><g class="kv-dots"></g><g class="kv-lit"></g>';
     let dots = '';
-    for (let r = 0; r <= cfg.rows; r++) for (let c = 0; c <= cfg.cols; c++) dots += `<circle cx="${c}" cy="${r}" r="0.1" fill="${INK}"/>`;
+    for (let r = 0; r <= cfg.rows; r++) for (let c = 0; c <= cfg.cols; c++) dots += `<circle cx="${c}" cy="${r}" r="${DOT_R}" fill="${INK}"/>`;
     svg.querySelector('.kv-dots').innerHTML = dots;
     el.appendChild(svg);
     const layer = document.createElement('div');
@@ -471,6 +493,7 @@ export function createKamertje(shell) {
     $('#kamertje-board').classList.toggle('endboard', !!game.over && endBoardOn());
     $('#kamertje-board').classList.toggle('waiting', !humanTurn());
     if (preview >= 0 && (state.lines[preview] || !humanTurn())) setPreview(-1);
+    if (!pointer && lit.dots.length) setLit([], []);
     updateTurn();
   }
 
@@ -485,7 +508,26 @@ export function createKamertje(shell) {
     }
     const [[r1, c1], [r2, c2]] = lineEnds(game.cfg, i);
     p.setAttribute('d', `M${c1} ${r1}L${c2} ${r2}`);
-    p.setAttribute('stroke', LOOK[game.friends[game.state.turn - 1]]?.body || INK);
+    p.setAttribute('stroke', turnColour());
+  }
+
+  const turnColour = () => LOOK[game.friends[game.state.turn - 1]]?.body || INK;
+  /** The dot radius in cells for the board's cell size now (fitBoard). */
+  let dotR = DOT_R;
+
+  /** Light `dots` (the dot under the finger and the one it points at: bigger, with a glow in the colour of the
+   *  player whose turn it is) and put a ring on `hints` (the dots it can go to). */
+  function setLit(dots, hints) {
+    lit = { dots, hints };
+    const g = $('#kamertje-board .kv-lit');
+    const h = $('#kamertje-board .kv-hints');
+    if (!g || !h || !game) return;
+    const col = turnColour();
+    const n = (v) => +v.toFixed(3);
+    h.innerHTML = hints.map(([r, c]) => `<circle cx="${c}" cy="${r}" r="${n(dotR * 2.1)}" fill="none" stroke="${col}" stroke-width="${n(dotR * 0.55)}" opacity="0.75"/>`).join('');
+    g.innerHTML = dots
+      .map(([r, c]) => `<circle cx="${c}" cy="${r}" r="${n(Math.max(0.3, dotR * 3))}" fill="${col}" opacity="0.32"/><circle cx="${c}" cy="${r}" r="${n(dotR * 1.75)}" fill="${INK}" stroke="${col}" stroke-width="${n(dotR * 0.7)}"/>`)
+      .join('');
   }
 
   /** A child draws line `i` (a tap let go near it, or Enter on its button). */
@@ -633,6 +675,7 @@ export function createKamertje(shell) {
     shell.hideOverlay();
     pointer = null; // a finger still on the board (the other hand tapped Zet terugnemen) draws nothing on the board taken back
     setPreview(-1);
+    setLit([], []);
     for (;;) {
       const h = game.history.pop();
       game.state = h.prev;
@@ -655,10 +698,30 @@ export function createKamertje(shell) {
     if (!r.width || !r.height) return null;
     return { x: ((e.clientX - r.left) / r.width) * (game.cfg.cols + PAD * 2) - PAD, y: ((e.clientY - r.top) / r.height) * (game.cfg.rows + PAD * 2) - PAD };
   }
-  const lineAt = (e) => {
-    const p = cellPoint(e);
-    return p ? nearestLine(game.cfg, game.state.lines, p.x, p.y, REACH) : -1;
-  };
+  /** Whether a point (cells) is off the board's paper, by more than OFF: a finger there has slid off. */
+  const offBoard = (p) => !p || p.x < -PAD - OFF || p.y < -PAD - OFF || p.x > game.cfg.cols + PAD + OFF || p.y > game.cfg.rows + PAD + OFF;
+  const cellPx = () => $('#kamertje-board .kv-svg').getBoundingClientRect().width / (game.cfg.cols + PAD * 2);
+
+  /** What the finger on the board points at now: a tap's line before it slid, the slide's line after. */
+  function aim(p) {
+    const { cfg } = game;
+    if (offBoard(p)) return { line: -1, to: null };
+    const cell = cellPx();
+    if (!pointer.slid && Math.hypot(p.x - pointer.down.x, p.y - pointer.down.y) >= Math.max(SLIDE_CELLS, SLIDE_PX / cell)) pointer.slid = true;
+    if (!pointer.slid) return { line: tapLine(cfg, p.x, p.y, dotZone(cell)), to: null };
+    return { line: dragLine(cfg, pointer.from, p.x, p.y), to: dragTarget(cfg, pointer.from, p.x, p.y) };
+  }
+
+  /** Show what the finger points at: the dot it went down at, the line and the dot it goes to (a free one). */
+  function showAim() {
+    const { lines } = game.state;
+    const free = pointer.line >= 0 && !lines[pointer.line];
+    setPreview(free ? pointer.line : -1);
+    const dots = [pointer.from];
+    if (free && pointer.to) dots.push(pointer.to);
+    if (free && !pointer.to) dots.length = 0; // a tap on a line: the line lights, not a dot
+    setLit(dots, pointer.slid && free ? [] : freeNeighbours(game.cfg, lines, pointer.from));
+  }
 
   const boardEl = $('#kamertje-board');
   boardEl.addEventListener('pointerdown', (e) => {
@@ -667,29 +730,42 @@ export function createKamertje(shell) {
       wiggle();
       return;
     }
-    pointer = { id: e.pointerId };
+    const p = cellPoint(e);
+    if (!p) return;
+    pointer = { id: e.pointerId, from: nearestDot(game.cfg, p.x, p.y).dot, down: p, slid: false, line: -1, to: null };
     try {
       boardEl.setPointerCapture(e.pointerId);
     } catch {
       /* a synthetic pointer: no capture, the events still come here */
     }
-    setPreview(lineAt(e));
+    Object.assign(pointer, aim(p));
+    showAim();
   });
   boardEl.addEventListener('pointermove', (e) => {
     if (!pointer || e.pointerId !== pointer.id || !game) return;
-    setPreview(lineAt(e));
+    Object.assign(pointer, aim(cellPoint(e)));
+    showAim();
   });
   boardEl.addEventListener('pointerup', (e) => {
     if (!pointer || e.pointerId !== pointer.id || !game) return;
+    const p = cellPoint(e);
+    const { line } = aim(p); // let go: the line the finger points at now (none when it slid off)
+    const tapped = !pointer.slid;
     pointer = null;
-    const i = lineAt(e); // let go: the line under the finger now (none when it slid off)
     setPreview(-1);
-    if (i >= 0) playLine(i);
+    setLit([], []);
+    if (line >= 0) playLine(line);
+    else if (tapped && !offBoard(p) && humanTurn()) {
+      // a tap on a dot: how to draw a line
+      game.said = t('kamertje.dragHint');
+      updateTurn();
+    }
   });
   const dropPointer = (e) => {
     if (!pointer || e.pointerId !== pointer.id) return;
     pointer = null;
     setPreview(-1);
+    setLit([], []);
   };
   boardEl.addEventListener('pointercancel', dropPointer);
   boardEl.addEventListener('lostpointercapture', dropPointer);
@@ -726,6 +802,7 @@ export function createKamertje(shell) {
     cancelCard(); // a pending end card must not pop up over the menu
     pointer = null;
     setPreview(-1);
+    setLit([], []);
     shell.show('kamertje-menu');
   }
 
@@ -742,7 +819,13 @@ export function createKamertje(shell) {
     // as big as fits (MIN_CELL or more on every phone upright from 320 px; tests/smoke.py kamertje_layouts)
     const cell = Math.max(28 * k, Math.floor(Math.min(w / (cols + PAD * 2), h / (rows + PAD * 2), 120 * k)));
     $('#kamertje-board').style.setProperty('--cell', `${cell}px`);
+    // the dots: a bit bigger on the big boards, so a small cell still has a clear dot
+    dotR = +Math.min(0.17, Math.max(DOT_R, DOT_MIN_PX / cell)).toFixed(3);
+    for (const d of document.querySelectorAll('#kamertje-board .kv-dots circle')) d.setAttribute('r', String(dotR));
+    if (lit.dots.length || lit.hints.length) setLit(lit.dots, lit.hints);
   }
+
+  const kvCell = () => parseFloat(getComputedStyle($('#kamertje-board')).getPropertyValue('--cell')) || 0;
 
   return {
     open() {
@@ -776,6 +859,10 @@ export function createKamertje(shell) {
                 canUndo: canUndo(),
                 preview,
                 cursor,
+                lit: lit.dots.map(dotName),
+                hints: lit.hints.map(dotName),
+                cell: kvCell(),
+                sizes: SIZE_IDS.filter(fits),
               }
             : null,
         undo: () => undoMove(),
