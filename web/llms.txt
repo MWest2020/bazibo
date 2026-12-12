@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 45 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 46 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -53,6 +53,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Four in a Row (Vier op een rij)](https://bazibo.nl/en/games/four-in-a-row/): ages 3-10. Thinking ahead and taking turns.
 - [Checkers (Dammen)](https://bazibo.nl/en/games/checkers/): no age levels of its own. A board game with real rules: thinking ahead, capturing and taking turns.
 - [Tigers and Goats (Bagh-Chal) (Tijgers en geitjes (Bagh-Chal))](https://bazibo.nl/en/games/tigers-and-goats-bagh-chal/): no age levels of its own. Hemming in or jumping: two sides with rules of their own.
+- [Dots and Boxes (Kamertje verhuren)](https://bazibo.nl/en/games/dots-and-boxes/): ages 3-10. Thinking ahead, counting and taking turns: never hand your opponent a box.
 - [Chess (Schaken)](https://bazibo.nl/en/games/chess/): no age levels of its own. Chess with every rule: each piece shows where it may go.
 - [Game of the Goose (Ganzenbord)](https://bazibo.nl/en/games/game-of-the-goose/): no age levels of its own. Counting two dice and counting the squares.
 - [Ludo](https://bazibo.nl/en/games/ludo/): no age levels of its own. Counting the dots on a die, taking turns and being a good sport.

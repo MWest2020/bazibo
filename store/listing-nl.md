@@ -58,6 +58,7 @@ BORDSPELLEN: SAMEN OF TEGEN DE COMPUTER
 • Vier op een rij, ook op een kleuterbord: drie op een rij wint.
 • Dammen: puppy tegen poes, of klassiek. Volledige versie: ook 10 bij 10.
 • Tijgers en geitjes (Bagh-Chal), oud spel uit Nepal.
+• Kamertje verhuren: om de beurt een lijntje; wie een hokje dichtmaakt, krijgt het.
 • Schaken met alle echte regels: tik een stuk en zie waar het mag.
 • Ganzenbord: ons eigen bord, je kind telt zelf de vakjes.
 • Ludo, en Pachisi, het Indiase origineel met zes schelpen.

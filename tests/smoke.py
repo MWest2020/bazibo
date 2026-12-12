@@ -18154,8 +18154,9 @@ def schaak_terug(browser, base, problems):
     ctx.close()
 
 # ---------- Kamertje verhuren (Dots and Boxes) ----------
-# Hidden from players until Mark says "live" (RELEASE.kamertje in web/js/release.js, 'test'): the parts below
-# turn the flag on for their page (?test only); kamertje_hidden checks that without it there is no way in.
+# Live since Mark's "Top zo goed, mag live" (mail of 12 Dec 2026, 12:59; RELEASE.kamertje true, 'test' before): the
+# parts below still turn the flag on for their page (?test only), so they keep working after a kill; kamertje_hidden
+# forces it off and checks that without it there is no way in.
 KAMERTJE_ON = {"kamertje": True}
 # The seed for the computer's dice in kamertje_flow: with Random(7) for the child, the first game against easy
 # is a win (7-2). A change to ai.js or kv_pick that uses the dice differently plays other games: the part then
@@ -18303,14 +18304,18 @@ def kv_cell(page):
 def kamertje_hidden(browser, base, problems):
     """Kamertje verhuren while its release flag is off, at 390x844 under the real CSP: no tile and Bordspellen as
     before (Tijgers en geitjes in it), no way in by #kamertje or ?game=kamertje, the flag cannot be turned on
-    without ?test, and its line on Plannen and Roadmap stays hidden."""
+    without ?test, and its line on Plannen and Roadmap stays hidden.
+    Live since 12 Dec 2026 (RELEASE.kamertje true): the home screen is checked with the flag forced off (?test and
+    `kamertje: false`), as a kill (promote.yml) leaves it; the Plannen and Roadmap check needs it off in release.js."""
     label = "kamertje hidden"
-    if not flag_off("kamertje"):
-        print("kamertje hidden: RELEASE.kamertje is on in web/js/release.js; nothing to check")
-        return
-    for url in ("/index.html?test", "/index.html?test#kamertje", "/index.html?game=kamertje#kamertje", "/index.html#kamertje-menu"):
+    off = flag_off("kamertje")
+    urls = (("/index.html?test", "/index.html?test#kamertje", "/index.html?game=kamertje#kamertje", "/index.html#kamertje-menu") if off
+            else ("/index.html?test", "/index.html?test#kamertje", "/index.html?test&game=kamertje#kamertje", "/index.html?test#kamertje-menu"))
+    for url in urls:
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        if "test" not in url:
+        if not off:
+            ctx.add_init_script(release_on({"kamertje": False}))  # the flag forced off, as after a kill
+        elif "test" not in url:
             ctx.add_init_script(release_on(KAMERTJE_ON))  # without ?test this must do nothing
         page = ctx.new_page()
         errors = []
@@ -18331,6 +18336,9 @@ def kamertje_hidden(browser, base, problems):
         if errors:
             problems.append(f"{label} {url}: page errors {errors[:3]}")
         ctx.close()
+    if not off:
+        print("kamertje hidden: RELEASE.kamertje is on in web/js/release.js; the home screen checked with it forced off, Plannen and Roadmap show its line")
+        return
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
     page = ctx.new_page()
     for path, name, other in (("nl/plannen/index.html", "Kamertje verhuren", "Tijgers en geitjes"), ("en/roadmap/index.html", "Dots and Boxes", "Tigers and Goats")):

@@ -50,7 +50,7 @@ no age band of its own.
 | [Vier op een rij / Four in a Row](docs/games/vier.md) | Board games | 3+ | Together or against the computer; a small board where three in a row wins. |
 | [Dammen / Checkers](docs/games/dammen.md) | Board games | - | Checkers on 8×8 and 10×10, together or against the computer. |
 | [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](docs/games/baghchal.md) | Board games | - | Bagh-Chal from Nepal: goats hem the tigers in, tigers jump goats. |
-| [Kamertje verhuren / Dots and Boxes](docs/games/kamertje.md) | Board games | 3+ | Draw lines between dots; close a box and go again (on acceptance first). |
+| [Kamertje verhuren / Dots and Boxes](docs/games/kamertje.md) | Board games | 3+ | Draw lines between dots; close a box and go again. |
 | [Schaken / Chess](docs/games/schaak.md) | Board games | - | Chess with every rule; tap a piece to see where it may go. |
 | [Ganzenbord / Game of the Goose](docs/games/ganzen.md) | Board games | - | Our own goose board with two dice; the child can count every square. |
 | [Ludo / Ludo](docs/games/pachisi.md) | Board games | - | The race game with one die, with Pachisi from India as a second mode. |

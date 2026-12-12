@@ -4,8 +4,9 @@ Dots and Boxes (German: Käsekästchen), in `web/games/kamertje/` (rules in `rul
 the friends' colours and signs, the menu boards and the tile drawn as SVG in `art.js`, the screens in
 `kamertje.js`). Mark's chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub klaar".
 A public-domain pen-and-paper game, played with its usual rules; the board, the art and the computer are our
-own (nothing taken from another app). Behind the release flag `kamertje` (`'test'`: on the acceptance site
-only, until Mark says live).
+own (nothing taken from another app). Behind the release flag `kamertje`: `'test'` (the acceptance site only) until Mark's
+"Top zo goed, mag live" (mail of 12 Dec 2026, 12:59, on the boards per age and the dot-to-dot lines of #359), `true`
+since; the kill switch can turn it off again ([release flags](../reference/release-flags.md)).
 
 ## Rules
 
@@ -148,7 +149,8 @@ the easy and medium computer on them. The full version adds the bigger board of 
 (8-10, tablets only), and Moeilijk (`meta.js`). So every age has a free board, as before (when 2×2 to 4×4 were
 free and the two 8-10 boards, 5×5 and 6×6, full). Locked choices sit in the menu's Volledige versie fold; a tap offers the full version (only OK on
 the website). Mark's first suggestion also put Samen spelen in the full version; it is free here to mirror
-Vier op een rij (one line in `meta.js` to change; the question to Mark is [#352](https://github.com/MWest2020/bazibo/issues/352), default: free).
+Vier op een rij (one line in `meta.js` to change). The question to Mark was [#352](https://github.com/MWest2020/bazibo/issues/352); he did not
+object, so the default stands: Samen spelen is free (closed on 12 Dec 2026, when the game went live).
 
 ## Save
 
@@ -170,8 +172,8 @@ already carries (`sanitizePayload`'s counters and options).
   middle, the balance (a simple child beats easy; medium and hard beat easy; hard beats medium more often than
   not, and medium still beats hard sometimes), hard's speed on every board, the free part (the smallest board of
   each band), the save keys, the art rules and the release flag.
-- Smoke part `kamertje` (`tests/smoke.py kamertje`, the flag forced on): `kamertje_hidden` (flag off: no
-  tile, no way in, the Plannen and Roadmap lines hidden), `kamertje_flow` (at 360x640: the menu without 10×10;
+- Smoke part `kamertje` (`tests/smoke.py kamertje`, the flag forced on): `kamertje_hidden` (the flag forced off with
+  ?test, as after a kill: no tile, no way in; the Plannen and Roadmap lines hidden only while release.js has it off), `kamertje_flow` (at 360x640: the menu without 10×10;
   a finger down near a dot lights it and rings its neighbours, a crooked slide lights the line and the next dot,
   sliding off the board draws nothing, a tap on a dot says how; a whole game against easy on 3×3 dot to dot by
   real touch to the end card, a take-back, keep playing, the win counted once; Samen spelen with the extra
