@@ -103,7 +103,12 @@ export function sceneProblems(scene) {
   });
   // a say card must be taken away again, or the reel ends on it
   let up = false;
-  for (const s of scene.steps) { if ('say' in s) up = true; if (s.unsay) up = false; }
+  scene.steps.forEach((s, n) => {
+    // a second say over the first would cut the first one's reading time short
+    if ('say' in s && up) errs.push(`step ${n + 1}: a say card is already up: unsay it first`);
+    if ('say' in s) up = true;
+    if (s.unsay) up = false;
+  });
   if (up) errs.push('a say card is still up at the end: add { unsay: true }');
   return errs;
 }

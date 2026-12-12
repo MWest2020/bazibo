@@ -126,8 +126,9 @@ On 11 Dec Mark asked for an updates reel for Saturday evening ("een toffe reel m
 first shot de blauwe stijl, misschien beginnen met dark mode en de rest van de verzoekjes: laten we mooi
 zien dat we in het open bouwen") and a recap every Sunday. So `reel-updates-open` (not before 12 Dec;
 scene `tools/social/reels/updates-open.mjs`: the title card on ink, the app turning dark, the chess end
-board and a move taken back, Kleurplaten's background and new pictures, then the Boekenplank, Kwartet
-with ten sets and Tekenen's stamps, each part behind a say card) and `recap-2026-12-13`, the first
+board and a move taken back, Kleurplaten's background and new pictures, then the Boekenplank and Kwartet
+with ten sets, each part behind a say card; recorded again slower on 12 Dec, 55 s instead of 28 s, see
+[A new scene](#a-new-scene), "Tempo") and `recap-2026-12-13`, the first
 [Sunday recap](#the-sunday-recap), go in front of Kaartpuzzel's reel. Kaartpuzzel's was asked on 11 Dec
 in the mail from before X and Collab and not answered: it went back to draft ("Kaartpuzzel schuift
 door"), `not_before` 14 Dec, and is asked again, with X and Collab, after the recap.
@@ -584,10 +585,11 @@ read: about 2.5 words a second plus 1 s, at least 2.5 s (`readSeconds` in `tools
 a say card's kicker is a short label and does not count). `unsay` waits until the say card has been up
 that long, however quickly the steps under it ran (`hold: <ms>` on the say step sets another time).
 A scene with `pace: 'calm'` also holds its title card and the card after by that rule, and pauses
-400 ms before and 350 ms after every tap the viewer sees (not under a say card), with drags and lines of
+400 ms before and 350 ms after every touch the viewer sees (taps, opening a game, drags and lines; not
+under a say card), with drags and lines of
 1.1 s (`quick: true` on a tap leaves its pauses out: the first half of one move, like picking up a
 chess piece); then give each result a wait of 1.5-2 s and cut shots rather than hurry. The updates reel
-does this and is 40-55 s.
+does this and is about 55 s (aim for 40-55 s; 60 is the hard limit, keep some room under it).
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it

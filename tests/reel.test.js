@@ -511,6 +511,7 @@ test('sceneProblems catches a broken scene', () => {
   // the say card (Mark, 11 Dec 2026, the updates reel: "Op verzoek van een ouder"), taken away again
   assert.deepEqual(sceneProblems({ ...clone(ok), steps: [{ say: 'Donker', kicker: 'Op verzoek van een ouder', wait: 900 }, { open: 'disco' }, { unsay: true }] }), []);
   bad((s) => { s.steps = [{ say: 'Donker' }, { open: 'disco' }]; }, /say card is still up at the end/);
+  bad((s) => { s.steps = [{ say: 'Donker' }, { say: 'Licht' }, { unsay: true }]; }, /step 2: a say card is already up/);
   bad((s) => { s.steps = [{ tap: '#a', kicker: 'x' }]; }, /kicker is a text on a say step/);
   bad((s) => { s.steps = [{ say: ' ' }, { unsay: true }]; }, /say needs a text/);
   // a reel of several games may be up to 60 s (Mark, 11 Dec 2026, 23:53: the 28 s updates reel was too fast); the title card on ink with the mark
