@@ -132,6 +132,10 @@ then at about 35 s with pace `'steady'` the same morning, see [A new scene](#a-n
 [Sunday recap](#the-sunday-recap), go in front of Kaartpuzzel's reel. Kaartpuzzel's was asked on 11 Dec
 in the mail from before X and Collab and not answered: it went back to draft ("Kaartpuzzel schuift
 door"), `not_before` 14 Dec, and is asked again, with X and Collab, after the recap.
+On 12 Dec the approved updates reel did not go out: `media_publish` answered `-1/2207085: Fatal` on a
+finished container, with the Collab and (after #362's fallback) without it too. The recap expires on
+13 Dec and the reel does not, so the recap moved in front of the reel: recap Sunday 13 Dec, the reel
+from Monday 14 Dec (its akkoord stands: the order is not in the approval hash).
 
 ### Status
 

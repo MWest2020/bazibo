@@ -32,8 +32,8 @@ const at = (iso) => new Date(iso);
 
 test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec) and the three game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval']);
-  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 'reel', 9, 'reel', 'reel', 1, 1, 'reel', 3, 2]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 'reel', 'reel', 1, 1, 'reel', 3, 2]);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
   assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
@@ -244,8 +244,10 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   // them follow one a day; Kaartpuzzel's reel waits for 11 Dec, Aankleden's for 14 Dec (Mark, 10 Dec:
   // "ergens volgende week"), and the posts after it wait behind it
   // since 11 Dec: the updates reel (12 Dec) and the Sunday recap (13 Dec, that day only) go first,
-  // Kaartpuzzel's reel moved to 14 Dec ("Kaartpuzzel schuift door"), Aankleden's behind it
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+  // Kaartpuzzel's reel moved to 14 Dec ("Kaartpuzzel schuift door"), Aankleden's behind it.
+  // 12 Dec: the reel could not be published (media_publish 2207085, #364), so the recap (13 Dec, that
+  // day only) goes in front of it and the reel follows from 14 Dec
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
