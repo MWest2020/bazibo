@@ -22,7 +22,7 @@ blue minute hand that are easy to tell apart.
     wins more than about 40%).
   - **Dagritme / Daily rhythm** (youngest, whole hours): a picture (breakfast, school, lunch,
     playing outside, dinner, bath, bed) and three clocks with a sun (day) or a moon (evening).
-  - **Digitaal / Digital** (ages 7-10; Dutch schools teach the digital clock in groep 3-5: whole hours by the end of groep 3, quarters by the end of groep 4, every time by the end of groep 5, after SLO's tussendoelen, sources in `tools/site/learn.mjs`), three tiers of
+  - **Digitaal / Digital** (ages 7-10; SLO's tussendoelen place the digital clock in groep 3-5: whole hours by the end of groep 3, quarters by the end of groep 4, every time by the end of groep 5; Ouders van Nu says most schools bring it in groep 5, sometimes at the end of groep 4; sources in `tools/site/learn.mjs`), three tiers of
     10 mixed questions: (1) a digital time such as 03:30 to its analogue clock and back, whole
     hours then half hours, 12-hour; (2) quarters then five minutes: set a digital clock with big
     + and − buttons for the hour and the minutes to an analogue clock or to words ("kwart over

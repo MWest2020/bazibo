@@ -72,8 +72,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   never edited by hand, say only what the repo and the privacy pages say (no competitor named), run no
   script, and stay website only: out of the worker's ASSETS and the apps (`tools/site-only.mjs`), linked from
   the app's pages only in `data-web-only` ([seo](docs/reference/seo.md#game-pages)). Every claim there about
-  what a child learns, when schools teach it or how children develop names its source in
-  `tools/site/learn.mjs` (`src`; `npm test` fails without), and an unsourced claim is left out
+  what a child learns, when schools teach it or how children develop needs a source, and an unsourced
+  claim is left out; each line, area and groep range in `tools/site/learn.mjs` names it (`src`; `npm test`
+  fails when one is missing, review checks what the source says)
   ([site facts](docs/reference/site-facts.md)).
 - Every visible string goes through `t()` (`web/js/i18n.js`, a game's own `strings.js`) in Dutch,
   English and German (`de` table at the end of each strings file); `npm test` fails on a missing key.

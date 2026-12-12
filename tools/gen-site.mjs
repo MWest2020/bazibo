@@ -436,6 +436,13 @@ function teachersPage(lang, games) {
   }).filter(Boolean).join('\n    ');
   const bands = BANDS.map((b) => `  <h3>${b[lang]}</h3>\n  <ul>\n    ${byGroup(games.filter((g) => inBand(g, b, lang)))}\n  </ul>`).join('\n');
   const noBand = games.filter((g) => !g.ages);
+  // a game with a sourced `school` range (learn.mjs) is listed by the groepen that teach it; its own page says when
+  const taught = games.filter((g) => g.learn.school);
+  const schoolNote = taught.length
+    ? nl
+      ? ` ${listOf(taught.map((g) => g.title.nl), 'nl')} ${taught.length > 1 ? 'staan' : 'staat'} bij de groepen waarin de meeste scholen ${taught.length > 1 ? 'ze' : 'het'} aanleren (naar de tussendoelen van SLO; de spelpagina zegt wat in welke groep).`
+      : ` ${listOf(taught.map((g) => g.title.en), 'en')} ${taught.length > 1 ? 'are' : 'is'} listed by the groepen in which most Dutch schools teach ${taught.length > 1 ? 'them' : 'it'} (after SLO's interim goals; the game's page says what comes in which groep).`
+    : '';
   const areas = Object.entries(AREAS).map(([k, a]) => {
     const l = games.filter((g) => g.learn.area === k);
     return l.length ? `    <li><strong>${a[lang]}</strong>: ${l.map((g) => `${link(g)} (${esc(g.learn[lang].replace(/[.:].*$/, '').replace(/^./, (c) => c.toLowerCase()))})`).join(', ')}</li>` : '';
@@ -469,7 +476,7 @@ function teachersPage(lang, games) {
   <p class="note">Een link die meteen één spel opent, is er nog niet: je kiest het spel op het startscherm. Na het eerste bezoek laadt Bazibo ook zonder internet.</p>
 
   <h2 id="groepen">Spellen per groep</h2>
-  <p class="note">De groep is een richtlijn, afgeleid van de leeftijd: een kind van 4 begint in groep 1, een kind van 6 in groep 3. Veel spellen hebben niveaus voor 3–5, 6–7 en 8–10 jaar; een spel staat bij elke groep waar het een niveau voor heeft. Bij Klok kijken staat de groep waarin het op school geleerd wordt (groep 3–5, naar de tussendoelen van SLO): hele uren in groep 3, halve uren in groep 3–4, kwartieren in groep 4, minuten en alle tijden op de digitale klok in groep 5.</p>
+  <p class="note">De groep is een richtlijn, afgeleid van de leeftijd: een kind van 4 begint in groep 1, een kind van 6 in groep 3. Veel spellen hebben niveaus voor 3–5, 6–7 en 8–10 jaar; een spel staat bij elke groep waar het een niveau voor heeft.${schoolNote}</p>
 ${bands}
   <h3>Voor elke groep (geen eigen leeftijdsniveaus)</h3>
   <ul>
@@ -511,7 +518,7 @@ ${areas}
   <p class="note">There is no link yet that opens one game straight away: choose the game on the home screen. After the first visit Bazibo loads without internet too.</p>
 
   <h2 id="groups">Games by school year</h2>
-  <p class="note">Dutch schools count in groepen: a child of 4 starts in groep 1, a child of 6 in groep 3. This is a guide derived from the ages. Many games have levels for ages 3–5, 6–7 and 8–10; a game is listed under every groep it has a level for. Telling Time is listed by the groepen in which Dutch schools teach it (groep 3–5, after SLO's interim goals): whole hours in groep 3, half hours in groep 3–4, quarters in groep 4, minutes and every time on the digital clock in groep 5.</p>
+  <p class="note">Dutch schools count in groepen: a child of 4 starts in groep 1, a child of 6 in groep 3. This is a guide derived from the ages. Many games have levels for ages 3–5, 6–7 and 8–10; a game is listed under every groep it has a level for.${schoolNote}</p>
 ${bands}
   <h3>For every groep (no age levels of their own)</h3>
   <ul>
