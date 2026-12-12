@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-eddd5de024';
+const VERSION = 'bubbels-ca85cbe77d';
 const ASSETS = [
   './',
   'index.html',
@@ -649,7 +649,7 @@ const HASHES = {
   'games/klok/klok.js': 'ebfd788b0f380b13',
   'games/klok/meta.js': '0a911af66398ee89',
   'games/klok/strings.js': '8e128b7ab9183111',
-  'games/klok/time.js': '4e67e3c9cc685bf0',
+  'games/klok/time.js': '6aeeadcfbb1c4197',
   'games/letters/art.js': '9ba3a3a5d06127b8',
   'games/letters/bank.js': '3d8a4091dbea1333',
   'games/letters/letters.css': '5b880b5f69f7bd24',

@@ -45,8 +45,8 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
 - [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
 - [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
-- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Reading words and finding letters in a grid.
-- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Spelling words for a picture, later for a short sentence.
+- [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Finding words in a grid of letters: first for a picture, later from the written word.
+- [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Making little words for a picture from letters on big keys; later spelling, for a short sentence too.
 
 ## Games: Board games (Bordspellen)
 

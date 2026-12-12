@@ -20,6 +20,11 @@ left out.
 
 ## The audit of 12 December 2026
 
+Checked by the coding session and cross-checked by an independent reviewer (a separate Claude agent
+with its own web research; agy/Gemini, the planned peer reviewer, could not run: its Google login had
+expired). The reviewer's points that changed something are rows 7-10 below; its suggestion to keep
+"groep 2-7" with a note was not taken (Mark: "niet zeven").
+
 After Mark's mail of 12 Dec 2026 ("Klokkijken snappen kinderen wel tegen groep 5, niet zeven. Dit soort
 zaken moeten dubbelgecheckt worden."), every age band, groep, "wat je kind oefent" line, learning area and
 statement about child development on these pages was checked against the games' own pages and code
@@ -45,6 +50,10 @@ and against:
 | 4 | Teachers' page, Spellen per groep | Klok kijken under Groep 1–2, 3–4 and 5–7 | under Groep 3–4 and 5–7 only, with a note why | as 1 | high |
 | 5 | llms.txt / llms-full.txt, Telling Time | ages 5-10 | ages 5-10; taught in Dutch school groep 3-5 | as 1 | high |
 | 6 | docs/games/klok.md, Digitaal | as Dutch schools teach it in groep 4-5 | groep 3-5 (whole hours on a digital clock end of groep 3, every time end of groep 5) | SLO, Meten: tijd | high |
+| 7 | Klok kijken in the app, the age on the tier "minutes and the 24-hour clock" | 9-10 | 8-10 (only the label; the questions are the same) | SLO: every time to the minute end of groep 5 (age 8-9); Ouders van Nu: minutes in groep 5 | medium (a later label was debatable, not wrong) |
+| 8 | Klok kijken in the app, Wekker zetten tier 3 (24-hour alarm clock) | 9-10 | 8-10 (only the label) | SLO: 24-hour notation in examples from groep 3-4, "24 uur in een etmaal" end of groep 5 | medium |
+| 9 | Zweedse puzzel, what your child practises | Woorden spellen bij een plaatje, later bij een zinnetje. | Woordjes bij een plaatje maken met letters op grote toetsen; later spellen, ook bij een zinnetje. | docs/games/zweeds.md (4-5: only the word's letters and 2 more, Help always); SLO jonge kind: in groep 1-2 spelling is by sound, real spelling from groep 3 | medium |
+| 10 | Woordzoeker, what your child practises | Woorden lezen en letters in een rooster terugvinden. | Woorden terugvinden in een rooster van letters: eerst bij een plaatje, later bij het geschreven woord. | docs/games/woordzoeker.md (4-5: a picture, a tap shows the word; 8-10: the word only) | medium |
 
 ### Checked and kept
 
@@ -54,10 +63,13 @@ and against:
 | Klok kijken tiers (whole hours 5-6, half 6-7, quarters 7-8, five minutes 8-9, minutes and 24-hour clock 9-10) | each tier starts at or just after the groep that teaches it; the oldest tier is practice after groep 5, not a claim about when it is learned | SLO, Meten: tijd | medium |
 | Winkeltje, whole euros 3-5, to €20 6-7, cents and change 8-10 | SLO: paying under €10 with €1 coins end of groep 2, amounts to €20 end of groep 3, €4,95 and change from a note end of groep 5 | SLO, Meten: geld (PDF p. 52) | high |
 | Kangoeroe, to 10, 20 and 100 on the number line | SLO: adding and taking away to at least 20 end of groep 3, to 100 end of groep 4 | SLO, Optellen en aftrekken (PDF p. 23) | high |
-| Kralenketting, patterns by colour and shape, later numbers | SLO Verbanden: continue a pattern by colour or shape "as on a string of beads" end of groep 2; patterns in rows of numbers end of groep 5 | SLO, Verbanden (PDF p. 69) | high |
+| Kralenketting, patterns by colour and shape, later numbers | SLO: continue a pattern (beads) end of groep 2, under Meetkunde (p. 65) and Verbanden (p. 69); number patterns later; kerndoel 13 (2026): patterns in rows of numbers and figures | SLO; Stb 2026, 198 | high |
 | Area Rekenen/wiskunde: Ganzenbord, Klok, Kangoeroe, Winkeltje, Kralenketting | counting with dice patterns, time, money, the number line, patterns are rekenen-wiskunde topics | SLO; Stb 2026, 198 (kerndoel 11: tijd and geld) | high |
-| Area Nederlands: Woordzoeker, Zweedse puzzel, Letters, Egeltje | reading, spelling, letters and the alphabet | Stb 2026, 198 | high (Egeltje also has numbers: medium) |
+| Area Nederlands: Woordzoeker, Zweedse puzzel, Letters, Egeltje | reading, spelling, letters and the alphabet | Stb 2026, 198 | high (Egeltje: medium, its numbers-in-order rounds are rekenen; the area names its main topic) |
 | Area Oriëntatie: Afval sorteren (39, the environment), Kaartpuzzel (50, map and atlas, topography), Gevoelens (34, psychological health), Planeten (46, earth and sun), Keukentje (34, health; food) | the topic of the game is the kerndoel's topic | Stb 2005, 551 | high; Planeten and Keukentje medium (the kerndoel is narrower than the game) |
 | Area Kunstzinnige oriëntatie: Kleurplaten, Tekenen, Verf mengen, Piano, Drumstel, DJ-set; Aankleden, Mijn tuintje | kerndoel 54: images and music to express and communicate | Stb 2005, 551 | high; Aankleden and Mijn tuintje medium |
 | Area Bewegingsonderwijs: Beweegdisco | the area names "bewegen op muziek" | Stb 2005, 551 | high |
+| Kaartpuzzel 3-12, groep 1-8 | the groep is capped at 8; the page does not say topography is school work at 6-8 (schools: the Netherlands around groep 6, Europe 7, the world 8, per Cito's PPON) | Stb 2005, 551 (50); Cito PPON aardrijkskunde https://cito.nl/media/jprdrkzu/balans-van-het-aardrijkskundeonderwijs-aan-het-einde-van-de-basisschool-4-ppon-reeks-nummer-41.pdf | high |
+| Picturedoku "ook voor wie nog niet leest of telt" | the boards are pictures only: no reading or counting is needed on any of them (the big ones are harder, not wordier) | docs/games/picturedoku.md | high |
+| Kleurenkermis "vanaf 8 jaar de kleur van de letters en niet het woord (het Stroop-effect)" | describes the game's tier; the task needs reading, which children have by then | docs/games/kermis.md | medium |
 | Every other "wat je kind oefent" line | says what the game does, as its page in docs/games/ describes it | docs/games/<id>.md | high |

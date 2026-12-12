@@ -10,13 +10,15 @@
 export const DAY = 1440;
 export const FACE = 720;
 
-/** The tiers, youngest first: the step of the minutes, how many answers, how times are written. */
+/** The tiers, youngest first: the step of the minutes, how many answers, how times are written. The ages
+ *  follow SLO's tussendoelen (sources in tools/site/learn.mjs): t5 and ALARM_TIERS.t3 were 9-10 until
+ *  12 Dec 2026 (Mark: "Klokkijken snappen kinderen wel tegen groep 5"). */
 export const TIERS = Object.freeze({
   t1: Object.freeze({ age: '5-6', step: 60, options: 3, digital24: false, dayPart: false }),
   t2: Object.freeze({ age: '6-7', step: 30, options: 3, digital24: false, dayPart: false }),
   t3: Object.freeze({ age: '7-8', step: 15, options: 4, digital24: false, dayPart: false }),
   t4: Object.freeze({ age: '8-9', step: 5, options: 4, digital24: false, dayPart: false }),
-  t5: Object.freeze({ age: '9-10', step: 1, options: 4, digital24: true, dayPart: true }),
+  t5: Object.freeze({ age: '8-10', step: 1, options: 4, digital24: true, dayPart: true }),
 });
 export const TIER_IDS = Object.keys(TIERS);
 
@@ -579,7 +581,7 @@ export function makeDigRound({ tier, seed, lang = 'nl', round = 0 }) {
 export const ALARM_TIERS = Object.freeze({
   t1: Object.freeze({ age: '6-7', steps: Object.freeze([60, 30]), h24: false, clock: true }),
   t2: Object.freeze({ age: '7-9', steps: Object.freeze([15, 5]), h24: false, clock: false }),
-  t3: Object.freeze({ age: '9-10', steps: Object.freeze([15, 5]), h24: true, clock: false }),
+  t3: Object.freeze({ age: '8-10', steps: Object.freeze([15, 5]), h24: true, clock: false }),
 });
 export const ALARM_TIER_IDS = Object.keys(ALARM_TIERS);
 
