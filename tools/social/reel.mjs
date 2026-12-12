@@ -7,10 +7,34 @@ import { C, CSS, ASSETS, GROUP_IDS, esc, ftr, hdr } from './layout.mjs';
 export const VIEW = { width: 360, height: 640, scale: 3 }; // a phone in portrait; x3 = 1080x1920 (9:16)
 export const OUT = { width: VIEW.width * VIEW.scale, height: VIEW.height * VIEW.scale, fps: 30 };
 // Mark asked for short reels: 15-30 s in all, cards included (Instagram takes 3 s to 15 min). A scene
-// with several games may ask for up to 35 s (`maxSeconds`; Mark, 11 Dec 2026, the updates reel)
-export const LENGTH = { min: 15, max: 30, longest: 35, intro: 2.2, outro: 2.6 };
+// with several games may ask for up to 60 s (`maxSeconds`): Mark, 11 Dec 2026 (23:53), on the first updates
+// reel of 28 s, "gaat allemaal iets te snel. het tempo ligt te hoog om het goed te volgen"; the slower
+// one is 40-55 s. 60 is also the queue's own limit for a reel (mp4.mjs REEL; Instagram allows 90)
+export const LENGTH = { min: 15, max: 30, longest: 60, intro: 2.2, outro: 2.6 };
 /** The longest this scene's reel may be, in seconds. */
 export const maxSeconds = (scene) => scene?.maxSeconds ?? LENGTH.max;
+
+// Reading time for a card: about 2.5 words a second, plus 1 s to see that it is there, at least 2.5 s
+// (the same mail of Mark). A say card's kicker ("Op verzoek van een ouder") is a short label,
+// read at a glance, so only its main text counts.
+export const READ = { wordsPerSecond: 2.5, plus: 1, min: 2.5 };
+/** Seconds to read these texts comfortably. */
+export function readSeconds(...texts) {
+  const words = texts.filter(Boolean).join(' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return Math.max(READ.min, READ.plus + words / READ.wordsPerSecond);
+}
+// pace 'calm' (a scene of several games, for parents who watch it once): the title card and the card
+// after held by the reading rule, and a pause before and after every touch the viewer sees (not under
+// a say card), so each tap can be followed and each result seen. Drags and lines take longer too.
+export const CALM = { before: 400, after: 350, dragMs: 1100 };
+/** How long the cards before and after this scene's game are on, in seconds. */
+export function cardSeconds(scene) {
+  if (scene?.pace !== 'calm') return { intro: LENGTH.intro, outro: LENGTH.outro };
+  return {
+    intro: Math.max(LENGTH.intro, readSeconds(scene.intro?.title, scene.intro?.lead)),
+    outro: Math.max(LENGTH.outro, readSeconds(scene.outro?.title, scene.outro?.lead)),
+  };
+}
 
 const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string', wait: 'number', card: 'boolean', scroll: 'string', say: 'string', unsay: 'boolean' };
 
@@ -20,23 +44,26 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  * group, title, lead? }, outro: { title, lead? }, steps: [...] }. A step is one of
  *   { open: '<game id>', fast? }           from the home screen: scroll to its tile and tap it (fast:
  *                                          no smooth scroll, for under a say card)
- *   { tap: '<selector>', at? }             tap the first visible match (at: [x, y], fractions of its
- *                                          box; default its centre)
+ *   { tap: '<selector>', at?, quick? }     tap the first visible match (at: [x, y], fractions of its
+ *                                          box; default its centre; quick: no calm pauses, for the
+ *                                          first half of one move, like picking up a chess piece)
  *   { drag: '<selector>', to: '<selector>', dy?, ms? }   a finger drag; dy: px below the target's
  *                                          centre to let go (a game that lifts a dragged piece)
  *   { path: '<selector>', points: [[x, y], ...], ms? }   a finger line through points given as
  *                                          fractions of the element's box (drawing)
  *   { scroll: '<selector>' }               scroll it into view, smoothly
  *   { card: true }                         close the how-to card if one is up (tap its button)
- *   { say: '<text>', kicker? }             a card over the whole screen, in the reel cards' deep
+ *   { say: '<text>', kicker?, hold? }      a card over the whole screen, in the reel cards' deep
  *                                          blue: the text big, the kicker small above it ("Op
  *                                          verzoek van een ouder"); it stays while the next steps
  *                                          run under it (open the next game unseen), until
- *   { unsay: true }                        it fades away
+ *   { unsay: true }                        it fades away, but never before it was up `hold` ms
+ *                                          (default: the reading rule, readSeconds of its text)
  *   { wait: <ms> }
- * and every step may also have `wait` (ms after it). Optional: `maxSeconds` (at most 35) for a
- * scene of several games, `intro.dark` for a title card on ink, like the card after, and
- * `intro.mark` for the Bazibo mark on it instead of the first game's tile.
+ * and every step may also have `wait` (ms after it). Optional: `maxSeconds` (at most 60) for a
+ * scene of several games, `pace: 'calm'` (CALM: cards by the reading rule, pauses around each tap),
+ * `intro.dark` for a title card on ink, like the card after, and `intro.mark` for the Bazibo mark on
+ * it instead of the first game's tile.
  */
 export function sceneProblems(scene) {
   const errs = [];
@@ -49,6 +76,7 @@ export function sceneProblems(scene) {
   if (i.group && !GROUP_IDS.includes(i.group)) errs.push(`intro.group is one of ${GROUP_IDS.join(', ')}`);
   for (const k of ['dark', 'mark']) if (i[k] !== undefined && typeof i[k] !== 'boolean') errs.push(`intro.${k} is true or false`);
   if (!scene.outro?.title) errs.push('outro needs a title');
+  if (scene.pace !== undefined && scene.pace !== 'calm') errs.push("pace is 'calm' or left out");
   if (scene.maxSeconds !== undefined && !(Number.isFinite(scene.maxSeconds) && scene.maxSeconds >= LENGTH.min && scene.maxSeconds <= LENGTH.longest)) errs.push(`maxSeconds is ${LENGTH.min}-${LENGTH.longest}`);
   if (!Array.isArray(scene.steps) || !scene.steps.length) return [...errs, 'steps is a non-empty list'];
   scene.steps.forEach((s, n) => {
@@ -57,7 +85,7 @@ export function sceneProblems(scene) {
     if (kinds.length > 1) errs.push(`${at}: one of ${Object.keys(STEP_KEYS).join(', ')} per step, not ${kinds.join(' and ')}`);
     if (!kinds.length && typeof s.wait !== 'number') errs.push(`${at}: nothing to do`);
     for (const k of Object.keys(s)) {
-      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker', 'fast'].includes(k)) errs.push(`${at}: unknown key ${k}`);
+      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker', 'fast', 'hold', 'quick'].includes(k)) errs.push(`${at}: unknown key ${k}`);
       else if (STEP_KEYS[k] && typeof s[k] !== STEP_KEYS[k]) errs.push(`${at}: ${k} is a ${STEP_KEYS[k]}`);
     }
     if (s.open && !scene.games?.includes(s.open)) errs.push(`${at}: open ${s.open} is not in games`);
@@ -69,11 +97,18 @@ export function sceneProblems(scene) {
     if (typeof s.wait === 'number' && !(s.wait >= 0 && s.wait <= 10000)) errs.push(`${at}: wait is 0-10000 ms`);
     if ('kicker' in s && !('say' in s && typeof s.kicker === 'string')) errs.push(`${at}: kicker is a text on a say step`);
     if ('fast' in s && !('open' in s && s.fast === true)) errs.push(`${at}: fast is true on an open step`);
+    if ('quick' in s && !('tap' in s && s.quick === true)) errs.push(`${at}: quick is true on a tap step`);
+    if ('hold' in s && !('say' in s && Number.isFinite(s.hold) && s.hold >= 0 && s.hold <= 10000)) errs.push(`${at}: hold is 0-10000 ms on a say step`);
     if ('say' in s && !s.say.trim()) errs.push(`${at}: say needs a text`);
   });
   // a say card must be taken away again, or the reel ends on it
   let up = false;
-  for (const s of scene.steps) { if ('say' in s) up = true; if (s.unsay) up = false; }
+  scene.steps.forEach((s, n) => {
+    // a second say over the first would cut the first one's reading time short
+    if ('say' in s && up) errs.push(`step ${n + 1}: a say card is already up: unsay it first`);
+    if ('say' in s) up = true;
+    if (s.unsay) up = false;
+  });
   if (up) errs.push('a say card is still up at the end: add { unsay: true }');
   return errs;
 }
