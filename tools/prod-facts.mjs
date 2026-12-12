@@ -31,6 +31,19 @@ export async function shownGames(root) {
   return GAMES.filter((g) => mod.released(g.id, flags)).map((g) => g.id);
 }
 
+/** How many tiles a player sees on the home screen of that checkout: one per shown game, except a game with
+ *  books (Verhalen), which has a tile per book whose flag is on (`booksShown`, as main.js `tilesOf`) and none of
+ *  its own. Before #351 every book but the world's was 'test', so the count was the same as the games. */
+export async function shownTiles(root) {
+  const { GAMES } = await import(pathToFileURL(join(root, 'web/js/games.js')).href);
+  const rel = join(root, 'web/js/release.js');
+  if (!existsSync(rel)) return GAMES.length;
+  const mod = await import(pathToFileURL(rel).href);
+  const flags = typeof mod.resolveFlags === 'function' ? mod.resolveFlags(mod.RELEASE, false) : mod.RELEASE;
+  return GAMES.filter((g) => mod.released(g.id, flags))
+    .reduce((n, g) => n + (typeof g.booksShown === 'function' ? g.booksShown((f) => mod.released(f, flags)).length : 1), 0);
+}
+
 /** From prod/* refs, newest first ("<tag> <sha>" lines), the newest commit that is not `current`. */
 export function previousProd(lines, current) {
   for (const line of lines) {
@@ -102,7 +115,7 @@ async function main(argv) {
   const root = resolve(args[0] || '.');
   const version = swVersion(readFileSync(join(root, 'web/sw.js'), 'utf8'));
   const games = await shownGames(root);
-  console.log(JSON.stringify({ version, tiles: games.length, games }));
+  console.log(JSON.stringify({ version, tiles: await shownTiles(root), games }));
   return version ? 0 : 1;
 }
 
