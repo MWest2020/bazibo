@@ -18148,11 +18148,11 @@ def schaak_terug(browser, base, problems):
 KAMERTJE_ON = {"kamertje": True}
 
 
-def km_state(page):
+def kv_state(page):
     return page.evaluate("window.__bubbels.kamertje.state()")
 
 
-def km_geom(n):
+def kv_geom(n):
     """The board's lines and boxes as rules.js numbers them (n x n boxes): (H, L, box -> its 4 lines, line -> its boxes)."""
     H = (n + 1) * n
     L = H + n * (n + 1)
@@ -18164,9 +18164,9 @@ def km_geom(n):
     return H, L, box_lines, line_boxes
 
 
-def km_pick(st, n, rnd):
+def kv_pick(st, n, rnd):
     """A child's simple strategy: take a box when there is one, else a line that gives no third side, else any."""
-    _, L, box_lines, line_boxes = km_geom(n)
+    _, L, box_lines, line_boxes = kv_geom(n)
     lines, boxes = st["lines"], st["boxes"]
     sides = [sum(1 for l in box_lines[b] if lines[l]) for b in range(n * n)]
     free = [i for i in range(L) if not lines[i]]
@@ -18178,24 +18178,24 @@ def km_pick(st, n, rnd):
     return pool[int(rnd() * len(pool))]
 
 
-def km_line_xy(page, i):
+def kv_line_xy(page, i):
     b = page.locator(f".kv-line[data-line='{i}']").bounding_box()
     return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
 
-def km_tap(page, i):
+def kv_tap(page, i):
     """A real tap on line i: the finger goes down on the line's middle and lets go (the board finds the line)."""
-    x, y = km_line_xy(page, i)
+    x, y = kv_line_xy(page, i)
     page.touchscreen.tap(x, y)
     page.wait_for_timeout(60)
 
 
-def km_wait_child(page, timeout=8000):
+def kv_wait_child(page, timeout=8000):
     """Until it is the child's turn (or the game is over)."""
     return bz_wait(page, "(() => { const s = window.__bubbels.kamertje.state(); return !!s && (!!s.over || (s.turn === 1 && !s.busy)); })()", timeout)
 
 
-def km_open(page, size, mode="cpu", level=1):
+def kv_open(page, size, mode="cpu", level=1):
     """From the home screen into a game by real taps: the tile, the board, the opponent, Spelen."""
     page.locator("#tile-kamertje").scroll_into_view_if_needed()
     page.locator("#tile-kamertje").tap()
@@ -18209,7 +18209,7 @@ def km_open(page, size, mode="cpu", level=1):
     page.wait_for_timeout(300)
 
 
-def km_cell(page):
+def kv_cell(page):
     return page.evaluate("parseFloat(getComputedStyle(document.querySelector('#kamertje-board')).getPropertyValue('--cell'))")
 
 
@@ -18284,12 +18284,12 @@ def kamertje_flow(browser, base, problems):
     rnd = random.Random(7).random
     won = False
     for attempt in range(4):
-        km_open(page, "3x3", "cpu", 1)
-        st = km_state(page)
+        kv_open(page, "3x3", "cpu", 1)
+        st = kv_state(page)
         if where(page) != ["kamertje", False] or not st or st["setup"] != {"size": "3x3", "mode": "cpu", "level": 1}:
             problems.append(f"{label}: Spelen opened {where(page)} {st and st['setup']}")
             break
-        cell = km_cell(page)
+        cell = kv_cell(page)
         if cell < 44:
             problems.append(f"{label}: the 3x3 board's cell is {cell} px at 360x640")
         if attempt == 0:
@@ -18298,38 +18298,38 @@ def kamertje_flow(browser, base, problems):
             page.screenshot(path=str(SHOTS / "kamertje-board-3x3-360x640.png"))
             vm_axe(page, "kamertje-board", problems)
             # a finger down on a line lights it; sliding off the board and letting go draws nothing
-            x, y = km_line_xy(page, 4)
+            x, y = kv_line_xy(page, 4)
             cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
             page.wait_for_timeout(80)
-            if km_state(page)["preview"] != 4:
-                problems.append(f"{label}: a finger on line 4 lights {km_state(page)['preview']}")
+            if kv_state(page)["preview"] != 4:
+                problems.append(f"{label}: a finger on line 4 lights {kv_state(page)['preview']}")
             page.screenshot(path=str(SHOTS / "kamertje-finger-down-360x640.png"))
             box = page.locator("#kamertje-board").bounding_box()
             for k in range(1, 6):
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + (box["y"] + box["height"] + 90 - y) * k / 5, "id": 1}]})
                 page.wait_for_timeout(20)
-            if km_state(page)["preview"] != -1:
-                problems.append(f"{label}: off the board a line is still lit ({km_state(page)['preview']})")
+            if kv_state(page)["preview"] != -1:
+                problems.append(f"{label}: off the board a line is still lit ({kv_state(page)['preview']})")
             cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             page.wait_for_timeout(150)
-            if km_state(page)["history"] != 0:
+            if kv_state(page)["history"] != 0:
                 problems.append(f"{label}: a finger that slid off the board drew a line")
         moves = 0
         took_back = back_done = False
-        while km_wait_child(page) and not km_state(page)["over"] and moves < 40:
-            st = km_state(page)
-            km_tap(page, km_pick(st, 3, rnd))
+        while kv_wait_child(page) and not kv_state(page)["over"] and moves < 40:
+            st = kv_state(page)
+            kv_tap(page, kv_pick(st, 3, rnd))
             moves += 1
-            after = km_state(page)
+            after = kv_state(page)
             if after["history"] <= st["history"]:
                 problems.append(f"{label}: a tap on a free line drew nothing")
                 break
             if attempt == 0 and not took_back and moves == 3:
-                km_wait_child(page)
-                before = km_state(page)
+                kv_wait_child(page)
+                before = kv_state(page)
                 page.locator("#kamertje-undo").tap()
                 page.wait_for_timeout(150)
-                st2 = km_state(page)
+                st2 = kv_state(page)
                 if st2["history"] >= before["history"] or st2["turn"] != 1 or st2["busy"]:
                     problems.append(f"{label}: the take-back left {st2['history']} lines (was {before['history']}), turn {st2['turn']}")
                 took_back = True
@@ -18342,7 +18342,7 @@ def kamertje_flow(browser, base, problems):
                     page.locator("#kamertje-continue").tap()
                     page.wait_for_timeout(200)
                 back_done = True
-        st = km_state(page)
+        st = kv_state(page)
         if not st["over"]:
             problems.append(f"{label}: the game against easy did not end ({st['history']} lines)")
             break
@@ -18378,11 +18378,11 @@ def kamertje_flow(browser, base, problems):
         page.wait_for_timeout(200)
         page.locator("#kamertje-undo").tap()
         page.wait_for_timeout(200)
-        if km_state(page)["over"] or page.is_visible("#kamertje-end"):
+        if kv_state(page)["over"] or page.is_visible("#kamertje-end"):
             problems.append(f"{label}: the take-back after the end left the end line")
         guard = 0
-        while km_wait_child(page) and not km_state(page)["over"] and guard < 20:
-            km_tap(page, km_pick(km_state(page), 3, rnd))
+        while kv_wait_child(page) and not kv_state(page)["over"] and guard < 20:
+            kv_tap(page, kv_pick(kv_state(page), 3, rnd))
             guard += 1
         page.wait_for_timeout(200)
         stars = page.evaluate("(window.__bubbels.save().games.kamertje || {}).stars || {}")
@@ -18398,16 +18398,16 @@ def kamertje_flow(browser, base, problems):
     if not won:
         problems.append(f"{label}: four games with the simple strategy never beat easy")
     # Samen spelen on 2x2: box 0 is top 0, bottom 2, left 6, right 7
-    km_open(page, "2x2", "duo")
-    st = km_state(page)
+    kv_open(page, "2x2", "duo")
+    st = kv_state(page)
     if not st or st["setup"]["mode"] != "duo":
         problems.append(f"{label}: Samen spelen opened {st and st['setup']}")
     else:
         first = st["turn"]
         for line in (0, 6, 2, 7):
-            km_tap(page, line)
+            kv_tap(page, line)
             page.wait_for_timeout(80)
-        st = km_state(page)
+        st = kv_state(page)
         closer = 2 if first == 1 else 1
         if st["boxes"][0] != closer or st["turn"] != closer or st["scores"][closer - 1] != 1:
             problems.append(f"{label}: Samen, the fourth side: boxes {st['boxes']}, turn {st['turn']}, scores {st['scores']}")
@@ -18418,15 +18418,15 @@ def kamertje_flow(browser, base, problems):
         page.screenshot(path=str(SHOTS / "kamertje-samen-2x2-360x640.png"))
         page.locator("#kamertje-undo").tap()
         page.wait_for_timeout(150)
-        st2 = km_state(page)
+        st2 = kv_state(page)
         if st2["history"] != 3 or st2["boxes"][0] != 0 or st2["turn"] != closer:
             problems.append(f"{label}: Samen, the take-back of the last line left {st2['history']} lines, boxes {st2['boxes']}, turn {st2['turn']}")
         guard = 0
-        while not km_state(page)["over"] and guard < 20:
-            s = km_state(page)
-            km_tap(page, next(i for i, v in enumerate(s["lines"]) if not v))
+        while not kv_state(page)["over"] and guard < 20:
+            s = kv_state(page)
+            kv_tap(page, next(i for i, v in enumerate(s["lines"]) if not v))
             guard += 1
-        st = km_state(page)
+        st = kv_state(page)
         if not st["over"]:
             problems.append(f"{label}: Samen did not end")
         if any(not key.startswith("cpu-3x3-") for key in page.evaluate("Object.keys((window.__bubbels.save().games.kamertje || {}).stars || {})")):
@@ -18437,14 +18437,14 @@ def kamertje_flow(browser, base, problems):
     # start to finish at 390x844 too (AGENTS.md: every new game from its tile to the end card by real taps)
     lab = f"{label} 390x844"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=KAMERTJE_ON)
-    km_open(page, "2x2", "cpu", 2)
+    kv_open(page, "2x2", "cpu", 2)
     guard = 0
-    while km_wait_child(page) and not km_state(page)["over"] and guard < 20:
-        km_tap(page, km_pick(km_state(page), 2, rnd))
+    while kv_wait_child(page) and not kv_state(page)["over"] and guard < 20:
+        kv_tap(page, kv_pick(kv_state(page), 2, rnd))
         guard += 1
     page.wait_for_timeout(300)
-    if not km_state(page)["over"] or not page.is_visible("#kamertje-end"):
-        problems.append(f"{lab}: the game against medium on 2x2 did not end with Verder ({km_state(page)['history']} lines)")
+    if not kv_state(page)["over"] or not page.is_visible("#kamertje-end"):
+        problems.append(f"{lab}: the game against medium on 2x2 did not end with Verder ({kv_state(page)['history']} lines)")
     else:
         page.locator("#kamertje-end").tap()
         page.wait_for_timeout(300)
@@ -18454,7 +18454,7 @@ def kamertje_flow(browser, base, problems):
         page.screenshot(path=str(SHOTS / "kamertje-end-card-390x844.png"))
         page.click("#ov-buttons button >> text=Nog een keer")
         page.wait_for_timeout(300)
-        st = km_state(page)
+        st = kv_state(page)
         if st["over"] or st["history"] > 1 or where(page) != ["kamertje", False]:
             problems.append(f"{lab}: Nog een keer left {st['history']} lines, over {st['over']}, {where(page)}")
     bz_done(lab, page, errors, foreign, problems)
@@ -18480,8 +18480,8 @@ def kamertje_keys(browser, base, problems):
     page.focus(".kv-line[data-line='1']")
     def focused():
         return page.evaluate("[document.activeElement.dataset.line, document.activeElement.getAttribute('aria-label'), document.activeElement.tabIndex]")
-    if focused()[1] != "Lijn tussen B1 en C1" or km_state(page)["preview"] != 1:
-        problems.append(f"{label}: the first line is {focused()}, lit {km_state(page)['preview']}")
+    if focused()[1] != "Lijn tussen B1 en C1" or kv_state(page)["preview"] != 1:
+        problems.append(f"{label}: the first line is {focused()}, lit {kv_state(page)['preview']}")
     page.keyboard.press("ArrowRight")
     if focused()[0] != "1":
         problems.append(f"{label}: ArrowRight at the end of the row moved to {focused()}")
@@ -18494,23 +18494,23 @@ def kamertje_keys(browser, base, problems):
     if page.evaluate("[...document.querySelectorAll('.kv-line')].filter((b) => b.tabIndex === 0).length") != 1:
         problems.append(f"{label}: more than one line in the tab order after moving")
     page.keyboard.press("Home")
-    if focused()[0] != "0" or km_state(page)["preview"] != 0:
-        problems.append(f"{label}: Home gave {focused()}, lit {km_state(page)['preview']}")
+    if focused()[0] != "0" or kv_state(page)["preview"] != 0:
+        problems.append(f"{label}: Home gave {focused()}, lit {kv_state(page)['preview']}")
     page.screenshot(path=str(SHOTS / "kamertje-keys-focus-390x844.png"))
     vm_axe(page, "kamertje-keys", problems)
     page.keyboard.press("Enter")
     page.wait_for_timeout(120)
-    st = km_state(page)
+    st = kv_state(page)
     if not st["lines"][0] or "Lijn tussen A1 en B1." not in page.inner_text("#kamertje-status"):
         problems.append(f"{label}: Enter drew {st['lines'][:3]}, the status says {page.inner_text('#kamertje-status')!r}")
     if focused()[1] != "Lijn tussen A1 en B1, al getekend":
         problems.append(f"{label}: the drawn line is named {focused()[1]!r}")
-    km_wait_child(page)
-    before = km_state(page)
+    kv_wait_child(page)
+    before = kv_state(page)
     page.focus(".kv-line[data-line='0']")
     page.keyboard.press("Enter")
     page.wait_for_timeout(120)
-    after = km_state(page)
+    after = kv_state(page)
     if "Die lijn staat er al." not in page.inner_text("#kamertje-status") or after["history"] != before["history"]:
         problems.append(f"{label}: Enter on a drawn line: {page.inner_text('#kamertje-status')!r}, {before['history']} -> {after['history']} lines")
     bz_done(label, page, errors, foreign, problems)
@@ -18534,7 +18534,7 @@ def kamertje_layouts(browser, base, problems):
             page.evaluate(f"window.__bubbels.kamertje.choose({{ size: '{size}', mode: 'duo', level: 1 }})")
             page.evaluate("window.__bubbels.kamertje.start(1)")
             page.wait_for_timeout(250)
-            cell = km_cell(page)
+            cell = kv_cell(page)
             cells[size] = cell
             if w < h and cell < 44:
                 problems.append(f"{lab}: the cell is {cell} px (under 44) upright")
@@ -18551,7 +18551,7 @@ def kamertje_layouts(browser, base, problems):
             if size in ("3x3", "6x6"):
                 # a few lines and a box, so the picture shows the look
                 for line in ((0, 3, 12, 13) if size == "3x3" else (0, 6, 42, 43)):
-                    km_tap(page, line)
+                    kv_tap(page, line)
                 page.screenshot(path=str(SHOTS / f"kamertje-{size}-{w}x{h}.png"))
             page.locator("#kamertje-back").tap()
             page.wait_for_timeout(150)
@@ -18570,12 +18570,12 @@ def kamertje_layouts(browser, base, problems):
     page.wait_for_timeout(200)
     if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark":
         problems.append(f"{lab}: the page is not dark")
-    km_open(page, "3x3", "cpu", 1)
+    kv_open(page, "3x3", "cpu", 1)
     for _ in range(4):
-        km_wait_child(page)
-        st = km_state(page)
-        km_tap(page, km_pick(st, 3, lambda: 0.3))
-    km_wait_child(page)
+        kv_wait_child(page)
+        st = kv_state(page)
+        kv_tap(page, kv_pick(st, 3, lambda: 0.3))
+    kv_wait_child(page)
     page.screenshot(path=str(SHOTS / "kamertje-dark-360x640.png"))
     vm_axe(page, "kamertje-dark-board", problems)
     page.locator("#kamertje-back").tap()
@@ -18603,7 +18603,7 @@ def kamertje_layouts(browser, base, problems):
     page.click("#kamertje-play")
     page.wait_for_timeout(400)
     groot_check(page, f"kamertje play", 1, problems)
-    cell = km_cell(page)
+    cell = kv_cell(page)
     if cell < 64:
         problems.append(f"{lab}: the cell is {cell} px on a classroom display")
     page.screenshot(path=str(SHOTS / "kamertje-groot-1080p.png"))
