@@ -4,8 +4,9 @@ Dots and Boxes (German: Käsekästchen), in `web/games/kamertje/` (rules in `rul
 the friends' colours and signs, the menu boards and the tile drawn as SVG in `art.js`, the screens in
 `kamertje.js`). Mark's chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub klaar".
 A public-domain pen-and-paper game, played with its usual rules; the board, the art and the computer are our
-own (nothing taken from another app). Behind the release flag `kamertje` (`'test'`: on the acceptance site
-only, until Mark says live).
+own (nothing taken from another app). Behind the release flag `kamertje`: `'test'` (the acceptance site only) until Mark's
+"Top zo goed, mag live" (mail of 12 Dec 2026, 12:59, on the boards per age and the dot-to-dot lines of #359), `true`
+since; the kill switch can turn it off again ([release flags](../reference/release-flags.md)).
 
 ## Rules
 
@@ -148,7 +149,8 @@ the easy and medium computer on them. The full version adds the bigger board of 
 (8-10, tablets only), and Moeilijk (`meta.js`). So every age has a free board, as before (when 2×2 to 4×4 were
 free and the two 8-10 boards, 5×5 and 6×6, full). Locked choices sit in the menu's Volledige versie fold; a tap offers the full version (only OK on
 the website). Mark's first suggestion also put Samen spelen in the full version; it is free here to mirror
-Vier op een rij (one line in `meta.js` to change; the question to Mark is [#352](https://github.com/MWest2020/bazibo/issues/352), default: free).
+Vier op een rij (one line in `meta.js` to change). The question to Mark was [#352](https://github.com/MWest2020/bazibo/issues/352); he did not
+object, so the default stands: Samen spelen is free (closed on 12 Dec 2026, when the game went live).
 
 ## Save
 

@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 45 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 46 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -105,6 +105,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Tigers and Goats (Bagh-Chal) (Tijgers en geitjes (Bagh-Chal))](https://bazibo.nl/en/games/tigers-and-goats-bagh-chal/): no age levels of its own. Hemming in or jumping: two sides with rules of their own.
   An old board game from Nepal. The goats try to hem the tigers in, the tigers jump over goats; a captured goat goes off for a nap in the meadow. Together on one screen, or against the computer as the goats or the tigers. The full version adds a smarter computer.
   NL: Een oud bordspel uit Nepal. De geitjes proberen de tijgers in te sluiten, de tijgers springen over geitjes heen; een gevangen geitje gaat slapen in de wei. Samen op één scherm, of tegen de computer als geitjes of als tijgers. In de volledige versie een slimmere computer.
+- [Dots and Boxes (Kamertje verhuren)](https://bazibo.nl/en/games/dots-and-boxes/): ages 3-10. Thinking ahead, counting and taking turns: never hand your opponent a box.
+  The game of dots and little lines. Take turns drawing a line between two dots; whoever closes a box gets it and goes again. The most boxes wins. Cube, Ball and Tri play along: each box gets the colour and the sign of whoever made it. Together on one screen or against a gentle computer. For ages 3-5 a board of 3 by 3, for 6-7 6 by 6 and for 8-10 8 by 8 (free); the full version adds 5 by 5, 10 by 10 (on a tablet) and a smarter computer.
+  NL: Het spel met stippen en lijntjes. Om de beurt trek je een lijntje tussen twee stippen; wie een hokje dichtmaakt, krijgt het en mag nog een keer. Wie de meeste hokjes heeft, wint. Blokje, Bol en Punt spelen mee: elk hokje krijgt de kleur en het teken van wie het maakte. Samen op één scherm of tegen een lieve computer. Voor 3-5 jaar een bord van 3 bij 3, voor 6-7 jaar 6 bij 6 en voor 8-10 jaar 8 bij 8 (gratis); in de volledige versie ook 5 bij 5, 10 bij 10 (op een tablet) en een slimmere computer.
 - [Chess (Schaken)](https://bazibo.nl/en/games/chess/): no age levels of its own. Chess with every rule: each piece shows where it may go.
   With all the real rules. Tap a piece to see where it may go; only legal moves light up. Together on one screen or against the computer, with a hint on Easy. The full version adds a smarter computer.
   NL: Met alle echte regels. Tik op een stuk en je ziet waar het heen mag; alleen goede zetten lichten op. Samen op één scherm of tegen de computer, met een tip op Makkelijk. In de volledige versie een slimmere computer.

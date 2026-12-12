@@ -56,6 +56,7 @@ BOARD GAMES: TOGETHER OR AGAINST THE COMPUTER
 • Four in a Row, also on a little board where three in a row wins.
 • Checkers: puppy against kitten, or classic. Full version: 10 by 10 too.
 • Tigers and Goats (Bagh-Chal), an old game from Nepal.
+• Dots and Boxes: take turns drawing a line; close a box and it is yours.
 • Chess with all the real rules: tap a piece to see where it may go.
 • Game of the Goose: our own board; your child counts every square.
 • Ludo, and Pachisi, the original from India with six shells.

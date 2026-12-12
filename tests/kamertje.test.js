@@ -553,14 +553,13 @@ test('the game: one tile in Bordspellen, a menu and a board screen, the board po
   assert.doesNotMatch(src, /addEventListener\('pointerdown'[^]*?playLine\([^]*?boardEl\.addEventListener\('pointermove'/, 'never on the finger going down');
 });
 
-test('release flag: kamertje is test (the acceptance site) until Mark says live; off for players', () => {
-  assert.ok(['test', true, false].includes(RELEASE.kamertje));
-  if (RELEASE.kamertje === 'test') {
-    assert.equal(released('kamertje'), false, 'off for players: no tile');
-    assert.equal(resolveFlags(RELEASE, true).kamertje, true, 'on in the test builds');
-    assert.equal(resolveFlags(RELEASE, false).kamertje, false);
-  }
-  const plannen = read('web/nl/plannen/index.html');
-  assert.match(plannen, /<li data-release="kamertje" hidden><strong>Kamertje verhuren<\/strong>/);
-  assert.match(read('web/en/roadmap/index.html'), /<li data-release="kamertje" hidden><strong>Dots and Boxes<\/strong>/);
+// Live on Mark's "Top zo goed, mag live" (mail of 12 Dec 2026, 12:59): true, or false after a kill (promote.yml).
+test('release flag: kamertje is live (true), or false after a kill; its Plannen / Roadmap line follows the flag', () => {
+  assert.ok([true, false].includes(RELEASE.kamertje), 'true, or false after a kill; never back to test');
+  assert.equal(released('kamertje'), RELEASE.kamertje === true);
+  assert.equal(resolveFlags(RELEASE, false).kamertje, RELEASE.kamertje);
+  // the line carries data-release, so a kill hides it again (showReleased); shipped hidden only while off
+  const hidden = RELEASE.kamertje === true ? '' : ' hidden';
+  assert.match(read('web/nl/plannen/index.html'), new RegExp(`<li data-release="kamertje"${hidden}><strong>Kamertje verhuren</strong>`));
+  assert.match(read('web/en/roadmap/index.html'), new RegExp(`<li data-release="kamertje"${hidden}><strong>Dots and Boxes</strong>`));
 });

@@ -59,6 +59,7 @@ BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 • Vier in einer Reihe, auch auf einem kleinen Brett.
 • Dame: Hündchen gegen Kätzchen oder klassisch.
 • Tiger und Ziegen (Bagh-Chal), ein altes Spiel aus Nepal.
+• Käsekästchen: abwechselnd einen Strich ziehen; wer ein Kästchen schließt, bekommt es.
 • Schach mit allen echten Regeln: Tipp eine Figur an und sieh, wohin sie darf.
 • Gänsespiel: Dein Kind zählt jedes Feld selbst.
 • Ludo mit einem Würfel, und Pachisi, das Original aus Indien.

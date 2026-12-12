@@ -275,6 +275,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/tigers-and-goats-bagh-chal/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/kamertje-verhuren/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kamertje-verhuren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dots-and-boxes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dots-and-boxes/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/dots-and-boxes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kamertje-verhuren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dots-and-boxes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dots-and-boxes/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/schaken/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schaken/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/chess/"/>
