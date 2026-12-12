@@ -1,0 +1,106 @@
+/* Kamertje verhuren: home tile, menu extras, board and the friends. The menu is the shell's (css/style.css);
+   the HUD, the friend pickers and the turn chips reuse Vier op een rij's classes (games/vier/vier.css). */
+
+/* ---------- home tile ---------- */
+#tile-kamertje .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-kamertje .tile-art > svg { width: 84px; height: 84px; display: block; }
+
+/* ---------- menu ---------- */
+.option-art .kv-mini { width: 56px; height: 56px; }
+.kv-friend-pick .kv-friend { width: 70px; height: 70px; }
+
+/* ---------- HUD ---------- */
+#kamertje-undo:disabled { opacity: 0.45; }
+#kamertje-undo svg { width: 30px; height: 30px; }
+
+/* ---------- board ---------- */
+#kamertje-stage {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 8px 12px;
+}
+#kamertje-stage.side { flex-direction: row; gap: 14px; }
+#kamertje-stage.side .kv-side { width: 170px; }
+.kv-board {
+  --cell: 48px;
+  --w: 3.76;
+  --h: 3.76;
+  position: relative;
+  flex: none;
+  width: calc(var(--cell) * var(--w));
+  height: calc(var(--cell) * var(--h));
+  border-radius: calc(var(--cell) * 0.34);
+  box-shadow: 0 0 0 2px #ecd9c6, 0 6px 0 #f1dccb, 0 12px 26px rgba(59, 47, 168, 0.16);
+  touch-action: none; /* a pointer-driven board: no scroll or zoom steals a line */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.kv-board.waiting { cursor: default; }
+.kv-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.kv-preview { opacity: 0.9; }
+/* a box just closed: its colour and sign come in with a little pop */
+.kv-box.fresh { animation: kv-pop 0.42s ease-out; transform-box: fill-box; transform-origin: center; }
+.kv-board.wiggle { animation: kv-wiggle 0.4s ease; }
+
+/* one button per line, for the keyboard and screen readers; taps go to the board (it finds the nearest line) */
+.kv-lines { position: absolute; inset: 0; pointer-events: none; }
+.kv-line {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  pointer-events: none;
+}
+.kv-line:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
+
+/* ---------- whose turn, and the score ---------- */
+.kv-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.kv-chip .kv-score {
+  min-width: 1.9em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bz-surface);
+  box-shadow: inset 0 0 0 2px currentColor;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.kv-chip.thinking .token { animation: vier-think 1s ease-in-out infinite; }
+
+/* the end card shows the winner */
+.kv-ov { display: inline-flex; gap: 8px; }
+.ov-art .kv-ov svg { width: 84px; height: 84px; }
+.ov-art .kv-ov.won svg { width: 104px; height: 104px; animation: vier-hop 0.6s ease 0.1s 2; }
+
+/* short sideways phones: the HUD becomes a column on the left, the turn chips beside the board */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-kamertje { flex-direction: row; }
+  .kv-hud { flex: none; width: 104px; }
+  .kv-hud .hud-mid { min-width: 0; text-align: center; }
+  .kv-hud .dogu-title { font-size: 1.05rem; line-height: 1.15; white-space: normal; }
+  #kamertje-stage.side .vier-turn { flex-direction: column; }
+}
+@media (max-width: 360px) {
+  .kv-friend-pick .kv-friend { width: 58px; height: 58px; }
+}
+@media (max-height: 600px) {
+  .ov-art .kv-ov svg { width: 60px; height: 60px; }
+  .ov-art .kv-ov.won svg { width: 72px; height: 72px; }
+}
+
+@keyframes kv-pop { 0% { transform: scale(0.4); opacity: 0.2; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes kv-wiggle { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kv-box.fresh, .kv-board.wiggle, .ov-art .kv-ov.won svg, .kv-chip.thinking .token { animation: none !important; }
+}

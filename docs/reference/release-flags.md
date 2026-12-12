@@ -131,6 +131,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
   gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
   part `verhalen_omusubi`). Off: the story as it is live, five stories on the shelf.
+  `'test'`, waiting for his "live" (his chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub
+  klaar"): the game `kamertje` (Kamertje verhuren / Dots and Boxes / Käsekästchen, in Bordspellen after Tijgers en
+  geitjes): the pen-and-paper game with boards of 2×2 to 6×6 boxes, together or against the computer at three levels,
+  Blokje, Bol and Punt as the players; free the 2×2, 3×3 and 4×4 boards with Samen spelen, Makkelijk and Gemiddeld
+  ([Kamertje verhuren](../games/kamertje.md); smoke part `kamertje`: `kamertje_hidden` checks nothing shows while it is
+  off, and says "nothing to check" once it is on). No other smoke part needs it off: no game or screen of today
+  changes with it; on, Bordspellen gets one tile more. The website gets its pages from `tools/gen-site.mjs` only once
+  it is `true` (`released()`: a `'test'` game has no game page, no line on the teachers' pages and none in
+  `llms.txt`); on Mark's "kamertje live" also make its screenshots (`tools/site_shots.py`) and `npm run stamp`.
   On since 11 Dec 2026 (his mail of 22:29: "ja lage landen live en esopet live"), `'test'` before (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
   fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
   book (about 1250) in our own words, two free, each ending on its moral and the old booklet

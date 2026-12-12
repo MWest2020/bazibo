@@ -39,6 +39,7 @@
     "disco": "dancing along to a song; no goal to reach",
     "dj": "free play with records and sounds; no goal to reach",
     "ganzen": "a dice game; no shipped levels",
+    "kamertje": "a board game against a person or the computer; no shipped levels (every game ends: each turn draws a line and there are finitely many, tests/kamertje.test.js)",
     "kleuren": "free colouring; a page is done when the child says so",
     "kwartet": "a card game against people or the computer; no shipped levels",
     "pachisi": "a dice game; no shipped levels",

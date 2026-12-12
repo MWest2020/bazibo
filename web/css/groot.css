@@ -703,6 +703,33 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 @media (max-width: 360px) { :where(html.groot-scherm) .bagh-spot { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); } }
 @media (max-height: 600px) { :where(html.groot-scherm) .ov-art .bagh-ov svg { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); } }
 @media (max-height: 600px) { :where(html.groot-scherm) .ov-art .bagh-ov.won svg { width: calc(72px * var(--bz-ui)); height: calc(72px * var(--bz-ui)); } }
+/* games/kamertje/kamertje.css */
+:where(html.groot-scherm) #tile-kamertje .tile-art > svg { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); }
+:where(html.groot-scherm) .option-art .kv-mini { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .kv-friend-pick .kv-friend { width: calc(70px * var(--bz-ui)); height: calc(70px * var(--bz-ui)); }
+:where(html.groot-scherm) #kamertje-undo svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
+:where(html.groot-scherm) #kamertje-stage { flex: 1; min-height: 0; min-width: 0; flex-direction: column; gap: calc(12px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); }
+:where(html.groot-scherm) #kamertje-stage.side { flex-direction: row; gap: calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) #kamertje-stage.side .kv-side { width: calc(170px * var(--bz-ui)); }
+:where(html.groot-scherm) .kv-board { --cell: calc(48px * var(--bz-ui)); flex: none; width: calc(var(--cell) * var(--w)); height: calc(var(--cell) * var(--h)); border-radius: calc(var(--cell) * 0.34); box-shadow: 0 0 0 calc(2px * var(--bz-ui)) #ecd9c6, 0 calc(6px * var(--bz-ui)) 0 #f1dccb, 0 calc(12px * var(--bz-ui)) calc(26px * var(--bz-ui)) rgba(59, 47, 168, 0.16); -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+:where(html.groot-scherm) .kv-svg { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) .kv-box.fresh { transform-origin: center; }
+:where(html.groot-scherm) .kv-lines { inset: 0; }
+:where(html.groot-scherm) .kv-line { transform: translate(-50%, -50%); margin: 0; padding: 0; border: 0; border-radius: calc(999px * var(--bz-ui)); background: transparent; }
+:where(html.groot-scherm) .kv-line:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .kv-side { flex-direction: column; gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .kv-chip .kv-score { min-width: 1.9em; padding: 0 calc(6px * var(--bz-ui)); border-radius: calc(999px * var(--bz-ui)); background: var(--bz-surface); box-shadow: inset 0 0 0 calc(2px * var(--bz-ui)) currentColor; font-variant-numeric: tabular-nums; }
+:where(html.groot-scherm) .kv-ov { gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .kv-ov svg { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .kv-ov.won svg { width: calc(104px * var(--bz-ui)); height: calc(104px * var(--bz-ui)); }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-kamertje { flex-direction: row; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .kv-hud { flex: none; width: calc(104px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .kv-hud .hud-mid { min-width: 0; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .kv-hud .dogu-title { font-size: 1.05rem; line-height: 1.15; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #kamertje-stage.side .vier-turn { flex-direction: column; } }
+@media (max-width: 360px) { :where(html.groot-scherm) .kv-friend-pick .kv-friend { width: calc(58px * var(--bz-ui)); height: calc(58px * var(--bz-ui)); } }
+@media (max-height: 600px) { :where(html.groot-scherm) .ov-art .kv-ov svg { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); } }
+@media (max-height: 600px) { :where(html.groot-scherm) .ov-art .kv-ov.won svg { width: calc(72px * var(--bz-ui)); height: calc(72px * var(--bz-ui)); } }
 /* games/schaak/schaak.css */
 :where(html.groot-scherm) #tile-schaak .tile-art > svg { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); filter: drop-shadow(0 calc(3px * var(--bz-ui)) 0 rgba(43, 35, 112, 0.25)); }
 :where(html.groot-scherm) .schaak-how { margin: 0 calc(4px * var(--bz-ui)); font-size: var(--bz-text-m); font-weight: var(--bz-weight-text); line-height: 1.4; max-width: 34em; }

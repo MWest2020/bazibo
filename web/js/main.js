@@ -34,6 +34,7 @@ import '../games/legpuzzel/strings.js';
 import '../games/vier/strings.js';
 import '../games/dammen/strings.js';
 import '../games/baghchal/strings.js';
+import '../games/kamertje/strings.js';
 import '../games/schaak/strings.js';
 import '../games/ganzen/strings.js';
 import '../games/pachisi/strings.js';
@@ -726,6 +727,10 @@ function drawDammenTile() {
 
 function drawBaghchalTile() {
   tileArt('baghchal').innerHTML = TILE_ART.baghchal;
+}
+
+function drawKamertjeTile() {
+  tileArt('kamertje').innerHTML = TILE_ART.kamertje;
 }
 
 function drawSchaakTile() {
@@ -1478,6 +1483,7 @@ async function boot() {
   drawVierTile();
   drawDammenTile();
   drawBaghchalTile();
+  drawKamertjeTile();
   drawSchaakTile();
   drawGanzenTile();
   drawPachisiTile();
@@ -1542,6 +1548,7 @@ async function boot() {
       vier: games.vier.testHook(),
       dam: games.dammen.testHook(),
       bagh: games.baghchal.testHook(),
+      kamertje: games.kamertje.testHook(),
       schaak: games.schaak.testHook(),
       gans: games.ganzen.testHook(),
       pachisi: games.pachisi.testHook(),
@@ -1627,6 +1634,7 @@ function onBack() {
   else if (action === 'vier-coop-back') games.vier.coopBack();
   else if (action === 'dammen-menu') games.dammen.leave();
   else if (action === 'baghchal-menu') games.baghchal.leave();
+  else if (action === 'kamertje-menu') games.kamertje.leave();
   else if (action === 'schaak-menu') games.schaak.leave();
   else if (action === 'ganzen-menu') games.ganzen.leave();
   else if (action === 'pachisi-menu') games.pachisi.leave();

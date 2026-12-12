@@ -18142,6 +18142,477 @@ def schaak_terug(browser, base, problems):
     bz_done(lab, page, errors, foreign, problems)
     ctx.close()
 
+# ---------- Kamertje verhuren (Dots and Boxes) ----------
+# Hidden from players until Mark says "live" (RELEASE.kamertje in web/js/release.js, 'test'): the parts below
+# turn the flag on for their page (?test only); kamertje_hidden checks that without it there is no way in.
+KAMERTJE_ON = {"kamertje": True}
+
+
+def kv_state(page):
+    return page.evaluate("window.__bubbels.kamertje.state()")
+
+
+def kv_geom(n):
+    """The board's lines and boxes as rules.js numbers them (n x n boxes): (H, L, box -> its 4 lines, line -> its boxes)."""
+    H = (n + 1) * n
+    L = H + n * (n + 1)
+    box_lines = [[r * n + c, (r + 1) * n + c, H + r * (n + 1) + c, H + r * (n + 1) + c + 1] for r in range(n) for c in range(n)]
+    line_boxes = [[] for _ in range(L)]
+    for b, ls in enumerate(box_lines):
+        for l in ls:
+            line_boxes[l].append(b)
+    return H, L, box_lines, line_boxes
+
+
+def kv_pick(st, n, rnd):
+    """A child's simple strategy: take a box when there is one, else a line that gives no third side, else any."""
+    _, L, box_lines, line_boxes = kv_geom(n)
+    lines, boxes = st["lines"], st["boxes"]
+    sides = [sum(1 for l in box_lines[b] if lines[l]) for b in range(n * n)]
+    free = [i for i in range(L) if not lines[i]]
+    caps = [i for i in free if any(not boxes[b] and sides[b] == 3 for b in line_boxes[i])]
+    if caps:
+        return caps[0]
+    safe = [i for i in free if all(boxes[b] or sides[b] < 2 for b in line_boxes[i])]
+    pool = safe or free
+    return pool[int(rnd() * len(pool))]
+
+
+def kv_line_xy(page, i):
+    b = page.locator(f".kv-line[data-line='{i}']").bounding_box()
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+
+def kv_tap(page, i):
+    """A real tap on line i: the finger goes down on the line's middle and lets go (the board finds the line)."""
+    x, y = kv_line_xy(page, i)
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(60)
+
+
+def kv_wait_child(page, timeout=8000):
+    """Until it is the child's turn (or the game is over)."""
+    return bz_wait(page, "(() => { const s = window.__bubbels.kamertje.state(); return !!s && (!!s.over || (s.turn === 1 && !s.busy)); })()", timeout)
+
+
+def kv_open(page, size, mode="cpu", level=1):
+    """From the home screen into a game by real taps: the tile, the board, the opponent, Spelen."""
+    page.locator("#tile-kamertje").scroll_into_view_if_needed()
+    page.locator("#tile-kamertje").tap()
+    page.wait_for_timeout(250)
+    choose(page, f"#kamertje-menu .option-card.size-{size}", tap=True)
+    page.wait_for_timeout(80)
+    choose(page, "#kamertje-menu .option-card.mode-duo" if mode == "duo" else f"#kamertje-menu .kv-level[data-level='{level}']", tap=True)
+    page.wait_for_timeout(80)
+    page.locator("#kamertje-play").scroll_into_view_if_needed()
+    page.locator("#kamertje-play").tap()
+    page.wait_for_timeout(300)
+
+
+def kv_cell(page):
+    return page.evaluate("parseFloat(getComputedStyle(document.querySelector('#kamertje-board')).getPropertyValue('--cell'))")
+
+
+def kamertje_hidden(browser, base, problems):
+    """Kamertje verhuren while its release flag is off, at 390x844 under the real CSP: no tile and Bordspellen as
+    before (Tijgers en geitjes in it), no way in by #kamertje or ?game=kamertje, the flag cannot be turned on
+    without ?test, and its line on Plannen and Roadmap stays hidden."""
+    label = "kamertje hidden"
+    if not flag_off("kamertje"):
+        print("kamertje hidden: RELEASE.kamertje is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html?test#kamertje", "/index.html?game=kamertje#kamertje", "/index.html#kamertje-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(KAMERTJE_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='kamertje']").count():
+            problems.append(f"{label} {url}: a Kamertje tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        board = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=board] .tile')].map((t) => t.dataset.game)")
+        if "kamertje" in board or "baghchal" not in board:
+            problems.append(f"{label} {url}: Bordspellen shows {board}")
+        if "Kamertje" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Kamertje")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name, other in (("nl/plannen/index.html", "Kamertje verhuren", "Tijgers en geitjes"), ("en/roadmap/index.html", "Dots and Boxes", "Tigers and Goats")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        if f"{name}:" in text or other not in text:
+            problems.append(f"{label}: {path} shows {name!r}: {name + ':' in text}, {other!r}: {other in text}")
+    ctx.close()
+
+
+def kamertje_flow(browser, base, problems):
+    """Kamertje verhuren at 360x640 by real touch under the real CSP, the flag on: the tile in Bordspellen; the menu
+    (2x2, 3x3, 4x4 open, 5x5, 6x6 and Moeilijk in the fold offering only OK on the web; axe); a game against easy on
+    3x3: a finger that goes down on a line lights it and draws nothing when it slides off the board; then a whole
+    game by real taps with a child's simple strategy (take a box, never a third side), a take-back, the back button
+    and Verder spelen; the end: the final board with "Bekijk hoe het afliep." and Verder, the end card with Bekijk
+    het bord, the win counted once (taken back after the end and won again: still one); at most four games until
+    the child wins. Samen spelen on 2x2: a closed box keeps the turn (the extra line), the status says so, a
+    take-back of the last line, played to the end, nothing counted. axe on the board and the end."""
+    import random
+    label = "kamertje"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640, csp=True, release=KAMERTJE_ON)
+    bz_tile(page, "kamertje", "Kamertje verhuren", "Bordspellen", label, problems)
+    if where(page) != ["kamertje-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#kamertje-menu .option-card[class*='size-']", "els => els.map((e) => [[...e.classList].find((c) => c.startsWith('size-')), e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["size-2x2", False, False], ["size-3x3", False, False], ["size-4x4", False, False], ["size-5x5", True, True], ["size-6x6", True, True]]
+    if sorted(cards) != sorted(want):
+        problems.append(f"{label}: the board cards are {cards}")
+    page.screenshot(path=str(SHOTS / "kamertje-menu-360x640.png"), full_page=True)
+    vm_axe(page, "kamertje-menu", problems)
+    bz_locked_offers_ok(page, "#kamertje-menu .option-card.size-6x6", "kamertje-menu", label, problems)
+    bz_locked_offers_ok(page, "#kamertje-menu .kv-level[data-level='3']", "kamertje-menu", label, problems)
+    vm_axe(page, "kamertje-menu-fold", problems)
+    page.locator("#screen-kamertje-menu [data-go=home]").tap()
+    page.wait_for_timeout(200)
+    rnd = random.Random(7).random
+    won = False
+    for attempt in range(4):
+        kv_open(page, "3x3", "cpu", 1)
+        st = kv_state(page)
+        if where(page) != ["kamertje", False] or not st or st["setup"] != {"size": "3x3", "mode": "cpu", "level": 1}:
+            problems.append(f"{label}: Spelen opened {where(page)} {st and st['setup']}")
+            break
+        cell = kv_cell(page)
+        if cell < 44:
+            problems.append(f"{label}: the 3x3 board's cell is {cell} px at 360x640")
+        if attempt == 0:
+            if "Tik op een lijn" not in page.inner_text("#kamertje-status"):
+                problems.append(f"{label}: the first status says {page.inner_text('#kamertje-status')!r}")
+            page.screenshot(path=str(SHOTS / "kamertje-board-3x3-360x640.png"))
+            vm_axe(page, "kamertje-board", problems)
+            # a finger down on a line lights it; sliding off the board and letting go draws nothing
+            x, y = kv_line_xy(page, 4)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+            page.wait_for_timeout(80)
+            if kv_state(page)["preview"] != 4:
+                problems.append(f"{label}: a finger on line 4 lights {kv_state(page)['preview']}")
+            page.screenshot(path=str(SHOTS / "kamertje-finger-down-360x640.png"))
+            box = page.locator("#kamertje-board").bounding_box()
+            for k in range(1, 6):
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + (box["y"] + box["height"] + 90 - y) * k / 5, "id": 1}]})
+                page.wait_for_timeout(20)
+            if kv_state(page)["preview"] != -1:
+                problems.append(f"{label}: off the board a line is still lit ({kv_state(page)['preview']})")
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_timeout(150)
+            if kv_state(page)["history"] != 0:
+                problems.append(f"{label}: a finger that slid off the board drew a line")
+        moves = 0
+        took_back = back_done = False
+        while kv_wait_child(page) and not kv_state(page)["over"] and moves < 40:
+            st = kv_state(page)
+            kv_tap(page, kv_pick(st, 3, rnd))
+            moves += 1
+            after = kv_state(page)
+            if after["history"] <= st["history"]:
+                problems.append(f"{label}: a tap on a free line drew nothing")
+                break
+            if attempt == 0 and not took_back and moves == 3:
+                kv_wait_child(page)
+                before = kv_state(page)
+                page.locator("#kamertje-undo").tap()
+                page.wait_for_timeout(150)
+                st2 = kv_state(page)
+                if st2["history"] >= before["history"] or st2["turn"] != 1 or st2["busy"]:
+                    problems.append(f"{label}: the take-back left {st2['history']} lines (was {before['history']}), turn {st2['turn']}")
+                took_back = True
+            if attempt == 0 and not back_done and moves == 5:
+                page.locator("#kamertje-back").tap()
+                page.wait_for_timeout(200)
+                if not page.is_visible("#kamertje-continue"):
+                    problems.append(f"{label}: the back button did not lead to the menu with Verder spelen")
+                else:
+                    page.locator("#kamertje-continue").tap()
+                    page.wait_for_timeout(200)
+                back_done = True
+        st = kv_state(page)
+        if not st["over"]:
+            problems.append(f"{label}: the game against easy did not end ({st['history']} lines)")
+            break
+        page.wait_for_timeout(300)
+        status = page.inner_text("#kamertje-status")
+        if "Bekijk hoe het afliep." not in status or not page.is_visible("#kamertje-end") or where(page)[1]:
+            problems.append(f"{label}: the end shows {status!r}, Verder {page.is_visible('#kamertje-end')}, card {where(page)[1]}")
+        print(f"[kamertje] easy game {attempt + 1}: {st['over']}")
+        if st["over"].get("winner") != 1:
+            page.locator("#kamertje-end").tap()
+            page.wait_for_timeout(250)
+            if attempt == 0:
+                page.screenshot(path=str(SHOTS / "kamertje-end-card-lost-360x640.png"))
+            page.click("#ov-buttons button >> text=Menu")
+            page.wait_for_timeout(200)
+            page.locator("#screen-kamertje-menu [data-go=home]").tap()
+            page.wait_for_timeout(200)
+            continue
+        won = True
+        page.screenshot(path=str(SHOTS / "kamertje-end-board-360x640.png"))
+        vm_axe(page, "kamertje-end", problems)
+        page.locator("#kamertje-end").tap()
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(SHOTS / "kamertje-end-card-360x640.png"))
+        if page.inner_text("#ov-title").strip() != "Jij wint!" or card_buttons(page)[:1] != ["Nog een keer"] or "Bekijk het bord" not in card_buttons(page):
+            problems.append(f"{label}: the win card says {page.inner_text('#ov-title')!r} with {card_buttons(page)}")
+        vm_axe(page, "kamertje-end-card", problems)
+        stars = page.evaluate("(window.__bubbels.save().games.kamertje || {}).stars || {}")
+        if stars.get("cpu-3x3-1") != 1:
+            problems.append(f"{label}: the win was not counted once: {stars}")
+        # taken back after the end and played out again: still one win for this game
+        page.click("#ov-buttons button >> text=Bekijk het bord")
+        page.wait_for_timeout(200)
+        page.locator("#kamertje-undo").tap()
+        page.wait_for_timeout(200)
+        if kv_state(page)["over"] or page.is_visible("#kamertje-end"):
+            problems.append(f"{label}: the take-back after the end left the end line")
+        guard = 0
+        while kv_wait_child(page) and not kv_state(page)["over"] and guard < 20:
+            kv_tap(page, kv_pick(kv_state(page), 3, rnd))
+            guard += 1
+        page.wait_for_timeout(200)
+        stars = page.evaluate("(window.__bubbels.save().games.kamertje || {}).stars || {}")
+        if stars.get("cpu-3x3-1") != 1:
+            problems.append(f"{label}: one game counted twice after a take-back: {stars}")
+        page.locator("#kamertje-back").tap()
+        page.wait_for_timeout(200)
+        if "1" not in page.inner_text("#kamertje-menu .kv-level[data-level='1']"):
+            problems.append(f"{label}: the menu does not show the win on Makkelijk")
+        page.locator("#screen-kamertje-menu [data-go=home]").tap()
+        page.wait_for_timeout(200)
+        break
+    if not won:
+        problems.append(f"{label}: four games with the simple strategy never beat easy")
+    # Samen spelen on 2x2: box 0 is top 0, bottom 2, left 6, right 7
+    kv_open(page, "2x2", "duo")
+    st = kv_state(page)
+    if not st or st["setup"]["mode"] != "duo":
+        problems.append(f"{label}: Samen spelen opened {st and st['setup']}")
+    else:
+        first = st["turn"]
+        for line in (0, 6, 2, 7):
+            kv_tap(page, line)
+            page.wait_for_timeout(80)
+        st = kv_state(page)
+        closer = 2 if first == 1 else 1
+        if st["boxes"][0] != closer or st["turn"] != closer or st["scores"][closer - 1] != 1:
+            problems.append(f"{label}: Samen, the fourth side: boxes {st['boxes']}, turn {st['turn']}, scores {st['scores']}")
+        status = page.inner_text("#kamertje-status")
+        name = "Bol" if closer == 2 else "Blokje"
+        if f"Een hokje voor {name}!" not in status:
+            problems.append(f"{label}: Samen, the status after a box says {status!r}")
+        page.screenshot(path=str(SHOTS / "kamertje-samen-2x2-360x640.png"))
+        page.locator("#kamertje-undo").tap()
+        page.wait_for_timeout(150)
+        st2 = kv_state(page)
+        if st2["history"] != 3 or st2["boxes"][0] != 0 or st2["turn"] != closer:
+            problems.append(f"{label}: Samen, the take-back of the last line left {st2['history']} lines, boxes {st2['boxes']}, turn {st2['turn']}")
+        guard = 0
+        while not kv_state(page)["over"] and guard < 20:
+            s = kv_state(page)
+            kv_tap(page, next(i for i, v in enumerate(s["lines"]) if not v))
+            guard += 1
+        st = kv_state(page)
+        if not st["over"]:
+            problems.append(f"{label}: Samen did not end")
+        if any(not key.startswith("cpu-3x3-") for key in page.evaluate("Object.keys((window.__bubbels.save().games.kamertje || {}).stars || {})")):
+            problems.append(f"{label}: a game played together was counted")
+        page.screenshot(path=str(SHOTS / "kamertje-samen-end-360x640.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # start to finish at 390x844 too (AGENTS.md: every new game from its tile to the end card by real taps)
+    lab = f"{label} 390x844"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=KAMERTJE_ON)
+    kv_open(page, "2x2", "cpu", 2)
+    guard = 0
+    while kv_wait_child(page) and not kv_state(page)["over"] and guard < 20:
+        kv_tap(page, kv_pick(kv_state(page), 2, rnd))
+        guard += 1
+    page.wait_for_timeout(300)
+    if not kv_state(page)["over"] or not page.is_visible("#kamertje-end"):
+        problems.append(f"{lab}: the game against medium on 2x2 did not end with Verder ({kv_state(page)['history']} lines)")
+    else:
+        page.locator("#kamertje-end").tap()
+        page.wait_for_timeout(300)
+        title = page.inner_text("#ov-title").strip()
+        if title not in ("Jij wint!", "De computer wint", "Gelijkspel!") or "Nog een keer" not in card_buttons(page):
+            problems.append(f"{lab}: the end card says {title!r} with {card_buttons(page)}")
+        page.screenshot(path=str(SHOTS / "kamertje-end-card-390x844.png"))
+        page.click("#ov-buttons button >> text=Nog een keer")
+        page.wait_for_timeout(300)
+        st = kv_state(page)
+        if st["over"] or st["history"] > 1 or where(page) != ["kamertje", False]:
+            problems.append(f"{lab}: Nog een keer left {st['history']} lines, over {st['over']}, {where(page)}")
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+
+
+def kamertje_keys(browser, base, problems):
+    """Kamertje verhuren by keyboard at 390x844: one line in the tab order (a roving focus), the arrows move it
+    (left, right, down, Home), each named "Lijn tussen A1 en B1" and lit on the board while it has the focus;
+    Enter draws it (the name becomes "..., al getekend" and the status says it); Enter on a drawn line only
+    says "Die lijn staat er al."; axe on the board with the focus on a line."""
+    label = "kamertje keys"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, touch=False, release=KAMERTJE_ON)
+    page.click("#tile-kamertje")
+    page.wait_for_timeout(250)
+    page.click("#kamertje-menu .option-card.size-2x2")
+    page.click("#kamertje-menu .kv-level[data-level='1']")
+    page.click("#kamertje-play")
+    page.wait_for_timeout(300)
+    focusable = page.evaluate("[...document.querySelectorAll('.kv-line')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.line)")
+    if focusable != ["1"]:
+        problems.append(f"{label}: the lines in the tab order: {focusable}")
+    page.focus(".kv-line[data-line='1']")
+    def focused():
+        return page.evaluate("[document.activeElement.dataset.line, document.activeElement.getAttribute('aria-label'), document.activeElement.tabIndex]")
+    if focused()[1] != "Lijn tussen B1 en C1" or kv_state(page)["preview"] != 1:
+        problems.append(f"{label}: the first line is {focused()}, lit {kv_state(page)['preview']}")
+    page.keyboard.press("ArrowRight")
+    if focused()[0] != "1":
+        problems.append(f"{label}: ArrowRight at the end of the row moved to {focused()}")
+    page.keyboard.press("ArrowLeft")
+    if focused()[:2] != ["0", "Lijn tussen A1 en B1"]:
+        problems.append(f"{label}: ArrowLeft gave {focused()}")
+    page.keyboard.press("ArrowDown")
+    if focused()[1] not in ("Lijn tussen A1 en A2", "Lijn tussen B1 en B2"):
+        problems.append(f"{label}: ArrowDown gave {focused()}")
+    if page.evaluate("[...document.querySelectorAll('.kv-line')].filter((b) => b.tabIndex === 0).length") != 1:
+        problems.append(f"{label}: more than one line in the tab order after moving")
+    page.keyboard.press("Home")
+    if focused()[0] != "0" or kv_state(page)["preview"] != 0:
+        problems.append(f"{label}: Home gave {focused()}, lit {kv_state(page)['preview']}")
+    page.screenshot(path=str(SHOTS / "kamertje-keys-focus-390x844.png"))
+    vm_axe(page, "kamertje-keys", problems)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(120)
+    st = kv_state(page)
+    if not st["lines"][0] or "Lijn tussen A1 en B1." not in page.inner_text("#kamertje-status"):
+        problems.append(f"{label}: Enter drew {st['lines'][:3]}, the status says {page.inner_text('#kamertje-status')!r}")
+    if focused()[1] != "Lijn tussen A1 en B1, al getekend":
+        problems.append(f"{label}: the drawn line is named {focused()[1]!r}")
+    kv_wait_child(page)
+    before = kv_state(page)
+    page.focus(".kv-line[data-line='0']")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(120)
+    after = kv_state(page)
+    if "Die lijn staat er al." not in page.inner_text("#kamertje-status") or after["history"] != before["history"]:
+        problems.append(f"{label}: Enter on a drawn line: {page.inner_text('#kamertje-status')!r}, {before['history']} -> {after['history']} lines")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def kamertje_layouts(browser, base, problems):
+    """Kamertje verhuren on every board (the full version) at 320x568, 360x640, 390x844 and sideways at 568x320 and
+    844x390: the board, the turn chips, back and take-back on screen, the board clear of the side panel, no sideways
+    scroll, and the cell (each line's own area) 44 px or more upright; then the dark look (Donker by a real tap,
+    axe on the board) and a classroom display (1920x1080 with groot-scherm: the menu and the board big enough)."""
+    label = "kamertje layouts"
+    for w, h in ((320, 568), (360, 640), (390, 844), (568, 320), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=KAMERTJE_ON)
+        page.locator("#tile-kamertje").scroll_into_view_if_needed()
+        page.locator("#tile-kamertje").tap()
+        page.wait_for_timeout(200)
+        cells = {}
+        for size in ("2x2", "3x3", "4x4", "5x5", "6x6"):
+            lab = f"{label} {w}x{h} {size}"
+            page.evaluate(f"window.__bubbels.kamertje.choose({{ size: '{size}', mode: 'duo', level: 1 }})")
+            page.evaluate("window.__bubbels.kamertje.start(1)")
+            page.wait_for_timeout(250)
+            cell = kv_cell(page)
+            cells[size] = cell
+            if w < h and cell < 44:
+                problems.append(f"{lab}: the cell is {cell} px (under 44) upright")
+            if cell < 36:
+                problems.append(f"{lab}: the cell is {cell} px")
+            for sel in ("#kamertje-board", "#kamertje-turn", "#kamertje-back", "#kamertje-undo"):
+                r = page.locator(sel).bounding_box()
+                if not bz_on_screen(r, w, h):
+                    problems.append(f"{lab}: {sel} off screen ({r})")
+            if bz_overlap(page.locator("#kamertje-board").bounding_box(), page.locator("#kamertje-turn").bounding_box()):
+                problems.append(f"{lab}: the turn chips overlap the board")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-kamertje').scrollWidth > innerWidth"):
+                problems.append(f"{lab}: sideways scroll")
+            if size in ("3x3", "6x6"):
+                # a few lines and a box, so the picture shows the look
+                for line in ((0, 3, 12, 13) if size == "3x3" else (0, 6, 42, 43)):
+                    kv_tap(page, line)
+                page.screenshot(path=str(SHOTS / f"kamertje-{size}-{w}x{h}.png"))
+            page.locator("#kamertje-back").tap()
+            page.wait_for_timeout(150)
+        print(f"[kamertje {w}x{h}] cells {cells}")
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+    # the dark look: Donker by a real tap, then a game; the board keeps its paper, the chips their contrast
+    lab = f"{label} dark"
+    ctx, page, errors = donker_ctx(browser, "dark", 360, 640, release={**KAMERTJE_ON, **DONKER_ON})
+    start_page(page, base + "/index.html?test", lab)
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-theme [data-theme-choice='dark']").click()
+    page.wait_for_timeout(300)
+    start_page(page, base + "/index.html?test", lab)
+    page.wait_for_timeout(200)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark":
+        problems.append(f"{lab}: the page is not dark")
+    kv_open(page, "3x3", "cpu", 1)
+    for _ in range(4):
+        kv_wait_child(page)
+        st = kv_state(page)
+        kv_tap(page, kv_pick(st, 3, lambda: 0.3))
+    kv_wait_child(page)
+    page.screenshot(path=str(SHOTS / "kamertje-dark-360x640.png"))
+    vm_axe(page, "kamertje-dark-board", problems)
+    page.locator("#kamertje-back").tap()
+    page.wait_for_timeout(200)
+    vm_axe(page, "kamertje-dark-menu", problems)
+    page.screenshot(path=str(SHOTS / "kamertje-dark-menu-360x640.png"), full_page=True)
+    if real_errors(page, errors):
+        problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+    # a classroom display
+    lab = f"{label} groot"
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
+                              has_touch=True, locale="nl-NL", reduced_motion="reduce")
+    ctx.add_init_script(release_on({**GROOT_ON, **KAMERTJE_ON}))
+    page = ctx.new_page()
+    watch_requests(page)
+    start_page(page, base + "/index.html?test", lab)
+    page.wait_for_timeout(300)
+    if not page.evaluate("document.documentElement.classList.contains('groot-scherm')"):
+        problems.append(f"{lab}: no groot-scherm at 1920x1080")
+    page.locator("#tile-kamertje").scroll_into_view_if_needed()
+    page.locator("#tile-kamertje").click()
+    page.wait_for_timeout(300)
+    groot_check(page, f"kamertje menu", 1, problems)
+    page.click("#kamertje-play")
+    page.wait_for_timeout(400)
+    groot_check(page, f"kamertje play", 1, problems)
+    cell = kv_cell(page)
+    if cell < 64:
+        problems.append(f"{lab}: the cell is {cell} px on a classroom display")
+    page.screenshot(path=str(SHOTS / "kamertje-groot-1080p.png"))
+    errs = real_errors(page, page._bz_errors)
+    if errs:
+        problems.append(f"{lab}: page errors {errs[:3]}")
+    ctx.close()
+
+
 # ---------- Verf mengen (Mixing Paint) ----------
 # Hidden from players until Mark says "live" (RELEASE.verf in web/js/release.js): the parts below
 # turn the flag on for their page (?test only), so the game is still played start to finish;
@@ -25304,6 +25775,7 @@ def groot_scherm_4k(browser, base, problems):
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
+         "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
          "schaak-terug": (schaak_terug,),
@@ -25428,6 +25900,10 @@ FULL_RUN = [
     ("baghchal_flow", baghchal_flow),
     ("baghchal_back_mid_move", baghchal_back_mid_move),
     ("baghchal_layouts", baghchal_layouts),
+    ("kamertje_hidden", kamertje_hidden),
+    ("kamertje_flow", kamertje_flow),
+    ("kamertje_keys", kamertje_keys),
+    ("kamertje_layouts", kamertje_layouts),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),

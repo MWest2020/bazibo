@@ -97,6 +97,7 @@
   <link rel="modulepreload" href="games/vier/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kamertje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schaak/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/ganzen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/pachisi/meta.js" fetchpriority="low">
@@ -173,6 +174,7 @@
   <link rel="modulepreload" href="games/vier/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kamertje/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schaak/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/ganzen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/pachisi/strings.js" fetchpriority="low">
@@ -223,6 +225,7 @@
   <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/baghchal/baghchal.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kamertje/kamertje.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schaak/schaak.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/ganzen/ganzen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/pachisi/pachisi.css" media="print" data-app-styles>
@@ -752,6 +755,40 @@
           <div id="baghchal-meadow" class="bagh-meadow" role="img" aria-label="De wei"></div>
           <p id="baghchal-status" class="vier-status" aria-live="polite"></p>
           <button id="baghchal-end" class="btn primary vier-end" type="button" aria-describedby="baghchal-status" hidden><span data-i18n="end.open">Verder</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kamertje verhuren: choose the board, the opponent and the friends -->
+    <section id="screen-kamertje-menu" class="screen" data-i18n-aria="games.kamertje" aria-label="Kamertje verhuren">
+      <header class="bar">
+        <button class="btn icon" type="button" data-go="home" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="kamertje.menu">Kamertje verhuren</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll with-actions"><div id="kamertje-menu" class="menu kv-menu"></div></div>
+    </section>
+
+    <!-- Kamertje verhuren: the board of dots, a button per line for keys and screen readers -->
+    <section id="screen-kamertje" class="screen" data-i18n-aria="games.kamertje" aria-label="Kamertje verhuren">
+      <header class="bar dogu-hud vier-hud kv-hud">
+        <button id="kamertje-back" class="btn icon" type="button" data-i18n-aria="kamertje.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="kamertje-sub" class="hud-level"></div>
+          <div id="kamertje-title" class="dogu-title"></div>
+        </div>
+        <button id="kamertje-undo" class="btn icon" type="button" data-i18n-aria="kamertje.undo" aria-label="Zet terugnemen"></button>
+      </header>
+      <div id="kamertje-stage">
+        <div id="kamertje-board" class="kv-board" role="group" data-i18n-aria="kamertje.boardLabel" aria-label="Het bord: tik op een lijn tussen twee stippen. Met de pijltjes kies je een lijn, met Enter teken je hem."></div>
+        <div class="vier-side kv-side">
+          <div id="kamertje-turn" class="vier-turn" role="group" data-i18n-aria="kamertje.turnAria" aria-label="Wie is aan de beurt"></div>
+          <p id="kamertje-status" class="vier-status" aria-live="polite"></p>
+          <button id="kamertje-end" class="btn primary vier-end" type="button" aria-describedby="kamertje-status" hidden><span data-i18n="end.open">Verder</span></button>
         </div>
       </div>
     </section>

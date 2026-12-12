@@ -24,6 +24,7 @@ const GAMES = [
   { id: 'dammen', file: 'games/dammen/dammen.js', over: 'g.over' },
   { id: 'baghchal', file: 'games/baghchal/baghchal.js', over: 'g.over' },
   { id: 'vier', file: 'games/vier/vier.js', over: 'game.over' },
+  { id: 'kamertje', file: 'games/kamertje/kamertje.js', over: 'game.over' }, // the same end since its first version
 ];
 
 test('the flag: test (on the acceptance site), true or false after Mark\'s word', () => {
