@@ -15523,6 +15523,17 @@ def herstart_break(page, path, which):
     return failed
 
 
+def herstart_splash_gone(page, ms=1000):
+    """Whether the splash leaves the page within `ms`. hideSplash (js/main.js) fades it at data-home and removes
+    it 250 ms later, and data-ready can come before that: checking the count right at data-ready flaked once
+    (PR #355, "after Opnieuw proberen 3 loads, splash 1")."""
+    try:
+        page.wait_for_selector("#splash", state="detached", timeout=ms)
+        return True
+    except PlaywrightTimeout:
+        return False
+
+
 def herstart_card_shown(page):
     return page.evaluate("(() => { const c = document.querySelector('#splash .herstart-card'); return c ? [c.querySelector('h2').textContent, c.querySelector('p').textContent, c.querySelector('button').textContent] : null; })()")
 
@@ -15553,7 +15564,7 @@ def herstart_start(browser, base, problems):
         problems.append(f"{label}: ready only after {took:.1f} s: the reload came from the backstop, not from the failed script")
     if page.evaluate(f"sessionStorage.getItem('{HERSTART_KEY}')") != "1":
         problems.append(f"{label}: the session's mark of the one reload is not set")
-    if herstart_card_shown(page) or page.locator("#splash").count():
+    if herstart_card_shown(page) or not herstart_splash_gone(page):
         problems.append(f"{label}: the splash or the card is still there after a good second start")
     if page.locator("#tile-groups .tile").count() < 40:
         problems.append(f"{label}: the home screen has {page.locator('#tile-groups .tile').count()} tiles")
@@ -15594,7 +15605,7 @@ def herstart_card(browser, base, problems):
             page.locator("#splash .herstart-retry").tap()
             try:
                 page.wait_for_selector("html[data-ready='1']", timeout=30000)
-                if page._hs_loads != 3 or page.locator("#splash").count():
+                if page._hs_loads != 3 or not herstart_splash_gone(page):
                     problems.append(f"{label}: after Opnieuw proberen {page._hs_loads} loads, splash {page.locator('#splash').count()}")
             except PlaywrightTimeout:
                 problems.append(f"{label}: Opnieuw proberen with the module back did not start")
@@ -18146,6 +18157,10 @@ def schaak_terug(browser, base, problems):
 # Hidden from players until Mark says "live" (RELEASE.kamertje in web/js/release.js, 'test'): the parts below
 # turn the flag on for their page (?test only); kamertje_hidden checks that without it there is no way in.
 KAMERTJE_ON = {"kamertje": True}
+# The seed for the computer's dice in kamertje_flow: with Random(7) for the child, the first game against easy
+# is a win (7-2). A change to ai.js or kv_pick that uses the dice differently plays other games: the part then
+# says so every run (not by chance), and a new seed is picked with KAMERTJE_SEED=<n> tests/smoke.py kamertje.
+KAMERTJE_SEED = int(os.environ.get("KAMERTJE_SEED", "1"))
 
 
 def kv_state(page):
@@ -18262,7 +18277,7 @@ def kamertje_flow(browser, base, problems):
     game by real taps with a child's simple strategy (take a box, never a third side), a take-back, the back button
     and Verder spelen; the end: the final board with "Bekijk hoe het afliep." and Verder, the end card with Bekijk
     het bord, the win counted once (taken back after the end and won again: still one); at most four games until
-    the child wins. Samen spelen on 2x2: a closed box keeps the turn (the extra line), the status says so, a
+    the child wins, both sides seeded (KAMERTJE_SEED), so the same games every run: the first is a win. Samen spelen on 2x2: a closed box keeps the turn (the extra line), the status says so, a
     take-back of the last line, played to the end, nothing counted. axe on the board and the end."""
     import random
     label = "kamertje"
@@ -18281,7 +18296,11 @@ def kamertje_flow(browser, base, problems):
     vm_axe(page, "kamertje-menu-fold", problems)
     page.locator("#screen-kamertje-menu [data-go=home]").tap()
     page.wait_for_timeout(200)
+    # Both sides seeded, so this part plays the same games every run (it once lost four in a row by chance,
+    # run 48911298482): the child's strategy with Random(7), the computer's dice through the test hook. Whether
+    # the simple strategy beats easy *often enough* is the unit test's job (tests/kamertje.test.js, 200 games).
     rnd = random.Random(7).random
+    page.evaluate(f"window.__bubbels.kamertje.seed({KAMERTJE_SEED})")
     won = False
     for attempt in range(4):
         kv_open(page, "3x3", "cpu", 1)
@@ -18362,6 +18381,8 @@ def kamertje_flow(browser, base, problems):
             page.wait_for_timeout(200)
             continue
         won = True
+        if attempt > 0 and "KAMERTJE_SEED" not in os.environ:
+            problems.append(f"{label}: the seeded first game is no longer a win (won game {attempt + 1}): pick a new KAMERTJE_SEED")
         page.screenshot(path=str(SHOTS / "kamertje-end-board-360x640.png"))
         vm_axe(page, "kamertje-end", problems)
         page.locator("#kamertje-end").tap()
