@@ -143,9 +143,9 @@ frame of the page's opacity and text, the boxes of the picture, the text and the
 ## Uit de Lage Landen (the second shelf)
 
 Mark's reply of 11 Dec 2026, 13:07, to the research into Dutch and Flemish tales (mail of that morning): "ja,
-lage landen, en deels betaald. deels vrij". Behind its own release flag `'verhalen-lage-landen'` (`'test'`: the
-acceptance site and the PR previews only; off, players see the one book Van over de wereld, and
-no story of it opens). Book `laag` in `SHELVES`, with its `flag`; the home screen shows the book
+lage landen, en deels betaald. deels vrij". Behind its own release flag `'verhalen-lage-landen'`: live (`true`) since Mark's
+mail of 11 Dec 2026, 22:29, "ja lage landen live en esopet live" (`'test'` before: the acceptance site and the PR
+previews only); off (a kill), players do not see this book, and no story of it opens). Book `laag` in `SHELVES`, with its `flag`; the home screen shows the book
 and the reader opens its stories only while `isOn(flag)` (`booksShown`, `shelvesShown`). Name: Uit de Lage Landen, EN From the Low
 Countries, DE Aus den Niederlanden und Flandern.
 
@@ -181,7 +181,8 @@ the place is a pin, never a flag.
 ## Esopet: a booklet of its own
 
 Mark's mail of 11 Dec 2026 (15:44): "Esopet mag een eigen boekje hebben: Esopets fabelbundel: Aesopus en de boog. De hond
-en het bot..." Behind the release flag `verhalen-esopet` (`'test'`). Off: no shelf, no fable opens (tested).
+en het bot..." Behind the release flag `verhalen-esopet`: live (`true`) since Mark's mail of 11 Dec 2026, 22:29, "ja lage landen live
+en esopet live" (`'test'` before). Off (a kill): no shelf, no fable opens (tested).
 
 - **The source.** *Esopet* is the Middle Dutch fable book of the second half of the 13th century: a rhymed prologue and 67
   rhymed fables, after a Latin Romulus collection (the "Anonymus Neveleti"), maker unknown, one manuscript. Medieval,
