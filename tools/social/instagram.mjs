@@ -301,7 +301,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
 
 /** Graph codes and subcodes that are worth the same call again later (server errors, rate limits). */
 const TRANSIENT_CODES = [1, 2, 4, 17, 32, 341, 613];
-const TRANSIENT_SUBCODES = [2207001, 2207008, 2207027];
+const TRANSIENT_SUBCODES = [2207001, 2207003, 2207008, 2207027, 2207053];
 /** True for a definite refusal by Instagram (a 4xx that is no rate limit or temporary error). */
 export function isRefusal(e) {
   if (!(e instanceof GraphError) || !e.status || e.status >= 500) return false;
