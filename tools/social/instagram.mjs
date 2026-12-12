@@ -219,51 +219,93 @@ export async function createContainer(g, igId, { images, reel, caption, collabor
  * account already has a post from today (at most one post a day, also without the state file).
  * `post.collaborators` (usernames) makes it a Collab; when Instagram refuses the container with
  * them, it is made once more without, and `collab_error` says why (the caller then posts the story
- * fallback). Returns { container_id, ig_media_id, permalink, collaborators, collab_error }, where
- * `collaborators` is who was invited in a new container (null for a saved one: the caller knows).
+ * fallback). The same holds when media_publish refuses a finished container that carries the Collab
+ * (12 Dec 2026: a reel with collaborators=["markwesterweel"] got "HTTP 400 OAuthException
+ * -1/2207085: Fatal" at media_publish, twice, on a FINISHED container): after checking nothing went
+ * online, a new container without the Collab is made and published once. `containerCollaborators`
+ * says who is on a saved `containerId`. Returns { container_id, ig_media_id, permalink,
+ * collaborators, collab_error }, where `collaborators` is who was invited in a new container (null
+ * for a saved one: the caller knows).
  */
-export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, isToday } = {}) {
+export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, containerCollaborators = [], isToday } = {}) {
+  const published = (id) => new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
   let id = containerId;
+  let onContainerNow = id ? containerCollaborators || [] : [];
   if (id) {
     const { status_code: s } = await g.get(id, { fields: 'status_code' });
-    if (s === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
+    if (s === 'PUBLISHED') throw published(id);
     if (s !== 'FINISHED' && s !== 'IN_PROGRESS') id = null; // EXPIRED or ERROR: make a new one
   }
   // before a new container and before a saved one is published (a reel that was still processing
   // goes on in a later run, maybe after a post by hand): a lost state file or a second run must not
   // post it again, and never two posts on one day
-  const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
-  const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
-  if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
-  const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
-  if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
+  const guard = async () => {
+    const recent = await g.get(`${igId}/media`, { fields: 'id,caption,timestamp', limit: '25' });
+    const twin = (recent.data || []).find((m) => (m.caption || '').trim() === post.caption.trim());
+    if (twin) throw new GraphError(`this caption is already on Instagram as media ${twin.id}: not posting it again; record that id`);
+    const today = isToday && (recent.data || []).find((m) => m.timestamp && isToday(m.timestamp));
+    if (today) throw new GraphError(`the account already has a post from today (media ${today.id}): at most one post a day, not posting`, { code: 'POSTED_TODAY' });
+  };
+  await guard();
   let invited = null;
   let collabError = null;
+  const withoutCollab = async (reason) => {
+    collabError = reason;
+    id = await createContainer(g, igId, { ...post, collaborators: [] });
+    invited = [];
+    onContainerNow = [];
+    await onContainer(id, { collaborators: invited, collab_error: collabError });
+  };
   if (!id) {
     const wanted = post.collaborators || [];
     try {
       id = await createContainer(g, igId, post);
       invited = wanted;
+      onContainerNow = wanted;
     } catch (e) {
       // only a refusal falls back to no Collab; a server error, a rate limit or a network failure is
-      // tried again by the next run, with the Collab (Graph codes 1, 2, 4, 17, 32, 341, 613 are transient)
-      if (!wanted.length || !(e instanceof GraphError) || !e.status || e.status >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(Number(e.code))) throw e;
-      collabError = e.message;
-      id = await createContainer(g, igId, { ...post, collaborators: [] });
-      invited = [];
+      // tried again by the next run, with the Collab
+      if (!wanted.length || !isRefusal(e)) throw e;
+      await withoutCollab(e.message);
     }
-    await onContainer(id, { collaborators: invited, collab_error: collabError });
+    if (!collabError) await onContainer(id, { collaborators: invited, collab_error: null });
   }
-  // PUBLISHED while waiting (another run, or by hand): never publish it a second time
-  if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
-  const quota = await g.get(`${igId}/content_publishing_limit`, { fields: 'quota_usage,config' });
-  const q = Array.isArray(quota.data) ? quota.data[0] || {} : quota;
-  const total = q.config?.quota_total;
-  if (total && q.quota_usage >= total) throw new GraphError(`publishing limit reached (${q.quota_usage}/${total} in 24 hours)`);
-  const { id: mediaId } = await g.post(`${igId}/media_publish`, { creation_id: id });
+  const publishOnce = async () => {
+    // PUBLISHED while waiting (another run, or by hand): never publish it a second time
+    if (await waitFinished(g, id, { sleep, interval, tries }) === 'PUBLISHED') throw published(id);
+    const quota = await g.get(`${igId}/content_publishing_limit`, { fields: 'quota_usage,config' });
+    const q = Array.isArray(quota.data) ? quota.data[0] || {} : quota;
+    const total = q.config?.quota_total;
+    if (total && q.quota_usage >= total) throw new GraphError(`publishing limit reached (${q.quota_usage}/${total} in 24 hours)`);
+    return (await g.post(`${igId}/media_publish`, { creation_id: id })).id;
+  };
+  let mediaId;
+  try {
+    mediaId = await publishOnce();
+  } catch (e) {
+    // media_publish refused a container with the Collab: once more without it (Mark's fallback,
+    // "Lukt dat niet, dan een story op mijn account"), but only after making sure the refused one
+    // did not go online after all
+    if (!onContainerNow.length || !isRefusal(e) || !/media_publish/.test(e.message)) throw e;
+    const old = id;
+    const { status_code: s } = await g.get(old, { fields: 'status_code' });
+    if (s === 'PUBLISHED') throw published(old);
+    await guard();
+    await withoutCollab(`media_publish refused the container with the Collab (${old}): ${e.message}`);
+    mediaId = await publishOnce();
+  }
   let permalink = null;
   try { permalink = (await g.get(mediaId, { fields: 'permalink' })).permalink || null; } catch { /* the post is live; the link is a nicety */ }
   return { container_id: id, ig_media_id: String(mediaId), permalink, collaborators: invited, collab_error: collabError };
+}
+
+/** Graph codes and subcodes that are worth the same call again later (server errors, rate limits). */
+const TRANSIENT_CODES = [1, 2, 4, 17, 32, 341, 613];
+const TRANSIENT_SUBCODES = [2207001, 2207003, 2207008, 2207027, 2207053];
+/** True for a definite refusal by Instagram (a 4xx that is no rate limit or temporary error). */
+export function isRefusal(e) {
+  if (!(e instanceof GraphError) || !e.status || e.status >= 500) return false;
+  return !TRANSIENT_CODES.includes(Number(e.code)) && !TRANSIENT_SUBCODES.includes(Number(e.subcode));
 }
 
 /**

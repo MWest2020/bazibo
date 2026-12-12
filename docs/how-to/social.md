@@ -317,6 +317,12 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
    list of up to 3 instagram usernames"). If Instagram refuses the container with it, the same post
    is made without, and the reason is kept for the story. A server error, a rate limit or a network
    failure is no refusal: the run stops and the next one tries again, with the Collab.
+   The same when `media_publish` refuses a finished container that has the Collab (12 Dec 2026:
+   the reel `reel-updates-open` got `HTTP 400 OAuthException -1/2207085: Fatal` there; Meta does
+   not document 2207085): the run first checks the refused container is not `PUBLISHED` and the
+   caption is not on the account, then makes a new container without the Collab and publishes that
+   once (`collab_error` says why, so the story follows). A temporary error (subcodes 2207001,
+   2207003, 2207008, 2207027, 2207053) is no refusal.
 2. **The invite**: the system-user token is assigned to `markwesterweel` too, so the run accepts the
    invite for Mark, as he asked: `GET /<his id>/collaboration_invites`, then
    `POST /<his id>/collaboration_invites` with `media_id` and `accept=true` (Instagram API with
