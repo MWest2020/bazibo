@@ -89,7 +89,7 @@ async function loadScene(name) {
  */
 export async function play(page, cdp, steps, { pace, timing = false } = {}) {
   const wait = (ms) => page.waitForTimeout(ms);
-  const slow = paceOf(pace); // { before, after, dragMs } or null
+  const slow = paceOf(pace); // { before, after, dragMs, pathMs } or null
   let say = null; // { at (ms, Date.now), hold (ms) } while a say card is up
   const box = async (sel) => {
     const el = page.locator(sel).filter({ visible: true }).first();
@@ -150,7 +150,7 @@ export async function play(page, cdp, steps, { pace, timing = false } = {}) {
       } else if (s.path) {
         const b = await box(s.path);
         await ready();
-        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || (slow ? slow.dragMs : 900));
+        await line(s.points.map(([u, v]) => [b.x + u * b.width, b.y + v * b.height]), s.ms || (slow ? slow.pathMs : 900));
       } else if (s.scroll) {
         await page.locator(s.scroll).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         await wait(600);

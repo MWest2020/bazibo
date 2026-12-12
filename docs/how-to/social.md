@@ -595,7 +595,7 @@ Mark, 12 Dec 2026 (09:00), on that 55 s version: "Dit is weer te langzaam als de
 seconden. Dan is het 25% i.p.v. gelijk 100%". So `pace: 'steady'` sits between the two: the title card
 and the card after 3 s each, a say card 2 s plus 0.1 s for each word over four, at most 2.5 s
 (`sayHold`; `hold` still overrides it), and 200 ms before and 150 ms after each touch the viewer sees,
-with drags and lines of 0.85 s (`STEADY`). Results get about 1 s. The updates reel is steady now:
+with drags of 0.85 s and lines of 1 s (`STEADY`). Results get about 1 s. The updates reel is steady now:
 about 36 s, with `maxSeconds: 40`.
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the

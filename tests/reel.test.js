@@ -88,7 +88,7 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
   assert.deepEqual(videoProblems(Buffer.from('<html>'), 'v'), ['v: not an MP4']);
 });
 
-test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (up to 60 for the updates reel) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
+test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (longer for a scene with maxSeconds) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
   assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
   assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('dec-8-update') + 1, 'the updates reel is next after the update carousel (Mark, 11 Dec 2026)');
@@ -552,10 +552,13 @@ test('the steady pace: 3 s cards, say cards of 2-2.5 s, pauses between quick and
   assert.deepEqual(cardSeconds(scene), { intro: 3, outro: 3 });
   assert.equal(sayHold('Licht of donker', 'steady'), 2000);
   assert.equal(sayHold('De achtergrond inkleuren en tien nieuwe platen', 'steady'), 2300);
-  assert.equal(sayHold('Het bord blijft staan, en een zet kan terug', 'steady'), 2500, 'never longer than 2.5 s');
+  assert.equal(sayHold('Het bord blijft staan, en een zet kan terug', 'steady'), 2500);
+  assert.equal(sayHold('Een kaart met heel veel woorden die je nooit langer dan tweeënhalve seconde ziet staan', 'steady'), 2500, 'never longer than 2.5 s');
   assert.equal(sayHold('Licht of donker', 'calm'), 2500, 'calm keeps the reading rule');
   assert.equal(sayHold('Het bord blijft staan, en een zet kan terug'), Math.round(readSeconds('Het bord blijft staan, en een zet kan terug') * 1000));
-  assert.ok(STEADY.before < CALM.before && STEADY.after < CALM.after && STEADY.dragMs < CALM.dragMs);
+  assert.ok(STEADY.before < CALM.before && STEADY.after < CALM.after && STEADY.dragMs < CALM.dragMs && STEADY.pathMs < CALM.pathMs);
+  assert.ok(STEADY.dragMs > 700 && STEADY.pathMs > 900, 'drags and lines slower than the quick default (700 and 900 ms)');
+  assert.equal(paceOf('toString'), null);
   assert.ok(STEADY.before > 0 && STEADY.after > 0, 'still a short pause around a tap');
   assert.equal(paceOf('calm'), CALM);
   assert.equal(paceOf('steady'), STEADY);

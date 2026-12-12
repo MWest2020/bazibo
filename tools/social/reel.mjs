@@ -26,14 +26,15 @@ const countWords = (...texts) => texts.filter(Boolean).join(' ').split(/\s+/).fi
 // pace 'calm' (a scene of several games, for parents who watch it once): the title card and the card
 // after held by the reading rule, and a pause before and after every touch the viewer sees (not under
 // a say card), so each tap can be followed and each result seen. Drags and lines take longer too.
-export const CALM = { before: 400, after: 350, dragMs: 1100 };
+export const CALM = { before: 400, after: 350, dragMs: 1100, pathMs: 1100 };
 // pace 'steady', between the first quick reel and 'calm' (Mark, 12 Dec 2026, 09:00, on the 55 s calm
 // updates reel: "Dit is weer te langzaam als de vorige 28 was, probeer 35 seconden. Dan is het 25%
 // i.p.v. gelijk 100%"): the title card and the card after 3 s each, a say card 2 s plus 0.1 s for
-// each word over four, at most 2.5 s, and shorter pauses around a touch the viewer sees.
-export const STEADY = { before: 200, after: 150, dragMs: 850, card: 3, say: { min: 2, perWord: 0.1, freeWords: 4, max: 2.5 } };
-/** The pauses of a scene's pace ({ before, after, dragMs } in ms), or null for the quick default. */
-export const paceOf = (pace) => ({ calm: CALM, steady: STEADY })[pace] || null;
+// each word over four, at most 2.5 s, and shorter pauses around a touch the viewer sees. Drags and lines
+// between the default (700 and 900 ms) and calm (1100 ms).
+export const STEADY = { before: 200, after: 150, dragMs: 850, pathMs: 1000, card: 3, say: { min: 2, perWord: 0.1, freeWords: 4, max: 2.5 } };
+/** The pauses of a scene's pace ({ before, after, dragMs, pathMs } in ms), or null for the quick default. */
+export const paceOf = (pace) => (pace === 'calm' ? CALM : pace === 'steady' ? STEADY : null);
 /** How long a say card stays up at least, in ms, when its step sets no `hold`. */
 export function sayHold(text, pace) {
   if (pace !== 'steady') return Math.round(readSeconds(text) * 1000);
@@ -59,7 +60,7 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  *   { open: '<game id>', fast? }           from the home screen: scroll to its tile and tap it (fast:
  *                                          no smooth scroll, for under a say card)
  *   { tap: '<selector>', at?, quick? }     tap the first visible match (at: [x, y], fractions of its
- *                                          box; default its centre; quick: no calm pauses, for the
+ *                                          box; default its centre; quick: no calm or steady pauses, for the
  *                                          first half of one move, like picking up a chess piece)
  *   { drag: '<selector>', to: '<selector>', dy?, ms? }   a finger drag; dy: px below the target's
  *                                          centre to let go (a game that lifts a dragged piece)
