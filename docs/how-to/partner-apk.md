@@ -9,8 +9,10 @@ and paid, the partner version has everything: "dan geen unlock: die partner vers
 So the partner APK is the Android app with the **full version built in**: every game open from the
 first start, no offer, no code entry, no purchase, no Google library of any kind. Since Mark's mail of
 9 Dec 2026 ("ja, geef een release uit. wat geautomatiseerd kan worden, automatiseren") every promote
-publishes a new release in a private repository; it reaches the partner only when Mark gives them
-access to it (or sends the APK himself), after the contract and the payment.
+builds a new partner APK automatically, as a **draft** release in a private repository: only Mark
+publishes it, and it reaches the partner only when Mark gives them access to it (or sends the APK
+himself), after the contract and the payment. Since 12 Dec 2026 the workflow below is the one path
+that makes these releases ([what happened](#12-dec-2026-two-builders-one-tag)).
 
 The page for the partner itself (what Bazibo is, the privacy promise, preloading, updates, support)
 is its own document, [Bazibo for hardware partners](partner-apk-partner.md), in Dutch and English.
@@ -121,9 +123,15 @@ the device) and installs the new one. Restore it from OpenBao instead.
    **private** repository `MWest2020/bazibo-partner-releases`, with a fine-grained token in the
    secret `PARTNER_RELEASES_TOKEN` (environment `partner`). A release that exists already is
    skipped.
-7. **Mark is told.** It opens an issue in the private repository, labelled `waiting-on-mark`:
-   "Partner-APK <versie> klaar: uitgeven?", with the draft's link and the checksum; the daily
-   digest mails it. Default: niet uitgeven.
+7. **One release per tag, always a draft.** Right before it makes the draft the workflow looks again
+   (the build takes minutes), and afterwards it checks that its draft is the only release with that
+   tag; if another one appeared meanwhile, its own draft is deleted again. Nothing here publishes.
+8. **Mark is told.** A separate step opens an issue in the private repository, labelled
+   `waiting-on-mark`: "Partner-APK <versie> klaar: uitgeven?", with the draft's link and the
+   checksum; the daily digest mails it. Default: niet uitgeven. This step is **not fatal**
+   (`continue-on-error`): the draft exists by then, and a red run invites a re-run. Until the token
+   has Issues read and write (below), GitHub answers 403 and the run shows a warning instead; Mark
+   then finds the draft in the releases list.
 
 ### The token (one time, by Mark)
 
@@ -136,57 +144,80 @@ GitHub has no API to make a fine-grained token, so Mark makes it once:
 5. Generate, copy, then https://github.com/MWest2020/bazibo/settings/environments, environment
    `partner`, Add environment secret: name `PARTNER_RELEASES_TOKEN`, the token as value.
 
-Until then the release job stops with "No PARTNER_RELEASES_TOKEN" before it builds (red run, in the
-digest). The token is optional now: the agent host builds and publishes instead (below).
+Without the token the release job stops with "No PARTNER_RELEASES_TOKEN" before it builds (red run,
+in the digest). The token exists since 10 Dec 2026 with Contents read and write; Issues read and
+write is still missing (the 403 of 11 Dec 2026, run 48886117020), and Mark has been asked to add it
+(step 4).
 
-## From the agent host (the active path)
+## From the agent host (by hand only)
 
 Mark, 9 Dec 2026, on the first partner APK: "ja, geef een release uit. wat geautomatiseerd kan
-worden, automatiseren. beter een fout maken, dan alles in eigen handen". So the agent host builds
-the partner APK after every promote and **publishes** it in the private repository, with the agent's
-own gh login (no token needed). The workflow above stays as it is, for when the token exists; both
-use the release tag `partner-<prod tag time>`, so one promote never gets two releases.
+worden, automatiseren. beter een fout maken, dan alles in eigen handen". Until the workflow had its
+token, the agent host built the partner APK after every promote and published it in the private
+repository with the agent's own gh login: `tools/partner-apk-local.sh`, every 15 minutes by the
+systemd user timer `bazibo-partner-apk.timer`.
 
 - **The first release**, `partner-20261209T2324Z` (versionCode 493884), is built from main
   `cbc9eee`, not from a production commit: production (`8e7b847`) was from before #294 and had no
   `web/js/partner-build.js`. Its web bundle is what players get, because everything newer than
   production is behind `'test'` flags, which are off in it (`check-no-test-build` passed). Not
-  tried on the emulator (the agent host has none) nor on a real partner device.
-- **After that**, `tools/partner-apk-local.sh`, every 15 minutes by the systemd user timer
-  `bazibo-partner-apk.timer` on the agent host:
-  1. one run at a time (`flock`), and none while another Gradle build runs on the host (the next
-     tick tries again); the service is capped at 5 GB of memory, no swap, at low priority;
-  2. the newest `prod/*` tag; versionCode and versionName from its time, as in the workflow;
-  3. idempotent: a published release with that tag, or a code not above the last release's
-     (`versionCode:` in the release bodies), is done and remembered in
-     `~/.local/state/partner-apk/done/`; a failed build is tried again on the next ticks, three times
-     at most, then Mark gets one ping;
-  4. `tools/build-partner-apk.sh` with the key in `~/.config/bubbels/` and all its checks
+  tried on the emulator (the agent host has none) nor on a real partner device. It is published.
+- **Since 12 Dec 2026 the timer is disabled** (`systemctl --user disable --now
+  bazibo-partner-apk.timer`) and the script does nothing without `--by-hand`. It is the fallback for
+  when the workflow cannot run (GitHub down, the token gone):
+  `tools/partner-apk-local.sh --by-hand [--dry-run]` from a checkout of main, which
+  1. runs one at a time (`flock`), and not while another Gradle build runs on the host;
+  2. takes the newest `prod/*` tag; versionCode and versionName from its time, as in the workflow;
+  3. does nothing when any release with that tag exists, a draft too, or when the code is not above
+     the last release's (`versionCode:` in the release bodies);
+  4. builds with `tools/build-partner-apk.sh`, the key in `~/.config/bubbels/` and all its checks
      (`check-no-test-build`, aapt badging, the permission allowlist, dexdump, the certificate);
-  5. a draft first with `bazibo-partner.apk` and `SHA256SUMS`, the uploaded digest compared, then
-     **published** (latest); a draft of its own left by a run that stopped halfway is deleted and
-     made again;
-  6. a ratatoskr ping to Mark (`IDENT=odin CHAN=general`) with the link and the checksum.
+  5. makes a **draft** with `bazibo-partner.apk` and `SHA256SUMS`, compares the uploaded digest, and
+     deletes its own draft again if another release with the tag appeared meanwhile; it never
+     publishes;
+  6. pings Mark (`IDENT=odin CHAN=general`) with the link and the checksum.
 - **On the host**: the unit `~/.config/systemd/user/bazibo-partner-apk.{service,timer}` runs
   `~/.local/state/experiments/partner-apk-auto.sh`, which checks out origin/main in
-  `~/.worktrees/bazibo-partner-auto-main` and runs `tools/partner-apk-local.sh` from there; log
+  `~/.worktrees/bazibo-partner-auto-main` and runs `tools/partner-apk-local.sh` from there (without
+  `--by-hand`: a no-op, so a timer switched on again by mistake makes nothing); log
   `~/.local/state/partner-apk/run.log`. The partner name for Over Bazibo: `PARTNER_NAME=<name>` in
-  `~/.config/bubbels/partner-apk.env` (read by the service; none yet). By hand:
-  `~/.local/state/experiments/partner-apk-auto.sh --dry-run` says what it would do;
-  `systemctl --user start bazibo-partner-apk` runs it now; `systemctl --user disable --now
-  bazibo-partner-apk.timer` stops it.
-- **Not on the emulator.** CI's emulator step does not run for these; the pull requests that touch
-  the partner build still run the debuggable twin there.
+  `~/.config/bubbels/partner-apk.env`.
+- **Not on the emulator.** A by-hand APK is checked but not started on an emulator; say so to Mark.
+
+### 12 Dec 2026: two builders, one tag
+
+After the promote of `bd01924` (`prod/2026-12-12T001400Z`, 00:14 UTC) both builders ran:
+
+- 00:14 the workflow (run 48904252777) looked: no release `partner-2026-12-12T001400Z` yet, so it
+  built and started the APK on the emulator.
+- 00:15 the host timer looked too: no release yet (the workflow's draft did not exist), so it built,
+  made a draft and, as it was written to do since #298, **published it as Latest** at 00:19:43.
+- 00:20 the workflow made its draft of the same tag (GitHub lets drafts share a tag name), then its
+  own check found the tag twice and failed with "the release is not a draft". Mark's rule that
+  partner releases stay drafts until he publishes them was bypassed by the host's publish, not by
+  the workflow.
+- The promotes of 10 and 11 Dec 2026 did not collide only because the workflow was faster: its
+  draft was there when the timer looked, and the timer then did nothing. The run of 11 Dec
+  (48886117020) failed later, on the `waiting-on-mark` issue: the token has no Issues write (403
+  on the labels API).
+
+Fixed (PR of 12 Dec 2026): the workflow is the one path and makes only drafts (a look again right
+before, one release per tag after); its issue step is not fatal; the host timer is disabled and the
+script by hand only and draft only. Cleanup: the published release `479014634` (APK
+`ef8bc583…`, 0 downloads; Mark is the only collaborator) and its git tag were deleted; the
+workflow's draft `479015249` (APK `9f2b1210…`, also started on the emulator) is the one draft of
+`partner-2026-12-12T001400Z`.
 
 ## Mark's control: who has access to the private repository
 
-The releases are published, but the repository is private: a release reaches nobody until Mark
-gives someone access. The full version is built in, so give the partner access only once the
+The releases are drafts until Mark publishes them, and the repository is private: a published
+release reaches nobody until Mark gives someone access. The full version is built in, so give the partner access only once the
 contract is signed and paid.
 
-1. A promote runs; within about 15 minutes the partner APK is built, checked and published in
-   https://github.com/MWest2020/bazibo-partner-releases/releases; Mark gets a ping with the link and
-   the checksum.
+1. A promote runs; within about 20 minutes the partner APK is built, checked, started on the
+   emulator and made a **draft** in https://github.com/MWest2020/bazibo-partner-releases/releases,
+   with a `waiting-on-mark` issue (once the token has Issues write). Mark publishes it (Edit,
+   Publish release) when the partner may have it.
 2. The partner gets it:
    - **default: read access to the private repository.** Once: Settings, Collaborators, Add
      people, the partner's GitHub account, role Read. They see the published releases and
@@ -194,7 +225,7 @@ contract is signed and paid.
      every promote is a new release they can see.
    - **or Mark sends the APK himself**: from the release, through a file share with an expiry date
      (for example Nextcloud with a password and an expiry). No GitHub account needed.
-3. A workflow draft (once the token exists) is still only Mark's to publish.
+3. Drafts are only Mark's to publish; nothing automatic publishes a partner release.
 
 **Rolling back**: a release that is not right: delete it (Edit, Delete) so it cannot be downloaded
 any more; the previous one is still there. A device that installed it keeps it until the next APK (a

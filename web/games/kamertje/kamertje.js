@@ -24,7 +24,7 @@
 // won with "Bekijk hoe het afliep." and Verder opens the end card, which has "Bekijk het bord" to come back.
 import { meta } from './meta.js';
 import { SIZES, SIZE_IDS, newGame, play, isOver, result, scores, lineCount, boxCount, lineEnds, lineName, lineMid, nearestLine, stepLine, isH, other } from './rules.js';
-import { chooseMove } from './ai.js';
+import { chooseMove, mulberry32 } from './ai.js';
 import { TINT, INK, PAPER, GUIDE, GLOW, friendOk, nextFriend, friendSvg, markSvg, sizeSvg } from './art.js';
 import { robotSvg, duoSvg, TROPHY } from '../vier/art.js';
 import { LOOK } from '../disco/art.js';
@@ -540,6 +540,10 @@ export function createKamertje(shell) {
     if (isCpu() && game.state.turn === 2 && onScreen('kamertje')) cpuTurn(player === 2 ? CPU_AGAIN : CPU_DELAY); // off the board: resume() asks again
   }
 
+  /** The computer's dice: Math.random for players; the smoke test seeds it (testHook().seed) so its games
+   *  against easy always play out the same way. The balance itself is measured in tests/kamertje.test.js. */
+  let cpuRand = Math.random;
+
   /** The computer's next line, after a short think. Only one can be pending; leaving the board cancels it. */
   function cpuTurn(delay = CPU_DELAY) {
     if (cpuTimer || !game || game.over || game.state.turn !== 2) return;
@@ -551,7 +555,7 @@ export function createKamertje(shell) {
         updateTurn();
         return; // resume() asks again
       }
-      const line = chooseMove(g.cfg, g.state, g.setup.level);
+      const line = chooseMove(g.cfg, g.state, g.setup.level, cpuRand);
       if (line >= 0) apply(line);
       else updateBoard();
     }, delay + Math.floor(Math.random() * 220));
@@ -776,6 +780,9 @@ export function createKamertje(shell) {
             : null,
         undo: () => undoMove(),
         wins: () => wins(),
+        seed: (n) => {
+          cpuRand = mulberry32(n);
+        },
       };
     },
   };
