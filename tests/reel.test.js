@@ -91,9 +91,11 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
 test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (longer for a scene with maxSeconds) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
   assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
-  assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('dec-8-update') + 1, 'the updates reel is next after the update carousel (Mark, 11 Dec 2026)');
-  assert.equal(ids.indexOf('recap-2026-12-13'), ids.indexOf('reel-updates-open') + 1, 'then the first Sunday recap');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('recap-2026-12-13') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // Mark, 11 Dec 2026: the updates reel next after the update carousel; 12 Dec: its publish failed
+  // (#364), so the Sunday recap (13 Dec only) goes in between
+  assert.equal(ids.indexOf('recap-2026-12-13'), ids.indexOf('dec-8-update') + 1, 'the Sunday recap is next after the update carousel');
+  assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('recap-2026-12-13') + 1, 'the updates reel right after the recap');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('reel-updates-open') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');

@@ -655,6 +655,9 @@ test('the X catch-up: Mark\'s mail recorded as the approval; one a day at the ro
 test('the X catch-up skips a post with GoFundMe; a day with a fresh cross-post has no catch-up; without keys it waits and calls nothing', async () => {
   const q = clone(F);
   q.posts.find((p) => p.id === 'dec-7-appstore').caption += '\n\nSteun ons via GoFundMe.';
+  // the updates reel as the post of 12 Dec (as it was planned before the recap moved in front of it)
+  const ri = q.posts.findIndex((p) => p.id === 'reel-updates-open');
+  q.posts.splice(q.posts.findIndex((p) => p.id === 'recap-2026-12-13'), 0, ...q.posts.splice(ri, 1));
   const c = cli({ queue: JSON.stringify(q, null, 2) + '\n' });
   try {
     writeFileSync(c.stateFile, JSON.stringify(postedState(loadQueue(c.queueFile))));
