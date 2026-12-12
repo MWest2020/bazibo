@@ -243,7 +243,7 @@ export function createTuintje(shell) {
     const list = shown.map(([p]) => p);
     const r = $('#tj-garden').getBoundingClientRect();
     const aspect = r.width && r.height ? r.width / r.height : 1;
-    placed = `${Math.round(r.width)}x${Math.round(r.height)}`; // the size placeEl below uses
+    placed = gardenSize(); // the size placeEl below uses
     requestAnimationFrame(placeAgainIfResized);
     const order = drawOrder(list, aspect);
     order.forEach((k, z) => {
@@ -620,6 +620,7 @@ export function createTuintje(shell) {
         eatNextClick(e.clientX, e.clientY);
         p.act();
       }
+      requestAnimationFrame(placeAgainIfResized); // a size change while the finger was down was skipped
       return;
     }
     p.ghost?.remove();
