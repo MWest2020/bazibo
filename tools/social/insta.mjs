@@ -10,7 +10,7 @@
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
 //                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline]
 //                  | verify-token | refresh-token | stage <dir>
-//                  | record-posted [--pr]
+//                  | record-posted [--pr] | mark-posted <id> --media <ig_media_id>
 import { execFileSync } from 'node:child_process';
 import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -21,7 +21,7 @@ import {
   ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl, nowPost,
   expired, isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
-import { HOSTS, PUBLISH_TRIES, RUPLOAD, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
+import { HOSTS, PUBLISH_TRIES, RUPLOAD, acceptCollab, captionKey, graph, loadCredentials, publish, publishStory, redact, refreshToken, sameCaption, verifyAccount } from './instagram.mjs';
 import { CROSSPOST_SINCE, X_MAX, collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
 import { authorizeUrl, exchangeCode, loadXCredentials, pkce, publishX, redactX, verifyX, waitForCallback, xClient } from './x.mjs';
 
@@ -54,6 +54,10 @@ const USAGE = `npm run insta -- <command>
   record-posted          which posted ids the host's state has and the queue in git not yet
     --pr                 put them in the queue on a branch in a fresh worktree of origin/main and
                          open a PR (never touches the checkout it runs from)
+  mark-posted <id> --media <ig_media_id>   Mark posted this approved post himself in the Instagram
+                         app: check that media is on the account with this caption (line breaks,
+                         spaces and '#' aside), then record it as posted in the state (no story, X as
+                         for any post); post-due and post-now never try it again
 
   X and Collab (queues with crosspost, social/queue.json; docs/how-to/social.md):
   x-status               per posted post: on X or not, why, and what the next round puts on X
@@ -121,7 +125,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
     options: {
       json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false },
       offline: { type: 'boolean', default: false }, online: { type: 'boolean', default: false }, id: { type: 'string' }, now: { type: 'string' },
-      reason: { type: 'string' }, mail: { type: 'string' }, week: { type: 'string' }, spec: { type: 'string' }, ref: { type: 'string' }, write: { type: 'boolean', default: false }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
+      reason: { type: 'string' }, mail: { type: 'string' }, media: { type: 'string' }, week: { type: 'string' }, spec: { type: 'string' }, ref: { type: 'string' }, write: { type: 'boolean', default: false }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -148,6 +152,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   if (o.id && (cmd !== 'post-due' || o.live)) fail('--id is for a post-due dry run only');
   // --live always checks the hosted copies are the files Mark approved: Instagram fetches those
   if (o.offline && ((cmd !== 'post-due' && cmd !== 'post-now') || o.live)) fail('--offline is for a post-due or post-now dry run only');
+  if (o.media !== undefined && cmd !== 'mark-posted') fail('--media is for mark-posted only');
   if (o.now) { now = new Date(o.now); if (Number.isNaN(+now)) fail(`--now is not a time: ${o.now}`); }
 
   switch (cmd) {
@@ -262,6 +267,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       return 0;
     }
     case 'record-posted': return recordPostedCmd(q, state, queueFile, o, now, run);
+    case 'mark-posted': return markPostedCmd(q, state, stateFile, imgDir, arg, o, now, fetchImpl);
     case 'weekly-recap': return weeklyRecapCmd(q, state, queueFile, imgDir, o, now);
     case 'x-status': {
       if (!crosspostOf(q)?.x) fail(`${queueFile} does not post to X (no crosspost.x)`);
@@ -421,7 +427,7 @@ async function weeklyRecapCmd(q, state, queueFile, imgDir, o, now) {
   return 0;
 }
 
-const MUTATING = new Set(['ask', 'approve', 'reject', 'reopen', 'x-retry', 'x-catchup-approve']);
+const MUTATING = new Set(['ask', 'approve', 'reject', 'reopen', 'x-retry', 'x-catchup-approve', 'mark-posted']);
 /** takeLock, waiting up to `ms` for a live run to finish (a slow reel can hold it for minutes). */
 async function takeLockWaiting(stateFile, what, sleep, ms) {
   for (let waited = 0; ; waited += 15_000) {
@@ -591,6 +597,51 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     if (e.container_id && state.posts[post.id]) save({ publish_refused: e.container_id, publish_error: redact(e.message, creds.token), publish_error_at: clock().toISOString() });
     fail(redact(e.message, creds.token));
   }
+}
+
+/**
+ * mark-posted: Mark posted an approved post himself in the Instagram app (13 Dec 2026: the API kept
+ * refusing reel-updates-open with 2207085, #364, so he posted the mailed video, cover and caption by
+ * hand). Records it as posted in the host's state, as post-due --live would, after checking that
+ * the media is on the account and carries this post's caption. Keeps the approval hash: X takes it
+ * as any approved post (at once on its day, else the catch-up); no story, since Mark posted it.
+ */
+async function markPostedCmd(q, state, stateFile, imgDir, id, o, now, fetchImpl) {
+  const post = findPost(q, id) || fail(`no post ${id || '(none given)'} in the queue`);
+  if (!/^\d+$/.test(o.media || '')) fail('mark-posted needs --media <ig_media_id>: the id of the post on Instagram');
+  const v = view(q, state, post);
+  if (v.status === 'posted' || v.ig_media_id) fail(`${id} is posted already (media ${v.ig_media_id})`);
+  if (v.status !== 'approved') fail(`${id} is ${v.status}: only an approved post can be recorded as posted by hand`);
+  const scope = approvalScope(q, v, v.approved_hash, imgDir);
+  if (!scope) fail(`${id} changed after it was approved: the queue no longer has what Mark posted; not recording`);
+  const other = views(q, state).find((x) => x.id !== id && String(x.ig_media_id || '') === o.media);
+  if (other) fail(`media ${o.media} is ${other.id} already`);
+  const creds = credsFor(q);
+  let m;
+  try {
+    const g = client(creds, q, fetchImpl);
+    const me = await verifyAccount(g, q.account, creds);
+    const recent = await g.get(`${me.user_id}/media`, { fields: 'id,caption,timestamp,permalink', limit: '50' });
+    m = (recent.data || []).find((x) => String(x.id) === o.media);
+  } catch (e) { fail(redact(e.message, creds.token)); }
+  if (!m) fail(`media ${o.media} is not among the last 50 posts of @${q.account}: not recording`);
+  if (!sameCaption(m.caption, post.caption)) fail(`media ${o.media} does not have the caption of ${id} (it starts "${captionKey(m.caption).slice(0, 60)}"): not recording`);
+  const postedAt = new Date(m.timestamp);
+  if (Number.isNaN(+postedAt)) fail(`media ${o.media} has no timestamp Instagram gave: not recording`);
+  const exact = (m.caption || '').trim() === post.caption.trim();
+  transition(q, state, id, 'posted', {
+    at: now, by: 'mark (manual, in app)', note: `posted by Mark in the Instagram app; recorded with mark-posted --media ${o.media}`,
+    extra: {
+      ig_media_id: String(m.id), permalink: m.permalink || null, posted_at: postedAt.toISOString(), approved_scope: scope, manual: true,
+      // no Collab was asked on this post, and the story fallback is for a refused Collab of ours
+      collab_invited: [], story: { status: 'not-needed', note: 'Mark posted it himself in the Instagram app' },
+    },
+  });
+  saveState(state, stateFile);
+  out(`${id} recorded as posted by Mark (in the app): media ${m.id} ${m.permalink || ''}, at ${postedAt.toISOString()}
+caption: ${exact ? 'the same' : "the same apart from line breaks, spaces and '#'"}
+recorded in ${stateFile}; post-due and post-now skip it, no story; X as for any approved post (x-status). record-posted --pr puts the id in git`);
+  return 0;
 }
 
 /** True when the post's last approval mail went out before cross-posting began (it showed Instagram only). */
