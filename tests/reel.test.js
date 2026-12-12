@@ -460,6 +460,16 @@ test('publish a reel by resumable upload: the container without video_url, the b
   // an upload that keeps failing: the error names rupload, never the token, and nothing is published
   const bad = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch: async (url) => (url.includes('rupload') ? { ok: false, status: 400, json: async () => ({ error: { message: 'bad EABtok' } }) } : { ok: true, status: 200, json: async () => (url.includes('/media?') ? { data: [] } : { id: 'r2' }) }) });
   await assert.rejects(publish(bad, '42', { reel: { video_url: 'v', bytes }, caption: 'C' }, { sleep: noSleep }), (e) => /POST rupload r2: HTTP 400/.test(e.message) && !e.message.includes('EABtok'));
+  // a failed upload of a Collab container is no refused Collab: thrown, no second container without it
+  const made = [];
+  const collabBad = graph({ token: 'EABtok', host: 'https://graph.facebook.com', version: 'v27.0', fetch: async (url, init = {}) => {
+    if (url.includes('rupload')) return { ok: false, status: 400, json: async () => ({}) };
+    if (init.method === 'POST') { made.push(Object.fromEntries(new URLSearchParams(init.body))); return { ok: true, status: 200, json: async () => ({ id: `r${made.length}` }) }; }
+    return { ok: true, status: 200, json: async () => ({ data: [] }) };
+  } });
+  await assert.rejects(publish(collabBad, '42', { reel: { video_url: 'v', bytes }, caption: 'C', collaborators: ['markwesterweel'] }, { sleep: noSleep }), /POST rupload r1: HTTP 400/);
+  assert.equal(made.length, 1);
+  assert.equal(made[0].collaborators, '["markwesterweel"]');
   // the Instagram Login host has no upload: video_url as before
   const ig = graph({ token: 'IGtok', host: 'https://graph.instagram.com', version: 'v27.0', fetch: async () => ({ ok: true, json: async () => ({}) }) });
   assert.equal(ig.upload, undefined);
@@ -546,6 +556,7 @@ test('the CLI post-now: a dry run calls no API; --live posts the approved reel o
   const post = REELS.find((p) => p.id === 'reel-updates-open');
   await withCli(post, {}, async (c) => {
     await assert.rejects(c.run(['post-now', post.id, '--live'], '2026-12-12T21:30:00Z'), /not posting reel-updates-open now: reel-updates-open is draft, not approved/);
+    assert.equal(c.calls.length, 0, 'a refused post-now calls no API at all (no Collab, story or X either)');
     await c.run(['ask'], '2026-12-12T10:00:00Z');
     await c.run(['approve', post.id], '2026-12-12T11:00:00Z');
     // the round's refused container is saved in the state

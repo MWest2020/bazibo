@@ -169,6 +169,7 @@ export function graph({ token, host, version, fetch = globalThis.fetch }) {
       } catch (e) {
         last = e instanceof GraphError ? e : new GraphError(redact(`POST rupload ${id}: ${e.message}`, token));
       }
+      last.upload = true; // never taken for a refused Collab (publish)
       if (i < tries && sleep) await sleep(10_000 * i);
     }
     throw last;
@@ -305,9 +306,9 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
       invited = wanted;
       onContainerNow = wanted;
     } catch (e) {
-      // only a refusal falls back to no Collab; a server error, a rate limit or a network failure is
-      // tried again by the next run, with the Collab
-      if (!wanted.length || !isRefusal(e)) throw e;
+      // only a refusal falls back to no Collab; a server error, a rate limit, a network failure or a
+      // failed upload of the video is tried again by the next run, with the Collab
+      if (!wanted.length || !isRefusal(e) || e.upload) throw e;
       await withoutCollab(e.message);
     }
     if (!collabError) await onContainer(id, { collaborators: invited, collab_error: null });
@@ -326,7 +327,12 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
         // -1/2207085 "Fatal" is Meta's generic error; others report it right after FINISHED, gone a
         // little later (#364). The same container again after a wait, never another one here; and
         // never when it turned PUBLISHED meanwhile or the caption is on the account after all
-        if (!isGenericFatal(e) || k >= publishTries) { e.container_id = id; throw e; }
+        if (!isGenericFatal(e) || k >= publishTries) {
+          // a refusal of this container (not a rate limit, server or network error): the caller
+          // records it, and the next run makes a new container
+          if (isRefusal(e)) e.container_id = id;
+          throw e;
+        }
         await sleep(publishWait * k);
         const { status_code: s } = await g.get(id, { fields: 'status_code' });
         if (s === 'PUBLISHED') throw published(id);

@@ -268,9 +268,10 @@ test('publish: no fallback without a Collab on the container, on a transient err
   let f = publishRefusingCollab({ containers: {} });
   await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep, containerId: 'saved1', containerCollaborators: [] }), /2207085/);
   assert.equal(f.calls.filter((c) => c.method === 'POST' && c.path === '42/media').length, 0);
-  // a temporary Instagram error (2207001, "server error, try again"): the next run tries the Collab again
+  // a temporary Instagram error (2207001, "server error, try again"): the next run tries the Collab again,
+  // with the same container (not recorded as refused)
   f = publishRefusingCollab({ refusal: { message: 'error', code: -1, error_subcode: 2207001 } });
-  await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep }), /2207001/);
+  await assert.rejects(publish(f.g, '42', REEL, { sleep: noSleep }), (e) => /2207001/.test(e.message) && e.container_id === undefined);
   assert.equal(f.calls.filter((c) => c.method === 'POST' && c.path === '42/media').length, 1);
   // the refused container turns out PUBLISHED: never a second post
   f = publishRefusingCollab({ statusOf: { c1: 'PUBLISHED' } });

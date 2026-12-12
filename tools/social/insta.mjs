@@ -460,7 +460,7 @@ function printMail(mail, id, json) {
 async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => new Date()) {
   if (!o.live) {
     const rc = await postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
-    if (crosspostOf(q)?.x && !o.id) {
+    if (crosspostOf(q)?.x && !o.id && !o.postNow) {
       const next = xNext(q, state, now, imgDir);
       out(next.post
         ? `x: this round would put ${next.post.id} on X (${next.kind}): ${xMediaFor(q, next.post).length} media, ${xLength(xCaptionFor(q, next.post))} characters`
@@ -471,7 +471,8 @@ async function postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl
   let rc = 0;
   let err = null;
   try { rc = await postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock); } catch (e) { err = e; }
-  if (crosspostOf(q)) {
+  // a post-now that was refused (not approved, changed, posted already...) does nothing else either
+  if (crosspostOf(q) && !(o.postNow && err)) {
     try { await crossSteps(q, stateFile, imgDir, now, fetchImpl, sleep, clock); } catch (e) { out(`crosspost: FAILED: ${scrub(e.message)}`); }
   }
   if (err) throw err;
