@@ -8,7 +8,8 @@
 //
 //   npm run insta -- [--account <name>] status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
-//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | verify-token | refresh-token | stage <dir>
+//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline]
+//                  | verify-token | refresh-token | stage <dir>
 //                  | record-posted [--pr]
 import { execFileSync } from 'node:child_process';
 import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,10 +18,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl,
+  ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl, nowPost,
   expired, isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
-import { HOSTS, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
+import { HOSTS, PUBLISH_TRIES, RUPLOAD, acceptCollab, graph, loadCredentials, publish, publishStory, redact, refreshToken, verifyAccount } from './instagram.mjs';
 import { CROSSPOST_SINCE, X_MAX, collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
 import { authorizeUrl, exchangeCode, loadXCredentials, pkce, publishX, redactX, verifyX, waitForCallback, xClient } from './x.mjs';
 
@@ -39,6 +40,12 @@ const USAGE = `npm run insta -- <command>
     --offline            dry run only: skip the check of the hosted copies
     --id <id>            dry run only: check this post as if it were due
     --now <iso>          dry run only: pretend it is this time
+  post-now <id>          dry run (default): would this post go out now, on command (Mark answered
+                         "nu" after the round failed)? It must be approved, unchanged since the akkoord,
+                         not posted, not on the account, and nothing posted today; queue order,
+                         not_before and the posting window do not apply. Always a new container.
+    --live               really publish it, as post-due --live does (Collab, story fallback, X)
+    --offline            dry run only: skip the check of the hosted copies
   verify-token           check the token is for @<account> (system-user token: GET /<IG_USER_ID>,
                          Instagram Login token: GET /me)
   refresh-token          renew the 60-day Instagram Login token in its file (at least weekly);
@@ -140,7 +147,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   if (o.now && (cmd !== 'post-due' || o.live)) fail('--now is for a post-due dry run only');
   if (o.id && (cmd !== 'post-due' || o.live)) fail('--id is for a post-due dry run only');
   // --live always checks the hosted copies are the files Mark approved: Instagram fetches those
-  if (o.offline && (cmd !== 'post-due' || o.live)) fail('--offline is for a post-due dry run only');
+  if (o.offline && ((cmd !== 'post-due' && cmd !== 'post-now') || o.live)) fail('--offline is for a post-due or post-now dry run only');
   if (o.now) { now = new Date(o.now); if (Number.isNaN(+now)) fail(`--now is not a time: ${o.now}`); }
 
   switch (cmd) {
@@ -217,6 +224,12 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       out(`${arg} is a draft again`);
       return 0;
     }
+    case 'post-now':
+      // on command: this one post, now, through the same path as post-due (Mark, 12 Dec 2026: "dat moet
+      // ook op commando kunnen indien het niet automatisch lukt")
+      need(arg);
+      o.postNow = arg;
+      // falls through
     case 'post-due': {
       if (!o.live) return postDue(q, state, stateFile, queueFile, imgDir, o, now, fetchImpl, sleep, clock);
       // one live run at a time: a second one would make its own container and post twice
@@ -469,7 +482,13 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
   const live = o.live;
   let post;
   let scope;
-  if (o.id) {
+  if (o.postNow) {
+    const pick = nowPost(q, state, o.postNow, now, { imgDir });
+    if (!pick.post) fail(`not posting ${o.postNow} now: ${pick.reason}`);
+    post = pick.post;
+    scope = pick.scope;
+    out(`post-now ${post.id}: approved, unchanged since the akkoord, not posted; queue order, not_before and the posting window do not apply (one post a day does)`);
+  } else if (o.id) {
     post = view(q, state, findPost(q, o.id) || fail(`no post ${o.id}`));
     scope = approvalScope(q, post, post.approved_hash, imgDir) || approvalScope(q, post, post.asked_hash, imgDir) || 'all';
     out(`dry run for ${post.id} as if it were due (status ${post.status}, pacing not applied)`);
@@ -510,13 +529,16 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
         : `  GET  ${host}/${q.graph.version}/me?fields=user_id,username   (must be @${q.account})`,
       `  GET  /${igId}/media?fields=id,caption,timestamp   (stops if this caption is already posted, or anything was posted today)`,
       ...(reel
-        ? [`  POST /${igId}/media  media_type=REELS, video_url, ${reelMedia.cover_url ? 'cover_url' : 'thumb_offset'}, share_to_feed=true, caption${collabParam(collaborators)}`]
+        ? creds.kind === 'facebook'
+          ? [`  POST /${igId}/media  media_type=REELS, upload_type=resumable, ${reelMedia.cover_url ? 'cover_url' : 'thumb_offset'}, share_to_feed=true, caption${collabParam(collaborators)}`,
+            `  POST ${RUPLOAD}/ig-api-upload/${q.graph.version}/<container>  the bytes of ${join(imgDir, post.video)} (the approved file)`]
+          : [`  POST /${igId}/media  media_type=REELS, video_url, ${reelMedia.cover_url ? 'cover_url' : 'thumb_offset'}, share_to_feed=true, caption${collabParam(collaborators)}`]
         : n === 1
           ? [`  POST /${igId}/media  image_url, alt_text, caption${collabParam(collaborators)}`]
           : [`  POST /${igId}/media  image_url, alt_text, is_carousel_item=true   (x${n})`, `  POST /${igId}/media  media_type=CAROUSEL, children, caption${collabParam(collaborators)}`]),
       `  GET  /<container>?fields=status_code   until FINISHED (once a minute, at most 6 times${reel ? '; a video still IN_PROGRESS is picked up by the next run' : ''})`,
       `  GET  /${igId}/content_publishing_limit`,
-      `  POST /${igId}/media_publish  creation_id`,
+      `  POST /${igId}/media_publish  creation_id   (on -1/2207085 the same container again, at most ${PUBLISH_TRIES} times)`,
       `then: the media id and permalink go into ${stateFile} (not into the queue file)`,
       ...(collaborators.length ? [
         `then: accept the Collab invite on ${collaborators.map((u) => `@${u}`).join(', ')} (GET and POST /<their id>/collaboration_invites)`,
@@ -530,12 +552,18 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
   }
   if (post.status !== 'approved') fail(`${post.id} is ${post.status}: only approved posts are published`); // duePost checks this too
   const creds = credsFor(q);
+  const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
   try {
     const g = client(creds, q, fetchImpl);
     const me = await verifyAccount(g, q.account, creds);
-    const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
-    const r = await publish(g, me.user_id, reel ? { reel: reelMedia, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
-      sleep, containerId: post.container_id, containerCollaborators: state.posts[post.id]?.collab_invited || [],
+    // a reel goes up as the approved file's bytes (resumable upload) on graph.facebook.com (#364);
+    // the approval hash above covers exactly these bytes
+    const reelLive = reel && g.upload ? { ...reelMedia, bytes: readFileSync(join(imgDir, post.video)) } : reelMedia;
+    const s = state.posts[post.id] || {};
+    const r = await publish(g, me.user_id, reel ? { reel: reelLive, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
+      sleep, containerId: s.container_id, containerCollaborators: s.collab_invited || [],
+      // a new container on command, or when media_publish refused the saved one before
+      freshContainer: !!o.postNow || (!!s.container_id && s.publish_refused === s.container_id),
       // a new container replaces what an earlier one said about the Collab (a stale refusal must not post a story)
       onContainer: (id, info = {}) => save({ container_id: id, collab_invited: info.collaborators || [], collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null }),
       isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
@@ -558,6 +586,8 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     if (e.code === 'POSTED_TODAY') { out(`nothing to post: ${redact(e.message, creds.token)}`); return 0; }
     // Instagram is still processing the video: the container is saved, the next run goes on with it
     if (e.code === 'NOT_FINISHED') { out(`not online yet: ${redact(e.message, creds.token)}; the container is saved in ${stateFile} and the next post-due --live goes on with it`); return 0; }
+    // media_publish refused this container: the next run (or post-now) makes a new one
+    if (e.container_id && state.posts[post.id]) save({ publish_refused: e.container_id, publish_error: redact(e.message, creds.token), publish_error_at: clock().toISOString() });
     fail(redact(e.message, creds.token));
   }
 }

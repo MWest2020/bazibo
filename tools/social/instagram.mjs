@@ -14,6 +14,11 @@
 //   POST /<IG_ID>/media                          media_type=REELS, video_url, caption, share_to_feed=true,
 //                                                cover_url | thumb_offset (checked 10 Dec 2026; no alt_text
 //                                                for reels: "for image posts only")
+//   POST /<IG_ID>/media                          media_type=REELS, upload_type=resumable, caption, ... (no
+//                                                video_url): a resumable upload, Facebook Login only
+//   POST rupload.facebook.com/ig-api-upload/<version>/<container>   the video's bytes, headers
+//                                                Authorization: OAuth <token>, offset: 0, file_size: <bytes>
+//                                                (checked 12 Dec 2026; used for reels since then, #364)
 //   GET  /<container>?fields=status_code         EXPIRED, ERROR, FINISHED, IN_PROGRESS, PUBLISHED
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
@@ -122,7 +127,13 @@ export class GraphError extends Error {
   constructor(message, { status, code, subcode } = {}) { super(message); Object.assign(this, { status, code, subcode }); }
 }
 
-/** A small client: get(path, params) and post(path, params), with the token as access_token. */
+/** The host that takes a reel's bytes (resumable upload); only for the Facebook Login host. */
+export const RUPLOAD = 'https://rupload.facebook.com';
+
+/**
+ * A small client: get(path, params) and post(path, params), with the token as access_token; on
+ * graph.facebook.com also upload(container, bytes), the resumable upload of a reel's video.
+ */
 export function graph({ token, host, version, fetch = globalThis.fetch }) {
   const call = async (method, path, params = {}) => {
     const url = new URL(`${host}/${version}/${path.replace(/^\//, '')}`);
@@ -143,7 +154,26 @@ export function graph({ token, host, version, fetch = globalThis.fetch }) {
     }
     return json;
   };
-  return { get: (p, q) => call('GET', p, q), post: (p, q) => call('POST', p, q) };
+  // the video's bytes to the container (resumable upload). rupload answers a transient 400 now and
+  // then (reported by others, Aug and Nov 2026): the same bytes again, at most `tries` times
+  const upload = async (id, bytes, { tries = 3, sleep = null } = {}) => {
+    const url = `${RUPLOAD}/ig-api-upload/${version}/${id}`;
+    let last;
+    for (let i = 1; i <= tries; i++) {
+      try {
+        const res = await fetch(url, { method: 'POST', body: bytes, headers: { authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length), 'content-type': 'application/octet-stream' } });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && !json.error && json.success !== false) return json;
+        const e = json.error || {};
+        last = new GraphError(redact(`POST rupload ${id}: HTTP ${res.status} ${e.type || ''} ${e.code || ''}${e.error_subcode ? `/${e.error_subcode}` : ''}: ${e.message || json.debug_info?.message || 'no message'}`, token), { status: res.status, code: e.code, subcode: e.error_subcode });
+      } catch (e) {
+        last = e instanceof GraphError ? e : new GraphError(redact(`POST rupload ${id}: ${e.message}`, token));
+      }
+      if (i < tries && sleep) await sleep(10_000 * i);
+    }
+    throw last;
+  };
+  return { get: (p, q) => call('GET', p, q), post: (p, q) => call('POST', p, q), ...(host === HOSTS.facebook ? { upload } : {}) };
 }
 
 /**
@@ -186,17 +216,23 @@ export async function waitFinished(g, id, { tries = 6, interval = 60_000, sleep 
 /**
  * Makes the container for a post: one image, a carousel of item containers, or a reel. Returns its
  * id. `images` is [{ url, alt }] in order; the caption goes on the post (the carousel, not its
- * items). `reel` is { video_url, cover_url?, thumb_offset? } instead of images: Instagram fetches
- * the video, and the reel is shared to the feed too (share_to_feed), like any other post.
+ * items). `reel` is { video_url, cover_url?, thumb_offset?, bytes? } instead of images: with
+ * `bytes` (the approved file, read from disk) and a client that can upload (graph.facebook.com), the
+ * container is made with upload_type=resumable and the bytes go to rupload.facebook.com; else
+ * Instagram fetches video_url. The reel is shared to the feed too (share_to_feed), like any other post.
  */
-export async function createContainer(g, igId, { images, reel, caption, collaborators = [] }) {
+export async function createContainer(g, igId, { images, reel, caption, collaborators = [] }, { sleep = null } = {}) {
   // the Collab goes on the post's own container (the carousel, not its items)
   const collab = collaborators.length ? { collaborators: JSON.stringify(collaborators) } : {};
   if (reel) {
-    const params = { media_type: 'REELS', video_url: reel.video_url, caption, share_to_feed: 'true', ...collab };
+    const resumable = !!(reel.bytes && g.upload);
+    const params = resumable
+      ? { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...collab }
+      : { media_type: 'REELS', video_url: reel.video_url, caption, share_to_feed: 'true', ...collab };
     if (reel.cover_url) params.cover_url = reel.cover_url;
     else if (reel.thumb_offset != null) params.thumb_offset = String(reel.thumb_offset);
     const r = await g.post(`${igId}/media`, params);
+    if (resumable) await g.upload(r.id, reel.bytes, { sleep });
     return r.id;
   }
   if (images.length === 1) {
@@ -225,16 +261,22 @@ export async function createContainer(g, igId, { images, reel, caption, collabor
  * online, a new container without the Collab is made and published once. `containerCollaborators`
  * says who is on a saved `containerId`. Returns { container_id, ig_media_id, permalink,
  * collaborators, collab_error }, where `collaborators` is who was invited in a new container (null
- * for a saved one: the caller knows).
+ * for a saved one: the caller knows). media_publish answering -1/2207085 is tried again on the same
+ * container (`publishTries`, waiting `publishWait` x the try), each time after checking it is not
+ * PUBLISHED and the caption is not on the account. An error from media_publish carries
+ * `container_id`. `freshContainer` makes a new container instead of going on with a saved one
+ * (after checking the saved one is not PUBLISHED).
  */
-export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, containerCollaborators = [], isToday } = {}) {
+export async function publish(g, igId, post, { onContainer = () => {}, sleep, interval, tries, containerId, containerCollaborators = [], isToday, freshContainer = false, publishTries = PUBLISH_TRIES, publishWait = PUBLISH_WAIT } = {}) {
   const published = (id) => new GraphError(`container ${id} is already PUBLISHED: look the post up on Instagram and record its media id; not publishing again`);
   let id = containerId;
   let onContainerNow = id ? containerCollaborators || [] : [];
   if (id) {
     const { status_code: s } = await g.get(id, { fields: 'status_code' });
     if (s === 'PUBLISHED') throw published(id);
-    if (s !== 'FINISHED' && s !== 'IN_PROGRESS') id = null; // EXPIRED or ERROR: make a new one
+    // EXPIRED or ERROR: make a new one; also when the caller wants a new one (post-now, or a saved
+    // container media_publish refused before), once it is sure that one never went online
+    if ((s !== 'FINISHED' && s !== 'IN_PROGRESS') || freshContainer) { id = null; onContainerNow = []; }
   }
   // before a new container and before a saved one is published (a reel that was still processing
   // goes on in a later run, maybe after a post by hand): a lost state file or a second run must not
@@ -251,7 +293,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   let collabError = null;
   const withoutCollab = async (reason) => {
     collabError = reason;
-    id = await createContainer(g, igId, { ...post, collaborators: [] });
+    id = await createContainer(g, igId, { ...post, collaborators: [] }, { sleep });
     invited = [];
     onContainerNow = [];
     await onContainer(id, { collaborators: invited, collab_error: collabError });
@@ -259,7 +301,7 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   if (!id) {
     const wanted = post.collaborators || [];
     try {
-      id = await createContainer(g, igId, post);
+      id = await createContainer(g, igId, post, { sleep });
       invited = wanted;
       onContainerNow = wanted;
     } catch (e) {
@@ -277,7 +319,20 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
     const q = Array.isArray(quota.data) ? quota.data[0] || {} : quota;
     const total = q.config?.quota_total;
     if (total && q.quota_usage >= total) throw new GraphError(`publishing limit reached (${q.quota_usage}/${total} in 24 hours)`);
-    return (await g.post(`${igId}/media_publish`, { creation_id: id })).id;
+    for (let k = 1; ; k++) {
+      try {
+        return (await g.post(`${igId}/media_publish`, { creation_id: id })).id;
+      } catch (e) {
+        // -1/2207085 "Fatal" is Meta's generic error; others report it right after FINISHED, gone a
+        // little later (#364). The same container again after a wait, never another one here; and
+        // never when it turned PUBLISHED meanwhile or the caption is on the account after all
+        if (!isGenericFatal(e) || k >= publishTries) { e.container_id = id; throw e; }
+        await sleep(publishWait * k);
+        const { status_code: s } = await g.get(id, { fields: 'status_code' });
+        if (s === 'PUBLISHED') throw published(id);
+        await guard();
+      }
+    }
   };
   let mediaId;
   try {
@@ -298,6 +353,12 @@ export async function publish(g, igId, post, { onContainer = () => {}, sleep, in
   try { permalink = (await g.get(mediaId, { fields: 'permalink' })).permalink || null; } catch { /* the post is live; the link is a nicety */ }
   return { container_id: id, ig_media_id: String(mediaId), permalink, collaborators: invited, collab_error: collabError };
 }
+
+/** How often media_publish is tried on one container when it answers 2207085, and the wait (x try). */
+export const PUBLISH_TRIES = 3;
+export const PUBLISH_WAIT = 45_000;
+/** Meta's generic "Fatal" (-1/2207085), which media_publish gave a FINISHED reel container on 12 Dec 2026. */
+export const isGenericFatal = (e) => e instanceof GraphError && Number(e.subcode) === 2207085;
 
 /** Graph codes and subcodes that are worth the same call again later (server errors, rate limits). */
 const TRANSIENT_CODES = [1, 2, 4, 17, 32, 341, 613];
