@@ -7,7 +7,7 @@ import { C, CSS, ASSETS, GROUP_IDS, esc, ftr, hdr } from './layout.mjs';
 export const VIEW = { width: 360, height: 640, scale: 3 }; // a phone in portrait; x3 = 1080x1920 (9:16)
 export const OUT = { width: VIEW.width * VIEW.scale, height: VIEW.height * VIEW.scale, fps: 30 };
 // Mark asked for short reels: 15-30 s in all, cards included (Instagram takes 3 s to 15 min). A scene
-// with several games may ask for up to 60 s (`maxSeconds`): Mark, 12 Dec 2026, on the first updates
+// with several games may ask for up to 60 s (`maxSeconds`): Mark, 11 Dec 2026 (23:53), on the first updates
 // reel of 28 s, "gaat allemaal iets te snel. het tempo ligt te hoog om het goed te volgen"; the slower
 // one is 40-55 s. 60 is also the queue's own limit for a reel (mp4.mjs REEL; Instagram allows 90)
 export const LENGTH = { min: 15, max: 30, longest: 60, intro: 2.2, outro: 2.6 };
@@ -15,7 +15,7 @@ export const LENGTH = { min: 15, max: 30, longest: 60, intro: 2.2, outro: 2.6 };
 export const maxSeconds = (scene) => scene?.maxSeconds ?? LENGTH.max;
 
 // Reading time for a card: about 2.5 words a second, plus 1 s to see that it is there, at least 2.5 s
-// (the same Mark, 12 Dec 2026). A say card's kicker ("Op verzoek van een ouder") is a short label,
+// (the same mail of Mark). A say card's kicker ("Op verzoek van een ouder") is a short label,
 // read at a glance, so only its main text counts.
 export const READ = { wordsPerSecond: 2.5, plus: 1, min: 2.5 };
 /** Seconds to read these texts comfortably. */
@@ -26,7 +26,7 @@ export function readSeconds(...texts) {
 // pace 'calm' (a scene of several games, for parents who watch it once): the title card and the card
 // after held by the reading rule, and a pause before and after every touch the viewer sees (not under
 // a say card), so each tap can be followed and each result seen. Drags and lines take longer too.
-export const CALM = { before: 450, after: 450, dragMs: 1100 };
+export const CALM = { before: 400, after: 350, dragMs: 1100 };
 /** How long the cards before and after this scene's game are on, in seconds. */
 export function cardSeconds(scene) {
   if (scene?.pace !== 'calm') return { intro: LENGTH.intro, outro: LENGTH.outro };
@@ -44,8 +44,9 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  * group, title, lead? }, outro: { title, lead? }, steps: [...] }. A step is one of
  *   { open: '<game id>', fast? }           from the home screen: scroll to its tile and tap it (fast:
  *                                          no smooth scroll, for under a say card)
- *   { tap: '<selector>', at? }             tap the first visible match (at: [x, y], fractions of its
- *                                          box; default its centre)
+ *   { tap: '<selector>', at?, quick? }     tap the first visible match (at: [x, y], fractions of its
+ *                                          box; default its centre; quick: no calm pauses, for the
+ *                                          first half of one move, like picking up a chess piece)
  *   { drag: '<selector>', to: '<selector>', dy?, ms? }   a finger drag; dy: px below the target's
  *                                          centre to let go (a game that lifts a dragged piece)
  *   { path: '<selector>', points: [[x, y], ...], ms? }   a finger line through points given as
@@ -84,7 +85,7 @@ export function sceneProblems(scene) {
     if (kinds.length > 1) errs.push(`${at}: one of ${Object.keys(STEP_KEYS).join(', ')} per step, not ${kinds.join(' and ')}`);
     if (!kinds.length && typeof s.wait !== 'number') errs.push(`${at}: nothing to do`);
     for (const k of Object.keys(s)) {
-      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker', 'fast', 'hold'].includes(k)) errs.push(`${at}: unknown key ${k}`);
+      if (!(k in STEP_KEYS) && !['to', 'dy', 'ms', 'points', 'at', 'kicker', 'fast', 'hold', 'quick'].includes(k)) errs.push(`${at}: unknown key ${k}`);
       else if (STEP_KEYS[k] && typeof s[k] !== STEP_KEYS[k]) errs.push(`${at}: ${k} is a ${STEP_KEYS[k]}`);
     }
     if (s.open && !scene.games?.includes(s.open)) errs.push(`${at}: open ${s.open} is not in games`);
@@ -96,6 +97,7 @@ export function sceneProblems(scene) {
     if (typeof s.wait === 'number' && !(s.wait >= 0 && s.wait <= 10000)) errs.push(`${at}: wait is 0-10000 ms`);
     if ('kicker' in s && !('say' in s && typeof s.kicker === 'string')) errs.push(`${at}: kicker is a text on a say step`);
     if ('fast' in s && !('open' in s && s.fast === true)) errs.push(`${at}: fast is true on an open step`);
+    if ('quick' in s && !('tap' in s && s.quick === true)) errs.push(`${at}: quick is true on a tap step`);
     if ('hold' in s && !('say' in s && Number.isFinite(s.hold) && s.hold >= 0 && s.hold <= 10000)) errs.push(`${at}: hold is 0-10000 ms on a say step`);
     if ('say' in s && !s.say.trim()) errs.push(`${at}: say needs a text`);
   });

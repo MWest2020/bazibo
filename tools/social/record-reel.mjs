@@ -7,7 +7,7 @@
 // By default it plays a copy of origin/production (git archive), served on 127.0.0.1, so the flags are
 // production's: what the reel shows is live on bazibo.nl. How: docs/how-to/social.md, "Reels".
 //
-//   npm run reel -- <scene> [--ref <git ref> | --web <dir> | --base <url>] [--out <dir>] [--free] [--no-cards]
+//   npm run reel -- <scene> [--ref <git ref> | --web <dir> | --base <url>] [--out <dir>] [--free] [--no-cards] [--timing]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -29,6 +29,7 @@ const USAGE = `npm run reel -- <scene> [options]
   --out <dir>      where reel.mp4 and cover.jpg go (default social/img/<scene id>/)
   --free           without the full version (locked items show their padlock)
   --no-cards       no title cards (to look at a scene quickly)
+  --timing         print how long each step took (to see where the time goes)
 
 Run it under the memory cap, one browser at a time (docs/how-to/social-post.md, "On this machine").`;
 
@@ -85,7 +86,7 @@ async function loadScene(name) {
  * 'calm' (CALM): a pause before and after each touch the viewer sees, and slower drags. A say card
  * stays up at least its `hold` (default: the reading rule) before `unsay` takes it away.
  */
-export async function play(page, cdp, steps, { pace } = {}) {
+export async function play(page, cdp, steps, { pace, timing = false } = {}) {
   const wait = (ms) => page.waitForTimeout(ms);
   const calm = pace === 'calm';
   let say = null; // { at (ms, Date.now), hold (ms) } while a say card is up
@@ -121,7 +122,7 @@ export async function play(page, cdp, steps, { pace } = {}) {
   const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
   for (const [n, s] of steps.entries()) {
     // calm: the viewer sees the screen before a finger comes, and the result after it (not under a say card)
-    const seen = calm && !say && (s.open || s.tap || s.drag || s.path);
+    const seen = calm && !say && !s.quick && (s.open || s.tap || s.drag || s.path);
     // by the clock from the step's start, so finding the element on a busy machine is part of the pause
     const t0 = Date.now();
     const ready = () => (seen ? wait(Math.max(0, t0 + CALM.before - Date.now())) : null);
@@ -173,13 +174,14 @@ export async function play(page, cdp, steps, { pace } = {}) {
     }
     if (seen) await wait(CALM.after);
     if (typeof s.wait === 'number') await wait(s.wait);
+    if (timing) console.log(`step ${n + 1}: ${((Date.now() - t0) / 1000).toFixed(2)} s${say ? ' (under a say card)' : ''} ${JSON.stringify(s)}`);
   }
 }
 
 export async function main(argv = process.argv.slice(2)) {
   const { values: o, positionals } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { ref: { type: 'string' }, web: { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, free: { type: 'boolean', default: false }, 'no-cards': { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
+    options: { ref: { type: 'string' }, web: { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, free: { type: 'boolean', default: false }, 'no-cards': { type: 'boolean', default: false }, timing: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
   });
   if (o.help || !positionals[0]) { console.log(USAGE); return 0; }
   if ([o.ref, o.web, o.base].filter(Boolean).length > 1) throw new Error('one of --ref, --web, --base');
@@ -253,7 +255,7 @@ export async function main(argv = process.argv.slice(2)) {
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: OUT.width, maxHeight: OUT.height, everyNthFrame: 1 });
     await page.waitForTimeout(400);
     const start = Date.now() / 1000;
-    await play(page, cdp, scene.steps, { pace: scene.pace });
+    await play(page, cdp, scene.steps, { pace: scene.pace, timing: o.timing });
     const end = Date.now() / 1000;
     await page.waitForTimeout(300);
     await cdp.send('Page.stopScreencast');

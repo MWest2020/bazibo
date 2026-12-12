@@ -513,12 +513,14 @@ test('sceneProblems catches a broken scene', () => {
   bad((s) => { s.steps = [{ say: 'Donker' }, { open: 'disco' }]; }, /say card is still up at the end/);
   bad((s) => { s.steps = [{ tap: '#a', kicker: 'x' }]; }, /kicker is a text on a say step/);
   bad((s) => { s.steps = [{ say: ' ' }, { unsay: true }]; }, /say needs a text/);
-  // a reel of several games may be up to 60 s (Mark, 12 Dec 2026: the 28 s updates reel was too fast); the title card on ink with the mark
+  // a reel of several games may be up to 60 s (Mark, 11 Dec 2026, 23:53: the 28 s updates reel was too fast); the title card on ink with the mark
   assert.deepEqual(sceneProblems({ ...clone(ok), maxSeconds: 60, intro: { ...ok.intro, dark: true, mark: true } }), []);
   bad((s) => { s.maxSeconds = 61; }, /maxSeconds is 15-60/);
   // the calm pace and a say card's hold
   assert.deepEqual(sceneProblems({ ...clone(ok), pace: 'calm', steps: [{ say: 'Donker', hold: 3000 }, { unsay: true }] }), []);
   bad((s) => { s.pace = 'slow'; }, /pace is 'calm'/);
+  assert.deepEqual(sceneProblems({ ...clone(ok), pace: 'calm', steps: [{ tap: '#a', quick: true }] }), []);
+  bad((s) => { s.steps = [{ open: 'disco', quick: true }]; }, /quick is true on a tap step/);
   bad((s) => { s.steps = [{ tap: '#a', hold: 3000 }]; }, /hold is 0-10000 ms on a say step/);
   bad((s) => { s.steps = [{ say: 'Donker', hold: 20000 }, { unsay: true }]; }, /hold is 0-10000 ms on a say step/);
   bad((s) => { s.intro.dark = 'ja'; }, /intro.dark is true or false/);

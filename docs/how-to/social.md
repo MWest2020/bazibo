@@ -578,20 +578,21 @@ unseen (`{ open: '<game>', fast: true }` skips the smooth scroll there); `{ unsa
 set `maxSeconds` (at most 60, the queue's limit for a reel), and `intro: { dark: true, mark: true }`
 makes the title card ink with the Bazibo mark instead of a game's tile.
 
-**Tempo.** Mark, 12 Dec 2026, on the first updates reel (28 s): "Opzet filmpje is goed, maar gaat
+**Tempo.** Mark, 11 Dec 2026 (23:53), on the first updates reel (28 s): "Opzet filmpje is goed, maar gaat
 allemaal iets te snel. het tempo ligt te hoog om het goed te volgen." So a card stays up long enough to
 read: about 2.5 words a second plus 1 s, at least 2.5 s (`readSeconds` in `tools/social/reel.mjs`;
 a say card's kicker is a short label and does not count). `unsay` waits until the say card has been up
 that long, however quickly the steps under it ran (`hold: <ms>` on the say step sets another time).
 A scene with `pace: 'calm'` also holds its title card and the card after by that rule, and pauses
-450 ms before and after every tap the viewer sees (not under a say card), with drags and lines of
-1.1 s; then give each result a wait of 1.5-2 s and cut fewer shots rather than hurry. The updates reel
+400 ms before and 350 ms after every tap the viewer sees (not under a say card), with drags and lines of
+1.1 s (`quick: true` on a tap leaves its pauses out: the first half of one move, like picking up a
+chess piece); then give each result a wait of 1.5-2 s and cut shots rather than hurry. The updates reel
 does this and is 40-55 s.
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it
 with `--no-cards` first, then look at a few frames; trim the waits until it fits 15-30 s (or its `maxSeconds`) with some
-room (the steps take a little longer on a busy machine). `tests/reel.test.js` checks every scene
+room (the steps take a little longer on a busy machine; `--timing` prints how long each step took). `tests/reel.test.js` checks every scene
 (`sceneProblems`) and that each one has its reel in the queue. Then add the queue entry (a Dutch
 caption for parents, by the [content rules](social-post.md#content-rules); no GoFundMe in Bazibo's
 posts) as a draft, in a PR; the merge puts the video on the image host.
