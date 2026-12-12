@@ -122,15 +122,22 @@ export function createTuintje(shell) {
     }
   });
 
-  // the garden can change size under the things (a line of text wrapping, a turned phone): place them again
+  // the garden can change size under the things (a line of text wrapping, a turned phone): place them again.
+  // `placed` is the size they were last placed at. The observer only sees a change from one frame to the
+  // next, and the live line under the garden is set right after renderGarden (it can wrap to two lines
+  // and shrink the garden within the same frame), so renderGarden also looks once more in the next frame.
   let placed = '';
-  new ResizeObserver(() => {
+  const gardenSize = () => {
     const r = $('#tj-garden').getBoundingClientRect();
-    const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+    return `${Math.round(r.width)}x${Math.round(r.height)}`;
+  };
+  function placeAgainIfResized() {
+    const size = gardenSize();
     if (size === placed || !onScreen('tuintje') || press) return;
     placed = size;
     for (const b of document.querySelectorAll('#tj-plants .tj-plant')) if (garden[Number(b.dataset.i)]) placeEl(b, garden[Number(b.dataset.i)]);
-  }).observe($('#tj-garden'));
+  }
+  new ResizeObserver(placeAgainIfResized).observe($('#tj-garden'));
 
   let drawnNight = null;
   /** The sky and the lawn by day or by night (with a moon, stars and fireflies). */
@@ -236,6 +243,8 @@ export function createTuintje(shell) {
     const list = shown.map(([p]) => p);
     const r = $('#tj-garden').getBoundingClientRect();
     const aspect = r.width && r.height ? r.width / r.height : 1;
+    placed = gardenSize(); // the size placeEl below uses
+    requestAnimationFrame(placeAgainIfResized);
     const order = drawOrder(list, aspect);
     order.forEach((k, z) => {
       const [p, i] = shown[k];
@@ -611,6 +620,7 @@ export function createTuintje(shell) {
         eatNextClick(e.clientX, e.clientY);
         p.act();
       }
+      requestAnimationFrame(placeAgainIfResized); // a size change while the finger was down was skipped
       return;
     }
     p.ghost?.remove();

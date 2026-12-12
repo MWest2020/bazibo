@@ -24176,8 +24176,16 @@ def tuintje_layouts(browser, base, problems):
         if where(page)[1]:
             page.click("#ov-buttons button")
             page.wait_for_timeout(150)
-        for iid, x, y in (("appelboom", 20, 50), ("den", 85, 48), ("zonnebloem", 50, 95), ("merel", 10, 97), ("vlinder", 90, 15), ("vijver", 60, 75), ("lieveheersbeestje", 96, 97)):
-            page.evaluate(f"window.__bubbels.tuintje.plant('{iid}', {x}, {y})")
+        # The live line under the garden wraps to two lines for some things ("Het merelvrouwtje staat in de
+        # tuin.") and shrinks the garden. Planted with no frame in between, the last renderGarden measured the
+        # garden with the line before, the line then wrapped, and the frame's size equalled the frame before,
+        # so the ResizeObserver never fired: things stood below the garden (CI run 48952251477, 568x320, by
+        # chance: the female blackbird is a dice roll). Now forced: the female first and a frame, then the
+        # rest in one task.
+        plant = lambda items: "; ".join(f"window.__bubbels.tuintje.plant('{iid}', {x}, {y})" for iid, x, y in items)
+        page.evaluate("(() => { const r = Math.random; Math.random = () => 0.1; try { " + plant((("appelboom", 20, 50), ("den", 85, 48), ("zonnebloem", 50, 95), ("merel", 10, 97))) + " } finally { Math.random = r; } })()")
+        page.wait_for_timeout(150)
+        page.evaluate(plant((("vlinder", 90, 15), ("vijver", 60, 75), ("lieveheersbeestje", 96, 97))))
         page.wait_for_timeout(150)
         gb = page.locator("#tj-garden").bounding_box()
         if not bz_on_screen(gb, w, h) or gb["height"] < 140:
