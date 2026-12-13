@@ -255,8 +255,10 @@ reviewer (Gemini); both lists were merged and every real issue fixed:
   body, cut off at the waist, with no legs). Page 3: the stream runs under the horse in mid-leap (it ran in front of it).
 - **De aardmannetjes 4**: Lotte's window is in the farmhouse's own timbered wall, which stands on the ground and runs out of
   the picture on both sides, under the eaves of the red roof, with two shutters; she stands inside, the sill in front of her.
-- **The mice** (Rijstbal, Rijstbal deel 2, De stadsmuis): a raised arm is drawn over the head, so a dancing or waving mouse
-  has arms, the mallet is in the paw (it hung beside the head) and the box of Rijstbal 8 is held up in two paws.
+- **The mice** stay as they were. #382 drew their raised arms over the head (dancing mice with arms up, the mallet in the
+  paw, the box of Rijstbal 8 held up in two paws); Mark looked at it on accept and put them back the same day (13 Dec 2026:
+  "alles goed behalve de muizenarmen. die waren voor eigenlijk beter"). The mouse of `art.js` is again exactly the one of
+  before #382, and so is the box of Rijstbal 8; there is no rule for a mouse's arms.
 - **De leeuw en de muis 4**: the net lies over the lion and hangs to the ground (it was a dome of ribs: a cage).
 - **De vos**: the sitting fox's tail grows from its body (it hung beside it). **De reuzen 4**: the giant's arms reach its
   hands on the stone. **De hond en het bot 2-4**: the bridge rests on both banks. **Kinderdijk 2**: the cow's head shows;
@@ -269,7 +271,7 @@ reviewer (Gemini); both lists were merged and every real issue fixed:
 **The rules that came of it** (`tests/verhalen-scenes.test.js`): a thing on or held by another is drawn after it, unless it
 sits in it (`in: true`, the fishers in their boat); a window seen from outside (`WALLED` in `scenes.js`) is in a wall that
 stands on the ground and runs out of the picture on both sides, every part of it inside that wall; a horse's riders come
-after its body and blanket, each with a leg over the side; a mouse's raised arm is drawn over its head.
+after its body and blanket, each with a leg over the side.
 
 **Golden copies** (`tests/golden/verhalen/`, `tests/verhalen-golden.test.js`): a PNG of every page's picture (400 x 300) and
 `scenes.json`, the hash of the SVG each was made from. `npm test` fails when a picture changes and its PNG is not made
@@ -311,7 +313,7 @@ as Planeten's facts do.
   languages. `tests/verhalen.test.js` fails on a missing text, a page over `MAX_WORDS`, a missing scene or
   thing, a pin off its continent, scary words, or a drawing against the house rules.
 - Tests: `tests/verhalen-scenes.test.js` (nothing floats, the characters keep their colours, in front of what holds it, a
-  window in a wall, riders on the horse, a mouse's raised arm: [Pictures that hold together](#pictures-that-hold-together));
+  window in a wall, riders on the horse: [Pictures that hold together](#pictures-that-hold-together));
   `tests/verhalen-golden.test.js` (a golden PNG of every picture, made again when it changes); `tests/verhalen.test.js` (the books: `booksShown` against every set of flags, the world always and the others
   only with their flag `true`, the same books as the reader's, each name in every language, each picture its first free
   story's cover, main.js's tile per book and no Verhalen tile, the website naming only books a player sees, also in
