@@ -8,7 +8,7 @@
 //
 //   npm run insta -- [--account <name>] status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
-//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline]
+//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline] [--allow-second-today]
 //                  | verify-token | refresh-token | stage <dir>
 //                  | record-posted [--pr] | mark-posted <id> --media <ig_media_id>
 import { execFileSync } from 'node:child_process';
@@ -46,6 +46,8 @@ const USAGE = `npm run insta -- <command>
                          not_before and the posting window do not apply. Always a new container.
     --live               really publish it, as post-due --live does (Collab, story fallback, X)
     --offline            dry run only: skip the check of the hosted copies
+    --allow-second-today only on Mark's explicit word: this one post may go out although there is
+                         a post from today already; the caption twin check stays
   verify-token           check the token is for @<account> (system-user token: GET /<IG_USER_ID>,
                          Instagram Login token: GET /me)
   refresh-token          renew the 60-day Instagram Login token in its file (at least weekly);
@@ -495,7 +497,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
     if (!pick.post) fail(`not posting ${o.postNow} now: ${pick.reason}`);
     post = pick.post;
     scope = pick.scope;
-    out(`post-now ${post.id}: approved, unchanged since the akkoord, not posted; queue order, not_before and the posting window do not apply (one post a day does)`);
+    out(`post-now ${post.id}: approved, unchanged since the akkoord, not posted; queue order, not_before and the posting window do not apply (${o['allow-second-today'] ? 'one post a day lifted for this post on Mark\'s word: --allow-second-today' : 'one post a day does'})`);
   } else if (o.id) {
     post = view(q, state, findPost(q, o.id) || fail(`no post ${o.id}`));
     scope = approvalScope(q, post, post.approved_hash, imgDir) || approvalScope(q, post, post.asked_hash, imgDir) || 'all';
