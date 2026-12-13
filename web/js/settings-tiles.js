@@ -3,7 +3,7 @@
 // voorstel", and his answer to the proposal, issue #326: "Variant A").
 //
 // Variant A: one screen. Taal and Geluid stay buttons at the top (a child changes them, one tap), and Licht of
-// donker under them while its flag 'donker-instelling' is on. Under them
+// donker under them while its flag 'donker-instelling' is on, and Kerstsfeer in its weeks (flag 'kerst'). Under them
 // two groups of tiles in the style of the home screen: the brand's group (Volledige versie, Overzetten,
 // Over Bazibo, Vragen en klachten, and the code beside the purchase) and Voor ouders (Instagram, Privacy,
 // Voorwaarden, Plannen).
@@ -81,6 +81,9 @@ export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
   // Licht of donker (flag 'donker-instelling'): with Taal and Geluid, a child's one-tap setting, across the row
   const theme = $('#setting-theme');
   if (theme) quick.append(theme);
+  // Kerstsfeer (flag 'kerst', in its weeks only; main.js shows it): a parent's switch, across the row as well
+  const kerst = $('#setting-kerst');
+  if (kerst) quick.append(kerst);
 
   const sections = GROUPS.map((group) => {
     const section = document.createElement('section');

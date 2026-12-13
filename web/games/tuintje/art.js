@@ -13,8 +13,23 @@ export const INK = '#28245c';
 const DAY = { sky: '#cdeefc', hillBack: '#bfe3b4', hillFront: '#9fd68f', lawn: '#a7dc92', edge: '#8fca7c', path: '#f1dfb8', pathDots: '#e8d1a2', fence: '#d9b48a', grass: '#86c472' };
 const NIGHT = { sky: '#26315f', hillBack: '#34506a', hillFront: '#3d6b5c', lawn: '#477a5a', edge: '#3c6a4e', path: '#8f8a78', pathDots: '#7b7766', fence: '#7d6a58', grass: '#5d9a68' };
 
-/** The lawn and the sky behind it, stretched to the garden (simple shapes, so stretching is fine). */
-export function sceneSvg(night = false) {
+/** Kerstsfeer (release flag 'kerst', js/kerst.js): a little snow on the hills, the fence and the lawn, still
+ *  (nothing falls in a play screen). Only drawn while the layer is on; never in the way of a thing. */
+// Two parts: the snow on the hills goes under the lawn and the fence (drawn right after the hills, so the lawn
+// covers where a hill dips behind it); the snow on the fence and the lawn goes on top.
+const HILL_SNOW = '<path d="M0 118Q60 84 130 104T260 96T400 108" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.92"/>' +
+  '<path d="M0 128Q90 104 190 118T400 116" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>';
+function snowSvg() {
+  const fence = [...Array(17)].map((_, k) => `<path d="M${k * 25 + 2} 108.2H${k * 25 + 22}" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/><circle cx="${k * 25 + 6}" cy="104.8" r="2.6" fill="#ffffff"/>`).join('');
+  const patches = [[52, 160, 26, 5], [118, 232, 30, 6], [312, 150, 24, 4.5], [346, 236, 28, 6], [276, 286, 22, 4], [24, 276, 20, 4.5]]
+    .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#ffffff" opacity="0.72"/>`)
+    .join('');
+  return fence + patches;
+}
+
+/** The lawn and the sky behind it, stretched to the garden (simple shapes, so stretching is fine). With `snow`
+ *  (Kerstsfeer) a little snow on top; without it the drawing is exactly as before. */
+export function sceneSvg(night = false, snow = false) {
   const c = night ? NIGHT : DAY;
   const stars = night
     ? [[24, 22], [62, 48], [96, 16], [138, 36], [176, 12], [214, 54], [248, 26], [284, 64], [318, 18], [352, 44], [386, 28], [44, 80], [160, 74], [270, 88], [120, 96], [338, 90]]
@@ -24,14 +39,14 @@ export function sceneSvg(night = false) {
   return `<svg class="tj-scene-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
 <rect width="400" height="130" fill="${c.sky}"/>${stars}
 <path d="M0 118Q60 84 130 104T260 96T400 108V130H0Z" fill="${c.hillBack}"/>
-<path d="M0 128Q90 104 190 118T400 116V300H0Z" fill="${c.hillFront}"/>
+<path d="M0 128Q90 104 190 118T400 116V300H0Z" fill="${c.hillFront}"/>${snow ? HILL_SNOW : ''}
 <rect y="120" width="400" height="180" fill="${c.lawn}"/>
 <path d="M0 120H400" stroke="${c.edge}" stroke-width="2"/>
 <path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="${c.path}" stroke-width="34" stroke-linecap="round"/>
 <path d="M210 300Q190 240 230 200T205 124" fill="none" stroke="${c.pathDots}" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
 ${[...Array(17)].map((_, k) => `<path d="M${k * 25 + 6} 120V106M${k * 25 + 2} 110H${k * 25 + 22}" stroke="${c.fence}" stroke-width="4" stroke-linecap="round"/>`).join('')}
 ${[[40, 180], [90, 250], [330, 170], [360, 260], [140, 150], [300, 220], [60, 140], [250, 270]].map(([x, y]) => `<path d="M${x} ${y}l3-7 3 7M${x + 8} ${y}l2-5 2 5" fill="none" stroke="${c.grass}" stroke-width="2" stroke-linecap="round"/>`).join('')}
-</svg>`;
+${snow ? snowSvg() : ''}</svg>`;
 }
 
 /** The sun and two clouds (by night a moon and a thin cloud), drawn at their own shape (never stretched). */

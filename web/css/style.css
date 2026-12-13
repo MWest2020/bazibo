@@ -589,7 +589,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .tiles-on .set-quick { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 1040px; margin: 0 auto; }
 .tiles-on .set-quick > .setting { max-width: none; margin: 0; }
 /* Licht of donker (flag 'donker-instelling') under Taal and Geluid: across the whole row on a wide screen */
-.tiles-on .set-quick > #setting-theme { grid-column: 1 / -1; }
+.tiles-on .set-quick > :is(#setting-theme, #setting-kerst) { grid-column: 1 / -1; }
 .tiles-on > .made-by, .tiles-on > .test-setting { margin-top: 0; }
 .stile-group { width: 100%; max-width: 1040px; margin: 0 auto; padding: 10px 12px 14px; border-radius: 26px; background: var(--bz-brand-tint); }
 .stile-group > h3 { margin: 2px 4px 10px; font-size: 1.15rem; font-weight: 900; color: var(--bz-brand-dark); }
@@ -1229,3 +1229,77 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 .free-only .kleur-badge.lock,
 .free-only #btn-random-jump { display: none !important; }
 .full-fold-sub { margin: var(--bz-space-3) var(--bz-space-1) var(--bz-space-2); font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); color: var(--bz-brand-dark); }
+
+/* ---------- Kerstsfeer (release flag 'kerst'; js/kerst.js, js/kerst-layer.js) ----------
+   Only while js/kerst-layer.js is on the page (the flag on, the date in its window, not switched off in
+   Settings): it sets `html.kerst` and adds the elements below. Nothing here can take a tap
+   (pointer-events: none). The flakes move by CSS animations of transform only, so the compositor moves
+   them and nothing asks for animation frames; with reduced motion no flake falls (the static touches stay). */
+#kerst-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* over the screens, under every card (.overlay is 10) */
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+#kerst-snow[hidden] { display: none; }
+#kerst-snow .kf {
+  position: absolute;
+  top: -24px;
+  display: block;
+  will-change: transform;
+  animation-name: kerst-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+#kerst-snow .kf-in { display: block; width: 100%; height: 100%; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+#kerst-snow .kf-dot { border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 45%, #d6e3f4 100%); box-shadow: 0 0 0 1px rgba(110, 140, 190, 0.3), 0 1px 2px rgba(60, 80, 130, 0.18); }
+#kerst-snow .kf-crystal { width: 100%; height: 100%; display: block; }
+#kerst-snow .kf-sway-a { animation-name: kerst-sway-a; }
+#kerst-snow .kf-sway-b { animation-name: kerst-sway-b; }
+#kerst-snow .kf-sway-c { animation-name: kerst-sway-c; }
+.kerst-paused #kerst-snow .kf, .kerst-paused #kerst-snow .kf-in { animation-play-state: paused; }
+/* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 54 px */
+@keyframes kerst-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 160px), 0); } }
+@keyframes kerst-sway-a { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+@keyframes kerst-sway-b { from { transform: translateX(12px); } to { transform: translateX(-12px); } }
+@keyframes kerst-sway-c { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+@media (prefers-reduced-motion: reduce) {
+  #kerst-snow { display: none; }
+}
+/* the garland along the top of the home screen, behind the settings button (.home-top is over it) */
+.kerst-garland {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.kerst-garland .kg-swag { flex: none; width: 100px; height: 40px; display: block; }
+/* the snow cap on the logo's b */
+.kerst .brand-mark { position: relative; }
+.kerst-cap-box { position: absolute; inset: 0; pointer-events: none; }
+.kerst-cap-box svg { width: 100%; height: 100%; display: block; }
+/* snow on top of each section of tiles: a scalloped ridge, drawn by gradients (no picture to load) */
+.kerst .tile-group { position: relative; }
+.kerst .tile-group::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 20px;
+  right: 20px;
+  height: 13px;
+  border-radius: 7px 7px 4px 4px;
+  background:
+    radial-gradient(circle at 11px 10px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px) 0 0 / 23px 13px repeat-x,
+    radial-gradient(circle at 7px 9px, #ffffff 6px, rgba(255, 255, 255, 0) 6.5px) 5px 0 / 17px 13px repeat-x,
+    linear-gradient(#ffffff, #ffffff) 0 9px / 100% 4px no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(110, 140, 190, 0.5));
+  pointer-events: none;
+}

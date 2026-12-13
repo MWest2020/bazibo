@@ -140,21 +140,26 @@ export function createTuintje(shell) {
   new ResizeObserver(placeAgainIfResized).observe($('#tj-garden'));
 
   let drawnNight = null;
-  /** The sky and the lawn by day or by night (with a moon, stars and fireflies). */
+  // Kerstsfeer (release flag 'kerst', js/kerst-layer.js sets `html.kerst` while it is on): a little still snow on the lawn
+  const snowy = () => document.documentElement.classList.contains('kerst');
+  /** The sky and the lawn by day or by night (with a moon, stars and fireflies), with Kerstsfeer's snow. */
   function renderScene() {
     const n = isNight();
+    const drawn = `${n}|${snowy()}`;
     $('#tj-garden').classList.toggle('night', n);
     const b = $('#tj-night');
     b.hidden = !isOn('tuintje-nacht');
     b.setAttribute('aria-pressed', String(n));
     b.setAttribute('aria-label', t('tuintje.night'));
-    if (drawnNight === n) return;
-    drawnNight = n;
-    $('#tj-scene').innerHTML = sceneSvg(n);
+    if (drawnNight === drawn) return;
+    drawnNight = drawn;
+    $('#tj-scene').innerHTML = sceneSvg(n, snowy());
     $('#tj-sky').innerHTML = skySvg(n);
     $('#tj-fireflies').innerHTML = n ? firefliesSvg() : '';
   }
   renderScene();
+  // Kerstsfeer coming or going while the garden is open (its layer loads after the start; a parent's switch; a new day)
+  document.addEventListener('kerstchange', renderScene);
 
   function setNight(on) {
     if (!isOn('tuintje-nacht')) return;

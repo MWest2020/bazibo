@@ -22,7 +22,8 @@
 //                                         // shown or changed, kept as it is; travels in a transfer
 //                 micGate: true,          // a grown-up passed the gate for Papegaai's microphone on this
 //                                         // device (never anything recorded; does not travel in a transfer)
-//                 theme: 'light' | 'auto' | 'dark' },  // Licht of donker (theme.js; none = Licht); this device only, never transferred
+//                 theme: 'light' | 'auto' | 'dark',   // Licht of donker (theme.js; none = Licht); this device only, never transferred
+//                 kerst: false },         // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -272,6 +273,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
   // Licht of donker chosen meanwhile (a session that could not read the save has a theme only if one was chosen)
   if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
+  // Kerstsfeer switched on or off meanwhile (only a choice a parent made is in the session)
+  if (typeof session.settings?.kerst === 'boolean') out.settings = { ...out.settings, kerst: session.settings.kerst };
   return out;
 }
 
@@ -422,6 +425,18 @@ export function saveTheme(theme) {
   if (!['auto', 'light', 'dark'].includes(theme)) return;
   save.settings = { ...save.settings, theme };
   persist(); // not settingsTouched: after a failed read only the theme is merged in, never the sound or the language
+}
+
+/** Kerstsfeer (kerst.js, flag 'kerst'): false only when a parent switched it off on this device; nothing
+ *  stored (or anything else) is on. Not part of a transfer, like the theme. */
+export function loadKerst() {
+  return save.settings.kerst !== false;
+}
+
+export function saveKerst(on) {
+  if (typeof on !== 'boolean') return;
+  save.settings = { ...save.settings, kerst: on };
+  persist(); // not settingsTouched, like the theme
 }
 
 /**

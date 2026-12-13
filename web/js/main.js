@@ -7,6 +7,7 @@ import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
 import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { watchTheme } from './theme.js';
+import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
@@ -190,12 +191,16 @@ if (WEB_CODE) {
 // ---------- screens ----------
 
 const showHooks = [];
+let shownScreen = 'home'; // the screen in view (Kerstsfeer's snow shows on the home screen and the menus only)
+const kerst = { choice: true, layer: null, loading: null }; // Kerstsfeer (flag 'kerst'): a parent's choice and the layer, once loaded
 
 function show(name) {
   clearOpening(); // a new screen: a game still loading for the old one does not open
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
   hideOverlay();
+  shownScreen = name;
   if (name === 'settings') renderSettings();
+  kerst.layer?.setScreen(name);
   for (const fn of showHooks) fn(name);
   reloadIfUpdated();
 }
@@ -295,6 +300,62 @@ document.querySelectorAll('[data-theme-choice]').forEach((b) =>
   }),
 );
 
+// ---------- Kerstsfeer (flag 'kerst', js/kerst.js) ----------
+
+// The layer (js/kerst-layer.js) is imported only while kerstOn() says yes: the flag on, today in the
+// window (the device's own date; with ?test the smoke test may set one, a link cannot) and not switched
+// off by a parent in Settings (kept in the save on this device only). Looked at again at boot, on a choice
+// in Settings and when the page comes back into view (a day may have passed).
+const kerstDate = () => (TESTING && typeof window.__baziboKerstDate === 'string' ? new Date(window.__baziboKerstDate) : new Date());
+const reducedMotion = () => {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+const kerstFlakes = () =>
+  flakeCount({ reduced: reducedMotion(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, width: Math.max(window.innerWidth || 0, 1) });
+function renderKerst() {
+  const date = kerstDate();
+  $('#setting-kerst').hidden = !kerstOffered({ flag: isOn('kerst'), date });
+  const on = kerstOn({ flag: isOn('kerst'), date, choice: kerst.choice });
+  if (!on) {
+    kerst.layer?.unmount();
+    kerst.layer = null;
+    return;
+  }
+  if (kerst.layer || kerst.loading) return;
+  kerst.loading = import('./kerst-layer.js')
+    .then((m) => {
+      // switched off (or out of the window) while it loaded: nothing to put up
+      if (!kerstOn({ flag: isOn('kerst'), date: kerstDate(), choice: kerst.choice }) || kerst.layer) return;
+      kerst.layer = m.mountKerst({ doc: document, win: window, count: kerstFlakes(), screen: shownScreen });
+    })
+    .catch(() => {}) // a missing layer never stops the app
+    .finally(() => {
+      kerst.loading = null;
+    });
+}
+document.querySelectorAll('[data-kerst]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    kerst.choice = b.dataset.kerst === 'on';
+    store.saveKerst(kerst.choice);
+    renderKerst();
+    renderSettings();
+  }),
+);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !starting()) renderKerst();
+});
+try {
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => kerst.layer?.setCount(kerstFlakes()));
+} catch {
+  /* an older WebView: the count of the start stays (CSS still stops the snow with reduced motion) */
+}
+
 /** The website's price as the language writes it: "€1", in German "1 €". */
 const webPrice = () => (getLang() === 'de' ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
@@ -324,6 +385,7 @@ function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
   for (const b of document.querySelectorAll('[data-theme-choice]')) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === theme.get()));
+  for (const b of document.querySelectorAll('[data-kerst]')) b.setAttribute('aria-pressed', String((b.dataset.kerst === 'on') === kerst.choice));
   $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
@@ -1415,6 +1477,8 @@ async function boot() {
   await store.init();
   settings = store.loadSettings();
   theme.load(store.loadTheme());
+  kerst.choice = cleanKerst(store.loadKerst());
+  renderKerst();
   // a saved choice first, then the address (?lang=, for search engines: js/seo.js), then the device
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);
