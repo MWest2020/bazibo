@@ -20,13 +20,13 @@ How it works and why it is allowed: [Full version › The code in the Android ap
 - On a restricted profile, the camera must be allowed for Bazibo if they want to scan.
 
 The iOS app takes a code only from the version built with the release flag `'app-code-ios'` on (issue #163,
-planned as 1.19), in Settings only: [the code in the iOS app](ios.md#the-code-in-the-ios-app-163).
+1.19.2, the first store version after Mark's "ingevuld"), in Settings only: [the code in the iOS app](ios.md#the-code-in-the-ios-app-163).
 
 ## Where each purchase works
 
 | Bought | Works | Does not work |
 | --- | --- | --- |
-| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?"); with `'app-code-ios'` the iPhone and iPad app from version 1.19 (Settings only, iOS 17+) | The iPhone and iPad app before that |
+| On the website (a `BZB1.` code, €1) | Every up-to-date browser in the family (Safari 17+, Chrome/Edge 137+, Firefox 129+), up to 10 devices; the Android app from version 1.17 (Settings › "Al een code?"); with `'app-code-ios'` the iPhone and iPad app from version 1.19.2 (Settings only, iOS 17+) | The iPhone and iPad app before that |
 | On Google Play (€1) | The app on every Android device with the same Google account ("Aankoop herstellen") | The browser, iPhone and iPad |
 | On the App Store (€0,99) | The app on every iPhone and iPad with the same Apple account ("Aankoop herstellen") | The browser, Android |
 
@@ -64,7 +64,7 @@ If Google Play cannot be reached, the offer shows **"Code invullen"** instead of
 
 The code works on the device without our server: the signature and the revocation list are checked
 in the app. From the store version with the release flag `'app-code-tellen'` on (issue #174, Mark
-10 Dec 2026) the app also counts the code once, like the website: one message to our server with the
+10 Dec 2026; 1.19.2, Android and iOS) the app also counts the code once, like the website: one message to our server with the
 code and a random install number, nothing about the child or the device. A code works on at most 10
 devices (browsers and apps together). Without internet the code opens anyway and the app counts it
 once more at a later start; the parent never waits for our server. Details:

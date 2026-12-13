@@ -1,9 +1,12 @@
 # Store forms: what to answer
 
-These answers match what the app does today: no data collected, no ads, no accounts, no network
-requests by the game, one non-consumable purchase behind a parental gate. One planned exception,
-behind a release flag: counting a code in the app (#174, see Data safety below). If the app changes,
-check these again. The store forms change wording now and then; the answers below are the facts
+These answers match what the app does: no ads, no accounts, no network requests by the game, one
+non-consumable purchase behind a parental gate. One exception: counting a code a parent enters in the
+app (#174, #163). The release flags `'app-code-tellen'` and `'app-code-ios'` are `true` on `main`, so
+**every store version from 1.19.2 on counts a code**, on Android and on iOS: Data safety and App Privacy
+take the answers under [When the app counts a code](#when-the-app-counts-a-code-174) and
+[When the iOS app takes and counts a code](#when-the-ios-app-takes-and-counts-a-code-163-174), filled in
+before 1.19.2 goes to review (Mark's "ingevuld"). If the app changes, check these again. The store forms change wording now and then; the answers below are the facts
 to map onto them.
 
 ## Google Play Console
@@ -28,10 +31,11 @@ to map onto them.
 
 ### Data safety
 
-Two versions. Until the Android app ships with the release flag `'app-code-tellen'` on
-(issue #174), the answers in the first list hold. From the first Play release built with that flag
-`true`, the form needs the answers under [When the app counts a code](#when-the-app-counts-a-code-174),
-filled in **before** that release is sent for review.
+Two versions. Up to 1.19.1 (built with the release flag `'app-code-tellen'` off) the answers in the
+first list held. **From 1.19.2**, the first Play release built with that flag `true` (issue #174), the
+form has the answers under [When the app counts a code](#when-the-app-counts-a-code-174), filled in
+**before** that release is sent for review. The first list stays as the record of before, and for a
+version built after a kill of the flag (over-declaring is allowed, under-declaring is not).
 
 - Does your app collect or share any of the required user data types? **No.**
 - That ends the form. The app has no account, so no account-deletion URL is needed.
@@ -140,9 +144,10 @@ https://bazibo.nl/en/terms/ (Dutch: https://bazibo.nl/nl/voorwaarden/)
 
 #### When the iOS app takes and counts a code (#163, #174)
 
-With `'app-code-ios'` and `'app-code-tellen'` both `true` in the version that goes to review, the
-iOS app sends, once per code a parent enters, the code and a random install id to our server
-(`api.westerweel.work`), for at most 10 devices per code. Then, before that version is submitted:
+With `'app-code-ios'` and `'app-code-tellen'` both `true` in the version that goes to review (so from
+1.19.2; up to 1.19.1 the label above, **Data Not Collected**, held), the iOS app sends, once per code a
+parent enters, the code and a random install id to our server (`api.westerweel.work`), for at most 10
+devices per code. Then, before that version is submitted:
 
 - App Store Connect › App Privacy › Get Started / Edit:
   - Do you or your third-party partners collect data from this app? **Yes, we collect data from
@@ -157,7 +162,8 @@ iOS app sends, once per code a parent enters, the code and a random install id t
   `NSPrivacyCollectedDataTypeDeviceID` and `NSPrivacyCollectedDataTypePurchaseHistory`, each with
   `NSPrivacyCollectedDataTypeLinked` true, `NSPrivacyCollectedDataTypeTracking` false and
   `NSPrivacyCollectedDataTypePurposes` = `NSPrivacyCollectedDataTypePurposeAppFunctionality`
-  (`tests/native.test.js` fails when the flags are both on without them).
+  (`tests/native.test.js` fails when the flags are both on without them). Done in the same change that
+  turned the flags on.
 - With `'app-code-ios'` on but `'app-code-tellen'` off the code is checked on the device only and
   the label stays **Data Not Collected**.
 

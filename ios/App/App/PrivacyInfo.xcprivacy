@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Bazibo's privacy manifest (docs/how-to/ios.md). No tracking, no tracking domains, no data
-  collected. The one required-reason API is UserDefaults: Capacitor Preferences keeps the save
+  Bazibo's privacy manifest (docs/how-to/ios.md). No tracking, no tracking domains. Collected,
+  only when a parent enters a Bazibo code (release flags 'app-code-ios' and 'app-code-tellen',
+  #163, #174): the code (Purchase History) and a random install id (Device ID), sent once to our
+  own server to allow at most 10 devices per code; linked, never tracking, App Functionality only,
+  as store/forms.md answers in App Privacy. The one required-reason API is UserDefaults: Capacitor Preferences keeps the save
   there (web/js/storage.js), read and written by the app itself only (CA92.1).
   tests/native.test.js keeps this file honest.
 -->
@@ -13,7 +16,32 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>

@@ -93,9 +93,9 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
-// kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the app-code
-// flags wait for the store forms and a store version (#174, #163).
-const WAITING = ['verhalen-omusubi2', 'kleuren-foto', 'ouders-instagram', 'app-code-tellen', 'app-code-ios', 'app-code-ios-site'];
+// kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
+// line that the iOS app takes a code waits for Apple's approval of the version that does (#163).
+const WAITING = ['verhalen-omusubi2', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -120,6 +120,17 @@ const LIVE_11_DEC_BOOKS = ['verhalen-lage-landen', 'verhalen-esopet'];
 // Live on Mark's "Top zo goed, mag live" (mail of 12 Dec 2026, 12:59, on the boards per age and the dot-to-dot
 // lines of #359): Kamertje verhuren.
 const LIVE_12_DEC_KAMERTJE = ['kamertje'];
+
+// The apps take and count a code (#163, #174; Mark, 13 Dec 2026: "bouw maar alvast in"): true from the store
+// version after his "ingevuld" (Play Data safety and App Store App Privacy filled in, store/forms.md), or false
+// after a kill; never back to 'test', so no store build can quietly ship without them once declared.
+const LIVE_APP_CODE = ['app-code-tellen', 'app-code-ios'];
+
+test("the apps' code flags are on (or false after a kill); the website's iOS line never ahead of the iOS app", () => {
+  for (const f of LIVE_APP_CODE) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  // the website says the iOS app takes a code only after Apple approved it: never ahead of 'app-code-ios'
+  if (RELEASE['app-code-ios-site'] === true) assert.equal(RELEASE['app-code-ios'], true, "app-code-ios-site on without app-code-ios");
+});
 
 test("the parts Mark said live on 11 and 12 Dec 2026 are true (or false after a kill)", () => {
   for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);

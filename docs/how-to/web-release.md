@@ -158,8 +158,9 @@ acceptance host, never in the app) and resolves the flags with `resolveFlags(REL
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
 Now `'test'`: Kleurplaten's Van een foto (`kleuren-foto`, parked, #248), Settings › Voor ouders › Instagram
-(`ouders-instagram`, until the account's GoFundMe link is gone, #289), and the apps' code flags
-(`app-code-tellen`, `app-code-ios`, `app-code-ios-site`, waiting for the store forms and a store version).
+(`ouders-instagram`, until the account's GoFundMe link is gone, #289), and the website's line that the iOS app
+takes a code (`app-code-ios-site`, waiting for Apple's approval of 1.19.2; `app-code-tellen` and `app-code-ios`
+are `true` since the store forms were filled in).
 The full list with every flag's state: [release flags](../reference/release-flags.md). On his "live": `true`, as above. (A whole game set to
 `'test'` would have its tile on acceptance, but its line on Plannen / Roadmap stays hidden there too:
 those pages read `RELEASE` without the test build.)

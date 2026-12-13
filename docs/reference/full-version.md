@@ -11,9 +11,10 @@ purchase opens everything in every game:
   external payment link, a price for the code or a way to buy it inside the app: Google Play's
   Payments policy forbids leading users to another way to pay for digital goods in the app;
 - **a code a parent already has, in the Android app** (Mark, 3 Dec 2026; the iOS app too with the
-  release flag `'app-code-ios'`, #163): entered behind the gate,
+  release flag `'app-code-ios'`, #163, from 1.19.2): entered behind the gate,
   checked offline, next to the Play purchase, and counted like on the website behind the release flag
-  `'app-code-tellen'` (#174, Mark 10 Dec 2026). See [the code in the Android app](#the-code-in-the-android-app).
+  `'app-code-tellen'` (#174, Mark 10 Dec 2026). Both flags `true` from the store version 1.19.2 (Mark,
+  13 Dec 2026: "bouw maar alvast in"; merged after his "ingevuld" for the store forms). See [the code in the Android app](#the-code-in-the-android-app).
 - **built in, in the partner APK** (Mark, 9 Dec 2026: "die partner versie heeft alles"): the
   partner flavour for a hardware partner's devices without Google Play opens everything from the
   first start, with no offer, code or store (`fullBuiltIn` in `web/js/unlock.js`, only with the
@@ -291,11 +292,14 @@ start that has it; on a profile that never reaches Play the code is therefore ne
 overzetten (`withCode` in `transfer.js`). A code kept by an app from before counting (1.17, 1.18: no
 `pending`) is never sent: it was entered when the app promised to send nothing (review of #307).
 
-**The flag and the order.** `'app-code-tellen'` in `web/js/release.js`. A `'test'` flag is never on
-in an app (no test build ships), so the app counts only from the store version built after the flag
-is `true`. The order on Mark's word: the flag `true` on `main`, promote (bazibo.nl's privacy pages
-say it from then on, before any app counts), fill in the new Data safety answers, then build the
-store version from production and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
+**The flag and the order.** `'app-code-tellen'` in `web/js/release.js`, `true` since Mark's "ingevuld"
+(13 Dec 2026 "bouw maar alvast in"; the first store version that counts is 1.19.2, Android and iOS). A
+`'test'` flag is never on in an app (no test build ships), so the app counts only from the store version
+built after the flag is `true`. The order (Mark, 13 Dec 2026): Mark fills in the new answers in Play's Data safety and App Store
+Connect's App Privacy (`store/forms.md`) and replies "ingevuld"; then the flags `true` on `main` (the PR
+waits for that word), promote (store builds come from production, and bazibo.nl's privacy pages say it
+from then on, before any app counts), then build the store version 1.19.2 from production, with the
+iOS review notes and a review code from `store/forms.md`, and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
 reaches the website at once but an app only with its next store version: main.js then adds
 `connect-src 'self'` again and passes the code adapter `activate: async () => 'offline'`,
 `online: () => false` (what the app did before). The instant stop for apps already out is the
@@ -309,7 +313,8 @@ form changes once the app with the flag on is in a release: `store/forms.md` has
 
 **Tests.** `tests/unlock-code.test.js` (`app code counted (#174)`), `tests/release.test.js`
 (`data-release-off`), the smoke part `web_unlock_app_counted` (`tests/smoke.py unlock`: one POST with
-exactly the code and a 32-hex id, no other request; offline open and one retry; 409 refused).
+exactly the code and a 32-hex id, no other request; offline open and one retry; 409 refused), and
+`web_unlock_as_shipped` (both apps with the flags as shipped).
 
 ## Random play (full version)
 

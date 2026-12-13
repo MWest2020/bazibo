@@ -12,8 +12,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   exception: when a parent enters a code, one POST to api.westerweel.work/bazibo/activate
   with the code and a random device id (Mark, 27 Nov 2026, for the website); if that could not reach the server, it
   is tried once more on a later start, and a code that came in through Voortgang overzetten is
-  activated once at the next start of the receiving device (one more device). The Android app
-  does the same, and nothing else, behind the release flag `'app-code-tellen'` (issue #174; Mark's
+  activated once at the next start of the receiving device (one more device). The apps (Android;
+  iOS with `'app-code-ios'`, #163) do the same, and nothing else, behind the release flag `'app-code-tellen'`
+  (`true` from the store version 1.19.2, after Mark's "ingevuld" for the store forms; issue #174; Mark's
   mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander
   verhaal"): `web/js/app-csp.js` allows the app that one address, and while the flag is off main.js
   narrows the app to `connect-src 'self'` again (the app then checks a code offline only). No
