@@ -295,7 +295,8 @@ function cliSetup(post, { hosted = {} } = {}) {
   const state = join(dir, 'state.json');
   const queue = join(dir, 'queue.json');
   const q = clone(Q);
-  q.posts = [clone(post)];
+  // the logic runs on the post as not yet posted: record-posted writes the media ids of posted reels into Q
+  q.posts = [{ ...clone(post), ig_media_id: null, posted_at: null }];
   const fixture = JSON.stringify(q, null, 2) + '\n';
   writeFileSync(queue, fixture);
   const fb = join(dir, 'bazibo-fb.env');
@@ -863,7 +864,9 @@ test('a reel in the image host: stage copies the video and cover with the images
     assert.match(log.join(''), /staged \d+ files/);
     // the state is untouched by staging; transition still guards reels like any post
     const s = { posts: {} };
-    assert.throws(() => transition(Q, s, REELS[0].id, 'approved', { hash: 'x' }), /draft: ask Mark first/);
+    const q = clone(Q);
+    for (const p of q.posts) Object.assign(p, { ig_media_id: null, posted_at: null });
+    assert.throws(() => transition(q, s, REELS[0].id, 'approved', { hash: 'x' }), /draft: ask Mark first/);
   } finally {
     process.stdout.write = write;
     rmSync(dir, { recursive: true, force: true });
