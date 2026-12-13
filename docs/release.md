@@ -254,6 +254,13 @@ Ruby 3.3: `bundle install`. Usage reporting to fastlane is off (`opt_out_usage`)
 lanes load, that the store texts fit the limits, and that an upload lane without a Play key
 stops with "No Play key yet".
 
+**Never replace what is in review.** Play's `edits.commit` cancels a release or listing change that is
+in Google's review and resubmits it unless told otherwise (`CANCEL_IN_REVIEW_AND_SUBMIT`, found in
+Nines on 12 Dec 2026). Every commit we make asks for `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, so it
+fails instead: `tools/play_listing.py` passes it, and the Fastfile wraps supply's `commit_edit` (supply
+2.241.2 has no option for it). `tests/play-commit.test.js` keeps it that way. Check that nothing is in
+review before a commit anyway.
+
 | Lane | Does | Needs |
 | --- | --- | --- |
 | `fastlane android check` | writes `fastlane/metadata/` from `store/` (`tools/store-to-fastlane.mjs`), checks the store limits, says which keys are present | nothing |

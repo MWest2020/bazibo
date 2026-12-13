@@ -10,6 +10,23 @@
 #   fastlane ios upload ipa:X   upload a built IPA to TestFlight (the iOS workflow); skips while there is no app record
 #   fastlane ios metadata       App Store texts and screenshots
 opt_out_usage # no usage data to fastlane's servers
+
+# A Play edit commit never cancels a submission that is in Google's review. Play's default for
+# edits.commit is CANCEL_IN_REVIEW_AND_SUBMIT: it pulls a release (or listing change) out of review
+# and sends it again, restarting the review (found in Nines on 12 Dec 2026, nines#142). supply
+# (fastlane 2.241.2) has no option for it, so every commit it makes asks for ERROR_IF_IN_REVIEW: with
+# something in review the commit fails and nothing changes (docs/release.md, "Never replace a version in review").
+require "google/apis/androidpublisher_v3"
+module PlayCommitErrorIfInReview
+  def commit_edit(package_name, edit_id, **options, &block)
+    super(package_name, edit_id, **options.merge(changes_in_review_behavior: "ERROR_IF_IN_REVIEW"), &block)
+  end
+end
+PLAY_SERVICE = Google::Apis::AndroidpublisherV3::AndroidPublisherService
+unless PLAY_SERVICE.instance_method(:commit_edit).parameters.include?([:key, :changes_in_review_behavior])
+  UI.user_error!("google-apis-androidpublisher_v3 is too old: commit_edit has no changes_in_review_behavior")
+end
+PLAY_SERVICE.prepend(PlayCommitErrorIfInReview) unless PLAY_SERVICE.ancestors.include?(PlayCommitErrorIfInReview)
 default_platform(:android)
 
 ROOT = File.expand_path("..", __dir__)
