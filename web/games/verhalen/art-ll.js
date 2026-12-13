@@ -128,7 +128,7 @@ function giant({ pose = 'lift' } = {}) {
  *  on its back; the body is longer for each; `pose`: 'stand', 'jump' (front legs tucked), 'run'. Facing right.
  *  The brothers sit ON the horse (Mark, 13 Dec 2026: "de broers zitten erin ipv erop gezadeld"): the body first,
  *  then one long blanket over the back, then each brother sitting on top of it, his leg hanging down over the
- *  horse's side and his boot below the blanket. Nothing of a rider is drawn before the body (tests/verhalen.test.js). */
+ *  horse's side and his boot below the blanket. Nothing of a rider is drawn before the body (tests/verhalen-scenes.test.js). */
 function horse({ riders = 0, pose = 'stand' } = {}) {
   const c = '#b9773f';
   const dark = '#6b4128';

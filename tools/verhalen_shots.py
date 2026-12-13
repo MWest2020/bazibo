@@ -39,7 +39,7 @@ PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8">
   body { margin: 0; background: #fffaf0; font-family: system-ui, sans-serif; }
   #card { width: 390px; padding: 12px 16px 16px; box-sizing: border-box; }
   #tag { font: 600 13px/1.2 system-ui, sans-serif; color: #3a2f6b; margin: 0 0 8px; }
-  #pic { width: 358px; height: 268.5px; border: 3px solid #3a2f6b; border-radius: 16px; overflow: hidden; box-sizing: content-box; }
+  #pic { width: 352px; height: 264px; border: 3px solid #3a2f6b; border-radius: 16px; overflow: hidden; box-sizing: content-box; }
   #pic > svg { display: block; width: 100%; height: 100%; }
   #words { margin: 12px 0 0; font: 700 20px/1.35 system-ui, sans-serif; text-align: center; color: #3a2f6b; }
   #gold { width: 400px; height: 300px; }
@@ -99,7 +99,7 @@ def main():
     if not a.out and not a.golden:
         ap.error('--out or --golden')
     httpd, base = serve(pathlib.Path(a.web).resolve())
-    want = [w for w in a.only.split(',') if w]
+    want = [w.strip() for w in a.only.split(',') if w.strip()]
     hashes = {}
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--js-flags=--max-old-space-size=512'])
@@ -108,13 +108,17 @@ def main():
                 continue
             outdir = pathlib.Path(out)
             outdir.mkdir(parents=True, exist_ok=True)
-            ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=scale)
+            # a phone held upright for the pages; for the golden copies wider than the picture (400 px), or the page's
+            # overflow: hidden (style.css) cuts off its right edge
+            ctx = browser.new_context(viewport={'width': 390 if mode == 'page' else 480, 'height': 844}, device_scale_factor=scale)
             page = ctx.new_page()
             page.route('**/__verhalen_shots.html', lambda r: r.fulfill(status=200, content_type='text/html', body=PAGE))
             page.goto(f'{base}/__verhalen_shots.html')
             ids = page.evaluate(SETUP)
             if want:
                 ids = [i for i in ids if i in want or i.split('.')[0] in want]
+                if not ids:
+                    sys.exit(f'--only {a.only}: no such scene or story')
             for sid in ids:
                 svg = page.evaluate(SHOW, [sid, mode])
                 if not svg:

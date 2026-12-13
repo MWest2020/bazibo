@@ -183,6 +183,7 @@ test('the support words in the scenes are the ones the lint knows', () => {
     for (const [kind, , , , o = {}] of sc.items) {
       if ('by' in o) assert.ok(['on', 'held'].includes(o.on), `${id}: ${kind} has a by but is not on or held`);
       if ('in' in o) assert.ok(o.on === 'on' && o.in === true, `${id}: ${kind} is in something only as on: 'on', in: true`);
+      if ('behind' in o) assert.ok(['on', 'held'].includes(o.on) && o.behind === true, `${id}: ${kind} is behind its holder only as on or held, behind: true`);
       if (o.on === 'air') assert.ok(AIR_POSES.includes(o.pose), `${id}: ${kind} in the air`);
     }
   }
@@ -192,14 +193,17 @@ test('the support words in the scenes are the ones the lint knows', () => {
 // "Beiaard the horse, de broers zitten erin ipv erop gezadeld" and, of Lotte at the window, "er is een zwevend raam".
 // tools/verhalen_shots.py renders every page to look at; these rules catch the kinds of mistake that were found.
 
-test('a thing on or held by another is drawn after it, in front; only a thing that sits in it (in: true) comes first', () => {
+test('a thing on or held by another is drawn after it, in front; only a thing that sits in it or rests behind it comes first', () => {
   const wrong = [];
   for (const [id, sc] of Object.entries(SCENES)) {
-    sc.items.forEach(([kind, , , , o = {}], i) => {
+    sc.items.forEach(([kind, x, , , o = {}], i) => {
       if (!['on', 'held'].includes(o.on)) return;
-      const j = sc.items.findIndex(([k]) => k === o.by);
-      if (j < 0) return; // the floating test names it
-      if (o.in ? j < i : j > i) wrong.push(`${id} #${i} ${kind}: ${o.in ? 'in' : o.on} a ${o.by}, but drawn ${o.in ? 'after' : 'before'} it`);
+      // its holder: the nearest other thing of that kind (several lilies, elephants or fishers in one scene)
+      const near = sc.items.map(([k, hx], j) => ({ k, j, d: Math.abs(hx - x) })).filter(({ k, j, d }) => k === o.by && j !== i && d <= NEAR);
+      if (!near.length) return; // the floating test names it
+      const { j } = near.sort((a, b) => a.d - b.d || a.j - b.j)[0];
+      const first = o.in || o.behind;
+      if (first ? j < i : j > i) wrong.push(`${id} #${i} ${kind}: ${o.in ? 'in' : o.behind ? 'behind' : o.on} its ${o.by} (#${j}), but drawn ${first ? 'after' : 'before'} it`);
     });
   }
   assert.deepEqual(wrong, []);
@@ -243,7 +247,8 @@ test('a mouse with a raised arm (waving, dancing, holding up, pounding) has it d
   for (const pose of ['wave', 'dance', 'hold', 'pound']) {
     const svg = THINGS.mouse(pose);
     const head = svg.indexOf('<circle cx="0" cy="-39" r="14"');
-    const raised = svg.lastIndexOf('cy="-48" r="4.2"'); // the paw at the top of a raised arm
-    assert.ok(head >= 0 && raised > head, `${pose}: the raised arm is hidden behind the head`);
+    const paws = [...svg.matchAll(/cy="-48" r="4.2"/g)].map((m) => m.index); // the paw at the top of each raised arm
+    assert.equal(paws.length, ['dance', 'hold'].includes(pose) ? 2 : 1, `${pose}: its raised arms`);
+    for (const at of paws) assert.ok(head >= 0 && at > head, `${pose}: a raised arm is hidden behind the head`);
   }
 });

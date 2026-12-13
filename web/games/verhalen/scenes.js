@@ -15,7 +15,8 @@
 //   'perch'  on a branch the background draws (FLOORS[bg].perch);
 //   'wall'   on a wall the background draws (a shelf on the kitchen wall).
 // A thing on or held by another is drawn after it, in front (a rider after his horse, a bird after its post), unless it
-// sits *in* it, `in: true` (fishers in a boat: drawn first, the hull's side in front of their legs). A window seen from
+// sits *in* it, `in: true` (fishers in a boat: drawn first, the hull's side in front of their legs), or rests behind it,
+// `behind: true` (the carrying pole on the fishers' shoulders, behind their heads and hands). A window seen from
 // outside is never a window on its own: it is in a wall that stands on the ground and runs out of the picture (WALLED).
 // Mark, 13 Dec 2026, after this lint had passed them: "de broers zitten erin ipv erop gezadeld" and "er is een zwevend raam".
 // tests/verhalen-scenes.test.js holds every scene to it, and keeps each story's characters in their colours.
@@ -446,7 +447,7 @@ export const SCENES = Object.freeze({
     bg: 'river',
     items: [
       ['folk', 84, 290, 1.05, { who: 'mayor', pose: 'point' }],
-      ['yoke', 275, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk' }],
+      ['yoke', 275, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
       ['folk', 200, 292, 0.9, { who: 'fisherA', pose: 'point' }],
       ['folk', 350, 292, 0.9, { who: 'fisherB', pose: 'point', flip: true }],
       ['sturgeon', 275, 283, 0.8, { pose: 'held', on: 'held', by: 'yoke' }],
@@ -460,7 +461,7 @@ export const SCENES = Object.freeze({
     bg: 'river',
     items: [
       ['folk', 70, 290, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }],
-      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk' }],
+      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
       ['folk', 180, 292, 0.9, { who: 'fisherA', pose: 'point', face: 'happy' }],
       ['folk', 330, 292, 0.9, { who: 'fisherB', pose: 'point', face: 'happy', flip: true }],
       ['sturgeon', 255, 283, 0.8, { bell: true, pose: 'held', on: 'held', by: 'yoke' }],
