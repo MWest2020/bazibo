@@ -98,37 +98,33 @@ function mouse(pose = 'stand', fur = '#b8b3cc') {
   }
   const light = '#e9e6f2';
   const arm = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="9" transform="rotate(${r} ${x} ${y})" fill="${fur}" ${S2}/>`;
-  // a raised arm (side -1 left, 1 right): from the shoulder up past the ear, drawn after the head so it shows. Until
-  // 13 Dec 2026 raised arms were drawn before the head and its ears covered them: a dancing mouse had no arms, the
-  // mallet hung in the air beside the head and the box of Rijstbal 8 sat on the mouse's ears
-  const up = (side) => `${tube(`M${side * 13} -24Q${side * 25} -28 ${side * 26} -47`, fur, 4.2)}<circle cx="${side * 26}" cy="-48" r="4.2" fill="${fur}" ${S2}/>`;
-  const down = (side) => arm(side * 13, -22, side * -30);
-  const [back, front] =
-    pose === 'wave' || pose === 'pound'
-      ? [down(-1), up(1)]
-      : pose === 'dance' || pose === 'hold'
-        ? ['', `${up(-1)}${up(1)}`]
-        : pose === 'gnaw'
-          ? [`${arm(-8, -26, -40)}${arm(8, -26, 40)}`, '']
-          : pose === 'wonder'
-            ? [`${arm(-12, -30, 70)}${arm(12, -30, -70)}`, '']
-            : [`${down(-1)}${down(1)}`, ''];
+  const arms =
+    pose === 'wave'
+      ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
+      : pose === 'pound'
+        ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
+        : pose === 'dance' || pose === 'hold'
+          ? `${arm(-15, -36, 150)}${arm(15, -36, -150)}`
+          : pose === 'gnaw'
+            ? `${arm(-8, -26, -40)}${arm(8, -26, 40)}`
+            : pose === 'wonder'
+              ? `${arm(-12, -30, 70)}${arm(12, -30, -70)}`
+              : `${arm(-13, -22, 30)}${arm(13, -22, -30)}`;
   const face =
     pose === 'wonder'
       ? `${eye(-5, -42, 3)}${eye(5, -42, 3)}${oh(0, -32, 2.4)}`
       : pose === 'dance' || pose === 'pound' || pose === 'gnaw'
         ? `${shut(-5, -42, 2.8)}${shut(5, -42, 2.8)}${smile(0, -32, 3.4)}`
         : `${eye(-5, -42, 2.8)}${eye(5, -42, 2.8)}${smile(0, -32, 3.4)}`;
-  // the mallet (kine) in its raised paw: the handle runs from the paw up and out, the head at its top end; the paw is
-  // drawn over the handle, so it holds it
-  const mallet = pose === 'pound' ? `<path d="M24 -42L38 -88" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M24 -42L38 -88" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><rect x="24" y="-100" width="30" height="13" rx="5" transform="rotate(19 39 -94)" fill="#b07a4f" ${S2}/>` : '';
+  // the mallet (kine) in its raised paw: the handle runs from the paw up and out, the head at its top end
+  const mallet = pose === 'pound' ? `<path d="M17 -40L32 -84" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M17 -40L32 -84" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><rect x="18" y="-96" width="30" height="13" rx="5" transform="rotate(19 33 -90)" fill="#b07a4f" ${S2}/>` : '';
   return `<path d="M10 -8q24 2 22 -18q-1 -10 8 -12" fill="none" stroke="#e7a3b5" stroke-width="3" stroke-linecap="round"/>
     <ellipse cx="-7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/><ellipse cx="7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/>
     <ellipse cx="0" cy="-18" rx="14" ry="17" fill="${fur}" ${S}/><ellipse cx="0" cy="-15" rx="8" ry="10" fill="${light}"/>
-    ${back}
+    ${mallet}${arms}
     <circle cx="-12" cy="-51" r="9" fill="${fur}" ${S}/><circle cx="-12" cy="-51" r="5" fill="${CHEEK}"/><circle cx="12" cy="-51" r="9" fill="${fur}" ${S}/><circle cx="12" cy="-51" r="5" fill="${CHEEK}"/>
     <circle cx="0" cy="-39" r="14" fill="${fur}" ${S}/>${face}<circle cx="0" cy="-36" r="2.6" fill="#e86f8b"/>
-    <path d="M-4 -35h-12M-4 -33l-11 3M4 -35h12M4 -33l11 3" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${cheek(-8, -34, 2.6)}${cheek(8, -34, 2.6)}${mallet}${front}`;
+    <path d="M-4 -35h-12M-4 -33l-11 3M4 -35h12M4 -33l11 3" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${cheek(-8, -34, 2.6)}${cheek(8, -34, 2.6)}`;
 }
 
 /** Anansi (or little Ntikuma: `small`), a friendly spider facing us. `pot`: 'front' or 'back'. Poses: stand, wave, climb, oops, laugh. */

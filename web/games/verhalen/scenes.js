@@ -173,7 +173,7 @@ export const SCENES = Object.freeze({
     bg: 'burrow',
     items: [
       ['mouse', 120, 272, 1.05, { pose: 'hold' }],
-      ['box', 120, 226, 1.3, { on: 'held', by: 'mouse' }], // held up in its two raised paws, one each side
+      ['box', 120, 214, 1, { on: 'held', by: 'mouse' }],
       ['mouse', 60, 276, 0.75, { pose: 'wave', fur: '#cdb8a4' }],
       ['person', 260, 270, 1.05, { who: 'grandpa', pose: 'give' }],
       ['mouse', 340, 276, 0.75, { pose: 'wave' }],
