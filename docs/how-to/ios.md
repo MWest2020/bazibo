@@ -126,7 +126,7 @@ at Apple's price point closest to € 1.
 
 Mark's mail of 10 Dec 2026 on issue #163: "Ja, dit willen we". Behind the release flag
 `'app-code-ios'` (`web/js/release.js`; a `'test'` flag is never on in an app, so it ships with the
-first iOS version built after it is `true`, planned as 1.19). What the website says about it (the
+first iOS version built after it is `true`: 1.19.2, after Mark's "ingevuld" for App Privacy). What the website says about it (the
 card before paying `code.whereIos`, the terms' table, Vragen en klachten, the privacy page) has its
 own flag, `'app-code-ios-site'`: the order on Mark's word is `'app-code-ios'` `true`, promote, build
 the iOS version from production, submit it (only on his word), and only once Apple has approved it

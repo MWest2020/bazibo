@@ -51,7 +51,12 @@ never sets up (the offer shows "Code invullen" and a calm line, no buy button) a
 orders fail (a calm card with the code, not back to Play); `web_unlock_app_counted`: the same
 app with the release flag `app-code-tellen` on (#174), one POST with exactly the code and a random
 32-hex device id and no other request, open with our server away and counted once more at the next
-start (never a third time), a code over 10 devices refused kindly; Settings' "Voor
+start (never a third time), a code over 10 devices refused kindly; `web_unlock_as_shipped`: a stand-in
+iOS app and a stand-in Android app with the apps' code flags as `release.js` ships them (the parts before
+start with them off, `DEFAULTS_OFF`): Settings › "Al een code?" behind the gate, a valid code open, exactly
+one POST with `code` and a 32-hex `device` and no cookie or referrer, nothing else outside the app, no
+word or link about buying outside the app's own purchase, and the website's privacy page with the count
+lines; Settings' "Voor
 ouders: ik heb een code" behind the gate (gone once open, absent in the app); `sw_update`, on its
 own server over a copy of `web/`: the build from before the update fix, opened from a `#unlock=`
 link, replaced by a new one (the worker reloads the old page itself and the code comes along as
