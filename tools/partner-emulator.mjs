@@ -2,11 +2,13 @@
 // The partner APK on an Android emulator WITHOUT Google APIs (an AOSP "default" system image: no Google
 // Play, no Google Play services, as on the partner's devices; docs/how-to/partner-apk.md).
 //
-//   node tools/partner-emulator.mjs --apk <apk> [--drive] [--night] [--partner-name <name>]
+//   node tools/partner-emulator.mjs --apk <apk> [--drive | --ui [--expect <regex>]...] [--night] [--partner-name <name>]
 //
 // Needs `adb` with one emulator (or device) attached. Always: install, start, and after a while the app
 // still runs, with no crash and no complaint about Google Play, billing or Google services in its log;
-// what the screen shows (uiautomator) is printed. With --drive (only for the debuggable twin,
+// what the screen shows (uiautomator) is printed. With --ui (any build, the signed APK too) it then reads
+// the screen by taps and swipes: every --expect on the home screen (a new game's tile, for example),
+// nothing of the full version on sale in Settings, and the partner line under Over Bazibo. With --drive (only for the debuggable twin,
 // tools/build-partner-apk.sh --debug: the same code, the debug key) it also drives the WebView over the
 // Chrome DevTools protocol (on GitHub's emulator the emulator itself went away under that, so CI does
 // not use it; the Chromium smoke part `partner` checks the same in a browser): the app gets ready, everything is open
@@ -18,7 +20,7 @@
 // stay light (Licht is the default; only Automatisch follows the device; docs/reference/dark-mode.md).
 // Node 22 (its own fetch and WebSocket); no other dependency.
 import { execFileSync } from 'node:child_process';
-import { isBenignConsole, isConsoleError } from './partner-log.mjs';
+import { isBenignConsole, isConsoleError, parseUi, findNode, centre, UI } from './partner-log.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = '') => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -26,10 +28,13 @@ const APK = opt('--apk');
 const DRIVE = args.includes('--drive');
 const NIGHT = args.includes('--night');
 const NAME = opt('--partner-name');
+const SCREEN = args.includes('--ui');
+// --expect <regex>, more than once: each must be somewhere on the home screen (for example a new game's tile)
+const EXPECT = args.flatMap((a, i) => (a === '--expect' && args[i + 1] ? [new RegExp(args[i + 1])] : []));
 const PKG = 'work.westerweel.bazibo.partner';
 const ACTIVITY = `${PKG}/work.westerweel.bazibo.MainActivity`;
 if (!APK) {
-  console.error('usage: node tools/partner-emulator.mjs --apk <apk> [--drive] [--partner-name <name>]');
+  console.error('usage: node tools/partner-emulator.mjs --apk <apk> [--drive | --ui [--expect <regex>]...] [--night] [--partner-name <name>]');
   process.exit(2);
 }
 
@@ -60,6 +65,14 @@ try {
   /* not installed yet */
 }
 adb('install', '-r', APK);
+// --ui: the WebView builds its accessibility tree (what uiautomator reads) only when asked; on a debuggable
+// system image (the emulator's) it reads Chromium switches from this file, for any app, the signed one too
+if (SCREEN) {
+  if (adb('shell', 'getprop', 'ro.debuggable').trim() === '1') {
+    adb('shell', 'echo "_ --force-renderer-accessibility" > /data/local/tmp/webview-command-line && chmod 644 /data/local/tmp/webview-command-line');
+    say('WebView: --force-renderer-accessibility (/data/local/tmp/webview-command-line)');
+  } else say('not a debuggable system image: the WebView builds its accessibility tree only when asked');
+}
 adb('logcat', '-c');
 adb('shell', 'am', 'start', '-W', '-n', ACTIVITY);
 
@@ -87,6 +100,7 @@ else if (p) {
   } catch (e) {
     say(`no screen dump: ${String(e.message || e).split('\n')[0]}`);
   }
+  if (SCREEN) await screenCheck().catch((e) => problems.push(`the screen check stopped: ${String(e.message || e).split('\n')[0]}`));
 }
 
 // still running, no crash, nothing about Google Play in its log
@@ -175,12 +189,109 @@ if (NIGHT && p && alive === p) {
   }
 }
 
+if (SCREEN) {
+  try {
+    adb('shell', 'rm', '-f', '/data/local/tmp/webview-command-line');
+  } catch {
+    /* the emulator went away: reported above */
+  }
+}
 if (problems.length) {
   console.error('The partner APK on the emulator is not OK (docs/how-to/partner-apk.md):');
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
   process.exit(1);
 }
-console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : ' (started, kept running)'}${NIGHT ? '; in night mode the page hears dark and stays light (Licht, the default)' : ''}`);
+console.log(`partner APK OK on the emulator${DRIVE ? ' (every game opened, everything open)' : SCREEN ? ' (started, kept running; nothing for sale in Settings, the partner line under Over Bazibo' + (EXPECT.length ? `, ${EXPECT.map(String).join(' and ')} on the home screen` : '') + ')' : ' (started, kept running)'}${NIGHT ? '; in night mode the page hears dark and stays light (Licht, the default)' : ''}`);
+
+// ---------- the screen, by taps (any build, the signed APK too: no DevTools needed) ----------
+
+// --ui: what a person sees, read from uiautomator's dump and reached by taps and swipes. The home screen
+// has every --expect; Settings shows nothing of the full version on sale (no tile, no free part, no button);
+// Over Bazibo has the partner line (with --partner-name's name). The app stays open, so the log checks
+// below still read the same process.
+async function screenCheck() {
+  const size = /(\d+)x(\d+)\s*$/m.exec(adb('shell', 'wm', 'size'));
+  const [W, H] = size ? [Number(size[1]), Number(size[2])] : [1080, 2400];
+  const dump = async () => {
+    for (let i = 1; ; i++) {
+      try {
+        adb('shell', 'uiautomator', 'dump', '/sdcard/bz-ui.xml');
+        return parseUi(adb('shell', 'cat', '/sdcard/bz-ui.xml'));
+      } catch (e) {
+        if (i === 3) throw e;
+        await sleep(2000);
+      }
+    }
+  };
+  // the WebView fills its accessibility tree after the first ask: wait for words (at most ~30 s)
+  let warm = false;
+  const screen = async () => {
+    let nodes = await dump();
+    for (let i = 0; !warm && i < 15 && !nodes.some((n) => n.text || n.desc); i++) {
+      await sleep(2000);
+      nodes = await dump();
+    }
+    if (!warm && !nodes.some((n) => n.text || n.desc)) {
+      throw new Error(`the screen has no words for uiautomator (${nodes.length} nodes: ${[...new Set(nodes.map((n) => n.cls))].join(', ')}): the WebView gives no accessibility tree`);
+    }
+    warm = true;
+    return nodes;
+  };
+  const swipe = (down) => {
+    const [a, b] = down ? [0.75, 0.3] : [0.3, 0.75];
+    adb('shell', 'input', 'swipe', String(W >> 1), String(Math.round(H * a)), String(W >> 1), String(Math.round(H * b)), '400');
+  };
+  // look for `re`, swiping down (or up) the page at most `swipes` times; every text seen on the way is kept
+  const seen = [];
+  const view = { W, H };
+  const seek = async (re, swipes = 12, down = true) => {
+    for (let i = 0; ; i++) {
+      const nodes = await screen();
+      for (const n of nodes) seen.push(n.text, n.desc);
+      const n = findNode(nodes, re, view);
+      if (n || i === swipes) return n;
+      swipe(down);
+      await sleep(1200);
+    }
+  };
+  const tap = async (n) => {
+    adb('shell', 'input', 'tap', ...centre(n).map(String));
+    await sleep(2500);
+  };
+
+  // every --expect in one pass down the home screen
+  const missing = new Set(EXPECT);
+  for (let i = 0; missing.size && i <= 12; i++) {
+    if (i) {
+      swipe(true);
+      await sleep(1200);
+    }
+    const nodes = await screen();
+    for (const re of [...missing]) {
+      const n = findNode(nodes, re, view);
+      if (n) {
+        say(`home screen: ${JSON.stringify(n.text || n.desc)} (${re})`);
+        missing.delete(re);
+      }
+    }
+  }
+  for (const re of missing) problems.push(`${re} is not on the home screen`);
+  const gear = await seek(UI.settings, 12, false);
+  if (!gear) return problems.push('no Settings button on the home screen');
+  await tap(gear);
+  seen.length = 0;
+  const about = await seek(UI.about, 8);
+  const sale = seen.filter((t) => t && UI.forSale.test(t));
+  if (sale.length) problems.push(`Settings offers the full version: ${[...new Set(sale)].join(' | ')}`);
+  else say('Settings: nothing of the full version on sale');
+  if (!about) return problems.push('no Over Bazibo in Settings');
+  await tap(about);
+  const line = await seek(UI.partnerLine, 8);
+  if (!line) return problems.push('Over Bazibo has no partner line (is the full version built in?)');
+  const words = line.text || line.desc;
+  say(`Over Bazibo: ${JSON.stringify(words)}`);
+  if (NAME && !words.includes(NAME)) problems.push(`the partner line does not name ${NAME}: ${words}`);
+}
 
 // ---------- the WebView, over the DevTools protocol (the debuggable twin only) ----------
 

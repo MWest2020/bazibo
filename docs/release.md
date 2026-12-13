@@ -47,6 +47,20 @@ Android Studio brings the JDK and the SDK.
      commit. iOS: the workflow `ios` with the input `ref` set to that commit (the workflow file and
      the environment `ios` stay on main; the commit must be on main).
    - iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in Xcode (target App, General).
+   - **The partner APK follows** (Mark, 13 Dec 2026: "Partner apk moet altijd gelijk lopen met de
+     store"; [partner APK](how-to/partner-apk.md#one-partner-apk-per-store-release)). At the
+     submission, once the release record (`## <x.y.z> (version code <n>` in `store/release-notes.md`)
+     is on main, tag the commit the store build came from and make the partner draft:
+     ```sh
+     git tag -a store/1.19.0 e2240ac -m "Bazibo 1.19.0 to the stores" -m "versionCode: 22"
+     git push origin store/1.19.0
+     gh workflow run partner-apk.yml -R MWest2020/bazibo -f version=1.19.0 -f expect='Kamertje|Dots and Boxes'
+     ```
+     (`expect`: something new on the home screen, checked on the emulator; may be empty.) The store
+     watcher on the agent host (the `bz-<version>-watch` script that pings when Play says PUBLISHED)
+     runs, at PUBLISHED, `gh workflow run partner-apk.yml -R MWest2020/bazibo -f version=<x.y.z> -f publish=true`:
+     the partner release is published as Latest. A version Play refuses is never published for the
+     partner.
 4. `npx cap sync` copies `web/` and the plugin into both native projects. The copies are
    gitignored, so a fresh checkout always needs this step.
 5. Build:

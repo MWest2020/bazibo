@@ -6,7 +6,7 @@
 #   tools/build-partner-apk.sh --sha <commit> --out <dir> --version-code <n> --version-name <x> \
 #       [--partner-name <name>] [--debug]
 #
-# What it does, in a throwaway git worktree of <commit> (the production commit), so this checkout is
+# What it does, in a throwaway git worktree of <commit> (the store release's commit), so this checkout is
 # never touched:
 #   1. this checkout's partner flavour (android/app/build.gradle, android/app/src/partner/) laid over
 #      it: the build tooling comes from the workflow's commit, the web bundle from <commit>, as
