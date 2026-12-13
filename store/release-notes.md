@@ -8,21 +8,24 @@ the app; web-only changes (the website's code card, the acceptance site) stay ou
 
 ## 1.19.2 (version code 24, 13 Dec 2026; iOS 1.19.2)
 
-Built from `production` after the merge of the Kerstsfeer flag (`kerst: true`, Mark's mail of 13 Dec 2026, 22:28:
-"Verder mag kerst live"), which sits on top of 0dc83c9 (the merge of #388, promoted on Mark's "Ingevuld." of 13 Dec
+Built from `production` 69b4ac7 (the merge of #395, the Kerstsfeer flag `kerst: true`, Mark's mail of 13 Dec 2026,
+22:28: "Verder mag kerst live"; promote run 49172585986, `prod/2026-12-13T222837Z`, verify-production green), on top of 0dc83c9 (the merge of #388, promoted on Mark's "Ingevuld." of 13 Dec
 2026, 19:49: Play Data safety and App Store App Privacy filled in with the answers in `store/forms.md`). The changes
 since 1.19.1: `app-code-tellen` and `app-code-ios` are on, and so is `kerst`. In the Android app a code a parent
 already has is counted (one request to our own server with the code and a random install number); the iPhone and
 iPad app takes such a code too, behind the parental gate, counted the same way. Kerstsfeer: snow and Christmas
 decorations from 13 December to 6 January; parents can switch it off in Settings › Kerstsfeer. The first 1.19.2 builds from
 0dc83c9 (Android version code 24 never uploaded, iOS build 8.1 never attached) were replaced before any went to a
-store: version code 24 rebuilt, iOS build 9.1.
+store: version code 24 rebuilt from 69b4ac7 (AAB sha256 f9445420…7216, upload key 8A:B3…02:02), iOS build 9.1 (ios run
+49170036441, dispatched with ref 69b4ac7 right after the merge, VALID in App Store Connect). The tag `store/1.19.2` moved to 69b4ac7, and the partner draft of 0dc83c9 was
+deleted (never published) and made again from 69b4ac7 (partner-apk run 49172748936, versionCode 1000024). The watcher `bz-1192-watch` on the agent host submits each store; no version in review is cancelled or replaced.
 
-No version in review is cancelled or replaced: each store gets 1.19.2 automatically once its own 1.19.1 has left
-review (the watcher `bz-1192-watch` on the agent host). Google Play: one edit with the AAB, internal and production completed
-at 100 % like 1.19.1, committed with `ERROR_IF_IN_REVIEW`, once production 1.19.1 is PUBLISHED. App Store: build
-9.1; once Apple has approved or rejected 1.19.1, version 1.19.2 with these notes and
-the review notes from `store/forms.md` (the code text and a review code), release after approval, automatically.
+Google Play: once production 1.19.1 is PUBLISHED (still in review on 13 Dec 2026), one edit with the AAB, internal and
+production completed at 100 % like 1.19.1, committed with `ERROR_IF_IN_REVIEW`. App Store: Apple approved 1.19.1 on
+13 Dec 2026 (READY_FOR_SALE), so version 1.19.2 with build 9.1, these notes and the review notes from `store/forms.md`
+(the code text and a review code), release after approval, automatically, goes in as soon as the App Review code is
+minted. That mint runs on the cluster through jumpy, which is off for about two days from 13 Dec (Mark); there is no
+route without jumpy that stays read-only, so the iOS submission waits for it.
 After Apple approves 1.19.2, `app-code-ios-site` goes on (#388, step 6).
 The same notes go to both stores (coordinator's wording, 13 Dec 2026). On Android a code already worked since 1.17;
 the note is still true there.
