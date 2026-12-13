@@ -10,8 +10,9 @@ before the commit covers every language's images too. --lang takes a comma-separ
 (`--lang nl,en`), one edit for all of them, only with --text-only.
 
 Without --commit the edit is validated and then deleted (a dry run). With --commit it is validated
-and committed. Check first that nothing is in review that the commit would join (docs/release.md:
-Play reviews listing changes too); never commit over a version in review without Mark.
+and committed, with changesInReviewBehavior=ERROR_IF_IN_REVIEW: when a release or a listing change is
+in review, Play refuses the commit (Play's default would cancel that review and resubmit). Check first
+that nothing is in review anyway (docs/release.md); never commit over a version in review without Mark.
 
 Run (the service account key stays in ~/.config/bubbels/ and is never printed):
 
@@ -39,6 +40,8 @@ SETS = {
     "play-tablet-10-1440x2560": "tenInchScreenshots",
 }
 IMAGE_TYPES = [*SETS.values(), "featureGraphic", "icon"]
+# edits.commit: fail when something is in review instead of cancelling and resubmitting it
+COMMIT_PARAMS = {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}
 
 
 def fields(lang):
@@ -152,7 +155,9 @@ def main():
         ok(s.post(f"{API}/edits/{edit}:validate", timeout=300))
         print("validated")
         if commit:
-            ok(s.post(f"{API}/edits/{edit}:commit", timeout=300))
+            # never CANCEL_IN_REVIEW_AND_SUBMIT (Play's default): with a release or listing change in
+            # review the commit fails instead of pulling it out of review (nines#142, 12 Dec 2026)
+            ok(s.post(f"{API}/edits/{edit}:commit", params=COMMIT_PARAMS, timeout=300))
             done = True
             print("committed", edit)
     finally:
