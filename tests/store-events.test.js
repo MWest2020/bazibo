@@ -16,11 +16,12 @@ const MAX_BYTES = 1024 * 1024;
 // resampled, so their background stays flat but an edge may blend a little)
 const TOLERANCE = 6;
 
-/** A non-interlaced 8-bit PNG: { width, height, colorType, channels, pixels } (filters undone). */
+/** A non-interlaced 8-bit PNG: { width, height, colorType, channels, transparency, pixels } (filters undone).
+ *  Throws on a truncated image or an unknown filter, so a broken file never passes as background. */
 function decodePng(buf) {
   assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'a PNG');
   let pos = 8;
-  let width = 0, height = 0, colorType = -1, depth = 0, interlace = 0;
+  let width = 0, height = 0, colorType = -1, depth = 0, interlace = 0, transparency = false;
   const idat = [];
   while (pos < buf.length) {
     const len = buf.readUInt32BE(pos);
@@ -33,6 +34,7 @@ function decodePng(buf) {
       colorType = data[9];
       interlace = data[12];
     } else if (type === 'IDAT') idat.push(data);
+    else if (type === 'tRNS') transparency = true;
     else if (type === 'IEND') break;
     pos += 12 + len;
   }
@@ -42,9 +44,11 @@ function decodePng(buf) {
   assert.ok(channels, `colour type ${colorType} (palette images are not decoded here)`);
   const raw = inflateSync(Buffer.concat(idat));
   const stride = width * channels;
+  assert.equal(raw.length, height * (stride + 1), 'the image data is complete');
   const pixels = Buffer.alloc(stride * height);
   for (let y = 0; y < height; y++) {
     const f = raw[y * (stride + 1)];
+    assert.ok(f <= 4, `row ${y}: a known PNG filter (${f})`);
     const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     const out = pixels.subarray(y * stride, (y + 1) * stride);
     const prev = y ? pixels.subarray((y - 1) * stride, y * stride) : Buffer.alloc(stride);
@@ -63,7 +67,7 @@ function decodePng(buf) {
       out[x] = v & 255;
     }
   }
-  return { width, height, colorType, channels, pixels };
+  return { width, height, colorType, channels, transparency, pixels };
 }
 
 /** The box around every pixel that differs from the top-left one (the background): [x0, y0, x1, y1]. */
@@ -86,7 +90,9 @@ export function contentBox({ width, height, channels, pixels }) {
 }
 
 const images = existsSync(EVENTS)
-  ? readdirSync(EVENTS).flatMap((v) => readdirSync(join(EVENTS, v)).filter((f) => f.endsWith('.png')).map((f) => join(v, f)))
+  ? readdirSync(EVENTS, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => readdirSync(join(EVENTS, d.name)).filter((f) => f.endsWith('.png')).map((f) => join(d.name, f)))
   : [];
 
 test('there are event images to check', () => {
@@ -101,11 +107,13 @@ for (const rel of images) {
     const img = decodePng(readFileSync(file));
     assert.deepEqual([img.width, img.height], [Number(m[1]), Number(m[2])], 'the size its name says');
     assert.equal(img.colorType, 2, 'a 24-bit RGB PNG (no alpha, no palette)');
+    assert.ok(!img.transparency, 'no tRNS transparency');
     assert.ok(statSync(file).size <= MAX_BYTES, `at most 1 MB (${statSync(file).size} bytes)`);
     const [x0, y0, x1, y1] = contentBox(img);
     assert.ok(x1 >= x0 && y1 >= y0, 'something on the background');
     const zone = [img.width * SAFE.side, img.height * SAFE.top, img.width * (1 - SAFE.side), img.height * (1 - SAFE.bottom)];
     const where = `content ${x0},${y0}-${x1},${y1}; safe zone ${zone.map(Math.round).join(',')}`;
-    assert.ok(x0 >= zone[0] && y0 >= zone[1] && x1 < zone[2] && y1 < zone[3], `inside the safe zone: ${where}`);
+    // pixel x covers [x, x + 1): the last content pixel must end on or before the zone's edge (512 px: 460.8)
+    assert.ok(x0 >= zone[0] && y0 >= zone[1] && x1 + 1 <= zone[2] && y1 + 1 <= zone[3], `inside the safe zone: ${where}`);
   });
 }

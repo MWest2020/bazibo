@@ -72,18 +72,20 @@ def geom(n):
 
 
 def plan_game(seed, n=N):
-    """Two children playing as children do (take a box when there is one, else a line that gives none away,
-    else the line that gives away least), stopped in the middle: some boxes of each, lines still to draw.
+    """Two children playing as children do (mostly take a box when there is one, now and then miss it; else a
+    line that gives none away, else the line that gives away least), stopped in the middle: some boxes of
+    each, lines still to draw.
     Returns the lines in order, or None when this seed does not give such a moment."""
     total, box_lines, line_boxes = geom(n)
     rnd = random.Random(seed)
-    lines, boxes, turn, order = [0] * total, [0] * (n * n), 1, []
+    lines, boxes, turn, order, movers = [0] * total, [0] * (n * n), 1, [], []
     sides = lambda b: sum(1 for i in box_lines[b] if lines[i])
 
     def play(i):
         nonlocal turn
         lines[i] = turn
         order.append(i)
+        movers.append(turn)
         closed = False
         for b in line_boxes[i]:
             if not boxes[b] and sides(b) == 4:
@@ -96,15 +98,19 @@ def plan_game(seed, n=N):
     while 0 in lines:
         free = [i for i in range(total) if not lines[i]]
         caps = [i for i in free if any(not boxes[b] and sides(b) == 3 for b in line_boxes[i])]
-        # a moment to stop: just after a plain line (the game's glow then marks that one line), a fair
-        # score, about a third of the board taken
+        # a moment to stop: a fair score, about a third of the board taken, just after a plain line that was
+        # the first line of its child's turn (kamertje.js glows every line of a turn until the other child
+        # moves, so only then is the glow on that one line)
         a, b = boxes.count(1), boxes.count(2)
-        if plain and 10 <= a + b <= 14 and abs(a - b) <= 1:
+        first_of_turn = len(movers) >= 2 and movers[-2] != movers[-1]
+        if plain and first_of_turn and 10 <= a + b <= 14 and abs(a - b) <= 1:
             return order
-        if caps:
+        others = [i for i in free if i not in caps]
+        if caps and (not others or rnd.random() < 0.8):  # a child sees the box four times in five
             play(caps[0])
             plain = False
             continue
+        free = others
         gives = lambda i: sum(1 for b in line_boxes[i] if not boxes[b] and sides(b) == 2)
         least = min(gives(i) for i in free)
         pool = [i for i in free if gives(i) == least]
@@ -123,8 +129,8 @@ def mid_game():
 
 
 # ---------- capture ----------
-def export_web(ref):
-    """web/ of `ref` (git archive) into a temp folder; returns (folder, full sha)."""
+def export_web(ref, into):
+    """web/ of `ref` (git archive) into the folder `into`; returns (its web/, full sha)."""
     def rev(r):
         p = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", f"{r}^{{commit}}"], capture_output=True, text=True)
         return p.stdout.strip() if p.returncode == 0 else ""
@@ -135,7 +141,7 @@ def export_web(ref):
         sha = rev("FETCH_HEAD")
     if not sha:
         sys.exit(f"unknown ref {ref}")
-    tmp = Path(tempfile.mkdtemp(prefix="event-shots-"))
+    tmp = Path(into)
     data = subprocess.run(["git", "-C", str(ROOT), "archive", sha, "web"], capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         t.extractall(tmp, filter="data")
@@ -163,60 +169,76 @@ def shot(page, sel, pad, path):
 
 
 def capture(web, raw):
+    """Serve `web` on 127.0.0.1, play the planned board and take the drawings into `raw`."""
     port = free_port()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(web)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{port}"
     seed, order = mid_game()
-    with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None)
-        # a 10" tablet on its side, at 5x so the drawings stay sharp at their size in the image
-        ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=5, locale="nl-NL",
-                                  has_touch=True, color_scheme="light", reduced_motion="reduce",
-                                  bypass_csp=True)  # only for CLEAR_CSS, the capture's own style tag
-        ctx.add_init_script(OWNED_APP)
-        foreign = []
-        ctx.route(lambda u: not u.startswith(base) and not u.startswith("data:"), lambda r: (foreign.append(r.request.url), r.abort()))
-        page = ctx.new_page()
-        page.goto(f"{base}/index.html?test=1")  # one load for everything below
-        page.wait_for_selector("html[data-ready='1']")
-        page.wait_for_timeout(600)
-        page.add_style_tag(content=CLEAR_CSS)
-
-        # the three books of the Boekenplank, each its tile drawing only (its name is left out)
-        books = page.locator("#tile-groups .tile.book")
-        ids = [books.nth(k).get_attribute("data-book") for k in range(books.count())]
-        if len(ids) != 3:
-            sys.exit(f"expected three books on the Boekenplank, got {ids}")
-        for b in ids:
-            page.locator(f"#tile-verhalen-{b}").scroll_into_view_if_needed()
-            page.wait_for_timeout(150)
-            shot(page, f"#tile-verhalen-{b} .tile-art", 4, raw / f"book-{b}.png")
-
-        # Kamertje verhuren, 6x6, two children together (Samen spelen): the planned lines, through the game itself
-        page.locator("#tile-kamertje").scroll_into_view_if_needed()
-        page.locator("#tile-kamertje").tap()
-        page.wait_for_timeout(300)
-        page.evaluate("window.__bubbels.kamertje.choose({ size: '6x6', mode: 'duo' })")
-        page.evaluate("window.__bubbels.kamertje.start(1)")
-        page.wait_for_timeout(400)
-        for i in order:
-            page.evaluate(f"window.__bubbels.kamertje.tap({i})")
-        page.wait_for_timeout(600)
-        st = page.evaluate("window.__bubbels.kamertje.state()")
-        if st["over"] or st["history"] != len(order) or sum(1 for v in st["lines"] if v) != len(order):
-            sys.exit(f"the board did not play out as planned: {st['history']} of {len(order)} lines")
-        page.evaluate("document.activeElement && document.activeElement.blur()")
-        page.wait_for_timeout(200)
-        shot(page, "#kamertje-board", 56, raw / "board.png")
-        for p_ in (1, 2):
-            shot(page, f"#kamertje-turn .kv-chip[data-player='{p_}'] .token", 1, raw / f"token-{p_}.png")
-        ctx.close()
-        browser.close()
-    srv.shutdown()
+    foreign = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None)
+            try:
+                st, ids = play_and_shoot(browser, base, order, raw, foreign)
+            finally:
+                browser.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
     if foreign:
         sys.exit(f"the page asked for something outside 127.0.0.1: {foreign[:3]}")
     return {"seed": seed, "lines": len(order), "scores": st["scores"], "books": ids}
+
+
+def play_and_shoot(browser, base, order, raw, foreign):
+    # a 10" tablet on its side, at 5x so the drawings stay sharp at their size in the image. bypass_csp only
+    # in this capture context: the page's CSP (style-src 'self') would refuse the capture's own <style> tags
+    # (CLEAR_CSS and shot's #event-only); the app itself is not changed
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=5, locale="nl-NL",
+                              has_touch=True, color_scheme="light", reduced_motion="reduce", bypass_csp=True)
+    ctx.add_init_script(OWNED_APP)
+    own = lambda u: u == base or u.startswith(base + "/") or u.startswith("data:")
+    ctx.route(lambda u: not own(u), lambda r: (foreign.append(r.request.url), r.abort()))
+    page = ctx.new_page()
+    page.goto(f"{base}/index.html?test=1")  # one load for everything below
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(600)
+    page.add_style_tag(content=CLEAR_CSS)
+
+    # the three books of the Boekenplank, each its tile drawing only (its name is left out)
+    books = page.locator("#tile-groups .tile.book")
+    ids = [books.nth(k).get_attribute("data-book") for k in range(books.count())]
+    if len(ids) != 3:
+        sys.exit(f"expected three books on the Boekenplank, got {ids}")
+    for b in ids:
+        page.locator(f"#tile-verhalen-{b}").scroll_into_view_if_needed()
+        page.wait_for_timeout(150)
+        shot(page, f"#tile-verhalen-{b} .tile-art", 4, raw / f"book-{b}.png")
+
+    # Kamertje verhuren, 6x6, two children together (Samen spelen): the planned lines, through the game itself
+    page.locator("#tile-kamertje").scroll_into_view_if_needed()
+    page.locator("#tile-kamertje").tap()
+    page.wait_for_timeout(300)
+    page.evaluate("window.__bubbels.kamertje.choose({ size: '6x6', mode: 'duo' })")
+    page.evaluate("window.__bubbels.kamertje.start(1)")
+    page.wait_for_timeout(400)
+    for i in order:
+        page.evaluate(f"window.__bubbels.kamertje.tap({i})")
+    page.wait_for_timeout(600)
+    st = page.evaluate("window.__bubbels.kamertje.state()")
+    if st["over"] or st["history"] != len(order) or sum(1 for v in st["lines"] if v) != len(order):
+        sys.exit(f"the board did not play out as planned: {st['history']} of {len(order)} lines")
+    glow = page.evaluate("(document.querySelector('#kamertje-board .kv-glow')?.getAttribute('d') || '').split('M').length - 1")
+    if glow != 1:
+        sys.exit(f"the game's glow marks {glow} lines, not the last one alone")
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.wait_for_timeout(200)
+    shot(page, "#kamertje-board", 56, raw / "board.png")
+    for p_ in (1, 2):
+        shot(page, f"#kamertje-turn .kv-chip[data-player='{p_}'] .token", 1, raw / f"token-{p_}.png")
+    ctx.close()
+    return st, ids
 
 
 # ---------- composition ----------
@@ -287,10 +309,16 @@ def main():
     args = ap.parse_args()
     out_dir = ROOT / "store" / "events" / args.version
     out_dir.mkdir(parents=True, exist_ok=True)
-    web, sha = export_web(args.ref)
-    raw = Path(tempfile.mkdtemp(prefix="event-raw-"))
-    info = capture(web, raw)
+    with tempfile.TemporaryDirectory(prefix="event-shots-") as tmp:
+        web, sha = export_web(args.ref, tmp)
+        raw = Path(tmp) / "raw"
+        raw.mkdir()
+        info = capture(web, raw)
+        compose_all(raw, out_dir)
     print(f"shot from {sha[:7]}: board seed {info['seed']}, {info['lines']} lines, score {info['scores']}, books {info['books']}")
+
+
+def compose_all(raw, out_dir):
     from PIL import Image
 
     with sync_playwright() as p:

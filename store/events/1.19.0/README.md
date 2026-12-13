@@ -7,8 +7,10 @@ more than 24 hours after submitting, and once submitted an event can't be change
 
 Made by [`tools/event_shots.py`](../../../tools/event_shots.py) from production `e2240ac` (what bazibo.nl
 served on 13 Dec 2026), served on 127.0.0.1: the real app, light theme, no AI image, no child, no user data.
-Only the game's own drawings are taken: the 6x6 board after 59 lines of a game of two (score 7-6, the
-game's glow on the last line), the two players' tokens, and the three books' tile drawings. Every page
+Only the game's own drawings are taken: the 6x6 board after 61 lines of a game of two (score 6-6), the two
+players' tokens, and the three books' tile drawings. The game glows every line of a turn until the other
+child moves, so the board stops on a turn's first line that closed nothing: one yellow line, the one just
+drawn (the tool checks that only one line glows). Every page
 background and every word around them is hidden for the capture, so no UI text, logo or app name is in an
 image (the books' white bars are part of the drawing, not words).
 
@@ -39,18 +41,20 @@ Why C and square A: C shows both new things at once; the board still reads at 51
 
 [`tests/store-events.test.js`](../../../tests/store-events.test.js) (part of `npm test`) decodes every PNG
 here and checks: the size in its name, 24-bit RGB without alpha, at most 1 MB, and that the box around every
-pixel that differs from the flat background (shadows included) lies inside the safe zone. Measured on
-13 Dec 2026 (content box in px, then the margin left to the safe zone's edge: left, top, right, bottom):
+pixel that differs from the flat background by more than 6 in any channel (shadows included) lies inside
+the safe zone, edges counted as pixel edges (on 512 px the zone ends at 460.8 and 409.6). Measured on
+13 Dec 2026 (content box in px, inclusive, then the margin left to the safe zone's edge: left, top, right,
+bottom):
 
 | File | Content box | Margin L / T / R / B |
 | --- | --- | --- |
-| primary-a | 536,201 – 1380,843 | 344 / 39 / 347 / 20 |
+| primary-a | 535,201 – 1380,843 | 343 / 39 / 347 / 20 |
 | primary-b | 286,325 – 1633,693 | 94 / 163 / 94 / 170 |
-| primary-c | 255,201 – 1671,843 | 63 / 39 / 56 / 20 |
-| square-a 1080 | 164,232 – 921,839 | 56 / 70 / 50 / 24 |
-| square-a 512 | 78,110 – 436,397 | 26 / 33 / 23 / 11 |
+| primary-c | 255,200 – 1671,843 | 63 / 38 / 56 / 20 |
+| square-a 1080 | 163,232 – 921,839 | 55 / 70 / 50 / 24 |
+| square-a 512 | 77,110 – 437,397 | 25.8 / 33.2 / 22.8 / 11.6 |
 | square-b 1080 | 163,401 – 916,620 | 55 / 239 / 55 / 243 |
-| square-b 512 | 76,189 – 435,295 | 24 / 112 / 24 / 113 |
+| square-b 512 | 76,189 – 435,295 | 24.8 / 112.2 / 24.8 / 113.6 |
 
 ## Remake
 
@@ -60,5 +64,6 @@ timeout -s KILL 600 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySw
 node --test tests/store-events.test.js
 ```
 
-The board comes from a planned game (the first seed that gives a fair, unfinished board), so a run gives the
-same images as long as Kamertje's drawing does not change.
+The board comes from a planned game: two children who mostly take a box when there is one and now and then
+miss it, stopped at the first seed that gives a fair, unfinished board with one glowing line (seed 23). A run
+gives the same images as long as Kamertje's drawing does not change.
