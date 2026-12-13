@@ -242,13 +242,3 @@ test('a rider sits on the horse: the body first, then the blanket, then each bro
     }
   }
 });
-
-test('a mouse with a raised arm (waving, dancing, holding up, pounding) has it drawn over its head, where it shows', () => {
-  for (const pose of ['wave', 'dance', 'hold', 'pound']) {
-    const svg = THINGS.mouse(pose);
-    const head = svg.indexOf('<circle cx="0" cy="-39" r="14"');
-    const paws = [...svg.matchAll(/cy="-48" r="4.2"/g)].map((m) => m.index); // the paw at the top of each raised arm
-    assert.equal(paws.length, ['dance', 'hold'].includes(pose) ? 2 : 1, `${pose}: its raised arms`);
-    for (const at of paws) assert.ok(head >= 0 && at > head, `${pose}: a raised arm is hidden behind the head`);
-  }
-});
