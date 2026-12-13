@@ -6,6 +6,36 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.19.0 (version code 22, 13 Dec 2026; iOS 1.19.0)
+
+Built from `production` e2240ac (what bazibo.nl players have since 12 Dec), not from main: the parts
+still on `'test'` there stay off in the apps too, among them `app-code-tellen` and `app-code-ios` (no
+code counting in the Android app and no code entry in the iOS app until Mark confirms Data safety and
+App Privacy). Since 1.18.0: Kamertje verhuren (#359, #360), Verhalen and the Boekenplank with Uit de
+Lage Landen and Esopet, Kleurplaten with the background and ten more pages, Kwartet with ten sets,
+Schaken's take-back and end board, Licht of donker with light as the default (#335, #339, with the
+native DayNight theme), Settings as tiles, Tekenen's tools, stamps and colour wheel, Mijn tuintje at
+night, Winkeltje's notes and dollars, more Afval, Woordzoeker's bigger tiles, Letters 4-5, Gevoelens
+oké and more faces, large classroom screens, the start safety net, and the Klok/Wekker age labels (#361).
+
+Google Play: Play edit 17262691118677254751 (13 Dec 2026, one edit: the AAB, internal and production
+completed at 100 %, these notes, and the nl/en/de listing texts with Kamertje and 23 Kleurplaten; committed
+with `ERROR_IF_IN_REVIEW`, #378). App Store: version 64899725-6108-4150-b520-1356e09bfbf4 with build 6.1
+(ios run 49088522999), review submission 5d277344-4263-4a57-87a2-c6a0cc6ae543, with the App Store description
+and promotional text from `store/`; release after approval, automatically.
+
+nl-NL:
+
+> Nieuw: Kamertje verhuren, en de Boekenplank met Verhalen: verhaaltjes uit de wereld, uit de Lage Landen en de fabels van Esopet. Kleurplaten heeft 10 nieuwe platen en je kleurt nu ook de achtergrond. Kwartet heeft 10 sets, en bij Schaken kun je een zet terugnemen. Onder Instellingen kies je Licht of donker. Verder: nieuwe gereedschappen en stempels bij Tekenen, de nacht in Mijn tuintje, briefgeld bij Winkeltje en een oké-gezichtje bij Gevoelens.
+
+en-US:
+
+> New: Dots and Boxes, and the Bookshelf with Stories: stories from around the world, from the Low Countries and the fables of Esopet. Colouring has 10 new pictures, and you can now colour the background too. Quartets has 10 sets, and in Chess you can take back a move. In Settings you choose Light or dark. Also: new tools and stamps in Drawing, night time in My Garden, banknotes in Little Shop and an okay face in Feelings.
+
+de-DE:
+
+> Neu: Käsekästchen und das Bücherregal mit Geschichten: Geschichten aus aller Welt, aus den Niederlanden und Flandern und die Fabeln von Esopet. Bei den Ausmalbildern gibt es 10 neue Bilder, und jetzt malst du auch den Hintergrund aus. Quartett hat 10 Sätze, und beim Schach kannst du einen Zug zurücknehmen. In den Einstellungen wählst du Hell oder dunkel. Außerdem: neue Werkzeuge und Stempel beim Malen, die Nacht in Mein Garten, Geldscheine im Kaufladen und ein Okay-Gesicht bei Gefühle.
+
 ## 1.18.0 (version code 21, 9 Dec 2026; iOS 1.18.0)
 
 Built from `production` 8e7b847 (what bazibo.nl players have since 9 Dec), not from main: the parts
