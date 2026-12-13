@@ -45,7 +45,9 @@ Android Studio brings the JDK and the SDK.
      **1.19.2 (version code 24) is the first store version with both flags on** (Android counts a code, iOS takes
      and counts one): never sent for review before Data safety and App Privacy carry the answers in
      `store/forms.md` (Mark's "ingevuld", 13 Dec 2026), and the App Store review notes carry the code text and a
-     review code from `store/forms.md`. Since 1.19.0 the App Store description and promotional text are
+     review code from `store/forms.md`. It is built from `production` 0dc83c9 (13 Dec 2026) and goes to each store
+     automatically once that store's 1.19.1 has left review (watcher `bz-1192-watch`), never in place of it. The next
+     release is 1.20.0 or later, version code 25 or higher. Since 1.19.0 the App Store description and promotional text are
      the ones in `store/` too (they still said 27 games).
    - Build a store release from `origin/production`, not from main: it is what bazibo.nl players have,
      and parts on `'test'` stay off (`tools/check-no-test-build.mjs`). Android: a worktree at that
