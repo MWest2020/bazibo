@@ -29,3 +29,10 @@ on top, the trust row below, on paper); every shot after the first has its own c
 (`tools/store_captions.py` sets them in Fredoka as outlines into `design/brand/store/captions.json`; run it before
 `store_shots.py` when a caption or a scene changes); for the App Store sizes the frame's top and trust row are
 scaled as one and the screen takes the rest. Never put a locked choice in a shot.
+
+Google Play promotional-content events (Play Console › Grow users › Store presence › Promotional content)
+need a primary image of 1920x1080 and a square image without any text, logo or app name, the key content
+inside a safe zone (15% top, 20% bottom, 10% sides). `tools/event_shots.py` makes them from
+`origin/production`: only the game's own drawings (no screen with words), each on a flat brand tint, into
+`store/events/<version>/` with a README per event; `tests/store-events.test.js` checks size, 24-bit, 1 MB and
+the safe zone. The first: [1.19.0](../../store/events/1.19.0/README.md).
