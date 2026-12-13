@@ -47,9 +47,17 @@ test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App S
       assert.ok(!Number.isNaN(Date.parse(p.posted_at)), `${p.id}: ig_media_id without a posted_at`);
     }
   }
-  // posts go out in queue order (rejected ones skipped), at most one per Amsterdam day
-  const days = Q.posts.filter((p) => p.ig_media_id !== null).map((p) => localParts(new Date(p.posted_at), Q.pacing.timezone).date);
-  assert.ok(days.every((d, i) => i === 0 || d > days[i - 1]), `posted days in queue order, one a day: ${days.join(', ')}`);
+  // posts go out in queue order (rejected ones skipped), at most one per Amsterdam day, except a
+  // second post Mark allowed on his explicit word (post-now --allow-second-today, docs/how-to/social.md)
+  const SECOND_TODAY = {
+    // 13 Dec 2026: reel-updates-open by hand at 00:20, then the recap on Mark's word
+    'recap-2026-12-13': '2026-12-13',
+  };
+  const posted = Q.posts.filter((p) => p.ig_media_id !== null).map((p) => ({ id: p.id, day: localParts(new Date(p.posted_at), Q.pacing.timezone).date }));
+  const days = posted.map((p) => p.day);
+  const allowed = (a, b) => [a, b].some((p) => SECOND_TODAY[p.id] === p.day);
+  assert.ok(posted.every((p, i) => i === 0 || p.day > days[i - 1] || (p.day === days[i - 1] && allowed(p, posted[i - 1]))), `posted days in queue order, one a day: ${days.join(', ')}`);
+  for (const [id, day] of Object.entries(SECOND_TODAY)) assert.equal(posted.filter((p) => p.day === day).length, 2, `${id}: one second post on ${day}, no more`);
   for (const p of Q.posts) for (const im of p.images || []) {
     const info = jpegInfo(readFileSync(join(IMG_DIR, im.file)));
     assert.deepEqual([info.width, info.height], [1080, 1350], im.file);
