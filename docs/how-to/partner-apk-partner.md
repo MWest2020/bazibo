@@ -42,8 +42,9 @@ belofte heel:
 **Updates.** Wij leveren nieuwe APK's, ondertekend met dezelfde sleutel en met een hoger
 versienummer. Over de oude versie heen installeren (`adb install -r`, of een image-update) houdt
 de voortgang van het kind. De app verwijderen of het apparaat terugzetten naar de
-fabrieksinstellingen wist de voortgang: die staat nergens anders. Hoe vaak er een update komt,
-spreken we samen af.
+fabrieksinstellingen wist de voortgang: die staat nergens anders. Er komt een nieuwe APK met elke
+nieuwe versie van Bazibo in Google Play en de App Store, met hetzelfde versienummer (1.19.0 in de
+winkels is 1.19.0 voor u). Wanneer u een update op uw apparaten zet, spreken we samen af.
 
 **Support.** Ouders mailen naar hallo@bazibo.nl.
 
@@ -87,8 +88,9 @@ promise whole:
 
 **Updates.** We deliver new APKs, signed with the same key and with a higher version number.
 Installing over the old version (`adb install -r`, or an image update) keeps the child's progress.
-Removing the app or a factory reset wipes the progress: it is stored nowhere else. How often an
-update comes is by agreement.
+Removing the app or a factory reset wipes the progress: it is stored nowhere else. A new APK comes
+with every new version of Bazibo in Google Play and the App Store, with the same version number (1.19.0
+in the stores is 1.19.0 for you). When you put an update on your devices is by agreement.
 
 **Support.** Parents mail hallo@bazibo.nl.
 

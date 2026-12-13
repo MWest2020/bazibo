@@ -113,9 +113,12 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   once Apple has approved that version ([iOS](docs/how-to/ios.md)).
 - The partner APK (flavour `partner`) is the one build with the full version built in;
   `web/js/partner-build.js` is null in everything else we ship (`tools/check-no-test-build.mjs`). Build
-  it only through `tools/build-partner-apk.sh` / `partner-apk.yml`, as a draft in the private release
-  repo. Only Mark publishes one, after contract and payment; never an agent. The Play build stays
-  byte for byte as it was.
+  it only through `tools/build-partner-apk.sh` / `partner-apk.yml`, one per store release (Mark, 13 Dec
+  2026: "Partner apk moet altijd gelijk lopen met de store"): the store build's commit (tag
+  `store/<version>`) and version name, a draft in the private release repo at the store submission,
+  published when Google Play has published that version ([docs/release.md](docs/release.md) step 3).
+  Never one from a promote between store releases. Who gets access to the repo is Mark's. The Play
+  build stays byte for byte as it was.
 
 ### Parental gate and leaving the app
 

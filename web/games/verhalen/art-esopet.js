@@ -42,7 +42,11 @@ function fox({ pose = 'stand', cheese = false } = {}) {
   const light = '#fff4e6';
   const sit = pose === 'sit' || pose === 'talk' || pose === 'sad';
   const up = pose === 'sniff' ? -10 : 0;
-  const tail = `<path d="M-30 -24q-34 -6 -40 -36q14 6 30 4" fill="${c}" ${S}/><path d="M-62 -48q-6 -6 -8 -12q8 4 14 4z" fill="${light}" ${S2}/>`;
+  // standing, the tail grows from the back end of the body; sitting, from the bottom of the body, curled along the ground
+  // (until 13 Dec 2026 the sitting fox's tail hung in the air beside it, not attached)
+  const tail = sit
+    ? `<path d="M-14 -6q-30 6 -44 -22q14 10 32 4q6 0 12 2z" fill="${c}" ${S}/><path d="M-52 -22q-6 -2 -6 -6q6 2 12 2z" fill="${light}" ${S2}/>`
+    : `<path d="M-30 -24q-34 -6 -40 -36q14 6 30 4" fill="${c}" ${S}/><path d="M-62 -48q-6 -6 -8 -12q8 4 14 4z" fill="${light}" ${S2}/>`;
   const body = sit
     ? `<path d="M-22 0q-6 -44 18 -54q22 10 16 54z" fill="${c}" ${S}/><path d="M-6 -4q-4 -30 8 -38q10 10 6 38z" fill="${light}"/>`
     : `${[-22, -8, 14, 26].map((x) => `<rect x="${x - 4.5}" y="-24" width="9" height="24" rx="4.5" fill="${c}" ${S2}/>`).join('')}<ellipse cx="0" cy="-32" rx="34" ry="15" fill="${c}" ${S}/><ellipse cx="6" cy="-26" rx="18" ry="6" fill="${light}"/>`;
@@ -149,13 +153,40 @@ function cheeseThing() {
 const dish = ({ empty = false } = {}) => `<path d="M-40 -10q40 18 80 0z" fill="#9fc6e8" ${S}/>${empty ? '' : '<ellipse cx="0" cy="-9" rx="34" ry="3.4" fill="#f2b84b"/>'}<path d="M-40 -10h80" fill="none" ${S}/>`;
 /** A tall narrow jar. */
 const jar = () => `<path d="M-14 0v-50q0 -8 6 -12v-12h16v12q6 4 6 12v50z" fill="#c76f5a" ${S}/><path d="M-14 -30h28" stroke="#f2d0a4" stroke-width="4"/><path d="M-8 -74h16" fill="none" ${S2}/>`;
-/** The rope net the lion is caught in, thrown over it: a loose dome of rope from the ground on one side over its
- *  back to the ground on the other, no knots of hurt. */
+/** The rope net the lion is caught in, thrown over it (De leeuw en de muis 4): placed where the lying lion is, at its
+ *  size, it lies over the lion's body and its mane and hangs down to the ground all round, a mesh of rope with a
+ *  thicker rope as its edge. Until 13 Dec 2026 it was a dome of ribs standing on the ground round the lion, which read
+ *  as a cage (the text says "een groot net van touw"). */
 const net = () => {
-  const rope = (d) => `<path d="${d}" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`;
-  const ribs = [-62, -36, -12, 12, 36, 62].map((x) => rope(`M${x} 0Q${n1(x * 1.06)} -52 ${n1(x * 0.5)} -70`)).join('');
-  const rings = [[-66, 66, -12], [-58, 58, -36], [-42, 42, -58]].map(([a, b, y]) => rope(`M${a} ${y}Q0 ${y - 22} ${b} ${y}`)).join('');
-  return `${ribs}${rings}${rope('M-68 0Q-70 -76 0 -76Q70 -76 68 0')}`;
+  const col = '#c4a473';
+  // the shape the net lies over: the lying lion's body (an ellipse) and its head with the mane (a circle), and the
+  // rope hanging from them down to the ground
+  const over = (x, y) => ((x / 50) ** 2 + ((y + 22) / 24) ** 2 <= 1) || ((x - 46) ** 2 + (y + 36) ** 2 <= 31 ** 2) || (x >= -50 && x <= 77 && y >= -22 && y <= 0);
+  // the mesh: ropes in two directions, each drawn only where it lies on the lion; it leaves the face free (the lion's
+  // worried look is the page)
+  const face = (x, y) => (x - 46) ** 2 + (y + 36) ** 2 <= 15 ** 2;
+  const lines = [];
+  for (const dir of [1, -1]) {
+    for (let c = -150; c <= 150; c += 19) {
+      let seg = [];
+      for (let t = -90; t <= 90; t += 2) {
+        const x = c + t;
+        const y = -dir * t * 0.9 - 30;
+        if (over(x, y) && y <= 0 && !face(x, y)) seg.push(`${n1(x)} ${n1(y)}`);
+        else if (seg.length) (lines.push(seg), (seg = []));
+      }
+      if (seg.length) lines.push(seg);
+    }
+  }
+  const mesh = lines.filter((sg) => sg.length > 1).map((sg) => `M${sg[0]}L${sg[sg.length - 1]}`).join('');
+  // the edge: over the top of the shape from the ground on the left to the ground on the right
+  const top = [];
+  for (let x = -50; x <= 77; x += 3) {
+    let y = -80;
+    while (!over(x, y) && y < 0) y += 1;
+    top.push(`${x} ${y}`);
+  }
+  return `<path d="${mesh}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><path d="M-50 0L${top.join('L')}L77 0" fill="none" stroke="${INK}" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-50 0L${top.join('L')}L77 0" fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 /** The net bitten through: two loose ends on the ground. */
 const netOpen = () => `<path d="M-70 0q20 -16 40 -6t26 -4M10 -2q16 -12 34 -2t28 -6" fill="none" stroke="#c4a473" stroke-width="3.4" stroke-linecap="round"/>`;
@@ -164,7 +195,8 @@ const acorn = () => `<ellipse cx="0" cy="-10" rx="8" ry="10" fill="#c98b52" ${S2
 /** A cake on a stand (the town mouse's table). */
 const cake = () => `<path d="M-24 0h48" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><rect x="-20" y="-26" width="40" height="24" rx="4" fill="#f7c6d4" ${S}/><path d="M-20 -18q10 6 20 0t20 0" fill="none" stroke="#fff" stroke-width="3"/><circle cx="0" cy="-30" r="4" fill="#e8564b" ${S2}/>`;
 /** A bridge of planks over the water (seen from the side). */
-const bridge = () => `<rect x="-90" y="-10" width="180" height="10" rx="3" fill="#b07a4f" ${S}/>${[-80, -40, 0, 40, 80].map((x) => `<path d="M${x} -10v10" stroke="#8a5a3b" stroke-width="2"/>`).join('')}<path d="M-70 0v22M70 0v22" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round"/>`;
+// it rests on both banks of the brook (from 64 to 336 at x1.2 round 200): until 13 Dec 2026 it stopped short of them, over the water
+const bridge = () => `<rect x="-118" y="-10" width="236" height="10" rx="3" fill="#b07a4f" ${S}/>${[-100, -60, -20, 20, 60, 100].map((x) => `<path d="M${x} -10v10" stroke="#8a5a3b" stroke-width="2"/>`).join('')}<path d="M-70 0v22M70 0v22" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round"/>`;
 /** The dog seen upside down in the water, paler, with its (bigger-looking) bone. */
 const reflection = () => `<g transform="scale(1 -1)" opacity="0.45">${dog({ pose: 'look', bone: true })}</g><path d="M-40 6q20 4 40 0t40 0M-30 20q16 4 30 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>`;
 /** Ripples where something fell into the water. */
