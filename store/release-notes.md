@@ -6,6 +6,31 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.19.1 (version code 23, 13 Dec 2026; iOS 1.19.1)
+
+Built from `production` 60dc766 (#382's corrected Verhalen pictures with the mice as before, #386), on Mark's
+"verhalen correctie alles goed behalve de muizenarmen. die waren voor eigenlijk beter. zsm naar store" (13 Dec
+2026, ~14:00). The only change a child or parent sees since 1.19.0: the Verhalen pictures (Kerstsfeer #383 is on
+`'test'`, off in the apps; `app-code-tellen` and `app-code-ios` stay `'test'`).
+
+Google Play: Play edit 15225114202867293506 (13 Dec 2026: the AAB, internal and production completed at 100 %, like 1.19.0,
+these notes; no listing change; committed with `ERROR_IF_IN_REVIEW`). App Store: on Mark's "apple nu" (13 Dec 2026,
+~14:15) the review submission of 1.19.0 (5d277344-4263-4a57-87a2-c6a0cc6ae543) was cancelled and the same App Store
+version (64899725-6108-4150-b520-1356e09bfbf4) became 1.19.1 with build 7.1 (ios run 49119917319), review
+submission 1afd48bd-689c-46a8-8081-a18cc9b8fa86; release after approval, automatically.
+
+nl-NL:
+
+> Gecorrigeerde tekeningen in Verhalen: bij Het Ros Beiaard zitten de broers nu echt op het paard, Lotte kijkt uit een raam in de muur van de boerderij, en nog veel meer plaatjes kloppen nu beter.
+
+en-US:
+
+> Corrected pictures in Stories: in Beiaard, the Magic Horse the brothers now really sit on the horse, Lotte looks out of a window in the farmhouse wall, and many more pictures fit better.
+
+de-DE:
+
+> Korrigierte Bilder in Geschichten: In „Das Ross Beiaard“ sitzen die Brüder jetzt wirklich auf dem Pferd, Lotte schaut aus einem Fenster in der Wand des Bauernhofs, und viele weitere Bilder passen jetzt besser.
+
 ## 1.19.0 (version code 22, 13 Dec 2026; iOS 1.19.0)
 
 Built from `production` e2240ac (what bazibo.nl players have since 12 Dec), not from main: the parts

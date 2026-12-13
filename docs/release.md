@@ -39,8 +39,10 @@ Android Studio brings the JDK and the SDK.
      9 Dec 2026, built from `production` 8e7b847 (Mark: "beide appstores een laatste versie").
      **1.19.0 (version code 22; iOS build 6.1)** went to both stores on 13 Dec 2026, built from `production`
      e2240ac (Mark, 11 Dec 2026: "na testen op bazibo.nl de dag erna naar de appstores"), still without
-     code counting (`app-code-tellen`) and iOS code entry (`app-code-ios`); the next release is 1.20.0 or
-     later, version code 23 or higher. Since 1.19.0 the App Store description and promotional text are
+     code counting (`app-code-tellen`) and iOS code entry (`app-code-ios`). **1.19.1 (version code 23)** followed
+     the same day, built from `production` 60dc766: the corrected Verhalen pictures (Mark: "alles goed behalve de
+     muizenarmen ... zsm naar store"); on iOS it replaced 1.19.0 in review (Mark: "apple nu"). The next release
+     is 1.20.0 or later, version code 24 or higher. Since 1.19.0 the App Store description and promotional text are
      the ones in `store/` too (they still said 27 games).
    - Build a store release from `origin/production`, not from main: it is what bazibo.nl players have,
      and parts on `'test'` stay off (`tools/check-no-test-build.mjs`). Android: a worktree at that
