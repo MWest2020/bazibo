@@ -6,6 +6,35 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.19.2 (version code 24, 13 Dec 2026; iOS 1.19.2)
+
+Built from `production` 0dc83c9 (the merge of #388, promoted on Mark's "Ingevuld." of 13 Dec 2026, 19:49: Play Data
+safety and App Store App Privacy filled in with the answers in `store/forms.md`). The only change since 1.19.1:
+`app-code-tellen` and `app-code-ios` are on. In the Android app a code a parent already has is counted (one request
+to our own server with the code and a random install number); the iPhone and iPad app takes such a code too, behind
+the parental gate, counted the same way. Kerstsfeer (`kerst`) stays `'test'`, off in the apps.
+
+No version in review is cancelled or replaced: each store gets 1.19.2 automatically once its own 1.19.1 has left
+review (the watcher `bz-1192-watch` on the agent host). Google Play: one edit with the AAB, internal and production completed
+at 100 % like 1.19.1, committed with `ERROR_IF_IN_REVIEW`, once production 1.19.1 is PUBLISHED. App Store: build
+8.1 (ios run 49156948524); once Apple has approved or rejected 1.19.1, version 1.19.2 with these notes and
+the review notes from `store/forms.md` (the code text and a review code), release after approval, automatically.
+After Apple approves 1.19.2, `app-code-ios-site` goes on (#388, step 6).
+The same notes go to both stores (coordinator's wording, 13 Dec 2026). On Android a code already worked since 1.17;
+the note is still true there.
+
+nl-NL:
+
+> Heb je al een code van de website? Die werkt nu ook in de app.
+
+en-US:
+
+> Already have a code from the website? It now works in the app too.
+
+de-DE:
+
+> Hast du schon einen Code von der Website? Der funktioniert jetzt auch in der App.
+
 ## 1.19.1 (version code 23, 13 Dec 2026; iOS 1.19.1)
 
 Built from `production` 60dc766 (#382's corrected Verhalen pictures with the mice as before, #386), on Mark's
