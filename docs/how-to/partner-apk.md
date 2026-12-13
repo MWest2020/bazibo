@@ -7,20 +7,22 @@ work without Google Play ("dit moet zonder google playstore he?"); and once the 
 and paid, the partner version has everything: "dan geen unlock: die partner versie heeft alles".
 
 So the partner APK is the Android app with the **full version built in**: every game open from the
-first start, no offer, no code entry, no purchase, no Google library of any kind. Since Mark's mail of
-9 Dec 2026 ("ja, geef een release uit. wat geautomatiseerd kan worden, automatiseren") every promote
-builds a new partner APK automatically, as a **draft** release in a private repository: only Mark
-publishes it, and it reaches the partner only when Mark gives them access to it (or sends the APK
-himself), after the contract and the payment. Since 12 Dec 2026 the workflow below is the one path
-that makes these releases ([what happened](#12-dec-2026-two-builders-one-tag)).
+first start, no offer, no code entry, no purchase, no Google library of any kind.
+
+**It follows the store.** Mark, 13 Dec 2026 (mail 1a26eed86fc91325, answering partner-releases#4):
+"Partner apk moet altijd gelijk lopen met de store". So there is one partner APK per store release:
+the same version name (1.19.0), built from exactly the commit of the store build, published in the
+private repository when Google Play has published that version. Nothing is built between store
+releases: a promote of bazibo.nl no longer makes a partner APK (from 9 to 12 Dec 2026 every promote
+made one, a draft for Mark to publish; [what changed](#13-dec-2026-the-partner-apk-follows-the-store)).
 
 The page for the partner itself (what Bazibo is, the privacy promise, preloading, updates, support)
 is its own document, [Bazibo for hardware partners](partner-apk-partner.md), in Dutch and English.
 
 **Tested how**: by the checks below and on an Android emulator without Google APIs in CI (AOSP
-`default` image, API 34); the releases built on the agent host (below) by the checks only. Not yet
-on a real device of the partner: ask Mark or the partner to try the first APK on one of their
-devices before they preload it.
+`default` image, API 34): installed, started, the home screen, Settings and Over Bazibo read by taps.
+Not yet on a real device of the partner: ask Mark or the partner to try an APK on one of their devices
+before they preload it.
 
 ## What is in it, and what is not
 
@@ -29,8 +31,10 @@ devices before they preload it.
 | Gradle flavour | `play` | `partner` |
 | Package | `work.westerweel.bazibo` | `work.westerweel.bazibo.partner` (never collides with the Play install) |
 | App name | Bazibo | Bazibo |
+| versionName | the store's, e.g. `1.19.0` | the same |
+| versionCode | the store's, e.g. `22` | 1000000 + the store's, e.g. `1000022` |
 | Signed with | the upload key (Google re-signs with the app signing key) | the partner key (below) |
-| Web bundle | `web/` of the release | `web/` of the production commit, byte for byte, except `js/partner-build.js` |
+| Web bundle | `web/` of the store release's commit | the same commit's `web/`, byte for byte, except `js/partner-build.js` |
 | Full version | Google Play purchase, or a Bazibo code | built in |
 | cordova-plugin-purchase, Play Billing | yes | no: not in the APK at all |
 | Google Play services, Firebase | (Play Billing brings parts of them) | none |
@@ -84,20 +88,40 @@ Never print, commit or mail the keystore or its password. If the key is lost, th
 with Play: a new key means the partner uninstalls the old app (losing the children's progress on
 the device) and installs the new one. Restore it from OpenBao instead.
 
-## The build, automatically, privately
+## One partner APK per store release
 
-`.github/workflows/partner-apk.yml`:
+`.github/workflows/partner-apk.yml`, run by hand (Run workflow) or with `gh workflow run`, twice per
+store release:
 
-1. **When.** After every successful run of `promote` (`workflow_run`), and by hand (Run workflow,
-   with a production commit or empty for what production runs now, and `release` off to build and
-   check only). Only a commit with a `prod/*` tag is built: the partner gets what bazibo.nl runs.
-2. **Version.** versionCode = minutes since 2026-01-01 at the production tag (always higher for a
-   later promote, a rollback promote too, so the APK updates in place); versionName = that moment,
-   for example `2026.12.09.0251`. The check refuses a code that is not above the last partner
-   release's.
-3. **Build.** `tools/build-partner-apk.sh`: a throwaway worktree of the production commit, the
-   partner flavour from the workflow's own commit laid over it, `npm ci`, cordova-plugin-purchase
-   taken out, `npx cap sync android`, the partner's `partner-build.js`, `assemblePartnerRelease`.
+1. **At the store submission**, right after the store build is uploaded: tag the commit the store
+   build came from and run the workflow with the version (the commands are in
+   [docs/release.md](../release.md), step 3). The partner APK is built, checked and tried on the
+   emulator, and becomes a **draft** `partner-<version>` in the private repository: problems show up
+   while the store still reviews.
+2. **When Google Play has PUBLISHED that version** (the store watcher on the agent host sees it): run
+   it again with `publish`. The draft is published as **Latest** (made first if there is none). So
+   the partner never has a version that Play users do not, and a version Google refuses never reaches
+   the partner.
+
+Why at Play's PUBLISHED and not at the submission: "gelijk lopen" means the partner gets what the
+store gives, when the store gives it; a version still in review can be refused or changed. The App
+Store does not hold it back: the partner's devices are Android.
+
+What the workflow does:
+
+1. **Which commit, which version** (`tools/partner-store-version.sh`). The input `version` (x.y.z)
+   names the annotated tag `store/<version>`, made at the submission on the commit of the store build,
+   with the line `versionCode: <n>` (the store's version code) in its message. The tag must agree with
+   the release record on main (`store/release-notes.md` has `## <version> (version code <n>`), and its
+   commit must be a production commit (a `prod/*` tag), as every store build is. A typo stops the run
+   before anything is built.
+2. **Version.** versionName = the store's (`1.19.0`); versionCode = 1000000 + the store's (`1000022`):
+   higher than every partner APK before (the time-based codes of 9 to 12 Dec 2026, up to 497961), and
+   one higher with every store release, so the partner's devices update in place. The check refuses a
+   code that is not above every other partner release's.
+3. **Build.** `tools/build-partner-apk.sh`: a throwaway worktree of the store commit, the partner
+   flavour from the workflow's own commit laid over it, `npm ci`, cordova-plugin-purchase taken out,
+   `npx cap sync android`, the partner's `partner-build.js`, `assemblePartnerRelease`.
 4. **Checks** (`tools/check-partner-apk.py`, all must pass): package, label, version, minSdk, not
    debuggable; only the allowed permissions (no `com.android.vending.BILLING`); no class of Play
    Billing, Google Play services, Firebase, Play Core or the purchase plugin in the dex files, and
@@ -107,32 +131,42 @@ the device) and installs the new one. Restore it from OpenBao instead.
    `tools/partner-emulator.mjs` installs and starts first the debuggable twin (same code, debug
    key), then the signed APK itself: it must still run after 20 s, with no crash and nothing about
    Google Play, billing or Google services in its log, and no buying words on the screen (what the
-   screen shows is printed). Pull requests that touch the partner build run the twin too. What every
-   game shows (everything open, nothing to buy, the About line) is checked in a browser by the smoke
-   part `partner`; `--drive` does the same in the emulator's WebView over the DevTools protocol, but
-   GitHub's emulator went away under it (9 Dec 2026), so CI does not use it. A console error in the
-   app's log is a page error, with one exception matched exactly: Capacitor's own "Error injecting
-   safe area CSS: TypeError: Cannot read properties of null (reading 'style')", its SystemBars script
-   running before the WebView has a page ([ionic-team/capacitor#8530](https://github.com/ionic-team/capacitor/issues/8530);
+   screen shows is printed). Then `--ui` reads the screen by taps and swipes, the signed APK too (no
+   DevTools needed): the input `expect` (a regular expression, for example a new game:
+   `Kamertje|Dots and Boxes`) somewhere on the home screen; in Settings nothing of the full version on
+   sale (no Volledige versie tile, no Gratis deel, no button); under Over Bazibo the partner line
+   ("Partnerversie: alle spellen zijn open."). Pull requests that touch the partner build run the
+   twin the same way (looking for Kamertje, far down the home screen). What every game shows
+   (everything open, nothing to buy) is checked in a browser by the smoke part `partner`; `--drive`
+   does it in the emulator's WebView over the DevTools protocol, but GitHub's emulator went away
+   under it (9 Dec 2026), so CI does not use it. A console error in the app's log is a page error,
+   with one exception matched exactly: Capacitor's own "Error injecting safe area CSS: TypeError:
+   Cannot read properties of null (reading 'style')", its SystemBars script running before the
+   WebView has a page ([ionic-team/capacitor#8530](https://github.com/ionic-team/capacitor/issues/8530);
    our CSS reads only `env(safe-area-inset-*)`), which failed about half the runs (`CAPACITOR_BENIGN` in `tools/partner-log.mjs`).
    The Gradle build tries again (3 tries in all) only when a download fails, such as Maven Central's
    429, and the PR job keeps Gradle's downloads in an Actions cache.
 6. **Private output.** This repository is public, and so are its Actions artifacts: nothing of the
-   APK is uploaded here. The workflow makes a **draft release** `partner-<prod tag time>` (for
-   example `partner-2026-12-09T025137Z`) with `bazibo-partner.apk` and `SHA256SUMS` in the
-   **private** repository `MWest2020/bazibo-partner-releases`, with a fine-grained token in the
-   secret `PARTNER_RELEASES_TOKEN` (environment `partner`). A release that exists already is
-   skipped.
-7. **One release per tag, always a draft.** Right before it makes the draft the workflow looks again
-   (the build takes minutes), and afterwards it checks that its draft is the only release with that
-   tag; if another one appeared meanwhile, the oldest stays and its own draft is deleted again (the
-   by-hand script below keeps the oldest too, so a race never leaves none). Nothing here publishes.
-8. **Mark is told.** A separate step opens an issue in the private repository, labelled
-   `waiting-on-mark`: "Partner-APK <versie> klaar: uitgeven?", with the draft's link and the
-   checksum; the daily digest mails it. Default: niet uitgeven. This step is **not fatal**
-   (`continue-on-error`): the draft exists by then, and a red run invites a re-run. Until the token
-   has Issues read and write (below), GitHub answers 403 and the run shows a warning instead; Mark
-   then finds the draft in the releases list.
+   APK is uploaded here. The release `partner-<version>` (title "Bazibo partner <version>", with
+   `bazibo-partner.apk` and `SHA256SUMS`, the commit, both version codes and the digest in its notes)
+   goes to the **private** repository `MWest2020/bazibo-partner-releases`, with a fine-grained token
+   in the secret `PARTNER_RELEASES_TOKEN` (environment `partner`).
+7. **One release per version.** Right before it makes the draft the workflow looks again (the build
+   takes minutes), and afterwards it checks that its draft is the only release with that tag and that
+   the uploaded APK has the digest it built. A run for a version that has a draft already does
+   nothing (or, with `publish`, publishes it); a published one is never touched.
+8. **Publish.** With `publish`: the draft must carry the version code asked for and an APK whose
+   digest is the one in its notes (what was built and checked); then it is published and marked
+   Latest. No question to Mark: he decided.
+
+Run it with the GitHub CLI (`gh` logged in as MWest2020):
+
+```sh
+gh workflow run partner-apk.yml -R MWest2020/bazibo -f version=1.19.0 -f expect='Kamertje|Dots and Boxes'
+gh workflow run partner-apk.yml -R MWest2020/bazibo -f version=1.19.0 -f publish=true
+```
+
+(With `release=false`: build and check only, nothing in the private repository.)
 
 ### The token (one time, by Mark)
 
@@ -141,98 +175,82 @@ GitHub has no API to make a fine-grained token, so Mark makes it once:
 1. https://github.com/settings/personal-access-tokens/new
 2. Token name `bazibo-partner-releases`, expiration 1 year (or none), resource owner `MWest2020`.
 3. Repository access: Only select repositories, `MWest2020/bazibo-partner-releases`.
-4. Permissions: Contents Read and write, Issues Read and write (Metadata read comes with them).
+4. Permissions: Contents Read and write (Metadata read comes with it).
 5. Generate, copy, then https://github.com/MWest2020/bazibo/settings/environments, environment
    `partner`, Add environment secret: name `PARTNER_RELEASES_TOKEN`, the token as value.
 
 Without the token the `pick` job stops with "No PARTNER_RELEASES_TOKEN" before anything is built (red run,
-in the digest). The token exists since 10 Dec 2026 with Contents read and write; Issues read and
-write is still missing (the 403 of 11 Dec 2026, run 48886117020), and Mark has been asked to add it
-(step 4).
+in the digest). The token exists since 10 Dec 2026 with Contents read and write, which is all the
+workflow needs since 13 Dec 2026 (it no longer opens a `waiting-on-mark` issue, so Issues write is not
+needed).
 
-## From the agent host (by hand only)
+## By hand, when the workflow cannot
 
-Mark, 9 Dec 2026, on the first partner APK: "ja, geef een release uit. wat geautomatiseerd kan
-worden, automatiseren. beter een fout maken, dan alles in eigen handen". Until the workflow had its
-token, the agent host built the partner APK after every promote and published it in the private
-repository with the agent's own gh login: `tools/partner-apk-local.sh`, every 15 minutes by the
-systemd user timer `bazibo-partner-apk.timer`.
+The workflow is the one path. If it cannot run (the token gone, Actions down) build the same APK on
+the agent host, from a checkout of main with the store tags, the partner key in `~/.config/bubbels/`:
 
-- **The first release**, `partner-20261209T2324Z` (versionCode 493884), is built from main
-  `cbc9eee`, not from a production commit: production (`8e7b847`) was from before #294 and had no
-  `web/js/partner-build.js`. Its web bundle is what players get, because everything newer than
-  production is behind `'test'` flags, which are off in it (`check-no-test-build` passed). Not
-  tried on the emulator (the agent host has none) nor on a real partner device. It is published.
-- **Since 12 Dec 2026 the timer is disabled** (`systemctl --user disable --now
-  bazibo-partner-apk.timer`) and the script does nothing without `--by-hand`. It is the fallback for
-  when the workflow cannot run (GitHub down, the token gone):
-  `tools/partner-apk-local.sh --by-hand [--dry-run]` from a checkout of main, which
-  1. runs one at a time (`flock`), and not while another Gradle build runs on the host;
-  2. takes the newest `prod/*` tag; versionCode and versionName from its time, as in the workflow;
-  3. deletes a draft of its own whose APK never finished uploading (a run that stopped halfway),
-     then does nothing when any release with that tag exists, a draft too, or when the code is not
-     above the last release's (`versionCode:` in the release bodies);
-  4. builds with `tools/build-partner-apk.sh`, the key in `~/.config/bubbels/` and all its checks
-     (`check-no-test-build`, aapt badging, the permission allowlist, dexdump, the certificate);
-  5. looks again after the build, makes a **draft** with `bazibo-partner.apk` and `SHA256SUMS`,
-     compares the uploaded digest (a wrong one: the draft goes), and deletes its own draft again if an
-     older release with the tag appeared meanwhile; it never publishes;
-  6. pings Mark (`IDENT=odin CHAN=general`) with the link and the checksum.
-- **On the host**: the unit `~/.config/systemd/user/bazibo-partner-apk.{service,timer}` runs
-  `~/.local/state/experiments/partner-apk-auto.sh`, which checks out origin/main in
-  `~/.worktrees/bazibo-partner-auto-main` and runs `tools/partner-apk-local.sh` from there (without
-  `--by-hand`: a no-op, so a timer switched on again by mistake makes nothing); log
-  `~/.local/state/partner-apk/run.log`. The partner name for Over Bazibo: `PARTNER_NAME=<name>` in
-  `~/.config/bubbels/partner-apk.env`.
-- **Not on the emulator.** A by-hand APK is checked but not started on an emulator; say so to Mark.
+```sh
+git fetch -q origin '+refs/tags/store/*:refs/tags/store/*' '+refs/tags/prod/*:refs/tags/prod/*'
+eval "$(tools/partner-store-version.sh 1.19.0 | grep -E '^(sha|code|name)=')"
+tools/build-partner-apk.sh --sha "$sha" --out /tmp/partner-$name --version-code "$code" --version-name "$name" \
+  --expect-cert 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
+```
 
-### 12 Dec 2026: two builders, one tag
+Then a release with the same tag, title and notes as the workflow's (`gh release create
+partner-<version> --repo MWest2020/bazibo-partner-releases --draft ...`), published only once Play has
+published the version. The agent host has no emulator: say so in the notes. The host's old builder
+(`tools/partner-apk-local.sh` and the timer `bazibo-partner-apk.timer`, building after every promote)
+is gone since 13 Dec 2026.
 
-After the promote of `bd01924` (`prod/2026-12-12T001400Z`, 00:14 UTC) both builders ran:
+## History
 
-- 00:14 the workflow (run 48904252777) looked: no release `partner-2026-12-12T001400Z` yet, so it
-  built and started the APK on the emulator.
-- 00:15 the host timer looked too: no release yet (the workflow's draft did not exist), so it built,
-  made a draft and, as it was written to do since #298, **published it as Latest** at 00:19:43.
-- 00:20 the workflow made its draft of the same tag (GitHub lets drafts share a tag name), then its
-  own check found the tag twice and failed with "the release is not a draft". Mark's rule that
-  partner releases stay drafts until he publishes them was bypassed by the host's publish, not by
-  the workflow.
-- The promotes of 10 and 11 Dec 2026 did not collide only because the workflow was faster: its
-  draft was there when the timer looked, and the timer then did nothing. The run of 11 Dec
-  (48886117020) failed later, on the `waiting-on-mark` issue: the token has no Issues write (403
-  on the labels API).
+- **9 Dec 2026**, Mark on the first partner APK: "ja, geef een release uit. wat geautomatiseerd kan
+  worden, automatiseren. beter een fout maken, dan alles in eigen handen". The first release,
+  `partner-20261209T2324Z` (versionCode 493884), was built on the agent host from main `cbc9eee`
+  (production had no `web/js/partner-build.js` yet) and published. From then on every promote of
+  bazibo.nl made a partner APK from the production commit, versionCode the minutes since 2026-01-01
+  at the `prod/*` tag, versionName that moment (`2026.12.12.0014`).
+- **12 Dec 2026, two builders, one tag.** After the promote of `bd01924` both the workflow and the
+  host timer built `partner-2026-12-12T001400Z`; the host published it as Latest while the workflow
+  made a draft of the same tag and failed. Fixed in #356: the workflow the one path, drafts only, the
+  host timer off; the published duplicate (0 downloads) deleted. The question whether to publish was
+  partner-releases#4 (default: niet uitgeven).
 
-Fixed (PR of 12 Dec 2026): the workflow is the one path and makes only drafts (a look again right
-before, one release per tag after); its issue step is not fatal; the host timer is disabled and the
-script by hand only and draft only. Cleanup: the published release `479014634` (APK
-`ef8bc583…`, 0 downloads; Mark is the only collaborator) and its git tag were deleted; the
-workflow's draft `479015249` (APK `9f2b1210…`, also started on the emulator) is the one draft of
-`partner-2026-12-12T001400Z`.
+### 13 Dec 2026: the partner APK follows the store
+
+Mark's answer to that question (mail 1a26eed86fc91325): "Partner apk moet altijd gelijk lopen met de
+store". So the partner APK is built per store release, not per promote, with the store's version name,
+from the store build's commit, and published when Google Play has published the version (above). The
+first is 1.19.0 (versionCode 1000022), from production `e2240ac`, the commit of the store's 1.19.0
+(version code 22). The time-based drafts of 10 to 12 Dec 2026 were never published: the one of
+partner-releases#4 (`2026.12.12.0014`) was deleted, the other six are titled "SUPERSEDED (never
+published)" and stay drafts (Mark may delete them). The published `partner-20261209T2324Z` stays (a
+device with it updates in place to 1.19.0). The host's
+`tools/partner-apk-local.sh` and the question issue step went.
 
 ## Mark's control: who has access to the private repository
 
-The releases are drafts until Mark publishes them, and the repository is private: a published
-release reaches nobody until Mark gives someone access. The full version is built in, so give the partner access only once the
-contract is signed and paid.
+The repository is private: a published release reaches nobody until Mark gives someone access. The
+full version is built in, so who gets it, and when (the contract, the payment), is Mark's business; the
+releases themselves follow the store without asking him (his decision of 13 Dec 2026).
 
-1. A promote runs; within about 20 minutes the partner APK is built, checked, started on the
-   emulator and made a **draft** in https://github.com/MWest2020/bazibo-partner-releases/releases,
-   with a `waiting-on-mark` issue (once the token has Issues write). Mark publishes it (Edit,
-   Publish release) when the partner may have it.
+1. A store release: at its submission the partner APK becomes a draft; when Google Play has published
+   the version it is published as Latest in
+   https://github.com/MWest2020/bazibo-partner-releases/releases.
 2. The partner gets it:
    - **default: read access to the private repository.** Once: Settings, Collaborators, Add
      people, the partner's GitHub account, role Read. They see the published releases and
      download `bazibo-partner.apk` and `SHA256SUMS`. Taking access away is one click. From then on
-     every promote is a new release they can see.
+     every store release is a new release they can see.
    - **or Mark sends the APK himself**: from the release, through a file share with an expiry date
      (for example Nextcloud with a password and an expiry). No GitHub account needed.
-3. Drafts are only Mark's to publish; nothing automatic publishes a partner release.
 
-**Rolling back**: a release that is not right: delete it (Edit, Delete) so it cannot be downloaded
-any more; the previous one is still there. A device that installed it keeps it until the next APK (a
-higher versionCode always installs over it). A rollback promote of bazibo.nl makes a new release
-with the older web bundle and a higher versionCode, so that one can be installed over a broken one.
+**Rolling back**: a partner release that is not right: turn it back into a draft (`gh release edit
+partner-<version> --repo MWest2020/bazibo-partner-releases --draft=true`) or delete it, so it cannot be
+downloaded any more; the previous release is still there (mark it Latest again: `gh release edit
+partner-<previous> --latest`). A device that installed it keeps it until the next APK (a higher
+versionCode always installs over it). When Google Play halts or rolls back a store release, do the same
+with its partner release; the fix comes with the next store release, as for Play users.
 
 ## For the partner (what to send with the APK)
 
@@ -245,10 +263,11 @@ The details are in [Bazibo for hardware partners](partner-apk-partner.md). In sh
   `color-mix` has a fallback). A device without Google Play gets WebView updates only from its maker,
   so ask the partner for the WebView version in their image. (Code entry, which needs WebView 137
   for Ed25519, is not in the partner APK.)
-- **Updates**: each new APK is signed with the same key and has a higher versionCode, so it installs
-  over the old one in place, and the children's progress stays (it is in the app's own storage).
-  The partner installs the new APK on its devices (their update channel or a new factory image).
-  There is no update check in the app.
+- **Updates**: a new APK with every Bazibo version in the app stores, with the same version name
+  (1.19.0 in the stores is 1.19.0 for the partner); each is signed with the same key and has a higher
+  versionCode, so it installs over the old one in place, and the children's progress stays (it is in
+  the app's own storage). The partner installs the new APK on its devices (their update channel or a
+  new factory image). There is no update check in the app.
 - **Everything is open**: no purchase, no code. The partner may not pass the APK on outside its own
   devices (the contract).
 - **Privacy**: no ads, no analytics, no trackers, no accounts, no network requests of its own;

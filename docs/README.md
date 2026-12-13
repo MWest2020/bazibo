@@ -64,8 +64,8 @@ row in the README's games table.
 - [iOS: build and TestFlight](how-to/ios.md): the `ios` workflow on a macOS runner, signing, the
   one App Store Connect step for Mark, and the full version on iOS.
 - [The partner APK](how-to/partner-apk.md): Bazibo for a hardware partner's devices without Google
-  Play, the full version built in: the flavour, the key, the private draft releases, Mark's approval
-  before anything reaches the partner, rolling back.
+  Play, the full version built in: the flavour, the key, one private release per store release (same
+  version, published when Google Play has published it), who gets access, rolling back.
 - [Unlock the Android app with a code](how-to/app-code.md): a parent with a code from bazibo.nl
   enters it in the Android app (a restricted profile without Google Play), step by step.
 - [Bazibo for hardware partners](how-to/partner-apk-partner.md): the one-pager for a partner who

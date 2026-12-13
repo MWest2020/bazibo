@@ -132,3 +132,95 @@ test("the emulator check excepts exactly one console line of Capacitor's own (to
   const tool = read('tools/partner-emulator.mjs');
   assert.match(tool, /if \(isConsoleError\(l\)\) \{\n\s+if \(isBenignConsole\(l\)\) benign\+\+;\n\s+else problems\.push\(`page error:/);
 });
+
+test('the screen check reads uiautomator dumps: text, content-desc, bounds; only nodes on the screen', async () => {
+  const { parseUi, findNode, centre, UI } = await import('../tools/partner-log.mjs');
+  const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+    <node index="0" text="" content-desc="Settings" class="android.widget.Button" bounds="[960,80][1060,180]" />
+    <node index="1" text="Dots and Boxes" content-desc="" bounds="[40,1900][500,2100]"><node index="0" text="hidden" bounds="[0,0][0,0]" /></node>
+    <node index="2" text="Partner edition for Acme &amp; Co.: every game is open." content-desc="" bounds="[40,600][1040,700]" />
+  </hierarchy>`;
+  const nodes = parseUi(xml);
+  assert.equal(nodes.length, 4);
+  assert.deepEqual(centre(findNode(nodes, UI.settings)), [1010, 130]);
+  assert.equal(findNode(nodes, /Kamertje|Dots and Boxes|Käsekästchen/).text, 'Dots and Boxes');
+  assert.equal(findNode(nodes, /hidden/), null, 'a node without an area is not on the screen');
+  assert.equal(findNode(nodes, UI.partnerLine).text, 'Partner edition for Acme & Co.: every game is open.');
+  // Over Bazibo: the tile (name, or name and its line) or the older button, in the three languages
+  for (const t of ['Over Bazibo', 'About Bazibo Who makes it', 'Über Bazibo', 'Lees het verhaal', 'Read the story']) assert.ok(UI.about.test(t), t);
+  assert.ok(!UI.about.test('Over Bazibo-code'), 'a word boundary after the name');
+  // what a partner never sees in Settings, and what it may
+  for (const t of ['Volledige versie', 'Full version Free part', 'Vollversion', 'Gratis deel', 'More about the full version']) assert.ok(UI.forSale.test(t), t);
+  for (const t of ['Partnerversie: alle spellen zijn open.', 'Taal', 'Over Bazibo', 'Privacy']) assert.ok(!UI.forSale.test(t), t);
+  // the emulator check uses them: --ui on the twin and on the signed APK
+  const tool = read('tools/partner-emulator.mjs');
+  assert.match(tool, /if \(SCREEN\) await screenCheck\(\)/);
+  const wf = read('.github/workflows/partner-apk.yml');
+  assert.equal(wf.match(/node tools\/partner-emulator\.mjs [^\n]*--ui --expect "\$EXPECT"/g).length, 2);
+});
+
+// The partner APK follows the store (Mark, 13 Dec 2026: "Partner apk moet altijd gelijk lopen met de store").
+test('the partner APK is built per store release, never after a promote, and published only with publish', () => {
+  const wf = read('.github/workflows/partner-apk.yml');
+  assert.doesNotMatch(wf, /workflow_run|workflows: \[promote\]/, 'no partner build from production between store releases');
+  assert.doesNotMatch(wf, /origin\/production/);
+  const on = wf.match(/\non:\n([\s\S]*?)\npermissions:/)[1];
+  assert.deepEqual([...on.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]), ['workflow_dispatch', 'pull_request']);
+  assert.match(on, /version:\n\s+description: [^\n]*store\/<version>[^\n]*\n\s+required: true/);
+  assert.match(on, /publish:\n[^\n]*\n\s+type: boolean\n\s+required: false\n\s+default: false/);
+  assert.match(wf, /tools\/partner-store-version\.sh "\$VERSION" "\$INPUT_RELEASE" "\$INPUT_PUBLISH"/);
+  // the release job makes a draft only; the publish job publishes, only when publish is on, as Latest
+  const release = wf.slice(wf.indexOf('\n  release:\n'), wf.indexOf('\n  publish:\n'));
+  const publish = wf.slice(wf.indexOf('\n  publish:\n'));
+  assert.match(release, /gh release create "\$TAG" [^\n]*--draft/);
+  assert.doesNotMatch(release, /draft=false|make_latest/);
+  assert.match(publish, /needs\.pick\.outputs\.publish == 'true'/);
+  assert.match(publish, /-F draft=false -f make_latest=true/);
+  assert.match(publish, /"sha256:\$sum"/, 'the published APK is the one built and checked');
+  // no question to Mark any more: he decided
+  assert.doesNotMatch(wf, /waiting-on-mark/);
+  // the by-hand host builder from production is gone
+  assert.throws(() => read('tools/partner-apk-local.sh'));
+});
+
+test('tools/partner-store-version.sh: the commit and the codes of a store release, or a clear refusal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bz-store-'));
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'tag.gpgSign=false', '-c', 'commit.gpgSign=false', ...a], { cwd: dir, encoding: 'utf8' });
+  const run = (...a) => {
+    try {
+      return { ok: true, out: execFileSync(join(ROOT, 'tools/partner-store-version.sh'), a, { cwd: dir, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } }) };
+    } catch (e) {
+      return { ok: false, out: String(e.stderr) };
+    }
+  };
+  try {
+    git('init', '-q', '-b', 'main');
+    mkdirSync(join(dir, 'store'));
+    writeFileSync(join(dir, 'store', 'release-notes.md'), '# Release notes\n\n## 1.19.0 (version code 22, 13 Dec 2026; iOS 1.19.0)\n\n## 1.18.0 (version code 21, 9 Dec 2026)\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'store build');
+    const sha = git('rev-parse', 'HEAD').trim();
+    git('tag', 'prod/2026-12-12T192151Z');
+    git('tag', '-a', 'store/1.19.0', '-m', 'Bazibo 1.19.0 to the stores\n\nversionCode: 22');
+    const ok = run('1.19.0', 'true', 'true');
+    assert.ok(ok.ok, ok.out);
+    assert.equal(ok.out, `sha=${sha}\ntag=partner-1.19.0\nrelease=true\npublish=true\ncode=1000022\nname=1.19.0\nstore_code=22\n`);
+    assert.match(run('1.19.0').out, /^publish=false$/m);
+    // refusals
+    assert.match(run('1.19').out, /x\.y\.z/);
+    assert.match(run('1.19.0', 'false', 'true').out, /publish needs release/);
+    assert.match(run('1.20.0').out, /no annotated tag store\/1\.20\.0/);
+    git('tag', 'store/1.18.0');
+    assert.match(run('1.18.0').out, /no annotated tag store\/1\.18\.0/, 'a lightweight tag has no version code');
+    git('tag', '-d', 'store/1.18.0');
+    git('tag', '-a', 'store/1.18.0', '-m', 'versionCode: 23');
+    assert.match(run('1.18.0').out, /the tag and the release record disagree/);
+    git('tag', '-d', 'store/1.18.0');
+    git('tag', '-a', 'store/1.18.0', '-m', 'no code here');
+    assert.match(run('1.18.0').out, /has no line 'versionCode: <n>'/);
+    git('tag', '-d', 'prod/2026-12-12T192151Z');
+    assert.match(run('1.19.0').out, /never on production/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

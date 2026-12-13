@@ -23,9 +23,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
 (the copies inside `android/` and `ios/` are gitignored). Run `cd android && ./gradlew
 assemblePlayDebug` for an APK (two flavours: `play`, the Google Play app, `bundlePlayRelease` for Play;
 `partner`, the APK for a hardware partner's devices without Google Play with the full version built in,
-only through `tools/build-partner-apk.sh` and `.github/workflows/partner-apk.yml`, which make a draft
-release in the private repo MWest2020/bazibo-partner-releases; only Mark publishes one, after the
-contract and the payment; never an agent on its own: [partner APK](../how-to/partner-apk.md)). The Play
+only through `tools/build-partner-apk.sh` and `.github/workflows/partner-apk.yml`, one per store
+release, from the store build's commit with its version name (Mark, 13 Dec 2026: "Partner apk moet altijd
+gelijk lopen met de store"): a draft in the private repo MWest2020/bazibo-partner-releases at the store
+submission, published when Google Play has published the version; who gets access is Mark's:
+[partner APK](../how-to/partner-apk.md)). The Play
 build stays byte for byte as it was; `web/js/partner-build.js` is null in everything else we ship
 (`tools/check-no-test-build.mjs`). There is no emulator or Mac here; purchases are tested on the Play
 internal track or in TestFlight. Never create, print or commit a signing key: the upload key and

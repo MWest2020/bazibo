@@ -1,9 +1,13 @@
 # The partner APK (docs/how-to/partner-apk.md; Mark, 9 Dec 2026): Bazibo for a hardware partner who
-# preloads it on devices without Google Play, with the full version built in. Built from the PRODUCTION
-# commit after every successful promote (or by hand with a production commit), signed with the partner
-# key, checked, tried on an emulator without Google APIs, and put as a DRAFT release in the private
-# repository MWest2020/bazibo-partner-releases. A draft is visible to Mark only; nothing reaches the
-# partner until Mark publishes it (after the contract and the payment). This workflow never publishes.
+# preloads it on devices without Google Play, with the full version built in. It follows the store (Mark,
+# 13 Dec 2026: "Partner apk moet altijd gelijk lopen met de store"): one partner APK per store release,
+# built from exactly the commit of the store build (the tag store/<version>), with the store's version
+# name; its versionCode is 1000000 + the store's. Signed with the partner key, checked, tried on an
+# emulator without Google APIs, and a release in the private repository MWest2020/bazibo-partner-releases:
+#   - at the store submission, run with `version`: a DRAFT (built and tested before the store says yes);
+#   - when Google Play has PUBLISHED that version, run with `version` and `publish`: the draft is published
+#     as Latest (made first if there is none). So the partner never has a version the store does not.
+# The private repository's access is Mark's: a partner sees a release only when he gives them access.
 #
 # Nothing of the APK is ever uploaded here: this repository is public, and so are its Actions artifacts.
 #
@@ -11,22 +15,27 @@
 # secrets) built from the PR, checked, and started on the emulator (what every game shows is the smoke
 # part `partner`, in ci.yml).
 name: partner-apk
-run-name: "${{ github.event_name == 'pull_request' && 'partner APK test' || format('partner APK from {0}', github.event_name == 'workflow_run' && 'production after promote' || inputs.sha || 'production') }}"
+run-name: "${{ github.event_name == 'pull_request' && 'partner APK test' || format('partner APK {0}{1}', inputs.version, inputs.publish && ' (publish)' || '') }}"
 on:
-  workflow_run:
-    workflows: [promote]
-    types: [completed]
   workflow_dispatch:
     inputs:
-      sha:
-        description: "A production commit (one with a prod/* tag); empty = what production runs now."
+      version:
+        description: "The store version (x.y.z); its commit and the store's version code come from the annotated tag store/<version> (docs/release.md)."
+        required: true
+      publish:
+        description: "Google Play has PUBLISHED this version: publish the partner release as Latest (made first if there is no draft)."
+        type: boolean
         required: false
-        default: ''
+        default: false
       release:
         description: "Make the draft release (off: build and check only)."
         type: boolean
         required: false
         default: true
+      expect:
+        description: "A regular expression that must be on the home screen on the emulator, for example a new game: 'Kamertje|Dots and Boxes'."
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'android/**'
@@ -39,6 +48,7 @@ on:
       - 'tools/check-partner-apk.py'
       - 'tools/partner-emulator.mjs'
       - 'tools/partner-log.mjs'
+      - 'tools/partner-store-version.sh'
       - '.github/workflows/partner-apk.yml'
 permissions:
   contents: read
@@ -51,17 +61,19 @@ env:
   PARTNER_CERT: 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
 jobs:
   pick:
-    # which production commit, its tag, the version, and whether its draft exists already
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    # the store release: its commit, version code, the partner version, and what exists already
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     environment: partner # for the releases token; its secrets exist for the branch main only
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
       tag: ${{ steps.pick.outputs.tag }}
       release: ${{ steps.pick.outputs.release }}
+      publish: ${{ steps.pick.outputs.publish }}
       code: ${{ steps.pick.outputs.code }}
       name: ${{ steps.pick.outputs.name }}
-      exists: ${{ steps.last.outputs.exists }}
+      store_code: ${{ steps.pick.outputs.store_code }}
+      action: ${{ steps.last.outputs.action }}
       min: ${{ steps.last.outputs.min }}
     steps:
       - uses: actions/checkout@v4
@@ -69,55 +81,45 @@ jobs:
           fetch-depth: 0
       - id: pick
         env:
-          INPUT_SHA: ${{ inputs.sha }}
-          INPUT_RELEASE: ${{ github.event_name == 'workflow_run' || inputs.release }}
+          VERSION: ${{ inputs.version }}
+          INPUT_RELEASE: ${{ inputs.release }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
         run: |
-          git fetch -q --force origin '+refs/tags/prod/*:refs/tags/prod/*'
-          if [ -n "$INPUT_SHA" ]; then
-            sha=$(git rev-parse --verify "$INPUT_SHA^{commit}") || { echo "::error::$INPUT_SHA is not a commit here"; exit 1; }
-          else
-            sha=$(git rev-parse --verify origin/production) || { echo "::error::no branch production"; exit 1; }
-          fi
-          # only a production commit: the newest prod/* tag on it names the release
-          prod=$(git tag -l 'prod/*' --points-at "$sha" --sort=-refname | head -1)
-          [ -n "$prod" ] || { echo "::error::$sha was never on production (no prod/* tag): the partner APK is built from production only"; exit 1; }
-          when=${prod#prod/}
-          [[ "$when" =~ ^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z$ ]] || { echo "::error::unexpected tag $prod"; exit 1; }
-          iso="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z"
-          # the version code: minutes since 2026-01-01 at the production tag (a later promote, a rollback
-          # too, is always higher, so the partner's devices update in place); the name: that moment
-          code=$(( ($(date -u -d "$iso" +%s) - $(date -u -d 2026-01-01T00:00:00Z +%s)) / 60 ))
-          name="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.${BASH_REMATCH[4]}${BASH_REMATCH[5]}"
-          {
-            echo "sha=$sha"
-            echo "tag=partner-$when"
-            echo "release=$INPUT_RELEASE"
-            echo "code=$code"
-            echo "name=$name"
-          } >> "$GITHUB_OUTPUT"
-          echo "### Partner APK from production \`$sha\` ($prod): version $name ($code)" >> "$GITHUB_STEP_SUMMARY"
-      - name: the last partner release, and whether this one exists already
+          git fetch -q --force origin '+refs/tags/store/*:refs/tags/store/*' '+refs/tags/prod/*:refs/tags/prod/*'
+          tools/partner-store-version.sh "$VERSION" "$INPUT_RELEASE" "$INPUT_PUBLISH" >> "$GITHUB_OUTPUT"
+      - name: the partner releases so far, and what to do
         id: last
         env:
           TAG: ${{ steps.pick.outputs.tag }}
           RELEASE: ${{ steps.pick.outputs.release }}
+          PUBLISH: ${{ steps.pick.outputs.publish }}
           GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
         run: |
-          if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "exists=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): no draft can be made. Run by hand with release off to only build and check."; exit 1; }
+          if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "action=build" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): no release can be made. Run with release off to only build and check."; exit 1; }
           gh api "repos/$RELEASES_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          exists=$(jq --arg t "$TAG" '[.[] | select(.tag_name == $t)] | length > 0' "$RUNNER_TEMP/releases.json")
-          min=$(jq '[.[] | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
-          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+          state=$(jq -r --arg t "$TAG" '[.[] | select(.tag_name == $t)] | if length == 0 then "none" elif length > 1 then "several" elif .[0].draft then "draft" else "published" end' "$RUNNER_TEMP/releases.json")
+          # Android updates in place only to a higher code: above every other partner release, the old
+          # time-based ones (up to 497961) included
+          min=$(jq --arg t "$TAG" '[.[] | select(.tag_name != $t) | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
+          case "$state" in
+            none) action=build ;;
+            draft) if [ "$PUBLISH" = true ]; then action=publish; else action=none; echo "::notice::$TAG is a draft already; run again with publish once Google Play has published this version" | tee -a "$GITHUB_STEP_SUMMARY"; fi ;;
+            published) action=none; echo "::notice::$TAG is published already: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::$TAG has several releases in $RELEASES_REPO: keep one (docs/how-to/partner-apk.md)"; exit 1 ;;
+          esac
+          echo "action=$action" >> "$GITHUB_OUTPUT"
           echo "min=$min" >> "$GITHUB_OUTPUT"
-          [ "$exists" = false ] || echo "::notice::$TAG is in $RELEASES_REPO already: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
 
   test:
-    # the debuggable twin on an emulator without Google APIs: the PR's own commit, or the production commit
-    if: ${{ always() && (github.event_name == 'pull_request' || (needs.pick.result == 'success' && needs.pick.outputs.exists != 'true')) }}
+    # the debuggable twin on an emulator without Google APIs: the PR's own commit, or the store release's
+    if: ${{ always() && (github.event_name == 'pull_request' || (needs.pick.result == 'success' && needs.pick.outputs.action == 'build')) }}
     needs: [pick]
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # on the home screen: a pull request looks for a game far down the list (the screen check's swipes)
+      EXPECT: ${{ github.event_name == 'pull_request' && 'Kamertje|Dots and Boxes|Käsekästchen' || inputs.expect }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,11 +165,12 @@ jobs:
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
           # --night (pull requests only: a production commit from before js/theme.js says nothing about the theme): then in
           # night mode, the page must hear dark and, nothing chosen, stay light (Licht of donker, docs/reference/dark-mode.md)
-          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --partner-name Testpartner ${{ github.event_name == 'pull_request' && '--night' || '' }}
+          # --ui: the home screen (with $EXPECT), nothing for sale in Settings, the partner line in Over Bazibo, by taps
+          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --partner-name Testpartner --ui --expect "$EXPECT" ${{ github.event_name == 'pull_request' && '--night' || '' }}
 
   release:
-    # the signed APK, its checks, a start on the emulator, then the draft for Mark
-    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.exists != 'true' && needs.test.result == 'success' }}
+    # the signed APK, its checks, a start on the emulator, then the release (a draft, published at once with publish)
+    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.action == 'build' && needs.test.result == 'success' }}
     needs: [pick, test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -177,8 +180,12 @@ jobs:
       TAG: ${{ needs.pick.outputs.tag }}
       CODE: ${{ needs.pick.outputs.code }}
       NAME: ${{ needs.pick.outputs.name }}
+      STORE_CODE: ${{ needs.pick.outputs.store_code }}
       RELEASE: ${{ needs.pick.outputs.release }}
       PARTNER_NAME: ${{ vars.PARTNER_NAME }}
+      EXPECT: ${{ inputs.expect }}
+    outputs:
+      made: ${{ steps.draft.outputs.made }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -221,7 +228,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: the signed APK starts on an AOSP emulator
+      - name: the signed APK on an AOSP emulator (started, everything open, the screen read by taps)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -231,92 +238,85 @@ jobs:
           ram-size: 4096M
           # guest-side rendering: with swiftshader_indirect the emulator went offline as soon as the WebView drew (9 Dec 2026)
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
-          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner.apk"
-      - name: the draft release for Mark (never published here)
+          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner.apk" --partner-name "$PARTNER_NAME" --ui --expect "$EXPECT"
+      - name: the release, a draft (published by the job publish)
         id: draft
         if: env.RELEASE == 'true'
         env:
           GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
         run: |
-          # This workflow is the one path that makes partner releases, always as a draft: only Mark
-          # publishes one. GitHub lets several drafts share a tag name, so look again right before making
-          # ours (the build took minutes) and make sure afterwards that ours is the only one (12 Dec 2026:
-          # the agent host's timer published partner-2026-12-12T001400Z while this made a draft of it).
+          # One release per store version. GitHub lets several drafts share a tag name, so look again right
+          # before making ours (the build took minutes) and make sure afterwards that ours is the only one.
           count() { gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")] | length"; }
           n=$(count)
           if [ "$n" != 0 ]; then
-            echo "::notice::$TAG is in $RELEASES_REPO already (made while this built): no second release" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "made=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::$TAG got a release in $RELEASES_REPO while this built: no second one" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
           sum=$(cut -d' ' -f1 "$RUNNER_TEMP/out/SHA256SUMS")
           prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | head -1)
           cat > "$RUNNER_TEMP/notes.md" <<EOF
-          Bazibo partner APK, built from production \`$SHA\` ($prod). Everything is open; no Google Play.
+          Bazibo partner APK $NAME: the same version and the same content as Bazibo $NAME in the stores, built from \`$SHA\` (store/$NAME, $prod). Everything is open; no Google Play.
 
           versionName: $NAME
           versionCode: $CODE
+          the store's version code: $STORE_CODE (the partner's is 1000000 higher)
           package: work.westerweel.bazibo.partner
           signing certificate SHA-256: $PARTNER_CERT
           bazibo-partner.apk SHA-256: $sum
 
-          A DRAFT: only Mark sees it. Publish it only after the contract and the payment
-          (docs/how-to/partner-apk.md in MWest2020/bazibo). Not right: leave it a draft or delete it.
+          Checked (tools/check-partner-apk.py) and tried on an Android emulator without Google APIs: started, nothing for sale, the partner line under Over Bazibo.
+          Published when Google Play has published $NAME (docs/how-to/partner-apk.md in MWest2020/bazibo); until then a draft.
+
+          Verify: \`sha256sum -c SHA256SUMS\`
           EOF
           url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/out/bazibo-partner.apk" "$RUNNER_TEMP/out/SHA256SUMS")
-          # ours: exactly the one gh just printed
           gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")]" > "$RUNNER_TEMP/mine.json"
           mine=$(jq -r --arg u "$url" 'map(select(.html_url == $u)) | first | .id // empty' "$RUNNER_TEMP/mine.json")
           [ -n "$mine" ] || { echo "::error::the draft $url is not in $RELEASES_REPO"; exit 1; }
-          # another release with this tag appeared meanwhile: the oldest one stays (the by-hand script
-          # keeps the oldest too, so a race never leaves none); ours goes if it is not the oldest
+          # another release with this tag appeared meanwhile: the oldest one stays, ours goes if it is not the oldest
           keep=$(jq -r 'min_by(.id) | .id' "$RUNNER_TEMP/mine.json")
           if [ "$keep" != "$mine" ]; then
             gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null
-            echo "::warning::$TAG got another release while this one was made: this draft ($mine) removed again" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "made=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::$TAG got another release while this one was made: this draft ($mine) removed again" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          [ "$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq .draft)" = true ] || { echo "::error::the release $mine is not a draft"; exit 1; }
-          {
-            echo "made=true"
-            echo "url=$url"
-            echo "sum=$sum"
-          } >> "$GITHUB_OUTPUT"
-          echo "Draft release: $url (only Mark sees it)" >> "$GITHUB_STEP_SUMMARY"
-      - name: tell Mark (a waiting-on-mark issue in the releases repository)
-        # Not fatal: the draft is made; a red run here would be re-run for nothing and look like a failed
-        # release. The
-        # token needs Issues read and write for this (docs/how-to/partner-apk.md, the token); without it
-        # GitHub answers 403 and Mark sees the draft in the releases list and the run's summary instead.
-        if: env.RELEASE == 'true' && steps.draft.outputs.made == 'true'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
-          URL: ${{ steps.draft.outputs.url }}
-          SUM: ${{ steps.draft.outputs.sum }}
+          got=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "bazibo-partner.apk") | .digest')
+          if [ "$got" != "sha256:$sum" ]; then
+            gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || true
+            echo "::error::the uploaded APK is $got, not sha256:$sum: the draft removed again"; exit 1
+          fi
+          echo "made=true" >> "$GITHUB_OUTPUT"
+          echo "Draft release: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    # Google Play has published the version (the run's input publish): the partner release goes out as Latest
+    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.publish == 'true' && (needs.pick.outputs.action == 'publish' || (needs.pick.outputs.action == 'build' && needs.release.outputs.made == 'true')) }}
+    needs: [pick, release]
+    runs-on: ubuntu-latest
+    environment: partner # its secrets exist for the branch main only
+    env:
+      TAG: ${{ needs.pick.outputs.tag }}
+      CODE: ${{ needs.pick.outputs.code }}
+      MIN: ${{ needs.pick.outputs.min }}
+      GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
+    steps:
+      - name: publish the partner release as Latest
         run: |
-          cat > "$RUNNER_TEMP/issue.md" <<EOF
-          The partner APK $NAME is ready as a draft: $URL
-
-          SHA-256 of bazibo-partner.apk: \`$SUM\`
-
-          Release it to the partner: publish the draft (Edit, Publish release), or answer \`uitgeven\`.
-          Only after the contract and the payment: this APK has the full version built in.
-
-          Default: niet uitgeven (the draft stays a draft; nothing reaches the partner).
-          EOF
-          ok=true
-          gh label create waiting-on-mark --repo "$RELEASES_REPO" --color D93F0B --description "A decision only Mark can take" --force > /dev/null || ok=false
-          if $ok; then
-            # one question at a time: an older draft that was never released is replaced by this one
-            gh issue list --repo "$RELEASES_REPO" --label waiting-on-mark --state open --search 'Partner-APK in:title' --json number,title --jq '.[] | select(.title | startswith("Partner-APK ")) | .number' |
-              while read -r n; do gh issue close "$n" --repo "$RELEASES_REPO" --comment "A newer partner APK ($NAME) is ready; this one stays a draft." > /dev/null || ok=false; done
-            gh issue create --repo "$RELEASES_REPO" --label waiting-on-mark --title "Partner-APK $NAME klaar: uitgeven?" --body-file "$RUNNER_TEMP/issue.md" || ok=false
-          fi
-          if $ok; then
-            echo "waiting-on-mark issue opened in $RELEASES_REPO" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::no waiting-on-mark issue (the token has no Issues write?): the draft $URL is made; Mark finds it in the releases list" | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")]" > "$RUNNER_TEMP/mine.json"
+          [ "$(jq length "$RUNNER_TEMP/mine.json")" = 1 ] || { echo "::error::$TAG must have exactly one release in $RELEASES_REPO"; exit 1; }
+          id=$(jq -r '.[0].id' "$RUNNER_TEMP/mine.json")
+          [ "$(jq -r '.[0].draft' "$RUNNER_TEMP/mine.json")" = true ] || { echo "::notice::$TAG is published already"; exit 0; }
+          # the draft is what was built and checked: its body names the code and the APK's digest
+          body=$(jq -r '.[0].body // ""' "$RUNNER_TEMP/mine.json")
+          grep -qx "versionCode: $CODE" <<< "$body" || { echo "::error::the draft of $TAG is not versionCode $CODE"; exit 1; }
+          [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last partner release's $MIN"; exit 1; }
+          sum=$(sed -n 's/^bazibo-partner\.apk SHA-256: \([0-9a-f]\{64\}\)$/\1/p' <<< "$body")
+          got=$(jq -r '.[0].assets[] | select(.name == "bazibo-partner.apk") | .digest' "$RUNNER_TEMP/mine.json")
+          [ -n "$sum" ] && [ "$got" = "sha256:$sum" ] || { echo "::error::the draft's APK ($got) is not the one built and checked ($sum)"; exit 1; }
+          gh api -X PATCH "repos/$RELEASES_REPO/releases/$id" -F draft=false -f make_latest=true > /dev/null
+          url=$(gh api "repos/$RELEASES_REPO/releases/$id" --jq 'select(.draft == false) | .html_url')
+          [ -n "$url" ] || { echo "::error::$TAG did not get published"; exit 1; }
+          [ "$(gh api "repos/$RELEASES_REPO/releases/latest" --jq .id)" = "$id" ] || echo "::warning::$TAG is published but not Latest"
+          echo "Published: $url (Latest; $sum)" | tee -a "$GITHUB_STEP_SUMMARY"

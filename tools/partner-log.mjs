@@ -18,3 +18,37 @@ export const isConsoleError = (line) => /^E\/Capacitor\/Console/.test(line);
 
 // a console error from the list above, word for word
 export const isBenignConsole = (line) => isConsoleError(line) && CAPACITOR_BENIGN.has(line.replace(/^E\/Capacitor\/Console\(\s*\d+\):\s*/, '').trimEnd());
+
+// ---------- the screen, as `uiautomator dump` gives it (the WebView's accessibility tree included) ----------
+
+const XML = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
+const unxml = (s) => s.replace(/&(amp|quot|apos|lt|gt|#(\d+));/g, (_, n, d) => (d ? String.fromCodePoint(Number(d)) : XML[n]));
+
+/** Every node of a uiautomator dump: its text, its content-desc, its class and its bounds [x1, y1, x2, y2]. */
+export function parseUi(xml) {
+  const nodes = [];
+  for (const m of String(xml).matchAll(/<node\b([^>]*?)\/?>/g)) {
+    const attr = (name) => unxml((new RegExp(`\\s${name}="([^"]*)"`).exec(m[1]) || [])[1] || '');
+    const b = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(attr('bounds'));
+    nodes.push({ text: attr('text'), desc: attr('content-desc'), cls: attr('class'), bounds: b ? b.slice(1).map(Number) : null });
+  }
+  return nodes;
+}
+
+/** The first node on the screen (bounds with an area) whose text or content-desc matches `re`. */
+export const findNode = (nodes, re) =>
+  nodes.find((n) => n.bounds && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] && (re.test(n.text) || re.test(n.desc))) || null;
+
+/** Where to tap a node: the middle of its bounds. */
+export const centre = (n) => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
+
+// What the screen check of the partner APK looks for (Dutch, English, German: the app follows the device):
+// the Settings button on the home screen, the Over Bazibo tile (or the older button), the line the partner
+// build adds under Over Bazibo, and anything of the full version on sale (its tile, its free part, its
+// button), which the partner build never shows.
+export const UI = Object.freeze({
+  settings: /^(Instellingen|Settings|Einstellungen)$/,
+  about: /^(Over Bazibo|About Bazibo|Über Bazibo)(?=\s|$)|^(Lees het verhaal|Read the story|Geschichte lesen)$/,
+  partnerLine: /^(Partnerversie|Partner edition|Partnerversion)\b/,
+  forSale: /^(Volledige versie|Full version|Vollversion)\b|Gratis deel|Free part|Gratis-Teil|Meer over de volledige versie|More about the full version|Mehr über die Vollversion/,
+});
