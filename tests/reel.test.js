@@ -303,7 +303,7 @@ function cliSetup(post, { hosted = {} } = {}) {
   writeFileSync(fb, 'FB_TOKEN=EABsecrettoken\nIG_USER_ID=17841466631602586\n', { mode: 0o600 });
   const files = Object.fromEntries(mediaFiles(post).map((m) => [`${Q.media_base}/${m.file}`, { bytes: readFileSync(join(IMG_DIR, m.file)), type: m.type }]));
   const calls = [];
-  const env = { status: 'FINISHED', published: 0, refuse: 0, made: 0 };
+  const env = { status: 'FINISHED', published: 0, refuse: 0, made: 0, recent: [] }; // recent: what the account shows (GET /media)
   const fetchImpl = async (url, init = {}) => {
     const f = files[url];
     if (f) { const h = hosted[url] || {}; return { status: 200, ok: true, headers: new Map([['content-type', h.type || f.type]]), arrayBuffer: async () => h.bytes || f.bytes }; }
@@ -317,7 +317,7 @@ function cliSetup(post, { hosted = {} } = {}) {
     calls.push({ method: init.method, path, params });
     const ID = '17841466631602586';
     const body = path === ID ? { id: ID, username: 'bazibo_app' }
-      : path === `${ID}/media` && init.method === 'GET' ? { data: [] }
+      : path === `${ID}/media` && init.method === 'GET' ? { data: env.recent }
         : path === `${ID}/media` ? { id: `r${++env.made}` }
           : /^r\d+$/.test(path) ? { status_code: env.status }
             : path === `${ID}/content_publishing_limit` ? { data: [{ quota_usage: 0, config: { quota_total: 100 } }] }
@@ -587,6 +587,127 @@ test('the CLI post-now: a dry run calls no API; --live posts the approved reel o
     await assert.rejects(c.run(['post-now', post.id, '--live'], '2026-12-12T21:40:00Z'), /reel-updates-open is posted already/);
     assert.equal(c.env.published, 1, 'once');
     assert.ok(!c.log.join('').includes('EABsecrettoken'));
+  });
+});
+
+// 13 Dec 2026: Mark lifts one post a day for one post-now, on his explicit word (--allow-second-today).
+// Only post-now takes the flag; the caption twin check stays.
+test('nowPost --allow-second-today: a second post today only with the flag; every other refusal stays', () => {
+  const q = clone(Q);
+  for (const p of q.posts) Object.assign(p, { ig_media_id: null, posted_at: null });
+  const reel = q.posts.find((p) => p.id === 'reel-updates-open');
+  const s = { posts: {} };
+  const now = at('2026-12-12T21:40:00Z');
+  // the flag never makes a draft or a changed post go out
+  assert.match(nowPost(q, s, reel.id, now, { allowSecondToday: true }).reason, /is draft, not approved/);
+  transition(q, s, reel.id, 'awaiting-approval', { at: now, extra: { asked_hash: approvalHash(q, reel) } });
+  transition(q, s, reel.id, 'approved', { at: now, by: 'mark', hash: approvalHash(q, reel) });
+  const changed = clone(q);
+  changed.posts.find((p) => p.id === reel.id).caption += ' x';
+  assert.match(nowPost(changed, s, reel.id, now, { allowSecondToday: true }).reason, /changed after it was approved/);
+  // nothing posted today: the same answer with or without the flag
+  assert.equal(nowPost(q, s, reel.id, now).reason, 'on command');
+  assert.equal(nowPost(q, s, reel.id, now, { allowSecondToday: true }).reason, 'on command');
+  // a post from today (Amsterdam): refused without the flag, and the refusal names it
+  Object.assign(q.posts.find((p) => p.id === 'dec-8-update'), { ig_media_id: '1', posted_at: '2026-12-12T18:06:00Z' });
+  const refused = nowPost(q, s, reel.id, now);
+  assert.equal(refused.post, null);
+  assert.match(refused.reason, /a post from today already \(2026-12-12\); at most one post a day \(Mark can lift it for one post: --allow-second-today\)/);
+  assert.equal(nowPost(q, s, reel.id, now, { allowSecondToday: false }).post, null);
+  // with the flag: allowed, same scope, and the reason says it is the second one today
+  const lifted = nowPost(q, s, reel.id, now, { allowSecondToday: true });
+  assert.deepEqual([lifted.post.id, lifted.scope], [reel.id, 'all']);
+  assert.match(lifted.reason, /second post today on Mark's word/);
+  // posted: never again, flag or not
+  transition(q, s, reel.id, 'posted', { extra: { ig_media_id: '9', permalink: 'https://www.instagram.com/reel/q/', posted_at: '2026-12-12T21:41:00Z' } });
+  assert.match(nowPost(q, s, reel.id, now, { allowSecondToday: true }).reason, /posted already/);
+});
+
+test('the CLI: --allow-second-today is for post-now only; any other command fails before an API call', async () => {
+  const post = REELS.find((p) => p.id === 'reel-updates-open');
+  await withCli(post, {}, async (c) => {
+    const only = /--allow-second-today is for post-now only/;
+    for (const args of [['post-due'], ['post-due', '--live'], ['status'], ['check'], ['ask'], ['approve', post.id], ['mail', post.id], ['record-posted'], ['mark-posted', post.id, '--media', '1']]) {
+      await assert.rejects(c.run([...args, '--allow-second-today'], '2026-12-12T19:30:00Z'), only, args.join(' '));
+    }
+    assert.equal(c.calls.length, 0, 'no API call');
+    assert.equal(readFileSync(c.queue, 'utf8'), c.fixture);
+    assert.ok(!existsSync(c.state), 'no state written');
+  });
+});
+
+test('the CLI: the account\'s post from today stops post-due and post-now; only post-now --allow-second-today publishes past it', async () => {
+  const post = REELS.find((p) => p.id === 'reel-updates-open');
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T11:00:00Z');
+    // the state and the queue know of no post today; the account has one (posted by hand, 20:05 in Amsterdam)
+    c.env.recent = [{ id: '900', caption: 'Something else, by hand', timestamp: '2026-12-12T19:05:00+0000' }];
+    // post-due --live in the window: publish() gets isToday and refuses
+    assert.equal(await c.run(['post-due', '--live'], '2026-12-12T19:30:00Z'), 0);
+    assert.match(c.log.join(''), /nothing to post: the account already has a post from today \(media 900\)/);
+    // post-now --live without the flag: the same
+    c.log.length = 0;
+    assert.equal(await c.run(['post-now', post.id, '--live'], '2026-12-12T21:30:00Z'), 0);
+    assert.match(c.log.join(''), /nothing to post: the account already has a post from today \(media 900\)/);
+    assert.equal(c.env.published, 0);
+    assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path?.endsWith('/media')).length, 0, 'no container');
+    assert.equal(JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id].status, 'approved');
+    // the dry run with the flag says one a day is lifted for this post
+    c.log.length = 0;
+    await c.run(['post-now', post.id, '--allow-second-today'], '2026-12-12T21:30:00Z');
+    assert.match(c.log.join(''), /one post a day lifted for this post on Mark's word: --allow-second-today/);
+    // post-now --live --allow-second-today: publish() runs without isToday, and it goes out once
+    c.log.length = 0;
+    assert.equal(await c.run(['post-now', post.id, '--live', '--allow-second-today'], '2026-12-12T21:30:00Z'), 0);
+    assert.equal(c.env.published, 1);
+    assert.match(c.log.join(''), /posted reel-updates-open: media 1792/);
+    assert.equal(JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id].status, 'posted');
+    await assert.rejects(c.run(['post-now', post.id, '--live', '--allow-second-today'], '2026-12-12T21:40:00Z'), /posted already/);
+    assert.equal(c.env.published, 1, 'once');
+    assert.equal(readFileSync(c.queue, 'utf8'), c.fixture, 'the queue file is never written');
+  });
+});
+
+test('the CLI: a post from today in the queue stops post-now; --allow-second-today reaches nowPost (dry run and --live)', async () => {
+  const post = REELS.find((p) => p.id === 'reel-updates-open');
+  await withCli(post, {}, async (c) => {
+    // git already has a post from today (12 Dec, 19:06 in Amsterdam) next to the reel
+    const q = JSON.parse(readFileSync(c.queue, 'utf8'));
+    q.posts.unshift({ ...clone(Q.posts.find((p) => p.id === 'dec-8-update')), ig_media_id: '1', posted_at: '2026-12-12T18:06:00Z' });
+    const fixture = JSON.stringify(q, null, 2) + '\n';
+    writeFileSync(c.queue, fixture);
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T11:00:00Z');
+    const today = /not posting reel-updates-open now: there is a post from today already \(2026-12-12\)/;
+    await assert.rejects(c.run(['post-now', post.id], '2026-12-12T21:30:00Z'), today);
+    await assert.rejects(c.run(['post-now', post.id, '--live'], '2026-12-12T21:30:00Z'), today);
+    assert.equal(c.calls.length, 0, 'a refused post-now calls no API');
+    c.log.length = 0;
+    await c.run(['post-now', post.id, '--allow-second-today'], '2026-12-12T21:30:00Z');
+    assert.match(c.log.join(''), /post-now reel-updates-open: approved, .*one post a day lifted for this post/);
+    assert.equal(c.calls.length, 0, 'a dry run calls no API');
+    assert.equal(await c.run(['post-now', post.id, '--live', '--allow-second-today'], '2026-12-12T21:30:00Z'), 0);
+    assert.equal(c.env.published, 1);
+    assert.equal(JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id].status, 'posted');
+    assert.equal(readFileSync(c.queue, 'utf8'), fixture, 'the queue file is never written');
+  });
+});
+
+test('the CLI: post-now --allow-second-today still refuses a caption that is on the account already', async () => {
+  const post = REELS.find((p) => p.id === 'reel-updates-open');
+  await withCli(post, {}, async (c) => {
+    await c.run(['ask'], '2026-12-12T10:00:00Z');
+    await c.run(['approve', post.id], '2026-12-12T11:00:00Z');
+    // the same caption (trailing whitespace aside) went out earlier today, e.g. by hand
+    c.env.recent = [{ id: '901', caption: `${post.caption}\n`, timestamp: '2026-12-12T19:05:00+0000' }];
+    await assert.rejects(c.run(['post-now', post.id, '--live', '--allow-second-today'], '2026-12-12T21:30:00Z'), /already on Instagram as media 901/);
+    // and from another day
+    c.env.recent = [{ id: '902', caption: post.caption, timestamp: '2026-12-10T19:05:00+0000' }];
+    await assert.rejects(c.run(['post-now', post.id, '--live', '--allow-second-today'], '2026-12-12T21:30:00Z'), /already on Instagram as media 902/);
+    assert.equal(c.env.published, 0);
+    assert.equal(c.calls.filter((x) => x.method === 'POST' && x.path?.endsWith('/media')).length, 0, 'no container');
+    assert.equal(JSON.parse(readFileSync(c.state, 'utf8')).posts[post.id].status, 'approved');
   });
 });
 

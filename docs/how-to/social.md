@@ -284,6 +284,31 @@ and answers Mark in that thread with the permalink, or with the reason it did no
 else: `nu` alone is no akkoord (post-now refuses a post that is not approved), and nothing in the
 post changes.
 
+**A second post today, only on Mark's explicit word.** One post a day stays the rule. When Mark
+explicitly says that this one post may go out although something went out today already (13 Dec
+2026, `recap-2026-12-13`, media 17921801196502652), add `--allow-second-today`:
+
+```sh
+npm run insta -- post-now <id> --allow-second-today          # the dry run says it is lifted
+npm run insta -- post-now <id> --live --allow-second-today
+```
+
+It lifts the one-a-day check for that one run only: `nowPost` no longer refuses because of a post
+from today in the state or in git, and `publish()` gets no `isToday`, so a post from today on the
+account does not stop it either. Everything else stays: approved and unchanged, not posted, not on
+hold or expired, and the caption twin check (a caption already on the account is never posted
+again, today or any other day). Only `post-now` takes the flag; any other command with it fails
+before calling the API. Never use it on a general "post it" or on `nu` alone: it needs Mark's word
+about a second post on that day.
+
+Mark's division of 13 Dec 2026: "reels mogen naar mail. caroussel en posts kun je doen". So:
+
+- **Reels** go to Mark by mail (video, cover and caption). He posts them by hand in the Instagram
+  app, and then the coding session runs `mark-posted <id> --media <ig_media_id>`
+  ([Posted by hand in the app](#posted-by-hand-in-the-app)).
+- **Carousels and single-image posts** go through the tool: `post-due --live` in the round, or
+  `post-now` on his word.
+
 ### Posted by hand in the app
 
 When the API will not take an approved post and Mark posts it himself in the Instagram app (13 Dec

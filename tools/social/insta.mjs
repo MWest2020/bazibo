@@ -8,7 +8,7 @@
 //
 //   npm run insta -- [--account <name>] status | check [--online] | ask [--dry-run] | mail <id>
 //                  | approve <id> | reject <id> [--reason "…"] | reopen <id>
-//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline]
+//                  | post-due [--live] [--offline] [--id <id>] [--now <iso>] | post-now <id> [--live] [--offline] [--allow-second-today]
 //                  | verify-token | refresh-token | stage <dir>
 //                  | record-posted [--pr] | mark-posted <id> --media <ig_media_id>
 import { execFileSync } from 'node:child_process';
@@ -46,6 +46,8 @@ const USAGE = `npm run insta -- <command>
                          not_before and the posting window do not apply. Always a new container.
     --live               really publish it, as post-due --live does (Collab, story fallback, X)
     --offline            dry run only: skip the check of the hosted copies
+    --allow-second-today only on Mark's explicit word: this one post may go out although there is
+                         a post from today already; the caption twin check stays
   verify-token           check the token is for @<account> (system-user token: GET /<IG_USER_ID>,
                          Instagram Login token: GET /me)
   refresh-token          renew the 60-day Instagram Login token in its file (at least weekly);
@@ -123,7 +125,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   const { values: o, positionals } = parseArgs({
     args: argv, allowPositionals: true,
     options: {
-      json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, live: { type: 'boolean', default: false }, 'allow-second-today': { type: 'boolean', default: false },
       offline: { type: 'boolean', default: false }, online: { type: 'boolean', default: false }, id: { type: 'string' }, now: { type: 'string' },
       reason: { type: 'string' }, mail: { type: 'string' }, media: { type: 'string' }, week: { type: 'string' }, spec: { type: 'string' }, ref: { type: 'string' }, write: { type: 'boolean', default: false }, listen: { type: 'string' }, minutes: { type: 'string' }, pr: { type: 'boolean', default: false }, queue: { type: 'string' }, state: { type: 'string' }, account: { type: 'string' }, 'verify-token': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -152,6 +154,7 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
   if (o.id && (cmd !== 'post-due' || o.live)) fail('--id is for a post-due dry run only');
   // --live always checks the hosted copies are the files Mark approved: Instagram fetches those
   if (o.offline && ((cmd !== 'post-due' && cmd !== 'post-now') || o.live)) fail('--offline is for a post-due or post-now dry run only');
+  if (o['allow-second-today'] && cmd !== 'post-now') fail('--allow-second-today is for post-now only (Mark lifts one post a day for one post, on his word)');
   if (o.media !== undefined && cmd !== 'mark-posted') fail('--media is for mark-posted only');
   if (o.now) { now = new Date(o.now); if (Number.isNaN(+now)) fail(`--now is not a time: ${o.now}`); }
 
@@ -490,11 +493,11 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
   let post;
   let scope;
   if (o.postNow) {
-    const pick = nowPost(q, state, o.postNow, now, { imgDir });
+    const pick = nowPost(q, state, o.postNow, now, { imgDir, allowSecondToday: o['allow-second-today'] });
     if (!pick.post) fail(`not posting ${o.postNow} now: ${pick.reason}`);
     post = pick.post;
     scope = pick.scope;
-    out(`post-now ${post.id}: approved, unchanged since the akkoord, not posted; queue order, not_before and the posting window do not apply (one post a day does)`);
+    out(`post-now ${post.id}: approved, unchanged since the akkoord, not posted; queue order, not_before and the posting window do not apply (${o['allow-second-today'] ? 'one post a day lifted for this post on Mark\'s word: --allow-second-today' : 'one post a day does'})`);
   } else if (o.id) {
     post = view(q, state, findPost(q, o.id) || fail(`no post ${o.id}`));
     scope = approvalScope(q, post, post.approved_hash, imgDir) || approvalScope(q, post, post.asked_hash, imgDir) || 'all';
@@ -573,7 +576,8 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
       freshContainer: !!o.postNow || (!!s.container_id && s.publish_refused === s.container_id),
       // a new container replaces what an earlier one said about the Collab (a stale refusal must not post a story)
       onContainer: (id, info = {}) => save({ container_id: id, collab_invited: info.collaborators || [], collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null }),
-      isToday: (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
+      // Mark can lift one post a day for one post on command (--allow-second-today, 13 Dec 2026); the caption twin check stays
+      isToday: o.postNow && o['allow-second-today'] ? undefined : (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
     });
     const postedAt = clock().toISOString();
     transition(q, state, post.id, 'posted', { at: now, by: 'post-due', extra: { container_id: r.container_id, ig_media_id: r.ig_media_id, permalink: r.permalink, posted_at: postedAt, approved_scope: scope } });
