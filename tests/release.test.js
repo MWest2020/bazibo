@@ -132,8 +132,11 @@ test("the apps' code flags are on (or false after a kill); the website's iOS lin
   if (RELEASE['app-code-ios-site'] === true) assert.equal(RELEASE['app-code-ios'], true, "app-code-ios-site on without app-code-ios");
 });
 
-test("the parts Mark said live on 11 and 12 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+// Live on Mark's "Verder mag kerst live" (mail of 13 Dec 2026, 22:28): Kerstsfeer, on bazibo.nl and in store version 1.19.2.
+const LIVE_13_DEC_KERST = ['kerst'];
+
+test("the parts Mark said live on 11, 12 and 13 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
