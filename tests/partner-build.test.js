@@ -146,6 +146,16 @@ test('the screen check reads uiautomator dumps: text, content-desc, bounds; only
   assert.equal(findNode(nodes, /Kamertje|Dots and Boxes|Käsekästchen/).text, 'Dots and Boxes');
   assert.equal(findNode(nodes, /hidden/), null, 'a node without an area is not on the screen');
   assert.equal(findNode(nodes, UI.partnerLine).text, 'Partner edition for Acme & Co.: every game is open.');
+  // in sight only (the WebView also lists nodes scrolled off the screen), and a button before a heading
+  const view = { W: 1080, H: 2400 };
+  const more = parseUi(`<node text="" content-desc="Settings" clickable="true" bounds="[960,-900][1060,-800]" />
+    <node text="Over Bazibo" clickable="false" bounds="[40,500][1040,560]" />
+    <node text="Over Bazibo" clickable="true" bounds="[40,900][1040,1000]" />
+    <node text="Dots and Boxes" bounds="[40,2500][500,2700]" />`);
+  assert.equal(findNode(more, UI.settings), more[0]);
+  assert.equal(findNode(more, UI.settings, view), null, 'scrolled off the top');
+  assert.equal(findNode(more, /Dots and Boxes/, view), null, 'below the screen');
+  assert.equal(findNode(more, UI.about, view), more[2], 'the clickable one');
   // Over Bazibo: the tile (name, or name and its line) or the older button, in the three languages
   for (const t of ['Over Bazibo', 'About Bazibo Who makes it', 'Über Bazibo', 'Lees het verhaal', 'Read the story']) assert.ok(UI.about.test(t), t);
   assert.ok(!UI.about.test('Over Bazibo-code'), 'a word boundary after the name');

@@ -118,7 +118,7 @@ What the workflow does:
 2. **Version.** versionName = the store's (`1.19.0`); versionCode = 1000000 + the store's (`1000022`):
    higher than every partner APK before (the time-based codes of 9 to 12 Dec 2026, up to 497961), and
    one higher with every store release, so the partner's devices update in place. The check refuses a
-   code that is not above every other partner release's.
+   code that is not above every other published partner release's (drafts are never installed).
 3. **Build.** `tools/build-partner-apk.sh`: a throwaway worktree of the store commit, the partner
    flavour from the workflow's own commit laid over it, `npm ci`, cordova-plugin-purchase taken out,
    `npx cap sync android`, the partner's `partner-build.js`, `assemblePartnerRelease`.
@@ -248,7 +248,7 @@ releases themselves follow the store without asking him (his decision of 13 Dec 
 **Rolling back**: a partner release that is not right: turn it back into a draft (`gh release edit
 partner-<version> --repo MWest2020/bazibo-partner-releases --draft=true`) or delete it, so it cannot be
 downloaded any more; the previous release is still there (mark it Latest again: `gh release edit
-partner-<previous> --latest`). A device that installed it keeps it until the next APK (a higher
+partner-<previous> --repo MWest2020/bazibo-partner-releases --latest`). A device that installed it keeps it until the next APK (a higher
 versionCode always installs over it). When Google Play halts or rolls back a store release, do the same
 with its partner release; the fix comes with the next store release, as for Play users.
 
@@ -282,8 +282,7 @@ The details are in [Bazibo for hardware partners](partner-apk-partner.md). In sh
 - The leak risk: a fully open APK that leaks gives anyone the full Bazibo for free. Mitigations
   are Mark's choice (issue with `waiting-on-mark`): none (the contract covers it), a local check of
   the device brand and model (on the device only, nothing stored or sent), or the partner's name in
-  Over Bazibo (built: set the environment variable `PARTNER_NAME` in the environment `partner`, and
-  in `~/.config/bubbels/partner-apk.env` on the agent host).
+  Over Bazibo (built: set the variable `PARTNER_NAME` in the environment `partner`).
   Default: the name in About plus the contract.
 - The WebView version in the partner's image (105 or newer, above): ask for it.
 - The licence: the code is MIT, so the contract's "no passing it on" covers our signed partner build

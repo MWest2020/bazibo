@@ -97,11 +97,12 @@ jobs:
         run: |
           if [ "$RELEASE" != true ]; then echo "min=0" >> "$GITHUB_OUTPUT"; echo "action=build" >> "$GITHUB_OUTPUT"; exit 0; fi
           [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner (docs/how-to/partner-apk.md, the token): no release can be made. Run with release off to only build and check."; exit 1; }
-          gh api "repos/$RELEASES_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          # every page: drafts too (a release list longer than 100 must not hide one)
+          gh api --paginate --slurp "repos/$RELEASES_REPO/releases?per_page=100" | jq 'add // []' > "$RUNNER_TEMP/releases.json"
           state=$(jq -r --arg t "$TAG" '[.[] | select(.tag_name == $t)] | if length == 0 then "none" elif length > 1 then "several" elif .[0].draft then "draft" else "published" end' "$RUNNER_TEMP/releases.json")
-          # Android updates in place only to a higher code: above every other partner release, the old
-          # time-based ones (up to 497961) included
-          min=$(jq --arg t "$TAG" '[.[] | select(.tag_name != $t) | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
+          # Android updates in place only to a higher code: above every other published partner release,
+          # the old time-based ones (up to 493884) included; a draft is never installed, so it does not count
+          min=$(jq --arg t "$TAG" '[.[] | select(.draft == false and .tag_name != $t) | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/releases.json")
           case "$state" in
             none) action=build ;;
             draft) if [ "$PUBLISH" = true ]; then action=publish; else action=none; echo "::notice::$TAG is a draft already; run again with publish once Google Play has published this version" | tee -a "$GITHUB_STEP_SUMMARY"; fi ;;
@@ -113,7 +114,7 @@ jobs:
 
   test:
     # the debuggable twin on an emulator without Google APIs: the PR's own commit, or the store release's
-    if: ${{ always() && (github.event_name == 'pull_request' || (needs.pick.result == 'success' && needs.pick.outputs.action == 'build')) }}
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (needs.pick.result == 'success' && needs.pick.outputs.action == 'build')) }}
     needs: [pick]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -170,7 +171,7 @@ jobs:
 
   release:
     # the signed APK, its checks, a start on the emulator, then the release (a draft, published at once with publish)
-    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.action == 'build' && needs.test.result == 'success' }}
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.action == 'build' && needs.test.result == 'success' }}
     needs: [pick, test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -212,7 +213,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$key/partner-release.jks"
           # the password is letters and digits only (docs/how-to/partner-apk.md), so Java's Properties reads it as written
           printf 'storeFile=partner-release.jks\nstorePassword=%s\nkeyAlias=partner\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$key/partner-keystore.properties"
-          [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last partner release's $MIN"; exit 1; }
+          [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last published partner release's $MIN"; exit 1; }
           BAZIBO_PARTNER_KEYSTORE_PROPERTIES="$key/partner-keystore.properties" tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/out" \
             --version-code "$CODE" --version-name "$NAME" --partner-name "$PARTNER_NAME" --expect-cert "$PARTNER_CERT"
           rm -rf "$key"
@@ -247,14 +248,15 @@ jobs:
         run: |
           # One release per store version. GitHub lets several drafts share a tag name, so look again right
           # before making ours (the build took minutes) and make sure afterwards that ours is the only one.
-          count() { gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")] | length"; }
+          mine() { gh api --paginate --slurp "repos/$RELEASES_REPO/releases?per_page=100" | jq 'add // []' | jq --arg t "$TAG" '[.[] | select(.tag_name == $t)]'; }
+          count() { mine | jq length; }
           n=$(count)
           if [ "$n" != 0 ]; then
             echo "::error::$TAG got a release in $RELEASES_REPO while this built: no second one" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           sum=$(cut -d' ' -f1 "$RUNNER_TEMP/out/SHA256SUMS")
-          prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | head -1)
+          prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | sed -n 1p)
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           Bazibo partner APK $NAME: the same version and the same content as Bazibo $NAME in the stores, built from \`$SHA\` (store/$NAME, $prod). Everything is open; no Google Play.
 
@@ -272,7 +274,7 @@ jobs:
           EOF
           url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/out/bazibo-partner.apk" "$RUNNER_TEMP/out/SHA256SUMS")
-          gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")]" > "$RUNNER_TEMP/mine.json"
+          mine > "$RUNNER_TEMP/mine.json"
           mine=$(jq -r --arg u "$url" 'map(select(.html_url == $u)) | first | .id // empty' "$RUNNER_TEMP/mine.json")
           [ -n "$mine" ] || { echo "::error::the draft $url is not in $RELEASES_REPO"; exit 1; }
           # another release with this tag appeared meanwhile: the oldest one stays, ours goes if it is not the oldest
@@ -283,40 +285,51 @@ jobs:
             exit 1
           fi
           got=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "bazibo-partner.apk") | .digest')
-          if [ "$got" != "sha256:$sum" ]; then
+          sums=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "SHA256SUMS") | .digest')
+          if [ "$got" != "sha256:$sum" ] || [ "$sums" != "sha256:$(sha256sum < "$RUNNER_TEMP/out/SHA256SUMS" | cut -d' ' -f1)" ]; then
             gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || true
-            echo "::error::the uploaded APK is $got, not sha256:$sum: the draft removed again"; exit 1
+            echo "::error::the uploaded APK ($got) or SHA256SUMS ($sums) is not what was built: the draft removed again"; exit 1
           fi
           echo "made=true" >> "$GITHUB_OUTPUT"
           echo "Draft release: $url" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     # Google Play has published the version (the run's input publish): the partner release goes out as Latest
-    if: ${{ always() && needs.pick.result == 'success' && needs.pick.outputs.publish == 'true' && (needs.pick.outputs.action == 'publish' || (needs.pick.outputs.action == 'build' && needs.release.outputs.made == 'true')) }}
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.publish == 'true' && (needs.pick.outputs.action == 'publish' || (needs.pick.outputs.action == 'build' && needs.release.result == 'success' && needs.release.outputs.made == 'true')) }}
     needs: [pick, release]
     runs-on: ubuntu-latest
     environment: partner # its secrets exist for the branch main only
     env:
       TAG: ${{ needs.pick.outputs.tag }}
       CODE: ${{ needs.pick.outputs.code }}
-      MIN: ${{ needs.pick.outputs.min }}
       GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
     steps:
       - name: publish the partner release as Latest
         run: |
-          gh api "repos/$RELEASES_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")]" > "$RUNNER_TEMP/mine.json"
+          gh api --paginate --slurp "repos/$RELEASES_REPO/releases?per_page=100" | jq 'add // []' > "$RUNNER_TEMP/all.json"
+          jq --arg t "$TAG" '[.[] | select(.tag_name == $t)]' "$RUNNER_TEMP/all.json" > "$RUNNER_TEMP/mine.json"
           [ "$(jq length "$RUNNER_TEMP/mine.json")" = 1 ] || { echo "::error::$TAG must have exactly one release in $RELEASES_REPO"; exit 1; }
           id=$(jq -r '.[0].id' "$RUNNER_TEMP/mine.json")
           [ "$(jq -r '.[0].draft' "$RUNNER_TEMP/mine.json")" = true ] || { echo "::notice::$TAG is published already"; exit 0; }
-          # the draft is what was built and checked: its body names the code and the APK's digest
-          body=$(jq -r '.[0].body // ""' "$RUNNER_TEMP/mine.json")
+          # above every other published partner release, now (the list may have changed since pick)
+          min=$(jq --arg t "$TAG" '[.[] | select(.draft == false and .tag_name != $t) | (.body // "") | (capture("versionCode: (?<c>[0-9]+)")? | .c | tonumber)] | max // 0' "$RUNNER_TEMP/all.json")
+          [ "$CODE" -gt "$min" ] || { echo "::error::version code $CODE is not above the last published partner release's $min"; exit 1; }
+          # the draft is what was built and checked: its notes name the code and the APK's digest (\r: a body
+          # saved in GitHub's web editor)
+          body=$(jq -r '.[0].body // ""' "$RUNNER_TEMP/mine.json" | tr -d '\r')
           grep -qx "versionCode: $CODE" <<< "$body" || { echo "::error::the draft of $TAG is not versionCode $CODE"; exit 1; }
-          [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last partner release's $MIN"; exit 1; }
           sum=$(sed -n 's/^bazibo-partner\.apk SHA-256: \([0-9a-f]\{64\}\)$/\1/p' <<< "$body")
           got=$(jq -r '.[0].assets[] | select(.name == "bazibo-partner.apk") | .digest' "$RUNNER_TEMP/mine.json")
-          [ -n "$sum" ] && [ "$got" = "sha256:$sum" ] || { echo "::error::the draft's APK ($got) is not the one built and checked ($sum)"; exit 1; }
+          sums=$(jq -r '.[0].assets[] | select(.name == "SHA256SUMS") | .digest' "$RUNNER_TEMP/mine.json")
+          want=$(printf '%s  bazibo-partner.apk\n' "$sum" | sha256sum | cut -d' ' -f1)
+          if [ -z "$sum" ] || [ "$got" != "sha256:$sum" ] || [ "$sums" != "sha256:$want" ]; then
+            echo "::error::the draft's files (APK $got, SHA256SUMS $sums) are not the ones built and checked ($sum)"; exit 1
+          fi
           gh api -X PATCH "repos/$RELEASES_REPO/releases/$id" -F draft=false -f make_latest=true > /dev/null
           url=$(gh api "repos/$RELEASES_REPO/releases/$id" --jq 'select(.draft == false) | .html_url')
           [ -n "$url" ] || { echo "::error::$TAG did not get published"; exit 1; }
-          [ "$(gh api "repos/$RELEASES_REPO/releases/latest" --jq .id)" = "$id" ] || echo "::warning::$TAG is published but not Latest"
-          echo "Published: $url (Latest; $sum)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$(gh api "repos/$RELEASES_REPO/releases/latest" --jq .id)" = "$id" ]; then
+            echo "Published: $url (Latest; $sum)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::$TAG is published ($url) but not Latest" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

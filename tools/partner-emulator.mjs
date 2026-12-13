@@ -69,7 +69,7 @@ adb('install', '-r', APK);
 // system image (the emulator's) it reads Chromium switches from this file, for any app, the signed one too
 if (SCREEN) {
   if (adb('shell', 'getprop', 'ro.debuggable').trim() === '1') {
-    adb('shell', 'echo "_ --force-renderer-accessibility" > /data/local/tmp/webview-command-line');
+    adb('shell', 'echo "_ --force-renderer-accessibility" > /data/local/tmp/webview-command-line && chmod 644 /data/local/tmp/webview-command-line');
     say('WebView: --force-renderer-accessibility (/data/local/tmp/webview-command-line)');
   } else say('not a debuggable system image: the WebView builds its accessibility tree only when asked');
 }
@@ -189,6 +189,13 @@ if (NIGHT && p && alive === p) {
   }
 }
 
+if (SCREEN) {
+  try {
+    adb('shell', 'rm', '-f', '/data/local/tmp/webview-command-line');
+  } catch {
+    /* the emulator went away: reported above */
+  }
+}
 if (problems.length) {
   console.error('The partner APK on the emulator is not OK (docs/how-to/partner-apk.md):');
   for (const x of [...new Set(problems)]) console.error(` - ${x}`);
@@ -236,11 +243,12 @@ async function screenCheck() {
   };
   // look for `re`, swiping down (or up) the page at most `swipes` times; every text seen on the way is kept
   const seen = [];
+  const view = { W, H };
   const seek = async (re, swipes = 12, down = true) => {
     for (let i = 0; ; i++) {
       const nodes = await screen();
       for (const n of nodes) seen.push(n.text, n.desc);
-      const n = findNode(nodes, re);
+      const n = findNode(nodes, re, view);
       if (n || i === swipes) return n;
       swipe(down);
       await sleep(1200);
@@ -251,11 +259,23 @@ async function screenCheck() {
     await sleep(2500);
   };
 
-  for (const re of EXPECT) {
-    const n = await seek(re);
-    if (n) say(`home screen: ${JSON.stringify(n.text || n.desc)} (${re})`);
-    else problems.push(`${re} is not on the home screen`);
+  // every --expect in one pass down the home screen
+  const missing = new Set(EXPECT);
+  for (let i = 0; missing.size && i <= 12; i++) {
+    if (i) {
+      swipe(true);
+      await sleep(1200);
+    }
+    const nodes = await screen();
+    for (const re of [...missing]) {
+      const n = findNode(nodes, re, view);
+      if (n) {
+        say(`home screen: ${JSON.stringify(n.text || n.desc)} (${re})`);
+        missing.delete(re);
+      }
+    }
   }
+  for (const re of missing) problems.push(`${re} is not on the home screen`);
   const gear = await seek(UI.settings, 12, false);
   if (!gear) return problems.push('no Settings button on the home screen');
   await tap(gear);

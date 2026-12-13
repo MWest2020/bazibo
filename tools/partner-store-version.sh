@@ -24,11 +24,11 @@ err() { echo "::error::$*" >&2; exit 1; }
 ref="refs/tags/store/$VERSION"
 [ "$(git cat-file -t "$ref" 2>/dev/null)" = tag ] || err "no annotated tag store/$VERSION: tag the commit of the store build at the submission (docs/release.md, step 3)"
 sha=$(git rev-parse --verify "$ref^{commit}")
-store_code=$(git for-each-ref --format='%(contents)' "$ref" | sed -n 's/^versionCode: \([1-9][0-9]\{0,5\}\)$/\1/p' | head -1)
+store_code=$(git for-each-ref --format='%(contents)' "$ref" | sed -n 's/^versionCode: \([1-9][0-9]\{0,5\}\)$/\1/p' | sed -n 1p)
 [ -n "$store_code" ] || err "the tag store/$VERSION has no line 'versionCode: <n>' (the store's version code)"
 grep -qE "^## ${VERSION//./\\.} \(version code ${store_code}[,)]" store/release-notes.md ||
   err "store/release-notes.md has no '## $VERSION (version code $store_code': the tag and the release record disagree"
-prod=$(git tag -l 'prod/*' --points-at "$sha" --sort=-refname | head -1)
+prod=$(git tag -l 'prod/*' --points-at "$sha" --sort=-refname | sed -n 1p)
 [ -n "$prod" ] || err "store/$VERSION ($sha) was never on production (no prod/* tag): a store build comes from production (docs/release.md)"
 code=$((1000000 + store_code))
 
