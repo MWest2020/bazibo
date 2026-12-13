@@ -15397,21 +15397,23 @@ def web_unlock_ios_code(browser, base, problems):
 
 def web_unlock_as_shipped(browser, base, problems):
     """The apps as the store version with 'app-code-ios' and 'app-code-tellen' on ships them (1.19.2; Mark,
-    13 Dec 2026: "bouw maar alvast in", merged after his "ingevuld"): the flags exactly as web/js/release.js
-    has them, not forced (DEFAULTS_OFF switched back). In a stand-in iOS app and a stand-in Android app:
-    Settings › "Al een code? Vul hem hier in" opens the parental gate first and the code card only after
-    it; a wrong code sends nothing; a valid signed code opens everything and is counted with exactly one
-    request, the documented one (POST https://api.westerweel.work/bazibo/activate, JSON with exactly
-    `code` and a random 32-hex `device`, no cookie, no referrer), and no other request leaves the app,
-    not at start, not after a restart. Nowhere in the iOS app (home, Settings, Apple's offer, the gate,
-    the code card, the parents' pages) a word, price or link about buying outside Apple's purchase
-    (guidelines 3.1.1 and 3.1.3(b)); in the Android app none either (Play Payments policy, section 4).
-    The website's privacy page says the app counts a code; its line that the iOS app takes one waits for
-    'app-code-ios-site'."""
-    flags = ("app-code-ios", "app-code-tellen", "app-code-ios-site")
+    13 Dec 2026: "bouw maar alvast in", merged after his "ingevuld"): every flag DEFAULTS_OFF forces off and
+    the apps' code flags exactly as web/js/release.js has them, so Settings is the shipped one (its tiles,
+    `instellingen-tegels`). In a stand-in iOS app and a stand-in Android app: Settings' code tile (or "Al
+    een code? Vul hem hier in" without tiles) opens the parental gate first and the code card only after it;
+    a wrong code sends nothing; a valid signed code opens everything and, with 'app-code-tellen', is
+    counted with exactly one request, the documented one (POST https://api.westerweel.work/bazibo/activate,
+    JSON with exactly `code` and a random 32-hex `device`, no cookie, no referrer), without it none; no
+    other request leaves the app, not at start, not after a restart, and no CSP violation on any page.
+    Nowhere in either app (home, Settings, the store's offer, the gate, the code card, the parents' pages)
+    a word, price or link about buying outside the app's own purchase (Apple 3.1.1 and 3.1.3(b); Play
+    Payments policy, section 4). The website's privacy page says the app counts a code (and not the line
+    for "off"); its line that the iOS app takes one waits for 'app-code-ios-site'."""
+    flags = sorted(set(DEFAULTS_OFF) | {"app-code-ios", "app-code-tellen", "app-code-ios-site"})
     shipped = {f: not flag_off(f) for f in flags}
-    if not (shipped["app-code-ios"] and shipped["app-code-tellen"]):
-        print(f"unlock as shipped: the apps' code flags are not both on in web/js/release.js ({shipped}); nothing to check")
+    ios_on, counts = shipped["app-code-ios"], shipped["app-code-tellen"]
+    if not (ios_on or counts):
+        print("unlock as shipped: neither app-code-ios nor app-code-tellen is on in web/js/release.js; nothing to check")
         return
     codes = unlock_codes(browser, base)
     outside = re.compile(r"bazibo\.nl|website|webshop|webwinkel|stripe|ideal|naar betalen|betaal|koop (een|de) code|code kopen|buy (a|the) code|€ ?1\b|1 euro|ik heb al een code|voor ouders: volledige versie|in de browser|in the browser", re.I)
@@ -15423,17 +15425,9 @@ def web_unlock_as_shipped(browser, base, problems):
         if bad:
             problems.append(f"unlock as shipped {where}: points outside the app's own purchase: {bad[:4]}")
 
-    for platform, stub, card in (("ios", IOS_UNOWNED_APP, ("Ontgrendelen", "Annuleren")), ("android", UNOWNED_APP, ("Ontgrendelen", "Scan de QR-code", "Annuleren"))):
-        where = f"unlock as shipped {platform}"
-        posts, other, foreign, errors = [], [], [], []
-
-        def counter(posts, other):
-            """This install's route handler (a default argument would catch Playwright's request instead)."""
-            def activation(route):
-                handle(route, posts, other)
-            return activation
-
-        def handle(route, posts, other):
+    def counter(posts, other):
+        """This install's route handler (a default argument would catch Playwright's request instead)."""
+        def activation(route):
             req = route.request
             cors = {"access-control-allow-origin": base, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type"}
             if req.method == "OPTIONS":
@@ -15443,55 +15437,103 @@ def web_unlock_as_shipped(browser, base, problems):
                 other.append(req.method)
             posts.append({"url": req.url, "headers": req.all_headers(), "body": req.post_data})
             route.fulfill(status=200, headers={**cors, "content-type": "application/json"}, body='{"status": "ok"}')
+        return activation
 
+    for platform, stub, card in (("ios", IOS_UNOWNED_APP, ("Ontgrendelen", "Annuleren")), ("android", UNOWNED_APP, ("Ontgrendelen", "Scan de QR-code", "Annuleren"))):
+        where = f"unlock as shipped {platform}"
+        entry = platform == "android" or ios_on
+        posts, other, foreign, errors, csp = [], [], [], [], []
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(CSP_WATCH)
         ctx.add_init_script(stub)
-        ctx.add_init_script(release_on(shipped))  # as release.js ships them: undoes DEFAULTS_OFF for these three
+        ctx.add_init_script(release_on(shipped))  # as release.js ships them: undoes DEFAULTS_OFF
         ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
         ctx.route(ACTIVATE_URL, counter(posts, other))
         page = ctx.new_page()
         page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
         page.on("request", lambda r, foreign=foreign: not r.url.startswith(base) and not r.url.startswith(("data:", "blob:")) and r.url != ACTIVATE_URL and foreign.append(r.url))
-        page.goto(f"{base}/index.html?test")
+
+        def go(url, page=page, csp=csp):
+            """Navigate, keeping the CSP violations of the page it leaves (a navigation clears window.__csp)."""
+            try:
+                csp.extend(page.evaluate("window.__csp || []"))
+            except Exception:  # noqa: BLE001 (no page yet)
+                pass
+            page.goto(url)
+
+        def shot(name, page=page):
+            """A screenshot whose own style (Playwright hides the caret with one; WebKit reports it against the
+            CSP, Chromium does not) is not counted as the app's violation."""
+            n = page.evaluate("(window.__csp || []).length")
+            page.screenshot(path=str(SHOTS / f"unlock-shipped-{platform}-{name}.png"))
+            page.evaluate("(n) => { if (window.__csp) window.__csp.length = n; }", n)
+
+        def press(tile, button, page=page):
+            """A Settings entry as shipped: its tile while Settings has tiles, else its own button."""
+            t = page.locator(f'#screen-settings .stile[data-tile="{tile}"]:not([hidden])')
+            if page.locator("#screen-settings .stile").count():
+                t.click()
+            else:
+                page.click(button)
+
+        go(f"{base}/index.html?test")
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_timeout(500)
-        if page.evaluate("!!document.querySelector('meta[data-app-csp-offline]')"):
-            problems.append(f"{where}: the offline-only CSP is there although the flag ships on")
+        if page.evaluate("!!document.querySelector('meta[data-app-csp-offline]')") == counts:
+            problems.append(f"{where}: the offline-only CSP is {'there' if counts else 'missing'} with app-code-tellen {counts}")
         if page.evaluate("window.__bubbels.unlockKind()") != "store" or page.evaluate("window.__bubbels.full()"):
             problems.append(f"{where}: kind {page.evaluate('window.__bubbels.unlockKind()')}, full {page.evaluate('window.__bubbels.full()')} at start")
         if posts:
             problems.append(f"{where}: a request to our server at start: {posts}")
         no_outside(page, f"{platform} home")
         page.click("#btn-settings")
-        page.wait_for_timeout(200)
-        if not page.is_visible("#btn-app-code") or page.inner_text("#btn-app-code").strip() != "Al een code? Vul hem hier in":
-            problems.append(f"{where}: Settings has no \"Al een code? Vul hem hier in\"")
+        page.wait_for_timeout(300)
+        tiles = page.locator("#screen-settings .stile").count() > 0
+        if shipped["instellingen-tegels"] != tiles:
+            problems.append(f"{where}: Settings tiles {tiles}, flag instellingen-tegels {shipped['instellingen-tegels']}")
+        if tiles:
+            tile = page.locator('#screen-settings .stile[data-tile="code"]:not([hidden])')
+            if entry and (not tile.count() or "Ik heb een code" not in tile.inner_text() or "ouder" not in tile.inner_text()):
+                problems.append(f"{where}: Settings has no code tile with the parents' mark ({tile.all_inner_texts()})")
+            if not entry and tile.count():
+                problems.append(f"{where}: a code tile without app-code-ios")
+        if entry and page.inner_text("#btn-app-code").strip() != "Al een code? Vul hem hier in":
+            problems.append(f"{where}: the code button behind the tile says {page.inner_text('#btn-app-code')!r}")
         no_outside(page, f"{platform} settings")
-        # Apple's (or Play's) own offer, untouched: on iOS no code link under it
-        page.click("#btn-full")
-        page.wait_for_timeout(200)
+        shot("settings")
+        # the store's own offer, untouched: on iOS no code link under it
+        press("full", "#btn-full")
+        page.wait_for_timeout(300)
         labels = page.locator("#ov-buttons button").all_inner_texts()
         if platform == "ios" and (labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or page.is_visible("#ov-parents")):
             problems.append(f"{where}: the offer shows {labels}, a parents' link {page.is_visible('#ov-parents')}")
         no_outside(page, f"{platform} offer")
-        page.screenshot(path=str(SHOTS / f"unlock-shipped-{platform}-offer.png"))
+        shot("offer")
         page.click("#ov-buttons button >> text=Later")
         page.wait_for_timeout(200)
-        # the parental gate first: no code field before it is answered
-        page.click("#btn-app-code")
-        page.wait_for_timeout(300)
-        if page.locator(".code-input").count() or not page.is_visible("#overlay"):
-            problems.append(f"{where}: Al een code? did not ask the parental gate first")
-        no_outside(page, f"{platform} gate")
-        page.screenshot(path=str(SHOTS / f"unlock-shipped-{platform}-gate.png"))
-        app_code_flow(page, codes["a"], problems, f"unlock shipped {platform}", want=card)
-        if not page.evaluate("window.__bubbels.full()"):
-            problems.append(f"{where}: the valid code did not open everything")
-        # exactly the documented request, once
-        if len(posts) != 1 or other:
-            problems.append(f"{where}: {len(posts)} request(s) to our server (other methods {other}); want exactly one POST")
-        else:
+        if entry:
+            # the parental gate first: no code field before it is answered
+            press("code", "#btn-app-code")
+            page.wait_for_timeout(300)
+            if page.locator(".code-input").count() or not page.is_visible("#overlay"):
+                problems.append(f"{where}: the code entry did not ask the parental gate first")
+            no_outside(page, f"{platform} gate")
+            shot("gate")
+            solve_gate(page, "nl")
+            page.wait_for_selector(".code-input")
+            no_outside(page, f"{platform} code card")
+            shot("card")
+            page.click("#ov-buttons button >> text=Annuleren")
+            page.wait_for_timeout(200)
+            press("code", "#btn-app-code")
+            app_code_flow(page, codes["a"], problems, f"unlock shipped {platform}", want=card)
+            if not page.evaluate("window.__bubbels.full()"):
+                problems.append(f"{where}: the valid code did not open everything")
+        # exactly the documented request, once (none without app-code-tellen)
+        want = 1 if entry and counts else 0
+        if len(posts) != want or other:
+            problems.append(f"{where}: {len(posts)} request(s) to our server (other methods {other}); want {want} POST")
+        elif want:
             req = posts[0]
             body = json.loads(req["body"] or "{}")
             h = {k.lower(): v for k, v in req["headers"].items()}
@@ -15500,27 +15542,29 @@ def web_unlock_as_shipped(browser, base, problems):
             if "cookie" in h or "referer" in h or not h.get("content-type", "").startswith("application/json"):
                 problems.append(f"{where}: the request's headers {sorted(h)} (content-type {h.get('content-type')!r})")
         # a restart: still open, offline from our server, no second call
-        page.goto(f"{base}/index.html?test")
+        go(f"{base}/index.html?test")
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_timeout(500)
-        if not page.evaluate("window.__bubbels.full()") or len(posts) != 1:
+        if page.evaluate("window.__bubbels.full()") != entry or len(posts) != want:
             problems.append(f"{where}: after a restart full {page.evaluate('window.__bubbels.full()')}, {len(posts)} request(s)")
-        if platform == "ios":
-            for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html", "nl/vragen/index.html", "en/help/index.html"):
-                page.goto(f"{base}/{path}")
-                page.wait_for_selector("h1")
-                page.wait_for_timeout(300)
-                if page.evaluate("[...document.querySelectorAll('[data-web-only]')].some((e) => e.getClientRects().length)"):
-                    problems.append(f"{where}: {path} shows a web-only block in the app")
-                words = page.evaluate(r"() => document.body.innerText.match(/Stripe|iDEAL|naar betalen|op de website kopen|buy (it|a code) on the website|koop een code|code van €1|€1 code/gi) || []")
-                if words:
-                    problems.append(f"{where}: {path} says {words[:4]}")
-        csp = page.evaluate("window.__csp || []")
+        # the parents' pages the app opens: no web-only block, nothing about buying elsewhere
+        for path in ("nl/privacy/index.html", "nl/voorwaarden/index.html", "en/privacy/index.html", "en/terms/index.html", "nl/vragen/index.html", "en/help/index.html"):
+            go(f"{base}/{path}")
+            page.wait_for_selector("h1")
+            page.wait_for_timeout(300)
+            if page.evaluate("[...document.querySelectorAll('[data-web-only]')].some((e) => e.getClientRects().length)"):
+                problems.append(f"{where}: {path} shows a web-only block in the app")
+            words = page.evaluate(r"() => document.body.innerText.match(/Stripe|iDEAL|naar betalen|op de website kopen|buy (it|a code) on the website|koop een code|code van €1|€1 code/gi) || []")
+            if words:
+                problems.append(f"{where}: {path} says {words[:4]}")
+        csp.extend(page.evaluate("window.__csp || []"))
+        if browser.browser_type.name == "webkit":  # app_code_flow's screenshot style, as in shot()
+            csp[:] = [c for c in csp if c != "style-src-elem inline"]
         if foreign or errors or csp:
             problems.append(f"{where}: requests outside {foreign[:3]}, page errors {errors[:3]}, CSP {csp[:3]}")
         ctx.close()
 
-    # the website's privacy page: the count in the app said, the iOS line only with app-code-ios-site
+    # the website's privacy page: the count in the app said, the "off" line hidden, the iOS line only with app-code-ios-site
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
     ctx.add_init_script(release_on(shipped))
     page = ctx.new_page()
@@ -15528,10 +15572,13 @@ def web_unlock_as_shipped(browser, base, problems):
         page.goto(f"{base}/{path}")
         page.wait_for_selector("h1")
         page.wait_for_timeout(300)
-        seen = page.evaluate("(f) => [...document.querySelectorAll(`[data-release='${f}']`)].map((e) => !!e.getClientRects().length)", "app-code-tellen")
-        ios = page.evaluate("[...document.querySelectorAll(\"[data-release='app-code-ios-site']\")].some((e) => e.getClientRects().length)")
-        if not seen or not all(seen) or ios != shipped["app-code-ios-site"]:
-            problems.append(f"unlock as shipped: {path} shows the count lines {seen}, the iOS line {ios} (app-code-ios-site {shipped['app-code-ios-site']})")
+        state = page.evaluate("""() => {
+          const seen = (sel) => [...document.querySelectorAll(sel)].map((e) => !!e.getClientRects().length);
+          return { on: seen("[data-release='app-code-tellen']"), off: seen("[data-release-off='app-code-tellen']"),
+                   ios: seen("[data-release='app-code-ios-site']") };
+        }""")
+        if counts and (not state["on"] or not all(state["on"]) or any(state["off"])) or any(state["ios"]) != shipped["app-code-ios-site"]:
+            problems.append(f"unlock as shipped: {path} shows {state} (app-code-tellen {counts}, app-code-ios-site {shipped['app-code-ios-site']})")
     ctx.close()
 
 
@@ -22692,8 +22739,9 @@ def ios_store(browser, base, problems):
     page2.wait_for_selector("#screen-settings.active")
     if not page2.is_visible("#btn-full") or page2.locator("#btn-code").count():
         problems.append(f"ios store: Settings full-version button visible {page2.is_visible('#btn-full')}, code button {page2.locator('#btn-code').count()}")
+    # with 'app-code-ios' off (DEFAULTS_OFF, or a kill): no code entry; as shipped with it on: web_unlock_as_shipped
     if page2.locator("#btn-app-code").count() or "Al een code" in page2.inner_text("body"):
-        problems.append("ios store: the iOS app offers to enter a code (issue #163: web codes stay off iOS)")
+        problems.append("ios store: the iOS app offers to enter a code with app-code-ios off (#163)")
     else:
         page2.click("#btn-full")
         page2.wait_for_timeout(200)
@@ -26403,8 +26451,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
-         "unlock_ios": (web_unlock_ios_code,),
-         "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted),
+         "unlock_ios": (web_unlock_ios_code, web_unlock_as_shipped),
+         "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_as_shipped),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),

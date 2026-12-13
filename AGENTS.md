@@ -17,9 +17,10 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - The one exception: when a parent enters a code, one POST to `api.westerweel.work/bazibo/activate`
   with the code and a random device id. If it cannot reach the server, it is tried once more on a later
   start; a code that came in through Voortgang overzetten is activated once at the next start of the
-  receiving device. The Android app does the same and nothing else, only behind the flag
-  `'app-code-tellen'` (`web/js/app-csp.js` allows that one address; with the flag off main.js narrows
-  the app to `connect-src 'self'`). No device information, no advertising id, never at any other moment.
+  receiving device. The apps (Android; iOS with `'app-code-ios'`) do the same and nothing else, only
+  behind the flag `'app-code-tellen'` (`web/js/app-csp.js` allows that one address; with the flag off
+  main.js narrows the app to `connect-src 'self'`). Both flags are `true` from the store version 1.19.2,
+  declared in Play's Data safety, App Store App Privacy and `PrivacyInfo.xcprivacy` (`store/forms.md`). No device information, no advertising id, never at any other moment.
 - Native additions are only Capacitor, `@capacitor/preferences`, `@capacitor/app` and
   `cordova-plugin-purchase` (with the store's own billing library). Never a receipt server,
   RevenueCat or anything like it.

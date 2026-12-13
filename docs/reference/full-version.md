@@ -295,9 +295,11 @@ overzetten (`withCode` in `transfer.js`). A code kept by an app from before coun
 **The flag and the order.** `'app-code-tellen'` in `web/js/release.js`, `true` since Mark's "ingevuld"
 (13 Dec 2026 "bouw maar alvast in"; the first store version that counts is 1.19.2, Android and iOS). A
 `'test'` flag is never on in an app (no test build ships), so the app counts only from the store version
-built after the flag is `true`. The order on Mark's word: the flag `true` on `main`, promote (bazibo.nl's privacy pages
-say it from then on, before any app counts), fill in the new Data safety answers, then build the
-store version from production and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
+built after the flag is `true`. The order (Mark, 13 Dec 2026): Mark fills in the new answers in Play's Data safety and App Store
+Connect's App Privacy (`store/forms.md`) and replies "ingevuld"; then the flags `true` on `main` (the PR
+waits for that word), promote (store builds come from production, and bazibo.nl's privacy pages say it
+from then on, before any app counts), then build the store version 1.19.2 from production, with the
+iOS review notes and a review code from `store/forms.md`, and submit it (on Mark's word). The kill switch (`kill=app-code-tellen`)
 reaches the website at once but an app only with its next store version: main.js then adds
 `connect-src 'self'` again and passes the code adapter `activate: async () => 'offline'`,
 `online: () => false` (what the app did before). The instant stop for apps already out is the
