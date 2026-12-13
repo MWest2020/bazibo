@@ -115,7 +115,7 @@ function giant({ pose = 'lift' } = {}) {
   const coat = '#7fb069';
   // lifting: the stone held up between its two hands, high over its head (the hands on the stone's sides)
   const stone = pose === 'lift' ? `<ellipse cx="0" cy="-250" rx="30" ry="19" fill="#adb5c2" ${S}/><path d="M-16 -256q10 -6 22 -4" fill="none" stroke="#fff" stroke-width="3" opacity="0.6"/><circle cx="-31" cy="-247" r="11" fill="${SKIN}" ${S}/><circle cx="31" cy="-247" r="11" fill="${SKIN}" ${S}/>` : '';
-  const arms = pose === 'lift' ? `${tube('M-34 -150q-12 -44 -32 -92', coat, 20)}${tube('M34 -150q12 -44 32 -92', coat, 20)}` : `${tube('M-36 -150q-22 30 -16 60', coat, 20)}${tube('M36 -150q22 30 16 60', coat, 20)}`;
+  const arms = pose === 'lift' ? `${tube('M-34 -150q-22 -50 3 -97', coat, 20)}${tube('M34 -150q22 -50 -3 -97', coat, 20)}` : `${tube('M-36 -150q-22 30 -16 60', coat, 20)}${tube('M36 -150q22 30 16 60', coat, 20)}`;
   return `<rect x="-30" y="-60" width="24" height="58" rx="10" fill="#8a6a4a" ${S}/><rect x="6" y="-60" width="24" height="58" rx="10" fill="#8a6a4a" ${S}/>
     <ellipse cx="-18" cy="-2" rx="20" ry="8" fill="#6b4128" ${S}/><ellipse cx="18" cy="-2" rx="20" ry="8" fill="#6b4128" ${S}/>
     <path d="M-46 -50q-6 -100 46 -106q52 6 46 106z" fill="${coat}" ${S}/><path d="M-40 -70h80" stroke="#5f8f4c" stroke-width="8"/>
@@ -125,35 +125,50 @@ function giant({ pose = 'lift' } = {}) {
 }
 
 /** Beiaard, the magic horse that grows longer for every brother (Het Ros Beiaard). `riders` 0-4 brothers
- *  on its back; the body is longer for each; `pose`: 'stand', 'jump' (front legs tucked), 'run'. Facing right. */
+ *  on its back; the body is longer for each; `pose`: 'stand', 'jump' (front legs tucked), 'run'. Facing right.
+ *  The brothers sit ON the horse (Mark, 13 Dec 2026: "de broers zitten erin ipv erop gezadeld"): the body first,
+ *  then one long blanket over the back, then each brother sitting on top of it, his leg hanging down over the
+ *  horse's side and his boot below the blanket. Nothing of a rider is drawn before the body (tests/verhalen-scenes.test.js). */
 function horse({ riders = 0, pose = 'stand' } = {}) {
   const c = '#b9773f';
   const dark = '#6b4128';
   const len = 90 + Math.max(0, riders - 1) * 46; // a horse's body for one, longer for each brother
   const x0 = -len / 2;
   const x1 = len / 2;
+  const back = -110; // the top of the body, where the blanket lies and the brothers sit
   const legY = -62;
   const leg = (x, r) => `<rect x="${n1(x - 7)}" y="${legY}" width="14" height="58" rx="6" transform="rotate(${r} ${x} ${legY})" fill="${c}" ${S}/><rect x="${n1(x - 8)}" y="-10" width="16" height="9" rx="3" transform="rotate(${r} ${x} ${legY})" fill="${dark}" ${S2}/>`;
   const spread = pose === 'run' ? [24, -20, 20, -24] : pose === 'jump' ? [30, 20, -40, -50] : [0, 0, 0, 0];
   const legs = `${leg(x0 + 14, spread[0])}${leg(x0 + 34, spread[1])}${leg(x1 - 30, spread[2])}${leg(x1 - 10, spread[3])}`;
   const tail = `<path d="M${x0 + 4} -96q-26 6 -30 44q14 -14 26 -16q-8 -14 4 -28z" fill="${dark}" ${S}/>`;
-  const body = `<rect x="${x0}" y="-110" width="${len}" height="52" rx="26" fill="${c}" ${S}/>`;
+  const body = `<rect x="${x0}" y="${back}" width="${len}" height="52" rx="26" fill="${c}" ${S}/>`;
   const neck = `<path d="M${x1 - 26} -100q10 -46 40 -58l18 14q-24 14 -26 54z" fill="${c}" ${S}/>`;
   const head = `<g transform="translate(${x1 + 20} -150) rotate(28)"><rect x="-14" y="-16" width="54" height="32" rx="15" fill="${c}" ${S}/><ellipse cx="36" cy="4" rx="6" ry="4" fill="${dark}"/><path d="M-6 -16l-4 -16 12 8z" fill="${c}" ${S2}/></g>`;
   const mane = `<path d="M${x1 - 20} -100q6 -40 34 -56q-2 10 4 12q-22 14 -24 44z" fill="${dark}" ${S2}/>`;
   const face = `${eye(x1 + 26, -162, 3.4)}${smile(x1 + 44, -136, 4)}${cheek(x1 + 34, -146, 3.6)}`;
-  const saddle = `<path d="M${x0 + 18} -110h${len - 36}" stroke="#e85d75" stroke-width="7" stroke-linecap="round"/>`;
+  // a saddle for no rider (a short one where he will sit); with riders one long blanket from the first to the last,
+  // lying over the back and hanging a little down the side, with a gold edge
+  const bx0 = riders ? x1 - 64 - (Math.min(4, riders) - 1) * 46 : x1 - 66;
+  const bx1 = x1 - 18;
+  const blanket = `<path d="M${n1(bx0)} ${back - 3}H${n1(bx1)}q8 0 8 8v14q-4 6 -10 6H${n1(bx0 + 2)}q-6 0 -10 -6v-14q0 -8 8 -8z" fill="#e85d75" ${S}/><path d="M${n1(bx0 - 6)} ${back + 20}H${n1(bx1 + 4)}" stroke="#ffd166" stroke-width="3.4" stroke-linecap="round"/>`;
   const tunic = ['#4f8fe0', '#f2c14e', '#4bb08a', '#e85d75'];
   const hairs = ['#6b4a2f', '#c9a26b', '#3a2f4b', '#8a5a3b'];
-  const brothers = Array.from({ length: Math.min(4, riders) }, (_, i) => {
+  const trousers = '#4a3f6b'; // the brothers' own (CAST)
+  // a brother, sitting: his seat on the blanket, the near leg over the side: the thigh forward along the back, the
+  // knee bent, the shin down the horse's side, a boot under the blanket's edge; the near arm forward to the one in front
+  const brother = (i) => {
     const bx = n1(x1 - 40 - i * 46);
-    return `<g transform="translate(${bx} -104)"><path d="M-14 0q-2 -30 14 -32q16 2 14 32z" fill="${tunic[i]}" ${S}/>
+    const legPath = 'M-2 -4Q12 -4 14 6L13 40';
+    return `<g transform="translate(${bx} ${back - 2})"><path d="M-14 0q-2 -30 14 -32q16 2 14 32z" fill="${tunic[i]}" ${S}/>
+      ${tube(legPath, trousers, 10)}<ellipse cx="17" cy="43" rx="9" ry="5" fill="${dark}" ${S2}/>
       <path d="M8 -22l14 8" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M8 -22l14 8" stroke="${tunic[i]}" stroke-width="4" stroke-linecap="round"/>
       <circle cx="0" cy="-44" r="13" fill="${SKIN}" ${S}/><path d="M-14 -44q-2 -16 14 -16q16 0 14 16q-6 -8 -14 -8q-8 0 -14 8z" fill="${hairs[i]}" ${S2}/>
       ${shut(-5, -46, 2.6)}${shut(5, -46, 2.6)}${laugh(0, -38, 4)}${cheek(-8, -40, 2.6)}${cheek(8, -40, 2.6)}</g>`;
-  }).join('');
+  };
+  // drawn from the back to the front
+  const brothers = Array.from({ length: Math.min(4, riders) }, (_, i) => i).reverse().map(brother).join('');
   const lift = pose === 'jump' ? -20 : 0;
-  return `<g transform="translate(0 ${lift})">${tail}${legs}${body}${saddle}${brothers}${neck}${mane}${head}${face}</g>`;
+  return `<g transform="translate(0 ${lift})">${tail}${legs}${body}${neck}${mane}${head}${face}${blanket}${brothers}</g>`;
 }
 
 // ---------- animals ----------
@@ -291,7 +306,7 @@ const pole = ({ dx = 130, dy = -40 } = {}) => `<path d="M0 0L${dx} ${dy}" stroke
 const milk = () => `<ellipse cx="0" cy="-4" rx="22" ry="6" fill="#4f8fe0" ${S}/><ellipse cx="0" cy="-6" rx="15" ry="3.4" fill="#fff"/>`;
 
 /** The stove in the warm room (Kinderdijk 9). */
-const stove = () => `<rect x="-26" y="-60" width="52" height="60" rx="6" fill="#5a5a78" ${S}/><rect x="-16" y="-40" width="32" height="22" rx="4" fill="#f59a2e" ${S2}/><path d="M-8 -22q4 -12 8 -4q4 -10 8 4" fill="#ffd166"/><path d="M-6 -60v-40" stroke="${INK}" stroke-width="10"/><path d="M-6 -60v-40" stroke="#7a7a96" stroke-width="5"/>`;
+const stove = () => `<rect x="-26" y="-60" width="52" height="60" rx="6" fill="#5a5a78" ${S}/><rect x="-16" y="-40" width="32" height="22" rx="4" fill="#f59a2e" ${S2}/><path d="M-8 -22q4 -12 8 -4q4 -10 8 4" fill="#ffd166"/><path d="M-6 -60v-240" stroke="${INK}" stroke-width="10"/><path d="M-6 -60v-240" stroke="#7a7a96" stroke-width="5"/>`;
 
 /** Grey boulders (Hunebedden): a few big round stones. */
 const stones = () => blob([[-30, -16, 18], [0, -22, 24], [30, -14, 16]], '#adb5c2', 2.8) + `<path d="M-6 -36q8 -6 18 -4M-36 -26q6 -4 12 -2" fill="none" stroke="#fff" stroke-width="3" opacity="0.6" stroke-linecap="round"/>`;
@@ -323,12 +338,20 @@ function bowl({ empty = false, note = false } = {}) {
 const farmhouse = () => `<rect x="-60" y="-60" width="120" height="60" fill="#fbf7f0" ${S}/><path d="M-60 -30h120M-20 -60v60M20 -60v60M-60 -60l40 30M20 -30l40 -30" stroke="#7a4f2a" stroke-width="4"/>
   <path d="M-72 -58l72 -44 72 44z" fill="#c4543f" ${S}/><rect x="-10" y="-30" width="20" height="30" rx="2" fill="#7a4f2a" ${S2}/><rect x="30" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/><rect x="-48" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/>`;
 
-/** A window of the farmhouse at night, seen from outside (Aardmannetjes 4): the lit room behind the panes;
- *  `sill`: only the sill, drawn over the child who looks out. */
+/** A window of the farmhouse at night, seen from outside (Aardmannetjes 4): the lit room behind the panes, in the
+ *  farmhouse's own white wall with its timber frame, the wall standing on the ground and running out of the picture on
+ *  both sides, the eaves of the red roof over it, two shutters open beside the window. Never a window on its own: Mark,
+ *  13 Dec 2026, "er is een zwevend raam" (the wall was a slab hanging in the night sky). `sill`: the sill and the
+ *  wall under it, drawn over the child who looks out (only her head and shoulders show above it). */
 const nightWindow = ({ sill = false } = {}) =>
   sill
-    ? `<rect x="-80" y="-14" width="160" height="14" rx="3" fill="#fbf7f0" ${S}/>`
-    : `<rect x="-90" y="-170" width="180" height="170" fill="#fbf7f0" ${S}/><path d="M-90 -170h180" stroke="#7a4f2a" stroke-width="6"/><rect x="-66" y="-150" width="132" height="136" rx="4" fill="#ffe8b0" ${S}/><path d="M-66 -82h132" stroke="${INK}" stroke-width="4"/>`;
+    ? `<rect x="-79" y="-32" width="158" height="42" fill="#fbf7f0"/><rect x="-88" y="-44" width="176" height="14" rx="3" fill="#fbf7f0" ${S}/>`
+    : `<rect x="-240" y="-196" width="480" height="206" fill="#fbf7f0" ${S}/>
+    <path d="M-240 -110h126M114 -110h126M-150 -196v206M150 -196v206M-240 -196l90 86M240 -196l-90 86" stroke="#7a4f2a" stroke-width="6"/>
+    <path d="M-250 -192h500l-14 -28h-472z" fill="#c4543f" ${S}/><path d="M-226 -206h452" stroke="#a5402f" stroke-width="2.4"/>
+    <rect x="-112" y="-156" width="34" height="122" rx="3" fill="#5f8f4c" ${S}/><rect x="78" y="-156" width="34" height="122" rx="3" fill="#5f8f4c" ${S}/>
+    <path d="M-95 -144v98M95 -144v98" stroke="#4a7a3c" stroke-width="2.4"/>
+    <rect x="-76" y="-162" width="152" height="132" rx="4" fill="#7a4f2a" ${S}/><rect x="-66" y="-152" width="132" height="112" rx="4" fill="#ffe8b0" ${S}/><path d="M-66 -96h132" stroke="${INK}" stroke-width="4"/>`;
 
 /** The hill of the earth folk, with a round little door in it (Aardmannetjes 6). */
 const hillDoor = () => `<rect x="40" y="-92" width="16" height="30" rx="3" fill="#a8a0b8" ${S2}/><path d="M44 -98q-6 -8 0 -14t0 -14M54 -98q-6 -8 0 -14t0 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-110 0q40 -90 110 -90q70 0 110 90z" fill="#8bd17c" ${S}/><path d="M-22 0v-40q22 -26 44 0v40z" fill="#a0703f" ${S}/><circle cx="12" cy="-18" r="3" fill="#ffd166"/><path d="M-60 -30l6 -10 6 10M50 -40l5 -8 5 8" fill="none" stroke="#5fa04a" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -432,7 +455,7 @@ const LL_BACKGROUNDS = Object.freeze({
   // Kampen: the IJssel, the town on the far bank
   river: () => `${rect('#e3f1ff')}${place(cloud(), 320, 50, 0.8)}${towers(40, 168)}${gables(200, 168, 4, 0.7)}<path d="M0 166h400v14H0z" fill="#9fd67a" ${S}/><path d="M0 180h400V${H}H0z" fill="#7fb8e0"/>${waveLine(206)}${waveLine(232)}<path d="M0 254q200 -10 400 0V${H}H0z" fill="#9fd67a" ${S}/>`,
   // Kampen: the market square, the feast
-  square: () => `${rect('#fde3ee')}${gables(4, 210, 9)}<path d="M0 210h400V${H}H0z" fill="#d9c4a0" ${S}/><path d="M0 240h400M0 270h400M60 210v90M150 210v90M250 210v90M340 210v90" stroke="#c4ad88" stroke-width="2"/>${place(garland(), 200, 40, 1)}`,
+  square: () => `${rect('#fde3ee')}${gables(4, 210, 9)}<path d="M0 210h400V${H}H0z" fill="#d9c4a0" ${S}/><path d="M0 240h400M0 270h400M60 210v90M150 210v90M250 210v90M340 210v90" stroke="#c4ad88" stroke-width="2"/><path d="M20 36V216M380 36V216" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 36V216M380 36V216" stroke="#c4874f" stroke-width="3" stroke-linecap="round"/>${place(garland(), 200, 40, 1)}`,
   // Kinderdijk: the storm, the high water the morning after, the dyke
   storm: () => `${rect('#9aa5bf')}${place(cloud('#c9cfdd'), 90, 60, 1.2)}${place(cloud('#c9cfdd'), 300, 50, 1.3)}<path d="M0 186q200 -10 400 0v20H0z" fill="#7fae6a" ${S}/><path d="M0 204q200 -10 400 0V${H}H0z" fill="#6f98bf" ${S}/>${waveLine(224, 0, 400, 40, '#dfe8f2')}${waveLine(258, 0, 400, 40, '#dfe8f2')}`,
   flood: () => `${rect('#ffe6c4')}${sun(320, 70, 26)}<path d="M0 150h400v30H0z" fill="#9fd67a"/>${place(icon({ id: 'ZH' }), 70, 168, 0.55)}${place(icon({ id: 'ZH' }), 150, 166, 0.45)}${place(icon({ id: 'ZH' }), 340, 168, 0.5)}<path d="M0 172q200 -6 400 0V${H}H0z" fill="#8cc6e8" ${S}/>${waveLine(206)}${waveLine(244)}`,

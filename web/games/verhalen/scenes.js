@@ -13,13 +13,21 @@
 //   'on'     standing or sitting on another thing of the scene, named by `by` (a bird on a bush, mice on a table);
 //   'held'   held, carried or hanging, by the thing named in `by` (a fish on the fishers' pole, a mouse on a paw);
 //   'perch'  on a branch the background draws (FLOORS[bg].perch);
-//   'wall'   on a wall the background draws (a shelf, a window seen from outside).
+//   'wall'   on a wall the background draws (a shelf on the kitchen wall).
+// A thing on or held by another is drawn after it, in front (a rider after his horse, a bird after its post), unless it
+// sits *in* it, `in: true` (fishers in a boat: drawn first, the hull's side in front of their legs), or rests behind it,
+// `behind: true` (the carrying pole on the fishers' shoulders, behind their heads and hands). A window seen from
+// outside is never a window on its own: it is in a wall that stands on the ground and runs out of the picture (WALLED).
+// Mark, 13 Dec 2026, after this lint had passed them: "de broers zitten erin ipv erop gezadeld" and "er is een zwevend raam".
 // tests/verhalen-scenes.test.js holds every scene to it, and keeps each story's characters in their colours.
 
 /** Things without weight: they need nothing under them. */
 export const MARKS = Object.freeze(['cloud', 'sparkles', 'notes', 'heart', 'love', 'zzz', 'bulb', 'confetti', 'wind', 'rumble', 'shake', 'stomp', 'speed', 'rain', 'sand', 'garland', 'dream', 'water', 'sling']);
 /** Things that live on the water: their place is in the background's water. */
 export const AFLOAT = Object.freeze(['boat', 'ship', 'sturgeon', 'lily', 'splash', 'ripples', 'reflection', 'sandbank', 'bridge']);
+/** Things that are a piece of a building's wall with a window in it, seen from outside: the wall must stand on the
+ *  ground and run out of the picture on both sides (tests/verhalen-scenes.test.js measures it). */
+export const WALLED = Object.freeze(['nightWindow']);
 /** Poses in which a thing may be in the air. */
 export const AIR_POSES = Object.freeze(['fly', 'jump', 'float']);
 /** The biggest a thing may be drawn on the far ground (perspective: far things are small). */
@@ -95,9 +103,9 @@ export const SCENES = Object.freeze({
   'schildpad.8': {
     bg: 'meadow',
     items: [
-      ['bird', 296, 160, 0.8, { colour: '#4f8fe0', pose: 'happy', on: 'on', by: 'finish' }],
       ['frog', 360, 246, 0.75, { pose: 'cheer' }],
       ['finish', 250, 252, 1.15],
+      ['bird', 296, 160, 0.8, { colour: '#4f8fe0', pose: 'happy', on: 'on', by: 'finish' }],
       ['confetti', 250, 150, 1.2],
       ['tortoise', 250, 256, 0.95, { pose: 'happy' }],
       ['hare', 90, 256, 0.9, { pose: 'run' }],
@@ -165,7 +173,7 @@ export const SCENES = Object.freeze({
     bg: 'burrow',
     items: [
       ['mouse', 120, 272, 1.05, { pose: 'hold' }],
-      ['box', 120, 214, 1, { on: 'held', by: 'mouse' }],
+      ['box', 120, 226, 1.3, { on: 'held', by: 'mouse' }], // held up in its two raised paws, one each side
       ['mouse', 60, 276, 0.75, { pose: 'wave', fur: '#cdb8a4' }],
       ['person', 260, 270, 1.05, { who: 'grandpa', pose: 'give' }],
       ['mouse', 340, 276, 0.75, { pose: 'wave' }],
@@ -409,7 +417,7 @@ export const SCENES = Object.freeze({
     ],
   },
   'stavoren.7': { bg: 'harbour', items: [['sandbank', 290, 236, 1.2, { sprouts: true }], ['folk', 90, 286, 1.05, { who: 'townC', pose: 'point', face: 'oh' }], ['folk', 170, 288, 0.95, { who: 'townA', face: 'oh' }]] },
-  'stavoren.8': { bg: 'harbour', items: [['ship', 380, 206, 0.4], ['sandbank', 280, 236, 1.3, { sprouts: true }], ['folk', 100, 286, 1.15, { who: 'lady', face: 'quiet' }]] },
+  'stavoren.8': { bg: 'harbour', items: [['ship', 356, 206, 0.4], ['sandbank', 280, 236, 1.3, { sprouts: true }], ['folk', 100, 286, 1.15, { who: 'lady', face: 'quiet' }]] },
   'stavoren.9': {
     bg: 'harbour',
     items: [
@@ -423,13 +431,13 @@ export const SCENES = Object.freeze({
   },
 
   // De Kamper steur (Overijssel)
-  'steur.1': { bg: 'river', items: [['folk', 108, 214, 0.75, { who: 'fisherA', pose: 'wave', on: 'on', by: 'boat' }], ['folk', 146, 214, 0.75, { who: 'fisherB', on: 'on', by: 'boat' }], ['boat', 180, 236, 1.4]] },
+  'steur.1': { bg: 'river', items: [['folk', 108, 214, 0.75, { who: 'fisherA', pose: 'wave', on: 'on', by: 'boat', in: true }], ['folk', 146, 214, 0.75, { who: 'fisherB', on: 'on', by: 'boat', in: true }], ['boat', 180, 236, 1.4]] },
   // the catch lies across the boat, on its side (Mark, 11 Dec 2026: "de vis zweeft voor de mensen... niets houdt hem vast")
   'steur.2': {
     bg: 'river',
     items: [
-      ['folk', 90, 214, 0.75, { who: 'fisherA', pose: 'up', face: 'oh', on: 'on', by: 'boat' }],
-      ['folk', 128, 214, 0.75, { who: 'fisherB', pose: 'up', face: 'oh', on: 'on', by: 'boat' }],
+      ['folk', 112, 214, 0.75, { who: 'fisherA', pose: 'up', face: 'oh', on: 'on', by: 'boat', in: true }], // both inside the hull, none of a foot under it
+      ['folk', 146, 214, 0.75, { who: 'fisherB', pose: 'up', face: 'oh', on: 'on', by: 'boat', in: true }],
       ['boat', 180, 236, 1.5, { sail: false }],
       ['sturgeon', 220, 191, 1, { pose: 'held', on: 'on', by: 'boat' }],
     ],
@@ -439,7 +447,7 @@ export const SCENES = Object.freeze({
     bg: 'river',
     items: [
       ['folk', 84, 290, 1.05, { who: 'mayor', pose: 'point' }],
-      ['yoke', 275, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk' }],
+      ['yoke', 275, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
       ['folk', 200, 292, 0.9, { who: 'fisherA', pose: 'point' }],
       ['folk', 350, 292, 0.9, { who: 'fisherB', pose: 'point', flip: true }],
       ['sturgeon', 275, 283, 0.8, { pose: 'held', on: 'held', by: 'yoke' }],
@@ -453,14 +461,14 @@ export const SCENES = Object.freeze({
     bg: 'river',
     items: [
       ['folk', 70, 290, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }],
-      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk' }],
+      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
       ['folk', 180, 292, 0.9, { who: 'fisherA', pose: 'point', face: 'happy' }],
       ['folk', 330, 292, 0.9, { who: 'fisherB', pose: 'point', face: 'happy', flip: true }],
       ['sturgeon', 255, 283, 0.8, { bell: true, pose: 'held', on: 'held', by: 'yoke' }],
       ['sling', 255, 238, 1, { h: 8, fh: 36 }],
     ],
   },
-  'steur.7': { bg: 'river', items: [['splash', 250, 232, 0.6], ['sturgeon', 320, 236, 0.7, { bell: true }], ['water', 320, 224, 1, { w: 130 }], ['folk', 80, 292, 0.95, { who: 'fisherA' }], ['folk', 150, 290, 1, { who: 'mayor', pose: 'wave' }]] },
+  'steur.7': { bg: 'river', items: [['sturgeon', 320, 236, 0.7, { bell: true }], ['water', 320, 224, 1, { w: 130 }], ['splash', 250, 232, 0.6], ['folk', 80, 292, 0.95, { who: 'fisherA' }], ['folk', 150, 290, 1, { who: 'mayor', pose: 'wave' }]] },
   'steur.8': {
     bg: 'river',
     items: [
@@ -474,7 +482,8 @@ export const SCENES = Object.freeze({
     bg: 'square',
     items: [
       ['folk', 70, 286, 1.05, { who: 'mayor', pose: 'up', face: 'happy' }],
-      ['pancakes', 200, 280, 1.4],
+      ['table', 206, 288, 1.1], // the pancakes on a table, a plate of them as big as a plate
+      ['pancakes', 206, 260, 1, { on: 'on', by: 'table' }],
       ['folk', 300, 286, 0.95, { who: 'fisherB', pose: 'wave', face: 'happy' }],
       ['folk', 360, 290, 0.9, { who: 'kidA', pose: 'up', face: 'happy' }],
       ['folk', 140, 290, 0.9, { who: 'kidB', face: 'happy' }],
@@ -507,9 +516,9 @@ export const SCENES = Object.freeze({
   'kinderdijk.2': {
     bg: 'dykestorm',
     items: [
-      ['cow', 30, 200, 0.55],
-      ['folk', 64, 214, 0.75, { who: 'townA' }],
-      ['folk', 102, 216, 0.7, { who: 'kidB' }],
+      ['cow', 36, 200, 0.55], // its head shows: the people stand beside it, not in front of it
+      ['folk', 88, 214, 0.75, { who: 'townA' }],
+      ['folk', 122, 218, 0.7, { who: 'kidB' }],
       ['folk', 150, 230, 0.75, { who: 'townB', pose: 'wave' }],
       ['hen', 112, 244, 0.6],
     ],
@@ -536,7 +545,9 @@ export const SCENES = Object.freeze({
   },
   'aardmannetjes.2': { bg: 'kitchen', items: [['shelf', 140, 160, 1.2, { empty: true, on: 'wall' }], ['folk', 280, 282, 1.25, { who: 'lotte', pose: 'up', face: 'oh' }]] },
   'aardmannetjes.3': { bg: 'kitchen', items: [['shelf', 140, 160, 1.2, { on: 'wall' }], ['sparkles', 150, 96, 1], ['folk', 280, 282, 1.25, { who: 'lotte', face: 'happy' }]] },
-  'aardmannetjes.4': { bg: 'nighthills', items: [['nightWindow', 200, 296, 1.1], ['folk', 200, 300, 1.4, { who: 'lotte', face: 'oh', on: 'on', by: 'nightWindow' }], ['nightWindow', 200, 300, 1.1, { sill: true }]] },
+  // Lotte at the window of the farmhouse, seen from outside: the window in the house's wall, which stands on the ground (Mark, 13 Dec 2026:
+  // "er is een zwevend raam"); she stands inside, the sill and the wall under it in front of her
+  'aardmannetjes.4': { bg: 'nighthills', items: [['nightWindow', 200, 300, 0.9], ['folk', 200, 300, 1.3, { who: 'lotte', face: 'oh', on: 'on', by: 'nightWindow' }], ['nightWindow', 200, 300, 0.9, { sill: true }]] },
   'aardmannetjes.5': {
     bg: 'nighthills',
     items: [
@@ -575,7 +586,8 @@ export const SCENES = Object.freeze({
     ],
   },
   'beiaard.2': { bg: 'ardennes', items: [['horse', 250, 276, 0.85], ['folk', 90, 282, 1.05, { who: 'reinout', pose: 'point', face: 'oh' }]] },
-  'beiaard.3': { bg: 'fields', items: [['stream', 200, 276, 1], ['horse', 196, 262, 0.85, { riders: 1, pose: 'jump', on: 'air' }]] },
+  // the horse over the stream, in mid-leap: the stream runs under its legs (it ran in front of the horse, which jumped on the grass behind it)
+  'beiaard.3': { bg: 'fields', items: [['stream', 200, 258, 1], ['horse', 196, 262, 0.85, { riders: 1, pose: 'jump', on: 'air' }]] },
   'beiaard.4': { bg: 'fields', items: [['horse', 260, 270, 0.85, { riders: 1 }], ['folk', 50, 282, 0.9, { who: 'adelaert', pose: 'point' }], ['folk', 100, 284, 0.9, { who: 'writsaert', face: 'oh' }], ['folk', 150, 282, 0.9, { who: 'ritsaert' }]] },
   'beiaard.5': { bg: 'fields', items: [['horse', 250, 270, 0.75, { riders: 2 }], ['sparkles', 230, 100, 1], ['folk', 56, 284, 0.9, { who: 'writsaert', pose: 'up', face: 'happy' }], ['folk', 110, 284, 0.9, { who: 'ritsaert', pose: 'wave', face: 'happy' }]] },
   'beiaard.6': { bg: 'fields', items: [['horse', 186, 272, 0.66, { riders: 4 }]] },
@@ -604,14 +616,15 @@ export const SCENES = Object.freeze({
   'vosraaf.2': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true, on: 'perch' }], ['fox', 300, 256, 1.15, { pose: 'sniff', flip: true }]] },
   'vosraaf.3': { bg: 'oak', items: [['raven', 180, 112, 1.5, { cheese: true, flip: true, on: 'perch' }], ['fox', 270, 256, 1.15, { pose: 'talk', flip: true }]] },
   'vosraaf.4': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sing', flip: true, on: 'perch' }], ['fox', 270, 256, 1.15, { pose: 'sniff', flip: true }], ['cheese', 200, 258, 0.6]] },
-  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad', flip: true, on: 'perch' }], ['fox', 320, 256, 1.1, { pose: 'stand', cheese: true }]] },
+  'vosraaf.5': { bg: 'oak', items: [['raven', 180, 112, 1.5, { pose: 'sad', flip: true, on: 'perch' }], ['fox', 306, 256, 1.1, { pose: 'stand', cheese: true }]] },
 
   // De leeuw en de muis (Esopet XVIII)
   'leeuwmuis.1': { bg: 'savanna', items: [['lion', 180, 252, 1.3, { pose: 'sleep' }], ['zzz', 270, 150, 1.2], ['mouse', 240, 184, 0.45, { pose: 'dance', on: 'on', by: 'lion' }]] },
   // held: the mouse on the lion's big front paw
   'leeuwmuis.2': { bg: 'savanna', items: [['lion', 140, 256, 1.15, { pose: 'hold' }], ['mouse', 246, 245, 0.6, { pose: 'wonder', on: 'held', by: 'lion' }]] },
   'leeuwmuis.3': { bg: 'savanna', items: [['lion', 150, 256, 1.15, { pose: 'laugh' }], ['mouse', 320, 256, 0.55, { pose: 'dance' }]] },
-  'leeuwmuis.4': { bg: 'savanna', items: [['lion', 190, 252, 1.2, { pose: 'caught' }], ['net', 204, 254, 1.3]] },
+  // the net lies over the lion (placed where the lion is, at its size) and hangs down to the ground: a net, not a cage
+  'leeuwmuis.4': { bg: 'savanna', items: [['lion', 190, 252, 1.2, { pose: 'caught' }], ['net', 190, 252, 1.2, { on: 'on', by: 'lion' }]] },
   'leeuwmuis.5': { bg: 'savanna', items: [['netOpen', 190, 262, 1.2], ['lion', 160, 256, 1.15, { pose: 'happy' }], ['mouse', 280, 256, 0.6, { pose: 'wave' }], ['heart', 236, 150, 1]] },
 
   // De stadsmuis en de veldmuis (Esopet XII)
