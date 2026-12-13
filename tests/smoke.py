@@ -14321,9 +14321,10 @@ def web_unlock(browser, base, problems):
     if page.inner_text("#ov-text") != "Zo werkt het:" or len(steps) != 4 or "Stripe" not in steps[0] or "Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart)" not in steps[1] \
             or "meteen op het scherm" not in steps[2] or "per mail" not in steps[2] or "Ik heb al een code" not in steps[3]:
         problems.append(f"unlock: the how-it-works steps are {page.inner_text('#ov-text')!r} {steps}")
-    # where the code works and where not, before paying (Mark, 3 Dec 2026)
+    # where the code works and where not, before paying (Mark, 3 Dec 2026); mostly in the app? buy there (Mark, 13 Dec 2026)
     note = page.inner_text("#ov-note") if page.is_visible("#ov-note") else ""
-    if not all(w in note for w in ("elke recente browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app")):
+    if not all(w in note for w in ("voor spelen in de browser", "elke recente browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app",
+                                   "vooral in de app", "Google Play (€1)", "App Store (€0,99)")):
         problems.append(f"unlock: the line where the code works is {note!r}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")
@@ -14880,7 +14881,9 @@ def web_unlock_native(browser, base, problems):
     dom = page.evaluate("document.documentElement.outerHTML + document.body.innerText")
     if page.locator("#btn-code").count():
         problems.append("unlock native: Settings has the website's code button")
-    for word in ("buymeacoffee", "Buy Me a Coffee", "stripe", "Stripe", "Naar betalen", "Ik heb al een code", "ik heb een code", "btn-code", "Voor ouders: volledige versie"):
+    # nor the website's buying advice (Mark, 13 Dec 2026: website text only, never a pointer to paying elsewhere in the app)
+    for word in ("buymeacoffee", "Buy Me a Coffee", "stripe", "Stripe", "Naar betalen", "Ik heb al een code", "ik heb een code", "btn-code", "Voor ouders: volledige versie",
+                 "voor spelen in de browser", "vooral in de app", "liever in de app"):
         if word in dom:
             problems.append(f"unlock native: {word!r} is in the app's page")
     page.click("#btn-transfer")

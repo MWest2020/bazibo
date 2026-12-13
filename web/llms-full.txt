@@ -8,7 +8,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - No ads, no analytics, no trackers, no cookies, no account. The games make no network requests outside the site itself; a Content Security Policy enforces it. The one exception, on the website: when an adult enters a code for the full version, the code and a random device number are sent once, to count on how many devices it works.
 - Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.
 - Works offline: the website after the first visit, the app always.
-- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
+- Price: every game has a free part. One purchase of €1 opens everything in every game, once: no separate packs, no subscription. In the app through Google Play (€1) or the App Store (€0.99), recommended for families who mostly play in the app; the purchase works only in the app. In the browser as a Bazibo code (works in browsers on up to 10 devices, and in the Android app too).
 - Languages: Dutch, English and German (the word games are not in German yet).
 - Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
 - Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).

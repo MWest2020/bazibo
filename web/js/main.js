@@ -1171,7 +1171,9 @@ function showWebFull() {
     title: t('offer.title'),
     text: t('code.buyText'),
     steps: [t('code.step1'), t('code.step2', price), t('code.step3'), t('code.step4')],
-    note: t(isOn('app-code-ios-site') ? 'code.whereIos' : 'code.where'), // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19 once Apple approved it, #163)
+    // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19 once Apple approved it, #163),
+    // then: mostly in the app? buy in the app (Mark, 13 Dec 2026). Website only: this card never exists in the app
+    note: `${t(isOn('app-code-ios-site') ? 'code.whereIos' : 'code.where')} ${t('code.appFirst')}`,
     buttons: [[t('code.buy', price), 'big primary', openPayPage], [t('code.have'), 'big secondary', () => askCode()], later],
   });
 }

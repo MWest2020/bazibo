@@ -43,9 +43,14 @@ works in four numbered steps ("Zo werkt het: 1) Tik op 'Naar betalen': je gaat n
 2) Betaal €1 via Stripe (bijvoorbeeld iDEAL of kaart) en vul je e-mailadres in. 3) Na het betalen zie je je code
 meteen op het scherm. Je krijgt hem ook per mail. 4) Tik daar op 'Ontgrendel
 Bazibo' of op de link in de mail, of kies hier 'Ik heb al een code'."; Mark: "als de flow maar duidelijk
-is"), with one line under the steps that says where the code works (`code.where`, Mark 3 Dec 2026,
-after a buyer could not use it in the Android app: "De code werkt in elke recente browser van je gezin (tot
-10 apparaten) en in de Android-app vanaf versie 1.17, niet in de iPhone- en iPad-app."), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
+is"), with a note under the steps that says where the code works (`code.where`, Mark 3 Dec 2026,
+after a buyer could not use it in the Android app; `code.whereIos` once `'app-code-ios-site'` is on) and
+then that a family who mostly plays in the app is better off buying there (`code.appFirst`, Mark
+13 Dec 2026; see [Buying in the app first](#buying-in-the-app-first)): "Deze code is voor spelen in de
+browser: hij werkt in elke recente browser van je gezin (tot 10 apparaten) en ook in de Android-app
+vanaf versie 1.17, nog niet in de iPhone- en iPad-app. Speelt je kind vooral in de app? Koop de
+volledige versie dan liever in de app zelf, via Google Play (€1) of de App Store (€0,99). Die aankoop
+geldt alleen in de app."), then "Naar betalen (€1)" (`PAY_URL` in `unlock-code.js`, opened in a new tab with `opener`
 cut, never fetched), "Ik heb al een code" (paste the code, or "Scan de QR-code", which opens the
 transfer screen's scanner; it hands a code to the unlock instead of reading it as progress) and
 "Later". The price shown is `WEB_PRICE` (one constant, passed to every string as `{price}`). Settings has a lasting way in too: "Voor ouders: ik heb een code" (`#btn-code`, built by
@@ -56,6 +61,37 @@ on load (or on `hashchange`, when the tab already showed Bazibo) the code is tak
 and the address cleaned with `history.replaceState` before anything else reads it; `?unlock=` works
 too, but the fragment is preferred because it never reaches a web server's access log. The code is
 never logged.
+
+### Buying in the app first
+
+**Why** (Mark's chat, 13 Dec 2026: "codes zijn nu uitwisselbaar toch? misschien anders op site zetten
+dat aankoop per app de voorkeur heeft?"). They are only partly interchangeable: the code works in the
+browser (up to 10 devices) and in the Android app from 1.17, not yet in the iPhone and iPad app
+(`'app-code-ios'` is still `'test'`), and a Play or App Store purchase opens only that store account's
+app and gives no code for the browser. Mark's reason to prefer the store: Stripe takes a fixed amount per
+transaction plus a percentage (Mark: "stripe 30 cent per transactie neemt + %"); on €1 that comes to
+roughly €0,27-0,30 (about 30%), while Google Play and the App Store take 15% under their small-business
+rates. **That reason is never on the site**: no fees, no
+anybody's cut, no pressure, only the advice.
+
+**What the website says** (all of it website only; the card in NL, EN and DE, the pages in NL and EN):
+
+- the card before paying: `code.where` / `code.whereIos`, then `code.appFirst` (one note, `showWebFull`);
+- the terms (Voorwaarden / Terms): the web-only line about the code says it is for the browser, and a
+  web-only paragraph above the table "Waar werkt mijn aankoop?" says which to choose;
+- Vragen en klachten / Help: a web-only question "Koop ik in de app of op de website?" (`#waar-kopen`,
+  `#where-to-buy`), and the line on the full version names "geen losse pakketten" and "Over je kind
+  verzamelen we niets" (issue #368);
+- the game pages and llms.txt (`tools/gen-site.mjs`, website only by `tools/site-only.mjs`).
+
+The iPhone line keeps the `'app-code-ios-site'` logic (`data-release` / `data-release-off`, `isOn`).
+
+**Never in the apps.** Inside the apps there is no pointer to paying elsewhere (Google Play's Payments
+policy, App Store guideline 3.1.1): the card exists only for `unlock.kind === 'code'`, and the pages'
+advice is `data-web-only`. `tests/unlock-code.test.js` (`buy in the app first`) checks the strings, that
+only `showWebFull` uses them, and that no HTML file the apps carry has the advice outside
+`data-web-only`; the smoke parts `unlock` (the note on the website) and `web_unlock_native` (none of
+it in a stand-in Android app) check it in a browser.
 
 **Paying: a Stripe Payment Link** (Mark, 27 Nov 2026). The first build linked to a Buy Me a Coffee
 Extra, but BMC sent the issuer no webhook for real purchases, and BMC's coffee price can only be 3,

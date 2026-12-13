@@ -30,6 +30,10 @@ planned as 1.19), in Settings only: [the code in the iOS app](ios.md#the-code-in
 | On Google Play (€1) | The app on every Android device with the same Google account ("Aankoop herstellen") | The browser, iPhone and iPad |
 | On the App Store (€0,99) | The app on every iPhone and iPad with the same Apple account ("Aankoop herstellen") | The browser, Android |
 
+The website advises a family who mostly plays in the app to buy in the app (Google Play or the App
+Store), and calls the code the way to play in the browser (Mark, 13 Dec 2026; website only:
+[Buying in the app first](../reference/full-version.md#buying-in-the-app-first)).
+
 Parents see the same table on the terms page ([Voorwaarden](../../web/nl/voorwaarden/index.html#waar-werkt),
 [Terms](../../web/en/terms/index.html#where-it-works)); the website row there is web-only. The
 website's card before paying, the code mail and the claim page say it in one line.

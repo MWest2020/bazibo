@@ -314,7 +314,7 @@ test('only unlock-code.js names the payment page and the activation endpoint (an
 });
 
 test('native hidden: the parents\' pages speak of the web code only in data-web-only blocks, shown by store-links.js', () => {
-  const pages = ['nl/privacy/index.html', 'en/privacy/index.html', 'nl/voorwaarden/index.html', 'en/terms/index.html'];
+  const pages = ['nl/privacy/index.html', 'en/privacy/index.html', 'nl/voorwaarden/index.html', 'en/terms/index.html', 'nl/vragen/index.html', 'en/help/index.html'];
   for (const page of pages) {
     const s = readFileSync(join(WEB, page), 'utf8');
     assert.match(s, /data-web-only hidden/, `${page} has its web-only part`);
@@ -322,8 +322,8 @@ test('native hidden: the parents\' pages speak of the web code only in data-web-
     assert.match(s, /script-src 'self'/);
     // every element that says data-web-only also ships hidden
     for (const m of s.matchAll(/<[a-z]+\b[^>]*data-web-only[^>]*>/g)) assert.match(m[0], /\bhidden\b/, `${page}: ${m[0]}`);
-    const rest = s.replace(/<!--[\s\S]*?-->/g, '').replace(/<(section|li|tr|span)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '');
-    assert.doesNotMatch(rest, /Buy Me a Coffee|buymeacoffee|Stripe|api\.westerweel|met een code|with a .?1 code|code van|Bazibo-code|Bazibo code|op de website|on the website/i, `${page}: the web code is mentioned where the app shows it`);
+    const rest = elementsOutside(s, 'data-web-only');
+    assert.doesNotMatch(rest, /Buy Me a Coffee|buymeacoffee|Stripe|api\.westerweel|met een code|with a .?1 code|code van|Bazibo-code|Bazibo code|op de website|on the website|voor spelen in de browser|for playing in the browser|liever in de app|better to buy|kopen in de app of|buying in the app or|in de browser kopen|buy in the browser/i, `${page}: the web code is mentioned where the app shows it`);
   }
 });
 
@@ -967,5 +967,104 @@ test('app code: the Play adapter sets up once, asks again with update(), and nev
   } finally {
     globalThis.window = saved.window;
     globalThis.document = saved.document;
+  }
+});
+
+// Mark, 13 Dec 2026 ("misschien anders op site zetten dat aankoop per app de voorkeur heeft?"): the
+// website says that a family who mostly plays in the app is better off buying in the app, and that the
+// code is for the browser (and the Android app). Website text only: inside the apps there is never a
+// pointer to paying elsewhere (Play's Payments policy, App Store guideline 3.1.1).
+const elementsOutside = (html, attr) => {
+  // drop every element that carries `attr` (and ships hidden), with whatever it holds, nested tags included
+  let out = html.replace(/<!--[\s\S]*?-->/g, '');
+  for (;;) {
+    const open = out.match(new RegExp(`<([a-z][a-z0-9]*)\\b(?=[^>]*\\s${attr}(?=[\\s>=]))(?=[^>]*\\shidden(?=[\\s>=]))[^>]*>`));
+    if (!open) return out;
+    const name = open[1];
+    const tag = new RegExp(`<(/?)${name}\\b[^>]*>`, 'g');
+    tag.lastIndex = open.index + open[0].length;
+    let depth = 1;
+    let end = -1;
+    for (let m; depth && (m = tag.exec(out)); ) {
+      depth += m[1] ? -1 : 1;
+      if (!depth) end = m.index + m[0].length;
+    }
+    assert.ok(end > 0, `unclosed <${name} ${attr}>`);
+    out = out.slice(0, open.index) + out.slice(end);
+  }
+};
+
+test('buy in the app first (Mark, 13 Dec 2026): said on the website before paying, calm, in every language', async () => {
+  const { allStrings } = await import('../web/js/i18n.js');
+  const T = allStrings();
+  for (const lang of ['nl', 'en', 'de']) {
+    const s = T[lang]['code.appFirst'];
+    assert.ok(s, `code.appFirst in ${lang}`);
+    assert.match(s, /Google Play/, lang);
+    assert.match(s, /App Store/, lang);
+    assert.match(s, /Google Play \((€1|1 €)\)/, `${lang}: the Play price`);
+    assert.match(s, /App Store \((€0[,.]99|0,99 €)\)/, `${lang}: the App Store price`);
+    // calm, for parents: no pressure, no fees or anybody's cut (the reason is in the docs, not on the site)
+    assert.doesNotMatch(s, /!|stripe|kosten|fee|commission|provisie|gebühr|cent|%|snel|quick|schnell|nu nog|vandaag|today|heute|laatste|last chance|letzte/i, `${lang}: ${s}`);
+    // the code is for the browser, also the Android app; the iPhone line follows 'app-code-ios-site'
+    assert.match(T[lang]['code.where'], /browser/i, lang);
+    assert.match(T[lang]['code.where'], /Android/, lang);
+    assert.match(T[lang]['code.where'], /(niet|not|not yet|nicht) in (de|the|der) iPhone/, `${lang}: not yet in the iPhone app`);
+    assert.doesNotMatch(T[lang]['code.where'], /1\.19/, lang);
+    assert.match(T[lang]['code.whereIos'], /(in de|in the|in der) iPhone[- ]+(en|and|und) iPad[- ]app (vanaf|from|ab) (versie |version |Version )?1\.19/i, lang);
+    assert.doesNotMatch(T[lang]['code.whereIos'], /niet in|not in|nicht in|noch nicht|not yet|nog niet/i, lang);
+    assert.match(T[lang]['code.where'], /browser/i, lang);
+  }
+  assert.equal(T.nl['code.appFirst'], 'Speelt je kind vooral in de app? Koop de volledige versie dan liever in de app zelf, via Google Play (€1) of de App Store (€0,99). Die aankoop geldt alleen in de app.');
+  assert.equal(T.nl['code.where'], 'Deze code is voor spelen in de browser: hij werkt in elke recente browser van je gezin (tot 10 apparaten) en ook in de Android-app vanaf versie 1.17, nog niet in de iPhone- en iPad-app.');
+  // only the website's card before paying uses them: after the steps, with the flag logic kept
+  const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
+  const card = main.slice(main.indexOf('function showWebFull('), main.indexOf('function openPayPage('));
+  assert.match(card, /note: `\$\{t\(isOn\('app-code-ios-site'\) \? 'code\.whereIos' : 'code\.where'\)\} \$\{t\('code\.appFirst'\)\}`,/);
+  for (const key of ['code.appFirst', 'code.where', 'code.whereIos']) {
+    assert.equal(main.split(`'${key}'`).length - 1, 1, `${key} is used once, in showWebFull`);
+  }
+});
+
+test('buy in the app first: the app build has no "buy on the web" text', async () => {
+  const { allStrings } = await import('../web/js/i18n.js');
+  const { isSiteOnly } = await import('../tools/site-only.mjs');
+  // the strings: only the website's code card (code.*) speaks of a code for the browser; the app's own
+  // strings (appCode.*, offer.app, ...) never name the browser, the website or another way to pay
+  const T = allStrings();
+  for (const [lang, tab] of Object.entries(T)) {
+    for (const [k, v] of Object.entries(tab)) {
+      if (/code/i.test(v) && /browser|website/i.test(v)) assert.match(k, /^code\./, `${lang} ${k}: ${v}`);
+      if (/^(appCode|offer\.(app|buy|restore)|settings\.fullApp)/.test(k)) assert.doesNotMatch(v, /browser|website|stripe|bazibo\.nl|Bazibo-code van|liever in de app|better to buy|lieber in der App/i, `${lang} ${k}`);
+    }
+  }
+  // the pages the apps carry (web/ without the website-only files, tools/strip-site-only.mjs): outside
+  // data-web-only (hidden in the app by store-links.js) not a word about the code for the browser
+  const files = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.html')) files.push(p);
+    }
+  };
+  walk(WEB);
+  const web = /voor spelen in de browser|for playing in the browser|zum Spielen im Browser|liever in de app|better to buy|lieber in der App|Kies dan de Bazibo-code|choose the Bazibo code|Bazibo-code van|€1 Bazibo code|Stripe|op de website|on the website|Bazibo[- ]code|kopen in de app of|buying in the app or/i;
+  let siteOnly = 0;
+  for (const f of files) {
+    const rel = f.slice(WEB.length).split('\\').join('/');
+    const s = readFileSync(f, 'utf8');
+    if (isSiteOnly(rel)) {
+      if (web.test(s)) siteOnly += 1;
+      continue;
+    }
+    // every data-web-only element ships hidden (store-links.js shows it on the website only)
+    for (const m of s.matchAll(/<[a-z][a-z0-9]*\b[^>]*\sdata-web-only(?=[\s>=])[^>]*>/g)) assert.match(m[0], /\shidden(?=[\s>=])/, `${rel}: ${m[0]}`);
+    assert.doesNotMatch(elementsOutside(s, 'data-web-only'), web, `${rel}: the website's buying advice where the app shows it`);
+  }
+  assert.ok(siteOnly > 40, `the game pages say it, and they are website only (${siteOnly})`);
+  // and the advice is there on the website: the terms and the FAQ, NL and EN
+  for (const page of ['nl/voorwaarden/index.html', 'en/terms/index.html', 'nl/vragen/index.html', 'en/help/index.html']) {
+    assert.match(readFileSync(join(WEB, page), 'utf8'), /liever in de app zelf|better to buy the full version in the app itself|better to buy in the app itself/, page);
   }
 });

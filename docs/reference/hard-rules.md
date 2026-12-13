@@ -69,7 +69,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   mail's `#unlock=` link needs no gate. The card before the payment page says how it works in four
   numbered steps (`code.step1`-`4`, Mark: "als de flow maar duidelijk is") and one line where
   the code works and where not (`code.where`; Mark, 3 Dec 2026: "dat de code enkel werkt voor het
-  type device"; the terms pages have the table "Waar werkt mijn aankoop?"). The privacy page shows the email address as plain text, not as a link.
+  type device"; the terms pages have the table "Waar werkt mijn aankoop?"), then that a family who
+  mostly plays in the app is better off buying in the app (`code.appFirst`, Mark 13 Dec 2026; website
+  only, never a fee or pressure). The privacy page shows the email address as plain text, not as a link.
 - The store links on bazibo.nl ("Download in Google Play", "App Store: binnenkort"; on the home
   screen under the tiles and on Plannen / Roadmap) are for parents on the website only: they ship
   `hidden` inside a `data-store-links` block and `web/js/store-links.js` shows them only when it is
