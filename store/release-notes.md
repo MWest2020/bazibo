@@ -8,16 +8,20 @@ the app; web-only changes (the website's code card, the acceptance site) stay ou
 
 ## 1.19.2 (version code 24, 13 Dec 2026; iOS 1.19.2)
 
-Built from `production` 0dc83c9 (the merge of #388, promoted on Mark's "Ingevuld." of 13 Dec 2026, 19:49: Play Data
-safety and App Store App Privacy filled in with the answers in `store/forms.md`). The only change since 1.19.1:
-`app-code-tellen` and `app-code-ios` are on. In the Android app a code a parent already has is counted (one request
-to our own server with the code and a random install number); the iPhone and iPad app takes such a code too, behind
-the parental gate, counted the same way. Kerstsfeer (`kerst`) stays `'test'`, off in the apps.
+Built from `production` after the merge of the Kerstsfeer flag (`kerst: true`, Mark's mail of 13 Dec 2026, 22:28:
+"Verder mag kerst live"), which sits on top of 0dc83c9 (the merge of #388, promoted on Mark's "Ingevuld." of 13 Dec
+2026, 19:49: Play Data safety and App Store App Privacy filled in with the answers in `store/forms.md`). The changes
+since 1.19.1: `app-code-tellen` and `app-code-ios` are on, and so is `kerst`. In the Android app a code a parent
+already has is counted (one request to our own server with the code and a random install number); the iPhone and
+iPad app takes such a code too, behind the parental gate, counted the same way. Kerstsfeer: snow and Christmas
+decorations from 13 December to 6 January; parents can switch it off in Settings › Kerstsfeer. The first 1.19.2 builds from
+0dc83c9 (Android version code 24 never uploaded, iOS build 8.1 never attached) were replaced before any went to a
+store: version code 24 rebuilt, iOS build 9.1.
 
 No version in review is cancelled or replaced: each store gets 1.19.2 automatically once its own 1.19.1 has left
 review (the watcher `bz-1192-watch` on the agent host). Google Play: one edit with the AAB, internal and production completed
 at 100 % like 1.19.1, committed with `ERROR_IF_IN_REVIEW`, once production 1.19.1 is PUBLISHED. App Store: build
-8.1 (ios run 49156948524); once Apple has approved or rejected 1.19.1, version 1.19.2 with these notes and
+9.1; once Apple has approved or rejected 1.19.1, version 1.19.2 with these notes and
 the review notes from `store/forms.md` (the code text and a review code), release after approval, automatically.
 After Apple approves 1.19.2, `app-code-ios-site` goes on (#388, step 6).
 The same notes go to both stores (coordinator's wording, 13 Dec 2026). On Android a code already worked since 1.17;
@@ -25,14 +29,17 @@ the note is still true there.
 
 nl-NL:
 
+> Kerstsfeer: tot 6 januari sneeuw en kerstversiering; uitzetten bij Instellingen.
 > Heb je al een code van de website? Die werkt nu ook in de app.
 
 en-US:
 
+> Christmas look: snow and Christmas decorations until 6 January; switch it off in Settings.
 > Already have a code from the website? It now works in the app too.
 
 de-DE:
 
+> Weihnachtszauber: bis zum 6. Januar Schnee und Weihnachtsschmuck; ausschalten in den Einstellungen.
 > Hast du schon einen Code von der Website? Der funktioniert jetzt auch in der App.
 
 ## 1.19.1 (version code 23, 13 Dec 2026; iOS 1.19.1)

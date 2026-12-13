@@ -42,11 +42,14 @@ test('the window is two dates to change and nothing else; a window inside one ye
   assert.match(read('web/js/kerst.js'), /export const KERST_WINDOW = Object\.freeze\(\{ from: '\d\d-\d\d', to: '\d\d-\d\d' \}\);/, 'one line to change');
 });
 
-test("the flag: 'test' on the acceptance site and the PR previews only, never for players; the switch and the layer need it and the window", () => {
-  assert.equal(RELEASE.kerst, TEST, "kerst ships 'test' until Mark says live");
-  assert.equal(released('kerst'), false, 'off for players');
-  assert.equal(resolveFlags(RELEASE, false).kerst, false, 'off where players are (bazibo.nl, the apps)');
-  assert.equal(resolveFlags(RELEASE, true).kerst, true, 'on in the test build');
+test("the flag: live on Mark's \"Verder mag kerst live\" (13 Dec 2026), or false after a kill; the switch and the layer need it and the window", () => {
+  assert.ok(RELEASE.kerst === true || RELEASE.kerst === false, "kerst: true, or false after a kill; never back to 'test'");
+  assert.equal(released('kerst'), RELEASE.kerst === true, 'for players exactly as release.js says');
+  assert.equal(resolveFlags(RELEASE, false).kerst, RELEASE.kerst, 'where players are (bazibo.nl, the apps) as release.js says');
+  assert.equal(resolveFlags(RELEASE, true).kerst, RELEASE.kerst, 'the test build the same');
+  // the 'test' stage still resolves as every 'test' flag does: off for players, on in a test build
+  assert.equal(resolveFlags({ ...RELEASE, kerst: TEST }, false).kerst, false);
+  assert.equal(resolveFlags({ ...RELEASE, kerst: TEST }, true).kerst, true);
   const xmas = day(2026, 12, 20);
   assert.equal(kerstOffered({ flag: true, date: xmas }), true);
   assert.equal(kerstOffered({ flag: false, date: xmas }), false, 'the flag off: no switch in Settings');
