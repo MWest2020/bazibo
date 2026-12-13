@@ -997,9 +997,9 @@ const elementsOutside = (html, attr) => {
 test('buy in the app first (Mark, 13 Dec 2026): said on the website before paying, calm, in every language', async () => {
   const { allStrings } = await import('../web/js/i18n.js');
   const T = allStrings();
-  for (const lang of ['nl', 'en', 'de']) {
-    const s = T[lang]['code.appFirst'];
-    assert.ok(s, `code.appFirst in ${lang}`);
+  for (const [lang, key] of ['nl', 'en', 'de'].flatMap((l) => [[l, 'code.appFirst'], [l, 'code.appFirstEu']])) {
+    const s = T[lang][key];
+    assert.ok(s, `${key} in ${lang}`);
     assert.match(s, /Google Play/, lang);
     assert.match(s, /App Store/, lang);
     assert.match(s, /Google Play \((€1|1 €)\)/, `${lang}: the Play price`);
@@ -1015,13 +1015,30 @@ test('buy in the app first (Mark, 13 Dec 2026): said on the website before payin
     assert.doesNotMatch(T[lang]['code.whereIos'], /niet in|not in|nicht in|noch nicht|not yet|nog niet/i, lang);
     assert.match(T[lang]['code.where'], /browser/i, lang);
   }
-  assert.equal(T.nl['code.appFirst'], 'Speelt je kind vooral in de app? Koop de volledige versie dan liever in de app zelf, via Google Play (€1) of de App Store (€0,99). Die aankoop geldt alleen in de app.');
+  // until the iPhone app is in the Dutch App Store ('app-store-nl', #187): Google Play plainly, the App Store only "if"
+  assert.equal(T.nl['code.appFirst'], 'Speelt je kind vooral in de app? Koop de volledige versie dan liever in de app zelf: via Google Play (€1), of via de App Store (€0,99) als de iPhone-app in jouw land te krijgen is. Die aankoop geldt alleen in de app.');
+  assert.equal(T.nl['code.appFirstEu'], 'Speelt je kind vooral in de app? Koop de volledige versie dan liever in de app zelf, via Google Play (€1) of de App Store (€0,99). Die aankoop geldt alleen in de app.');
+  for (const lang of ['nl', 'en', 'de']) {
+    assert.match(T[lang]['code.appFirst'], /jouw land|your country|deinem Land/, lang);
+    assert.doesNotMatch(T[lang]['code.appFirstEu'], /jouw land|your country|deinem Land/, lang);
+  }
+  const { RELEASE } = await import('../web/js/release.js');
+  assert.ok(RELEASE['app-store-nl'] === false || RELEASE['app-store-nl'] === true, "'app-store-nl' is a plain switch: true once App Store Connect shows NLD AVAILABLE");
+  for (const page of ['nl/voorwaarden/index.html', 'en/terms/index.html', 'nl/vragen/index.html', 'en/help/index.html']) {
+    const html = readFileSync(join(WEB, page), 'utf8');
+    const on = html.match(/<span data-release="app-store-nl"[^>]*>/g) || [];
+    const off = html.match(/<span data-release-off="app-store-nl"[^>]*>/g) || [];
+    assert.equal(on.length, 1, page);
+    assert.equal(off.length, 1, page);
+    assert.match(on[0], /\shidden>/, `${page}: the plain App Store line ships hidden`);
+    assert.doesNotMatch(off[0], /hidden/, `${page}: the "if" line ships visible`);
+  }
   assert.equal(T.nl['code.where'], 'Deze code is voor spelen in de browser: hij werkt in elke recente browser van je gezin (tot 10 apparaten) en ook in de Android-app vanaf versie 1.17, nog niet in de iPhone- en iPad-app.');
   // only the website's card before paying uses them: after the steps, with the flag logic kept
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   const card = main.slice(main.indexOf('function showWebFull('), main.indexOf('function openPayPage('));
-  assert.match(card, /note: `\$\{t\(isOn\('app-code-ios-site'\) \? 'code\.whereIos' : 'code\.where'\)\} \$\{t\('code\.appFirst'\)\}`,/);
-  for (const key of ['code.appFirst', 'code.where', 'code.whereIos']) {
+  assert.match(card, /note: `\$\{t\(isOn\('app-code-ios-site'\) \? 'code\.whereIos' : 'code\.where'\)\} \$\{t\(isOn\('app-store-nl'\) \? 'code\.appFirstEu' : 'code\.appFirst'\)\}`,/);
+  for (const key of ['code.appFirst', 'code.appFirstEu', 'code.where', 'code.whereIos']) {
     assert.equal(main.split(`'${key}'`).length - 1, 1, `${key} is used once, in showWebFull`);
   }
 });

@@ -14324,7 +14324,7 @@ def web_unlock(browser, base, problems):
     # where the code works and where not, before paying (Mark, 3 Dec 2026); mostly in the app? buy there (Mark, 13 Dec 2026)
     note = page.inner_text("#ov-note") if page.is_visible("#ov-note") else ""
     if not all(w in note for w in ("voor spelen in de browser", "elke recente browser", "tot 10 apparaten", "Android-app vanaf versie 1.17", "niet in de iPhone- en iPad-app",
-                                   "vooral in de app", "Google Play (€1)", "App Store (€0,99)")):
+                                   "vooral in de app", "Google Play (€1)", "App Store (€0,99) als de iPhone-app in jouw land te krijgen is")):
         problems.append(f"unlock: the line where the code works is {note!r}")
     if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
         problems.append("unlock: the how-it-works card scrolls sideways")

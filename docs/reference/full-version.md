@@ -86,6 +86,15 @@ anybody's cut, no pressure, only the advice.
 
 The iPhone line keeps the `'app-code-ios-site'` logic (`data-release` / `data-release-off`, `isOn`).
 
+**The App Store only "if".** The iPhone app is not in the Dutch (EU) App Store yet: Apple's DSA review
+has been pending since 1 Dec 2026 (#187). So the website recommends Google Play (€1) plainly and names
+the App Store (€0,99) only conditionally ("…of via de App Store (€0,99) als de iPhone-app in jouw land
+te krijgen is"), behind the release flag `'app-store-nl'` (`false`). Once App Store Connect shows NLD
+AVAILABLE, set it to `true` and run `npm run stamp`, then promote: the card switches to `code.appFirstEu`, the pages'
+`data-release="app-store-nl"` spans show, and the game pages and llms.txt (`released('app-store-nl')`
+in `tools/gen-site.mjs`) name the App Store plainly. On that day, also update llms.txt's "Apps" line and
+the home screen's "App Store: binnenkort".
+
 **Never in the apps.** Inside the apps there is no pointer to paying elsewhere (Google Play's Payments
 policy, App Store guideline 3.1.1): the card exists only for `unlock.kind === 'code'`, and the pages'
 advice is `data-web-only`. `tests/unlock-code.test.js` (`buy in the app first`) checks the strings, that
