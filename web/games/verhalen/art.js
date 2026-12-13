@@ -64,7 +64,7 @@ function tortoise(pose = 'walk') {
     <path d="M36 -16q6 -10 12 -10" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M36 -16q6 -10 12 -10" fill="none" stroke="${skin}" stroke-width="7" stroke-linecap="round"/>
     <circle cx="48" cy="-24" r="13" fill="${skin}" ${S}/>${face}${cheek(55, -20, 3.4)}
     <path d="M-44 -12C-44 -52 40 -52 40 -12Z" fill="#5fb85a" ${S}/>
-    <path d="M-12 -40h18l8 13 -8 13h-18l-8 -13z" fill="#8fd06c" ${S2}/><path d="M-20 -27h-17M14 -27h18M-12 -40l-8 -6M6 -40l7 -6" fill="none" ${S2}/>
+    <path d="M-12 -40h18l8 13 -8 13h-18l-8 -13z" fill="#8fd06c" ${S2}/><path d="M-20 -27h-17M14 -27h18M-12 -40l-9 4M6 -40l9 4" fill="none" ${S2}/>
     <rect x="-48" y="-16" width="92" height="9" rx="4.5" fill="#f4c95d" ${S}/>`;
 }
 
@@ -98,33 +98,37 @@ function mouse(pose = 'stand', fur = '#b8b3cc') {
   }
   const light = '#e9e6f2';
   const arm = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="9" transform="rotate(${r} ${x} ${y})" fill="${fur}" ${S2}/>`;
-  const arms =
-    pose === 'wave'
-      ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
-      : pose === 'pound'
-        ? `${arm(-13, -22, 30)}${arm(15, -36, -150)}`
-        : pose === 'dance' || pose === 'hold'
-          ? `${arm(-15, -36, 150)}${arm(15, -36, -150)}`
-          : pose === 'gnaw'
-            ? `${arm(-8, -26, -40)}${arm(8, -26, 40)}`
-            : pose === 'wonder'
-              ? `${arm(-12, -30, 70)}${arm(12, -30, -70)}`
-              : `${arm(-13, -22, 30)}${arm(13, -22, -30)}`;
+  // a raised arm (side -1 left, 1 right): from the shoulder up past the ear, drawn after the head so it shows. Until
+  // 13 Dec 2026 raised arms were drawn before the head and its ears covered them: a dancing mouse had no arms, the
+  // mallet hung in the air beside the head and the box of Rijstbal 8 sat on the mouse's ears
+  const up = (side) => `${tube(`M${side * 13} -24Q${side * 25} -28 ${side * 26} -47`, fur, 4.2)}<circle cx="${side * 26}" cy="-48" r="4.2" fill="${fur}" ${S2}/>`;
+  const down = (side) => arm(side * 13, -22, side * -30);
+  const [back, front] =
+    pose === 'wave' || pose === 'pound'
+      ? [down(-1), up(1)]
+      : pose === 'dance' || pose === 'hold'
+        ? ['', `${up(-1)}${up(1)}`]
+        : pose === 'gnaw'
+          ? [`${arm(-8, -26, -40)}${arm(8, -26, 40)}`, '']
+          : pose === 'wonder'
+            ? [`${arm(-12, -30, 70)}${arm(12, -30, -70)}`, '']
+            : [`${down(-1)}${down(1)}`, ''];
   const face =
     pose === 'wonder'
       ? `${eye(-5, -42, 3)}${eye(5, -42, 3)}${oh(0, -32, 2.4)}`
       : pose === 'dance' || pose === 'pound' || pose === 'gnaw'
         ? `${shut(-5, -42, 2.8)}${shut(5, -42, 2.8)}${smile(0, -32, 3.4)}`
         : `${eye(-5, -42, 2.8)}${eye(5, -42, 2.8)}${smile(0, -32, 3.4)}`;
-  // the mallet (kine) in its raised paw: the handle runs from the paw up and out, the head at its top end
-  const mallet = pose === 'pound' ? `<path d="M17 -40L32 -84" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M17 -40L32 -84" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><rect x="18" y="-96" width="30" height="13" rx="5" transform="rotate(19 33 -90)" fill="#b07a4f" ${S2}/>` : '';
+  // the mallet (kine) in its raised paw: the handle runs from the paw up and out, the head at its top end; the paw is
+  // drawn over the handle, so it holds it
+  const mallet = pose === 'pound' ? `<path d="M24 -42L38 -88" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M24 -42L38 -88" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><rect x="24" y="-100" width="30" height="13" rx="5" transform="rotate(19 39 -94)" fill="#b07a4f" ${S2}/>` : '';
   return `<path d="M10 -8q24 2 22 -18q-1 -10 8 -12" fill="none" stroke="#e7a3b5" stroke-width="3" stroke-linecap="round"/>
     <ellipse cx="-7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/><ellipse cx="7" cy="-2" rx="6.5" ry="3.6" fill="#f2b8c6" ${S2}/>
     <ellipse cx="0" cy="-18" rx="14" ry="17" fill="${fur}" ${S}/><ellipse cx="0" cy="-15" rx="8" ry="10" fill="${light}"/>
-    ${mallet}${arms}
+    ${back}
     <circle cx="-12" cy="-51" r="9" fill="${fur}" ${S}/><circle cx="-12" cy="-51" r="5" fill="${CHEEK}"/><circle cx="12" cy="-51" r="9" fill="${fur}" ${S}/><circle cx="12" cy="-51" r="5" fill="${CHEEK}"/>
     <circle cx="0" cy="-39" r="14" fill="${fur}" ${S}/>${face}<circle cx="0" cy="-36" r="2.6" fill="#e86f8b"/>
-    <path d="M-4 -35h-12M-4 -33l-11 3M4 -35h12M4 -33l11 3" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${cheek(-8, -34, 2.6)}${cheek(8, -34, 2.6)}`;
+    <path d="M-4 -35h-12M-4 -33l-11 3M4 -35h12M4 -33l11 3" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${cheek(-8, -34, 2.6)}${cheek(8, -34, 2.6)}${mallet}${front}`;
 }
 
 /** Anansi (or little Ntikuma: `small`), a friendly spider facing us. `pot`: 'front' or 'back'. Poses: stand, wave, climb, oops, laugh. */
@@ -299,7 +303,7 @@ function person(who = 'grandpa', pose = 'stand') {
             : `${sleeve(-19, -56, 14)}${sleeve(19, -56, -14)}`;
   const legs =
     pose === 'sit'
-      ? `<rect x="-16" y="-20" width="34" height="12" rx="6" fill="#5a5a78" ${S}/><ellipse cx="22" cy="-8" rx="8" ry="5" fill="#6b4128" ${S2}/>`
+      ? `<rect x="-16" y="-14" width="34" height="13" rx="6" fill="#5a5a78" ${S}/><ellipse cx="22" cy="-4" rx="8" ry="5" fill="#6b4128" ${S2}/>`
       : `<rect x="-13" y="-26" width="11" height="24" rx="5" fill="#5a5a78" ${S}/><rect x="2" y="-26" width="11" height="24" rx="5" fill="#5a5a78" ${S}/>
          <ellipse cx="-8" cy="-2" rx="9" ry="4.5" fill="#6b4128" ${S2}/><ellipse cx="8" cy="-2" rx="9" ry="4.5" fill="#6b4128" ${S2}/>`;
   const happy = pose === 'dance' || pose === 'give';
@@ -319,8 +323,10 @@ function person(who = 'grandpa', pose = 'stand') {
         : `<path d="M-18 -82q-6 -2 -6 6q4 6 8 4z" fill="${hair}" ${S}/><path d="M18 -82q6 -2 6 6q-4 6 -8 4z" fill="${hair}" ${S}/><path d="M-8 -66q8 10 16 0q-2 8 -8 8q-6 0 -8 -8z" fill="${hair}" ${S2}/>`;
   const bundle = pose === 'walk' ? `<path d="M18 -30q-4 -12 4 -14q4 -6 8 0q8 2 4 14q-8 6 -16 0z" fill="#e85d75" ${S2}/><path d="M22 -44q4 -6 8 0" fill="none" stroke="#ffd166" stroke-width="2.4"/>` : '';
   const turn = pose === 'lean' ? 12 : pose === 'slide' ? -18 : 0;
-  return `<g transform="rotate(${turn})">${legs}<path d="M-22 -24q-2 -38 22 -40q24 2 22 40z" fill="${coat}" ${S}/><path d="M-18 -32h36" stroke="${INK}" stroke-width="2"/><path d="M0 -62v28" stroke="${INK}" stroke-width="1.6"/>
-    ${arms}${bundle}<circle cx="0" cy="-78" r="18" fill="${SKIN}" ${S}/>${top}${face}${cheek(-11, -73, 3.4)}${cheek(11, -73, 3.4)}</g>`;
+  // sitting, the body sits down on the legs on the ground (until 13 Dec 2026 it hung over them with a gap, the legs above the ground)
+  const seat = pose === 'sit' ? 12 : 0;
+  return `<g transform="rotate(${turn})">${legs}<g transform="translate(0 ${seat})"><path d="M-22 -24q-2 -38 22 -40q24 2 22 40z" fill="${coat}" ${S}/><path d="M-18 -32h36" stroke="${INK}" stroke-width="2"/><path d="M0 -62v28" stroke="${INK}" stroke-width="1.6"/>
+    ${arms}${bundle}<circle cx="0" cy="-78" r="18" fill="${SKIN}" ${S}/>${top}${face}${cheek(-11, -73, 3.4)}${cheek(11, -73, 3.4)}</g></g>`;
 }
 
 /** A rice ball (omusubi) with its strip of seaweed and a little face. */
@@ -503,12 +509,12 @@ const BACKGROUNDS = Object.freeze({
   sunset: () => `${rect('#ffd9b0')}${sun(320, 150, 34)}${grass(232, '#9fd67a', '#e8c99a')}${tufts(262)}`,
   forest: () => `${rect('#ffe6c4')}${blob([[30, 150, 50], [100, 120, 44], [340, 130, 56], [400, 160, 40]], '#8cc97a', 2.4)}<path d="M0 230q200 -16 400 0V${H}H0z" fill="#d9b26f" ${S}/>${tufts(262)}`,
   world: () => `${rect('#cfe8ff')}${sun(60, 60)}<path d="M0 200q60 -50 130 -20t140 -30t130 20V${H}H0z" fill="#c4e6a8" ${S}/><path d="M0 240q100 -30 200 0t200 -10V${H}H0z" fill="#9fd67a" ${S}/>`,
-  mountain: () => `${rect('#e3f1ff')}<path d="M0 170l70 -70 50 40 70 -90 90 100 50 -40 70 60V${H}H0z" fill="#b7d3c4" ${S}/><path d="M150 80l40 -30 30 34" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${grass(232, '#a8d68a', '#cfe6b8')}`,
+  mountain: () => `${rect('#e3f1ff')}<path d="M0 170l70 -70 50 40 70 -90 90 100 50 -40 70 60V${H}H0z" fill="#b7d3c4" ${S}/><path d="M163 85l27 -35 29 33" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${grass(232, '#a8d68a', '#cfe6b8')}`,
   slope: () => `${rect('#e3f1ff')}<path d="M0 150l80 -60 60 40 80 -70 90 80 90 -30V${H}H0z" fill="#b7d3c4" ${S}/><path d="M0 180q160 10 400 80V${H}H0z" fill="#a8d68a" ${S}/>`,
   burrow: () => `${rect('#b98b5e')}<ellipse cx="200" cy="170" rx="190" ry="120" fill="#e8c79d" ${S}/><path d="M60 40q20 20 10 50M330 30q-16 24 -6 54" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/>${[[90, 90], [310, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#ffd166" ${S2}/>`).join('')}<path d="M10 260q190 -20 380 0V${H}H10z" fill="#d6ad7c"/>`,
   // the burrow with its lamps out (Rijstbal, deel 2): dim, not black; the shapes still show, nothing hides in it
   burrowDark: () => `${rect('#5e4a63')}<ellipse cx="200" cy="170" rx="190" ry="120" fill="#7d6a84" ${S}/><path d="M60 40q20 20 10 50M330 30q-16 24 -6 54" fill="none" stroke="#4a3a52" stroke-width="3" stroke-linecap="round"/>${[[90, 90], [310, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#9a8fa8" ${S2}/>`).join('')}<path d="M10 260q190 -20 380 0V${H}H10z" fill="#6d5a72"/>`,
-  room: () => `${rect('#f3e3c6')}<rect x="0" y="236" width="${W}" height="64" fill="#d9b987" ${S}/><rect x="250" y="40" width="120" height="96" rx="4" fill="#cfe8ff" ${S}/><path d="M250 120l30 -24 26 18 30 -26 34 30v18h-120z" fill="#a8d68a"/><path d="M310 40v96M250 88h120" stroke="${INK}" stroke-width="2.4"/><rect x="262" y="104" width="18" height="14" fill="#f3e3c6" ${S2}/><path d="M258 106l13 -10 13 10" fill="#b5674a" ${S2}/>`,
+  room: () => `${rect('#f3e3c6')}<rect x="0" y="236" width="${W}" height="64" fill="#d9b987" ${S}/><rect x="250" y="40" width="120" height="96" rx="4" fill="#cfe8ff" ${S}/><path d="M250 120l30 -24 26 18 30 -26 34 30v18h-120z" fill="#a8d68a"/><path d="M310 40v96M250 88h120" stroke="${INK}" stroke-width="2.4"/><rect x="262" y="104" width="18" height="14" fill="#f3e3c6" ${S2}/><path d="M258 106l13 -10 13 10" fill="#b5674a" ${S2}/><rect x="250" y="40" width="120" height="96" rx="4" fill="none" ${S}/>`, // the frame again over the hills in the pane
   lake: () => `${rect('#fff0d6')}${sun(70, 54, 22)}<path d="M0 150q100 -24 200 -6t200 -10V${H}H0z" fill="#9ccf86"/><ellipse cx="270" cy="200" rx="170" ry="40" fill="#8cc6e8" ${S}/><path d="M0 232q140 -10 400 6V${H}H0z" fill="#b8dc8a" ${S}/>${place(lily(), 300, 206, 0.6)}${tufts(262)}`,
   jungle: () => `${rect('#d7efc9')}${blob([[20, 60, 50], [90, 30, 40], [180, 50, 36], [280, 30, 44], [370, 60, 50]], '#6cbf5a', 2.4)}<path d="M40 0v120M150 0v80M330 0v110" stroke="${LEAF2}" stroke-width="5"/><path d="M0 236q200 -14 400 0V${H}H0z" fill="#a8d68a" ${S}/>`,
   party: () => `${rect('#fde3ee')}${place(cloud(), 70, 110, 1.2)}${place(cloud(), 330, 90, 1.1)}<path d="M0 230q50 -40 110 -16q50 -40 110 -6q60 -40 110 -4q40 -20 70 0V${H}H0z" fill="#fff" ${S}/>${bunting()}`,

@@ -9,8 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STORIES, scenesOf } from '../web/games/verhalen/stories.js';
-import { SCENES, FLOORS, MARKS, AFLOAT, AIR_POSES, FAR_SCALE } from '../web/games/verhalen/scenes.js';
-import { BACKGROUND_IDS } from '../web/games/verhalen/art.js';
+import { SCENES, FLOORS, MARKS, AFLOAT, AIR_POSES, FAR_SCALE, WALLED } from '../web/games/verhalen/scenes.js';
+import { BACKGROUND_IDS, THINGS } from '../web/games/verhalen/art.js';
 
 /** A closed path of the backgrounds (M L H V Q T, absolute or relative, Z) as a polygon of points. */
 function polygon(d) {
@@ -182,7 +182,68 @@ test('the support words in the scenes are the ones the lint knows', () => {
   for (const [id, sc] of Object.entries(SCENES)) {
     for (const [kind, , , , o = {}] of sc.items) {
       if ('by' in o) assert.ok(['on', 'held'].includes(o.on), `${id}: ${kind} has a by but is not on or held`);
+      if ('in' in o) assert.ok(o.on === 'on' && o.in === true, `${id}: ${kind} is in something only as on: 'on', in: true`);
       if (o.on === 'air') assert.ok(AIR_POSES.includes(o.pose), `${id}: ${kind} in the air`);
     }
+  }
+});
+
+// ---- what the eye saw and this lint did not (Mark, 13 Dec 2026, after #349 had passed every scene) ----
+// "Beiaard the horse, de broers zitten erin ipv erop gezadeld" and, of Lotte at the window, "er is een zwevend raam".
+// tools/verhalen_shots.py renders every page to look at; these rules catch the kinds of mistake that were found.
+
+test('a thing on or held by another is drawn after it, in front; only a thing that sits in it (in: true) comes first', () => {
+  const wrong = [];
+  for (const [id, sc] of Object.entries(SCENES)) {
+    sc.items.forEach(([kind, , , , o = {}], i) => {
+      if (!['on', 'held'].includes(o.on)) return;
+      const j = sc.items.findIndex(([k]) => k === o.by);
+      if (j < 0) return; // the floating test names it
+      if (o.in ? j < i : j > i) wrong.push(`${id} #${i} ${kind}: ${o.in ? 'in' : o.on} a ${o.by}, but drawn ${o.in ? 'after' : 'before'} it`);
+    });
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** The rects of an SVG string, as numbers: [{ x, y, w, h }]. */
+const rects = (svg) => [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] }));
+
+test('a window seen from outside sits in a wall that stands on the ground and runs out of the picture on both sides', () => {
+  for (const [id, sc] of Object.entries(SCENES)) {
+    for (const [kind, x, y, s = 1, o = {}] of sc.items) {
+      if (!WALLED.includes(kind) || o.sill) continue;
+      const [wall, ...rest] = rects(THINGS[kind](o));
+      assert.ok(wall, `${id}: ${kind} draws no wall`);
+      assert.ok(wall.y + wall.h >= 0, `${id}: ${kind}'s wall does not reach the ground`);
+      assert.ok(x + wall.x * s <= 0 && x + (wall.x + wall.w) * s >= 400, `${id}: ${kind}'s wall ends inside the picture: it would hang in the air`);
+      assert.ok(y + (wall.y + wall.h) * s >= 300 - 6, `${id}: ${kind}'s wall stops above the bottom of the picture`);
+      // and every other rect of it (the window, the shutters) lies inside that wall
+      for (const r of rest) assert.ok(r.x >= wall.x && r.x + r.w <= wall.x + wall.w && r.y >= wall.y && r.y + r.h <= wall.y + wall.h, `${id}: a part of ${kind} sticks out of its wall`);
+    }
+  }
+});
+
+test('a rider sits on the horse: the body first, then the blanket, then each brother with a leg over the side', () => {
+  for (const riders of [0, 1, 2, 3, 4]) {
+    for (const pose of ['stand', 'run', 'jump']) {
+      const svg = THINGS.horse({ riders, pose });
+      const body = svg.indexOf('height="52"'); // the horse's body
+      const legs = [...svg.matchAll(/stroke="#4a3f6b"/g)].map((m) => m.index); // a brother's leg (his trousers)
+      const seats = [...svg.matchAll(/<g transform="translate\(-?[\d.]+ -112\)">/g)].map((m) => m.index); // a brother, seated on the back
+      assert.ok(body >= 0, 'the body');
+      assert.equal(seats.length, riders, `${riders} riders, ${pose}`);
+      assert.equal(legs.length, riders, `${riders} riders, ${pose}: one leg over the side each`);
+      for (const at of [...legs, ...seats]) assert.ok(at > body, `${riders} riders, ${pose}: a rider drawn before (inside) the horse's body`);
+      if (riders) assert.ok(svg.indexOf('fill="#e85d75" stroke') > body && svg.indexOf('fill="#e85d75" stroke') < Math.min(...seats), 'the blanket lies on the body, under the riders');
+    }
+  }
+});
+
+test('a mouse with a raised arm (waving, dancing, holding up, pounding) has it drawn over its head, where it shows', () => {
+  for (const pose of ['wave', 'dance', 'hold', 'pound']) {
+    const svg = THINGS.mouse(pose);
+    const head = svg.indexOf('<circle cx="0" cy="-39" r="14"');
+    const raised = svg.lastIndexOf('cy="-48" r="4.2"'); // the paw at the top of a raised arm
+    assert.ok(head >= 0 && raised > head, `${pose}: the raised arm is hidden behind the head`);
   }
 });
