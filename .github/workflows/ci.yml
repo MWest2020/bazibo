@@ -107,6 +107,7 @@ jobs:
         run: |
           bundle exec ruby -e '
             require "fastlane"
+            Fastlane.load_actions
             Fastlane::FastFile.new(File.expand_path("fastlane/Fastfile"))
             svc = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
             seen = []
