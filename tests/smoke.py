@@ -15526,7 +15526,11 @@ def web_unlock_as_shipped(browser, base, problems):
             page.click("#ov-buttons button >> text=Annuleren")
             page.wait_for_timeout(200)
             press("code", "#btn-app-code")
+            n = page.evaluate("(window.__csp || []).length")
             app_code_flow(page, codes["a"], problems, f"unlock shipped {platform}", want=card)
+            if browser.browser_type.name == "webkit":  # its one screenshot's style, as in shot(): that one only
+                page.evaluate("""(n) => { const c = window.__csp || []; const i = c.indexOf('style-src-elem inline', n);
+                  if (i >= 0) c.splice(i, 1); }""", n)
             if not page.evaluate("window.__bubbels.full()"):
                 problems.append(f"{where}: the valid code did not open everything")
         # exactly the documented request, once (none without app-code-tellen)
@@ -15558,8 +15562,6 @@ def web_unlock_as_shipped(browser, base, problems):
             if words:
                 problems.append(f"{where}: {path} says {words[:4]}")
         csp.extend(page.evaluate("window.__csp || []"))
-        if browser.browser_type.name == "webkit":  # app_code_flow's screenshot style, as in shot()
-            csp[:] = [c for c in csp if c != "style-src-elem inline"]
         if foreign or errors or csp:
             problems.append(f"{where}: requests outside {foreign[:3]}, page errors {errors[:3]}, CSP {csp[:3]}")
         ctx.close()
@@ -15577,7 +15579,8 @@ def web_unlock_as_shipped(browser, base, problems):
           return { on: seen("[data-release='app-code-tellen']"), off: seen("[data-release-off='app-code-tellen']"),
                    ios: seen("[data-release='app-code-ios-site']") };
         }""")
-        if counts and (not state["on"] or not all(state["on"]) or any(state["off"])) or any(state["ios"]) != shipped["app-code-ios-site"]:
+        said = all(state["on"]) and not any(state["off"]) if counts else not any(state["on"]) and all(state["off"])
+        if not state["on"] or not state["off"] or not said or any(state["ios"]) != shipped["app-code-ios-site"]:
             problems.append(f"unlock as shipped: {path} shows {state} (app-code-tellen {counts}, app-code-ios-site {shipped['app-code-ios-site']})")
     ctx.close()
 
