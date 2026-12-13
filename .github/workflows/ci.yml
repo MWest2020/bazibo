@@ -103,6 +103,20 @@ jobs:
           ruby-version: '3.3'
       - run: bundle install --jobs 4
       - run: bundle exec fastlane lanes
+      - name: every Play commit asks for ERROR_IF_IN_REVIEW (the Fastfile's wrapper, at run time)
+        run: |
+          bundle exec ruby -e '
+            require "fastlane"
+            Fastlane::FastFile.new(File.expand_path("fastlane/Fastfile"))
+            svc = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
+            seen = []
+            svc.define_singleton_method(:execute_or_queue_command) { |cmd, &_b| seen << cmd.query["changesInReviewBehavior"]; nil }
+            svc.commit_edit("p", "1")
+            svc.commit_edit("p", "1", changes_not_sent_for_review: true)
+            svc.commit_edit("p", "1", changes_in_review_behavior: "CANCEL_IN_REVIEW_AND_SUBMIT")
+            abort("commit without ERROR_IF_IN_REVIEW: #{seen.inspect}") unless seen == ["ERROR_IF_IN_REVIEW"] * 3
+            puts "changesInReviewBehavior: #{seen.inspect}"
+          '
       - run: bundle exec fastlane android check
       - name: without a Play key the upload lanes stop with a clear message
         run: |

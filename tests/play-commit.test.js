@@ -20,16 +20,21 @@ test('every Play edit commit fails instead of cancelling a review', () => {
     }
   };
   walk('tools');
-  const committing = files.filter((f) => /:commit\b/.test(read(f)));
+  walk('.github/workflows');
+  const code = (f) => read(f).split('\n').filter((l) => !/^\s*(#|\/\/)/.test(l)).join('\n');
+  const committing = files.filter((f) => /:commit\b|\.commit\(\s*packageName|fastlane\s+supply/.test(code(f)));
   assert.deepEqual(committing, ['tools/play_listing.py'], 'a new Play commit: give it changesInReviewBehavior too');
   const py = read('tools/play_listing.py');
   assert.match(py, /COMMIT_PARAMS = \{"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"\}/);
-  for (const call of py.match(/^.*:commit".*$/gm)) assert.match(call, /params=COMMIT_PARAMS/, call);
+  const calls = py.split('\n').filter((l) => !/^\s*#/.test(l) && /:commit\b/.test(l));
+  assert.ok(calls.length > 0, 'play_listing.py commits somewhere');
+  for (const call of calls) assert.match(call, /params=COMMIT_PARAMS/, call);
 
-  // fastlane supply (2.241.2) has no option for it: the Fastfile wraps the client's commit_edit
-  const fastfile = read('fastlane/Fastfile');
+  // fastlane supply (2.241.2) has no option for it: the Fastfile wraps the client's commit_edit (the CI
+  // job fastlane checks at run time that a commit really asks for it)
+  const fastfile = read('fastlane/Fastfile').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.match(fastfile, /changes_in_review_behavior: "ERROR_IF_IN_REVIEW"/);
   assert.match(fastfile, /PLAY_SERVICE\.prepend\(PlayCommitErrorIfInReview\)/);
-  const prepend = fastfile.indexOf('PLAY_SERVICE.prepend');
-  assert.ok(prepend < fastfile.indexOf('platform :android do'), 'the wrapper is in place before any lane runs');
+  assert.ok(fastfile.indexOf('PLAY_SERVICE.prepend') < fastfile.indexOf('platform :android do'), 'the wrapper is in place before any lane runs');
+  assert.match(read('.github/workflows/ci.yml'), /changesInReviewBehavior/);
 });

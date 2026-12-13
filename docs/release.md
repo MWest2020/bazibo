@@ -258,8 +258,8 @@ stops with "No Play key yet".
 in Google's review and resubmits it unless told otherwise (`CANCEL_IN_REVIEW_AND_SUBMIT`, found in
 Nines on 12 Dec 2026). Every commit we make asks for `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, so it
 fails instead: `tools/play_listing.py` passes it, and the Fastfile wraps supply's `commit_edit` (supply
-2.241.2 has no option for it). `tests/play-commit.test.js` keeps it that way. Check that nothing is in
-review before a commit anyway.
+2.241.2 has no option for it; a bare `fastlane supply` outside the lanes does not get it). `tests/play-commit.test.js`
+and the CI job `fastlane` keep it that way. Check that nothing is in review before a commit anyway.
 
 | Lane | Does | Needs |
 | --- | --- | --- |
