@@ -12295,6 +12295,198 @@ def home_calm(browser, base, problems):
         ctx.close()
 
 
+# Kerstsfeer (flag 'kerst', Mark's mail of 13 Dec 2026: "Misschien ook een kerstlayer over alles maken? ... tijdelijk
+# sneeuw etc"): js/kerst.js, js/kerst-layer.js. Only in its window of dates (KERST_WINDOW), so the part sets the
+# date through the ?test hook window.__baziboKerstDate, never by the address.
+KERST_IN = "2026-12-20T12:00:00"
+KERST_OUT = "2027-02-01T12:00:00"
+
+
+def kerst_ctx(browser, date=KERST_IN, flag=True, reduced="no-preference", w=390, h=844):
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                              reduced_motion=reduced)
+    if flag is not None:
+        ctx.add_init_script(release_on({"kerst": flag}))
+    if date:
+        ctx.add_init_script(f"window.__baziboKerstDate = {json.dumps(date)};")
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    ctx.add_init_script("window.__frames = 0; const raf0 = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { window.__frames++; return raf0(f); };")
+    page = ctx.new_page()
+    errors, asked = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: asked.append(r.url))
+    return ctx, page, errors, asked
+
+
+def kerst_state(page):
+    return page.evaluate("""() => { const s = document.querySelector('#kerst-snow');
+      return { on: document.documentElement.classList.contains('kerst'), snow: !!s, shown: !!s && getComputedStyle(s).display !== 'none',
+        flakes: s ? s.querySelectorAll('.kf').length : 0, garland: !!document.querySelector('#screen-home .kerst-garland'),
+        cap: !!document.querySelector('#brand-mark .kerst-cap-box svg'), setting: !document.querySelector('#setting-kerst').hidden,
+        saved: (JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings || {}).kerst, csp: window.__csp || [] }; }""")
+
+
+def kerst_off(browser, base, problems):
+    """Kerstsfeer absent where it must be: as players get it (no ?test: the flag 'test' is off outside the
+    test builds), with the flag forced off (a kill) in the window, and with the flag on outside the window.
+    Each time no layer, no html.kerst, no switch in Settings, and js/kerst-layer.js never asked for."""
+    cases = (("as shipped", None, KERST_IN, "/index.html"), ("killed", False, KERST_IN, "/index.html?test"), ("out of the window", True, KERST_OUT, "/index.html?test"))
+    for name, flag, date, url in cases:
+        label = f"kerst off {name}"
+        if name == "as shipped" and not flag_off("kerst"):
+            print(f"{label}: RELEASE.kerst is on in web/js/release.js; the window decides (checked below)")
+            continue
+        ctx, page, errors, asked = kerst_ctx(browser, date=date, flag=flag)
+        start_page(page, base + url, label)
+        page.wait_for_timeout(400)
+        st = kerst_state(page)
+        if st["on"] or st["snow"] or st["garland"] or st["cap"] or st["setting"]:
+            problems.append(f"{label}: something of Kerstsfeer is there: {st}")
+        if any("kerst-layer.js" in u for u in asked):
+            problems.append(f"{label}: js/kerst-layer.js was loaded")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        if page.is_visible("#setting-kerst"):
+            problems.append(f"{label}: Settings shows Kerstsfeer")
+        if errors or st["csp"]:
+            problems.append(f"{label}: errors {errors[:2]} {st['csp'][:2]}")
+        ctx.close()
+
+
+def kerst_on(browser, base, problems):
+    """Kerstsfeer on (flag forced on, a date in the window), under the real CSP at 390x844 by real taps: snow,
+    the garland and the snow cap on the home screen; nothing asks for animation frames (the calm home screen,
+    home_calm); every flake lets a tap through (elementFromPoint never finds one) and a tile under the snow opens
+    its game's menu, with snow; the play screen has none, another menu has it; Mijn tuintje's garden has
+    its still snow (none with it off); the snow pauses while the page is hidden; Settings › Kerstsfeer Uit takes
+    it all away, is saved and kept after a reload, Aan brings it back. Screenshots shots/kerst-*."""
+    label = "kerst on"
+    ctx, page, errors, asked = kerst_ctx(browser)
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector("#kerst-snow")
+    page.wait_for_timeout(400)
+    st = kerst_state(page)
+    if not (st["on"] and st["shown"] and st["flakes"] >= 10 and st["garland"] and st["cap"]):
+        problems.append(f"{label}: the home screen has {st}")
+    before = page.evaluate("window.__frames")
+    page.wait_for_timeout(1000)
+    if page.evaluate("window.__frames") - before:
+        problems.append(f"{label}: animation frames asked for on the home screen with snow")
+    # the snow never takes a tap: at the centre of every flake the page finds what is under it
+    hit = page.evaluate("""() => [...document.querySelectorAll('#kerst-snow .kf')].map((f) => { const r = f.getBoundingClientRect();
+      const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el && el.closest('#kerst-snow, .kerst-garland, .kerst-cap-box') ? 1 : 0; })
+      .reduce((a, b) => a + b, 0)""")
+    if hit:
+        problems.append(f"{label}: {hit} flakes take a tap")
+    if page.evaluate("getComputedStyle(document.querySelector('.kerst-garland')).pointerEvents") != "none":
+        problems.append(f"{label}: the garland can take a tap")
+    page.screenshot(path=str(SHOTS / "kerst-home-390x844.png"))
+    # a tile under the snow: Bubbels' levels (a menu: snow), a level (play: none), back (snow)
+    page.locator("#tile-bubbels").tap()  # Playwright fails the tap if anything over the tile would take it
+    page.wait_for_selector("#screen-levels.active")
+    if not kerst_state(page)["shown"]:
+        problems.append(f"{label}: no snow on Bubbels' levels (a menu)")
+    page.screenshot(path=str(SHOTS / "kerst-menu-390x844.png"))
+    page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+    page.wait_for_selector("#screen-game.active")
+    page.wait_for_timeout(200)
+    if kerst_state(page)["shown"]:
+        problems.append(f"{label}: snow over Bubbels' play screen")
+    # another menu after play: snow again (a fresh start, the way a child comes back through the home screen)
+    start_page(page, base + "/index.html?test", label)
+    page.locator("#tile-vier").scroll_into_view_if_needed()
+    page.locator("#tile-vier").tap()
+    page.wait_for_selector("#screen-vier-menu.active")
+    if not kerst_state(page)["shown"]:
+        problems.append(f"{label}: no snow on Vier op een rij's menu")
+    start_page(page, base + "/index.html?test", label)
+    # paused while the page is hidden
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    state = page.evaluate("[document.documentElement.classList.contains('kerst-paused'), getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState]")
+    if state != [True, "paused"]:
+        problems.append(f"{label}: hidden, the snow is {state}")
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    if page.evaluate("getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState") != "running":
+        problems.append(f"{label}: the snow does not go on once the page is back")
+    # Mijn tuintje: still snow on the lawn, no falling snow over the garden
+    page.locator("#tile-tuintje").scroll_into_view_if_needed()
+    page.locator("#tile-tuintje").tap()
+    page.wait_for_selector("#screen-tuintje.active")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    snowy = page.evaluate("document.querySelectorAll('#tj-scene ellipse[fill=\"#ffffff\"]').length")
+    if snowy < 4 or kerst_state(page)["shown"]:
+        problems.append(f"{label}: Mijn tuintje has {snowy} snow patches, falling snow {kerst_state(page)['shown']}")
+    page.screenshot(path=str(SHOTS / "kerst-tuintje-390x844.png"))
+    page.click("#tj-back")
+    page.wait_for_selector("#screen-home.active")
+    # Settings › Kerstsfeer: Aan (pressed) / Uit
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-kerst").scroll_into_view_if_needed()
+    pressed = page.evaluate("[...document.querySelectorAll('[data-kerst]')].map((b) => [b.dataset.kerst, b.getAttribute('aria-pressed'), b.textContent.trim()])")
+    if pressed != [["on", "true", "Aan"], ["off", "false", "Uit"]] or page.inner_text("#setting-kerst h3") != "Kerstsfeer":
+        problems.append(f"{label}: the switch is {pressed}")
+    for b in page.locator("[data-kerst]").all():
+        box = b.bounding_box()
+        if not box or box["height"] < 48:
+            problems.append(f"{label}: button {b.get_attribute('data-kerst')} is {box}")
+    page.screenshot(path=str(SHOTS / "kerst-settings-390x844.png"))
+    page.locator("[data-kerst='off']").tap()
+    page.wait_for_timeout(200)
+    st = kerst_state(page)
+    if st["on"] or st["snow"] or st["garland"] or st["cap"] or st["saved"] is not False or not st["setting"]:
+        problems.append(f"{label}: Uit leaves {st}")
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_timeout(300)
+    st = kerst_state(page)
+    if st["on"] or st["snow"] or st["saved"] is not False:
+        problems.append(f"{label}: Uit is not kept after a reload: {st}")
+    page.locator("#tile-tuintje").scroll_into_view_if_needed()
+    page.locator("#tile-tuintje").tap()
+    page.wait_for_selector("#screen-tuintje.active")
+    if page.evaluate("document.querySelectorAll('#tj-scene ellipse[fill=\"#ffffff\"]').length"):
+        problems.append(f"{label}: Mijn tuintje has snow with Kerstsfeer off")
+    page.click("#tj-back")
+    page.wait_for_selector("#screen-home.active")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("[data-kerst='on']").tap()
+    page.wait_for_selector("#kerst-snow", state="attached")
+    if kerst_state(page)["saved"] is not True:
+        problems.append(f"{label}: Aan is not saved: {kerst_state(page)}")
+    st = kerst_state(page)
+    if errors or st["csp"]:
+        problems.append(f"{label}: errors {errors[:2]} CSP {st['csp'][:2]}")
+    ctx.close()
+
+
+def kerst_reduced(browser, base, problems):
+    """Kerstsfeer with reduced motion: no flake falls (none made, the layer not shown); the garland and the
+    snow caps stay. And sideways and on a tablet: no sideways scroll. Screenshots shots/kerst-reduced-*."""
+    label = "kerst reduced motion"
+    ctx, page, errors, asked = kerst_ctx(browser, reduced="reduce")
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector(".kerst-garland", state="attached")
+    st = kerst_state(page)
+    if st["flakes"] or st["shown"] or not (st["garland"] and st["cap"]):
+        problems.append(f"{label}: {st}")
+    page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))
+    ctx.close()
+    for w, h in ((844, 390), (1024, 768), (320, 568)):
+        ctx, page, errors, asked = kerst_ctx(browser, w=w, h=h)
+        start_page(page, base + "/index.html?test", f"kerst {w}x{h}")
+        page.wait_for_selector("#kerst-snow")
+        sw = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#screen-home').scrollWidth]")
+        if max(sw) > w:
+            problems.append(f"kerst {w}x{h}: sideways scroll {sw}")
+        if errors:
+            problems.append(f"kerst {w}x{h}: errors {errors[:2]}")
+        ctx.close()
+
+
 def home_targets(browser, base, problems):
     """Every game's first screen and the settings at 320x568 (Dutch and English) and 390x844: the
     back button keeps its 60 px next to a long title (Verstoppertje squeezed it to 33 px at 320),
@@ -25328,7 +25520,9 @@ def run_parts(browser, base, todo, problems):
 # instellingen_tegels turns it on (release_on, added after this one, wins). The same for any flag here.
 # Kleurplaten's background and ten more pictures (live 11 Dec 2026) likewise: the parts from before see the
 # thirteen pages as they were; kleuren_achtergrond and kleuren_meer turn them on, and check them as shipped.
-DEFAULTS_OFF = {"instellingen-tegels": False, **KLEUR_OFF}
+# Kerstsfeer (flag 'kerst') likewise: its snow is over the home screen and the menus in December; the parts
+# kerst_on and kerst_reduced turn it on, kerst_off checks it absent.
+DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -26089,6 +26283,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "ouders_instagram": (ouders_instagram,),
          "instellingen-tegels": (instellingen_tegels,),
          "donker": (donker_setting, donker_a11y),
+         "kerst": (kerst_off, kerst_on, kerst_reduced),
          "donker_setting": (donker_setting,),
          "donker_a11y": (donker_a11y,),
          "ios": (ios_app,),
@@ -26260,6 +26455,9 @@ FULL_RUN = [
     ("store_links", store_links),
     ("home_targets", home_targets),
     ("home_calm", home_calm),
+    ("kerst_off", kerst_off),
+    ("kerst_on", kerst_on),
+    ("kerst_reduced", kerst_reduced),
     ("web_unlock", web_unlock),
     ("web_unlock_soon", web_unlock_soon),
     ("web_unlock_native", web_unlock_native),

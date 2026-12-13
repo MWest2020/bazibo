@@ -138,6 +138,7 @@
   <link rel="modulepreload" href="js/release.js" fetchpriority="low">
   <link rel="modulepreload" href="js/groot.js" fetchpriority="low">
   <link rel="modulepreload" href="js/theme.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/kerst.js" fetchpriority="low">
   <link rel="modulepreload" href="js/home-grid.js" fetchpriority="low">
   <link rel="modulepreload" href="js/i18n.js" fetchpriority="low">
   <link rel="modulepreload" href="js/bubble-art.js" fetchpriority="low">
@@ -303,7 +304,7 @@
       </div>
     </section>
 
-    <!-- settings: language, sound, light or dark, the full version, transfer, about, for parents (Instagram), privacy, terms, questions and complaints, the maker -->
+    <!-- settings: language, sound, light or dark, Kerstsfeer (in its weeks), the full version, transfer, about, for parents (Instagram), privacy, terms, questions and complaints, the maker -->
     <section id="screen-settings" class="screen" aria-label="Instellingen" data-i18n-aria="settings.title">
       <header class="bar">
         <button class="btn icon" type="button" data-go="home" data-i18n-aria="common.back" aria-label="Terug">
@@ -336,6 +337,15 @@
             <button type="button" class="seg-btn" data-theme-choice="light" data-i18n="settings.themeLight">Licht</button>
             <button type="button" class="seg-btn" data-theme-choice="auto" data-i18n="settings.themeAuto">Automatisch</button>
             <button type="button" class="seg-btn" data-theme-choice="dark" data-i18n="settings.themeDark">Donker</button>
+          </div>
+        </div>
+        <!-- Kerstsfeer (release flag 'kerst', js/kerst.js): shown by main.js while the flag is on and the date is in its window -->
+        <div id="setting-kerst" class="setting" hidden>
+          <h3 id="kerst-title" data-i18n="settings.kerst">Kerstsfeer</h3>
+          <p class="setting-text" data-i18n="settings.kerstText">Sneeuw en een slinger, in de feestdagen.</p>
+          <div class="seg" role="group" aria-labelledby="kerst-title">
+            <button type="button" class="seg-btn" data-kerst="on" data-i18n="settings.on">Aan</button>
+            <button type="button" class="seg-btn" data-kerst="off" data-i18n="settings.off">Uit</button>
           </div>
         </div>
         <div class="setting">

@@ -157,3 +157,16 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   so `home_targets` expects the sections from the flag (`home_order()`: Boekenplank after Leren while it is on).
   The website now has its pages (`tools/gen-site.mjs`: Verhalen / Stories in the group Boekenplank, with their screenshots), so a kill
   rewrites them with the stamp, as for Kwartet (#329).
+  `'test'` now, waiting (Mark's mail of 13 Dec 2026: "Misschien ook een kerstlayer over alles maken? Is dat doable? Dus tijdelijk
+  sneeuw etc"): `kerst`, Kerstsfeer, a temporary Christmas layer. Light snow falls over the home screen, Settings, Over Bazibo
+  and every game's menu (`snowScreen` in `web/js/kerst.js`), never over a play screen; a garland along the top of the home
+  screen, a snow cap on the logo's b and on each section of tiles, and still snow on Mijn tuintje's hills, fence and lawn
+  (`sceneSvg(night, snow)`). Only in its window of dates, `KERST_WINDOW` in `web/js/kerst.js` (13 December to 6 January, both
+  included, the device's own calendar; the two dates are the only thing to change for next year). Parents switch it off in
+  Settings › Kerstsfeer Aan / Uit (`settings.kerst` in the save, this device only, never transferred). The flakes are CSS
+  animations of `transform` only (nothing asks for animation frames, so `home_calm` holds), paused while the page is hidden,
+  fewer on a device with 2 GB or less (`flakeCount`), none with reduced motion (the static touches stay). Every element is
+  aria-hidden with `pointer-events: none`, under every card. Off (the flag false or 'test' for players, outside the window,
+  or switched off): `web/js/kerst-layer.js` is never loaded and the page is exactly as before. A flag of the whole app (`APP`
+  in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
+  off (`DEFAULTS_OFF`). In the apps only once it is `true` and a store version carries it.

@@ -91,3 +91,10 @@ flowers sway: CSS on the drawing only, under `prefers-reduced-motion: no-prefere
 one is kept once it has a colour (`ownKinds`, `saveArt`). `tests/tuintje.solvable.test.js`: every thing in by
 a tap and a drop, moved, out, and random children. Free: `FREE_ITEMS` (10) and the own flowers. Saved:
 `plants`, `ownKinds`, `howSeen`, `art`.
+
+## Kerstsfeer
+
+While Kerstsfeer is on (release flag `kerst`, its date window and a parent's switch; [release flags](../reference/release-flags.md)),
+the garden has a little still snow: white on the hills and the fence, a few patches on the lawn (`sceneSvg(night, true)`, drawn
+on top of the same garden). Nothing falls in the garden and nothing about playing changes; without it the drawing is byte for byte
+as before (`tests/kerst.test.js`).

@@ -19,6 +19,7 @@ const APP = Object.freeze({
   'groot-scherm': 'classroom displays: the whole app larger (js/groot.js, docs/reference/large-screens.md)',
   'instellingen-tegels': 'Settings as tiles, Variant A (js/settings-tiles.js; issue #326)',
   'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
+  kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
 });
 
 test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
