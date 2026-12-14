@@ -117,3 +117,33 @@ for (const rel of images) {
     assert.ok(x0 >= zone[0] && y0 >= zone[1] && x1 + 1 <= zone[2] && y1 + 1 <= zone[3], `inside the safe zone: ${where}`);
   });
 }
+
+// The event texts kept in an event's README as "<lang> tagline:" / "<lang> description:" followed by a ```text
+// block (store/events/kerst-2026/README.md): Play's limits (tagline 80, description 500, at least 100
+// recommended), one line each (no line break in a tagline; no bullets), no ellipsis, never GoFundMe.
+const LIMITS = { tagline: 80, description: 500 };
+const readmes = existsSync(EVENTS)
+  ? readdirSync(EVENTS, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(EVENTS, d.name, 'README.md')))
+      .map((d) => join(d.name, 'README.md'))
+  : [];
+for (const rel of readmes) {
+  const md = readFileSync(join(EVENTS, rel), 'utf8');
+  const blocks = [...md.matchAll(/^(\S+) (tagline|description):\n\n```text\n([\s\S]*?)\n```/gm)];
+  // a README that names a tagline or description must have them in the shape above, so none is skipped
+  const named = (md.match(/^\S+ (?:tagline|description):$/gm) || []).length;
+  test(`store/events/${rel}: every tagline and description is read`, () => {
+    assert.equal(blocks.length, named, 'each "<lang> tagline:" / "<lang> description:" line is followed by a blank line and a ```text block');
+  });
+  for (const [, lang, kind, text] of blocks) {
+    test(`store/events/${rel}: ${lang} ${kind} within Play's limits`, () => {
+      assert.ok(text.trim().length > 0, 'not empty');
+      assert.ok([...text].length <= LIMITS[kind], `${[...text].length} > ${LIMITS[kind]} characters`);
+      if (kind === 'description') assert.ok([...text].length >= 100, 'at least 100 characters (Play recommends it)');
+      assert.ok(!text.includes('\n'), 'one line');
+      assert.ok(!/…|\.\.\./.test(text), 'no ellipsis');
+      assert.ok(!/[!?]{2}/.test(text), 'no more than one ! or ? in a row');
+      assert.ok(!/gofund/i.test(text), 'never GoFundMe');
+    });
+  }
+}

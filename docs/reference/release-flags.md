@@ -143,6 +143,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
   gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
   part `verhalen_omusubi`). Off: the story as it is live, five stories on the shelf.
+  `'test'`, waiting for his "live" (his reply to the digest of 14 Dec 2026 on #370: "ja, laat maar een preview zien, op
+  boekenplank"): the game `weetjes` (Weetjeskaarten / Dierenweetjes / Animal facts / Tierwissen, on the Boekenplank
+  after Verhalen's books): a finite stack of animal fact cards a day, chosen by the date on the device (3 for 3-5, 5 for
+  6-7 and 8-10), "Klaar voor vandaag" with a small thing to do and no button for more; 30 cards with texts per age
+  band, every fact with its source in `cards.js`; free today's stack, the full version adds this week's cards
+  ([Dierenweetjes](../games/weetjes.md); smoke part `weetjes`: `weetjes_hidden` forces the flag off with ?test, as a
+  kill leaves it, and checks there is no tile and no way in; the other parts force it on). No other smoke part needs it
+  off: no game or screen of before changes with it; on, the Boekenplank has one tile more. Its line on Plannen /
+  Roadmap shows (`data-release`); the website gets its game pages only once it is `true`.
   On since 12 Dec 2026 (his mail of 12:59, after trying the boards per age and the dot-to-dot lines of #359: "Top zo
   goed, mag live"), `'test'` before (his chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub
   klaar"): the game `kamertje` (Kamertje verhuren / Dots and Boxes / Käsekästchen, in Bordspellen after Tijgers en

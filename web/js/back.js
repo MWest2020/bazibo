@@ -39,6 +39,7 @@
 //   a Kralenketting round (or its card) -> its menu (the round is kept: "keep playing")
 //   a Verf mengen round, the studio (or its card) -> its menu (a round is kept: "keep playing")
 //   a Planeten round, Het zonnestelsel (or a card) -> its menu (a round is kept: "keep playing")
+//   a Dierenweetjes card (or a card over it) -> its menu; a card of this week back to the week's cards
 //   a Verhalen story (or a card)       -> the story picker (the page is kept: "keep reading")
 //   an Egeltje garden (or its card)    -> its menu (the round is kept: "keep playing")
 //   the Egeltje menu                   -> from one kind of round to the kinds, then home
@@ -67,7 +68,7 @@
 //   the home screen                    -> leave the app
 export function backAction({ screen, overlay = 'none' }) {
   if (overlay === 'busy') return 'ignore';
-  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
+  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'weetjes' ? 'weetjes-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
   if (screen === 'game') return 'pause';
   if (screen === 'dogudoku') return 'dogudoku-levels';
   if (screen === 'picturedoku') return 'picturedoku-levels';
@@ -101,6 +102,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'kralen') return 'kralen-menu';
   if (screen === 'planeten') return 'planeten-menu';
   if (screen === 'verhalen') return 'verhalen-menu';
+  if (screen === 'weetjes') return 'weetjes-menu'; // a card of the week back to the week, the rest to the menu (weetjes.js leave)
   if (screen === 'verf') return 'verf-menu';
   if (screen === 'woordzoeker') return 'woordzoeker-menu';
   if (screen === 'zweeds') return 'zweeds-menu';

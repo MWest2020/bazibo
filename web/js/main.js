@@ -58,6 +58,7 @@ import '../games/verf/strings.js';
 import '../games/kralen/strings.js';
 import '../games/planeten/strings.js';
 import '../games/verhalen/strings.js';
+import '../games/weetjes/strings.js';
 import '../games/woordzoeker/strings.js';
 import '../games/aankleden/strings.js';
 import '../games/tuintje/strings.js';
@@ -827,6 +828,10 @@ function drawBaghchalTile() {
 
 function drawKamertjeTile() {
   tileArt('kamertje').innerHTML = TILE_ART.kamertje;
+}
+
+function drawWeetjesTile() {
+  tileArt('weetjes').innerHTML = TILE_ART.weetjes;
 }
 
 function drawSchaakTile() {
@@ -1608,6 +1613,7 @@ async function boot() {
   drawDammenTile();
   drawBaghchalTile();
   drawKamertjeTile();
+  drawWeetjesTile();
   drawSchaakTile();
   drawGanzenTile();
   drawPachisiTile();
@@ -1708,6 +1714,7 @@ async function boot() {
       kralen: games.kralen.testHook(),
       planeten: games.planeten.testHook(),
       verhalen: games.verhalen.testHook(),
+      weetjes: games.weetjes.testHook(),
       verf: games.verf.testHook(),
       woordzoeker: games.woordzoeker.testHook(),
       zweeds: games.zweeds.testHook(),
@@ -1805,6 +1812,7 @@ function onBack() {
   else if (action === 'kralen-menu') games.kralen.leave();
   else if (action === 'planeten-menu') games.planeten.leave();
   else if (action === 'verhalen-menu') games.verhalen.leave();
+  else if (action === 'weetjes-menu') games.weetjes.leave();
   else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'woordzoeker-menu') games.woordzoeker.leave();
   else if (action === 'zweeds-menu') games.zweeds.leave();

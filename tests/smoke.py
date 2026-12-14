@@ -21368,6 +21368,366 @@ def vh_books_ok(page, want, label, problems):
         problems.append(f"{label}: the old Verhalen tile is still there")
 
 
+WEETJES_ON = {"weetjes": True}
+WJ_DAY = 20801  # a fixed day (14 Dec 2026 in days since 1970), so every run sees the same stacks
+
+
+def wj_state(page):
+    return page.evaluate("window.__bubbels.weetjes.state()")
+
+
+def wj_swipe(cdp, page, dx, on=None):
+    """One finger across the card (or starting on element `on`), sideways by dx px (touch events)."""
+    b = page.locator(on or "#wj-stage").bounding_box()
+    x, y = b["x"] + b["width"] / 2 - dx / 2, b["y"] + b["height"] * (0.5 if on else 0.55)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+    for k in range(1, 7):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 6, "y": y + 2 * k / 6, "id": 1}]})
+        page.wait_for_timeout(16)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(150)
+
+
+def wj_open(page, age):
+    """From the home screen: the tile, the age by a real tap, then Kaarten van vandaag."""
+    page.locator("#tile-weetjes").scroll_into_view_if_needed()
+    page.locator("#tile-weetjes").tap()
+    page.wait_for_timeout(150)
+    page.evaluate(f"window.__bubbels.weetjes.setDay({WJ_DAY})")
+    page.locator(f"#weetjes-menu .wj-age[data-age='{age}']").tap()
+    page.wait_for_timeout(100)
+    page.locator("#weetjes-start").tap()
+    page.wait_for_timeout(200)
+
+
+def weetjes_hidden(browser, base, problems):
+    """Dierenweetjes while its release flag is off, at 390x844 under the real CSP: no tile and the Boekenplank with only
+    Verhalen's books, no way in by #weetjes or ?game=weetjes, the flag cannot be turned on without ?test, and its line on
+    Plannen and Roadmap stays hidden. Once it is live, the home screen is checked with it forced off, as a kill leaves it."""
+    label = "weetjes hidden"
+    off = flag_off("weetjes")
+    urls = (("/index.html?test", "/index.html?test#weetjes", "/index.html?game=weetjes#weetjes", "/index.html#weetjes-menu") if off
+            else ("/index.html?test", "/index.html?test#weetjes", "/index.html?test&game=weetjes#weetjes", "/index.html?test#weetjes-menu"))
+    for url in urls:
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"weetjes": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(WEETJES_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='weetjes']").count():
+            problems.append(f"{label} {url}: a Dierenweetjes tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        books = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=books] .tile')].map((t) => t.dataset.game)")
+        if "weetjes" in books or "verhalen" not in books:
+            problems.append(f"{label} {url}: the Boekenplank shows {books}")
+        if "Dierenweetjes" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Dierenweetjes")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    if not off:
+        print("weetjes hidden: RELEASE.weetjes is on in web/js/release.js; the home screen checked with it forced off")
+        return
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name in (("nl/plannen/index.html", "Dierenweetjes"), ("en/roadmap/index.html", "Animal facts")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        if f"{name}:" in page.inner_text("main"):
+            problems.append(f"{label}: {path} shows {name!r}")
+    ctx.close()
+
+
+def weetjes_flow(browser, base, problems):
+    """Dierenweetjes at 390x844 by real taps under the real CSP, the flag on, as a player without the full version: the
+    tile on the Boekenplank; the menu with three ages (the choice pressed and kept after a reload), Kaarten van vandaag,
+    and Kaarten van deze week in the fold offering only OK on the web; axe. 3-5: today's three cards (the date fixed by
+    the test hook), the picture, name and one line; a tap on the picture wiggles it; the arrows and a swipe to the end
+    card Klaar voor vandaag with its thing to do and no button for more; back by a swipe; Nog eens bekijken; the week's
+    lock on the end card offers only OK over the menu; 8-10: five cards with the longer text; the back button and the
+    Android back. axe on a card and the end card."""
+    label = "weetjes"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=WEETJES_ON)
+    bz_tile(page, "weetjes", "Dierenweetjes", "Boekenplank", label, problems)
+    if where(page) != ["weetjes-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#weetjes-menu .wj-age", "els => els.map((e) => [e.dataset.age, e.getAttribute('aria-pressed')])")
+    if ages != [["t1", "true"], ["t2", "false"], ["t3", "false"]]:
+        problems.append(f"{label}: the ages are {ages}")
+    week = page.evaluate("(() => { const w = document.querySelector('#weetjes-menu .wj-week-opt'); return w && [w.classList.contains('locked'), !!w.closest('details.full-fold')]; })()")
+    if week != [True, True]:
+        problems.append(f"{label}: Kaarten van deze week is {week} (want locked, in the fold)")
+    page.screenshot(path=str(SHOTS / "weetjes-menu-390x844.png"), full_page=True)
+    vm_axe(page, "weetjes-menu", problems)
+    bz_locked_offers_ok(page, "#weetjes-menu .wj-week-opt", "weetjes-menu", label, problems)
+    page.locator("#screen-weetjes-menu #weetjes-menu-back").tap()
+    page.wait_for_timeout(150)
+
+    # 3-5: three cards, a picture and one line each
+    wj_open(page, "t1")
+    st = wj_state(page)
+    if where(page) != ["weetjes", False] or not st or st["mode"] != "today" or len(st["list"]) != 3 or st["age"] != "t1":
+        problems.append(f"{label}: Kaarten van vandaag opened {where(page)} {st}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    want = page.evaluate(f"window.__bubbels.weetjes.stack({WJ_DAY}, 't1')")
+    if st["list"] != want:
+        problems.append(f"{label}: today's stack is {st['list']}, the day's is {want}")
+    if not page.locator("#wj-art svg").count() or not page.inner_text("#wj-name").strip() or not page.inner_text("#wj-text").strip():
+        problems.append(f"{label}: the first card has no picture, name or text")
+    if page.is_visible("#wj-more"):
+        problems.append(f"{label}: 3-5 shows the 8-10 text")
+    if page.inner_text("#wj-sub").strip() != "Kaart 1 van 3":
+        problems.append(f"{label}: the bar says {page.inner_text('#wj-sub')!r}")
+    page.screenshot(path=str(SHOTS / "weetjes-card-t1-390x844.png"))
+    vm_axe(page, "weetjes-card", problems)
+    page.locator("#wj-art").tap()
+    page.wait_for_timeout(60)
+    if not page.evaluate("document.querySelector('#wj-art').classList.contains('wiggle')"):
+        problems.append(f"{label}: a tap on the picture does not wiggle it")
+    if wj_state(page)["i"] != 0:
+        problems.append(f"{label}: a tap on the picture turned the card")
+    page.locator("#wj-next").tap()
+    page.wait_for_timeout(120)
+    wj_swipe(cdp, page, -180)  # right to left: the next card
+    if wj_state(page)["i"] != 2:
+        problems.append(f"{label}: the arrow and a swipe went to card {wj_state(page)['i']} (want 2)")
+    wj_swipe(cdp, page, 160)  # left to right: back
+    if wj_state(page)["i"] != 1:
+        problems.append(f"{label}: a swipe back went to card {wj_state(page)['i']} (want 1)")
+    # a swipe that starts on the picture turns the card, and the new card does not wiggle
+    wj_swipe(cdp, page, -120, on="#wj-art")
+    page.wait_for_timeout(120)
+    if wj_state(page)["i"] != 2 or page.evaluate("document.querySelector('#wj-art').classList.contains('wiggle')"):
+        problems.append(f"{label}: a swipe across the picture: card {wj_state(page)['i']}, wiggle {page.evaluate('document.querySelector(\'#wj-art\').classList.contains(\'wiggle\')')}")
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(80)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(80)
+    wj_swipe(cdp, page, -180)  # onto the end card
+    st = wj_state(page)
+    if not st["done"] or not page.is_visible("#wj-done") or page.is_visible("#wj-card"):
+        problems.append(f"{label}: after the last card {st}, the end card visible {page.is_visible('#wj-done')}")
+    if not page.inner_text("#wj-do-text").strip():
+        problems.append(f"{label}: Klaar voor vandaag has no thing to do")
+    if not page.locator("#wj-next").is_disabled():
+        problems.append(f"{label}: Volgende is on after the end card")
+    buttons = page.locator("#wj-done button").all_inner_texts()
+    if any(("meer" in b.lower() and "deze week" not in b.lower()) for b in buttons):
+        problems.append(f"{label}: the end card offers {buttons}")
+    if "Klaar voor vandaag" not in page.text_content("#wj-status"):
+        problems.append(f"{label}: the end card is not said aloud ({page.text_content('#wj-status')!r})")
+    page.screenshot(path=str(SHOTS / "weetjes-done-390x844.png"))
+    vm_axe(page, "weetjes-done", problems)
+    wj_swipe(cdp, page, 180, on="#wj-do-text")  # back from the end card (a finger on its words, not on a button)
+    if wj_state(page)["done"] or wj_state(page)["i"] != 2:
+        problems.append(f"{label}: a swipe back from the end card went to {wj_state(page)}")
+    page.locator("#wj-next").tap()
+    page.wait_for_timeout(120)
+    if not wj_state(page)["done"]:  # a tap right after a swipe is not swallowed (the browser's "stop the fling")
+        problems.append(f"{label}: Volgende right after a swipe did nothing: {wj_state(page)}")
+    page.locator("#wj-again").tap()
+    page.wait_for_timeout(120)
+    if wj_state(page)["i"] != 0 or wj_state(page)["done"]:
+        problems.append(f"{label}: Nog eens bekijken went to {wj_state(page)}")
+    for _ in range(3):
+        page.locator("#wj-next").tap()
+        page.wait_for_timeout(80)
+    page.locator("#wj-to-week").tap()
+    page.wait_for_timeout(200)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: the week's lock on the end card offers {card_buttons(page)}")
+    if where(page)[0] != "weetjes-menu":
+        problems.append(f"{label}: the offer is over {where(page)}, not the menu")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    if "Nog eens" not in page.inner_text("#weetjes-start"):
+        problems.append(f"{label}: Kaarten van vandaag after the end says {page.inner_text('#weetjes-start')!r}")
+
+    # 8-10: five cards, the longer text
+    page.evaluate(f"window.__bubbels.weetjes.setDay({WJ_DAY})")
+    page.locator("#weetjes-menu .wj-age[data-age='t3']").tap()
+    page.wait_for_timeout(100)
+    page.locator("#weetjes-start").tap()
+    page.wait_for_timeout(200)
+    st = wj_state(page)
+    if len(st["list"]) != 5 or not page.is_visible("#wj-more") or len(page.inner_text("#wj-more").split()) < 10:
+        problems.append(f"{label}: 8-10 has {len(st['list'])} cards, the longer text {page.is_visible('#wj-more')}")
+    page.screenshot(path=str(SHOTS / "weetjes-card-t3-390x844.png"))
+    page.locator("#weetjes-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["weetjes-menu", False]:
+        problems.append(f"{label}: Terug went to {where(page)}")
+    page.locator("#weetjes-start").tap()
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.back()")  # the Android back: a card to the menu, the menu home
+    page.wait_for_timeout(150)
+    if where(page) != ["weetjes-menu", False]:
+        problems.append(f"{label}: the Android back from a card went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the Android back from the menu went to {where(page)}")
+    # the age is kept
+    start_page(page, base + "/index.html?test", label)
+    page.locator("#tile-weetjes").tap()
+    page.wait_for_timeout(150)
+    if page.get_attribute("#weetjes-menu .wj-age[data-age='t3']", "aria-pressed") != "true":
+        problems.append(f"{label}: 8-10 is not kept after a reload")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def weetjes_week(browser, base, problems):
+    """Dierenweetjes with the full version: Kaarten van deze week by real taps at 390x844, the week's cards (today's
+    first, each once, never more than seven days of cards) as picture cards, one opened, the arrows through the week,
+    Terug back to the week and then to the menu; axe on the week."""
+    label = "weetjes week"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, csp=True, release=WEETJES_ON)
+    page.locator("#tile-weetjes").scroll_into_view_if_needed()
+    page.locator("#tile-weetjes").tap()
+    page.wait_for_timeout(150)
+    page.evaluate(f"window.__bubbels.weetjes.setDay({WJ_DAY})")
+    page.locator("#weetjes-menu .wj-age[data-age='t2']").tap()
+    page.wait_for_timeout(100)
+    if page.evaluate("!!document.querySelector('#weetjes-menu .wj-week-opt.locked')"):
+        problems.append(f"{label}: the week is locked with the full version")
+    page.locator("#weetjes-week").tap()
+    page.wait_for_timeout(200)
+    want = page.evaluate(f"window.__bubbels.weetjes.week({WJ_DAY}, 't2')")
+    got = page.eval_on_selector_all("#wj-grid .wj-thumb", "els => els.map((e) => e.dataset.card)")
+    if got != want or len(got) < 5:
+        problems.append(f"{label}: the week shows {got}, want {want}")
+    if page.is_visible("#wj-nav"):
+        problems.append(f"{label}: the arrows show over the week's grid")
+    page.screenshot(path=str(SHOTS / "weetjes-week-390x844.png"), full_page=True)
+    vm_axe(page, "weetjes-week", problems)
+    page.locator(f"#wj-grid .wj-thumb[data-card='{want[2]}']").tap()
+    page.wait_for_timeout(150)
+    st = wj_state(page)
+    if st["mode"] != "week" or st["list"][st["i"]] != want[2]:
+        problems.append(f"{label}: the card opened {st}")
+    page.locator("#wj-next").tap()
+    page.wait_for_timeout(100)
+    if wj_state(page)["list"][wj_state(page)["i"]] != want[3]:
+        problems.append(f"{label}: Volgende in the week went to {wj_state(page)}")
+    if page.get_attribute("#weetjes-back", "aria-label") != "Terug naar de week":
+        problems.append(f"{label}: Terug on a week's card is named {page.get_attribute('#weetjes-back', 'aria-label')!r}")
+    page.evaluate("window.__bubbels.back()")  # the Android back: a week's card to the week
+    page.wait_for_timeout(150)
+    if wj_state(page)["mode"] != "grid" or where(page) != ["weetjes", False]:
+        problems.append(f"{label}: the Android back from a week's card went to {where(page)} {wj_state(page)}")
+    page.locator(f"#wj-grid .wj-thumb[data-card='{want[-1]}']").tap()  # the oldest card: Volgende is off, the focus on Vorige
+    page.wait_for_timeout(150)
+    if page.evaluate("document.activeElement && document.activeElement.id") != "wj-prev":
+        problems.append(f"{label}: the last card of the week has the focus on {page.evaluate('document.activeElement && document.activeElement.id')!r}")
+    page.locator("#weetjes-back").tap()
+    page.wait_for_timeout(150)
+    if wj_state(page)["mode"] != "grid" or where(page) != ["weetjes", False]:
+        problems.append(f"{label}: Terug from a week's card went to {where(page)} {wj_state(page)}")
+    page.locator("#weetjes-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["weetjes-menu", False]:
+        problems.append(f"{label}: Terug from the week went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def weetjes_layouts(browser, base, problems):
+    """Dierenweetjes at every age on 320x568, 390x844, 844x390 and 768x1024: the picture, the name, the text and the
+    arrows on screen (a long 8-10 text scrolls inside the card), no sideways scroll, every button 48 px or more; the end
+    card; the dark look (Donker by a real tap: the picture on its light card, axe) and German (the tile Tierwissen, a card
+    in German)."""
+    label = "weetjes layouts"
+    for w, h in ((320, 568), (390, 844), (844, 390), (768, 1024)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=WEETJES_ON)
+        for age in ("t1", "t2", "t3"):
+            lab = f"{label} {w}x{h} {age}"
+            wj_open(page, age)
+            for sel in ("#wj-art", "#wj-name", "#wj-prev", "#wj-next", "#weetjes-back"):
+                r = page.locator(sel).bounding_box()
+                if not bz_on_screen(r, w, h):
+                    problems.append(f"{lab}: {sel} off screen ({r})")
+            for sel in ("#wj-prev", "#wj-next", "#wj-art"):
+                r = page.locator(sel).bounding_box()
+                if r and (r["width"] < 48 or r["height"] < 48):
+                    problems.append(f"{lab}: {sel} is {r['width']}x{r['height']}")
+            # the text is on screen, or inside the card that scrolls (never under the arrows)
+            card = page.locator("#wj-card").bounding_box()
+            nav = page.locator("#wj-nav").bounding_box()
+            if card and nav and card["y"] + card["height"] > nav["y"] + 0.5:
+                problems.append(f"{lab}: the card runs under the arrows")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-weetjes').scrollWidth > innerWidth || document.querySelector('#wj-card').scrollWidth > document.querySelector('#wj-card').clientWidth + 1"):
+                problems.append(f"{lab}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"weetjes-{age}-{w}x{h}.png"))
+            n = len(wj_state(page)["list"])
+            for _ in range(n):
+                page.locator("#wj-next").tap()
+                page.wait_for_timeout(60)
+            for sel in ("#wj-again", "#wj-done-back", "#wj-to-week", "#wj-do-text"):
+                r = page.locator(sel).bounding_box()
+                if not r or (sel != "#wj-do-text" and r["height"] < 48) or not bz_on_screen(r, w, h):
+                    problems.append(f"{lab} end: {sel} is {r}, not whole on screen")
+            stage = page.locator("#wj-done").bounding_box()
+            if stage and any(not bz_on_screen(page.locator(s).bounding_box(), w, h) or page.locator(s).bounding_box()["y"] + page.locator(s).bounding_box()["height"] > stage["y"] + stage["height"] + 0.5 for s in ("#wj-again", "#wj-to-week")):
+                problems.append(f"{lab} end: the buttons are cut off by the end card")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{lab} end: sideways scroll")
+            if age == "t3":
+                page.screenshot(path=str(SHOTS / f"weetjes-done-{w}x{h}.png"))
+            page.locator("#weetjes-back").tap()
+            page.wait_for_timeout(100)
+            page.locator("#weetjes-menu-back").tap()
+            page.wait_for_timeout(100)
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+    # the dark look, by a real tap in Settings
+    lab = f"{label} dark"
+    ctx, page, errors = donker_ctx(browser, "dark", 390, 844, release={**WEETJES_ON, **DONKER_ON})
+    start_page(page, base + "/index.html?test", lab)
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-theme [data-theme-choice='dark']").click()
+    page.wait_for_timeout(300)
+    start_page(page, base + "/index.html?test", lab)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark":
+        problems.append(f"{lab}: the page is not dark")
+    wj_open(page, "t2")
+    bg = page.evaluate("getComputedStyle(document.querySelector('#wj-art')).backgroundColor")
+    if bg != "rgb(255, 250, 240)":
+        problems.append(f"{lab}: the picture's card is {bg} in the dark")
+    page.screenshot(path=str(SHOTS / "weetjes-dark-390x844.png"))
+    vm_axe(page, "weetjes-dark-card", problems)
+    if real_errors(page, errors):
+        problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+    # German: the tile, the menu and a card
+    lab = f"{label} de"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640, lang="de", release=WEETJES_ON)
+    name = page.inner_text("#tile-weetjes .tile-name").strip()
+    if name != "Tierwissen":
+        problems.append(f"{lab}: the tile says {name!r}")
+    wj_open(page, "t3")
+    text = page.inner_text("#wj-card")
+    if not text.strip() or "weetjes." in text:
+        problems.append(f"{lab}: the card says {text[:80]!r}")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append(f"{lab}: sideways scroll")
+    page.screenshot(path=str(SHOTS / "weetjes-de-360x640.png"))
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+
+
 def verhalen_hidden(browser, base, problems):
     """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile and no Boekenplank
     section (Leren as before, Planeten in it), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
@@ -27850,6 +28210,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
          "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
          "kamertje-touch": (kamertje_touch,),
+         "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
          "schaak-terug": (schaak_terug,),
@@ -27985,6 +28346,10 @@ FULL_RUN = [
     ("kamertje_keys", kamertje_keys),
     ("kamertje_layouts", kamertje_layouts),
     ("kamertje_touch", kamertje_touch),
+    ("weetjes_hidden", weetjes_hidden),
+    ("weetjes_flow", weetjes_flow),
+    ("weetjes_week", weetjes_week),
+    ("weetjes_layouts", weetjes_layouts),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
