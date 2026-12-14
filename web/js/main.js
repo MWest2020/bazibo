@@ -1693,7 +1693,7 @@ async function boot() {
   if (unlock.kind === 'code') {
     // the mail's link first; otherwise say kindly why a kept code no longer opens anything
     if (deepCode !== null) redeemCode(deepCode);
-    else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
+    else if (codeStart?.reason === 'revoked') (speeltijd?.sleeping() ? refusedLater('revoked') : showCodeRefused('revoked')); // never over Rustig stoppen's card
   } else {
     // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
     unlock.start().then((r) => {
