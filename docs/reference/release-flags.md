@@ -81,6 +81,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
   shown on accept through `gen-site.mjs --accept` ([seo](seo.md#game-pages)); off: the texts as before. The store
   listings are not touched (they go with a store release, on Mark's word).
+  `'test'`, waiting for his "live" (the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026, #418):
+  `'site-naast-methode'`, the teachers' pages' paragraph "Naast je rekenmethode" ([seo](seo.md#game-pages)); off: the
+  pages as before.
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
   Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
   off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save

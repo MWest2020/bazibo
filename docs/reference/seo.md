@@ -44,7 +44,11 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   (`tools/stage-prod.sh`) never runs it. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026): "€1 voor alles. Eén keer
   betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je
   kind." on `/nl/spellen/` and `/en/games/`, said plainer in every game page's "Gratis en volledig", and a line under
-  the home tiles on the website only (main.js, never in an app) (`tests/site-een-euro.test.js`).
+  the home tiles on the website only (main.js, never in an app) (`tests/site-een-euro.test.js`). `'site-naast-methode'`
+  (#418, the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026): the teachers' pages get "Naast je
+  rekenmethode" / "Next to your maths method": Bazibo replaces no method, tests and keeps nothing per pupil, fits next to
+  the school's maths method for free choice time, a corner or the whiteboard, and has more than maths. No method or
+  publisher is named and nothing claims to be better (`tests/site-naast-methode.test.js`).
 - `/nl/leerkrachten/` and `/en/teachers/`: why it suits a school, opening a game on the whiteboard (there is
   no link that opens one game: the app has none), the games per groep, the learning areas by topic (no
   kerndoel numbers, "niet door SLO beoordeeld"; [AI search](ai-search.md#kerndoelen)).

@@ -438,6 +438,20 @@ export const inBand = (g, band, lang = 'nl') => {
   return !!a && a[0] <= band.ages[1] && a[1] >= band.ages[0];
 };
 
+// Naast je rekenmethode (#418, flag 'site-naast-methode'; the default "naast methode ja", mail 1a27545f3edad678, 14 Dec
+// 2026): a school that already has its maths method's software asked why Bazibo too. No method or publisher named (the
+// website names no competitor, AGENTS.md), nothing about being better; only what the repo says Bazibo does.
+const METHOD = {
+  nl: `
+  <h2 id="naast-je-methode">Naast je rekenmethode</h2>
+  <p>Bazibo vervangt geen methode. Het toetst niets en houdt per leerling niets bij, dus het past naast de rekenmethode die je school al gebruikt: als extra oefening in de vrije keuzetijd, in een hoek of samen op het digibord. Er is ook meer dan rekenen, zoals klok kijken, geld, letters en de kaart van Nederland.</p>
+`,
+  en: `
+  <h2 id="next-to-your-method">Next to your maths method</h2>
+  <p>Bazibo does not replace a method. It tests nothing and keeps nothing per pupil, so it fits next to the maths method your school already uses: as extra practice in free choice time, in a corner or together on the whiteboard. There is more than maths too, such as telling time, money, letters and the map of the Netherlands.</p>
+`,
+};
+
 function teachersPage(lang, games) {
   const nl = lang === 'nl';
   const dir = DIRS.teachers[lang];
@@ -477,7 +491,7 @@ function teachersPage(lang, games) {
     <li><strong>Open source.</strong> De code is openbaar (MIT), dus iedereen kan nakijken wat de app doet.</li>
   </ul>
   <p>${privacyLink}: wat Bazibo wel en niet doet met gegevens, om te printen voor de school of de privacyfunctionaris.</p>
-
+${textOn('site-naast-methode') ? METHOD.nl : ''}
   <h2 id="digibord">Een spel openen op het digibord</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in de browser van het digibord.</li>
@@ -519,7 +533,7 @@ ${areas}
     <li><strong>Open source.</strong> The code is public (MIT), so anyone can check what the app does.</li>
   </ul>
   <p>${privacyLink}: what Bazibo does and does not do with data, to print for the school or its data protection officer.</p>
-
+${textOn('site-naast-methode') ? METHOD.en : ''}
   <h2 id="whiteboard">Opening a game on the whiteboard</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in the whiteboard's browser.</li>
