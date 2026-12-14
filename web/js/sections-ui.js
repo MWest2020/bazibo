@@ -14,12 +14,13 @@ import { canHide, readHidden, setSection, shownSections } from './sections.js';
  * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (GROUPS of games.js), present() (the ids of
  * the sections the home screen has now, in order), namesOf(id) (the names of its tiles now), markOf(id) (its mark, an SVG
  * string), askParent, hideOverlay, show, tap, starting, onShow, onChange(hidden) (the home screen again).
- * Returns { hidden(): the list now }.
+ * Returns { hidden(): the list now, render }.
  */
 export function setupSections(deps) {
   const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange } = deps;
   const known = groups.map((g) => g.id);
-  let hidden = readHidden(store.loadHiddenSections(), known);
+  // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
+  const current = () => readHidden(store.loadHiddenSections(), known);
 
   // Settings: the block with its button (the tiles of 'instellingen-tegels' press it, settings-tiles.js)
   const block = document.createElement('div');
@@ -62,7 +63,7 @@ export function setupSections(deps) {
   note.className = 'sections-note';
   note.id = 'sections-note';
   note.setAttribute('aria-live', 'polite');
-  scroll.append(lead, list, note);
+  scroll.append(lead, list);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -75,8 +76,10 @@ export function setupSections(deps) {
     title.textContent = t('sections.title');
     lead.textContent = t('sections.lead');
     const ids = present();
+    const hidden = current();
     const shown = shownSections(ids, hidden);
     list.replaceChildren();
+    note.remove();
     for (const id of ids) {
       const group = groups.find((g) => g.id === id);
       const row = document.createElement('div');
@@ -116,6 +119,11 @@ export function setupSections(deps) {
         seg.append(b);
       }
       row.append(top, count, seg);
+      // the last section that shows: the line why its Uit is quiet stands right under it (and is its description)
+      if (on && !canHide(ids, hidden, id)) {
+        note.textContent = t('sections.last');
+        row.append(note);
+      }
       list.append(row);
     }
   }
@@ -128,17 +136,18 @@ export function setupSections(deps) {
     const on = b.dataset.sectionOn === 'true';
     const ids = present();
     if (!on && b.getAttribute('aria-disabled') === 'true') {
-      note.textContent = t('sections.last');
+      // said again (the live region), next to the section
+      note.textContent = '';
+      setTimeout(() => (note.textContent = t('sections.last')), 30);
       return;
     }
+    const hidden = current();
     const next = setSection(ids, hidden, id, on);
-    note.textContent = '';
     if (next.join() === hidden.join()) return;
-    hidden = next;
-    store.saveHiddenSections(hidden, known);
+    store.saveHiddenSections(next, known);
     render();
     list.querySelector(`[data-section="${id}"] [data-section-on="${on}"]`)?.focus({ preventScroll: true });
-    onChange(hidden);
+    onChange(next);
   });
 
   open.addEventListener('click', () => {
@@ -146,7 +155,6 @@ export function setupSections(deps) {
     tap();
     askParent(() => {
       hideOverlay();
-      note.textContent = '';
       show('sections');
     });
   });
@@ -154,5 +162,5 @@ export function setupSections(deps) {
     if (name === 'sections' || name === 'settings') render();
   });
   render();
-  return { hidden: () => hidden, render };
+  return { hidden: current, render };
 }

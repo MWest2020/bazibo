@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-4d9879ec7c';
+const VERSION = 'bubbels-8945bbbee5';
 const ASSETS = [
   './',
   'index.html',
@@ -457,8 +457,8 @@ const ASSETS = [
 const HASHES = {
   './': '52c42e2541912686',
   'index.html': '52c42e2541912686',
-  'css/style.css': '66896a8814e1104b',
-  'css/groot.css': '70067fa41a2c51ce',
+  'css/style.css': '14dc4a1f560837a6',
+  'css/groot.css': 'cbfd226c6c876ccf',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -466,7 +466,7 @@ const HASHES = {
   'js/main.js': '04ebb45d7dedddbf',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '0ff85b21fa5f2ff4',
+  'js/i18n.js': '70b103f25a1a9635',
   'js/games.js': '2a0dfc344b89fcf5',
   'js/release.js': 'dfad8646c3011eed',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -475,13 +475,13 @@ const HASHES = {
   'js/kerst.js': 'bc9ea444980245e1',
   'js/kerst-layer.js': '13b957c6c1cb8f46',
   'js/home-grid.js': 'f9e2839f61d63f9b',
-  'js/sections.js': '6949141743aa98f0',
-  'js/sections-ui.js': '2f03e802d3fa63b2',
+  'js/sections.js': '5582c792d6966b9d',
+  'js/sections-ui.js': 'f76a6d701bc1156f',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'c3c41c49e4d256bb',
+  'js/storage.js': '17a79d3b15f98abb',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',

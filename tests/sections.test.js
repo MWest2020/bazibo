@@ -46,6 +46,15 @@ test('never an empty home screen: a stored list that would hide every section th
   assert.deepEqual(shownSections([], ['learning']), []);
 });
 
+test('a list that hides every section there now (all shown again): each switch works from what the parent sees', () => {
+  const present = ['learning', 'puzzles', 'board'];
+  const all = ['learning', 'puzzles', 'board', 'books']; // books: a shelf whose flag went off meanwhile
+  assert.deepEqual(shownSections(present, all), present, 'they all show');
+  assert.deepEqual(setSection(present, all, 'puzzles', false), ['books', 'puzzles'], 'Uit hides only that one');
+  assert.deepEqual(setSection(present, all, 'learning', true), ['books'], 'Aan keeps every one on');
+  assert.equal(canHide(present, all, 'board'), true);
+});
+
 test('persist: on this device in settings.hiddenSections, kept over a restart, never in a transfer; an unknown id stays', async () => {
   const m = new Map();
   const ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
@@ -68,6 +77,9 @@ test('persist: on this device in settings.hiddenSections, kept over a restart, n
 });
 
 test('mergeSaves: a choice made in a session that could not read the save is kept', () => {
+  store.saveHiddenSections([], ALL); // this version's sections known to storage.js
+  const future = { version: 1, games: {}, settings: { hiddenSections: ['ruimte', 'action'] }, purchase: {} };
+  assert.deepEqual(store.mergeSaves(future, { games: {}, settings: { hiddenSections: ['board'] } }, false).settings.hiddenSections, ['board', 'ruimte'], "a newer version's section stays off");
   const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en' }, purchase: {} };
   assert.equal('hiddenSections' in store.mergeSaves(stored, { games: {}, settings: { muted: false, lang: 'nl' } }, false).settings, false);
   assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { hiddenSections: ['board'] } }, false).settings, { muted: true, lang: 'en', hiddenSections: ['board'] });

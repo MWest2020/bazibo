@@ -278,7 +278,12 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   // Kerstsfeer switched on or off meanwhile (only a choice a parent made is in the session)
   if (typeof session.settings?.kerst === 'boolean') out.settings = { ...out.settings, kerst: session.settings.kerst };
   // sections switched on or off meanwhile (only a parent's choice is in the session)
-  if (Array.isArray(session.settings?.hiddenSections)) out.settings = { ...out.settings, hiddenSections: clone(session.settings.hiddenSections) };
+  // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
+  if (Array.isArray(session.settings?.hiddenSections)) {
+    const theirs = Array.isArray(out.settings?.hiddenSections) ? out.settings.hiddenSections : [];
+    const unknown = sectionIds ? theirs.filter((v) => typeof v === 'string' && v.length <= 32 && !sectionIds.has(v)) : [];
+    out.settings = { ...out.settings, hiddenSections: [...new Set([...session.settings.hiddenSections, ...unknown])] };
+  }
   return out;
 }
 
@@ -451,8 +456,10 @@ export function loadHiddenSections() {
 
 /** Store the sections that are off. An id this version does not know (a section a newer version added) stays in
  *  the list as it was, so a rollback never switches a parent's choice back on. */
+let sectionIds = null; // the sections this version knows (the last saveHiddenSections); mergeSaves keeps the others
 export function saveHiddenSections(list, known) {
   const keep = new Set(known);
+  sectionIds = keep;
   const before = Array.isArray(save.settings.hiddenSections) ? save.settings.hiddenSections : [];
   const unknown = before.filter((v) => typeof v === 'string' && v.length <= 32 && !keep.has(v));
   const mine = (Array.isArray(list) ? list : []).filter((v) => typeof v === 'string' && keep.has(v));

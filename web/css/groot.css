@@ -105,7 +105,7 @@ html:lang(de):where(.groot-scherm) { -webkit-hyphens: auto; }
 :where(html.groot-scherm) .sections-head h3 { margin: 0; }
 :where(html.groot-scherm) .sections-row .setting-text { font-size: 0.95rem; }
 :where(html.groot-scherm) .sections-row .seg-btn[aria-disabled="true"] { border-style: dashed; }
-:where(html.groot-scherm) .sections-note { max-width: calc(480px * var(--bz-ui)); min-height: 1.4em; margin: 0 auto; font-weight: 800; }
+:where(html.groot-scherm) .sections-note { max-width: calc(480px * var(--bz-ui)); margin: calc(12px * var(--bz-ui)) auto 0; font-weight: 800; }
 :where(html.groot-scherm) .settings-scroll.tiles-on { flex-direction: column; gap: calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .tiles-on .set-quick { grid-template-columns: 1fr; gap: calc(12px * var(--bz-ui)); width: 100%; max-width: calc(1040px * var(--bz-ui)); margin: 0 auto; }
 :where(html.groot-scherm) .tiles-on .set-quick > .setting { max-width: none; margin: 0; }

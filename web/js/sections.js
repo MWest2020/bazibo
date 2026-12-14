@@ -39,7 +39,10 @@ export function canHide(present, hidden, id) {
 
 /** Section `id` on or off (`on`): a new list. Switching off the last section that shows changes nothing. */
 export function setSection(present, hidden, id, on) {
-  const now = readHidden(hidden);
+  const raw = readHidden(hidden);
+  // a list that hides every section there now shows them all (shownSections): then they all count as on, and the
+  // ids of sections not there now (a book shelf whose flag went off) are kept as they were
+  const now = present.some((p) => !raw.includes(p)) ? raw : raw.filter((x) => !present.includes(x));
   if (on) return now.filter((x) => x !== id);
   if (now.includes(id) || !canHide(present, now, id)) return now;
   return [...now, id];
