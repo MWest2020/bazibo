@@ -25,7 +25,7 @@ cp tools/test-build.on.js "$out/js/test-build.js"
 # the website's own pages again with the texts of 'test' flags in (tools/gen-site.mjs --accept): they run no script,
 # so a site text behind a flag shows here only this way; production never gets this
 node tools/gen-site.mjs --accept "$out"
-on=$(cksum < tools/test-build.on.js | cut -d' ' -f1)  # a new badge text alone is a new cache too
+on=$(cat tools/test-build.on.js tools/gen-site.mjs | cksum | cut -d' ' -f1)  # a new badge text or website text alone is a new cache too
 sed -i.bak "s/^const VERSION = '\([^']*\)';/const VERSION = '\1-$on-test';/" "$out/sw.js" && rm "$out/sw.js.bak"
 grep -q "^const VERSION = '[^']*-test';" "$out/sw.js" || { echo "stage-accept: could not mark the cache name in sw.js" >&2; exit 1; }
 printf '# The acceptance copy of Bazibo (bazibo-accept.pages.dev): never crawled. The real site is bazibo.nl.\nUser-agent: *\nDisallow: /\n' > "$out/robots.txt"
