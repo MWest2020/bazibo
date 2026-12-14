@@ -16855,6 +16855,134 @@ def secties_flow(browser, base, problems):
         ctx.close()
 
 
+def speeltijd_flow(browser, base, problems):
+    """Rustig stoppen (#417, flag 'ouders-speeltijd'), 390x844 under the real CSP with Settings as tiles and a fake clock:
+    flag off: no tile or block; on: the tile Speeltijd asks the gate, then Uit / 10 / 20 / 30 minuten; 10 chosen and
+    kept; 11 minutes later in Bubbels' play screen no card (never in a game); back on the level list the closing card,
+    with nothing under it reachable; a reload during the rest opens on it again; Voor ouders asks the gate and opens
+    the app. Axe on the screen and the card; light and dark. Screenshots `shots/speeltijd-*`."""
+    label = "speeltijd"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"instellingen-tegels": True, "ouders-speeltijd": False})
+    # a stored play time and a fresh rest do nothing with the flag off
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.playTime = 10; s.settings.playEnded = Date.now(); localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#btn-speeltijd, #screen-speeltijd, #speeltijd-sleep, .stile[data-tile='speeltijd']:not([hidden])").count():
+        problems.append(f"{label}: something of it is in the page with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for theme in ("light", "dark"):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"instellingen-tegels": True, "ouders-speeltijd": True, **({"donker-instelling": True} if theme == "dark" else {})}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "theme": theme}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        page.clock.install()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(200)
+        tile = page.locator(".stile[data-tile='speeltijd']")
+        if not tile.is_visible():
+            problems.append(f"{label}: no tile Speeltijd in Settings")
+            ctx.close()
+            continue
+        tile.tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{label}: the tile did not ask the gate first")
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
+            problems.append(f"{label}: the choices are {labels}")
+        page.locator("#screen-speeltijd [data-minutes='10']").tap()
+        page.wait_for_timeout(100)
+        if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
+            problems.append(f"{label}: 10 minuten is not pressed")
+        for b in page.locator("#screen-speeltijd .seg-btn").all():
+            bb = b.bounding_box()
+            if not bb or bb["height"] < 48 or bb["width"] < 48:
+                problems.append(f"{label}: a choice is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back: to Settings
+        page.wait_for_timeout(200)
+        if not page.is_visible("#screen-settings.active"):
+            problems.append(f"{label}: back from Speeltijd went to {where(page)}")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        page.screenshot(path=str(SHOTS / f"speeltijd-screen-{theme}.png"))
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd", axe_source(), found)
+            for v in found["speeltijd"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        start_page(page, base + "/index.html?test", label)  # the choice is kept: the clock starts with this load
+        page.locator("#tile-bubbels").scroll_into_view_if_needed()
+        page.locator("#tile-bubbels").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+        page.wait_for_selector("#screen-game.active")
+        page.clock.fast_forward("11:00")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the closing card came in the middle of a game")
+        page.evaluate("document.querySelector('#screen-game [data-go], #btn-pause')?.click()")
+        page.wait_for_timeout(300)
+        if page.locator("#ov-buttons button", has_text="Levels").count():
+            page.locator("#ov-buttons button", has_text="Levels").click()
+        page.wait_for_timeout(300)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: no closing card on the level list after the time ({where(page)})")
+            ctx.close()
+            continue
+        page.screenshot(path=str(SHOTS / f"speeltijd-sleep-{theme}.png"))
+        bb = page.locator("#btn-speeltijd-parents").bounding_box()
+        if not bb or bb["height"] < 48:
+            problems.append(f"{label}: Voor ouders is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back under the card: nothing below moves
+        page.wait_for_timeout(200)
+        if not page.is_visible("#speeltijd-sleep") or not page.is_visible("#screen-levels.active"):
+            problems.append(f"{label}: back under the card moved to {where(page)}")
+        if page.evaluate("document.querySelector('#screen-levels').closest('[inert]') === null && !document.querySelector('#screen-levels').inert"):
+            problems.append(f"{label}: the screens under the card can still be reached")
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd-sleep", axe_source(), found)
+            for v in found["speeltijd-sleep"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd-sleep: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        # the gate over the card, cancelled: the card stays, the focus back on its button
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").is_visible():
+            problems.append(f"{label}: Voor ouders opened no reachable gate over the card")
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#speeltijd-sleep") or page.evaluate("document.activeElement?.id") != "btn-speeltijd-parents":
+            problems.append(f"{label}: after a cancelled gate: card {page.is_visible('#speeltijd-sleep')}, focus {page.evaluate('document.activeElement?.id')}")
+        start_page(page, base + "/index.html?test", label)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: a reload during the rest skipped the closing card")
+        if not page.evaluate("!!document.querySelector('#screen-home').closest('[inert]')"):
+            problems.append(f"{label}: after a reload the home screen under the card can be reached")
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_timeout(250)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the gate did not open the app again")
+        if errors:
+            problems.append(f"{label}: page errors {errors[:2]}")
+        ctx.close()
+
+
 # ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
 # Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
 # The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
@@ -28420,6 +28548,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "secties": (secties_hidden, secties_flow, secties_fav),
+         "speeltijd": (speeltijd_flow,),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -28640,6 +28769,7 @@ FULL_RUN = [
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
     ("secties_fav", secties_fav),
+    ("speeltijd_flow", speeltijd_flow),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),
