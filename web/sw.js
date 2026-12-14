@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-1e9d9830bb';
 const ASSETS = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   'js/games.js',
   'js/release.js',
   'js/endboard.js',
+  'js/peuter.js',
   'js/settings-tiles.js',
   'js/theme.js',
   'js/kerst.js',
@@ -489,8 +490,9 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '90d3d20aca5df10e',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/release.js': '4c60c97fd4704ecf',
   'js/endboard.js': '24aaa0f50be71cd0',
+  'js/peuter.js': 'b59e9de5337b77f1',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
   'js/kerst.js': 'c0adf260b407abbc',
@@ -727,9 +729,9 @@ const HASHES = {
   'games/sps/strings.js': '96fd81f7438f65f2',
   'games/kralen/art.js': '7aaa0f33940ff723',
   'games/kralen/kralen.css': 'aaf850544530a777',
-  'games/kralen/kralen.js': 'aa0aa5e7638f91d8',
+  'games/kralen/kralen.js': 'ec139bb2c5a23014',
   'games/kralen/meta.js': 'd370058e0d07c10c',
-  'games/kralen/rules.js': '33700e448f61a8af',
+  'games/kralen/rules.js': '619dd49a8dfbbfe9',
   'games/kralen/strings.js': 'e00271d311c4ee05',
   'games/gevoelens/art.js': '3d9da9748188dddc',
   'games/gevoelens/extras.js': '3a642b304426cf2d',
@@ -812,9 +814,9 @@ const HASHES = {
   'games/keuken/art.js': '3e497b34eaf77013',
   'games/keuken/dishes.js': 'ae54bd46c0bd44db',
   'games/keuken/keuken.css': '7587e6334dc17ee5',
-  'games/keuken/keuken.js': 'b62d08087595155c',
+  'games/keuken/keuken.js': 'ab558557fd3187c4',
   'games/keuken/meta.js': 'c9da0cd7dc932da0',
-  'games/keuken/rules.js': '2f7dc2290431a1be',
+  'games/keuken/rules.js': '857c94a186629cc9',
   'games/keuken/strings.js': '1874b78b6f2436b4',
   'games/kangoeroe/art.js': 'efebcd9fa1fe5183',
   'games/kangoeroe/hops.js': 'af9569a8fa1ae62b',

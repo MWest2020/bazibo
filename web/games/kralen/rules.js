@@ -10,6 +10,8 @@
 // once (the colour every 2, the shape every 3). A wrong bead is never "wrong": it rolls back, counted
 // once; after MAX_TRIES the right one glows. Stars count mistakes only.
 
+import { peuterOptions } from '../../js/peuter.js';
+
 export const COLOURS = Object.freeze({
   rood: '#c8372d', // dark red
   geel: '#f6c431', // light yellow
@@ -203,14 +205,20 @@ export function makeQuestion(tier, k, r) {
   return repeatingQuestion(r, spec, tier);
 }
 
-/** A round: ROUND_LEN questions going through the tier's kinds, from a seed (pure). */
-export function makeRound({ tier, seed }) {
+/** A round: ROUND_LEN questions going through the tier's kinds, from a seed (pure). `peuter` (the release flag
+ *  'peuterregel', js/peuter.js): in 3-5 two beads to choose from, the right one and one that is not in the string;
+ *  the trim has a stream of its own, so the round is otherwise exactly the same. */
+export function makeRound({ tier, seed, peuter = false }) {
   if (!KINDS[tier]) throw new Error(`no tier ${tier}`);
   const r = rng(seed);
   const order = shuffle(r, KINDS[tier].map((_, k) => k));
   const qs = [];
   for (let i = 0; i < ROUND_LEN; i++) qs.push(makeQuestion(tier, order[i % order.length], r));
-  return qs;
+  if (!peuter || TIERS[tier].age !== '3-5') return qs;
+  return qs.map((q, i) => ({
+    ...q,
+    options: peuterOptions(q.options, (b) => sameBead(b, q.answer), `kralen:${seed}:${i}`, { prefer: (b) => !q.seq.some((s) => sameBead(s, b)) }),
+  }));
 }
 
 /** What a bead dropped on the gap means: 'right' or 'try' (it rolls back). */

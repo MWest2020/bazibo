@@ -47,3 +47,7 @@ it hops and claps on a right bead and gets a bead on its own necklace for every 
 and has a party (wings up, sparkles) at the end and on the end card; still with reduced motion, its
 face and pose still changing. Free: tier 1 (`meta.freeTiers`). Saved: stars per round, random per tier,
 `howSeen`, `lastTier`.
+
+## Peuterregel ('peuterregel')
+
+Behind the release flag `'peuterregel'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in 3-5 the tray has two beads instead of three, the right one and one that is not on the string (`makeRound({ peuter })`, trimmed by `web/js/peuter.js` from a stream of its own, so the string and the right bead stay the same). The rest is as before: the other bead rolls back greyed and the right one glows. 6-7 and 8-10 never change.

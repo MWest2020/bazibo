@@ -24,6 +24,8 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
+import { isOn } from '../../js/release.js';
+import { PEUTERREGEL } from '../../js/peuter.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -188,7 +190,7 @@ export function createKeuken(shell) {
     plays++;
     clearTimer();
     if (lastTier() !== tier) store.saveGameOption(meta.id, 'lastTier', tier);
-    const qs = makeRound({ tier, seed, round });
+    const qs = makeRound({ tier, seed, round, peuter: isOn(PEUTERREGEL) });
     game = { tier, roundId, seed, qs, i: 0, st: startState(), tried: new Set(), mistakes: 0, results: [], tries: 0, help: false, line: null, mood: '', waiting: false, done: false };
     shell.show('keuken');
     render();

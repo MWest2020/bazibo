@@ -19281,6 +19281,54 @@ def eb_card_and_back(page, gid, lab, lang, line, problems):
         problems.append(f"{lab}: the focus is not on Verder after Bekijk het bord")
 
 
+# ---------- Peuterregel (#366): at most one choice that does not fit in a 3-5 question ----------
+PEUTER_ON = {"peuterregel": True}
+
+
+def peuterregel(browser, base, problems):
+    """Peuterregel (release flag peuterregel on) at 390x844 with real taps: Kralenketting's first 3-5 round has two
+    beads in the tray, one right; a real drag of the other onto the place is a try (greyed, "nog eens") and the right
+    bead glows; Keukentje's first 3-5 round shows the dish's own things and one more, the one more taps as a try and
+    the right ones fill the bowls. Screenshots shots/peuterregel-*."""
+    label = "peuterregel"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=PEUTER_ON)
+    bz_tile(page, "kralen", "Kralenketting", "Leren", label, problems)
+    page.locator("#kralen-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if len(st["q"]["options"]) != 2 or page.locator("#kr-tray .kr-opt").count() != 2:
+        problems.append(f"{label} kralen: {len(st['q']['options'])} beads, {page.locator('#kr-tray .kr-opt').count()} in the tray")
+    else:
+        page.screenshot(path=str(SHOTS / "peuterregel-kralen-390x844.png"))
+        gap = page.evaluate("window.__bubbels.kralen.gapAt()")
+        wrong = 1 - st["right"]
+        kr_drag(page, cdp, wrong, (gap[0], gap[1]))
+        st = kr_state(page)
+        if st["tried"] != [wrong] or st["filled"] or "nog eens" not in page.inner_text("#kr-status"):
+            problems.append(f"{label} kralen: the other bead on the place: {st['tried']} {st['filled']} {page.inner_text('#kr-status')!r}")
+    bz_done(f"{label} kralen", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=PEUTER_ON)
+    page.locator("#tile-keuken").scroll_into_view_if_needed()
+    page.locator("#tile-keuken").tap()
+    page.wait_for_timeout(250)
+    choose(page, "#keuken-menu .level-cell[data-round='t1-1']", tap=True)
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    q = ke_state(page)["q"]
+    shown = page.locator("#ke-options .ke-opt").count()
+    if len(q["options"]) != len(q["need"]) + 1 or shown != len(q["options"]):
+        problems.append(f"{label} keuken: {len(q['options'])} choices ({shown} shown) for {len(q['need'])} bowls")
+    page.screenshot(path=str(SHOTS / "peuterregel-keuken-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def eindbord(browser, base, problems):
     """The final board stays in sight (release flag eindbord on; a parent's tip Mark forwarded on 10 Dec
     2026). Schaken at 390x844 by real taps under the real CSP: against the easy computer, a position where
@@ -28213,6 +28261,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
+         "peuterregel": (peuterregel,),
          "schaak-terug": (schaak_terug,),
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
@@ -28353,6 +28402,7 @@ FULL_RUN = [
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
+    ("peuterregel", peuterregel),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
