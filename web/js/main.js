@@ -208,7 +208,7 @@ const kerst = { choice: true, layer: null, loading: null }; // Kerstsfeer (flag 
 function show(name) {
   clearOpening(); // a new screen: a game still loading for the old one does not open
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  hideOverlay();
+  $('#overlay').hidden = true; // hideOverlay's reload check waits for the hooks below (Rustig stoppen's card first)
   shownScreen = name;
   if (name === 'settings') renderSettings();
   kerst.layer?.setScreen(name);
@@ -1142,6 +1142,7 @@ function prefetchGames() {
 
 /** The offer card: shown at the end of a game's free part, or from the settings. `lead` says why. */
 function offerUnlock(lead = '') {
+  if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
   if (unlock.owned) {
@@ -1354,7 +1355,7 @@ function refusedLater(reason) {
   sayRefused();
 }
 function sayRefused() {
-  const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
+  const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening && !speeltijd?.sleeping();
   if (!refusedReason || !calm || unlock.owned) return;
   const reason = refusedReason;
   refusedReason = null;
@@ -1698,7 +1699,7 @@ async function boot() {
     unlock.start().then((r) => {
       noteStore(r, { boot: true });
       // only when it closed something, and never over a game the child has started meanwhile
-      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
+      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening && !speeltijd?.sleeping();
       if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
     });
   }

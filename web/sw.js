@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a5f02e2b0e';
+const VERSION = 'bubbels-2bb134e672';
 const ASSETS = [
   './',
   'index.html',
@@ -480,13 +480,13 @@ const ASSETS = [
 const HASHES = {
   './': '8db34a526cbed98a',
   'index.html': '8db34a526cbed98a',
-  'css/style.css': '97b45534293908a4',
-  'css/groot.css': '3d497119e448a5f7',
+  'css/style.css': '653bba4063135135',
+  'css/groot.css': 'c4dbf5a915ef929a',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '558b208c13adb2e3',
+  'js/main.js': 'ff13f722d7e8ed28',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '4580e5395aaf7aff',
@@ -501,7 +501,7 @@ const HASHES = {
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '92cc2526059b4249',
   'js/speeltijd.js': '636ef0f18bdcbccb',
-  'js/speeltijd-ui.js': '05825a797a123834',
+  'js/speeltijd-ui.js': 'f8c3c9dbd9375187',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': '2204e26e82cef543',

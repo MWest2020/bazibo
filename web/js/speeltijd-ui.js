@@ -37,7 +37,6 @@ export function setupSpeeltijd(deps) {
   const { $, t, store, askParent, hideOverlay, show, tap, starting, onShow, screen, busy, now = () => Date.now() } = deps;
   const choice = () => readChoice(store.loadPlayTime());
   const clock = createClock({ now, visible: document.visibilityState !== 'hidden' });
-  let pending = false; // the time is up; the card waits for a calm moment
   let timer = 0; // one timeout: when the time will be up (visible, a choice made), or the next look for a calm moment
 
   // Settings: the block with its button (the tile Speeltijd of 'instellingen-tegels' presses it, settings-tiles.js)
@@ -147,7 +146,6 @@ export function setupSpeeltijd(deps) {
   }
 
   function sleep() {
-    pending = false;
     clearTimeout(timer);
     if (!card.hidden) return;
     if (!resting(store.loadPlayEnded(), now())) store.savePlayEnded(now());
@@ -160,7 +158,6 @@ export function setupSpeeltijd(deps) {
   function wake() {
     store.savePlayEnded(0);
     clock.reset();
-    pending = false;
     card.hidden = true;
     asleep(false);
     schedule();
@@ -170,15 +167,16 @@ export function setupSpeeltijd(deps) {
   function schedule() {
     clearTimeout(timer);
     if (!card.hidden || !choice() || document.visibilityState === 'hidden') return;
-    const left = pending ? WAIT_MS : choice() * 60 * 1000 - clock.used();
+    // the time up: look for a calm moment now and then; before: one timeout for when it will be (a new session after a
+    // long time away starts the clock at zero, so nothing stays due)
+    const left = clock.due(choice()) ? WAIT_MS : choice() * 60 * 1000 - clock.used();
     timer = setTimeout(check, Math.max(500, left + 50));
   }
 
   /** The time up? Then the card, at once on a calm screen with no card open, else at the next calm screen. */
   function check() {
-    if (!card.hidden || !choice()) return;
-    if (clock.due(choice())) pending = true;
-    if (pending && calmScreen(screen()) && !busy()) sleep();
+    if (!card.hidden || !choice() || document.visibilityState === 'hidden') return;
+    if (clock.due(choice()) && calmScreen(screen()) && !busy()) sleep();
     else schedule();
   }
 
@@ -189,7 +187,6 @@ export function setupSpeeltijd(deps) {
     const m = readChoice(Number(b.dataset.minutes));
     store.savePlayTime(m);
     clock.reset(); // a new choice starts counting now
-    pending = false;
     schedule();
     render();
     seg.querySelector(`[data-minutes="${m}"]`)?.focus({ preventScroll: true });
@@ -215,7 +212,8 @@ export function setupSpeeltijd(deps) {
     clock.visible(shown);
     // back the next morning in a tab or app kept alive: the rest is over, the app opens again by itself
     if (shown && !card.hidden && !resting(store.loadPlayEnded(), now())) wake();
-    else check();
+    else if (shown) check();
+    else schedule(); // hidden: no timeout, and never a card in the background
   });
   onShow((name) => {
     if (name === 'settings' || name === 'speeltijd') render();

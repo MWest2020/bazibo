@@ -118,3 +118,19 @@ test('a tile in Voor ouders that asks a grown-up first; its words in every langu
   for (const lang of ['nl', 'en', 'de']) for (const k of [...keys, 'settings.tile.speeltijd', 'settings.tile.speeltijdSub']) assert.ok(allStrings()[lang][k], `${lang} ${k}`);
   for (const k of keys) assert.doesNotMatch(allStrings().de[k], /\bSie\b|\bIhnen\b|\bIhr\b/, k);
 });
+
+test('due, then a long time away: a new session, nothing due any more', () => {
+  const now = fakeNow();
+  const clock = createClock({ now });
+  now.add(25 * MIN);
+  assert.equal(clock.due(20), true);
+  clock.visible(false);
+  now.add(NEW_SESSION_MS + MIN);
+  clock.visible(true);
+  assert.equal(clock.due(20), false);
+  const ui = readFileSync(new URL('../web/js/speeltijd-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /\bpending\b/, 'no latched state: due is asked of the clock every time');
+  assert.match(ui, /else if \(shown\) check\(\);\n\s+else schedule\(\);/, 'never a card in the background');
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /function offerUnlock\(lead = ''\) \{\n\s+if \(speeltijd\?\.sleeping\(\)\) return;/, 'no offer over the card');
+});
