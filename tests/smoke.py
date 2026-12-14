@@ -6204,9 +6204,9 @@ BUBBELS_STIJL_ON = {"bubbels-stijl": True}
 
 def bubbels_stijl(browser, base, problems):
     """Bubbels with 'bubbels-stijl' on and off, at 390x844 and 320x568, light and dark: on, the board is a canvas
-    of class flat on cream paper (the dark look its own paper), level 1 plays (a shot fired, the board still
-    playable) and nothing goes outside; off, the old board (no class flat, not the cream paper). Screenshots
-    bubbels-stijl-<look>-<w>x<h>.png."""
+    of class flat on cream paper (the dark look its own paper, switched on a board already drawn), level 1 plays
+    (a shot lands), the board stays on the screen with no sideways scroll, and no request goes outside; off, the
+    old board (no class flat, not the cream paper). Screenshots bubbels-stijl-<look>-<w>x<h>.png."""
     paper = {"light": (0xFB, 0xF7, 0xF0), "dark": (0x1E, 0x1B, 0x3B)}
     # a spot of plain paper: near the left edge between the scraps, under level 1's bubbles, clear of the hint
     spot = "(() => { const c = document.querySelector('#game'); const k = c.width / 400; return Array.from(c.getContext('2d').getImageData(Math.round(40 * k), Math.round(460 * k), 1, 1).data).slice(0, 3); })()"
@@ -6217,12 +6217,17 @@ def bubbels_stijl(browser, base, problems):
                     continue
                 label = f"bubbels-stijl {'on' if on else 'off'} {look} {w}x{h}"
                 ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, release=BUBBELS_STIJL_ON if on else {"bubbels-stijl": False})
-                if look == "dark":
-                    page.evaluate("document.documentElement.dataset.theme = 'dark'")
                 page.evaluate("window.__bubbels.play(0)")
                 if not bz_wait(page, "window.__bubbels.state().phase === 'aim'"):
                     problems.append(f"{label}: level 1 did not start ({where(page)})")
                 page.wait_for_timeout(400)
+                if look == "dark":  # the theme changed on a board already drawn: the next frame restyles it
+                    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+                    page.wait_for_timeout(400)
+                over = page.evaluate("""(() => { const r = document.querySelector('#game').getBoundingClientRect();
+                  return [document.documentElement.scrollWidth > innerWidth, r.left < 0, r.right > innerWidth + 0.5, r.bottom > innerHeight + 0.5]; })()""")
+                if any(over):
+                    problems.append(f"{label}: the board past the screen (sideways scroll, left, right, bottom: {over})")
                 flat = page.evaluate("document.querySelector('#game').classList.contains('flat')")
                 px = page.evaluate(spot)
                 near = all(abs(a - b) <= 3 for a, b in zip(px, paper[look]))

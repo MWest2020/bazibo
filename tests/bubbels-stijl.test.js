@@ -56,6 +56,11 @@ test('every flat bubble stands out on the paper (3:1) and its symbol on the bubb
     const dark = Math.max(contrast(c.edge, FLAT_DARK.paper), contrast(c.base, FLAT_DARK.paper));
     assert.ok(dark >= 3, `${c.name}: ${dark.toFixed(2)}:1 on the dark paper`);
     assert.ok(contrast(c.mark, c.base) >= 3, `${c.name}: symbol ${contrast(c.mark, c.base).toFixed(2)}:1 on the bubble`);
+    // the ghost ring where the shot lands: col.dark on cream, col.light on the dark paper (solid in the house style)
+    const blend = (hex, bg, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
+    assert.ok(!FLAT_LIGHT.ghostLight && FLAT_DARK.ghostLight);
+    assert.ok(contrast(blend(c.dark, FLAT_LIGHT.paper, 1), FLAT_LIGHT.paper) >= 3, `${c.name}: ghost ring on cream`);
+    assert.ok(contrast(blend(c.light, FLAT_DARK.paper, 1), FLAT_DARK.paper) >= 3, `${c.name}: ghost ring on the dark paper`);
   }
 });
 

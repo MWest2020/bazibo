@@ -44,7 +44,7 @@ export const FLAT_LIGHT = Object.freeze({
   nextBg: 'rgba(255,255,255,0.7)', nextRing: 'rgba(90,85,133,0.7)', ink: '#28245c', dotOff: 'rgba(40,36,92,0.35)', inkRgb: [40, 36, 92],
 });
 export const FLAT_DARK = Object.freeze({
-  ...FLAT_LIGHT, paper: '#1e1b3b', hill: '#25214a', scraps: ['#2a2547', '#232650', '#2d2450'],
+  ...FLAT_LIGHT, ghostLight: true, paper: '#1e1b3b', hill: '#25214a', scraps: ['#2a2547', '#232650', '#2d2450'],
   hintBg: '#2f2a5c', hintInk: '#f3f1ff', ripple: 'rgba(243,241,255,0.6)',
   lidTop: '#3d3775', lidBottom: '#3d3775', rivet: 'rgba(243,241,255,0.25)', line: 'rgba(243,241,255,0.25)', guideDot: '#cdc8ee',
   platShadow: 'rgba(0,0,0,0.3)', platTop: '#2f2a5c', platBottom: '#2f2a5c', barrelTop: '#cdc8ee', barrelBottom: '#cdc8ee',
@@ -396,12 +396,12 @@ export class Game {
       if (e.type === 'pop' && !e.sounded && e.t >= 0) {
         e.sounded = true;
         sfx.pop(e.i, e.vol, e.gap);
-        const col = this._cols()[e.color];
         const n = 7;
         for (let j = 0; j < n; j++) {
           const a = (j / n) * TAU + rand(-0.3, 0.3);
           const sp = rand(160, 320);
-          list.push({ type: 'drop', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, r: rand(2.5, 5), col, t: 0, dur: rand(0.4, 0.65) });
+          // the colour by index, looked up as it is drawn: the look can change mid-flight ('bubbels-stijl', theme)
+          list.push({ type: 'drop', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, r: rand(2.5, 5), color: e.color, t: 0, dur: rand(0.4, 0.65) });
         }
       }
       if (e.type === 'drop') {
@@ -708,10 +708,10 @@ export class Game {
       const cell = G.snapCell(this.grid, tr.end.x, tr.end.y - this.gridTop, R);
       const p = G.cellCenter(cell.r, cell.c, R);
       ctx.save();
-      ctx.globalAlpha = 0.75 * alpha;
+      ctx.globalAlpha = (this.look.flat ? 1 : 0.75) * alpha; // the house style: solid, so the ring keeps 3:1 on paper
       ctx.setLineDash([6, 5]);
       ctx.lineWidth = 3;
-      ctx.strokeStyle = col.dark;
+      ctx.strokeStyle = this.look.ghostLight ? col.light : col.dark; // the dark paper needs the light shade (3:1)
       ctx.beginPath();
       ctx.arc(p.x, p.y + this.gridTop, R - 2, 0, TAU);
       ctx.stroke();
@@ -860,7 +860,7 @@ export class Game {
       const p = e.t / e.dur;
       ctx.save();
       ctx.globalAlpha = 1 - p;
-      ctx.fillStyle = e.col.base;
+      ctx.fillStyle = this._cols()[e.color].base;
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r, 0, TAU);
       ctx.fill();
