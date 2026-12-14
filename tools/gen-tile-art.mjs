@@ -41,6 +41,7 @@ import { tileSvg as zweeds } from '../web/games/zweeds/art.js';
 import { tileSvg as kermis } from '../web/games/kermis/art.js';
 import { tileSvg as keuken } from '../web/games/keuken/art.js';
 import { tileSvg as kangoeroe } from '../web/games/kangoeroe/art.js';
+import { tileSvg as tafels } from '../web/games/tafels/art.js';
 import { tileSvg as winkel } from '../web/games/winkel/art.js';
 import { tileSvg as kaart } from '../web/games/kaart/art.js';
 import { tileSvg as doolhof } from '../web/games/doolhof/art.js';
@@ -104,6 +105,7 @@ export function tilePictures() {
     kermis: kermis(),
     keuken: keuken(),
     kangoeroe: kangoeroe(),
+    tafels: tafels(),
     winkel: winkel(),
     kaart: kaart(),
     doolhof: doolhof(),

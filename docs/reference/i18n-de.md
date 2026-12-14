@@ -131,6 +131,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | letters | Letters | Buchstaben (hidden in step 1) |
 | doolhof | Egeltje | Kleiner Igel |
 | kangoeroe | Kangoeroe op de getallenlijn | Känguru auf dem Zahlenstrahl |
+| tafels | Tafels | Einmaleins (the times sign written as the dot German schools use: 7 · 8) |
 | keuken | Keukentje | Kleine Küche |
 | afval | Afval sorteren | Müll trennen |
 | winkel | Winkeltje | Kaufladen |
