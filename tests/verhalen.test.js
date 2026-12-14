@@ -255,7 +255,7 @@ test('the home screen: a tile per book shown (its flag on), none for Verhalen it
   assert.equal(meta.booksShown, booksShown);
   assert.match(main, /game\.booksShown\(isOn\)\.map/, 'a book whose flag is off has no tile');
   assert.match(main, /tile-\$\{game\.id\}-\$\{book\.id\}/);
-  assert.match(main, /startGame\(game\.id, tile\.dataset\.book\)/);
+  assert.match(main, /startGame\(game\.id, tile\.dataset\.book(, tile)?\)/);
   const src = readFileSync(new URL('verhalen.js', DIR), 'utf8');
   assert.match(src, /open\(id\) \{\s*if \(shelves\(\)\.some\(\(sh\) => sh\.id === id\)\) bookId = id;/, 'a book whose flag is off never opens (shelves() is the books shown)');
   // the website names only the books a player sees (released: a 'test' book is not named)
