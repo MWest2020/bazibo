@@ -1285,7 +1285,6 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
    under it), from a dusting to 18 px in three minutes (a transform only, on the compositor); the home screen ends
    above it, so it never lies over a tile or a button. Shown again, it starts from nothing (display: none in
    between restarts the animation). */
-.kerst #screen-home { bottom: calc(18px + env(safe-area-inset-bottom)); padding-bottom: 0; }
 #kerst-floor {
   position: fixed;
   left: 0;
@@ -1295,7 +1294,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   z-index: 4; /* under the falling snow (5) and every card (.overlay is 10) */
   pointer-events: none;
   transform-origin: 50% 100%;
-  animation: none;
+  animation: kerst-settle 180s linear both;
   background:
     radial-gradient(circle at 12px 11px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px) 0 0 / 25px 100% repeat-x,
     radial-gradient(circle at 7px 9px, #ffffff 6px, rgba(255, 255, 255, 0) 6.5px) 13px 0 / 25px 100% repeat-x,
