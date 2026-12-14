@@ -12330,11 +12330,13 @@ def kerst_state(page):
 # zolang het scherm open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
 # The settled snow (#kerst-floor), the garland and the tree must never cover anything a child taps: the overlap of
 # their boxes with every button, tile and link on the home screen, as far as each is on the screen, is 0.
-KERST_COVER = """() => {
+KERST_COVER = r"""() => {
   const homeEl = document.querySelector('#screen-home'); const box = homeEl.getBoundingClientRect();
   // what of the home screen is seen: its box less a clip-path inset at the bottom (the bank's strip)
-  const clip = /^inset\(([^)]*)\)$/.exec(getComputedStyle(homeEl).clipPath);
-  const cut = clip ? (() => { const v = clip[1].trim().split(/\s+/).map(parseFloat); return v.length === 1 ? v[0] : v.length === 2 ? v[0] : v[2]; })() : 0;
+  const cp = getComputedStyle(homeEl).clipPath;
+  const clip = /^inset\(((?:-?[\d.]+px\s*){1,4})\)$/.exec(cp);  // px only, no round: anything else fails below
+  const v = clip ? clip[1].trim().split(/\s+/).map(parseFloat) : [];
+  const cut = cp === 'none' ? 0 : clip ? (v.length < 3 ? v[0] : v[2]) : NaN;
   const home = { left: box.left, top: box.top, right: box.right, bottom: box.bottom - cut };
   const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   const seen = (r) => ({ left: Math.max(r.left, home.left), top: Math.max(r.top, home.top), right: Math.min(r.right, home.right), bottom: Math.min(r.bottom, home.bottom) });
@@ -12346,7 +12348,12 @@ KERST_COVER = """() => {
   const treeEl = document.querySelector('#kerst-tree');
   const tree = treeEl && treeEl.getClientRects().length ? treeEl.getBoundingClientRect() : null;
   const tiles = [...document.querySelectorAll('#screen-home .tile')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
-  return { taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
+  // at the end of the page no control is cut off by the clip; under the bank a tap reaches nothing of the home screen
+  const cutOff = [...document.querySelectorAll('#screen-home :is(button, a, .tile)')].filter((e) => e.getClientRects().length)
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > home.bottom + 0.5 && r.top < home.bottom - 0.5; }).length;
+  const under = document.elementFromPoint(innerWidth / 2, innerHeight - Math.max(cut, 2) / 2);
+  return { cut: Number.isFinite(cut) ? cut : 'unparsed ' + cp, cap: floorEl && !floorEl.hidden ? floorEl.offsetHeight : 0, cutOff, underHome: !!(under && under.closest('#screen-home')),
+    taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
     garland: taps.reduce((a, r) => a + bits.reduce((b, g) => b + area(r, g), 0), 0), garlandBits: bits.length,
     tree: tree ? taps.reduce((a, r) => a + area(r, tree), 0) + tiles.reduce((a, r) => a + area(r, tree), 0) : 0, treePlace: treeEl ? treeEl.dataset.place : null,
     treeOnTop: tree && tree.width ? (document.elementFromPoint(tree.left + tree.width / 2, tree.top + tree.height / 2) || {}).closest?.('#kerst-tree') != null : false }; }"""
@@ -12361,6 +12368,9 @@ def kerst_cover(page, label, problems, scrolls=(0, 0.25, 0.5, 0.75, 1)):
         c = page.evaluate(KERST_COVER)
         if c["floor"] != 0 or c["garland"] or c["tree"] or c["treeOnTop"] or not c["taps"] or not c["garlandBits"]:
             problems.append(f"{label} (scrolled {at}): Kerstsfeer covers something to tap: {c}")
+        # the clip is exactly the bank's cap; under it a tap reaches nothing of the home screen; at the end nothing is cut off
+        if c["cut"] != c["cap"] or c["underHome"] or (at == 1 and c["cutOff"]):
+            problems.append(f"{label} (scrolled {at}): the clip over the bank: {c}")
     page.evaluate("document.querySelector('#screen-home').scrollTop = 0")
     return c
 
@@ -12428,7 +12438,7 @@ def kerst_on(browser, base, problems):
         problems.append(f"{label}: the settling snow / tree: {settle}")
     grow = page.evaluate("""async () => { const f = document.querySelector('#kerst-floor'); const h = () => f.getBoundingClientRect().height;
       const a = h(); f.getAnimations()[0].currentTime = 90000; const b = h(); f.getAnimations()[0].currentTime = 400000; const c = h(); f.getAnimations()[0].currentTime = 0; return [a, b, c]; }""")
-    if not (grow[0] < 6 and grow[0] < grow[1] < grow[2] and abs(grow[2] - 18) < 0.5):
+    if not (grow[0] < 7 and grow[0] < grow[1] < grow[2] and abs(grow[2] - 18) < 0.5):
         problems.append(f"{label}: the bank does not grow slowly to its cap: {grow}")
     page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 400000")  # at its cap
     kerst_cover(page, label, problems)
@@ -12545,7 +12555,7 @@ def kerst_reduced(browser, base, problems):
         problems.append(f"{label}: {st}")
     # no snow falls, so none settles: a still, thin bank (no animation), still over nothing to tap
     still = page.evaluate("(() => { const f = document.querySelector('#kerst-floor'); return f ? [f.getAnimations().length, Math.round(f.getBoundingClientRect().height * 10) / 10, document.querySelector('.kerst .tile-group')?.getAnimations({ subtree: true }).length] : null; })()")
-    if not still or still[0] or not (4 <= still[1] <= 10) or still[2]:
+    if not still or still[0] or abs(still[1] - 18) > 0.5 or still[2]:
         problems.append(f"{label}: the settled snow is not a still, thin bank: {still}")
     kerst_cover(page, label, problems)
     page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))

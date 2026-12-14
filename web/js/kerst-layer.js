@@ -12,7 +12,7 @@
 //  - a garland along the top of the home screen, lower toward the sides with a tail down each, never over
 //    or under the settings button (garlandSvg);
 //  - #kerst-floor: the snow that settles along the bottom edge while the home screen is open (a CSS
-//    animation of transform, to a cap; the home screen ends above it), still and thin with reduced motion;
+//    animation of transform, to a cap; the home screen is clipped above it), still with reduced motion;
 //  - #kerst-tree: a Christmas tree on the home screen's background, behind everything on it;
 //  - a snow cap on the logo's b.
 // Mark's wishes of 13 Dec 2026 20:22: "Sneeuw mag iets duidelijker en kan het blijven liggen zolang het scherm
@@ -227,9 +227,9 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
 
   // the snow that settles while the home screen is open (Mark: "kan het blijven liggen zolang het scherm open
   // is?"): a bank along the bottom edge that grows for a few minutes to its cap (css/style.css, a transform
-  // only), under the home screen, which ends above it (html.kerst #screen-home), so it never lies over a
-  // tile or a button; it starts again from nothing when the home screen comes back. Still and thin with
-  // reduced motion.
+  // only), under the home screen, which is clipped above it (html.kerst #screen-home), so it never lies over
+  // a tile or a button; it starts again from nothing when the home screen comes back. Still with reduced
+  // motion.
   const floor = doc.createElement('div');
   floor.id = 'kerst-floor';
   floor.setAttribute('aria-hidden', 'true');

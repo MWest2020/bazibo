@@ -264,8 +264,12 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   assert.ok(z < 10, 'under every card');
   // the home screen is clipped where the bank starts (also above a phone's safe area), so no tile or button is ever
   // seen under it; clipped, never made shorter (it must keep filling the window: the WebView's page scroller)
-  assert.match(block, /\.kerst #screen-home \{ clip-path: inset\(0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\) 0\); \}/);
-  assert.doesNotMatch(block, /#screen-home \{[^}]*\b(bottom|height|inset):/);
+  const home = rule('.kerst #screen-home {');
+  assert.match(home, /clip-path: inset\(0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\) 0\);/);
+  // the end of the page and a control scrolled into view stop above the bank
+  assert.match(home, /\bpadding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
+  assert.match(home, /scroll-padding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
+  assert.doesNotMatch(block, /#screen-home \{[^}]*(?<![-\w])(bottom|height|inset|top)\s*:/);
   // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
   assert.match(block, /@keyframes kerst-settle \{ from \{ transform: scaleY\(0\.\d+\); \} to \{ transform: none; \} \}/);
   // the sections' snow stays still (a growing ridge costs the main thread on a Moto G4: measured, 14 Dec 2026)
@@ -278,7 +282,7 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   // reduced motion: a still, thin bank, after the rules it overrides
   const rm = block.lastIndexOf('@media (prefers-reduced-motion: reduce)');
   assert.ok(rm > block.indexOf('#kerst-floor {'));
-  assert.match(block.slice(rm), /#kerst-floor \{ animation: none; transform: scaleY\(0\.\d+\); \}/);
+  assert.match(block.slice(rm), /#kerst-floor \{ animation: none; transform: none; \}/);
 });
 
 test('the Christmas tree: behind everything on the home screen, faint, never a tap; beside the tiles or at the foot, none on a very narrow phone', () => {
