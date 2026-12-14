@@ -5,7 +5,7 @@
 // thing, the help after two), the stars, the free part and what is saved.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BINS, BIN_IDS, ITEMS, ITEM_IDS, itemById, tierOf, TIERS, TIER_IDS } from '../web/games/afval/items.js';
+import { BINS, BINS_DE, BIN_IDS, DE_BIN, DE_TEXT, ITEMS, ITEM_IDS, itemById, binOf, tierOf, TIERS, TIER_IDS } from '../web/games/afval/items.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, isFresh, itemsFor, makeRound, fixedRound, judge, starsFor, startThing, tryBin } from '../web/games/afval/rules.js';
 import { ITEM_ART, itemSvg, binSvg, howSvg, tileSvg, flowerSvg, FLOWER_STAGES, FLOWER_MOODS } from '../web/games/afval/art.js';
 import { meta } from '../web/games/afval/meta.js';
@@ -52,6 +52,50 @@ test('the Dutch sorting facts (Milieu Centraal, national guidance, 1 Dec 2026)',
   // things whose bin depends on the town or on how dirty they are stay out
   for (const id of ['plastictas', 'tissue', 'vettepizzadoos', 'statiegeldfles', 'blikje', 'kleding']) assert.equal(itemById(id), null, `${id} stays out`);
   assert.equal(ITEMS.length, 43);
+});
+
+// The German rule set (#262, flag afval-de while the app speaks German): the Umweltbundesamt's poster "Wir trennen
+// unseren Abfall" (version of 23 Mar 2026) and "Mülltrennung wirkt" (the dual systems' table for children, 31 Oct 2025).
+test('the German sorting facts (Umweltbundesamt, 23 Mar 2026): every empty packaging but glass and paper in the Gelbe Tonne', () => {
+  const de = (id) => binOf(itemById(id), true);
+  // Biotonne: kitchen waste (fruit, vegetables, food scraps, tea bags, egg shells) and garden waste
+  for (const id of ['banaan', 'klokhuis', 'bladeren', 'bloemen', 'eierschalen', 'schillen', 'theezakje', 'korst', 'sinaasappel', 'meloen', 'wortel', 'gras']) assert.equal(de(id), 'gft', id);
+  // Altpapier: paper, cardboard, empty paper packaging; never drink cartons
+  for (const id of ['krant', 'doos', 'tekening', 'eierdoos', 'wcrol', 'pizzadoos', 'envelop', 'cornflakes', 'papierzak', 'tijdschrift']) assert.equal(de(id), 'papier', id);
+  // Gelbe Tonne: packaging of plastic, metal and composites, drink cartons; styrofoam packaging and a plastic fruit net too
+  for (const id of ['shampoo', 'yoghurt', 'melkpak', 'blik', 'chips', 'bakje', 'piepschuim', 'netje']) assert.equal(de(id), 'pmd', id);
+  // Altglas: empty glass packaging without a deposit; never a drinking glass
+  for (const id of ['jampot', 'fles', 'potje', 'appelmoes', 'augurken', 'olie']) assert.equal(de(id), 'glas', id);
+  for (const id of ['luier', 'kauwgom', 'drinkglas', 'stofzak']) assert.equal(de(id), 'rest', id);
+  for (const id of ['batterij', 'zaklamp', 'telefoon']) assert.equal(de(id), 'winkel', id);
+  assert.deepEqual(Object.keys(DE_BIN).sort(), ['netje', 'piepschuim'], 'only these differ from the Dutch way');
+  // without the German rule set every thing keeps its Dutch bin
+  for (const it of ITEMS) assert.equal(binOf(it), it.bin, it.id);
+  // the German texts: every one in all three languages; the bins in Germany's colours with their signs
+  const s = allStrings();
+  for (const k of DE_TEXT) for (const l of ['nl', 'en', 'de']) assert.ok(s[l][`afval.de.${k}`], `afval.de.${k} in ${l}`);
+  for (const k of Object.keys(s.de).filter((x) => x.startsWith('afval.de.'))) assert.ok(DE_TEXT.includes(k.slice(9)), `${k} is in DE_TEXT`);
+  assert.match(s.de['afval.de.why.piepschuim'], /Gelbe Tonne/);
+  assert.match(s.de['afval.de.why.netje'], /Gelbe Tonne/);
+  assert.deepEqual(Object.keys(BINS_DE), BIN_IDS);
+  assert.notEqual(BINS_DE.pmd.colour, BINS.pmd.colour);
+  for (const bin of BIN_IDS) {
+    assert.ok(!/\sid=|url\(#|style=|<text/.test(binSvg(bin, true)));
+    assert.ok(binSvg(bin, true).includes(BINS_DE[bin].colour), `${bin}: Germany's colour`);
+  }
+  assert.ok(!binSvg('pmd', true).includes('fill="#fff"'), 'no white sign on the yellow bin');
+  // a German round: every bin of the tier, no thing twice; and with the rule set off the Dutch rounds as before
+  for (const tier of TIER_IDS) {
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRound({ tier, seed, more: true, de: true });
+      assert.equal(new Set(r.items).size, ROUND_LEN);
+      assert.deepEqual([...new Set(r.items.map((id) => de(id)))].sort(), [...TIERS[tier].bins].sort(), `${tier} seed ${seed}`);
+    }
+  }
+  assert.equal(judge('piepschuim', 'pmd', true).right, true);
+  assert.equal(judge('piepschuim', 'rest', true).right, false);
+  assert.equal(judge('piepschuim', 'rest').right, true);
+  for (const [id, words] of Object.entries(BEFORE)) assert.equal(fixedRound(id).items.join(' '), words, `${id} unchanged without the German rules`);
 });
 
 // Mark's playtest, 5 Dec 2026: "Weinig variatie in de troep in 'ages 3-5'" (release flag afval-meer)

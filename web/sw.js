@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-80c618d897';
 const ASSETS = [
   './',
   'index.html',
@@ -489,7 +489,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '90d3d20aca5df10e',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/release.js': 'e95e5c294fb43479',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -897,12 +897,12 @@ const HASHES = {
   'games/dj/scratch.js': 'ec77e02468cf238e',
   'games/dj/strings.js': '9c1220e109c57270',
   'games/afval/afval.css': '472b5dd2b27f20c3',
-  'games/afval/afval.js': '41a61b954708a492',
-  'games/afval/art.js': '9ecf3b17bfbca539',
-  'games/afval/items.js': '4ad87430c1bbe22b',
+  'games/afval/afval.js': '68f1febe3cf22d19',
+  'games/afval/art.js': '8b2691242b48fcbc',
+  'games/afval/items.js': '71b88963b4e8ae54',
   'games/afval/meta.js': '90ee9e122d5ea1d7',
-  'games/afval/rules.js': '23392c2d846a718a',
-  'games/afval/strings.js': 'ee5c4346f199a5c1',
+  'games/afval/rules.js': '6a98648ff3142df9',
+  'games/afval/strings.js': '7c8a78609732f62b',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
   'games/schenken/meta.js': '0e498adab1f6a4b2',
