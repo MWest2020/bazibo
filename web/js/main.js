@@ -9,6 +9,7 @@ import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
+import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
@@ -733,8 +734,11 @@ function showTilesForLang() {
     tile.hidden = hide;
   }
   for (const section of document.querySelectorAll('#tile-groups .tile-group')) section.hidden = !section.querySelector('.tile:not([hidden])');
-  if (changed) layoutTiles();
+  if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen
+  else if (changed) layoutTiles();
 }
+// Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
+let favorites = null;
 showTilesForLang();
 
 /** Each game's screens take the colour of its group (data-group; the tokens in style.css): the
@@ -1578,6 +1582,11 @@ async function boot() {
   drawDrumsTile();
   drawPapegaaiTile();
   drawBatch2Tiles();
+  // Mijn spelletjes (release flag 'home-mijn-spelletjes', 'test' until Mark's "live"): only with the flag on is
+  // any of it built (the bar, the section, the stars); after the drawings, which its section copies
+  if (isOn('home-mijn-spelletjes')) {
+    favorites = setupFavorites({ $, t, store, layoutTiles, tap, starting, onShow: (fn) => showHooks.push(fn), currentScreen, overlayState });
+  }
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
   await stylesIn(); // the tiles are measured and shown only with the page's styles in
   layoutTiles();
@@ -1686,6 +1695,10 @@ function overlayState() {
 
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
+  if (favorites?.editing() && currentScreen() === 'home' && overlayState() === 'none') {
+    favorites.end(); // choosing Mijn spelletjes: back is Klaar
+    return;
+  }
   if (opening && overlayState() === 'none') {
     clearOpening(); // the back button in the 300 ms before the loading card: the tap is undone, nothing closes
     return;
