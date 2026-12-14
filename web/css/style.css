@@ -1260,8 +1260,8 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 #kerst-snow .kf-sway-a { animation-name: kerst-sway-a; }
 #kerst-snow .kf-sway-b { animation-name: kerst-sway-b; }
 #kerst-snow .kf-sway-c { animation-name: kerst-sway-c; }
-.kerst-paused #kerst-snow .kf, .kerst-paused #kerst-snow .kf-in, .kerst-paused #kerst-floor, .kerst-paused .tile-group::before { animation-play-state: paused; }
-/* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 54 px */
+.kerst-paused #kerst-snow .kf, .kerst-paused #kerst-snow .kf-in, .kerst-paused #kerst-floor { animation-play-state: paused; }
+/* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 66 px */
 @keyframes kerst-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 160px), 0); } }
 @keyframes kerst-sway-a { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
 @keyframes kerst-sway-b { from { transform: translateX(12px); } to { transform: translateX(-12px); } }
@@ -1281,10 +1281,11 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   z-index: 0;
 }
 .kerst-garland .kg-drape { display: block; }
-/* the snow that settles while the home screen is open: a bank along the bottom edge, from a dusting to 18 px in
-   three minutes (a transform only); the home screen ends above it, so it never lies over a tile or a button.
-   Shown again, it starts from nothing (display: none in between restarts the animation). */
-.kerst #screen-home { bottom: 18px; }
+/* the snow that settles while the home screen is open: a bank along the bottom edge (and over the safe area
+   under it), from a dusting to 18 px in three minutes (a transform only, on the compositor); the home screen ends
+   above it, so it never lies over a tile or a button. Shown again, it starts from nothing (display: none in
+   between restarts the animation). */
+.kerst #screen-home { bottom: calc(18px + env(safe-area-inset-bottom)); padding-bottom: 0; }
 #kerst-floor {
   position: fixed;
   left: 0;
@@ -1294,7 +1295,6 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   z-index: 4; /* under the falling snow (5) and every card (.overlay is 10) */
   pointer-events: none;
   transform-origin: 50% 100%;
-  will-change: transform;
   animation: kerst-settle 180s linear both;
   background:
     radial-gradient(circle at 12px 11px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px) 0 0 / 25px 100% repeat-x,
@@ -1307,7 +1307,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 @keyframes kerst-settle { from { transform: scaleY(0.1); } to { transform: none; } }
 /* the Christmas tree on the home screen's background, behind everything on it (a layer of its own in
    .home-inner), faint; beside the tiles on a wide screen, at the foot of the page on a phone */
-.kerst .home-inner { z-index: 0; }
+.kerst .home-inner { isolation: isolate; }
 #kerst-tree {
   position: absolute;
   right: 6px;
@@ -1316,12 +1316,12 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   height: 96px;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.6;
+  opacity: 0.5;
 }
-#kerst-tree[data-place="side"] { position: fixed; left: 14px; right: auto; bottom: 16px; width: var(--kerst-tree-w, 120px); height: auto; aspect-ratio: 3 / 4; opacity: 0.55; }
+#kerst-tree[data-place="side"] { position: fixed; left: 14px; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); width: var(--kerst-tree-w, 120px); height: auto; aspect-ratio: 3 / 4; }
 #kerst-tree[data-place="none"] { display: none; }
 #kerst-tree svg { width: 100%; height: 100%; display: block; }
-:root[data-theme="dark"] #kerst-tree { opacity: 0.5; }
+:root[data-theme="dark"] #kerst-tree { opacity: 0.42; }
 /* the snow cap on the logo's b */
 .kerst .brand-mark { position: relative; }
 .kerst-cap-box { position: absolute; inset: 0; pointer-events: none; }
@@ -1342,13 +1342,8 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
     linear-gradient(#ffffff, #ffffff) 0 9px / 100% 4px no-repeat;
   filter: drop-shadow(0 1px 0 rgba(110, 140, 190, 0.5));
   pointer-events: none;
-  /* the snow on each section grows too, upward into the gap above it (never down onto the tiles) */
-  transform-origin: 50% 100%;
-  animation: kerst-ridge 180s linear both;
 }
-@keyframes kerst-ridge { from { transform: none; } to { transform: scaleY(1.35); } }
-/* with reduced motion no snow falls, so none settles: a still, thin bank and the ridges as they are */
+/* with reduced motion no snow falls, so none settles: a still, thin bank */
 @media (prefers-reduced-motion: reduce) {
-  #kerst-floor, .kerst .tile-group::before { animation: none; }
-  #kerst-floor { transform: scaleY(0.45); }
+  #kerst-floor { animation: none; transform: scaleY(0.45); }
 }

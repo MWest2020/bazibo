@@ -174,7 +174,9 @@ test('the art: our own drawings, no ids, url(#), <use>, styles or text; the laye
   const css = read('web/css/style.css');
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
   for (const sel of ['#kerst-snow {', '.kerst-garland {', '#kerst-floor {', '#kerst-tree {', '.kerst-cap-box {', '.kerst .tile-group::before {']) {
-    const rule = block.slice(block.indexOf(sel), block.indexOf('}', block.indexOf(sel)));
+    const at = block.indexOf(`\n${sel}`); // the rule itself, at the start of a line
+    const rule = block.slice(at, block.indexOf('}', at));
+    assert.ok(at > 0, sel);
     assert.match(rule, /pointer-events: none/, sel);
   }
   // the snow sits under every card
@@ -236,13 +238,23 @@ test('the garland hangs lower toward the sides, a tail down each, and never touc
     const on = boxes(d.svg).filter((b) => b[0] < btn.x1 && b[2] > btn.x0 && b[1] < btn.y1 && b[3] > btn.y0);
     assert.deepEqual(on, [], `${w}: the garland touches the button`);
     assert.ok(boxes(d.svg).length > boxes(free.svg).length * 0.7, `${w}: most of the garland stays`);
+    // the right tail still hangs, starting (with its bow) just under the button, as far as the left one
+    const rightTail = boxes(d.svg).filter((b) => b[2] - b[0] > 9 && b[2] - b[0] < 9.4 && (b[0] + b[2]) / 2 >= w - 20 && b[1] > btn.y1);
+    assert.ok(rightTail.length >= 20, `${w}: the right tail under the button has ${rightTail.length} tufts`);
+    assert.ok(Math.max(...rightTail.map((b) => b[3])) - Math.min(...rightTail.map((b) => b[1])) >= 100, `${w}: the right tail hangs its full length`);
+    assert.equal((d.svg.match(/fill="#d8434e"/g) || []).length, 2, `${w}: a bow on each side`);
   }
+  // a landscape phone (short tails) keeps both tails too; two buttons are two boxes, not one long one
+  const land = garlandSvg({ w: 844, tail: 55, avoid: [{ x0: 768, y0: 12, x1: 828, y1: 72 }] });
+  assert.ok(boxes(land.svg).some((b) => b[0] > 820 && b[1] > 72), 'the right tail on a landscape phone');
+  const two = garlandSvg({ w: 390, tail: 110, avoid: [{ x0: 16, y0: 12, x1: 76, y1: 72 }, { x0: 314, y0: 12, x1: 374, y1: 72 }] });
+  assert.ok(boxes(two.svg).some((b) => b[1] < 30 && (b[0] + b[2]) / 2 > 150 && (b[0] + b[2]) / 2 < 240), 'the middle stays between two buttons');
 });
 
 test('the snow settles along the bottom edge while the home screen is open: a transform only, to a cap, never over the home screen', () => {
   const css = read('web/css/style.css');
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
-  const rule = (sel) => block.slice(block.indexOf(sel), block.indexOf('}', block.indexOf(sel)));
+  const rule = (sel) => block.slice(block.indexOf(`\n${sel}`), block.indexOf('}', block.indexOf(`\n${sel}`)));
   const floor = rule('#kerst-floor {');
   assert.match(floor, /position: fixed;/);
   assert.match(floor, /bottom: 0;/);
@@ -250,21 +262,21 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   assert.match(floor, /animation: kerst-settle \d+s linear both;/);
   const z = Number(/z-index: (\d+);/.exec(floor)[1]);
   assert.ok(z < 10, 'under every card');
-  // the home screen ends where the bank starts, so no tile or button is ever under it
-  assert.match(block, /\.kerst #screen-home \{ bottom: 18px; \}/);
+  // the home screen ends where the bank starts (also above a phone's safe area), so no tile or button is ever under it
+  assert.match(block, /\.kerst #screen-home \{ bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\); padding-bottom: 0; \}/);
   // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
   assert.match(block, /@keyframes kerst-settle \{ from \{ transform: scaleY\(0\.\d+\); \} to \{ transform: none; \} \}/);
-  assert.match(block, /@keyframes kerst-ridge \{ from \{ transform: none; \} to \{ transform: scaleY\(1\.\d+\); \} \}/);
-  assert.match(rule('.kerst .tile-group::before {'), /transform-origin: 50% 100%;/, 'the ridges grow upward, never onto the tiles');
+  // the sections' snow stays still (a growing ridge costs the main thread on a Moto G4: measured, 14 Dec 2026)
+  assert.doesNotMatch(rule('.kerst .tile-group::before {'), /animation/);
   // hidden (another screen) it stops; shown again it starts from nothing
   assert.match(block, /#kerst-floor\[hidden\] \{ display: none; \}/);
   assert.match(read('web/js/kerst-layer.js'), /floor\.hidden = name !== 'home';/);
   // paused while the page is hidden
-  assert.match(block, /\.kerst-paused #kerst-floor, \.kerst-paused \.tile-group::before \{ animation-play-state: paused; \}/);
+  assert.match(block, /\.kerst-paused #kerst-floor \{ animation-play-state: paused; \}/);
   // reduced motion: a still, thin bank, after the rules it overrides
   const rm = block.lastIndexOf('@media (prefers-reduced-motion: reduce)');
-  assert.ok(rm > block.indexOf('#kerst-floor {') && rm > block.indexOf('.kerst .tile-group::before {'));
-  assert.match(block.slice(rm), /#kerst-floor, \.kerst \.tile-group::before \{ animation: none; \}\s*#kerst-floor \{ transform: scaleY\(0\.\d+\); \}/);
+  assert.ok(rm > block.indexOf('#kerst-floor {'));
+  assert.match(block.slice(rm), /#kerst-floor \{ animation: none; transform: scaleY\(0\.\d+\); \}/);
 });
 
 test('the Christmas tree: behind everything on the home screen, faint, never a tap; beside the tiles or at the foot, none on a very narrow phone', () => {
@@ -272,9 +284,10 @@ test('the Christmas tree: behind everything on the home screen, faint, never a t
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
   const tree = block.slice(block.indexOf('#kerst-tree {'), block.indexOf('}', block.indexOf('#kerst-tree {')));
   assert.match(tree, /z-index: -1;/);
-  assert.match(block, /\.kerst \.home-inner \{ z-index: 0; \}/, 'a layer of its own: the tree stays inside the home screen, over the page');
+  assert.match(block, /\.kerst \.home-inner \{ isolation: isolate; \}/, 'a layer of its own: the tree stays inside the home screen, over the page');
   const op = Number(/opacity: ([\d.]+);/.exec(tree)[1]);
-  assert.ok(op > 0 && op <= 0.6, 'faint');
+  assert.ok(op > 0 && op <= 0.5, 'faint');
+  assert.ok(Number(/:root\[data-theme="dark"\] #kerst-tree \{ opacity: ([\d.]+); \}/.exec(block)[1]) <= op, 'fainter still at night');
   assert.match(block, /#kerst-tree\[data-place="none"\] \{ display: none; \}/);
   assert.match(TREE, /aria-hidden="true"/);
   assert.match(TREE, /viewBox="0 0 120 160"/);

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a754b17657';
+const VERSION = 'bubbels-5ebab6fa0c';
 const ASSETS = [
   './',
   'index.html',
@@ -455,8 +455,8 @@ const ASSETS = [
 const HASHES = {
   './': '617306e3089677b0',
   'index.html': '617306e3089677b0',
-  'css/style.css': 'e28f2abbe5c6b7cb',
-  'css/groot.css': '214f3c798d07d2c0',
+  'css/style.css': 'eefff557c384380a',
+  'css/groot.css': '11d9798aca3577e6',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -471,7 +471,7 @@ const HASHES = {
   'js/settings-tiles.js': 'c6e41216881378e3',
   'js/theme.js': '8e233b78fdd20cf7',
   'js/kerst.js': 'c0adf260b407abbc',
-  'js/kerst-layer.js': '01103a2185a29eec',
+  'js/kerst-layer.js': '547f5655c7843631',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',

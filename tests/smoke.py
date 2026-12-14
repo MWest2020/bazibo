@@ -12344,7 +12344,7 @@ KERST_COVER = """() => {
   const tiles = [...document.querySelectorAll('#screen-home .tile')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
   return { taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
     garland: taps.reduce((a, r) => a + bits.reduce((b, g) => b + area(r, g), 0), 0), garlandBits: bits.length,
-    tree: tree ? tiles.reduce((a, r) => a + area(r, tree), 0) : 0, treePlace: treeEl ? treeEl.dataset.place : null,
+    tree: tree ? taps.reduce((a, r) => a + area(r, tree), 0) + tiles.reduce((a, r) => a + area(r, tree), 0) : 0, treePlace: treeEl ? treeEl.dataset.place : null,
     treeOnTop: tree && tree.width ? (document.elementFromPoint(tree.left + tree.width / 2, tree.top + tree.height / 2) || {}).closest?.('#kerst-tree') != null : false }; }"""
 
 
@@ -12445,13 +12445,14 @@ def kerst_on(browser, base, problems):
         problems.append(f"{label}: snow over Bubbels' play screen")
     # another menu after play: snow again (a fresh start, the way a child comes back through the home screen)
     start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector("#kerst-floor", state="attached")
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].finish()")  # settled to its cap, then leave
     page.locator("#tile-vier").scroll_into_view_if_needed()
     page.locator("#tile-vier").tap()
     page.wait_for_selector("#screen-vier-menu.active")
     if not kerst_state(page)["shown"]:
         problems.append(f"{label}: no snow on Vier op een rij's menu")
     # the settled snow resets when the screen changes: back on the home screen it starts again from nothing
-    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0]?.finish?.()")
     page.locator("#screen-vier-menu [data-go='home'], #screen-vier-menu .bar button").first.tap()
     page.wait_for_selector("#screen-home.active")
     page.wait_for_timeout(150)
@@ -12550,7 +12551,6 @@ def kerst_reduced(browser, base, problems):
         if max(sw) > w:
             problems.append(f"kerst {w}x{h}: sideways scroll {sw}")
         page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0]?.finish?.()")  # the bank at its cap
-        page.evaluate("document.querySelectorAll('.tile-group').forEach((g) => g.getAnimations({ subtree: true }).forEach((a) => a.finish()))")
         c = kerst_cover(page, f"kerst {w}x{h}", problems)
         expect = "none" if w < 340 else None
         if expect and c["treePlace"] != expect:

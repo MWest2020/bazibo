@@ -46,27 +46,28 @@ const meets = (box, r) => !!r && box[0] < r.x1 && box[2] > r.x0 && box[1] < r.y1
  * The garland, one drawing as wide as the screen (Mark, 13 Dec 2026: "Slinger mogen iets lager aan de
  * zijkanten"): swags along the top that hang lower toward the left and right edges, and at each edge a tail
  * hanging down the side, a bow where it turns. `w`: the width in the drawing's own units (CSS px / uiScale);
- * `tail`: how far the tails hang (units); `avoid`: the header buttons' box in the same units ({x0, y0, x1, y1},
- * or null): no tuft, light or bow of the garland is drawn where it would touch it, so the garland never lies
- * over or under a button (it seems to pass behind it). Returns { svg, height }.
+ * `tail`: how far the tails hang (units); `avoid`: the header buttons' boxes in the same units ({x0, y0, x1, y1},
+ * one or a list): no tuft, light or bow of the garland is drawn where it would touch one, so the garland never
+ * lies over or under a button (it seems to pass behind it); a tail with a button above it starts, with its bow,
+ * just under that button and hangs as far. Returns { svg, height, width }.
  */
 export function garlandSvg({ w = 390, tail = 110, avoid = null } = {}) {
   const W = Math.max(Math.round(w), 200);
-  const r = avoid ? { x0: avoid.x0 - 3, y0: avoid.y0 - 3, x1: avoid.x1 + 3, y1: avoid.y1 + 3 } : null;
+  const rs = (Array.isArray(avoid) ? avoid : avoid ? [avoid] : []).map((a) => ({ x0: a.x0 - 3, y0: a.y0 - 3, x1: a.x1 + 3, y1: a.y1 + 3 }));
+  const hit = (box) => rs.some((r) => meets(box, r));
   const n = Math.max(2, Math.round(W / 100));
-  const s = W / n;
   const edge = 8; // the tails hang this far in from the edge
   const ay = (x) => 6 + 14 * Math.abs((x - W / 2) / (W / 2 - edge)) ** 2; // 6 in the middle, 20 at the edges
   let rope = '';
   let shine = '';
   let lights = '';
   const tuft = (x, y, i) => {
-    if (meets([x - 5.8, y - 5.8, x + 5.8, y + 5.8], r)) return;
+    if (hit([x - 5.8, y - 5.8, x + 5.8, y + 5.8])) return;
     rope += `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.6" fill="${i % 3 ? '#2f7d4f' : '#3f9a63'}"/>`;
     if (i % 2) shine += `<path d="M${f1(x - 2)} ${f1(y - 1.6)}l2 1.4 2-1.4" fill="none" stroke="#6cc08a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;
   };
   const light = (x, y, k) => {
-    if (meets([x - 4.6, y, x + 4.6, y + 15.4], r)) return;
+    if (hit([x - 4.6, y, x + 4.6, y + 15.4])) return;
     const c = LIGHTS[k % LIGHTS.length];
     lights += `<rect x="${f1(x - 2.6)}" y="${f1(y)}" width="5.2" height="4" rx="1.2" fill="#6b6790"/>` +
       `<path d="M${f1(x)} ${f1(y + 3.6)}c-4.4 0-5.4 5-4.2 8 1 2.2 2.7 3.2 4.2 3.2s3.2-1 4.2-3.2c1.2-3 0.2-8-4.2-8z" fill="${c}"/>` +
@@ -90,25 +91,31 @@ export function garlandSvg({ w = 390, tail = 110, avoid = null } = {}) {
       light(x, y + 3.5, li++);
     }
   }
-  // the tails down the sides, a light every 26 units, a bow where each turns
-  const end = ay(edge) + Math.max(tail, 30);
+  // the tails down the sides, a light every 26 units, a bow where each turns; under a button the tail starts
+  // (with its bow) just below it
+  const hang = Math.max(tail, 30);
+  let end = 0;
   let bows = '';
   for (const x0 of [edge, W - edge]) {
     const inward = x0 < W / 2 ? 1 : -1;
-    const top = ay(x0);
-    const at = quad([x0, top], [x0 + 5 * inward, (top + end) / 2], [x0, end]);
-    const steps = Math.round((end - top) / 3.9);
+    const col = [x0 - 9, 0, x0 + 9, Infinity];
+    const over = rs.filter((r) => meets(col, r) && r.y0 < ay(x0) + hang);
+    const top = over.length ? Math.max(...over.map((r) => r.y1)) + 6 : ay(x0);
+    const bottom = top + hang;
+    end = Math.max(end, bottom);
+    const at = quad([x0, top], [x0 + 5 * inward, (top + bottom) / 2], [x0, bottom]);
+    const steps = Math.round((bottom - top) / 3.9);
     for (let i = 0; i <= steps; i++) {
       const [x, y] = at(i / steps);
       tuft(x + (i % 2 ? 1 : -1), y, ti++);
     }
-    for (let y = top + 22; y < end - 4; y += 26) {
-      const [x] = at((y - top) / (end - top));
+    for (let y = top + 22; y < bottom - 4; y += 26) {
+      const [x] = at((y - top) / (bottom - top));
       light(x, y, li++);
     }
     const bx = x0;
     const by = top + 2;
-    if (!meets([bx - 9, by - 6, bx + 9, by + 14], r)) {
+    if (!hit([bx - 9, by - 6, bx + 9, by + 14])) {
       bows += `<path d="M${f1(bx)} ${f1(by)}c-3-5-9-6-8.5-1.5 0.3 3 5 3.5 8.5 1.5zM${f1(bx)} ${f1(by)}c3-5 9-6 8.5-1.5-0.3 3-5 3.5-8.5 1.5z" fill="#d8434e"/>` +
         `<path d="M${f1(bx - 1)} ${f1(by + 1)}l-4 12 3-1.5 1.5 2.5 1-13zM${f1(bx + 1)} ${f1(by + 1)}l4 12-3-1.5-1.5 2.5-1-13z" fill="#b8323f"/>` +
         `<circle cx="${f1(bx)}" cy="${f1(by + 0.2)}" r="2.3" fill="#e8636b"/>`;
@@ -199,16 +206,14 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   home?.prepend(garland);
   let drawn = '';
   const drape = () => {
-    const w = Math.max(win.innerWidth || 0, 320);
+    const w = Math.max(home?.clientWidth || win.innerWidth || 0, 320); // inside a scrollbar, if the screen has one
     const g = garland.getBoundingClientRect();
-    let avoid = null;
+    const avoid = [];
     for (const b of home?.querySelectorAll('.home-top button') || []) {
       const r = b.getBoundingClientRect();
-      if (!r.width) continue;
-      const box = { x0: (r.left - g.left) / scale, y0: (r.top - g.top) / scale, x1: (r.right - g.left) / scale, y1: (r.bottom - g.top) / scale };
-      avoid = avoid ? { x0: Math.min(avoid.x0, box.x0), y0: Math.min(avoid.y0, box.y0), x1: Math.max(avoid.x1, box.x1), y1: Math.max(avoid.y1, box.y1) } : box;
+      if (r.width) avoid.push({ x0: (r.left - g.left) / scale, y0: (r.top - g.top) / scale, x1: (r.right - g.left) / scale, y1: (r.bottom - g.top) / scale });
     }
-    const key = `${w} ${win.innerHeight} ${avoid ? Object.values(avoid).map(Math.round).join(',') : '-'}`;
+    const key = `${w} ${win.innerHeight} ${avoid.map((a) => Object.values(a).map(Math.round).join(',')).join(' ')}`;
     if (key === drawn) return;
     drawn = key;
     const tail = Math.min(Math.max((win.innerHeight || 640) * 0.14, 50), 150) / scale;
