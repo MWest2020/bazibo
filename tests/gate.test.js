@@ -79,3 +79,57 @@ test('an unknown language falls back to Dutch; German asks in German', () => {
   assert.match(makeQuestion(undefined, 'fr').text, /^Hoeveel is /);
   assert.match(makeQuestion(undefined, 'de').text, /^Wie viel ist [a-zäöüß]+ mal [a-zäöüß]+\?$/);
 });
+
+// Tafels' gate (release flag 'tafels-vraag'): a written-out number to type in digits, never a sum
+import { makeNumberQuestion, numberWords } from '../web/js/parental-gate.js';
+import { RELEASE } from '../web/js/release.js';
+import { readFileSync } from 'node:fs';
+
+test('a written-out number: four digits, no zero, no digit or sum in the question, in every language', () => {
+  for (const lang of ['nl', 'en', 'de']) {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) {
+      const q = makeNumberQuestion(undefined, lang);
+      assert.ok(q.answer >= 2111 && q.answer <= 9999, `${lang} ${q.answer}`);
+      assert.doesNotMatch(String(q.answer), /0/);
+      assert.doesNotMatch(q.text, /\d|keer|times|mal|plus|\+|×/, q.text);
+      seen.add(q.answer);
+    }
+    assert.ok(seen.size > 150, `${lang}: only ${seen.size} different numbers`);
+  }
+});
+
+test('numbers in words, the way each language writes them', () => {
+  const cases = [
+    [8457, 'achtduizend vierhonderdzevenenvijftig', 'eight thousand four hundred and fifty-seven', 'achttausendvierhundertsiebenundfünfzig'],
+    [2222, 'tweeduizend tweehonderdtweeëntwintig', 'two thousand two hundred and twenty-two', 'zweitausendzweihundertzweiundzwanzig'],
+    [3123, 'drieduizend honderddrieëntwintig', 'three thousand one hundred and twenty-three', 'dreitausendeinhundertdreiundzwanzig'],
+    [9911, 'negenduizend negenhonderdelf', 'nine thousand nine hundred and eleven', 'neuntausendneunhundertelf'],
+    [5131, 'vijfduizend honderdeenendertig', 'five thousand one hundred and thirty-one', 'fünftausendeinhunderteinunddreißig'],
+    [7161, 'zevenduizend honderdeenenzestig', 'seven thousand one hundred and sixty-one', 'siebentausendeinhunderteinundsechzig'],
+  ];
+  for (const [n, nl, en, de] of cases) {
+    assert.equal(numberWords(n, 'nl'), nl);
+    assert.equal(numberWords(n, 'en'), en);
+    assert.equal(numberWords(n, 'de'), de);
+  }
+});
+
+test('the number gate takes four digits and passes only the number', () => {
+  const gate = createGate({ kind: 'number', rand: seq(0.75, 0.4, 0.5, 0.7) }); // 8, 4, 5, 7
+  assert.equal(gate.question, 'Welk getal is dit: achtduizend vierhonderdzevenenvijftig?');
+  assert.equal(gate.check('8547'), 'retry');
+  const again = createGate({ kind: 'number', rand: seq(0.75, 0.4, 0.5, 0.7) });
+  assert.equal(again.check(' 8457 '), 'pass');
+  assert.equal(createGate({ kind: 'number', rand: seq(0.75, 0.4, 0.5, 0.7) }).check('08457'), 'retry', 'five characters never pass');
+  assert.equal(again.digits, 4, 'the field takes four digits');
+  assert.equal(createGate().digits, 3, 'the sum: three, as before');
+});
+
+test("only in Tafels and only with its flag ('test' until Mark's live); elsewhere the times sum", () => {
+  assert.equal(RELEASE['tafels-vraag'], 'test');
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /const inTafels = !!document\.querySelector\('\.screen\.active\[id\^="screen-tafels"\]'\);/);
+  assert.match(main, /kind: inTafels && isOn\('tafels-vraag'\) \? 'number' : 'sum'/);
+  assert.equal(createGate({ rand: seq(0.15, 0.6) }).question, 'Hoeveel is zeven keer zeven?', 'the default is the sum');
+});

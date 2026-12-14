@@ -9381,6 +9381,65 @@ def tafels_flow(browser, base, problems):
     ctx.close()
 
 
+TAFELS_VRAAG_JS = """async (text) => {
+  const { numberWords } = await import('./js/parental-gate.js');
+  for (let n = 1000; n < 10000; n++) if (text.includes(`: ${numberWords(n, 'nl')}?`)) return n;
+  return null;
+}"""
+
+
+def tafels_vraag(browser, base, problems):
+    """Tafels' parental gate with 'tafels-vraag' on (390x844, Dutch): a locked table's offer, Voor ouders, the gate asks
+    a written-out number (no sum, no digit), a wrong number brings a new one, the right one passes to the payment card;
+    the same gate in Bubbels still asks the times sum; with the flag off Tafels asks the sum too. Screenshot
+    `shots/tafels-vraag.png`."""
+    label = "tafels-vraag"
+    for on in (True, False):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release={**TAFELS_ON, "tafels-vraag": on})
+        bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        text = page.inner_text("#ov-text")
+        if not on:
+            if not re.search(TEXT["nl"]["ask"], text):
+                problems.append(f"{label}: with the flag off Tafels asks {text!r}")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        if "Welk getal is dit:" not in text or re.search(r"\d|keer", text):
+            problems.append(f"{label}: Tafels' gate asks {text!r}")
+        page.screenshot(path=str(SHOTS / "tafels-vraag.png"))
+        n = page.evaluate(TAFELS_VRAAG_JS, text)
+        if not n:
+            problems.append(f"{label}: no number found in {text!r}")
+        else:
+            page.fill(".gate-input", str(n + 1 if n < 9999 else n - 1))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(150)
+            again = page.inner_text("#ov-text")
+            if "Dat klopt niet" not in again or "Welk getal is dit" not in again:
+                problems.append(f"{label}: a wrong number gave {again!r}")
+            n = page.evaluate(TAFELS_VRAAG_JS, again)
+            page.fill(".gate-input", str(n))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            if page.locator(".gate-input").count() and page.is_visible(".gate-input"):
+                problems.append(f"{label}: the right number did not pass ({page.inner_text('#ov-text')!r})")
+        start_page(page, base + "/index.html?test", label)
+        bz_tile(page, "bubbels", "Bubbels schieten", "Actie", label, problems)
+        unfold(page)
+        choose(page, ".full-fold .level-cell >> nth=0", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        if not re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text")):
+            problems.append(f"{label}: Bubbels' gate asks {page.inner_text('#ov-text')!r}, not the sum")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 def tafels_layouts(browser, base, problems):
     """Tafels with the full version at 320x568, 360x640, 390x844, sideways at 568x320 and 844x390, and on a tablet at
     768x1024 and 1024x768: the tables 3, 7, 8 and 9 (the biggest grids), a miss so the dots and Draai show; the sum,
@@ -28226,7 +28285,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
-         "tafels": (tafels_hidden, tafels_flow, tafels_layouts),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag),
          "tafels-layouts": (tafels_layouts,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
@@ -28438,6 +28497,7 @@ FULL_RUN = [
     ("tafels_hidden", tafels_hidden),
     ("tafels_flow", tafels_flow),
     ("tafels_layouts", tafels_layouts),
+    ("tafels_vraag", tafels_vraag),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),
