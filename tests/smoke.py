@@ -16865,7 +16865,7 @@ def gratis_flow(browser, base, problems):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=flags, owned=owned)
         if not flags["ouders-gratis"]:
             # a stored choice does nothing with the flag off
-            page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save')); s.settings.onlyFree = true; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+            page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.onlyFree = true; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
             start_page(page, base + "/index.html?test", label)
             if "free-choice" in (page.get_attribute("html", "class") or ""):
                 problems.append(f"{label}: a stored choice hides the full version with the flag off")
@@ -16896,9 +16896,12 @@ def gratis_flow(browser, base, problems):
         for v in found["gratis"]:
             if v["impact"] in AXE_FAILS:
                 problems.append(f"a11y gratis: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
-        for b in page.locator("#sections-free .seg-btn").all():
+        btns = page.locator("#sections-free .seg-btn").all()
+        if len(btns) != 2:
+            problems.append(f"{label}: {len(btns)} switches, not Aan and Uit")
+        for b in btns:
             bb = b.bounding_box()
-            if not bb or bb["height"] < 48:
+            if not bb or bb["width"] < 48 or bb["height"] < 48:
                 problems.append(f"{label}: a switch is {bb}")
         page.locator("#sections-free [data-free-on='true']").tap()
         page.wait_for_timeout(150)
