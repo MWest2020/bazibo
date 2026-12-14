@@ -76,6 +76,21 @@ unstarred tile stays in the section until Klaar and the tapped tile keeps its pl
 under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`); the list is `settings.favorites`
 ([save data](save-data.md)) and travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`).
 
+## Onderdelen op het beginscherm
+
+A parent switches whole sections of the home screen on or off (Mark's mail of 14 Dec 2026: "in instellignen de
+mogelijkheid hele secties aan / uit te zetten voor ouders"; flag `'ouders-secties'`, `'test'` until his "live").
+Nothing of it is in `index.html`: `web/js/sections-ui.js` builds the block in Settings (with the tiles of
+`'instellingen-tegels'`: the tile Beginscherm in Voor ouders, marked "ouder") and the screen `screen-sections`,
+and main.js calls it only with the flag on. The button asks the parental gate first; the screen has a block per
+section the home screen has now (its mark, its name, the names of its games, Aan / Uit). A switch works at once;
+a section that is off is hidden on the home screen (`showTilesForLang`), and a game in it is not opened by another
+game either (`openGame`). At least one section always shows: the last one's Uit is quiet (dashed,
+`aria-disabled`) and says why ("Minstens één onderdeel blijft aan."); a stored list that would hide every section
+that is there (one left on whose games are gone now) shows them all (`shownSections`). Kept on this device only,
+`settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
+and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings

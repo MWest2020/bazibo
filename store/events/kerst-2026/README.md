@@ -6,7 +6,7 @@ Asked by Mark in his mail of 13 Dec 2026 ("mail me morgen de stappen voor het ke
 event in the Play Console (there is no API for events); this folder holds the images and the texts.
 
 A time-limited event must really run in the app at the same time (Play Console Help 12929944). Kerstsfeer
-reaches Android players with store version 1.19.2 (built from production 69b4ac7, [release notes](../../release-notes.md)),
+reaches Android players with store version 1.19.2 (built from production e6971ab, [release notes](../../release-notes.md)),
 so the event is submitted only once Google Play shows 1.19.2 PUBLISHED.
 
 ## Event
@@ -110,18 +110,9 @@ at the sides, the Christmas tree), served on 127.0.0.1, the page's clock on 20 D
     checks that the scene is the game's own drawing with snow.
 - No snow is put over the garden: the app lets no snow fall over a play screen.
 
-**Store version 1.19.2** (tag `store/1.19.2`) was built from 69b4ac7, before #399. If it reaches Play as it is,
-the Android app has the earlier Kerstsfeer during the event:
-
-- the same snow ridge, winter garden and falling snow, with slightly smaller, paler flakes;
-- a garland of even swags across the top, without tails;
-- no Christmas tree and no settling snow.
-
-The texts are true for both, because they name neither the tree nor the settling snow. The images from
-e6971ab are not: image B has the tree, and the garland in all four has tails. Two ways to make them match:
-
-- build 1.19.2 again from a production commit with #399 before it goes to Play (it is not submitted yet);
-- or make the images from 69b4ac7 (`--ref 69b4ac7`, see Remake). The tool then makes B without the tree.
+**Store version 1.19.2** (tag `store/1.19.2`) is built from this same commit, e6971ab (rebuilt on 14 Dec 2026,
+[release notes](../../release-notes.md)), so the Android app shows what the images show. The tool also works on
+an older commit without the tree (`--ref 69b4ac7` makes image B without it).
 
 | File | What | Background |
 | --- | --- | --- |
@@ -165,7 +156,7 @@ timeout -s KILL 600 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySw
 node --test tests/store-events.test.js
 ```
 
-The same with `--ref 69b4ac7` makes the look of store version 1.19.2 as it was built (no tree, no tails); checked
-on 14 Dec 2026, all six pass the test. Two runs from the same commit give the same files, byte for byte.
+The same with `--ref 69b4ac7` (Kerstsfeer before #399: no tree, no tails) was checked on 14 Dec 2026; all six
+pass the test. Two runs from the same commit give the same files, byte for byte.
 
 The page's random is seeded, so the garden's blackbird is the same every run (a female, `merelv`, in both shapes).
