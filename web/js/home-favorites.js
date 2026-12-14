@@ -21,12 +21,13 @@ export const keyOf = (tile) => tile.dataset.fav || favKey(tile.dataset.game, til
 
 /**
  * Sets up Mijn spelletjes on the home screen. `deps`: $, t, store (loadFavorites, saveFavorites),
- * layoutTiles, tap, starting, onShow, currentScreen, overlayState. Returns { render, editing, end }:
+ * layoutTiles, tap, starting, onShow, currentScreen, overlayState, clearOpening (a game still loading from a
+ * tap does not open over the choosing mode), onEnd (choosing ended: a waiting update may reload now). Returns { render, editing, end }:
  * render() after the tiles changed (their drawings, the language, a section shown or hidden), editing()
  * whether the choosing mode is on, end() Klaar (main.js's Android back).
  */
 export function setupFavorites(deps) {
-  const { $, t, store, layoutTiles, tap, starting, onShow, currentScreen, overlayState } = deps;
+  const { $, t, store, layoutTiles, tap, starting, onShow, currentScreen, overlayState, clearOpening = () => {}, onEnd = () => {} } = deps;
   const box = $('#tile-groups');
   const screen = $('#screen-home');
   let editing = false;
@@ -78,7 +79,7 @@ export function setupFavorites(deps) {
   const source = (key) => box.querySelector(`.tile-group:not(.fav-group) .tile[data-fav="${key}"]`);
   // on the home screen now: not hidden itself (a word game in German) and its section not hidden
   const onHome = (tile) => !!tile && !tile.hidden && !tile.closest('.tile-group')?.hidden;
-  const nameOf = (key) => (source(key)?.querySelector('.tile-name')?.textContent || key).replace(/­/g, '');
+  const nameOf = (key) => (source(key)?.querySelector('.tile-name')?.textContent || key).replace(/\u00AD/g, '');
 
   /** A copy of a tile for Mijn spelletjes: the same drawing (a canvas copied pixel by pixel), its own id
    *  and its own ids inside (Legpuzzel's clip paths), with every reference to them. */
@@ -181,7 +182,9 @@ export function setupFavorites(deps) {
     const key = tile.dataset.fav;
     const inMine = !!tile.closest('#fav-group');
     const y = tile.getBoundingClientRect().top;
-    const list = toggleFavorite(store.loadFavorites(), key);
+    const before = store.loadFavorites();
+    const list = toggleFavorite(before, key);
+    if (list.length === before.length) return; // the list is full (FAV_MAX): nothing changed, nothing to say
     store.saveFavorites(list);
     const on = list.includes(key);
     if (on && !pinned.includes(key)) pinned = [...pinned, key];
@@ -198,6 +201,11 @@ export function setupFavorites(deps) {
     if (editing === on) return;
     editing = on;
     pinned = on ? store.loadFavorites() : [];
+    if (on) clearOpening(); // a game tapped just before (its code still loading) does not open over the choosing
+    else {
+      clearTimeout(sayTimer);
+      live.textContent = '';
+    }
     bar.classList.toggle('editing', on);
     hint.hidden = !on;
     button.classList.toggle('primary', on);
@@ -212,7 +220,8 @@ export function setupFavorites(deps) {
     if (!editing) return;
     setEditing(false);
     screen.scrollTop = 0;
-    if (document.activeElement === document.body || !document.activeElement?.isConnected) button.focus({ preventScroll: true });
+    button.focus({ preventScroll: true }); // the button is on screen again at the top: the focus goes there, never to a tile far below
+    onEnd();
   }
 
   button.addEventListener('click', () => {
@@ -241,7 +250,10 @@ export function setupFavorites(deps) {
   });
   // leaving the home screen (the gear, a game) ends choosing
   onShow((name) => {
-    if (name !== 'home') setEditing(false);
+    if (name !== 'home' && editing) {
+      setEditing(false);
+      onEnd();
+    }
   });
   render();
   return { render, editing: () => editing, end };

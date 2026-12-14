@@ -16335,6 +16335,8 @@ def fav_flow(browser, base, problems):
     page.wait_for_timeout(150)
     if page.is_visible("#fav-hint") or page.evaluate("document.querySelectorAll('#tile-groups [aria-pressed]').length"):
         problems.append(f"{label}: Escape did not end choosing")
+    if page.evaluate("document.activeElement?.id") != "btn-fav-edit":
+        problems.append(f"{label}: after Escape the focus is on {page.evaluate('document.activeElement?.id')!r}, not the button at the top")
     want = ["fav-tile-treintje", "fav-tile-piano", "fav-tile-verhalen-wereld", "fav-tile-letters"]
     got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.id)")
     if got != want:
