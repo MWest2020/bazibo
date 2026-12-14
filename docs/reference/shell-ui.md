@@ -96,7 +96,9 @@ one more block under the sections on that screen, Aan / Uit. On (and the full ve
 of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
 padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not
 `free-only`, so `[data-sales]` and Settings' own full-version block stay: a parent can still buy there. Uit puts every
-renamed word back (`setFreeChoice`). Not offered in an app that sells nothing. Kept as `settings.onlyFree`
+renamed word back (`setFreeChoice`; Tekenen's "Meer kleuren" keeps its name; Gevoelens' full album says it is full
+instead of an offer). Not offered in an app that sells nothing or in the partner build, and hidden once the full version is
+owned. Kept as `settings.onlyFree`
 ([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
 nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 

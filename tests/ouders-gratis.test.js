@@ -8,6 +8,7 @@ import * as store from '../web/js/storage.js';
 import { payloadOf } from '../web/js/transfer.js';
 import '../web/games/memory/strings.js';
 import '../web/games/bubbels/strings.js';
+import '../web/games/tekenen/strings.js';
 
 // Alleen gratis spellen (#407; Mark's answer to the question in mail 1a27545f3edad678, default "gratis tonen ja"):
 // in Onderdelen op het beginscherm a parent hides everything of the full version on this device, behind the release
@@ -19,7 +20,7 @@ function fakeDoc() {
 }
 
 test('the release flag: test only; set up in one place, only with the flag on and never in an app that sells nothing', () => {
-  assert.equal(RELEASE['ouders-gratis'], 'test', "on the acceptance site only until Mark's live");
+  assert.ok(RELEASE['ouders-gratis'] === 'test' || RELEASE['ouders-gratis'] === false, "on the acceptance site only until Mark's live (or false after a kill)");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /onlyFree: isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn \?/, 'the block only with the flag on, not in the iOS app that sells nothing');
   assert.match(main, /if \(isOn\('ouders-secties'\) && isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn\) \{\n\s+applyFreeChoice\(\);/, 'a stored choice does nothing with the flag off');
@@ -45,7 +46,7 @@ test('on renames the end-of-free words, off puts every one back exactly', () => 
   const tables = allStrings();
   const keep = JSON.stringify(tables);
   const over = freeOnlyStrings(tables);
-  const some = Object.keys(over.nl).filter((k) => over.nl[k] !== tables.nl[k]);
+  const some = Object.keys(over.nl).filter((k) => over.nl[k] !== tables.nl[k] && k !== 'teken.more');
   assert.ok(some.length >= 2, 'there are words to rename');
   assert.equal(isFreeOnly(doc), false);
   setFreeChoice(true, doc, { allStrings, addStrings });
@@ -77,4 +78,14 @@ test('its words in every language', () => {
     for (const k of ['sections.free.title', 'sections.free.text']) assert.ok(allStrings()[lang][k], `${lang} ${k}`);
   }
   assert.doesNotMatch(allStrings().de['sections.free.text'], /\bSie\b|\bIhnen\b/, 'du, never Sie');
+});
+
+test("Tekenen's Meer kleuren keeps its name, and Gevoelens' full album says so instead of a silent offer", () => {
+  const doc = fakeDoc();
+  const name = allStrings().nl['teken.more'];
+  setFreeChoice(true, doc, { allStrings, addStrings });
+  assert.equal(allStrings().nl['teken.more'], name);
+  setFreeChoice(false, doc, { allStrings, addStrings });
+  const extras = readFileSync(new URL('../web/games/gevoelens/extras.js', import.meta.url), 'utf8');
+  assert.match(extras, /if \(owned \|\| isFreeChoice\(\)\) \{/);
 });

@@ -42,6 +42,13 @@ export function isFreeOnly(doc = globalThis.document) {
 // word about the price) and Settings' own full-version block alone, so a parent can still buy or enter a code there.
 // Switching it off puts the words back as they were.
 let before = null; // the strings the choice renamed, as they were
+// words the choice keeps: Tekenen's "Meer kleuren" is a free tool's name, not an offer
+const KEEP = new Set(['teken.more']);
+
+/** Is a parent's Alleen gratis spellen on? (Not the app that sells nothing.) */
+export function isFreeChoice(doc = globalThis.document) {
+  return !!doc?.documentElement?.classList.contains('free-choice');
+}
 
 /** A parent's choice on (`on`) or off; `doc` and `strings` ({ allStrings, addStrings }) for the tests. */
 export function setFreeChoice(on, doc = document, strings = { allStrings, addStrings }) {
@@ -50,6 +57,7 @@ export function setFreeChoice(on, doc = document, strings = { allStrings, addStr
   if (on) {
     const tables = strings.allStrings();
     const over = freeOnlyStrings(tables);
+    for (const keys of Object.values(over)) for (const k of KEEP) delete keys[k];
     before = {};
     for (const [lang, keys] of Object.entries(over)) {
       before[lang] = {};
