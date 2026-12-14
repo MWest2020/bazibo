@@ -1349,7 +1349,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   filter: drop-shadow(0 1px 0 rgba(110, 140, 190, 0.5));
   pointer-events: none;
 }
-/* with reduced motion no snow falls, so none settles: a still, thin bank (as high as the clip above it) */
+/* with reduced motion no snow falls, so none settles: a still bank, as high as the clip above it */
 @media (prefers-reduced-motion: reduce) {
   #kerst-floor { animation: none; transform: none; }
 }

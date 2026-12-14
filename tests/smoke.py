@@ -12350,8 +12350,8 @@ KERST_COVER = r"""() => {
   const tiles = [...document.querySelectorAll('#screen-home .tile')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
   // at the end of the page no control is cut off by the clip; under the bank a tap reaches nothing of the home screen
   const cutOff = [...document.querySelectorAll('#screen-home :is(button, a, .tile)')].filter((e) => e.getClientRects().length)
-    .filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > home.bottom + 0.5 && r.top < home.bottom - 0.5; }).length;
-  const under = document.elementFromPoint(innerWidth / 2, innerHeight - Math.max(cut, 2) / 2);
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > home.bottom + 0.5; }).length;
+  const under = Number.isFinite(cut) ? document.elementFromPoint(innerWidth / 2, innerHeight - Math.max(cut, 2) / 2) : null;
   return { cut: Number.isFinite(cut) ? cut : 'unparsed ' + cp, cap: floorEl && !floorEl.hidden ? floorEl.offsetHeight : 0, cutOff, underHome: !!(under && under.closest('#screen-home')),
     taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
     garland: taps.reduce((a, r) => a + bits.reduce((b, g) => b + area(r, g), 0), 0), garlandBits: bits.length,
@@ -12553,10 +12553,10 @@ def kerst_reduced(browser, base, problems):
     st = kerst_state(page)
     if st["flakes"] or st["shown"] or not (st["garland"] and st["cap"]):
         problems.append(f"{label}: {st}")
-    # no snow falls, so none settles: a still, thin bank (no animation), still over nothing to tap
+    # no snow falls, so none settles: a still bank as high as the clip (no animation), over nothing to tap
     still = page.evaluate("(() => { const f = document.querySelector('#kerst-floor'); return f ? [f.getAnimations().length, Math.round(f.getBoundingClientRect().height * 10) / 10, document.querySelector('.kerst .tile-group')?.getAnimations({ subtree: true }).length] : null; })()")
     if not still or still[0] or abs(still[1] - 18) > 0.5 or still[2]:
-        problems.append(f"{label}: the settled snow is not a still, thin bank: {still}")
+        problems.append(f"{label}: the settled snow is not a still 18 px bank: {still}")
     kerst_cover(page, label, problems)
     page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))
     ctx.close()

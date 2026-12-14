@@ -267,7 +267,7 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   const home = rule('.kerst #screen-home {');
   assert.match(home, /clip-path: inset\(0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\) 0\);/);
   // the end of the page and a control scrolled into view stop above the bank
-  assert.match(home, /\bpadding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
+  assert.match(home, /(?<![-\w])padding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(home, /scroll-padding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
   assert.doesNotMatch(block, /#screen-home \{[^}]*(?<![-\w])(bottom|height|inset|top)\s*:/);
   // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
@@ -279,7 +279,7 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   assert.match(read('web/js/kerst-layer.js'), /floor\.hidden = name !== 'home';/);
   // paused while the page is hidden
   assert.match(block, /\.kerst-paused #kerst-floor \{ animation-play-state: paused; \}/);
-  // reduced motion: a still, thin bank, after the rules it overrides
+  // reduced motion: a still bank, as high as the clip, after the rules it overrides
   const rm = block.lastIndexOf('@media (prefers-reduced-motion: reduce)');
   assert.ok(rm > block.indexOf('#kerst-floor {'));
   assert.match(block.slice(rm), /#kerst-floor \{ animation: none; transform: none; \}/);
