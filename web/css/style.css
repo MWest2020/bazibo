@@ -179,7 +179,7 @@
    drawn with a dark ink outline for a light card; on the dark look's dark cards the outlines and the blackbird
    vanished, so those cards (and their tabs) are light paper too. Keukentje's dish name sits on the kitchen's own
    light board and was drawn in the dark look's light ink (unreadable): it keeps the light look's ink. */
-:root[data-theme="dark"][data-kunst] :is(.tj-item, #tj-tabs .ak-tab) {
+:root[data-theme="dark"][data-kunst] :where(.tj-item, #tj-tabs .ak-tab) {
   --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e; --bz-surface: #ffffff; --ink: #28245c; --card: #ffffff;
   --bz-group-acc: var(--bz-paper-acc, #c8508a); --bz-group-tint: var(--bz-paper-tint, #fae4ef); --bz-group-ink: var(--bz-paper-ink, #993963);
   color: #28245c; color-scheme: light;

@@ -34,6 +34,17 @@ test('every redrawn picture has a golden PNG, made from the picture as it is now
   assert.deepEqual(stale, [], 'these pictures changed: make their golden PNGs again and look at them (tools/kunst_shots.py --golden)');
 });
 
+test('the list holds exactly the pictures the flag changes (a picture redrawn behind it and not listed fails here)', () => {
+  const draw = (on) => {
+    useFlags({ ...RELEASE, 'kunst-polish': on });
+    return new Map(list.filter((e) => typeof e.fn === 'function').map((e) => [`${e.game}/${e.id}`, e.fn()]));
+  };
+  const off = draw(false);
+  const on = draw(true);
+  const changed = [...on.keys()].filter((k) => on.get(k) !== off.get(k));
+  assert.deepEqual(changed.sort(), [...book.pictures].sort(), 'run tools/kunst_shots.py --golden with these in kunst.json');
+});
+
 test('every redrawn picture differs from what players see with the flag off, and nothing else is kept', () => {
   useFlags({ ...RELEASE, 'kunst-polish': false });
   const same = book.pictures.filter((key) => hash(byKey.get(key).fn()) === book.hashes[key]);

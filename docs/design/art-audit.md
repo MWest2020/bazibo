@@ -8,11 +8,11 @@ every other game, the same way: render every picture, look at each one, have a s
 merge the two lists, reject what is not a defect with its reason, and redraw only what is really wrong, in our own
 style, keeping the character of the art. Everything redrawn sits behind the release flag `'kunst-polish'`
 ([release flags](../reference/release-flags.md)); with the flag off every picture is byte for byte what production draws
-(checked over all 1261 pictures on 14 Dec 2026).
+(checked over all 1261 SVG pictures on 14 Dec 2026).
 
 ## How it was looked at
 
-- `tools/kunst-catalog.js` lists every picture of every game but Verhalen (1263: the home tiles, characters, animals,
+- `tools/kunst-catalog.js` lists every picture of every game but Verhalen (1272, 1261 of them SVG: the home tiles, characters, animals,
   cards, pages, items, menu and how-to pictures, the canvas art of Bubbels, Egeltje and Slangetje).
   `tools/kunst_shots.py` renders that list from a copy of `web/` (production's, for the "before"), never the website:
   contact sheets per game (`--sheets`), single pictures at 360 px (`--big`), and the golden copies (`--golden`).
@@ -48,7 +48,8 @@ Certain (a real defect):
 9. Legpuzzel's scenes pasted each picture with the strip of ground it brought along (a grass patch over the meadow, a
    strip of grass on the road, the boat on a sea of its own), and the cat and the bird hung in the sky. The pictures
    stand in the scene without their strip (`scenePictureSvg` in `web/games/letters/art.js`), the bird sits in the tree,
-   the cat on the pavement, the boat on the water.
+   the cat on the pavement, the boat on the water (the sea scene, whose sun came with the boat, gets a sun of its own
+   and no longer has the bird hanging in its sky).
 10. Dark look: Mijn tuintje's plants and animals are drawn with a dark ink outline for a light card and vanished on the
     dark cards (the blackbird all but invisible); Keukentje's dish name was light ink on the kitchen's light board.
     Both keep the light look's paper and ink (`style.css`, on `html[data-kunst]`, which `main.js` sets while the flag

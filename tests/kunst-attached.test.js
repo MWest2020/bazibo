@@ -139,7 +139,7 @@ test('with kunst-polish, every part that hangs on another is joined to it along 
       if (!ids.has(part) || !ids.has(on)) continue;
       const also = ALSO_ON.find(([p, q]) => p === page.id && q === part);
       const j = Math.max(joined(polishedD(page, part), polishedD(page, on)), also ? joined(polishedD(page, part), polishedD(page, also[2])) : 0);
-      if (j < MIN_JOINED) thin.push(`${page.id}: ${part} on ${on} is joined over ${j.toFixed(2)} of its size`);
+      if (!(j >= MIN_JOINED)) thin.push(`${page.id}: ${part} on ${on} is joined over ${j.toFixed(2)} of its size`);
     }
   }
   assert.deepEqual(thin, [], 'redraw these parts in POLISHED (web/games/kleuren/pictures.js) so they reach into what they hang on');
