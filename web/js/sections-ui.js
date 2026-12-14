@@ -17,7 +17,7 @@ import { canHide, readHidden, setSection, shownSections } from './sections.js';
  * Returns { hidden(): the list now, render }.
  */
 export function setupSections(deps) {
-  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange } = deps;
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null } = deps;
   const known = groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
@@ -67,7 +67,13 @@ export function setupSections(deps) {
   say.className = 'sections-say';
   say.setAttribute('aria-live', 'polite');
   let sayTimer = 0;
-  scroll.append(lead, list, say);
+  // Alleen gratis spellen (#407, flag 'ouders-gratis'): one more block, only when main.js passed it
+  const free = onlyFree ? document.createElement('div') : null;
+  if (free) {
+    free.className = 'setting sections-free';
+    free.id = 'sections-free';
+  }
+  scroll.append(lead, list, ...(free ? [free] : []), say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -130,7 +136,43 @@ export function setupSections(deps) {
       }
       list.append(row);
     }
+    if (free) renderFree();
   }
+
+  /** Alleen gratis spellen: its name, what it does, Aan / Uit. */
+  function renderFree() {
+    const name = document.createElement('h3');
+    name.id = 'sections-free-name';
+    name.textContent = t('sections.free.title');
+    const text = document.createElement('p');
+    text.className = 'setting-text';
+    text.textContent = t('sections.free.text');
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-labelledby', name.id);
+    const on = onlyFree.get();
+    for (const [key, value] of [['settings.on', true], ['settings.off', false]]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'seg-btn';
+      b.dataset.freeOn = String(value);
+      b.textContent = t(key);
+      b.setAttribute('aria-pressed', String(on === value));
+      seg.append(b);
+    }
+    free.replaceChildren(name, text, seg);
+  }
+  free?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-free-on]');
+    if (!b || starting()) return;
+    tap();
+    const on = b.dataset.freeOn === 'true';
+    if (on === onlyFree.get()) return;
+    onlyFree.set(on);
+    renderFree();
+    free.querySelector(`[data-free-on="${on}"]`)?.focus({ preventScroll: true });
+  });
 
   list.addEventListener('click', (e) => {
     const b = e.target.closest('[data-section-on]');

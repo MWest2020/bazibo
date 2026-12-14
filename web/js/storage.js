@@ -24,8 +24,10 @@
 //                                         // device (never anything recorded; does not travel in a transfer)
 //                 theme: 'light' | 'auto' | 'dark',   // Licht of donker (theme.js; none = Licht); this device only, never transferred
 //                 kerst: false,           // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
-//                 hiddenSections: ['action'] },  // sections of the home screen a parent switched off (sections.js,
+//                 hiddenSections: ['action'],  // sections of the home screen a parent switched off (sections.js,
 //                                         // flag 'ouders-secties'); this device only, never transferred
+//                 onlyFree: true },       // Alleen gratis spellen: a parent hid the full version's choices (free-only.js
+//                                         // setFreeChoice, flag 'ouders-gratis'; none = off); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -278,6 +280,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
   // Kerstsfeer switched on or off meanwhile (only a choice a parent made is in the session)
   if (typeof session.settings?.kerst === 'boolean') out.settings = { ...out.settings, kerst: session.settings.kerst };
+  // Alleen gratis spellen switched on or off meanwhile (only a parent's choice is in the session)
+  if (typeof session.settings?.onlyFree === 'boolean') out.settings = { ...out.settings, onlyFree: session.settings.onlyFree };
   // sections switched on or off meanwhile (only a parent's choice is in the session)
   // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
   if (Array.isArray(session.settings?.hiddenSections)) {
@@ -450,6 +454,18 @@ export function loadKerst() {
 export function saveKerst(on) {
   if (typeof on !== 'boolean') return;
   save.settings = { ...save.settings, kerst: on };
+  persist(); // not settingsTouched, like the theme
+}
+
+/** Alleen gratis spellen (flag 'ouders-gratis', #407): true only when a parent chose it on this device. Not part of
+ *  a transfer, like the theme. */
+export function loadOnlyFree() {
+  return save.settings.onlyFree === true;
+}
+
+export function saveOnlyFree(on) {
+  if (typeof on !== 'boolean') return;
+  save.settings = { ...save.settings, onlyFree: on };
   persist(); // not settingsTouched, like the theme
 }
 

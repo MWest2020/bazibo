@@ -18,7 +18,7 @@ import * as store from './storage.js';
 import * as sfx from './audio.js';
 import { createUnlock, noBilling, withCodeEntry, partnerFullOn, partnerName, fullBuiltIn } from './unlock.js';
 import { isNativeApp, isIosApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
-import { enterFreeOnly } from './free-only.js';
+import { enterFreeOnly, isFreeOnly, setFreeChoice } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
@@ -1138,6 +1138,13 @@ function prefetchGames() {
 // ---------- the full version ----------
 
 /** The offer card: shown at the end of a game's free part, or from the settings. `lead` says why. */
+// Alleen gratis spellen (#407, flag 'ouders-gratis'): on when a parent chose it and the full version is not owned
+let freeChosen = false;
+function applyFreeChoice() {
+  freeChosen = store.loadOnlyFree() && !unlock.owned;
+  setFreeChoice(freeChosen);
+}
+
 function offerUnlock(lead = '') {
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
@@ -1155,6 +1162,11 @@ function offerUnlock(lead = '') {
       buttons: [[t('common.ok'), 'big primary', hideOverlay]],
       parents: [t('offer.parents', { price: webPrice() }), () => askParent(showWebFull)],
     });
+    return;
+  }
+  if (freeChosen) {
+    // Alleen gratis spellen (#407): a parent chose to see no offer; a "more" button just lands on the menu
+    hideOverlay();
     return;
   }
   if (!unlock.available && isNativeApp()) {
@@ -1600,8 +1612,15 @@ async function boot() {
       starting,
       onShow: (fn) => showHooks.push(fn),
       onChange: () => showTilesForLang(),
+      // Alleen gratis spellen (#407, flag 'ouders-gratis', 'test' until Mark's "live"); not in an app that sells nothing
+      onlyFree: isOn('ouders-gratis') && !isFreeOnly() ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()) } : null,
     });
     onLangChange(() => sectionsUi.render());
+  }
+  // Alleen gratis spellen: a parent's choice, only while the full version is not owned (owned, nothing is locked)
+  if (isOn('ouders-secties') && isOn('ouders-gratis') && !isFreeOnly()) {
+    applyFreeChoice();
+    unlock.onChange(applyFreeChoice);
   }
   renderLanguage();
   drawTileArt();

@@ -18,6 +18,10 @@ as it is. It travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`
 read a star of the session is merged after the stored ones (`mergeSaves`), never with the session's sound or
 language.
 
+`settings.onlyFree` is `true` only while a parent chose Alleen gratis spellen (flag `'ouders-gratis'`, `free-only.js`
+`setFreeChoice`): on this device only, never in a transfer, like the theme; a choice made after a failed read wins in
+the merge.
+
 `settings.hiddenSections` is the list of sections of the home screen a parent switched off (Onderdelen op het
 beginscherm, `web/js/sections.js`, flag `'ouders-secties'`): group ids of `GROUPS`, on this device only, never in a
 transfer, like the theme. A section id this version does not know stays in the list when it is written again

@@ -91,6 +91,15 @@ that is there (one left on whose games are gone now) shows them all (`shownSecti
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
 
+Alleen gratis spellen (#407, flag `'ouders-gratis'`, `'test'` until Mark's "live"; it shows with `'ouders-secties'`):
+one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything
+of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
+padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not
+`free-only`, so `[data-sales]` and Settings' own full-version block stay: a parent can still buy there. Uit puts every
+renamed word back (`setFreeChoice`). Not offered in an app that sells nothing. Kept as `settings.onlyFree`
+([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
+nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-3af76e78be';
 const ASSETS = [
   './',
   'index.html',
@@ -478,18 +478,18 @@ const ASSETS = [
 const HASHES = {
   './': 'c965aec584d64889',
   'index.html': 'c965aec584d64889',
-  'css/style.css': '9250a18dafe49ccd',
+  'css/style.css': 'b978790adcf2dd5f',
   'css/groot.css': 'af8736bda37e4d66',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '4e1fcd346d2d1ad1',
+  'js/main.js': '4f2e17668198748d',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '90d3d20aca5df10e',
+  'js/i18n.js': 'd139469988ae922d',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/release.js': 'd72a3967fc3b2f91',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -497,17 +497,17 @@ const HASHES = {
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/sections.js': '5582c792d6966b9d',
-  'js/sections-ui.js': '92cc2526059b4249',
+  'js/sections-ui.js': 'e701c8456a43f392',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'a3977142ba1e5fd4',
+  'js/storage.js': '3d33224dcce2c2a3',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
-  'js/free-only.js': 'f28c0cf6f5e5e2bf',
+  'js/free-only.js': '560555af94eb1bae',
   'js/parental-gate.js': '76c77d298194457f',
   'js/back.js': 'd9604a22e92c3a71',
   'js/random.js': 'd61efce83597a1aa',
