@@ -18,10 +18,9 @@ import { parseCode } from './unlock-code.js';
 
 export const FORMAT = 1;
 
-// settings.favorites: the list of a parked home-screen feature (taken out on 7 Dec 2026, to come back
-// in a controlled way). This version shows nothing of it, but a save that has the list keeps it, and
-// it still travels, so a device that gets the feature back has it on both sides: game ids of the
-// right shape, each once, in their order, at most KEPT_MAX.
+// settings.favorites: the list of "Mijn spelletjes" (favorites.js; shown only with the release flag
+// 'home-mijn-spelletjes', but a save that has the list always keeps it, and it always travels): tile keys
+// of the right shape (favorites.js isFavKey), each once, in their order, at most KEPT_MAX.
 const KEPT_MAX = 96;
 const KEPT_ID = /^[a-z][a-z0-9_-]{0,31}$/;
 const NOT_IDS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
@@ -178,7 +177,7 @@ export function payloadOf(save, { withArt = true, withDrawings = true, drawingLi
   }
   const s = isObj(save?.settings) ? save.settings : {};
   const out = { v: VERSION, games, settings: { muted: !!s.muted, lang: typeof s.lang === 'string' ? s.lang : null } };
-  const kept = keptList(s.favorites); // the parked list (keptList)
+  const kept = keptList(s.favorites); // Mijn spelletjes (keptList)
   if (kept.length) out.settings.favorites = kept;
   if (typeof save?.webUnlock?.code === 'string') out.unlockCode = save.webUnlock.code;
   if (!withArt) out.noArt = true;
@@ -503,7 +502,7 @@ export function sanitizePayload(doc) {
   const s = isObj(doc.settings) ? doc.settings : {};
   const lang = s.lang === 'nl' || s.lang === 'en' || s.lang === 'de' ? s.lang : null; // 'de' only counts while German is on (i18n.js pickLang)
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
-  // the parked list (keptList): an empty list never clears the receiver's (payloadOf sends none)
+  // Mijn spelletjes (keptList): an empty list never clears the receiver's (payloadOf sends none)
   const kept = keptList(s.favorites);
   if (kept.length) out.settings.favorites = kept;
   // the website's code: only its exact shape (prefix, lengths, version, product, base64url); the
@@ -544,7 +543,7 @@ const SPECIAL = new Set(['stars', 'random', 'howSeen', 'art', 'drawings']);
  * Merge: what this device has, plus what came in. Stars and counts keep the higher value, colouring
  * pages merge per region (newer wins), how-to cards seen in either stay seen; a game option this
  * device already has stays, a missing one is taken. Settings and the purchase stay this device's,
- * except the parked list (keptList): this device's ids, then the ones that came in.
+ * except Mijn spelletjes (keptList): this device's ids, then the ones that came in.
  */
 export function mergeTransfer(stored, payload, { withCode: keepCode = true } = {}) {
   const incoming = clone(payload.games || {});

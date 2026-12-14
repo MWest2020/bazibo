@@ -12,6 +12,8 @@
 | `web/nl/spellen/`, `web/en/games/`, `web/nl/leerkrachten/`, `web/en/teachers/`, `web/img/site/`, `web/css/site.css`, `web/llms.txt`, `web/llms-full.txt` | the website's own pages (a page per game, for teachers, privacy for schools, llms.txt), website only: written by `tools/gen-site.mjs` (`npm run site`), screenshots by `tools/site_shots.py`, kept out of the worker and the apps by `tools/site-only.mjs` and `tools/strip-site-only.mjs` ([seo](seo.md#game-pages)) |
 | `web/js/groot.js`, `web/css/groot.css` | the large-screen tier for classroom displays: the tiers, the class `groot-scherm`, `uiScale()`; the sheet is made by `tools/gen-groot-css.mjs` (`npm run stamp`), [large screens](large-screens.md) |
 | `web/js/home-grid.js` | the home screen's tile grid (pure): balanced rows per section, every section as wide as the widest |
+| `web/js/favorites.js` | Mijn spelletjes (pure): the starred tile keys, read, toggle, merge, which to show |
+| `web/js/home-favorites.js` | Mijn spelletjes on the home screen (flag `'home-mijn-spelletjes'`): the bar, the choosing mode, the section on top, built by script only with the flag on |
 | `web/js/i18n.js` | Dutch and English strings, language choice |
 | `web/js/storage.js` | the save document, migration, Preferences in the apps, localStorage on the web |
 | `web/js/unlock.js` | the purchase state (store answer, offline cache) and free tiers |

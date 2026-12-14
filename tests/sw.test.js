@@ -316,7 +316,7 @@ test('main.js reloads after an update only at a calm moment, never while a code 
   assert.match(main, /e\.data\?\.type !== 'bazibo-updated'/);
   assert.match(main, /e\.ports\?\.\[0\]\?\.postMessage\('later'\)/);
   assert.match(main, /if \(!updateReady \|\| redeeming\) return;/);
-  assert.match(main, /const calm = currentScreen\(\) === 'home' && \$\('#overlay'\)\.hidden;/);
+  assert.match(main, /const calm = currentScreen\(\) === 'home' && \$\('#overlay'\)\.hidden( && !favorites\?\.editing\(\))?;/);
   assert.doesNotMatch(main, /document\.hidden/, 'a hidden tab is no calm moment');
   // a code taken from the address holds the reload until it is being checked
   assert.match(main, /if \(holdForCode\) redeeming \+= 1;/);
