@@ -115,6 +115,12 @@ html:lang(de):where(.groot-scherm) { -webkit-hyphens: auto; }
 :where(html.groot-scherm) .setting { max-width: calc(480px * var(--bz-ui)); margin: 0 auto calc(18px * var(--bz-ui)); padding: calc(18px * var(--bz-ui)); border-radius: var(--radius); background: rgba(255, 255, 255, 0.8); }
 :where(html.groot-scherm) .setting h3 { margin: 0 0 calc(12px * var(--bz-ui)); font-size: 1.3rem; font-weight: 900; }
 :where(html.groot-scherm) .setting-text { margin: 0 0 calc(14px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
+:where(html.groot-scherm) .speeltijd-sleep { inset: 0; padding: max(var(--bz-space-4), env(safe-area-inset-top)) max(var(--bz-space-4), env(safe-area-inset-right)) max(var(--bz-space-4), env(safe-area-inset-bottom)) max(var(--bz-space-4), env(safe-area-inset-left)); background: var(--bz-base); }
+:where(html.groot-scherm) .speeltijd-card { max-width: calc(420px * var(--bz-ui)); width: 100%; margin: auto; }
+:where(html.groot-scherm) .speeltijd-card .speeltijd-art { width: 100%; max-width: calc(360px * var(--bz-ui)); max-height: 40vh; height: auto; margin: 0 auto var(--bz-space-4); }
+:where(html.groot-scherm) .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); }
+:where(html.groot-scherm) .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; line-height: 1.4; }
+:where(html.groot-scherm) .speeltijd-card .btn { min-height: calc(48px * var(--bz-ui)); padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
 :where(html.groot-scherm) .sections-lead { max-width: calc(480px * var(--bz-ui)); margin: calc(4px * var(--bz-ui)) auto calc(16px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
 :where(html.groot-scherm) .sections-head { gap: calc(8px * var(--bz-ui)); margin-bottom: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .sections-head h3 { margin: 0; }
