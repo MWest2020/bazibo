@@ -40,6 +40,7 @@ export const LOADERS = Object.freeze({
   kermis: () => import('../games/kermis/kermis.js').then((m) => m.createKermis),
   keuken: () => import('../games/keuken/keuken.js').then((m) => m.createKeuken),
   kangoeroe: () => import('../games/kangoeroe/kangoeroe.js').then((m) => m.createKangoeroe),
+  tafels: () => import('../games/tafels/tafels.js').then((m) => m.createTafels),
   winkel: () => import('../games/winkel/winkel.js').then((m) => m.createWinkel),
   kaart: () => import('../games/kaart/kaart.js').then((m) => m.createKaart),
   doolhof: () => import('../games/doolhof/doolhof.js').then((m) => m.createDoolhof),

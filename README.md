@@ -28,6 +28,7 @@ no age band of its own.
 | [Letters / Letters](docs/games/letters.md) | Learning | 4-7 | Learn the letters by sight: match a letter, find the first or a middle letter, build a word. |
 | [Egeltje / Little Hedgehog](docs/games/doolhof.md) | Learning | 4-8 | A hedgehog in a garden maze picks up the alphabet, a word or numbers in order. |
 | [Kangoeroe op de getallenlijn / Kangaroo Hops](docs/games/kangoeroe.md) | Learning | 5-8 | Adding and taking away by hops on a number line. |
+| [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss (on acceptance first). |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |

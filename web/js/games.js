@@ -26,6 +26,7 @@ import { meta as tuintje } from '../games/tuintje/meta.js';
 import { meta as klok } from '../games/klok/meta.js';
 import { meta as letters } from '../games/letters/meta.js';
 import { meta as kangoeroe } from '../games/kangoeroe/meta.js';
+import { meta as tafels } from '../games/tafels/meta.js';
 import { meta as keuken } from '../games/keuken/meta.js';
 import { meta as winkel } from '../games/winkel/meta.js';
 import { meta as kermis } from '../games/kermis/meta.js';
@@ -116,6 +117,7 @@ export const GAMES = [
   { ...letters, status: 'ready' },
   { ...doolhof, status: 'ready' },
   { ...kangoeroe, status: 'ready' },
+  { ...tafels, status: 'ready' },
   { ...keuken, status: 'ready' },
   { ...afval, status: 'ready' },
   { ...winkel, status: 'ready' },
