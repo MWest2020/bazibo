@@ -71,7 +71,8 @@ export function seeded(seed = 1) {
 
 /** Each flake: where it starts across (percent), its size (px), how long a fall takes (s), its delay (a
  *  negative one: the snow is already falling at the start), its sway (px) and whether it is a crystal
- *  (one in four) or a round flake. Slow and calm: 11 to 19 s a fall. */
+ *  (one in four) or a round flake. Slow and calm: 11 to 19 s a fall. Sizes: round 6 to 11 px, crystals 15 to
+ *  22 px (Mark, 13 Dec 2026: "Sneeuw mag iets duidelijker"; it was 4 to 9 and 12 to 18). */
 export function flakes(n, rand = seeded(1213)) {
   const out = [];
   for (let k = 0; k < n; k++) {
@@ -79,7 +80,7 @@ export function flakes(n, rand = seeded(1213)) {
     const crystal = k % 4 === 3;
     out.push({
       x: Math.round(((k + rand()) / n) * 1000) / 10,
-      size: crystal ? Math.round(12 + rand() * 6) : Math.round(4 + rand() * 5),
+      size: crystal ? Math.round(15 + rand() * 7) : Math.round(6 + rand() * 5),
       dur: Math.round(dur * 10) / 10,
       delay: -Math.round(rand() * dur * 10) / 10,
       sway: Math.round(8 + rand() * 16),

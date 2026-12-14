@@ -328,15 +328,24 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) #kerst-snow { inset: 0; }
 :where(html.groot-scherm) #kerst-snow .kf { top: calc(-24px * var(--bz-ui)); }
 :where(html.groot-scherm) #kerst-snow .kf-in { width: 100%; height: 100%; }
-:where(html.groot-scherm) #kerst-snow .kf-dot { border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 45%, #d6e3f4 100%); box-shadow: 0 0 0 calc(1px * var(--bz-ui)) rgba(110, 140, 190, 0.3), 0 calc(1px * var(--bz-ui)) calc(2px * var(--bz-ui)) rgba(60, 80, 130, 0.18); }
+:where(html.groot-scherm) #kerst-snow .kf-dot { border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 50%, #dbe6f5 100%); box-shadow: 0 0 0 calc(1.5px * var(--bz-ui)) rgba(96, 126, 178, 0.55), 0 calc(1px * var(--bz-ui)) calc(3px * var(--bz-ui)) rgba(40, 60, 110, 0.3); }
 :where(html.groot-scherm) #kerst-snow .kf-crystal { width: 100%; height: 100%; }
-:where(html.groot-scherm) .kerst-garland { top: env(safe-area-inset-top); left: 0; right: 0; height: calc(40px * var(--bz-ui)); }
-:where(html.groot-scherm) .kerst-garland .kg-swag { flex: none; width: calc(100px * var(--bz-ui)); height: calc(40px * var(--bz-ui)); }
+:where(html.groot-scherm) .kerst-garland { top: env(safe-area-inset-top); left: 0; right: 0; }
+html.kerst:where(.groot-scherm) #screen-home { clip-path: inset(0 0 calc(calc(18px * var(--bz-ui)) + env(safe-area-inset-bottom)) 0); padding-bottom: calc(calc(18px * var(--bz-ui)) + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(calc(18px * var(--bz-ui)) + env(safe-area-inset-bottom)); }
+:where(html.groot-scherm) #kerst-floor { left: 0; right: 0; bottom: 0; height: calc(calc(18px * var(--bz-ui)) + env(safe-area-inset-bottom)); transform-origin: 50% 100%; background: radial-gradient(circle at calc(12px * var(--bz-ui)) calc(11px * var(--bz-ui)), #ffffff calc(8px * var(--bz-ui)), rgba(255, 255, 255, 0) calc(8.5px * var(--bz-ui))) 0 0 / calc(25px * var(--bz-ui)) 100% repeat-x,
+    radial-gradient(circle at calc(7px * var(--bz-ui)) calc(9px * var(--bz-ui)), #ffffff calc(6px * var(--bz-ui)), rgba(255, 255, 255, 0) calc(6.5px * var(--bz-ui))) calc(13px * var(--bz-ui)) 0 / calc(25px * var(--bz-ui)) 100% repeat-x,
+    linear-gradient(#ffffff, #e4edf9) 0 calc(9px * var(--bz-ui)) / 100% 100% no-repeat,
+    radial-gradient(circle at calc(12px * var(--bz-ui)) calc(11px * var(--bz-ui)), #a9bfdf calc(9.3px * var(--bz-ui)), rgba(169, 191, 223, 0) calc(9.8px * var(--bz-ui))) 0 0 / calc(25px * var(--bz-ui)) 100% repeat-x,
+    radial-gradient(circle at calc(7px * var(--bz-ui)) calc(9px * var(--bz-ui)), #a9bfdf calc(7.3px * var(--bz-ui)), rgba(169, 191, 223, 0) calc(7.8px * var(--bz-ui))) calc(13px * var(--bz-ui)) 0 / calc(25px * var(--bz-ui)) 100% repeat-x; }
+:where(html.groot-scherm) #kerst-tree { right: calc(6px * var(--bz-ui)); bottom: calc(4px * var(--bz-ui)); width: calc(72px * var(--bz-ui)); height: calc(96px * var(--bz-ui)); }
+:where(html.groot-scherm) #kerst-tree[data-place="side"] { left: calc(14px * var(--bz-ui)); right: auto; bottom: calc(calc(18px * var(--bz-ui)) + env(safe-area-inset-bottom)); width: var(--kerst-tree-w, calc(120px * var(--bz-ui))); height: auto; }
+:where(html.groot-scherm) #kerst-tree svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .kerst-cap-box { inset: 0; }
 :where(html.groot-scherm) .kerst-cap-box svg { width: 100%; height: 100%; }
-:where(html.groot-scherm) .kerst .tile-group::before { top: calc(-7px * var(--bz-ui)); left: calc(20px * var(--bz-ui)); right: calc(20px * var(--bz-ui)); height: calc(13px * var(--bz-ui)); border-radius: calc(7px * var(--bz-ui)) calc(7px * var(--bz-ui)) calc(4px * var(--bz-ui)) calc(4px * var(--bz-ui)); background: radial-gradient(circle at calc(11px * var(--bz-ui)) calc(10px * var(--bz-ui)), #ffffff calc(8px * var(--bz-ui)), rgba(255, 255, 255, 0) calc(8.5px * var(--bz-ui))) 0 0 / calc(23px * var(--bz-ui)) calc(13px * var(--bz-ui)) repeat-x,
+html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-ui)); left: calc(20px * var(--bz-ui)); right: calc(20px * var(--bz-ui)); height: calc(13px * var(--bz-ui)); border-radius: calc(7px * var(--bz-ui)) calc(7px * var(--bz-ui)) calc(4px * var(--bz-ui)) calc(4px * var(--bz-ui)); background: radial-gradient(circle at calc(11px * var(--bz-ui)) calc(10px * var(--bz-ui)), #ffffff calc(8px * var(--bz-ui)), rgba(255, 255, 255, 0) calc(8.5px * var(--bz-ui))) 0 0 / calc(23px * var(--bz-ui)) calc(13px * var(--bz-ui)) repeat-x,
     radial-gradient(circle at calc(7px * var(--bz-ui)) calc(9px * var(--bz-ui)), #ffffff calc(6px * var(--bz-ui)), rgba(255, 255, 255, 0) calc(6.5px * var(--bz-ui))) calc(5px * var(--bz-ui)) 0 / calc(17px * var(--bz-ui)) calc(13px * var(--bz-ui)) repeat-x,
     linear-gradient(#ffffff, #ffffff) 0 calc(9px * var(--bz-ui)) / 100% calc(4px * var(--bz-ui)) no-repeat; filter: drop-shadow(0 calc(1px * var(--bz-ui)) 0 rgba(110, 140, 190, 0.5)); }
+@media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) #kerst-floor { transform: none; } }
 /* games/bubbels/bubbels.css */
 :where(html.groot-scherm) .hud-mid { flex: 1; min-width: 0; line-height: 1.1; }
 :where(html.groot-scherm) .hud-level { font-size: 1.05rem; font-weight: var(--bz-weight-head); }
