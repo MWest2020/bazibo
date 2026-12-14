@@ -9160,6 +9160,348 @@ def kangoeroe_layouts(browser, base, problems):
         ctx.close()
 
 
+TAFELS_ON = {"tafels": True}
+
+
+def tf_state(page):
+    return page.evaluate("window.__bubbels.tafels.state()")
+
+
+def tf_pressed(page):
+    return page.eval_on_selector_all("#tafels-menu .tf-table[aria-pressed='true']", "els => els.map((e) => Number(e.dataset.table))")
+
+
+def tf_tap_option(page, n):
+    page.locator(f"#tf-answer .tf-option[data-n='{n}']").tap()
+    page.wait_for_timeout(120)
+
+
+def tf_next(page, i):
+    """Until the sum after number i is on screen (or the round is done)."""
+    if not bz_wait(page, f"(() => {{ const s = window.__bubbels.tafels.state(); return s.done || (s.i > {i} && !s.waiting); }})()", 6000):
+        raise AssertionError(f"tafels: the sum after {i} did not come")
+
+
+def tafels_hidden(browser, base, problems):
+    """Tafels while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
+    under the real CSP: no tile, Leren as before (Kangoeroe in it), no way in by #tafels-menu or ?game=tafels, and
+    without ?test the smoke test's own flags do nothing."""
+    label = "tafels hidden"
+    off = flag_off("tafels")
+    for url in ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"tafels": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(TAFELS_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='tafels']").count():
+            problems.append(f"{label} {url}: a Tafels tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        learn = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "tafels" in learn or "kangoeroe" not in learn:
+            problems.append(f"{label} {url}: Leren shows {learn}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def tafels_flow(browser, base, problems):
+    """Tafels at 390x844 by real taps under the real CSP, the flag on: the tile in Leren; the menu (1, 2, 5 and 10
+    free, 2, 5 and 10 chosen at first, 3, 4, 6, 7, 8 and 9 in the fold offering only OK on the web; axe); the tables
+    as toggles (one stays on, the line says so), kept after a reload; a round of ten from the 2 and the 5: the
+    how-to card; a first miss rests the number (no red, aria-disabled), opens the dots and the helping sum, Draai
+    turns the dots (b rows of a), a second miss makes the answer glow, the answer goes on; the light bulb opens the
+    dots on the next sum (counted once); the rest straight; the end card (2 stars: three slips) with Nog 10 sommen,
+    Meer tafels (the offer, only OK) and Andere tafels; stars on the tables played; Menu and Verder spelen keep
+    the round; axe on a sum, the support and the end card; no clock, no voice, nothing from outside."""
+    label = "tafels"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=TAFELS_ON)
+    bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+    if where(page) != ["tafels-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#tafels-menu .tf-table", "els => els.map((e) => [Number(e.dataset.table), e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [[n, n not in (1, 2, 5, 10), n not in (1, 2, 5, 10)] for n in range(1, 11)]
+    if sorted(cells) != want:
+        problems.append(f"{label}: the tables are {sorted(cells)}")
+    if tf_pressed(page) != [2, 5, 10]:
+        problems.append(f"{label}: chosen at first {tf_pressed(page)}, want [2, 5, 10]")
+    for b in page.eval_on_selector_all("#tafels-menu .tf-table:not(.locked), #tf-start", "els => els.map((e) => e.getBoundingClientRect().height)"):
+        if b < 48:
+            problems.append(f"{label}: a menu button {b} px high")
+    page.screenshot(path=str(SHOTS / "tafels-menu-390x844.png"), full_page=True)
+    vm_axe(page, "tafels-menu", problems)
+    bz_locked_offers_ok(page, "#tafels-menu .tf-table[data-table='7']", "tafels-menu", label, problems)
+    vm_axe(page, "tafels-menu-fold", problems)
+    # the toggles: 1 on and off, 10 off, the last one stays on
+    for n in (1, 1, 10):
+        page.locator(f"#tafels-menu .tf-table[data-table='{n}']").tap()
+        page.wait_for_timeout(60)
+    if tf_pressed(page) != [2, 5]:
+        problems.append(f"{label}: after 1, 1, 10 chosen {tf_pressed(page)}")
+    if page.inner_text("#tf-chosen") != "Je oefent de tafels van 2 en 5.":
+        problems.append(f"{label}: the line says {page.inner_text('#tf-chosen')!r}")
+    page.locator("#tafels-menu .tf-table[data-table='5']").tap()
+    page.locator("#tafels-menu .tf-table[data-table='2']").tap()
+    page.wait_for_timeout(60)
+    if tf_pressed(page) != [2] or page.inner_text("#tf-chosen") != "Eén tafel blijft aan.":
+        problems.append(f"{label}: the last table: chosen {tf_pressed(page)}, the line {page.inner_text('#tf-chosen')!r}")
+    page.locator("#tafels-menu .tf-table[data-table='5']").tap()
+    page.wait_for_timeout(60)
+    start_page(page, base + "/index.html?test", label)
+    page.locator("#tile-tafels").scroll_into_view_if_needed()
+    page.locator("#tile-tafels").tap()
+    page.wait_for_timeout(200)
+    if tf_pressed(page) != [2, 5]:
+        problems.append(f"{label}: after a reload chosen {tf_pressed(page)}, want [2, 5]")
+    page.locator("#tf-start").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tafels", True]:
+        problems.append(f"{label}: Oefen 10 sommen opened {where(page)} (the how-to card first)")
+    else:
+        page.screenshot(path=str(SHOTS / "tafels-how-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "tafels-sum-390x844.png"))
+    vm_axe(page, "tafels-sum", problems)
+    slips_want = 0
+    for i in range(10):
+        st = tf_state(page)
+        q = st["q"]
+        lab = f"{label} sum {i + 1} {q['a']}x{q['b']}"
+        if q["table"] not in (2, 5) or len(q["options"]) != 4 or q["answer"] not in q["options"]:
+            problems.append(f"{lab}: {q}")
+        if page.inner_text("#tf-sum").replace(" ", "") != f"{q['a']}×{q['b']}=?":
+            problems.append(f"{lab}: the sum reads {page.inner_text('#tf-sum')!r}")
+        if page.locator("#tf-support").is_visible():
+            problems.append(f"{lab}: the dots show before any help")
+        if i == 0:
+            wrong = [n for n in q["options"] if n != q["answer"]]
+            tf_tap_option(page, wrong[0])
+            st = tf_state(page)
+            tried = page.locator(f"#tf-answer .tf-option[data-n='{wrong[0]}']")
+            if not st["shown"] or st["slips"] != 1 or st["i"] != 0 or tried.get_attribute("aria-disabled") != "true" or "tried" not in (tried.get_attribute("class") or ""):
+                problems.append(f"{lab}: after a miss shown={st['shown']} slips={st['slips']} i={st['i']} {tried.get_attribute('class')}")
+            if "Nog niet" not in page.inner_text("#tf-status"):
+                problems.append(f"{lab}: after a miss the status says {page.inner_text('#tf-status')!r}")
+            bg = tried.evaluate("e => getComputedStyle(e).backgroundColor + ' ' + getComputedStyle(e).color")
+            if re.search(r"rgb\(2[0-5]\d, (\d{1,2}|1[0-4]\d), (\d{1,2}|1[0-4]\d)\)", bg):
+                problems.append(f"{lab}: the missed number is red-ish: {bg}")
+            page.locator(f"#tf-answer .tf-option[data-n='{wrong[0]}']").tap(force=True)  # a resting number does nothing
+            page.wait_for_timeout(120)
+            if tf_state(page)["slips"] != 1:
+                problems.append(f"{lab}: a tap on a resting number counted again")
+            rows = int(page.get_attribute("#tf-grid", "data-rows"))
+            cols = int(page.get_attribute("#tf-grid", "data-cols"))
+            if (rows, cols) != (q["a"], q["b"]):
+                problems.append(f"{lab}: the dots are {rows} x {cols}")
+            if not page.inner_text("#tf-help-text").strip():
+                problems.append(f"{lab}: no helping sum")
+            page.screenshot(path=str(SHOTS / "tafels-support-390x844.png"))
+            vm_axe(page, "tafels-support", problems)
+            page.locator("#tf-turn").tap()
+            page.wait_for_timeout(500)
+            rows = int(page.get_attribute("#tf-grid", "data-rows"))
+            cols = int(page.get_attribute("#tf-grid", "data-cols"))
+            if (rows, cols) != (q["b"], q["a"]) or not tf_state(page)["turned"] or not page.locator("#tf-turned").is_visible():
+                problems.append(f"{lab}: Draai: the dots {rows} x {cols}, turned {tf_state(page)['turned']}")
+            page.screenshot(path=str(SHOTS / "tafels-turned-390x844.png"))
+            tf_tap_option(page, wrong[1])
+            if page.locator("#tf-answer .tf-option.glow").count() != 1 or page.get_attribute("#tf-answer .tf-option.glow", "data-n") != str(q["answer"]):
+                problems.append(f"{lab}: after two misses the glow is on {page.eval_on_selector_all('#tf-answer .tf-option.glow', 'els => els.map((e) => e.dataset.n)')}")
+            page.screenshot(path=str(SHOTS / "tafels-glow-390x844.png"))
+            slips_want += 2
+        if i == 1:
+            page.locator("#tf-help").tap()
+            page.wait_for_timeout(120)
+            st = tf_state(page)
+            if not st["shown"] or st["slips"] != 1 or page.get_attribute("#tf-help", "aria-pressed") != "true":
+                problems.append(f"{lab}: the light bulb: shown={st['shown']} slips={st['slips']}")
+            page.locator("#tf-help").tap()
+            page.locator("#tf-help").tap()
+            page.wait_for_timeout(80)
+            if tf_state(page)["slips"] != 1:
+                problems.append(f"{lab}: the light bulb counted twice")
+            slips_want += 1
+        if i == 3:
+            # Menu keeps the round; Verder spelen brings it back
+            page.locator("#tafels-back").tap()
+            page.wait_for_timeout(150)
+            if where(page) != ["tafels-menu", False] or not page.locator("#tafels-continue").is_visible():
+                problems.append(f"{label}: Menu during a round: {where(page)}")
+            page.locator("#tafels-continue").tap()
+            page.wait_for_timeout(150)
+            if where(page) != ["tafels", False] or tf_state(page)["i"] != 3:
+                problems.append(f"{label}: Verder spelen: {where(page)} sum {tf_state(page)['i']}")
+        tf_tap_option(page, q["answer"])
+        if not tf_state(page)["waiting"] or "Goed zo!" not in page.inner_text("#tf-status") or str(q["answer"]) not in page.inner_text("#tf-sum"):
+            problems.append(f"{lab}: the answer: {tf_state(page)['waiting']} {page.inner_text('#tf-status')!r} {page.inner_text('#tf-sum')!r}")
+        tf_next(page, i)
+    st = tf_state(page)
+    if not st["done"] or sum(r["slips"] for r in st["results"]) != slips_want:
+        problems.append(f"{label}: the end: done={st['done']} slips {[r['slips'] for r in st['results']]}, want {slips_want}")
+    if where(page) != ["tafels", True]:
+        problems.append(f"{label}: no end card ({where(page)})")
+    if page.locator("#ov-art .star.on").count() != 2:
+        problems.append(f"{label}: the end card shows {page.locator('#ov-art .star.on').count()} stars (three slips: 2)")
+    if card_buttons(page) != ["Nog 10 sommen", "Meer tafels", "Andere tafels"]:
+        problems.append(f"{label}: the end card offers {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "tafels-end-390x844.png"))
+    vm_axe(page, "tafels-end", problems)
+    page.locator("#ov-buttons button", has_text="Meer tafels").click()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer tafels offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    if where(page) != ["tafels-menu", False]:
+        problems.append(f"{label}: after the offer {where(page)}")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels")
+    if sorted(saved.get("stars", {})) != ["t2", "t5"] or saved.get("tables") != [2, 5]:
+        problems.append(f"{label}: saved {saved}")
+    played = page.eval_on_selector_all("#tafels-menu .tf-table .stars", "els => els.map((e) => Number(e.closest('.tf-table').dataset.table))")
+    if sorted(played) != [2, 5]:
+        problems.append(f"{label}: stars shown on {played}")
+    page.screenshot(path=str(SHOTS / "tafels-menu-played-390x844.png"), full_page=True)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def tafels_layouts(browser, base, problems):
+    """Tafels with the full version at 320x568, 360x640, 390x844, sideways at 568x320 and 844x390, and on a tablet at
+    768x1024 and 1024x768: the tables 3, 7, 8 and 9 (the biggest grids), a miss so the dots and Draai show; the sum,
+    every number, the light bulb, Menu, the dots and Draai on screen, the numbers 48 px or more, no sideways scroll,
+    turned too; then German at 320x568 (every word inside its box), the dark look by a real tap on Donker (axe on
+    the menu and on the support) and a classroom display (1920x1080 with groot-scherm)."""
+    label = "tafels layouts"
+    for w, h in ((320, 568), (360, 640), (390, 844), (568, 320), (844, 390), (768, 1024), (1024, 768)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=TAFELS_ON)
+        page.locator("#tile-tafels").scroll_into_view_if_needed()
+        page.locator("#tile-tafels").tap()
+        page.wait_for_timeout(200)
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} {w}x{h}: the menu scrolls sideways")
+        page.evaluate("window.__bubbels.tafels.start([3, 7, 8, 9], 4242)")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for k in range(3):
+            q = tf_state(page)["q"]
+            if k == 0:
+                page.screenshot(path=str(SHOTS / f"tafels-sum-{w}x{h}.png"))
+            wrong = next(n for n in q["options"] if n != q["answer"])
+            tf_tap_option(page, wrong)
+            for turned in (False, True):
+                lab = f"{label} {w}x{h} {q['a']}x{q['b']}{' turned' if turned else ''}"
+                if turned:
+                    page.locator("#tf-turn").tap()
+                    page.wait_for_timeout(500)
+                for sel in ["#tf-sum", "#tf-help", "#tafels-back", "#tf-grid", "#tf-turn", "#tf-help-text", "#tf-status"] + [f"#tf-answer .tf-option >> nth={j}" for j in range(4)]:
+                    r = page.locator(sel).bounding_box()
+                    if not bz_on_screen(r, w, h):
+                        problems.append(f"{lab}: {sel} off screen ({r})")
+                for hh in page.eval_on_selector_all("#tf-answer .tf-option, #tf-turn", "els => els.map((e) => Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width))"):
+                    if hh < 48:
+                        problems.append(f"{lab}: a button {hh:.0f} px")
+                g = page.evaluate("(() => { const s = document.querySelector('#tf-grid svg').getBoundingClientRect(); return [s.width, s.height]; })()")
+                if min(g) < 50:
+                    problems.append(f"{lab}: the dots are only {g}")
+                if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-tafels').scrollWidth > innerWidth"):
+                    problems.append(f"{lab}: sideways scroll")
+                if bz_overlap(page.locator("#tf-grid").bounding_box(), page.locator("#tf-answer").bounding_box()):
+                    problems.append(f"{lab}: the dots overlap the numbers")
+                if k == 0:
+                    page.screenshot(path=str(SHOTS / f"tafels-support{'-turned' if turned else ''}-{w}x{h}.png"))
+            tf_tap_option(page, q["answer"])
+            tf_next(page, k)
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+    # German at 320x568: the menu, a sum with its helping sum, nothing sticking out of its box
+    lab = f"{label} de"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang="de", owned=True, release={**TAFELS_ON, "taal-de": True})
+    if page.inner_text("#tile-tafels .tile-name").strip() != "Einmaleins":
+        problems.append(f"{lab}: the tile says {page.inner_text('#tile-tafels .tile-name')!r}")
+    page.locator("#tile-tafels").scroll_into_view_if_needed()
+    page.locator("#tile-tafels").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "tafels-de-menu-320x568.png"), full_page=True)
+    page.evaluate("window.__bubbels.tafels.start([7], 7)")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+    q = tf_state(page)["q"]
+    tf_tap_option(page, next(n for n in q["options"] if n != q["answer"]))
+    if "·" not in page.inner_text("#tf-sum"):
+        problems.append(f"{lab}: the German sum has no Malpunkt: {page.inner_text('#tf-sum')!r}")
+    over = page.evaluate("[...document.querySelectorAll('#screen-tafels .tf-help-text, #screen-tafels .tf-status, #screen-tafels .btn, #screen-tafels .tf-option')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className)")
+    if over:
+        problems.append(f"{lab}: words stick out of {over}")
+    page.screenshot(path=str(SHOTS / "tafels-de-support-320x568.png"))
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+    # the dark look by a real tap on Donker
+    lab = f"{label} dark"
+    ctx, page, errors = donker_ctx(browser, "dark", 390, 844, release={**TAFELS_ON, **DONKER_ON})
+    start_page(page, base + "/index.html?test", lab)
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-theme [data-theme-choice='dark']").click()
+    page.wait_for_timeout(300)
+    start_page(page, base + "/index.html?test", lab)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark":
+        problems.append(f"{lab}: the page is not dark")
+    page.locator("#tile-tafels").scroll_into_view_if_needed()
+    page.locator("#tile-tafels").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "tafels-dark-menu-390x844.png"), full_page=True)
+    vm_axe(page, "tafels-dark-menu", problems)
+    page.evaluate("window.__bubbels.tafels.start([2, 5, 10], 11)")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+    q = tf_state(page)["q"]
+    tf_tap_option(page, next(n for n in q["options"] if n != q["answer"]))
+    page.screenshot(path=str(SHOTS / "tafels-dark-support-390x844.png"))
+    vm_axe(page, "tafels-dark-support", problems)
+    if real_errors(page, errors):
+        problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+    # a classroom display
+    lab = f"{label} groot"
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
+                              has_touch=True, locale="nl-NL", reduced_motion="reduce")
+    ctx.add_init_script(release_on({**GROOT_ON, **TAFELS_ON}))
+    page = ctx.new_page()
+    watch_requests(page)
+    start_page(page, base + "/index.html?test", lab)
+    page.wait_for_timeout(300)
+    page.locator("#tile-tafels").scroll_into_view_if_needed()
+    page.locator("#tile-tafels").click()
+    page.wait_for_timeout(300)
+    groot_check(page, "tafels menu", 1, problems)
+    page.click("#tf-start")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    q = tf_state(page)["q"]
+    page.click(f"#tf-answer .tf-option[data-n='{next(n for n in q['options'] if n != q['answer'])}']")
+    page.wait_for_timeout(200)
+    groot_check(page, "tafels play", 1, problems)
+    page.screenshot(path=str(SHOTS / "tafels-groot-1080p.png"))
+    errs = real_errors(page, page._bz_errors)
+    if errs:
+        problems.append(f"{lab}: page errors {errs[:3]}")
+    ctx.close()
+
+
 def wk_state(page):
     return page.evaluate("window.__bubbels.winkel.state()")
 
@@ -26419,6 +26761,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts),
+         "tafels-layouts": (tafels_layouts,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
@@ -26619,6 +26963,9 @@ FULL_RUN = [
     ("tuintje_layouts", tuintje_layouts),
     ("kangoeroe_flow", kangoeroe_flow),
     ("kangoeroe_layouts", kangoeroe_layouts),
+    ("tafels_hidden", tafels_hidden),
+    ("tafels_flow", tafels_flow),
+    ("tafels_layouts", tafels_layouts),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),

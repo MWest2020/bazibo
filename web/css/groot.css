@@ -1651,6 +1651,8 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) .tf-chosen { min-height: 1.3em; margin: calc(10px * var(--bz-ui)) 0 calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .btn.big.tf-start { width: 100%; max-width: calc(340px * var(--bz-ui)); margin: calc(6px * var(--bz-ui)) auto calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .tf-hud { gap: calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .tf-hud .dogu-title { line-height: 1.15; }
+@media (max-width: 400px) { :where(html.groot-scherm) .tf-hud .dogu-title { font-size: 1rem; } }
 :where(html.groot-scherm) .tf-help[aria-pressed="true"] { background: var(--bz-group-tint); box-shadow: inset 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc); }
 :where(html.groot-scherm) #tf-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(14px * var(--bz-ui)) calc(12px * var(--bz-ui)); }
 :where(html.groot-scherm) #screen-tafels:not(.tf-open) #tf-stage { gap: calc(22px * var(--bz-ui)); }
@@ -1658,12 +1660,12 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 :where(html.groot-scherm) .tf-prompt.happy { background: #eaffdc; box-shadow: 0 calc(4px * var(--bz-ui)) 0 #9be15d; }
 :where(html.groot-scherm) .tf-sum { margin: 0; font: 900 clamp(2.3rem, 12vw, 3.4rem)/1.1 var(--font); font-variant-numeric: tabular-nums; }
 :where(html.groot-scherm) #screen-tafels:not(.tf-open) .tf-sum { font-size: clamp(2.8rem, 15vw, 4.2rem); }
-:where(html.groot-scherm) .tf-support { width: min(100%, calc(560px * var(--bz-ui))); flex: 1 1 auto; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)); border-radius: calc(20px * var(--bz-ui)); background: var(--bz-surface); box-shadow: 0 calc(4px * var(--bz-ui)) 0 #e6d6a8; }
+:where(html.groot-scherm) .tf-support { width: min(100%, calc(560px * var(--bz-ui))); flex: 0 1 auto; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)); border-radius: calc(20px * var(--bz-ui)); background: var(--bz-surface); box-shadow: 0 calc(4px * var(--bz-ui)) 0 #e6d6a8; }
 :where(html.groot-scherm) .tf-help-text, :where(html.groot-scherm) .tf-turned { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
 :where(html.groot-scherm) .tf-turned { font-size: 0.95rem; }
 :where(html.groot-scherm) .tf-gridbox { flex: 1 1 auto; min-height: 0; width: 100%; flex-direction: column; gap: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .tf-grid { flex: 1 1 auto; min-height: calc(90px * var(--bz-ui)); max-height: calc(300px * var(--bz-ui)); width: 100%; }
-:where(html.groot-scherm) .tf-grid-svg { width: 100%; height: 100%; max-width: calc(300px * var(--bz-ui)); }
+:where(html.groot-scherm) .tf-grid-svg { width: 100%; height: 100%; max-width: calc(300px * var(--bz-ui)); max-height: calc(300px * var(--bz-ui)); }
 :where(html.groot-scherm) .btn.tf-turn { flex: none; min-height: calc(48px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)) calc(18px * var(--bz-ui)); gap: calc(8px * var(--bz-ui)); font-size: 1.05rem; }
 :where(html.groot-scherm) .btn.tf-turn svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); flex: none; }
 :where(html.groot-scherm) .btn.tf-turn[aria-pressed="true"] { background: var(--bz-group-tint); }
@@ -1707,7 +1709,6 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-support { grid-area: help; width: 100%; height: 100%; max-width: none; padding: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); gap: calc(4px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-help-text { font-size: 0.9rem; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-turned { font-size: 0.84rem; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-gridbox { flex-direction: row; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-grid { min-height: 0; max-height: none; height: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-side { grid-area: side; width: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tf-answer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(8px * var(--bz-ui)); } }

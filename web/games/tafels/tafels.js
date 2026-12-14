@@ -229,7 +229,7 @@ export function createTafels(shell) {
   function renderAll() {
     if (!game) return;
     $('#tf-sub').textContent = t('tafels.menu');
-    $('#tf-title').textContent = t(game.tables.length === 1 ? 'tafels.hud' : 'tafels.hudMany', { list: listOf(game.tables) });
+    $('#tf-title').textContent = listOf(game.tables); // under the name: which tables ("2, 5 en 10")
     $('#tf-help').setAttribute('aria-label', t('tafels.help'));
     $('#tf-turn-label').textContent = t('tafels.turn');
     $('#tf-turn').setAttribute('aria-label', t('tafels.turnAria'));

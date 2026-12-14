@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-1d4f70532f';
+const VERSION = 'bubbels-638f0419d2';
 const ASSETS = [
   './',
   'index.html',
@@ -462,7 +462,7 @@ const HASHES = {
   './': 'f461d66e40fd4705',
   'index.html': 'f461d66e40fd4705',
   'css/style.css': 'd956074e3545773e',
-  'css/groot.css': '76c79e9ca7f4ecc2',
+  'css/groot.css': '3ff86688c95de3b5',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -796,10 +796,10 @@ const HASHES = {
   'games/kangoeroe/strings.js': 'db065a44ca0274c5',
   'games/tafels/art.js': '127d6e416bd95b64',
   'games/tafels/meta.js': 'bbbea6fc1bb81173',
-  'games/tafels/rules.js': '686a8534cef053d0',
-  'games/tafels/strings.js': '2057f0a4b4612dfa',
-  'games/tafels/tafels.css': '69a0c881b0da50b5',
-  'games/tafels/tafels.js': '05810c477468a8e0',
+  'games/tafels/rules.js': '764f2693be8e5462',
+  'games/tafels/strings.js': 'e37e0e3a40c96f89',
+  'games/tafels/tafels.css': '656178c5ff7411a9',
+  'games/tafels/tafels.js': '4f2e94d571275ef7',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
   'games/winkel/rules.js': '68c1db51647cf095',
@@ -905,8 +905,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '9b51823c918682b6',
-  'en/roadmap/index.html': 'd428e9e156b946f9',
+  'nl/plannen/index.html': '6670ca4d687c550a',
+  'en/roadmap/index.html': 'da8c7090bdb4baaf',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };
