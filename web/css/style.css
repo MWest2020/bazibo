@@ -1295,7 +1295,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   z-index: 4; /* under the falling snow (5) and every card (.overlay is 10) */
   pointer-events: none;
   transform-origin: 50% 100%;
-  animation: kerst-settle 180s linear both;
+  animation: none;
   background:
     radial-gradient(circle at 12px 11px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px) 0 0 / 25px 100% repeat-x,
     radial-gradient(circle at 7px 9px, #ffffff 6px, rgba(255, 255, 255, 0) 6.5px) 13px 0 / 25px 100% repeat-x,
@@ -1307,6 +1307,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 @keyframes kerst-settle { from { transform: scaleY(0.1); } to { transform: none; } }
 /* the Christmas tree on the home screen's background, behind everything on it (a layer of its own in
    .home-inner), faint; beside the tiles on a wide screen, at the foot of the page on a phone */
+.kerst .home-inner { isolation: isolate; }
 #kerst-tree {
   position: absolute;
   right: 6px;
@@ -1318,7 +1319,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   opacity: 0.5;
 }
 #kerst-tree[data-place="side"] { position: fixed; left: 14px; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); width: var(--kerst-tree-w, 120px); height: auto; aspect-ratio: 3 / 4; }
-#kerst-tree { display: none !important; }
+#kerst-tree[data-place="none"] { display: none; }
 #kerst-tree svg { width: 100%; height: 100%; display: block; }
 :root[data-theme="dark"] #kerst-tree { opacity: 0.42; }
 /* the snow cap on the logo's b */
