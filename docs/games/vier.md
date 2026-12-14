@@ -50,3 +50,7 @@ The code is untrusted (`coop-codec.js` `decodeSignal`: only local host candidate
 checked); only moves travel, judged by both phones (`coop-proto.js`); everything closes on leaving
 and in the background (`coop.js`). Two browsers play it in `tests/coop.py` (own network namespace,
 no internet; not in CI yet).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish and the beagle tokens follow Picturedoku and Dogudoku.

@@ -103,3 +103,7 @@ on the analogue clock), checked with `alarmRight`; a right one rings softly (`al
 wiggle only without reduced motion). Evening and night times on the 24-hour clock are for the owl
 and the hedgehog only. Free: alarm tier 1 (`meta.freeAlarmTiers`). `tests/klok.solvable.test.js`
 proves every question of every kind can be finished.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the bath's feet touch the bath.

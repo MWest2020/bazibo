@@ -12,6 +12,7 @@
 // tells what is in a colour, the name says what it is called.
 import { mix, wheelColour, wheelRyb, luminance, WHEEL, hueOf, MUTED_AT } from './mix.js';
 import { thingSvg as kermisThing } from '../kermis/art.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#2b2422';
 const OUT = '#3b2f2f';
@@ -203,7 +204,7 @@ const OWN_ART = {
       <circle cx="27" cy="32" r="7"/><circle cx="39" cy="32" r="7"/>
       <circle cx="21" cy="42" r="6.5"/><circle cx="33" cy="43" r="7"/><circle cx="44" cy="42" r="6.5"/>
       <circle cx="27" cy="52" r="6.5"/><circle cx="38" cy="52" r="6.5"/>
-      <circle cx="32" cy="60" r="5"/>
+      ${isOn('kunst-polish') ? '<circle cx="32" cy="58" r="4.5"/>' : '<circle cx="32" cy="60" r="5"/>'}
     </g>
     <g fill="#ffffff" fill-opacity="0.45"><circle cx="20" cy="19" r="1.8"/><circle cx="32" cy="18" r="1.8"/><circle cx="25" cy="30" r="1.8"/><circle cx="31" cy="41" r="1.8"/></g>`,
   viooltje: (B) => `

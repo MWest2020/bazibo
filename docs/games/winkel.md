@@ -117,3 +117,7 @@ Dutch. The bills are a toy look of our own (`NOTE_USD`, each bill its own soft c
 box in its real proportions), never a portrait, seal, building or the words of a real bill (tested,
 as for the euro). `tests/winkel.solvable.test.js` plays every fixed and 200 random rounds per tier in
 both currencies, with and without the notes. While a flag is off the game is exactly as before.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the cheese's holes sit in the cheese, the carrot's leaves grow out of it, the kite's bows sit on its string.

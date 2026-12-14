@@ -2,7 +2,13 @@
 // ears only, so none of them reads as a cat), the bush, the cross,
 // and a colour plus a pattern per region (so colour is never the only cue).
 
+import { isOn } from '../../js/release.js';
+
 const INK = '#3b2a22'; // the soft outline every dog shares
+// 'kunst-polish' (Mark, 11 Dec 2026: "Iets meer refined images"): a marking on the forehead (the beagle's blaze, the
+// spaniel's patch) was drawn over the head's outline and broke it; the outline is drawn again on top of it
+const P = () => isOn('kunst-polish');
+const rim = (rx = 28, ry = 26, cy = 55) => (P() ? `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2.6"/>` : '');
 
 const eye = (x, y, iris = INK) =>
   `<circle cx="${x}" cy="${y}" r="5.2" fill="${iris}"/><circle cx="${x + 1.8}" cy="${y - 1.9}" r="1.8" fill="#fff"/>`;
@@ -30,7 +36,7 @@ const BREEDS = [
       `<path d="M27 38c-12 2-15 22-11 34 2 6 9 7 12 2 3-6 4-21 4-31z" fill="#8a5530" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
       `<path d="M73 38c12 2 15 22 11 34-2 6-9 7-12 2-3-6-4-21-4-31z" fill="#8a5530" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
       head('#dfa065') +
-      `<path d="M46 30c1-3 7-3 8 0l2 22h-12z" fill="#fff8ef"/>` +
+      `<path d="M46 30c1-3 7-3 8 0l2 22h-12z" fill="#fff8ef"/>` + rim() +
       muzzle('#fff8ef', 64, 15, 11) +
       eye(39, 50) + eye(61, 50) + cheeks() + snout() + tongue(),
   },
@@ -60,15 +66,16 @@ const BREEDS = [
     id: 'spaniel',
     svg: () => {
       // long, curly, floppy ears (a cocker spaniel): ginger-brown with a cream face
+      const EAR_JOIN = '<path d="M24 50c0-9 2-14 6-18M76 50c0-9-2-14-6-18" fill="none" stroke="#a8582c" stroke-width="9" stroke-linecap="round"/>';
       const curls = (x, dir) =>
         [[x, 44, 9], [x - 2 * dir, 56, 10], [x, 68, 9.5], [x + 3 * dir, 79, 8]]
           .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#a8582c" stroke="${INK}" stroke-width="2.4"/>`)
           .join('');
       return (
-        curls(22, 1) + curls(78, -1) +
-        `<path d="M24 50c0-9 2-14 6-18M76 50c0-9-2-14-6-18" fill="none" stroke="#a8582c" stroke-width="9" stroke-linecap="round"/>` +
+        // 'kunst-polish': the ears' join is drawn behind the curls, so the top curl keeps its outline like the others
+        (P() ? EAR_JOIN + curls(22, 1) + curls(78, -1) : curls(22, 1) + curls(78, -1) + EAR_JOIN) +
         head('#d98a4e', 26, 26) +
-        `<path d="M42 31c3-4 13-4 16 0-2 4-14 4-16 0z" fill="#e9a06a"/>` +
+        `<path d="M42 31c3-4 13-4 16 0-2 4-14 4-16 0z" fill="#e9a06a"/>` + rim(26, 26) +
         muzzle('#fbe3c7', 64, 14.5, 11) +
         eye(39, 50) + eye(61, 50) + cheeks() + snout() + tongue()
       );
@@ -100,7 +107,9 @@ const BREEDS = [
         puff([[78, 52, 10], [80, 64, 9], [76, 75, 8]], '#e7b985') +
         head(fill, 25, 25, 57) +
         puff([[38, 32, 9], [50, 27, 10.5], [62, 32, 9]], fill) +
-        `<path d="M30 36c6-4 34-4 40 0v6H30z" fill="${fill}"/>` +
+        // the top-knot merges into the head; 'kunst-polish': the merge stays inside the head (its square ends stuck out
+        // past the head's outline as a band across the forehead)
+        (P() ? `<path d="M35 38c6-5 24-5 30 0v4H35z" fill="${fill}"/>` : `<path d="M30 36c6-4 34-4 40 0v6H30z" fill="${fill}"/>`) +
         muzzle('#fbead1', 66, 12.5, 9.5) +
         eye(40, 53) + eye(60, 53) + cheeks(64) + snout(64) + tongue(71)
       );

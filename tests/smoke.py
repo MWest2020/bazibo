@@ -12302,11 +12302,11 @@ KERST_IN = "2026-12-20T12:00:00"
 KERST_OUT = "2027-02-01T12:00:00"
 
 
-def kerst_ctx(browser, date=KERST_IN, flag=True, reduced="no-preference", w=390, h=844):
-    ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True,
+def kerst_ctx(browser, date=KERST_IN, flag=True, reduced="no-preference", w=390, h=844, more=None, dpr=2, mobile=True):
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mobile, has_touch=True,
                               reduced_motion=reduced)
     if flag is not None:
-        ctx.add_init_script(release_on({"kerst": flag}))
+        ctx.add_init_script(release_on({"kerst": flag, **(more or {})}))
     if date:
         ctx.add_init_script(f"window.__baziboKerstDate = {json.dumps(date)};")
     ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
@@ -12324,6 +12324,55 @@ def kerst_state(page):
         flakes: s ? s.querySelectorAll('.kf').length : 0, garland: !!document.querySelector('#screen-home .kerst-garland'),
         cap: !!document.querySelector('#brand-mark .kerst-cap-box svg'), setting: !document.querySelector('#setting-kerst').hidden,
         saved: (JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings || {}).kerst, csp: window.__csp || [] }; }""")
+
+
+# Mark's wishes of 13 Dec 2026 20:22 (mail 1a270db696ccf34c): "Sneeuw mag iets duidelijker en kan het blijven liggen
+# zolang het scherm open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
+# The settled snow (#kerst-floor), the garland and the tree must never cover anything a child taps: the overlap of
+# their boxes with every button, tile and link on the home screen, as far as each is on the screen, is 0.
+KERST_COVER = r"""() => {
+  const homeEl = document.querySelector('#screen-home'); const box = homeEl.getBoundingClientRect();
+  // what of the home screen is seen: its box less a clip-path inset at the bottom (the bank's strip)
+  const cp = getComputedStyle(homeEl).clipPath;
+  const clip = /^inset\(((?:-?[\d.]+px\s*){1,4})\)$/.exec(cp);  // px only, no round: anything else fails below
+  const v = clip ? clip[1].trim().split(/\s+/).map(parseFloat) : [];
+  const cut = cp === 'none' ? 0 : clip ? (v.length < 3 ? v[0] : v[2]) : NaN;
+  const home = { left: box.left, top: box.top, right: box.right, bottom: box.bottom - cut };
+  const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const seen = (r) => ({ left: Math.max(r.left, home.left), top: Math.max(r.top, home.top), right: Math.min(r.right, home.right), bottom: Math.min(r.bottom, home.bottom) });
+  const taps = [...document.querySelectorAll('#screen-home :is(button, a, .tile), .overlay:not([hidden]) :is(button, a)')]
+    .filter((e) => e.getClientRects().length).map((e) => seen(e.getBoundingClientRect())).filter((r) => r.right > r.left && r.bottom > r.top);
+  const floorEl = document.querySelector('#kerst-floor');
+  const floor = floorEl && !floorEl.hidden ? floorEl.getBoundingClientRect() : null;
+  const bits = [...document.querySelectorAll('.kerst-garland svg > *')].map((e) => e.getBoundingClientRect());
+  const treeEl = document.querySelector('#kerst-tree');
+  const tree = treeEl && treeEl.getClientRects().length ? treeEl.getBoundingClientRect() : null;
+  const tiles = [...document.querySelectorAll('#screen-home .tile')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+  // at the end of the page no control is cut off by the clip; under the bank a tap reaches nothing of the home screen
+  const cutOff = [...document.querySelectorAll('#screen-home :is(button, a, .tile)')].filter((e) => e.getClientRects().length)
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > home.bottom + 0.5; }).length;
+  const under = Number.isFinite(cut) ? document.elementFromPoint(innerWidth / 2, innerHeight - Math.max(cut, 2) / 2) : null;
+  return { cut: Number.isFinite(cut) ? cut : 'unparsed ' + cp, cap: floorEl && !floorEl.hidden ? floorEl.offsetHeight : 0, cutOff, underHome: !!(under && under.closest('#screen-home')),
+    taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
+    garland: taps.reduce((a, r) => a + bits.reduce((b, g) => b + area(r, g), 0), 0), garlandBits: bits.length,
+    tree: tree ? taps.reduce((a, r) => a + area(r, tree), 0) + tiles.reduce((a, r) => a + area(r, tree), 0) : 0, treePlace: treeEl ? treeEl.dataset.place : null,
+    treeOnTop: tree && tree.width ? (document.elementFromPoint(tree.left + tree.width / 2, tree.top + tree.height / 2) || {}).closest?.('#kerst-tree') != null : false }; }"""
+
+
+def kerst_cover(page, label, problems, scrolls=(0, 0.25, 0.5, 0.75, 1)):
+    """The settled snow, the garland and the tree over nothing a child taps, from the top to the end of the home
+    screen in quarters (their overlap with every button, tile and link is 0); the tree is never what a tap finds."""
+    for at in scrolls:
+        page.evaluate(f"(() => {{ const h = document.querySelector('#screen-home'); h.scrollTop = (h.scrollHeight - h.clientHeight) * {at}; }})()")
+        page.wait_for_timeout(120)
+        c = page.evaluate(KERST_COVER)
+        if c["floor"] != 0 or c["garland"] or c["tree"] or c["treeOnTop"] or not c["taps"] or not c["garlandBits"]:
+            problems.append(f"{label} (scrolled {at}): Kerstsfeer covers something to tap: {c}")
+        # the clip is exactly the bank's cap; under it a tap reaches nothing of the home screen; at the end nothing is cut off
+        if c["cut"] != c["cap"] or c["underHome"] or (at == 1 and c["cutOff"]):
+            problems.append(f"{label} (scrolled {at}): the clip over the bank: {c}")
+    page.evaluate("document.querySelector('#screen-home').scrollTop = 0")
+    return c
 
 
 def kerst_off(browser, base, problems):
@@ -12380,12 +12429,31 @@ def kerst_on(browser, base, problems):
         problems.append(f"{label}: {hit} flakes take a tap")
     if page.evaluate("getComputedStyle(document.querySelector('.kerst-garland')).pointerEvents") != "none":
         problems.append(f"{label}: the garland can take a tap")
+    # the snow settles: the bank along the bottom grows (a running transform animation), to its cap of 18 px; the
+    # garland is drawn around the settings button; the tree is on the page; none of it covers a tap
+    settle = page.evaluate("""() => { const f = document.querySelector('#kerst-floor'); const a = f && f.getAnimations()[0];
+      return { there: !!f && !f.hidden, pe: f && getComputedStyle(f).pointerEvents, running: !!a && a.playState === 'running', name: a && a.animationName,
+        h: f && f.offsetHeight, tree: !!document.querySelector('#screen-home #kerst-tree svg') }; }""")
+    if not (settle["there"] and settle["pe"] == "none" and settle["running"] and settle["name"] == "kerst-settle" and settle["h"] == 18 and settle["tree"]):
+        problems.append(f"{label}: the settling snow / tree: {settle}")
+    grow = page.evaluate("""async () => { const f = document.querySelector('#kerst-floor'); const h = () => f.getBoundingClientRect().height;
+      const a = h(); f.getAnimations()[0].currentTime = 90000; const b = h(); f.getAnimations()[0].currentTime = 400000; const c = h(); f.getAnimations()[0].currentTime = 0; return [a, b, c]; }""")
+    if not (grow[0] < 7 and grow[0] < grow[1] < grow[2] and abs(grow[2] - 18) < 0.5):
+        problems.append(f"{label}: the bank does not grow slowly to its cap: {grow}")
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 400000")  # at its cap
+    kerst_cover(page, label, problems)
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 0")
+    fill = page.evaluate("(() => { const r = document.querySelector('#screen-home').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+    if fill[0] != 0 or abs(fill[1] - fill[2]) > 0.5:
+        problems.append(f"{label}: the home screen no longer fills the window (the WebView's page scroller): {fill}")
     page.screenshot(path=str(SHOTS / "kerst-home-390x844.png"))
     # a tile under the snow: Bubbels' levels (a menu: snow), a level (play: none), back (snow)
     page.locator("#tile-bubbels").tap()  # Playwright fails the tap if anything over the tile would take it
     page.wait_for_selector("#screen-levels.active")
     if not kerst_state(page)["shown"]:
         problems.append(f"{label}: no snow on Bubbels' levels (a menu)")
+    if not page.evaluate("document.querySelector('#kerst-floor').hidden"):
+        problems.append(f"{label}: snow settles on Bubbels' levels (only the home screen keeps it)")
     page.screenshot(path=str(SHOTS / "kerst-menu-390x844.png"))
     page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
     page.wait_for_selector("#screen-game.active")
@@ -12394,20 +12462,30 @@ def kerst_on(browser, base, problems):
         problems.append(f"{label}: snow over Bubbels' play screen")
     # another menu after play: snow again (a fresh start, the way a child comes back through the home screen)
     start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector("#kerst-floor", state="attached")
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].finish()")  # settled to its cap, then leave
     page.locator("#tile-vier").scroll_into_view_if_needed()
     page.locator("#tile-vier").tap()
     page.wait_for_selector("#screen-vier-menu.active")
     if not kerst_state(page)["shown"]:
         problems.append(f"{label}: no snow on Vier op een rij's menu")
+    # the settled snow resets when the screen changes: back on the home screen it starts again from nothing
+    page.locator("#screen-vier-menu [data-go='home'], #screen-vier-menu .bar button").first.tap()
+    page.wait_for_selector("#screen-home.active")
+    page.wait_for_timeout(150)
+    t = page.evaluate("(() => { const a = document.querySelector('#kerst-floor').getAnimations()[0]; return a ? [a.playState, a.currentTime] : null; })()")
+    if not t or t[0] != "running" or t[1] > 5000:
+        problems.append(f"{label}: back on the home screen the settled snow does not start again: {t}")
     start_page(page, base + "/index.html?test", label)
     # paused while the page is hidden
     page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
-    state = page.evaluate("[document.documentElement.classList.contains('kerst-paused'), getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState]")
-    if state != [True, "paused"]:
+    state = page.evaluate("[document.documentElement.classList.contains('kerst-paused'), getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState, getComputedStyle(document.querySelector('#kerst-floor')).animationPlayState]")
+    if state != [True, "paused", "paused"]:
         problems.append(f"{label}: hidden, the snow is {state}")
     page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
-    if page.evaluate("getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState") != "running":
-        problems.append(f"{label}: the snow does not go on once the page is back")
+    back = page.evaluate("[getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState, getComputedStyle(document.querySelector('#kerst-floor')).animationPlayState]")
+    if back != ["running", "running"]:
+        problems.append(f"{label}: the snow does not go on once the page is back: {back}")
     # Mijn tuintje: still snow on the lawn, no falling snow over the garden
     page.locator("#tile-tuintje").scroll_into_view_if_needed()
     page.locator("#tile-tuintje").tap()
@@ -12439,6 +12517,9 @@ def kerst_on(browser, base, problems):
     st = kerst_state(page)
     if st["on"] or st["snow"] or st["garland"] or st["cap"] or st["saved"] is not False or not st["setting"]:
         problems.append(f"{label}: Uit leaves {st}")
+    left = page.evaluate("[!!document.querySelector('#kerst-floor'), !!document.querySelector('#kerst-tree'), getComputedStyle(document.querySelector('#screen-home')).clipPath]")
+    if left != [False, False, "none"]:
+        problems.append(f"{label}: Uit leaves the settled snow / tree / a clipped home screen: {left}")
     start_page(page, base + "/index.html?test", label)
     page.wait_for_timeout(300)
     st = kerst_state(page)
@@ -12457,6 +12538,16 @@ def kerst_on(browser, base, problems):
     page.wait_for_selector("#kerst-snow", state="attached")
     if kerst_state(page)["saved"] is not True:
         problems.append(f"{label}: Aan is not saved: {kerst_state(page)}")
+    # a window made wider with the home screen open: once main.js has sized the sections again, the garland is as
+    # wide as the home screen and the tree stands beside the tiles, clear of them (the layer lays out after layoutTiles)
+    page.tap("#screen-settings [data-go='home']")
+    page.wait_for_selector("#screen-home.active")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(500)
+    wide = page.evaluate("""() => { const t = document.querySelector('#kerst-tree'); const r = t.getBoundingClientRect(); const g = document.querySelector('#tile-groups').getBoundingClientRect();
+      return { place: t.dataset.place, clear: r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
+    if wide["place"] != "side" or not wide["clear"] or abs(wide["svg"] - wide["home"]) > 1:
+        problems.append(f"{label}: after the window grew to 1280x800: {wide}")
     st = kerst_state(page)
     if errors or st["csp"]:
         problems.append(f"{label}: errors {errors[:2]} CSP {st['csp'][:2]}")
@@ -12473,15 +12564,32 @@ def kerst_reduced(browser, base, problems):
     st = kerst_state(page)
     if st["flakes"] or st["shown"] or not (st["garland"] and st["cap"]):
         problems.append(f"{label}: {st}")
+    # no snow falls, so none settles: a still bank as high as the clip (no animation), over nothing to tap
+    still = page.evaluate("(() => { const f = document.querySelector('#kerst-floor'); return f ? [f.getAnimations().length, Math.round(f.getBoundingClientRect().height * 10) / 10, document.querySelector('.kerst .tile-group')?.getAnimations({ subtree: true }).length] : null; })()")
+    if not still or still[0] or abs(still[1] - 18) > 0.5 or still[2]:
+        problems.append(f"{label}: the settled snow is not a still 18 px bank: {still}")
+    kerst_cover(page, label, problems)
     page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))
     ctx.close()
-    for w, h in ((844, 390), (1024, 768), (320, 568)):
-        ctx, page, errors, asked = kerst_ctx(browser, w=w, h=h)
+    # and on classroom displays (groot-scherm: everything x1.5 and x3): the clip grows with the bank
+    for w, h, more in ((844, 390, None), (1024, 768, None), (320, 568, None), (1920, 1080, GROOT_ON), (3840, 2160, GROOT_ON)):
+        ctx, page, errors, asked = kerst_ctx(browser, w=w, h=h, more=more, dpr=1 if more else 2, mobile=not more)
         start_page(page, base + "/index.html?test", f"kerst {w}x{h}")
         page.wait_for_selector("#kerst-snow")
         sw = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#screen-home').scrollWidth]")
         if max(sw) > w:
             problems.append(f"kerst {w}x{h}: sideways scroll {sw}")
+        page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0]?.finish?.()")  # the bank at its cap
+        c = kerst_cover(page, f"kerst {w}x{h}", problems)
+        expect = "none" if w < 340 else None
+        if expect and c["treePlace"] != expect:
+            problems.append(f"kerst {w}x{h}: the tree is {c['treePlace']} on a very narrow phone")
+        if more:
+            g = page.evaluate("[document.documentElement.classList.contains('groot-scherm'), document.querySelector('#kerst-floor').offsetHeight, getComputedStyle(document.querySelector('.tile-group'), '::before').height]")
+            want = 27 if w < 3000 else 54
+            if not g[0] or g[1] != want or g[2] != f"{13 * want / 18:g}px":
+                problems.append(f"kerst {w}x{h}: groot-scherm {g[0]}, bank {g[1]} px (want {want}), sections' snow {g[2]}")
+        page.screenshot(path=str(SHOTS / f"kerst-home-{w}x{h}.png"))
         if errors:
             problems.append(f"kerst {w}x{h}: errors {errors[:2]}")
         ctx.close()
@@ -16196,6 +16304,278 @@ def home_grid(browser, base, problems):
 
 # ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
 # Kralenketting. Shared helpers first. ----------
+
+# ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
+# Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
+# The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
+# with the flag off nothing of it is in the page at any moment, and the flow parts turn it on (?test only).
+FAV_ON = {"home-mijn-spelletjes": True}
+FAV_SEVEN = ["treintje", "piano", "letters", "bubbels", "memory", "vier", "kleuren"]
+FAV_SIXTEEN = FAV_SEVEN + ["klok", "dogudoku", "legpuzzel", "dammen", "schaak", "tekenen", "drums", "disco", "afval"]
+
+
+def fav_seed(favs, on=True, theme=None):
+    """An init script that starts the page with these tiles starred (Mijn spelletjes), once, and (unless
+    on=False) Mijn spelletjes turned on for the page (?test only); `theme` 'dark' for the dark look."""
+    settings = {"muted": False, "lang": None, "favorites": favs}
+    if theme:
+        settings["theme"] = theme
+    doc = json.dumps({"version": 1, "games": {}, "settings": settings, "purchase": {"owned": False}})
+    seed = f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+    return (release_on(FAV_ON) + " " + seed) if on else seed
+
+
+def fav_name(page, sel):
+    """The accessible name Chromium gives this element (what a screen reader reads)."""
+    cdp = page.context.new_cdp_session(page)
+    node = cdp.send("DOM.querySelector", {"nodeId": cdp.send("DOM.getDocument")["root"]["nodeId"], "selector": sel})
+    ax = cdp.send("Accessibility.getPartialAXTree", {"nodeId": node["nodeId"], "fetchRelatives": False})
+    cdp.detach()
+    return next((n.get("name", {}).get("value", "") for n in ax["nodes"] if not n.get("ignored")), "")
+
+
+FAV_ANY_JS = """() => !!document.querySelector('#fav-bar, #btn-fav-edit, #fav-group, #fav-status, .fav-star, .fav-words, [data-fav]')"""
+
+
+def fav_hidden(browser, base, problems):
+    """Mijn spelletjes while its release flag is off, at 390x844 under the real CSP, with tiles starred in the
+    save: from the first paint to the home screen working (polled every animation frame) there is no bar, no
+    section, no star and no decorated tile, and the starred list is still in the save (nothing lost); without
+    ?test the flag cannot be turned on."""
+    label = "favorites hidden"
+    if not flag_off("home-mijn-spelletjes"):
+        print("favorites hidden: RELEASE['home-mijn-spelletjes'] is on in web/js/release.js; nothing to check")
+        return
+    for url in ("/index.html?test", "/index.html"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(fav_seed(["treintje", "piano", "verhalen-wereld"], on=False))
+        if "test" not in url:
+            ctx.add_init_script(release_on(FAV_ON))  # without ?test this must do nothing
+        # every frame from the start: was anything of Mijn spelletjes ever in the page?
+        ctx.add_init_script("""(() => { window.__favSeen = false; const look = () => { if (document.querySelector('#fav-bar, #btn-fav-edit, #fav-group, .fav-star, [data-fav]')) window.__favSeen = true; if (!document.documentElement.dataset.ready) requestAnimationFrame(look); }; requestAnimationFrame(look); })();""")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + url, label)
+        page.wait_for_timeout(300)
+        if page.evaluate("window.__favSeen") or page.evaluate(FAV_ANY_JS):
+            problems.append(f"{label} {url}: something of Mijn spelletjes was in the page")
+        if page.get_by_text("Mijn spelletjes").count():
+            problems.append(f"{label} {url}: the words Mijn spelletjes are on the page")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings?.favorites")
+        if saved != ["treintje", "piano", "verhalen-wereld"]:
+            problems.append(f"{label} {url}: the starred list in the save is {saved!r}, not kept")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors}")
+        ctx.close()
+
+
+def fav_flow(browser, base, problems):
+    """Mijn spelletjes (Mark, 4 and 14 Dec 2026), with its release flag on, by real taps at 390x844 under the
+    real CSP: without a star there is no section; "Mijn spelletjes kiezen" turns every tile into a star toggle
+    (aria-pressed, named "Zet Treintje bij Mijn spelletjes"), a tap then stars the game and never opens it,
+    the tapped tile stays where it was on the screen and the change is said in a live region; a book of the
+    Boekenplank is starred on its own; the keyboard (Space, Escape) works too; after Klaar the starred tiles
+    stand on top in the order they were starred, a tap there opens the game (the book opens its own list),
+    and after a reload they are still there; Escape ends choosing; unstarring them all takes the
+    section away. Axe while choosing and with the section. Then in English at 320x568 and German at 390x844
+    (the names, no sideways scroll), and the dark look. Screenshots `shots/favorites-*.png`."""
+    label = "favorites"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=FAV_ON)
+    home = "document.querySelector('.screen.active').id"
+    if page.locator("#fav-group").count():
+        problems.append(f"{label}: a Mijn spelletjes section without a starred game")
+    b = page.locator("#btn-fav-edit").bounding_box()
+    if not b or b["height"] < 48:
+        problems.append(f"{label}: the choose button is {b}")
+    if page.evaluate("document.querySelectorAll('#tile-groups [aria-pressed]').length"):
+        problems.append(f"{label}: tiles are toggles outside choosing")
+    page.screenshot(path=str(SHOTS / "favorites-off-start.png"))
+    page.tap("#btn-fav-edit")
+    page.wait_for_timeout(150)
+    if not page.is_visible("#fav-hint") or not page.is_visible("#fav-group .fav-empty"):
+        problems.append(f"{label}: choosing shows no hint or no empty Mijn spelletjes")
+    if page.inner_text("#btn-fav-edit").strip() != "Klaar":
+        problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r} while choosing")
+    states = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].map((t) => t.getAttribute('aria-pressed'))")
+    if set(states) != {"false"}:
+        problems.append(f"{label}: not every tile is an unpressed toggle while choosing: {set(states)}")
+    if fav_name(page, "#tile-treintje") != "Zet Treintje bij Mijn spelletjes":
+        problems.append(f"{label}: Treintje's name while choosing is {fav_name(page, '#tile-treintje')!r}")
+    page.screenshot(path=str(SHOTS / "favorites-choose.png"))
+    for gid in ("treintje", "piano", "verhalen-wereld", "letters"):
+        sel = f"#tile-{gid}"
+        page.locator(sel).scroll_into_view_if_needed()
+        page.wait_for_timeout(80)
+        y = page.locator(sel).bounding_box()["y"]
+        page.tap(sel)
+        page.wait_for_timeout(150)
+        if page.evaluate(home) != "screen-home":
+            problems.append(f"{label}: starring {gid} opened {page.evaluate(home)}")
+            start_page(page, base + "/index.html?test", label)
+            page.tap("#btn-fav-edit")
+            continue
+        y2 = page.locator(sel).bounding_box()["y"]
+        if abs(y2 - y) > 2:
+            problems.append(f"{label}: {gid}'s tile jumped {y2 - y:.0f} px when starred")
+        if page.get_attribute(sel, "aria-pressed") != "true":
+            problems.append(f"{label}: {gid} is not pressed after a tap")
+    page.wait_for_timeout(100)
+    if "Letters staat bij Mijn spelletjes" not in page.inner_text("#fav-status"):
+        problems.append(f"{label}: the live region says {page.inner_text('#fav-status')!r}")
+    if fav_name(page, "#tile-treintje") != "Zet Treintje bij Mijn spelletjes":
+        problems.append(f"{label}: a starred Treintje is named {fav_name(page, '#tile-treintje')!r} (one name, pressed says the state)")
+    # the keyboard: Space stars, and again unstars
+    page.focus("#tile-klok")
+    page.keyboard.press("Space")
+    page.wait_for_timeout(150)
+    if page.get_attribute("#tile-klok", "aria-pressed") != "true" or page.evaluate(home) != "screen-home":
+        problems.append(f"{label}: Space on Klok kijken did not star it ({page.get_attribute('#tile-klok', 'aria-pressed')}, {page.evaluate(home)})")
+    page.keyboard.press("Space")
+    page.wait_for_timeout(150)
+    page.evaluate("document.getElementById('screen-home').scrollTop = 0")
+    page.wait_for_timeout(100)
+    page.screenshot(path=str(SHOTS / "favorites-starred.png"))
+    found = {}
+    axe_check(page, "favorites-choose", axe_source(), found)
+    # Escape is Klaar while choosing (as the Android back is, main.js onBack)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    if page.is_visible("#fav-hint") or page.evaluate("document.querySelectorAll('#tile-groups [aria-pressed]').length"):
+        problems.append(f"{label}: Escape did not end choosing")
+    if page.evaluate("document.activeElement?.id") != "btn-fav-edit":
+        problems.append(f"{label}: after Escape the focus is on {page.evaluate('document.activeElement?.id')!r}, not the button at the top")
+    want = ["fav-tile-treintje", "fav-tile-piano", "fav-tile-verhalen-wereld", "fav-tile-letters"]
+    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.id)")
+    if got != want:
+        problems.append(f"{label}: Mijn spelletjes shows {got}, expected {want}")
+    first = page.evaluate("document.querySelector('#tile-groups .tile-group').id")
+    if first != "fav-group":
+        problems.append(f"{label}: Mijn spelletjes is not the first section ({first!r})")
+    if not page.is_visible("#tile-treintje .fav-star") or page.is_visible("#tile-bubbels .fav-star") or page.is_visible("#fav-tile-treintje .fav-star"):
+        problems.append(f"{label}: the small gold stars are not on exactly the starred games in their own sections")
+    page.screenshot(path=str(SHOTS / "favorites-home.png"))
+    axe_check(page, "favorites-home", axe_source(), found)
+    for name, violations in found.items():
+        for v in violations:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y {name}: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    # a reload keeps them, in the same order
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_timeout(200)
+    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.id)")
+    if got != want:
+        problems.append(f"{label}: after a reload Mijn spelletjes shows {got}")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.favorites")
+    if saved != ["treintje", "piano", "verhalen-wereld", "letters"]:
+        problems.append(f"{label}: the save has {saved}")
+    # a tap on a starred copy opens the game, a starred book its own list
+    page.tap("#fav-tile-piano")
+    page.wait_for_timeout(400)
+    if not page.evaluate(home).startswith("screen-piano"):
+        problems.append(f"{label}: the Piano tile under Mijn spelletjes opened {page.evaluate(home)}")
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#fav-tile-verhalen-wereld")
+    page.wait_for_timeout(500)
+    if not page.evaluate(home).startswith("screen-verhalen"):
+        problems.append(f"{label}: the book under Mijn spelletjes opened {page.evaluate(home)}")
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_timeout(150)
+    # unstar them all (one from Mijn spelletjes itself, the others in their own sections), Klaar: no section
+    page.tap("#btn-fav-edit")
+    page.wait_for_timeout(100)
+    before = page.locator("#fav-tile-piano").bounding_box()
+    page.tap("#fav-tile-piano")
+    page.wait_for_timeout(100)
+    # while choosing an unstarred tile stays put under Mijn spelletjes (a second tap stars it again, never
+    # the next game), unpressed; it goes at Klaar
+    after = page.locator("#fav-tile-piano").bounding_box() if page.locator("#fav-tile-piano").count() else None
+    if not after or abs(after["x"] - before["x"]) > 1 or abs(after["y"] - before["y"]) > 1 or page.get_attribute("#fav-tile-piano", "aria-pressed") != "false":
+        problems.append(f"{label}: unstarring Piano under Mijn spelletjes moved or removed it while choosing ({before} -> {after})")
+    for gid in ("treintje", "verhalen-wereld", "letters"):
+        page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+        page.tap(f"#tile-{gid}")
+        page.wait_for_timeout(100)
+    page.tap("#btn-fav-edit")  # the bar stays on screen while choosing
+    page.wait_for_timeout(150)
+    if page.evaluate("document.getElementById('screen-home').scrollTop") > 1:
+        problems.append(f"{label}: Klaar did not go back to the top")
+    if page.locator("#fav-group").count():
+        problems.append(f"{label}: Mijn spelletjes is still there with nothing starred")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.favorites")
+    if saved != []:
+        problems.append(f"{label}: the save still has {saved}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # English, 320 px wide; German at 390x844
+    for lang, w, h, choose, name, tname in (("en", 320, 568, "Choose my games", "Add Train Tracks to My games", "#tile-treintje"),
+                                           ("de", 390, 844, "Meine Spiele aussuchen", None, "#tile-treintje")):
+        label = f"favorites {lang} {w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, csp=True, release={**FAV_ON, "taal-de": True})
+        if page.inner_text("#btn-fav-edit").strip() != choose:
+            problems.append(f"{label}: the button says {page.inner_text('#btn-fav-edit')!r}")
+        page.tap("#btn-fav-edit")
+        page.wait_for_timeout(150)
+        if name and fav_name(page, tname) != name:
+            problems.append(f"{label}: Train Tracks is named {fav_name(page, tname)!r}")
+        page.locator(tname).scroll_into_view_if_needed()
+        page.tap(tname)
+        page.wait_for_timeout(150)
+        if page.get_attribute(tname, "aria-pressed") != "true":
+            problems.append(f"{label}: a tap did not star {tname}")
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if over > 1:
+            problems.append(f"{label}: the page scrolls sideways by {over}px")
+        bar = page.locator("#fav-bar").bounding_box()
+        if not bar or bar["y"] < -1 or bar["x"] < -0.5 or bar["x"] + bar["width"] > w + 0.5:
+            problems.append(f"{label}: the bar with Klaar is not on screen while choosing ({bar})")
+        page.screenshot(path=str(SHOTS / f"favorites-{lang}-{w}.png"))
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the dark look with a few starred
+    label = "favorites dark"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(fav_seed(["treintje", "verhalen-wereld", "piano"], theme="dark"))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_timeout(200)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark" or page.locator("#fav-group .tile").count() != 3:
+        problems.append(f"{label}: not dark with three starred ({page.evaluate('document.documentElement.getAttribute(`data-theme`)')})")
+    page.screenshot(path=str(SHOTS / "favorites-dark.png"))
+    page.tap("#btn-fav-edit")
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "favorites-dark-choose.png"))
+    ctx.close()
+
+
+def fav_grid(browser, base, problems):
+    """The home grid with Mijn spelletjes on top (7 and 16 starred: 3, 2, 2 and 6, 5, 5 rows) at 1920x1080,
+    390x844 and 320x568: the section shows the starred games in order, every section equally wide, no sideways
+    scroll. One screenshot each, `shots/home-grid-fav<n>-<w>x<h>.png`."""
+    for favs, (w, h) in [(f, s) for f in (FAV_SEVEN, FAV_SIXTEEN) for s in ((1920, 1080), (390, 844), (320, 568))]:
+        mobile = w < 1000
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
+        ctx.add_init_script(fav_seed(favs))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", "fav grid")
+        page.wait_for_timeout(200)
+        label = f"home grid {w}x{h} with {len(favs)} starred"
+        got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.fav)")
+        if got != favs:
+            problems.append(f"{label}: Mijn spelletjes shows {got}, starred {favs}")
+        grid = page.evaluate(HOME_GRID_JS)
+        widths = [g["width"] for g in grid["groups"]]
+        if max(widths) - min(widths) > 1:
+            problems.append(f"{label}: the sections are not equally wide: {[round(x) for x in widths]}")
+        if grid["scroll"] > grid["vw"] + 1:
+            problems.append(f"{label}: the page scrolls sideways ({grid['scroll']} > {grid['vw']})")
+        page.screenshot(path=str(SHOTS / f"home-grid-fav{len(favs)}-{w}x{h}.png"))
+        if errors:
+            problems.append(f"{label}: page errors {errors[:2]}")
+        ctx.close()
+
 
 def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
     """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
@@ -26459,7 +26839,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "home": (home_grid,),
+         "home": (home_grid, fav_hidden, fav_grid),
+         "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
          "herstart": (herstart_start, herstart_card, herstart_wait, herstart_game),
          "tekenen": (tekenen_play, tekenen_delete, tekenen_fits, tekenen_locked_four, tekenen_bucket, tekenen_tools_hidden, tekenen_kleurwiel, tekenen_stempels2, tekenen_new_hidden),
@@ -26663,6 +27044,9 @@ FULL_RUN = [
     ("test_build", test_build),
     ("verify_prod", verify_prod),
     ("home_grid", home_grid),
+    ("fav_hidden", fav_hidden),
+    ("fav_flow", fav_flow),
+    ("fav_grid", fav_grid),
     ("fastload", fastload),
     ("herstart_start", herstart_start),
     ("herstart_card", herstart_card),

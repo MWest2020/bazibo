@@ -128,3 +128,7 @@ paddenstoel, brandweerauto, pompoen, goudvis, krokodil, egel; `THING_IDS_MORE`),
 6-7 too (`WORD_COLOURS_MORE`, the six of tier 3, so just as far apart), every play of a menu round
 with other things (a fresh seed), and the things shown lately in the game come last (`avoid`, kept
 while the app is open). With both flags off every round is exactly as before (tested).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fire engine's ladder stands on its roof, the bee's sting points outward, the broccoli's stalk has the florets' outline.

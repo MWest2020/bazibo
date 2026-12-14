@@ -3,7 +3,8 @@
 // coloured-in Kleurplaten pictures (as Letters uses them), the Picturedoku fruit and the Dogudoku
 // puppies, plus a few shapes drawn here (the sun, clouds, a tree, stars, a moon). A scene fills any
 // shape of board (`pictureSvg(id, w, h)`), from 1:1 for 4 pieces to 5:3 for 60.
-import { wordPictureSvg } from '../letters/art.js';
+import { wordPictureSvg, scenePictureSvg } from '../letters/art.js';
+import { isOn } from '../../js/release.js';
 import { pictureSvg as fruitSvg } from '../picturedoku/art.js';
 import { dogSvg } from '../dogudoku/art.js';
 
@@ -14,7 +15,13 @@ const n = (v) => Math.round(v * 10) / 10;
 function place(svg, x, y, s) {
   return svg.replace(/^<svg\b/, `<svg x="${n(x - s / 2)}" y="${n(y - s / 2)}" width="${n(s)}" height="${n(s)}"`);
 }
-const pic = (id, x, y, s) => place(wordPictureSvg(id), x, y, s);
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the pictures stand in the scene without the strip
+// of ground each brought along (a patch of grass over the scene's grass, a strip of grass on the road), and the few that
+// hung in the air are put where they belong: the bird on its twig in the tree, the cat on the pavement, the boat on the water
+const P = () => isOn('kunst-polish');
+const pic = (id, x, y, s) => place((P() ? scenePictureSvg : wordPictureSvg)(id), x, y, s);
+/** The bird on its twig, the twig in the crown of tree(x, y, s): the twig is at three quarters of the picture's height. */
+const birdInTree = (x, y, s, b) => pic('bird', x, y - s * 0.12 - b * 0.22, b);
 const fruit = (v, x, y, s) => place(fruitSvg(v), x, y, s);
 const dog = (b, x, y, s) => place(dogSvg(b), x, y, s);
 
@@ -63,10 +70,13 @@ const SCENES = [
     free: true,
     draw: (w, h, m = Math.min(w, h)) =>
       sky(w, h, '#cdeeff') + cloud(w * 0.3, h * 0.12, m * 0.28) + cloud(w * 0.85, h * 0.2, m * 0.22) + // the boat brings its own sun
+      (P() ? sun(w * 0.12, h * 0.14, m * 0.07) : '') + // (not with 'kunst-polish': the boat comes without its sun and sea)
 
       `<rect y="${n(h * 0.5)}" width="${n(w)}" height="${n(h * 0.5)}" fill="#4aa8e8"/>` +
       Array.from({ length: 5 }, (_, k) => `<path d="M0 ${n(h * (0.56 + k * 0.09))}q${n(w / 16)} ${n(-h * 0.025)} ${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0t${n(w / 8)} 0" fill="none" stroke="#9ad7ff" stroke-width="${n(m * 0.012)}"/>`).join('') +
-      pic('boat', w * 0.45, h * 0.42, m * 0.62) + pic('fish', w * 0.2, h * 0.8, m * 0.3) + pic('fish', w * 0.78, h * 0.86, m * 0.24) + pic('bird', w * 0.16, h * 0.3, m * 0.22),
+      (P()
+        ? pic('boat', w * 0.48, h * 0.535 - m * 0.22, m * 0.62) + pic('fish', w * 0.2, h * 0.8, m * 0.3) + pic('fish', w * 0.78, h * 0.86, m * 0.24)
+        : pic('boat', w * 0.45, h * 0.42, m * 0.62) + pic('fish', w * 0.2, h * 0.8, m * 0.3) + pic('fish', w * 0.78, h * 0.86, m * 0.24) + pic('bird', w * 0.16, h * 0.3, m * 0.22)),
   },
   {
     id: 'fruit',
@@ -101,7 +111,8 @@ const SCENES = [
     draw: (w, h, m = Math.min(w, h)) =>
       sky(w, h, '#d7f0ff') + sun(w * 0.86, h * 0.14, m * 0.07) + cloud(w * 0.35, h * 0.12, m * 0.26) +
       hill(w, h, 0.6, '#b6e07c') + tree(w * 0.1, h * 0.5, m * 0.45) + flowers(w, h, 0.84, 7) +
-      pic('elephant', w * 0.48, h * 0.55, m * 0.7) + pic('turtle', w * 0.84, h * 0.78, m * 0.34) + pic('bird', w * 0.82, h * 0.36, m * 0.24),
+      pic('elephant', w * 0.48, h * 0.55, m * 0.7) + pic('turtle', w * 0.84, h * 0.78, m * 0.34) +
+      (P() ? birdInTree(w * 0.1, h * 0.5, m * 0.45, m * 0.24) : pic('bird', w * 0.82, h * 0.36, m * 0.24)),
   },
   {
     id: 'puppies',
@@ -124,7 +135,7 @@ const SCENES = [
       pic('house', w * 0.22, h * 0.4, m * 0.5) + pic('house', w * 0.78, h * 0.38, m * 0.44) +
       `<rect y="${n(h * 0.62)}" width="${n(w)}" height="${n(h * 0.38)}" fill="#8c8aa8"/>` +
       `<path d="M0 ${n(h * 0.8)}H${n(w)}" stroke="#fff" stroke-width="${n(m * 0.02)}" stroke-dasharray="${n(m * 0.08)} ${n(m * 0.06)}"/>` +
-      pic('car', w * 0.55, h * 0.74, m * 0.5) + pic('cat', w * 0.5, h * 0.42, m * 0.3),
+      pic('car', w * 0.55, h * 0.74, m * 0.5) + (P() ? pic('cat', w * 0.5, h * 0.62 - m * 0.12, m * 0.3) : pic('cat', w * 0.5, h * 0.42, m * 0.3)),
   },
   {
     id: 'meadow',
@@ -133,7 +144,7 @@ const SCENES = [
       sky(w, h, '#e1f4ff') + cloud(w * 0.75, h * 0.12, m * 0.3) + sun(w * 0.12, h * 0.14, m * 0.07) +
       hill(w, h, 0.45, '#a3dc78', 0.08) + tree(w * 0.86, h * 0.4, m * 0.42) + flowers(w, h, 0.62, 10) +
       pic('cat', w * 0.25, h * 0.58, m * 0.4) + pic('dog', w * 0.6, h * 0.62, m * 0.42) + pic('turtle', w * 0.84, h * 0.86, m * 0.28) +
-      fruit(6, w * 0.1, h * 0.88, m * 0.2) + pic('bird', w * 0.45, h * 0.24, m * 0.22) + fruit(7, w * 0.38, h * 0.88, m * 0.18),
+      fruit(6, w * 0.1, h * 0.88, m * 0.2) + (P() ? birdInTree(w * 0.86, h * 0.4, m * 0.42, m * 0.22) : pic('bird', w * 0.45, h * 0.24, m * 0.22)) + fruit(7, w * 0.38, h * 0.88, m * 0.18),
   },
 ];
 

@@ -84,3 +84,7 @@ the colour drawn; round lumpy shapes 60 or more apart in RGB, yeast and potato 9
 target 48 px or more. Free: tier 1 (`meta.freeTiers`); the full version adds tiers 2 and 3 and random
 rounds. Saved: stars per round, random rounds per tier, the how-to cards seen and the last tier (all
 shapes `sanitizePayload` already knows; tested through a transfer).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the hen's legs, the wheat's stalks and the leek's root reach what they belong to, the whisk stirs inside the bowl, the yeast's crumbs and the loose peanuts lie clear of the outlines, and in the dark look the dish name keeps its dark ink.

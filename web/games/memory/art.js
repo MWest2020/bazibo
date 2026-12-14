@@ -8,6 +8,7 @@
 // colours differently can still find the pairs.
 import { pictureSvg as fruitSvg } from '../picturedoku/art.js';
 import { wordPictureSvg } from '../letters/art.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#3b2a22';
 const LINE = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -65,9 +66,13 @@ export const THEME_IDS = Object.freeze(Object.keys(THEMES));
 export const THEME_SAMPLE = Object.freeze({ fruit: 'strawberry', book: 'turtle', shapes: 'star' });
 
 /** A card's picture as SVG (square). */
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the melon's cut top had lost its outline under
+// the pink flesh (the pale rind lay over where the line should be); the line is back, the rind just under it
+const POLISHED = Object.freeze({ melon: NEW_FRUIT.melon.replace('<path d="M9 18.5h30" stroke="#d7f5c2" stroke-width="2"/>', `<path d="M9 20h30" stroke="#d7f5c2" stroke-width="2"/><path d="M5 18.5h38" fill="none" ${LINE}/>`) });
+
 export function cardPictureSvg(id, { cls = '' } = {}) {
   if (FRUIT_IDS[id]) return fruitSvg(FRUIT_IDS[id], { cls: `mpic ${cls}` });
-  const inner = NEW_FRUIT[id] || SHAPES[id];
+  const inner = (isOn('kunst-polish') && POLISHED[id]) || NEW_FRUIT[id] || SHAPES[id];
   if (inner) return `<svg class="pic mpic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${inner}</svg>`;
   return wordPictureSvg(id, { cls: `mpic ${cls}` });
 }

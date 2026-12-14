@@ -6,6 +6,7 @@
 // the other way round), the sizes relative to each other (SIZE_MM) and the value, large.
 // No ids or url(#) anywhere: a drawing is used many times on one page.
 import { SIZE_MM, SIZE_MM_USD, isNote, cleanCurrency } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 const METAL = {
   copper: { face: '#d98a55', rim: '#a8582b', ink: '#5a250b', shine: '#f3b48a' },
@@ -119,8 +120,19 @@ export const ITEM_ART = Object.freeze({
 });
 
 /** One thing from the shop as an SVG. */
+// 'kunst-polish' (Mark, 11 Dec 2026: "Iets meer refined images"): the cheese's holes hung below the wedge (now they sit
+// in its front and on its top), and more
+const POLISHED = Object.freeze({
+  // the carrot's leaves floated above it; now they grow out of its top (drawn behind it)
+  carrot: `<path d="M42 29.5c2-8 8-14 14-14-1 7-6 12-14 14zM40 28.5c-3-7-2-15 3-19 2 6 1 13-3 19z" fill="#5cb85c" ${S}/>` + ITEM_ART.carrot.replace(/<path d="M42 26c[^>]*\/>/, ''),
+  // the kite's bows hung beside its tail
+  kite: ITEM_ART.kite.replace('M30 55l-5-2v5zM33 61l5-2v5z', 'M31.6 55l-5-2v5zM32.4 61l5-2v5z'),
+  cheese: `<path d="M8 42l30-24 18 12v18H8z" fill="#f7c948" ${S}/><path d="M8 42h48" ${S}/><circle cx="20" cy="45.4" r="2" fill="#e0a92a"/><circle cx="42" cy="45.2" r="2.3" fill="#e0a92a"/><circle cx="34" cy="34" r="2.6" fill="#e0a92a"/><circle cx="46" cy="36" r="2" fill="#e0a92a"/>`,
+});
+const itemArt = (id) => (isOn('kunst-polish') && POLISHED[id]) || ITEM_ART[id] || '';
+
 export function itemSvg(id, cls = '') {
-  return `<svg class="wk-item-art ${cls}" viewBox="0 0 64 64" aria-hidden="true">${ITEM_ART[id] || ''}</svg>`;
+  return `<svg class="wk-item-art ${cls}" viewBox="0 0 64 64" aria-hidden="true">${itemArt(id)}</svg>`;
 }
 
 // ---------- the shopkeeper, the till and the bag ----------
@@ -190,7 +202,7 @@ export function bagSvg(id, cls = '') {
   const s = 'stroke="#8a6238" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
   return `<svg class="wk-item-art wk-bag ${cls}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M24 30c0-8 4-12 8-12s8 4 8 12" fill="none" ${s}/>
-    <g transform="translate(16 0) scale(0.5)">${ITEM_ART[id] || ''}</g>
+    <g transform="translate(16 0) scale(0.5)">${itemArt(id)}</g>
     <path d="M12 30h40l-3 30H15z" fill="#ddb27a" ${s}/>
     <path d="M12 30l3 6h34l3-6" fill="#c99a5e" ${s}/>
   </svg>`;

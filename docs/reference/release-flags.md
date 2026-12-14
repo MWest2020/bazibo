@@ -72,6 +72,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
+  Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
+  off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save
+  stays as it is. The first version (4 Dec 2026, flag `home-favorieten`) was switched off on 6 Dec (#216) and taken
+  out on 7 Dec (#227). Smoke parts `fav_hidden`, `fav_flow`, `fav_grid` (part `favorites`).
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
@@ -169,9 +174,25 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   included, the device's own calendar; the two dates are the only thing to change for next year). Parents switch it off in
   Settings › Kerstsfeer Aan / Uit (`settings.kerst` in the save, this device only, never transferred). The flakes are CSS
   animations of `transform` only (nothing asks for animation frames, so `home_calm` holds), paused while the page is hidden,
-  fewer on a device with 2 GB or less (`flakeCount`), none with reduced motion (the static touches stay). Every element is
+  fewer on a device with 2 GB or less (`flakeCount`), none with reduced motion (the static touches stay). Mark's wishes of
+  13 Dec 2026 20:22 ("Sneeuw mag iets duidelijker en kan het blijven liggen zolang het scherm open is? Slinger mogen iets
+  lager aan de zijkanten. En een kerstboom op de achtergrond."): bigger flakes with a blue-grey rim; snow that settles while
+  the home screen is open (`#kerst-floor`, a bank along the bottom edge growing to 18 px in three minutes; a CSS transform
+  on the compositor; the home screen is clipped above the bank and the safe area, never made shorter (it must stay the WebView's page scroller), it starts again when the home screen comes back,
+  still at 18 px with reduced motion; the sections' snow stays still: growing it cost the main thread on a Moto G4); the
+  garland lower toward the sides with a tail and bow down each, drawn around the settings button (`garlandSvg`; under the
+  button the tail starts below it); a faint Christmas tree behind the home screen (`#kerst-tree`: beside the tiles on a wide
+  screen, at the foot of the page on a phone, none under 340 px). Every element is
   aria-hidden with `pointer-events: none`, under every card. Off (the flag false or 'test' for players, outside the window,
   or switched off): `web/js/kerst-layer.js` is never loaded and the page is exactly as before. A flag of the whole app (`APP`
   in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
   off (`DEFAULTS_OFF`). In the apps from store version 1.19.2, the first built with it `true`. It returns by itself
   on 13 December next year while the flag stays `true`: decide in January whether to set it `false`.
+  `'test'` since 14 Dec 2026 (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …
+  alles langs mij laten passeren"): `'kunst-polish'`, the art of every game but Verhalen looked at picture by picture
+  and its real defects redrawn in our own style: tails, legs and feet that floated (the fish, the hen), details outside
+  their thing, parts cut off by a picture's edge, Legpuzzel's scenes without the strips of ground their pictures brought
+  along, and in the dark look Mijn tuintje's cards and Keukentje's dish name ([art audit](../design/art-audit.md)). Each
+  picture checks `isOn('kunst-polish')` when it is drawn; the two CSS fixes hang on `html[data-kunst]`, which `main.js`
+  sets while the flag is on. A shared flag (`SHARED` in `tests/release.test.js`, with the games it touches). Off: every
+  picture byte for byte as before. The home tiles (generated) are not part of it.

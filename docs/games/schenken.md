@@ -82,3 +82,7 @@ many undos lead back to a position that can still be finished, and while that is
 button glows and the line says how often to tap it (Mark, 3 Dec 2026: "games moeten altijd
 uitspeelbaar zijn"; tested in `tests/schenken.solvable.test.js` from positions random children reach); `starsFor` by pours against the
 solver's `par` (undone pours count), never time. Free: t1. Saved: stars per level, `howSeen`, `lastTier`.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): while drinking, the straw bends over the glass's rim into the drink (it went in through the side).

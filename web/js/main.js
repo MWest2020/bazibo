@@ -9,6 +9,7 @@ import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
+import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
@@ -145,6 +146,9 @@ if (PARTNER_FULL) document.documentElement.classList.add('partner-full');
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
 const RELEASE_FLAGS = resolveFlags(TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE, TEST_ON);
 useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the art redrawn in code checks isOn(); the
+// few fixes that are CSS (art that vanished on a dark card) hang on this attribute, so with the flag off nothing changes
+if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 // The app's network (#174). app-csp.js lets the app reach the one activation address, as the website
 // can; while 'app-code-tellen' is off the app checks a code offline only, so here a third policy takes
 // even that away again (two policies are both enforced: a later one can only narrow).
@@ -730,8 +734,11 @@ function showTilesForLang() {
     tile.hidden = hide;
   }
   for (const section of document.querySelectorAll('#tile-groups .tile-group')) section.hidden = !section.querySelector('.tile:not([hidden])');
-  if (changed) layoutTiles();
+  if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen
+  else if (changed) layoutTiles();
 }
+// Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
+let favorites = null;
 showTilesForLang();
 
 /** Each game's screens take the colour of its group (data-group; the tokens in style.css): the
@@ -923,7 +930,7 @@ $('#tile-groups').addEventListener('click', (e) => {
   if (!tile || starting()) return;
   tap();
   const game = SHOWN.find((g) => g.id === tile.dataset.game && !hiddenForLang(g.id, getLang())); // never a game whose release flag is off
-  if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id, tile.dataset.book); // a book of the Boekenplank opens its own story list
+  if (game?.status === 'ready' && LOADERS[game.id]) startGame(game.id, tile.dataset.book, tile); // a book of the Boekenplank opens its own story list
   else showOverlay({ title: t('soon.title'), text: t('soon.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 });
 
@@ -986,7 +993,7 @@ function loadGame(id) {
 // screen, Terug or the Android back button cancel it. No update reload in between (reloadIfUpdated).
 const LOADING_DELAY_MS = 300;
 const LOADING_ART = '<span class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>';
-let opening = null; // { id, screen, timer, card }: the game a tap waits for
+let opening = null; // { id, book, tile, screen, timer, card }: the game a tap waits for (tile: the one tapped)
 
 function clearOpening() {
   if (opening) clearTimeout(opening.timer);
@@ -996,13 +1003,13 @@ function clearOpening() {
 /** Is the card on screen the loading card of this tap (and not one that came over it)? */
 const loadingCardOf = (want) => want.card && !$('#overlay').hidden && !!$('#ov-art .loading-dots');
 
-function startGame(id, book) {
+function startGame(id, book, tile = null) {
   clearOpening(); // a newer tap wins
   if (loaded[id]) {
     games[id].open(book);
     return true;
   }
-  const want = { id, book, screen: currentScreen(), timer: 0, card: false };
+  const want = { id, book, tile, screen: currentScreen(), timer: 0, card: false };
   want.timer = setTimeout(() => {
     if (opening !== want || !$('#overlay').hidden) return; // another card is open: none over it
     want.card = true;
@@ -1033,9 +1040,11 @@ function startGame(id, book) {
 function cancelOpening() {
   const id = opening?.id;
   const book = opening?.book;
+  // the tile that was tapped (a copy under Mijn spelletjes, or the game's own tile), else the game's own tile
+  const tapped = opening?.tile?.isConnected ? opening.tile : null;
   clearOpening();
   hideOverlay();
-  if (id) document.querySelector(`#tile-groups [data-game="${id}"]${book ? `[data-book="${book}"]` : ''}`)?.focus({ preventScroll: true });
+  if (id) (tapped || document.querySelector(`#tile-groups .tile-group:not(.fav-group) [data-game="${id}"]${book ? `[data-book="${book}"]` : ''}`))?.focus({ preventScroll: true });
 }
 
 /** A game's code did not come (offline on the first visit, a connection that broke): try again, or back.
@@ -1575,6 +1584,23 @@ async function boot() {
   drawDrumsTile();
   drawPapegaaiTile();
   drawBatch2Tiles();
+  // Mijn spelletjes (release flag 'home-mijn-spelletjes', 'test' until Mark's "live"): only with the flag on is
+  // any of it built (the bar, the section, the stars); after the drawings, which its section copies
+  if (isOn('home-mijn-spelletjes')) {
+    favorites = setupFavorites({
+      $,
+      t,
+      store,
+      layoutTiles,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+      currentScreen,
+      overlayState,
+      clearOpening,
+      onEnd: () => reloadIfUpdated(), // an update that waited for the choosing to end
+    });
+  }
   // the home screen works from here: a tap loads its game when it is not in yet (startGame)
   await stylesIn(); // the tiles are measured and shown only with the page's styles in
   layoutTiles();
@@ -1683,6 +1709,10 @@ function overlayState() {
 
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
+  if (favorites?.editing() && currentScreen() === 'home' && overlayState() === 'none') {
+    favorites.end(); // choosing Mijn spelletjes: back is Klaar
+    return;
+  }
   if (opening && overlayState() === 'none') {
     clearOpening(); // the back button in the 300 ms before the loading card: the tap is undone, nothing closes
     return;
@@ -1790,7 +1820,7 @@ function reloadIfUpdated() {
   if (opening) return; // a tap waits for its game: never between the tap and the game
   // calm: the home screen with no card open. Never a game, Settings or a card (a hidden tab is no
   // excuse: a parent copying the code from the mail app comes back to the card they left).
-  const calm = currentScreen() === 'home' && $('#overlay').hidden;
+  const calm = currentScreen() === 'home' && $('#overlay').hidden && !favorites?.editing(); // never while choosing Mijn spelletjes
   if (!calm) return;
   updateReady = false;
   location.reload();

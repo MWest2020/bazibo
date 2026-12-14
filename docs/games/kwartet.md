@@ -75,3 +75,7 @@ players; the full version adds 6 and 8 sets and a 4th player (and 10 sets with `
 `setCounts`, `savedSets`, `pickSets(…, tien)` in `kwartet.js`, `setIds` and the sets' `tien` in
 `art.js`; the menu's offer then says "6, 8 en 10"). The new sets' colours are checked against the
 eight under protan, deutan and tritan simulation (`tests/kwartet-tien.test.js`).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish and the bird, the kite's bows on its string, the cloud's shade inside the cloud, the beagle's and the poodle's heads.

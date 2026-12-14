@@ -12,7 +12,12 @@ import { LANGS } from '../web/js/i18n.js';
 const WEB = new URL('../web/', import.meta.url);
 
 // Flags for one change shared by several games, each named here with the games it touches.
-const SHARED = Object.freeze({ eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'] }); // the final board stays in sight (web/js/endboard.js)
+const SHARED = Object.freeze({
+  eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'], // the final board stays in sight (web/js/endboard.js)
+  // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
+  'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',
+    'kermis', 'afval', 'ganzen', 'blokken', 'beweeg', 'dogudoku', 'pachisi', 'verf', 'schenken', 'tuintje'],
+});
 // Flags of the whole app, no game of its own, each named here with what it switches.
 const APP = Object.freeze({
   'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',

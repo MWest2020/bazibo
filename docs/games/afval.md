@@ -66,3 +66,7 @@ none`); right: the why line; not right: the bin greys, the line names it, counte
 after `MAX_TRIES` the right bin glows. `starsFor` counts mistakes only. Bins carry a sign as well as
 their colour, and are big (Mark's playtest: "mogen de prullenbakken iets groter"; pictures 76 px or more on phones, 120 on tablets, never over the thing or its line, smoke-tested at five sizes). Bloempje (Mark: "iets van een blij diertje of blije bloem"; `flowerSvg` in `art.js`, no ids/url(#)/styles/text, tested) grows a stage per thing sorted, hops on a right bin, looks puzzled (never sad or cross) on one that does not fit, and dances in full bloom at the end and on the end card; still with reduced motion, its face still changing. No timers, no voice; the shell's `plink`, `boop`, `chime`. Free: t1 (`meta.freeTiers`).
 Saved: stars per round, `howSeen`, `lastTier`.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the cereal box's side matches its top, the net bag's lines stay inside it, the drawing's sun stays inside its frame.

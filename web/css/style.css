@@ -175,6 +175,16 @@
   --bz-group-acc: var(--bz-paper-acc, #4f43c4); --bz-group-tint: var(--bz-paper-tint, #edeafb); --bz-group-ink: var(--bz-paper-ink, #382e9c);
   color-scheme: light;
 }
+/* 'kunst-polish' (data-kunst on <html>, set by main.js while the flag is on): Mijn tuintje's plants and animals are
+   drawn with a dark ink outline for a light card; on the dark look's dark cards the outlines and the blackbird
+   vanished, so those cards (and their tabs) are light paper too. Keukentje's dish name sits on the kitchen's own
+   light board and was drawn in the dark look's light ink (unreadable): it keeps the light look's ink. */
+:root[data-theme="dark"][data-kunst] :where(.tj-item, #tj-tabs .ak-tab) {
+  --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e; --bz-surface: #ffffff; --ink: #28245c; --card: #ffffff;
+  --bz-group-acc: var(--bz-paper-acc, #c8508a); --bz-group-tint: var(--bz-paper-tint, #fae4ef); --bz-group-ink: var(--bz-paper-ink, #993963);
+  color: #28245c; color-scheme: light;
+}
+:root[data-theme="dark"][data-kunst] .ke-name { color: #28245c; }
 /* light paper that is see-through white in the light look (over the paper page it reads as white): solid in the
    dark one, or the dark page would turn it grey and its words would lose contrast */
 :root[data-theme="dark"] :is(.slang-target, .klok-prompt, .klok-face.activity .klok-activity, .kg-prompt, .km-ask, .vz-ask,
@@ -429,6 +439,49 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .tile.soon { background: rgba(255, 255, 255, 0.72); color: var(--ink-soft); }
 .tile.soon .tile-art { opacity: 0.6; }
 
+/* ---------- home: Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
+   Built by script only with the flag on (nothing in index.html). "Mijn spelletjes kiezen" turns the tiles into
+   star toggles until Klaar: the bar then stays at the top while scrolling, every tile shows its star (an outline,
+   or gold when starred) and a tap stars it instead of opening the game. Outside that mode a starred game has a
+   small gold star in its own section; the section Mijn spelletjes (the brand's tint) stands at the top. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.fav-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; max-width: 100%; margin: -14px 0 -6px; }
+.fav-edit { min-height: var(--bz-target); max-width: 100%; padding: 6px 22px; font-size: 1.05rem; font-weight: 800; gap: 8px; }
+/* while choosing, a tile reached by the keyboard never hides under the bar at the top */
+#screen-home.fav-choosing { scroll-padding-top: 150px; }
+.fav-edit svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.fav-bar.editing {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  padding: 8px 14px;
+  border-radius: var(--bz-radius-xl);
+  background: var(--bz-surface);
+  box-shadow: 0 0 0 3px var(--bz-star-edge), var(--bz-shadow);
+}
+.fav-hint { margin: 0; font-weight: 800; color: var(--bz-ink); text-wrap: balance; }
+.fav-hint[hidden] { display: none; }
+.fav-mark svg { fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.5; stroke-linejoin: round; }
+.fav-empty { margin: 2px 6px 4px; font-weight: 700; color: var(--bz-ink-soft); }
+/* the words that make a tile's name "Zet Treintje bij Mijn spelletjes": only while choosing, for screen readers */
+.fav-words { display: none; }
+.tile-groups.fav-editing .fav-words { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fav-star { display: none; position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; pointer-events: none; }
+.fav-star svg { width: 100%; height: 100%; display: block; fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.5; stroke-linejoin: round; }
+.tile.fav:not(.fav-copy) .fav-star { display: block; }
+.tile-groups.fav-editing .fav-star {
+  display: block;
+  top: 4px;
+  right: 4px;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--bz-surface);
+  box-shadow: 0 1px 4px rgba(40, 36, 92, 0.28);
+}
+.tile-groups.fav-editing .tile:not(.fav) .fav-star svg { fill: none; stroke: var(--bz-star-empty); stroke-width: 2; }
+.tile-groups.fav-editing .tile.fav { box-shadow: 0 0 0 3px var(--bz-star-edge), var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s); }
 .badge {
   position: absolute;
   top: -10px;
@@ -872,6 +925,8 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 [data-group="action"] { --bz-group-acc: var(--bz-action-acc); --bz-group-tint: var(--bz-action-tint); --bz-group-ink: var(--bz-action-ink); }
 /* Boekenplank (books): the brand's purple, no scrap of the logo's ring (GROUPS in js/games.js) */
 [data-group="books"] { --bz-group-acc: var(--bz-brand); --bz-group-tint: var(--bz-brand-tint); --bz-group-ink: var(--bz-brand-dark); }
+/* Mijn spelletjes (home-favorites.js): the brand's purple too, with a gold star as its mark */
+[data-group="mine"] { --bz-group-acc: var(--bz-brand); --bz-group-tint: var(--bz-brand-tint); --bz-group-ink: var(--bz-brand-dark); }
 
 .levels-scroll {
   flex: 1;
@@ -1254,13 +1309,14 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   animation-iteration-count: infinite;
 }
 #kerst-snow .kf-in { display: block; width: 100%; height: 100%; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
-#kerst-snow .kf-dot { border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 45%, #d6e3f4 100%); box-shadow: 0 0 0 1px rgba(110, 140, 190, 0.3), 0 1px 2px rgba(60, 80, 130, 0.18); }
+/* a clear flake on the light paper and on the night page (Mark: "Sneeuw mag iets duidelijker"): white, a blue-grey rim, a soft shadow */
+#kerst-snow .kf-dot { border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 50%, #dbe6f5 100%); box-shadow: 0 0 0 1.5px rgba(96, 126, 178, 0.55), 0 1px 3px rgba(40, 60, 110, 0.3); }
 #kerst-snow .kf-crystal { width: 100%; height: 100%; display: block; }
 #kerst-snow .kf-sway-a { animation-name: kerst-sway-a; }
 #kerst-snow .kf-sway-b { animation-name: kerst-sway-b; }
 #kerst-snow .kf-sway-c { animation-name: kerst-sway-c; }
-.kerst-paused #kerst-snow .kf, .kerst-paused #kerst-snow .kf-in { animation-play-state: paused; }
-/* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 54 px */
+html.kerst-paused #kerst-snow .kf, html.kerst-paused #kerst-snow .kf-in, html.kerst-paused #kerst-floor { animation-play-state: paused; }
+/* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 66 px */
 @keyframes kerst-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 160px), 0); } }
 @keyframes kerst-sway-a { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
 @keyframes kerst-sway-b { from { transform: translateX(12px); } to { transform: translateX(-12px); } }
@@ -1268,27 +1324,74 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
 @media (prefers-reduced-motion: reduce) {
   #kerst-snow { display: none; }
 }
-/* the garland along the top of the home screen, behind the settings button (.home-top is over it) */
+/* the garland along the top of the home screen, lower toward the sides, a tail down each side; one drawing
+   (js/kerst-layer.js garlandSvg) that leaves the settings button free */
 .kerst-garland {
   position: absolute;
   top: env(safe-area-inset-top);
   left: 0;
   right: 0;
-  height: 40px;
-  display: flex;
-  justify-content: center;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
 }
-.kerst-garland .kg-swag { flex: none; width: 100px; height: 40px; display: block; }
+.kerst-garland .kg-drape { display: block; }
+/* the snow that settles while the home screen is open: a bank along the bottom edge (and over the safe area
+   under it), from a dusting to 18 px in three minutes (a transform only, on the compositor); the home screen is
+   clipped above it, so it never lies over a tile or a button and a tap there reaches nothing. Clipped, not made
+   shorter: a home screen that no longer fills the window stops being the Android WebView's page scroller, and
+   swipes on it turned into taps with accessibility on (the partner emulator, PR #399). Shown again, the bank
+   starts from nothing (display: none in between restarts the animation). */
+/* html.kerst, not .kerst: the class sits on <html>, beside .groot-scherm, so the large-screen sheet (groot.css)
+   scales these rules too (a bare .kerst becomes a descendant of html.groot-scherm there and never matches) */
+html.kerst #screen-home {
+  clip-path: inset(0 0 calc(18px + env(safe-area-inset-bottom)) 0);
+  padding-bottom: calc(18px + env(safe-area-inset-bottom)); /* the end of the page stops above the bank */
+  scroll-padding-bottom: calc(18px + env(safe-area-inset-bottom)); /* and so does a control scrolled into view */
+}
+#kerst-floor {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(18px + env(safe-area-inset-bottom));
+  z-index: 4; /* under the falling snow (5) and every card (.overlay is 10) */
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: kerst-settle 180s linear both;
+  background:
+    radial-gradient(circle at 12px 11px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px) 0 0 / 25px 100% repeat-x,
+    radial-gradient(circle at 7px 9px, #ffffff 6px, rgba(255, 255, 255, 0) 6.5px) 13px 0 / 25px 100% repeat-x,
+    linear-gradient(#ffffff, #e4edf9) 0 9px / 100% 100% no-repeat,
+    radial-gradient(circle at 12px 11px, #a9bfdf 9.3px, rgba(169, 191, 223, 0) 9.8px) 0 0 / 25px 100% repeat-x,
+    radial-gradient(circle at 7px 9px, #a9bfdf 7.3px, rgba(169, 191, 223, 0) 7.8px) 13px 0 / 25px 100% repeat-x;
+}
+#kerst-floor[hidden] { display: none; }
+@keyframes kerst-settle { from { transform: scaleY(0.3); } to { transform: none; } }
+/* the Christmas tree on the home screen's background, behind everything on it (a layer of its own in
+   .home-inner), faint; beside the tiles on a wide screen, at the foot of the page on a phone */
+html.kerst .home-inner { isolation: isolate; }
+#kerst-tree {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 72px;
+  height: 96px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+}
+#kerst-tree[data-place="side"] { position: fixed; left: 14px; right: auto; bottom: calc(18px + env(safe-area-inset-bottom)); width: var(--kerst-tree-w, 120px); height: auto; aspect-ratio: 3 / 4; }
+#kerst-tree[data-place="none"] { display: none; }
+#kerst-tree svg { width: 100%; height: 100%; display: block; }
+:root[data-theme="dark"] #kerst-tree { opacity: 0.42; }
 /* the snow cap on the logo's b */
-.kerst .brand-mark { position: relative; }
+html.kerst .brand-mark { position: relative; }
 .kerst-cap-box { position: absolute; inset: 0; pointer-events: none; }
 .kerst-cap-box svg { width: 100%; height: 100%; display: block; }
 /* snow on top of each section of tiles: a scalloped ridge, drawn by gradients (no picture to load) */
-.kerst .tile-group { position: relative; }
-.kerst .tile-group::before {
+html.kerst .tile-group { position: relative; }
+html.kerst .tile-group::before {
   content: '';
   position: absolute;
   top: -7px;
@@ -1302,4 +1405,8 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
     linear-gradient(#ffffff, #ffffff) 0 9px / 100% 4px no-repeat;
   filter: drop-shadow(0 1px 0 rgba(110, 140, 190, 0.5));
   pointer-events: none;
+}
+/* with reduced motion no snow falls, so none settles: a still bank, as high as the clip above it */
+@media (prefers-reduced-motion: reduce) {
+  #kerst-floor { animation: none; transform: none; }
 }
