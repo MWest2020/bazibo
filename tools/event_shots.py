@@ -164,7 +164,8 @@ def shot(page, sel, pad, path):
         sel,
     )
     box = page.locator(sel).first.bounding_box()
-    clip = {"x": box["x"] - pad, "y": box["y"] - pad, "width": box["width"] + 2 * pad, "height": box["height"] + 2 * pad}
+    x, y = max(box["x"] - pad, 0), max(box["y"] - pad, 0)  # never above or left of the page
+    clip = {"x": x, "y": y, "width": box["x"] + box["width"] + pad - x, "height": box["y"] + box["height"] + pad - y}
     page.screenshot(path=str(path), clip=clip, omit_background=True)
     page.evaluate("document.querySelector('#event-only')?.remove()")
     return path
@@ -372,10 +373,29 @@ def kerst_shots(browser, base, raw, foreign):
     page.add_style_tag(content=KERST_CLEAR)
     page.wait_for_timeout(200)
 
-    # the garland: seven whole swags (the home screen cuts its ends off at the screen's edge)
-    page.add_style_tag(content=".kerst-garland { left: 40px !important; right: auto !important; width: 700px !important; justify-content: flex-start !important; top: 120px !important; }")
-    page.wait_for_timeout(100)
+    # the garland: one drawing across the screen, lower toward the sides with a tail down each (kerst-layer.js
+    # garlandSvg). It leaves a gap under the settings button; with the header's buttons out of the layout for a
+    # moment and the page told it was resized, the app draws it again without that gap
+    before = page.evaluate("document.querySelector('.kerst-garland').innerHTML")
+    page.evaluate("""() => {
+      const s = document.createElement('style'); s.id = 'event-no-top'; s.textContent = '.home-top button { display: none !important; }';
+      document.head.append(s); window.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_timeout(400)
+    drape = page.evaluate("!!document.querySelector('.kerst-garland .kg-drape')")  # #399's one drawing; before it, even swags
+    if drape and page.evaluate("document.querySelector('.kerst-garland').innerHTML") == before:
+        sys.exit("the garland was not drawn again without the settings button's gap")
     shot(page, ".kerst-garland", 2, raw / "garland.png")
+    page.evaluate("document.querySelector('#event-no-top')?.remove(); window.dispatchEvent(new Event('resize'))")
+    page.wait_for_timeout(300)
+
+    # the Christmas tree of the home screen's background (from #399), beside the tiles on this wide screen, as
+    # faint as the app draws it; an older commit has none, and image B is made without it
+    tree = page.evaluate("document.querySelector('#kerst-tree')?.dataset.place ?? null")
+    if tree is not None and tree != "side":
+        sys.exit(f"the Christmas tree is not beside the tiles ({tree})")
+    if tree:
+        shot(page, "#kerst-tree", 2, raw / "tree.png")
 
     # flakes: every fourth is a crystal (kerst.js flakes), the others round
     n = page.locator("#kerst-snow .kf").count()
@@ -396,13 +416,31 @@ def kerst_shots(browser, base, raw, foreign):
     page.wait_for_timeout(200)
     page.evaluate("""(sel) => {
       const s = document.createElement('style'); s.id = 'event-words-off';
-      s.textContent = `${sel} .group-head { display: none !important; } ${sel} :is(.tile-name, .tile-sub), ${sel} :is(.tile-name, .tile-sub) * { visibility: hidden !important; }`;
+      s.textContent = `${sel} .group-head { display: none !important; } ${sel} .tile > :not(.tile-art), ${sel} .tile > :not(.tile-art) * { visibility: hidden !important; }`;
       document.head.append(s);
     }""", group)
+    # with shot()'s own rule on as well, no letter of the section may still show
+    shown = page.evaluate("""(sel) => {
+      const s = document.createElement('style'); s.id = 'event-try';
+      s.textContent = `${sel}, ${sel} * { visibility: visible !important; }`;
+      document.head.append(s);
+      const out = [];
+      const walk = document.createTreeWalker(document.querySelector(sel), NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const el = n.parentElement;
+        const cs = getComputedStyle(el);
+        if (n.textContent.trim() && cs.visibility === 'visible' && cs.display !== 'none' && el.getClientRects().length) out.push(n.textContent.trim());
+      }
+      s.remove();
+      return out;
+    }""", group)
+    if shown:
+        sys.exit(f"words would show in {group}: {shown[:5]}")
     # (this rule is more specific than shot()'s "everything inside the element visible", so the words stay
     # hidden; it names their children too, which would otherwise be visible again by that rule)
     shot(page, group, 14, raw / "tiles.png")
-    # the same section on a narrower screen (a 7" tablet upright), fewer tiles a row, for the square image
+    # the same section on a narrower screen (a 7" tablet upright), for the square image: still five tiles a row,
+    # but the section is less wide than on the tablet on its side
     page.set_viewport_size({"width": 600, "height": 960})
     page.wait_for_timeout(500)
     page.locator(group).scroll_into_view_if_needed()
@@ -499,26 +537,31 @@ def kerst_layouts(raw):
                 (dots[4], 1605, 770, 28), (dots[5], 1645, 215, 24)]
     out["primary-a-wintertuin-1920x1080"] = ((1920, 1080), BRAND_TINT, [
         top_left("garden-wide.png", gx, gy, gw),
-        place("garland.png", 960, gy + 6, gw * 0.98),
+        top_left("garland.png", 960 - gw * 0.53, gy - 14, gw * 1.06),  # its tails just outside the garden's sides
     ] + [place(f, x, y, w) for f, x, y, w in flakes_a])
 
-    # B: the home screen's first section with its snow ridge, the garland above it, flakes around
-    tw = 1180
+    # B: the home screen on a wide screen: a section of tiles with its snow ridge, the garland draped above it
+    # (its tails down the sides), the Christmas tree beside it, flakes around
+    tw = 1040
     th = height("tiles.png", tw)
-    ty = 1080 * 0.475 - th / 2 + 40
-    flakes_b = [(crystals[0], 270, 260, 56), (dots[0], 1660, 250, 26), (crystals[1], 1675, 600, 54), (dots[1], 255, 640, 26),
-                (dots[2], 290, 790, 24), (crystals[2], 1635, 785, 50), (dots[3], 300, 450, 22), (crystals[3], 1610, 420, 44)]
+    tcx, ty = 1010, 1080 * 0.475 - th / 2 + 60
+    gw = 1300
+    trw = 190
+    trh = height("tree.png", trw) if (raw / "tree.png").exists() else 0
+    flakes_b = [(crystals[0], 250, 230, 54), (dots[0], 330, 330, 24), (crystals[1], 1690, 470, 50), (dots[1], 1700, 600, 24),
+                (crystals[2], 1690, 760, 46), (dots[2], 300, 420, 22), (dots[3], 1640, 820, 20)]
     out["primary-b-startscherm-1920x1080"] = ((1920, 1080), WINTER_TINT, [
-        place("garland.png", 960, ty - 48, 980),
-        place("tiles.png", 960, ty + th / 2, tw),
+        *([place("tree.png", 300, ty + th - trh / 2, trw)] if trh else []),
+        place("tiles.png", tcx, ty + th / 2, tw),
+        top_left("garland.png", tcx - gw / 2, ty - 48, gw),
     ] + [place(f, x, y, w) for f, x, y, w in flakes_b])
 
-    # square B: the same section four tiles a row, the garland above it
+    # square B: the same section from the narrower screen, the garland above it
     qw = 760
     qh = height("tiles-narrow.png", qw)
     qy = 1080 * 0.475 - qh / 2 + 34
     out["square-b-startscherm-1080x1080"] = ((1080, 1080), WINTER_TINT, [
-        place("garland.png", 540, qy - 40, 700),
+        top_left("garland.png", 540 - 420, qy - 52, 840),
         place("tiles-narrow.png", 540, qy + qh / 2, qw),
         place(crystals[0], 150, 260, 40), place(dots[0], 935, 250, 20), place(crystals[1], 940, 760, 38), place(dots[1], 140, 790, 20),
     ])
@@ -528,7 +571,7 @@ def kerst_layouts(raw):
     sx, sy = 540 - sw / 2, 1080 * 0.475 - sh / 2 + 20
     out["square-a-wintertuin-1080x1080"] = ((1080, 1080), BRAND_TINT, [
         top_left("garden-square.png", sx, sy, sw),
-        place("garland.png", 540, sy + 5, sw * 0.98),
+        top_left("garland.png", 540 - sw * 0.53, sy - 12, sw * 1.06),
         place(crystals[0], 134, 300, 34), place(dots[0], 946, 360, 18), place(crystals[1], 944, 700, 32), place(dots[1], 134, 760, 18),
     ])
     return out

@@ -94,4 +94,78 @@ My Garden / Mein Garten (`tuintje.title`), Instellingen / Settings / Einstellung
 
 ## Images
 
-Made by [`tools/event_shots.py`](../../../tools/event_shots.py) `--event kerst-2026`.
+Made by [`tools/event_shots.py`](../../../tools/event_shots.py) `--event kerst-2026` from production `e6971ab`
+(what bazibo.nl served on 14 Dec 2026, with Mark's Kerstsfeer tweaks of #399: clearer snow, the garland lower
+at the sides, the Christmas tree), served on 127.0.0.1, the page's clock on 20 Dec 2026 (in `KERST_WINDOW`).
+
+- The real app: light theme, no AI image, no child, no user data.
+- Only the app's own drawings, each alone, set on a flat tint of the brand's (`#edeafb`, or the action group's `#e4eefa`):
+  - the garland, drawn again by the app with the header's buttons out of the way (so it has no gap);
+  - flakes, held still;
+  - the Christmas tree, as faint as the app draws it;
+  - the Creatief section with its snow ridge: its head (name and the logo's b) out of the layout, the tiles'
+    names hidden. Creatief because none of its tile drawings has a letter or a digit (Leren's clock and a b c
+    have); the tool stops if one has an SVG `<text>`.
+  - Mijn tuintje's winter garden (snow on the hills, the fence and the lawn), with free things only. The tool
+    checks that the scene is the game's own drawing with snow.
+- No snow is put over the garden: the app lets no snow fall over a play screen.
+
+**Store version 1.19.2** (tag `store/1.19.2`) was built from 69b4ac7, before #399. If it reaches Play as it is,
+the Android app has the earlier Kerstsfeer during the event:
+
+- the same snow ridge, winter garden and falling snow, with slightly smaller, paler flakes;
+- a garland of even swags across the top, without tails;
+- no Christmas tree and no settling snow.
+
+The texts are true for both, because they name neither the tree nor the settling snow. The images from
+e6971ab are not: image B has the tree, and the garland in all four has tails. Two ways to make them match:
+
+- build 1.19.2 again from a production commit with #399 before it goes to Play (it is not submitted yet);
+- or make the images from 69b4ac7 (`--ref 69b4ac7`, see Remake). The tool then makes B without the tree.
+
+| File | What | Background |
+| --- | --- | --- |
+| `primary-a-wintertuin-1920x1080.png` | the winter garden, the garland over its top edge (tails just outside its sides), flakes beside it | brand tint `#edeafb` |
+| `primary-b-startscherm-1920x1080.png` | **recommended primary:** the Creatief section with its snow ridge, the garland above it, the tree beside it, flakes | action tint `#e4eefa` |
+| `square-a-wintertuin-1080x1080.png` | **recommended square:** the winter garden with the garland, a few flakes | `#edeafb` |
+| `square-a-wintertuin-512x512.png` | the same, 512 px (if the Console asks for a smaller square) | `#edeafb` |
+| `square-b-startscherm-1080x1080.png` | the Creatief section with its snow ridge, the garland, a few flakes | `#e4eefa` |
+| `square-b-startscherm-512x512.png` | the same, 512 px | `#e4eefa` |
+
+Why B and square A: B is the home screen dressed for Christmas, which is the event itself. The garden reads
+better small than a grid of ten tiles.
+
+### Safe-zone check
+
+[`tests/store-events.test.js`](../../../tests/store-events.test.js) checks each image, as for
+[1.19.0](../1.19.0/README.md#safe-zone-check):
+
+- the size in its name;
+- 24-bit RGB;
+- 1 MB at most;
+- everything that is not the flat background inside Play's safe zone.
+
+Measured on 14 Dec 2026: the content box in px, inclusive, then the margin left to the safe zone's edge (left,
+top, right, bottom).
+
+| File | Content box | Margin L / T / R / B | Size |
+| --- | --- | --- | --- |
+| primary-a | 238,205 – 1683,840 | 46 / 43 / 44 / 23 | 177 KB |
+| primary-b | 227,210 – 1709,829 | 35 / 48 / 18 / 34 | 171 KB |
+| square-a 1080 | 122,226 – 955,826 | 14 / 64 / 16 / 37 | 125 KB |
+| square-a 512 | 58,106 – 452,392 | 6.8 / 29.2 / 7.8 / 16.6 | 68 KB |
+| square-b 1080 | 120,242 – 959,799 | 12 / 80 / 12 / 64 | 117 KB |
+| square-b 512 | 56,115 – 455,378 | 4.8 / 38.2 / 4.8 / 30.6 | 48 KB |
+
+## Remake
+
+```sh
+timeout -s KILL 600 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySwapMax=0 \
+  uv run --with playwright==1.65.2 --with pillow python tools/event_shots.py --event kerst-2026 --ref e6971ab
+node --test tests/store-events.test.js
+```
+
+The same with `--ref 69b4ac7` makes the look of store version 1.19.2 as it was built (no tree, no tails); checked
+on 14 Dec 2026, all six pass the test. Two runs from the same commit give the same files, byte for byte.
+
+The page's random is seeded, so the garden's blackbird is the same every run (a female, `merelv`, in both shapes).
