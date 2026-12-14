@@ -44,6 +44,26 @@ nothing spoken.
   common way with a separate pmd bin. Things whose bin depends on the town or on how dirty they are
   stay out: plastic bags, used tissues, a greasy pizza box, bottles and cans with a deposit (those go
   back to the shop), textiles. The list is data in `items.js`; Mark checks it.
+- **The German rule set** (#262; Mark's answer to the digest of 14 Dec 2026, "German" in the batch of
+  previews): behind the release flag `afval-de` (`'test'`: the acceptance site and PR previews only), and
+  only while the app speaks German, the game sorts the way Germany does. The bins keep their ids and signs,
+  with Germany's names and colours: the **Biotonne** (brown), **Papier** (blue), the **Gelbe Tonne** (yellow,
+  its sign in dark ink so it stands out on yellow), the **Glascontainer**, the **Restmüll** (grey) and, for
+  8-10, back to the shop (or the Wertstoffhof). Two things change bin: **Styropor** from a packaging and the
+  **orange net** are plastic packaging, so they go into the Gelbe Tonne (in the Netherlands they are rest).
+  Every other thing keeps its bin; the lines that name the Gelbe Tonne, the how-to cards and the jar lines
+  (in Germany the lid may stay on) are said the German way (`afval.de.*`, listed in `DE_TEXT`). Source: the
+  Umweltbundesamt's poster "Wir trennen unseren Abfall" (umweltbundesamt.de, version of 23 Mar 2026:
+  Biotonne with kitchen waste, food scraps, tea bags, egg shells and garden waste; Altpapier without drink
+  cartons; Gelbe Tonne with every empty packaging but glass and paper, of plastic, metal or composites,
+  drink cartons too; Altglas without a deposit, never drinking glasses or crockery; small electrical things
+  back to the larger shops or the Wertstoffhof; batteries into the shop's collection box), and the dual
+  systems' table for children "So findest du die richtige Tonne!" (muelltrennung-wirkt.de, 31 Oct 2025).
+  Some towns have a Wertstofftonne for packaging and other plastic and metal together: the game teaches
+  the Gelbe Tonne every town has. With the flag off, or in Dutch or English, the game is exactly as before
+  (the menu rounds pinned in `tests/afval.test.js`); a round started under one rule set is dropped when the
+  language changes to the other. Mark checks this list too. Tests: `tests/afval.test.js` (the German facts),
+  `tests/afval.solvable.test.js` (every round both ways), smoke part `afval-de`.
 - Free: every round for 3-5 (`meta.freeTiers`). The full version adds 6-7 and 8-10.
 - Saved under `games.afval`: stars per round, the how-to cards seen and the last tier.
 

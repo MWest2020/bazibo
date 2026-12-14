@@ -42,6 +42,12 @@ read learns the wrong spelling, and the game would look broken. The tiles come b
 German words. Kleurenkermis's word signs (the colour words of the Stroop part) are German already
 in step 1: they are ten colour names, part of the UI table, not a word bank.
 
+## Afval sorteren the German way
+
+The rubbish game sorts the Dutch way in every language until the release flag `afval-de` is on; then, while
+the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
+back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md)).
+
 ## Speech and sound
 
 Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;
