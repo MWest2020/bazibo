@@ -1,0 +1,147 @@
+/* Weetjeskaarten / Dierenweetjes: the menu (the shell's option cards), a card at a time with the arrows and dots
+   under it, Klaar voor vandaag, and this week's cards as picture cards (.pic-grid in css/style.css). */
+
+.wj-ages .option-card { flex-basis: 180px; }
+.wj-age .option-art { width: 70px; height: 56px; }
+.wj-start, .wj-week-opt { margin-top: var(--bz-space-5); }
+.wj-start .option-art { width: 76px; height: 64px; }
+.wj-start .option-art > svg { border-radius: var(--bz-radius-m); background: #fffaf0; }
+
+/* ---------- the card ---------- */
+.wj-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bz-space-2);
+  padding: 0 var(--bz-space-4) var(--bz-space-3);
+  overflow: hidden;
+}
+.wj-card, .wj-done, .wj-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto; /* a long 8-10 text on a small phone scrolls inside the card, never the page sideways */
+  overscroll-behavior: contain;
+}
+.wj-card[hidden], .wj-done[hidden], .wj-grid[hidden], .wj-nav[hidden] { display: none; }
+.wj-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bz-space-3);
+  padding-top: var(--bz-space-2);
+  touch-action: pan-y; /* a sideways swipe is ours (weetjes.js), scrolling a long text stays the browser's */
+}
+/* the picture: a light card of its own in both looks (the drawings are made for a light ground); a tap wiggles it */
+.wj-art {
+  font: inherit;
+  flex: none;
+  width: min(62vw, 34vh, 300px);
+  aspect-ratio: 1;
+  padding: 6%;
+  border: 3px solid var(--bz-group-acc);
+  border-radius: var(--bz-radius-l);
+  background: #fffaf0;
+  box-shadow: var(--bz-shadow-s);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.wj-art:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.wj-art > svg { display: block; width: 100%; height: 100%; }
+.wj-art.wiggle > svg { animation: wj-wiggle 0.7s ease-in-out; transform-origin: 50% 85%; }
+@keyframes wj-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-8deg) scale(1.04); }
+  45% { transform: rotate(7deg) scale(1.06); }
+  70% { transform: rotate(-4deg) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wj-art.wiggle > svg { animation: none; }
+}
+.wj-words { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-2); max-width: 34em; text-align: center; }
+.wj-name { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); line-height: 1.15; color: var(--bz-group-ink); }
+.wj-text, .wj-more { margin: 0; color: var(--bz-ink); line-height: 1.4; }
+.wj-text { font-size: clamp(1.15rem, 1.4vh + 0.75rem, 1.6rem); font-weight: var(--bz-weight-head); }
+/* 3-5: one big line under the picture */
+[data-age="t1"] .wj-text { font-size: clamp(1.35rem, 2vh + 0.8rem, 1.9rem); font-weight: var(--bz-weight-brand); }
+/* 8-10: the extra text a little smaller, as a paragraph */
+.wj-more { font-size: clamp(1.05rem, 1vh + 0.7rem, 1.35rem); font-weight: var(--bz-weight-text); text-align: left; }
+[data-age="t3"] .wj-art { width: min(52vw, 26vh, 240px); }
+
+/* ---------- Klaar voor vandaag ---------- */
+.wj-done { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-3); padding-top: var(--bz-space-4); text-align: center; }
+.wj-done-title { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
+.wj-done-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); color: var(--bz-ink); }
+.wj-do {
+  max-width: 30em;
+  padding: var(--bz-space-3) var(--bz-space-4);
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-group-tint);
+  color: var(--bz-group-ink);
+}
+.wj-do-head { margin: 0 0 var(--bz-space-1); font-size: var(--bz-text-m); font-weight: var(--bz-weight-brand); }
+.wj-do-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); line-height: 1.35; }
+.wj-done-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bz-space-3); }
+.wj-done-buttons .btn.big { min-width: 0; min-height: 56px; padding: 0 24px; }
+.wj-done-actions { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-3); width: 100%; }
+.wj-done-week { width: 100%; max-width: 30em; }
+.wj-done-week .wj-week-opt { margin-top: var(--bz-space-2); }
+
+/* ---------- this week's cards ---------- */
+.wj-grid { padding-top: var(--bz-space-2); }
+.wj-week-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.wj-thumb .option-art > svg { background: #fffaf0; padding: 8%; aspect-ratio: 1; }
+
+/* ---------- the arrows and the dots ---------- */
+.wj-nav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--bz-space-3); }
+.btn.icon.wj-arrow { width: 76px; height: 64px; border-radius: var(--bz-radius-pill); }
+.btn.icon.wj-arrow svg { width: 34px; height: 34px; }
+.btn.icon.wj-arrow:disabled { color: var(--bz-ink-quiet); background: rgba(255, 255, 255, 0.6); box-shadow: 0 2px 0 var(--bz-brand-tint); cursor: default; }
+:root[data-theme="dark"] .btn.icon.wj-arrow:disabled { background: rgba(35, 32, 67, 0.6); }
+.wj-dots { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
+.wj-dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bz-ink-quiet); background: var(--bz-surface); }
+.wj-dots i.on { border-color: var(--bz-group-acc); background: var(--bz-group-acc); transform: scale(1.3); }
+.wj-dots i.wj-dot-end { border-radius: 3px; }
+
+/* a phone on its side: the picture beside the words */
+@media (orientation: landscape) and (max-height: 600px) {
+  .wj-card { flex-direction: row; align-items: center; justify-content: center; gap: var(--bz-space-5); }
+  .wj-art, [data-age="t3"] .wj-art { width: min(40vw, 58vh, 260px); }
+  .wj-words { align-items: flex-start; text-align: left; }
+  .btn.icon.wj-arrow { height: 52px; }
+  /* the end card in one screen: smaller words, the buttons and the week side by side */
+  .wj-done { gap: var(--bz-space-2); padding-top: 0; }
+  .wj-done-title { font-size: var(--bz-text-l); }
+  .wj-done-text, .wj-do-text { font-size: var(--bz-text-m); }
+  .wj-do { padding: var(--bz-space-2) var(--bz-space-4); }
+  .wj-done-actions { flex-direction: row; justify-content: center; align-items: center; max-width: 52em; }
+  .wj-done-buttons { flex-wrap: nowrap; }
+  .wj-done-buttons .btn.big { min-height: 48px; padding: 0 16px; font-size: var(--bz-text-m); }
+  .wj-done-week { flex: 1 1 0; min-width: 0; }
+  .wj-done-week .wj-week-opt { margin-top: 0; min-height: 64px; }
+}
+/* a short phone: a smaller picture for 8-10, so more of the text is in sight */
+@media (max-height: 700px) and (orientation: portrait) {
+  [data-age="t3"] .wj-art { width: min(44vw, 21vh, 200px); }
+  [data-age="t3"] .wj-text { font-size: 1.1rem; }
+  .wj-more { font-size: 1rem; }
+}
+/* a small phone upright: the end card in one screen too */
+@media (max-height: 640px) and (orientation: portrait) {
+  .wj-done { gap: var(--bz-space-2); padding-top: var(--bz-space-1); }
+  .wj-done-title { font-size: var(--bz-text-l); }
+  .wj-done-text, .wj-do-text { font-size: var(--bz-text-m); }
+  .wj-do { padding: var(--bz-space-2) var(--bz-space-3); }
+  .wj-done-actions { gap: var(--bz-space-2); }
+  .wj-done-buttons { gap: var(--bz-space-2); }
+  .wj-done-buttons .btn.big { min-height: 48px; padding: 0 16px; font-size: var(--bz-text-m); }
+  .wj-done-week .wj-week-opt { margin-top: 0; min-height: 64px; }
+  .wj-done-week .option-sub { display: none; }
+}
+@media (max-width: 360px) {
+  .wj-stage { padding: 0 var(--bz-space-3) var(--bz-space-2); }
+  .btn.icon.wj-arrow { width: 64px; }
+}
