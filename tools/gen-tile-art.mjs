@@ -7,6 +7,7 @@
 // Not here: Bubbels (a canvas drawn by the shell's bubble-art.js) and Tekenen (a canvas drawn by its
 // own renderer, web/games/tekenen/tile.js): both are drawn in the page as before.
 import { writeFileSync } from 'node:fs';
+import { RELEASE, useFlags } from '../web/js/release.js';
 import { fileURLToPath } from 'node:url';
 import { dogSvg } from '../web/games/dogudoku/art.js';
 import { pictureSvg } from '../web/games/picturedoku/art.js';
@@ -57,8 +58,21 @@ import { tileSvg as gevoelens } from '../web/games/gevoelens/art.js';
 import { tileSvg as schenken } from '../web/games/schenken/art.js';
 import { tileSvg as beweeg } from '../web/games/beweeg/art.js';
 
-/** Every tile's picture, by game id: the markup that goes into its `.tile-art`. */
+/**
+ * Every tile's picture, by game id: the markup that goes into its `.tile-art`. Drawn with 'kunst-polish' off: the
+ * home tiles are not part of the art polish (docs/design/art-audit.md), so they stay as they are whether the flag is
+ * true, 'test' or false after a kill (a kill must never make web/js/tile-art.js stale and fail its npm test).
+ */
 export function tilePictures() {
+  useFlags({ ...RELEASE, 'kunst-polish': false });
+  try {
+    return drawTilePictures();
+  } finally {
+    useFlags(null);
+  }
+}
+
+function drawTilePictures() {
   // Dogudoku: a little 3x3 garden with three puppies, from the game's own pictures
   const garden = new Array(9).fill('');
   garden[2] = dogSvg(0);

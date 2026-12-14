@@ -810,8 +810,9 @@ test('the lines: a greeting with the price, too little, too much, thanks, change
 test('the shopkeeper, the till and the bag are our own drawings: no ids, url(#) or styles', () => {
   const all = [keeperSvg(), tillSvg(), ...ITEM_IDS.map((id) => bagSvg(id))].join('');
   assert.doesNotMatch(all, /\sid=|url\(#|<use|<image|href=|style=|<text/);
-  // the bag holds the thing it was bought for
-  for (const id of ITEM_IDS) assert.ok(bagSvg(id).includes(ITEM_ART[id]), id);
+  // the bag holds the thing it was bought for, as the shelf draws it (with 'kunst-polish' on, its redrawn art)
+  const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  for (const id of ITEM_IDS) assert.ok(bagSvg(id).includes(inner(itemSvg(id))), id);
   // a mouse of its own colours: never black ears, every colour different
   const colours = Object.values(KEEPER);
   assert.equal(new Set(colours).size, colours.length);

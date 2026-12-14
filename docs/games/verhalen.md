@@ -85,7 +85,8 @@ neighbour in Rijstbal are plain and friendly people, no costume. The place is a 
 
 Mark's mail of 11 Dec 2026 (15:44): "Omusubi kororin moge de muizen omusubi kororin zingen (tekst zegt het) en het heeft
 een vervolg met een buurman. Die moeten we ook doen. Kiddy version." Behind the release flag `verhalen-omusubi2`
-(`'test'`): it changes a live story, so Mark reads it on the acceptance site first. Off, the story and the shelf are
+(`'test'` until 14 Dec 2026: it changes a live story, so Mark read it on the acceptance site first); live since his
+reply to the digest of 14 Dec 2026, "Live zetten" (#342), on bazibo.nl and in the store version after 1.19.2. Off, the story and the shelf are
 exactly as before (tested: the texts of before, five covers, Nog een verhaal from Rijstbal to De olifanten).
 
 - **The song.** Where the text says the mice sing (pages 3, 4 and 7), the page now ends on a colon and the song
