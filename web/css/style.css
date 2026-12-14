@@ -1280,7 +1280,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   pointer-events: none;
   z-index: 0;
 }
-.kerst-garland { display: none !important; }
+.kerst-garland .kg-drape { display: block; }
 /* the snow that settles while the home screen is open: a bank along the bottom edge (and over the safe area
    under it), from a dusting to 18 px in three minutes (a transform only, on the compositor); the home screen ends
    above it, so it never lies over a tile or a button. Shown again, it starts from nothing (display: none in
@@ -1303,7 +1303,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
     radial-gradient(circle at 12px 11px, #a9bfdf 9.3px, rgba(169, 191, 223, 0) 9.8px) 0 0 / 25px 100% repeat-x,
     radial-gradient(circle at 7px 9px, #a9bfdf 7.3px, rgba(169, 191, 223, 0) 7.8px) 13px 0 / 25px 100% repeat-x;
 }
-#kerst-floor[hidden] { display: none; }
+#kerst-floor, #kerst-floor[hidden] { display: none !important; }
 @keyframes kerst-settle { from { transform: scaleY(0.1); } to { transform: none; } }
 /* the Christmas tree on the home screen's background, behind everything on it (a layer of its own in
    .home-inner), faint; beside the tiles on a wide screen, at the foot of the page on a phone */
