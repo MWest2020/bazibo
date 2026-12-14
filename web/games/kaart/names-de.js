@@ -75,6 +75,18 @@ export const DE_NAMES = Object.freeze({
   // the United Kingdom
   Scotland: 'Schottland',
   'Northern Ireland': 'Nordirland',
+  // Germany (release flag kaart-de): the Länder and capitals as Germany writes them
+  'Mecklenburg-Western Pomerania': 'Mecklenburg-Vorpommern',
+  'Lower Saxony': 'Niedersachsen',
+  'Saxony-Anhalt': 'Sachsen-Anhalt',
+  'North Rhine-Westphalia': 'Nordrhein-Westfalen',
+  Hesse: 'Hessen',
+  Thuringia: 'Thüringen',
+  Saxony: 'Sachsen',
+  'Rhineland-Palatinate': 'Rheinland-Pfalz',
+  Bavaria: 'Bayern',
+  Hanover: 'Hannover',
+  Munich: 'München',
   // the United States (German keeps the English names, but for one)
   California: 'Kalifornien',
 });

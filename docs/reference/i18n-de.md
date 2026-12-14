@@ -42,6 +42,12 @@ read learns the wrong spelling, and the game would look broken. The tiles come b
 German words. Kleurenkermis's word signs (the colour words of the Stroop part) are German already
 in step 1: they are ten colour names, part of the UI table, not a word bank.
 
+## Kaartpuzzel's Germany
+
+With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen
+Länder as its own map in Kaartpuzzel (never `de-AT` or `de-CH`: nobody is pushed another country's map), in
+German, Dutch or English names ([Kaartpuzzel](../games/kaart.md)).
+
 ## Speech and sound
 
 Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;

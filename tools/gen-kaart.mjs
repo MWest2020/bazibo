@@ -675,3 +675,38 @@ function city(name, adm0, nl = name, en = name, region) {
   const pack = buildPack({ id: 'uk', regions, proj, frame, w: 1000, tol: 0.7, minArea: 5, bg, points: { kind: 'city', list } });
   write(pack, 'the four nations of the United Kingdom and their capitals');
 }
+
+// ---------- Germany: 16 Länder (release flag kaart-de, #263) ----------
+{
+  // [id, Dutch (Taalunie), English]; German from names-de.js by the English name
+  const NAMES = {
+    'DE-SH': ['Sleeswijk-Holstein', 'Schleswig-Holstein'], 'DE-HH': ['Hamburg', 'Hamburg'], 'DE-MV': ['Mecklenburg-Voor-Pommeren', 'Mecklenburg-Western Pomerania'],
+    'DE-HB': ['Bremen', 'Bremen'], 'DE-NI': ['Nedersaksen', 'Lower Saxony'], 'DE-BE': ['Berlijn', 'Berlin'], 'DE-BB': ['Brandenburg', 'Brandenburg'],
+    'DE-ST': ['Saksen-Anhalt', 'Saxony-Anhalt'], 'DE-NW': ['Noordrijn-Westfalen', 'North Rhine-Westphalia'], 'DE-HE': ['Hessen', 'Hesse'],
+    'DE-TH': ['Thüringen', 'Thuringia'], 'DE-SN': ['Saksen', 'Saxony'], 'DE-RP': ['Rijnland-Palts', 'Rhineland-Palatinate'], 'DE-SL': ['Saarland', 'Saarland'],
+    'DE-BW': ['Baden-Württemberg', 'Baden-Württemberg'], 'DE-BY': ['Beieren', 'Bavaria'],
+  };
+  const regions = load('ne_10m_admin_1_states_provinces')
+    .filter((f) => f.properties.adm0_a3 === 'DEU' && NAMES[f.properties.iso_3166_2])
+    .map((f) => ({ id: f.properties.iso_3166_2.slice(3), nl: NAMES[f.properties.iso_3166_2][0], en: NAMES[f.properties.iso_3166_2][1], rings: ringsOf(f.geometry) }))
+    .sort((a, b) => a.en.localeCompare(b.en));
+  if (regions.length !== 16) throw new Error(`de: ${regions.length} Länder`);
+  const proj = plate(51.2);
+  const frame = (() => {
+    const b = bboxOf(regions.flatMap((r) => r.rings).map((r) => r.map(proj)));
+    const m = (b[2] - b[0]) * 0.04;
+    return [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+  })();
+  const bg = load('ne_10m_admin_0_countries_nld')
+    .filter((f) => ['DNK', 'POL', 'CZE', 'AUT', 'CHE', 'FRA', 'LUX', 'BEL', 'NLD', 'LIE'].includes(f.properties.ADM0_A3))
+    .flatMap((f) => ringsOf(f.geometry));
+  // the capitals of the Länder (Natural Earth's Admin-1 capitals; Berlin, Hamburg and Bremen are their own)
+  const CAP = [
+    ['Kiel', 'SH'], ['Hamburg', 'HH'], ['Schwerin', 'MV'], ['Bremen', 'HB'], ['Hanover', 'NI', 'Hannover', 'Hanover'], ['Berlin', 'BE', 'Berlijn', 'Berlin'],
+    ['Potsdam', 'BB'], ['Magdeburg', 'ST'], ['Düsseldorf', 'NW'], ['Wiesbaden', 'HE'], ['Erfurt', 'TH'], ['Dresden', 'SN'], ['Mainz', 'RP'],
+    ['Saarbrücken', 'SL'], ['Stuttgart', 'BW'], ['Munich', 'BY', 'München', 'Munich'],
+  ];
+  const list = CAP.map(([name, region, nl, en]) => ({ ...city(name, 'DEU', nl || name, en || name, region), id: region.toLowerCase() }));
+  const pack = buildPack({ id: 'de', regions, proj, frame, w: 1000, tol: 0.7, minArea: 6, bg, points: { kind: 'city', list } });
+  write(pack, 'the sixteen Länder of Germany and their capitals');
+}

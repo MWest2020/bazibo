@@ -11223,6 +11223,76 @@ def kaart_flow(browser, base, problems):
         ctx.close()
 
 
+def kaart_de(browser, base, problems):
+    """Germany with its 16 Länder (flag kaart-de, #263), at 390x844 with real input: on a de-DE device in German
+    the menu shows Deutschland and opens on it; round de-t1-1 played by real mouse drags along the pieces, each
+    placement saying a small fact that names the Land; three stars saved; axe on the play screen; the capitals of
+    tier 3 named the German way (München). Without the flag: no Deutschland on a de-DE device, and an Austrian
+    (de-AT) or Swiss (de-CH) device never gets Germany as its own country. Screenshots shots/kaart-de-*."""
+    label = "kaart de"
+    ctx = km_context(browser, 390, 844, locale="de-DE", owned=True)
+    ctx.add_init_script(release_on({"kaart-de": True}))
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    km_open(page, base)
+    page.locator("#tile-kaart").scroll_into_view_if_needed()
+    page.locator("#tile-kaart").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell")
+    packs = page.eval_on_selector_all("#kaart-menu .km-pack", "els => els.map(e => e.textContent)")
+    if "Deutschland" not in packs or page.evaluate("window.__bubbels.kaart.country()") != "de":
+        problems.append(f"{label}: the maps on a de-DE device are {packs}")
+    if page.eval_on_selector("#kaart-menu .km-pack[aria-pressed='true']", "e => e.dataset.pack") != "de":
+        problems.append(f"{label}: the menu does not open on Deutschland")
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / "kaart-de-menu-390x844.png"), full_page=True)
+    page.evaluate("window.__bubbels.kaart.start('de-t1-1')")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    order = list(km_state(page)["items"])
+    if len(order) != 8:
+        problems.append(f"{label}: de-t1-1 has {order}")
+    vm_axe(page, "kaart-de-t1", problems)
+    facts = 0
+    for k, rid in enumerate(order):
+        km_drag(page, km_chip(page, rid), km_target(page, rid))
+        status = page.inner_text("#km-status") if page.locator("#km-status").count() else ""
+        if rid not in km_state(page)["placed"]:
+            problems.append(f"{label}: {rid} not placed by a drag onto its place")
+        elif len(status) > 40:
+            facts += 1
+        if k == 0:
+            page.screenshot(path=str(SHOTS / "kaart-de-t1-fact-390x844.png"))
+    if facts < len(order) - 1:
+        problems.append(f"{label}: only {facts} of {len(order)} placements said a fact")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.evaluate("window.__bubbels.kaart.stars()").get("de-t1-1") != 3:
+        problems.append(f"{label}: de-t1-1 saved {page.evaluate('window.__bubbels.kaart.stars()')}")
+    page.screenshot(path=str(SHOTS / "kaart-de-t1-win-390x844.png"))
+    names = page.evaluate("import('./games/kaart/packs.js').then((m) => m.loadPack('de')).then((p) => p.points.list.map((x) => x.en))")
+    if "Munich" not in names:
+        problems.append(f"{label}: the capitals are {names}")
+    if errors or foreign:
+        problems.append(f"{label}: errors {errors[:3]}, outside {foreign[:3]}")
+    ctx.close()
+    for locale, flag in (("de-DE", False), ("de-AT", True), ("de-CH", True)):
+        ctx = km_context(browser, 390, 844, locale=locale)
+        ctx.add_init_script(release_on({"kaart-de": flag}))
+        page = ctx.new_page()
+        km_open(page, base)
+        page.locator("#tile-kaart").scroll_into_view_if_needed()
+        page.locator("#tile-kaart").tap()
+        page.wait_for_selector("#kaart-tiers .level-cell")
+        packs = page.eval_on_selector_all("#kaart-menu .km-pack", "els => els.map(e => e.dataset.pack || e.textContent)")
+        if "de" in packs or page.evaluate("window.__bubbels.kaart.country()") is not None:
+            problems.append(f"{label} {locale} flag {flag}: maps {packs}, country {page.evaluate('window.__bubbels.kaart.country()')}")
+        ctx.close()
+
+
 KAART_NL_ON = {"kaart-nl": True}
 
 
@@ -28258,7 +28328,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "tuintje": (tuintje_flow, tuintje_layouts, tuintje_playtest_hidden, tuintje_playtest), "tuintje-playtest": (tuintje_playtest_hidden, tuintje_playtest),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
-         "kaart": (kaart_flow, kaart_nl, kaart_layouts),
+         "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
          "doolhof": (doolhof_play,),
@@ -28456,6 +28526,7 @@ FULL_RUN = [
     ("winkel_motion", winkel_motion),
     ("kaart_flow", kaart_flow),
     ("kaart_nl", kaart_nl),
+    ("kaart_de", kaart_de),
     ("kaart_layouts", kaart_layouts),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),

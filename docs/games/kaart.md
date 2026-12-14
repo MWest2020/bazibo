@@ -61,6 +61,40 @@ it). What a tap or a drop means is pure in `map.js`, the rounds in `rounds.js` (
     No brand or theme-park names (concepts, not copies); facts only, in our own words, 100 characters at most so
     they fit beside the map on a small phone sideways. The last province's fact is also on the end card, which
     would cover it.
+- **Germany** (#263; Mark's answer to the digest of 14 Dec 2026), behind the release flag `kaart-de`
+  (`'test'`: the acceptance site and PR previews only): the sixteen Länder with their capitals (`packs/de.js`,
+  made by `tools/gen-kaart.mjs` from Natural Earth's admin-1 states and provinces, 10m, the same pinned
+  version as the other packs; public domain, credited in CREDITS.md), drawn on our own map with the
+  neighbours as land around. Like the United States and the United Kingdom it is the own country by an
+  exact device language: `de-DE` or plain `de` (never `de-AT`, `de-CH` or any other German), and it is in
+  "Ander land…"; while the flag is off it is nowhere (`packOn`, `countryIds`: not in the menu, not a
+  device's country, not in "Ander land…", no round of it starts). Tiers t1-t3 like the other countries
+  (no pictures, so no 3-5 tier). Names: Dutch as the Taalunie writes them (Beieren, Nedersaksen,
+  Noordrijn-Westfalen, Rijnland-Palts, Saksen, Saksen-Anhalt, Sleeswijk-Holstein, Mecklenburg-Voor-Pommeren,
+  Berlijn), English (Bavaria, Lower Saxony, ...), German from `names-de.js` (Bayern, München, Hannover, ...).
+  Placing a Land says a small fact about it (`kaart.fact.de.<id>`), like the Dutch provinces:
+
+    | Land | Fact | Source |
+    | --- | --- | --- |
+    | Schleswig-Holstein | between two seas, the North Sea and the Baltic | Land Schleswig-Holstein (schleswig-holstein.de) |
+    | Hamburg | the biggest port in Germany, on the Elbe | Statistisches Bundesamt, sea freight by port |
+    | Mecklenburg-Vorpommern | Rügen, the biggest island of Germany | Statistisches Bundesamt / Nationalpark Jasmund (Rügen, 926 km²) |
+    | Bremen | the Town Musicians (donkey, dog, cat, rooster) at the town hall | Brothers Grimm, KHM 27; the bronze by Gerhard Marcks (1953) at Bremen's Rathaus |
+    | Niedersachsen | the Lüneburger Heide, purple in late summer | Naturpark Lüneburger Heide (heather blooms August-September) |
+    | Berlin | the capital of Germany; the Brandenburger Tor | Grundgesetz Art. 22 |
+    | Brandenburg | the Spreewald, by boat along narrow rivers | UNESCO Biosphärenreservat Spreewald |
+    | Sachsen-Anhalt | the Brocken, 1141 m, the highest mountain of northern Germany | Nationalpark Harz (1141.2 m) |
+    | Nordrhein-Westfalen | the most people of all Länder; Cologne Cathedral, 157 m | Statistisches Bundesamt (population by Land); Hohe Domkirche Köln (157.38 m) |
+    | Hessen | the Brothers Grimm were born in Hanau | Brüder Grimm-Gesellschaft (Jacob 1785, Wilhelm 1786, Hanau) |
+    | Thüringen | the Wartburg, a castle over 900 years old | UNESCO World Heritage, Wartburg Castle (founded about 1067) |
+    | Sachsen | nutcrackers and other wooden figures from the Erzgebirge | UNESCO Montanregion Erzgebirge; Erzgebirge wood craft |
+    | Rheinland-Pfalz | many old castles along the Rhine | UNESCO World Heritage, Upper Middle Rhine Valley |
+    | Saarland | the Saarschleife, a big bend of the Saar | Land Saarland (saarland.de) |
+    | Baden-Württemberg | the Black Forest with its woods and cuckoo clocks | Naturpark Schwarzwald |
+    | Bayern | the biggest Land; the Zugspitze, Germany's highest mountain | Statistisches Bundesamt (area by Land); BKG (Zugspitze 2962 m) |
+
+  Mark speaks no German: the German names and facts were checked by agy (native-quality review, PR).
+  Smoke part `kaart-de`.
 - Adding a country: a block in `tools/gen-kaart.mjs`, an entry in `packs.js` and its name
   `kaart.pack.<id>` in `strings.js`.
 
