@@ -6,7 +6,8 @@ import { RELEASE } from '../web/js/release.js';
 import { GROUPS as TILE_GROUPS } from '../web/js/settings-tiles.js';
 import { allStrings } from '../web/js/i18n.js';
 import * as store from '../web/js/storage.js';
-import { payloadOf } from '../web/js/transfer.js';
+import { payloadOf, sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
+import { backAction } from '../web/js/back.js';
 
 // Rustig stoppen (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026), behind the
 // release flag 'ouders-speeltijd'.
@@ -20,10 +21,10 @@ function fakeNow(start = 1_000_000) {
 }
 
 test("the release flag: test only; set up in one place, only with the flag on; nothing in the HTML", () => {
-  assert.equal(RELEASE['ouders-speeltijd'], 'test');
+  assert.ok(RELEASE['ouders-speeltijd'] === 'test' || RELEASE['ouders-speeltijd'] === false, "'test' (or false after a kill)");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.equal((main.match(/setupSpeeltijd\(/g) || []).length, 1);
-  const at = main.indexOf('const speeltijd = setupSpeeltijd(');
+  const at = main.indexOf('speeltijd = setupSpeeltijd(');
   assert.match(main.slice(main.lastIndexOf('if (', at), at), /^if \(isOn\('ouders-speeltijd'\)\) \{/);
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html.replace(/<link rel="modulepreload"[^>]*>/g, ''), /speeltijd/i, 'only its module in the preload list');
@@ -32,6 +33,12 @@ test("the release flag: test only; set up in one place, only with the flag on; n
   assert.match(ui, /open\.addEventListener\('click', \(\) => \{[\s\S]*?askParent\(\(\) => \{/, 'the choices only after the gate');
   assert.match(ui, /parents\.addEventListener\('click', \(\) => \{[\s\S]*?askParent\(\(\) => \{[\s\S]*?wake\(\);/, 'only a grown-up opens the app again');
   assert.doesNotMatch(ui, /textContent = [^;]*(used\(\)|remaining|countdown)/i, 'no time is ever shown');
+  assert.doesNotMatch(ui, /setInterval/, 'nothing runs all the time: one timeout, only with a play time chosen');
+  assert.match(ui, /\$\('#overlay'\)\.before\(card\)/, 'the card beside #overlay, so the gate over it stays reachable');
+  assert.match(main, /hideSplash\(\);\n\s+speeltijd\?\.start\(\);/, 'the rest checked after the splash');
+  assert.match(main, /!speeltijd\?\.sleeping\(\); \/\/ never while/, 'no update reload under the card');
+  assert.match(main, /if \(speeltijd\?\.sleeping\(\)\) \{\n[^\n]*\n\s+if \(overlayState\(\) !== 'none'\) hideOverlay\(\);\n\s+return;/, 'Android back never reaches the screens under it');
+  assert.equal(backAction({ screen: 'speeltijd' }), 'settings');
 });
 
 test('the choices: off, 10, 20, 30 minutes; anything else is off', () => {
@@ -73,7 +80,7 @@ test('the rest after the closing card', () => {
 });
 
 test('only calm screens: the home screen, Settings and menus, never a game', () => {
-  for (const s of ['home', 'settings', 'levels', 'tafels-menu', 'dogudoku-levels']) assert.equal(calmScreen(s), true, s);
+  for (const s of ['home', 'settings', 'levels', 'tafels-menu', 'dogudoku-levels', 'kleuren-list', 'tekenen-list', 'piano-songs', 'drums-list']) assert.equal(calmScreen(s), true, s);
   for (const s of ['game', 'tafels', 'dogudoku', 'kleuren-page', undefined, '']) assert.equal(calmScreen(s), false, String(s));
 });
 
@@ -89,6 +96,16 @@ test('stored on this device only, never in a transfer; a merge keeps a choice ma
   const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en' }, purchase: {} };
   assert.equal('playTime' in store.mergeSaves(stored, { games: {}, settings: {} }, false).settings, false);
   assert.equal(store.mergeSaves(stored, { games: {}, settings: { playTime: 10, playEnded: 7 } }, false).settings.playTime, 10);
+  assert.equal(store.mergeSaves(stored, { games: {}, settings: { playEnded: 9 } }, false).settings.playEnded, 9);
+  // what comes in from another device never sets them, and the receiver keeps its own
+  const evil = { ...payloadOf(store.snapshot()), settings: { muted: false, lang: 'nl', playTime: 30, playEnded: 99 } };
+  const clean = sanitizePayload(evil);
+  assert.equal('playTime' in (clean.settings || {}) || 'playEnded' in (clean.settings || {}), false);
+  const mine = { version: 1, games: {}, settings: { playTime: 10, playEnded: 5 }, purchase: {} };
+  for (const merged of [mergeTransfer(mine, clean), replaceTransfer(mine, clean)]) {
+    assert.equal(merged.settings.playTime, 10);
+    assert.equal(merged.settings.playEnded, 5);
+  }
   store.savePlayTime(0);
   store.savePlayEnded(0);
 });

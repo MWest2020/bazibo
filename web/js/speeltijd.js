@@ -24,9 +24,10 @@ export function resting(endedAt, now) {
   return Number.isFinite(endedAt) && endedAt > 0 && now >= endedAt && now - endedAt < REST_MS;
 }
 
-/** A screen where stopping loses nothing: the home screen, Settings, a game's menu or level list. */
+/** A screen where stopping loses nothing: the home screen, Settings, a game's menu, level list or picker (Kleurplaten's
+ *  and Tekenen's lists, Piano's songs, Drumstel's rhythms). */
 export function calmScreen(name) {
-  return typeof name === 'string' && (name === 'home' || name === 'settings' || name === 'levels' || /-(menu|levels)$/.test(name));
+  return typeof name === 'string' && (name === 'home' || name === 'settings' || name === 'levels' || /-(menu|levels|list|songs)$/.test(name));
 }
 
 /**

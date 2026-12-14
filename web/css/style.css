@@ -636,13 +636,13 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .setting-text { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
 /* Rustig stoppen (flag 'ouders-speeltijd', js/speeltijd-ui.js): the closing card over every screen and the snow (5),
    under the shell's cards (.overlay is 10), so the parental gate shows over it */
-.speeltijd-sleep { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: var(--bz-space-4); background: var(--bz-base); }
+.speeltijd-sleep { position: fixed; inset: 0; z-index: 8; display: flex; overflow-y: auto; padding: max(var(--bz-space-4), env(safe-area-inset-top)) max(var(--bz-space-4), env(safe-area-inset-right)) max(var(--bz-space-4), env(safe-area-inset-bottom)) max(var(--bz-space-4), env(safe-area-inset-left)); background: var(--bz-base); }
 .speeltijd-sleep[hidden] { display: none; }
-.speeltijd-card { max-width: 420px; width: 100%; text-align: center; }
-.speeltijd-card .speeltijd-art { width: 100%; max-width: 360px; height: auto; display: block; margin: 0 auto var(--bz-space-4); }
+.speeltijd-card { max-width: 420px; width: 100%; margin: auto; text-align: center; }
+.speeltijd-card .speeltijd-art { width: 100%; max-width: 360px; max-height: 40vh; height: auto; display: block; margin: 0 auto var(--bz-space-4); }
 .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); color: var(--bz-brand-dark); }
 .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; }
-.speeltijd-card .btn { min-height: 48px; }
+.speeltijd-card .btn { min-height: 48px; padding: 0 var(--bz-space-5); font-weight: var(--bz-weight-head); }
 /* Onderdelen op het beginscherm (flag 'ouders-secties', js/sections-ui.js): a block per section with its mark, its
    games and Aan / Uit; the last section that shows has a quiet, dashed Uit (aria-disabled) and a calm line why */
 .sections-lead { max-width: 480px; margin: 4px auto 16px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }

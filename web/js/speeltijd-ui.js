@@ -10,7 +10,7 @@
 import { CHOICES, calmScreen, createClock, readChoice, resting } from './speeltijd.js';
 import { GROUP_COLOURS } from './logo.js';
 
-const CHECK_MS = 5000; // how often the hidden clock is looked at (nothing on screen moves with it)
+const WAIT_MS = 3000; // the time is up: how often a calm moment is looked for (only then)
 
 // the closing card's picture: a moon, a blanket and three shapes with closed eyes (no ids, url(#), <use>, styles or text)
 function sleepSvg() {
@@ -30,14 +30,15 @@ function sleepSvg() {
 
 /**
  * deps: $, t, store (loadPlayTime, savePlayTime, loadPlayEnded, savePlayEnded), askParent, hideOverlay, show, tap,
- * starting, onShow, screen() (the name of the screen now), overlayOpen() (a card is open), now (ms, for tests).
- * Returns { render, check }.
+ * starting, onShow, screen() (the name of the screen now), busy() (a card is open or a tapped game is loading), now (ms).
+ * Returns { render, check, start (after the splash: the rest still on? then the card), sleeping() }.
  */
 export function setupSpeeltijd(deps) {
-  const { $, t, store, askParent, hideOverlay, show, tap, starting, onShow, screen, overlayOpen, now = () => Date.now() } = deps;
+  const { $, t, store, askParent, hideOverlay, show, tap, starting, onShow, screen, busy, now = () => Date.now() } = deps;
   const choice = () => readChoice(store.loadPlayTime());
   const clock = createClock({ now, visible: document.visibilityState !== 'hidden' });
   let pending = false; // the time is up; the card waits for a calm moment
+  let timer = 0; // one timeout: when the time will be up (visible, a choice made), or the next look for a calm moment
 
   // Settings: the block with its button (the tile Speeltijd of 'instellingen-tegels' presses it, settings-tiles.js)
   const block = document.createElement('div');
@@ -106,7 +107,13 @@ export function setupSpeeltijd(deps) {
   parents.className = 'btn secondary';
   inner.append(art.firstElementChild, sleepTitle, sleepText, parents);
   card.append(inner);
-  document.body.append(card);
+  // inside #app, beside the shell's cards (#overlay), so the parental gate over it stays reachable
+  const app = $('#overlay').parentElement;
+  $('#overlay').before(card);
+  // a gate cancelled over the card: the focus back on its button
+  new MutationObserver(() => {
+    if ($('#overlay').hidden && !card.hidden && !card.contains(document.activeElement)) parents.focus({ preventScroll: true });
+  }).observe($('#overlay'), { attributes: true, attributeFilter: ['hidden'] });
 
   const label = (m) => (m ? t('speeltijd.minutes', { n: m }) : t('settings.off'));
 
@@ -136,16 +143,17 @@ export function setupSpeeltijd(deps) {
   /** Everything under the card out of reach (taps and the keyboard), the cards of the shell (#overlay) not. */
   function asleep(on) {
     document.documentElement.classList.toggle('speeltijd-asleep', on);
-    for (const el of document.body.children) if (el !== card && el.id !== 'overlay') el.inert = on;
+    for (const el of app.children) if (el !== card && el.id !== 'overlay') el.inert = on;
   }
 
   function sleep() {
     pending = false;
+    clearTimeout(timer);
     if (!card.hidden) return;
     if (!resting(store.loadPlayEnded(), now())) store.savePlayEnded(now());
-    hideOverlay();
-    card.hidden = false;
+    card.hidden = false; // first, so an update waiting for a calm moment does not reload (main.js reloadIfUpdated)
     asleep(true);
+    if (!$('#overlay').hidden) hideOverlay();
     parents.focus({ preventScroll: true });
   }
 
@@ -155,13 +163,23 @@ export function setupSpeeltijd(deps) {
     pending = false;
     card.hidden = true;
     asleep(false);
+    schedule();
+  }
+
+  /** One timeout, only while it can matter: visible, a choice made, the card not up. Off (the default): nothing runs. */
+  function schedule() {
+    clearTimeout(timer);
+    if (!card.hidden || !choice() || document.visibilityState === 'hidden') return;
+    const left = pending ? WAIT_MS : choice() * 60 * 1000 - clock.used();
+    timer = setTimeout(check, Math.max(500, left + 50));
   }
 
   /** The time up? Then the card, at once on a calm screen with no card open, else at the next calm screen. */
   function check() {
     if (!card.hidden || !choice()) return;
     if (clock.due(choice())) pending = true;
-    if (pending && calmScreen(screen()) && !overlayOpen()) sleep();
+    if (pending && calmScreen(screen()) && !busy()) sleep();
+    else schedule();
   }
 
   seg.addEventListener('click', (e) => {
@@ -172,6 +190,7 @@ export function setupSpeeltijd(deps) {
     store.savePlayTime(m);
     clock.reset(); // a new choice starts counting now
     pending = false;
+    schedule();
     render();
     seg.querySelector(`[data-minutes="${m}"]`)?.focus({ preventScroll: true });
   });
@@ -192,16 +211,25 @@ export function setupSpeeltijd(deps) {
     });
   });
   document.addEventListener('visibilitychange', () => {
-    clock.visible(document.visibilityState !== 'hidden');
-    check();
+    const shown = document.visibilityState !== 'hidden';
+    clock.visible(shown);
+    // back the next morning in a tab or app kept alive: the rest is over, the app opens again by itself
+    if (shown && !card.hidden && !resting(store.loadPlayEnded(), now())) wake();
+    else check();
   });
   onShow((name) => {
     if (name === 'settings' || name === 'speeltijd') render();
     check();
   });
-  setInterval(check, CHECK_MS);
   render();
-  // the rest after the closing card is not over yet: the app opens on it again
-  if (choice() && resting(store.loadPlayEnded(), now())) sleep();
-  return { render, check, sleep, wake };
+  schedule();
+  return {
+    render,
+    check,
+    // after the splash (main.js): the rest after the closing card is not over yet, so the app opens on it again
+    start() {
+      if (choice() && resting(store.loadPlayEnded(), now())) sleep();
+    },
+    sleeping: () => !card.hidden,
+  };
 }

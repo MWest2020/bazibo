@@ -16863,6 +16863,9 @@ def speeltijd_flow(browser, base, problems):
     the app. Axe on the screen and the card; light and dark. Screenshots `shots/speeltijd-*`."""
     label = "speeltijd"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"instellingen-tegels": True, "ouders-speeltijd": False})
+    # a stored play time and a fresh rest do nothing with the flag off
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save')); s.settings.playTime = 10; s.settings.playEnded = Date.now(); localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
     page.tap("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     if page.locator("#btn-speeltijd, #screen-speeltijd, #speeltijd-sleep, .stile[data-tile='speeltijd']:not([hidden])").count():
@@ -16899,7 +16902,7 @@ def speeltijd_flow(browser, base, problems):
         if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
             problems.append(f"{label}: 10 minuten is not pressed")
         page.screenshot(path=str(SHOTS / f"speeltijd-screen-{theme}.png"))
-        if theme == "light":
+        if True:  # light and dark
             found = {}
             axe_check(page, "speeltijd", axe_source(), found)
             for v in found["speeltijd"]:
@@ -16920,7 +16923,6 @@ def speeltijd_flow(browser, base, problems):
         if page.locator("#ov-buttons button", has_text="Levels").count():
             page.locator("#ov-buttons button", has_text="Levels").click()
         page.wait_for_timeout(300)
-        page.clock.fast_forward("00:06")
         page.wait_for_timeout(300)
         if not page.is_visible("#speeltijd-sleep"):
             problems.append(f"{label}: no closing card on the level list after the time ({where(page)})")
@@ -16929,16 +16931,27 @@ def speeltijd_flow(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"speeltijd-sleep-{theme}.png"))
         if page.evaluate("document.querySelector('#screen-levels').closest('[inert]') === null && !document.querySelector('#screen-levels').inert"):
             problems.append(f"{label}: the screens under the card can still be reached")
-        if theme == "light":
+        if True:  # light and dark
             found = {}
             axe_check(page, "speeltijd-sleep", axe_source(), found)
             for v in found["speeltijd-sleep"]:
                 if v["impact"] in AXE_FAILS:
                     problems.append(f"a11y speeltijd-sleep: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        # the gate over the card, cancelled: the card stays, the focus back on its button
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").is_visible():
+            problems.append(f"{label}: Voor ouders opened no reachable gate over the card")
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#speeltijd-sleep") or page.evaluate("document.activeElement?.id") != "btn-speeltijd-parents":
+            problems.append(f"{label}: after a cancelled gate: card {page.is_visible('#speeltijd-sleep')}, focus {page.evaluate('document.activeElement?.id')}")
         start_page(page, base + "/index.html?test", label)
         page.wait_for_timeout(300)
         if not page.is_visible("#speeltijd-sleep"):
             problems.append(f"{label}: a reload during the rest skipped the closing card")
+        if not page.evaluate("!!document.querySelector('#screen-home').closest('[inert]')"):
+            problems.append(f"{label}: after a reload the home screen under the card can be reached")
         page.locator("#btn-speeltijd-parents").tap()
         page.wait_for_timeout(250)
         solve_gate(page, "nl")
