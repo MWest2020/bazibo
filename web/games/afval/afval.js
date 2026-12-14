@@ -10,7 +10,7 @@
 //
 // Saved (games.afval): stars per round (only ever raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, itemById } from './items.js';
+import { TIERS, TIER_IDS, itemById, binOf, DE_TEXT } from './items.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startThing, tryBin, starsFor } from './rules.js';
 import { itemSvg, binSvg, howSvg, flowerSvg } from './art.js';
 import * as store from '../../js/storage.js';
@@ -18,6 +18,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
+import { getLang } from '../../js/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -30,6 +31,12 @@ export function createAfval(shell) {
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  // the German rule set (#262): only while the app speaks German and its flag is on (items.js)
+  const de = () => getLang() === 'de' && isOn('afval-de');
+  const DE_KEYS = new Set(DE_TEXT.map((k) => `afval.${k}`));
+  /** A text's key: the German rule set's own (`afval.de.…`) where it says it its own way. */
+  const key = (k) => (de() && DE_KEYS.has(k) ? `afval.de.${k.slice(6)}` : k);
+  const say = (k, vars) => t(key(k), vars);
 
   // { tier, roundId, items, i, st, mistakes, results, line, waiting, done }
   let game = null;
@@ -49,6 +56,12 @@ export function createAfval(shell) {
     }
   });
   shell.onLangChange(() => {
+    // a round sorted by the other country's rules is dropped (the German rule set, #262), like Letters drops a round of the other language
+    if (game && game.de !== de()) {
+      const playing = onScreen('afval');
+      game = null;
+      if (playing) leave(); // back to the menu: the bins of this round belong to the other rule set
+    }
     if (onScreen('afval-menu')) renderMenu();
     if (game && onScreen('afval')) render();
   });
@@ -85,7 +98,7 @@ export function createAfval(shell) {
     }
     const head = document.createElement('div');
     head.className = 'af-menu-art';
-    head.innerHTML = howSvg();
+    head.innerHTML = howSvg(de());
     box.appendChild(head);
     const got = stars();
     for (const tier of TIER_IDS) {
@@ -125,7 +138,7 @@ export function createAfval(shell) {
   // ---------- a round ----------
 
   function startRound(id) {
-    const round = fixedRound(id, isOn('afval-meer')); // more things for 3-5 (Mark, 5 Dec 2026) while its flag is on
+    const round = fixedRound(id, isOn('afval-meer'), de()); // more things for 3-5 (Mark, 5 Dec 2026) while its flag is on
     if (!round) return;
     if (locked(round.tier)) {
       offer();
@@ -134,15 +147,15 @@ export function createAfval(shell) {
     plays++;
     clearTimer();
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
-    game = { tier: round.tier, roundId: id, items: round.items, i: 0, st: startThing(), mistakes: 0, results: [], line: null, waiting: false, done: false, grown: 0, mood: 'happy' };
+    game = { de: de(), tier: round.tier, roundId: id, items: round.items, i: 0, st: startThing(), mistakes: 0, results: [], line: null, waiting: false, done: false, grown: 0, mood: 'happy' };
     shell.show('afval');
     buildBins();
     render();
     if (!seenHow()[round.tier]) {
       shell.showOverlay({
-        art: `<span class="af-ov">${howSvg()}</span>`,
+        art: `<span class="af-ov">${howSvg(de())}</span>`,
         title: t('afval.howTitle'),
-        text: t(`afval.how.${round.tier}`),
+        text: say(`afval.how.${round.tier}`),
         buttons: [
           [
             t('common.ok'),
@@ -186,7 +199,7 @@ export function createAfval(shell) {
       b.type = 'button';
       b.className = `af-bin af-bin-${bin}`;
       b.dataset.bin = bin;
-      b.innerHTML = `<span class="af-bin-art">${binSvg(bin)}</span><span class="af-bin-name"></span>`;
+      b.innerHTML = `<span class="af-bin-art">${binSvg(bin, de())}</span><span class="af-bin-name"></span>`;
       b.addEventListener('click', () => {
         if (drag?.moved) return;
         choose(bin);
@@ -218,8 +231,8 @@ export function createAfval(shell) {
     }
     for (const b of document.querySelectorAll('#af-bins .af-bin')) {
       const bin = b.dataset.bin;
-      b.querySelector('.af-bin-name').textContent = t(`afval.bin.${bin}`);
-      b.setAttribute('aria-label', t('afval.binAria', { bin: t(`afval.bin.${bin}`) }));
+      b.querySelector('.af-bin-name').textContent = say(`afval.bin.${bin}`);
+      b.setAttribute('aria-label', t('afval.binAria', { bin: say(`afval.bin.${bin}`) }));
       const tried = game.st.tried.includes(bin);
       b.classList.toggle('tried', tried && !game.waiting);
       b.disabled = (tried && !game.waiting) || game.waiting || game.done;
@@ -227,7 +240,7 @@ export function createAfval(shell) {
     }
     $('#af-bins').setAttribute('aria-label', t('afval.bins'));
     renderFlower();
-    $('#af-say').textContent = game.line ? t(game.line) : t('afval.ask');
+    $('#af-say').textContent = game.line ? say(game.line) : t('afval.ask');
     $('#af-say').classList.toggle('why', !!game.line);
     renderDots();
   }
@@ -254,7 +267,7 @@ export function createAfval(shell) {
     if (e.target === $('#af-flower')) $('#af-flower').classList.remove('hop', 'tilt');
   });
 
-  const itemBin = (id) => itemById(id)?.bin || null;
+  const itemBin = (id) => (itemById(id) ? binOf(itemById(id), !!game?.de) : null); // the German rule set's own bin in a German round
 
   function renderDots() {
     const box = $('#af-dots');
@@ -273,7 +286,7 @@ export function createAfval(shell) {
   function choose(bin, fromDrag = false) {
     if (!game || game.done || game.waiting) return false;
     const id = game.items[game.i];
-    const r = tryBin(game.st, id, bin);
+    const r = tryBin(game.st, id, bin, game.de);
     if (r.again) return false;
     if (!fromDrag) tap();
     sfx.unlock();

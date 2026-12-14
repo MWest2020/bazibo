@@ -42,8 +42,12 @@ read learns the wrong spelling, and the game would look broken. The tiles come b
 German words. Kleurenkermis's word signs (the colour words of the Stroop part) are German already
 in step 1: they are ten colour names, part of the UI table, not a word bank.
 
-## Kaartpuzzel's Germany
+## Afval sorteren the German way
 
+The rubbish game sorts the Dutch way in every language until the release flag `afval-de` is on; then, while
+the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
+back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md)).
+## Kaartpuzzel's Germany
 With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen
 Länder as its own map in Kaartpuzzel (never `de-AT` or `de-CH`: nobody is pushed another country's map), in
 German, Dutch or English names ([Kaartpuzzel](../games/kaart.md)).
