@@ -1280,7 +1280,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   pointer-events: none;
   z-index: 0;
 }
-.kerst-garland .kg-drape { display: block; }
+.kerst-garland { display: none !important; }
 /* the snow that settles while the home screen is open: a bank along the bottom edge (and over the safe area
    under it), from a dusting to 18 px in three minutes (a transform only, on the compositor); the home screen ends
    above it, so it never lies over a tile or a button. Shown again, it starts from nothing (display: none in
