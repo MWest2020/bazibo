@@ -822,7 +822,7 @@ export function createDammen(shell) {
     undoMove();
   });
   // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
-  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-dammen header'), side: $('#screen-dammen .vier-side') });
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-dammen header'), side: $('#screen-dammen .vier-side'), tap });
   const syncEnd = endButton($('#dammen-end'), { tap, open: () => game?.g.over && (cancelCard(), showEndCard()) });
   $('#dammen-back').addEventListener('click', () => {
     tap();

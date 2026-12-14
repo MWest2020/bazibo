@@ -19298,70 +19298,139 @@ def tafel_state(page, gid):
         transform: getComputedStyle(s).transform, box: b && !b.hidden ? [b.getBoundingClientRect().width, b.getBoundingClientRect().height] : null }; }""", [gid, TAFEL_SIDE[gid]])
 
 
+def tafel_turn2(page, gid):
+    """Play one move of player 1 so player 2 (the child across) is at the turn: Vier and Dammen by real taps,
+    Kamertje a line and Paartjes two cards that differ through the test hooks."""
+    if gid == "vier":
+        page.locator(".vcol[data-col='0']").tap()
+        bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
+    elif gid == "dammen":
+        mv = page.evaluate("window.__bubbels.dam.state()")["moves"][0]
+        for sq in (mv["from"], *mv["path"]):
+            page.locator(f".dsq[data-i='{sq}']").tap()
+            page.wait_for_timeout(80)
+        bz_wait(page, "(() => { const s = window.__bubbels.dam.state(); return s.history > 0 && !s.busy; })()", 5000)
+    elif gid == "kamertje":
+        page.evaluate("window.__bubbels.kamertje.tap(0)")
+        bz_wait(page, "!window.__bubbels.kamertje.state().busy", 4000)
+    else:
+        page.evaluate("window.__bubbels.memory.fast(true)")
+        st = page.evaluate("window.__bubbels.memory.state()")
+        a = 0
+        b = next(i for i, f in enumerate(st["faces"]) if f != st["faces"][0])
+        for i in (a, b):
+            page.evaluate(f"window.__bubbels.memory.tap({i})")
+            page.wait_for_timeout(120)
+        bz_wait(page, "(() => { const s = window.__bubbels.memory.state(); return s.turn === 1 && !s.busy; })()", 5000)
+    page.wait_for_timeout(450)
+
+
+def tafel_header(page, gid, w, label, problems):
+    """The header with the button: every button 48 px or more and on screen, the title not under a button."""
+    boxes = page.evaluate("""(gid) => { const h = document.querySelector(`#screen-${gid} header`);
+      return [...h.children].filter((e) => !e.hidden && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: r.left, r: r.right, w: r.width, h: r.height, title: e.classList.contains('hud-mid') ? [...e.querySelectorAll('div')].map((d) => { const q = d.getBoundingClientRect(); return [q.left, q.right]; }) : null }; }); }""", gid)
+    for bx in boxes:
+        if bx["cls"].startswith("btn") and (bx["w"] < 48 or bx["h"] < 48 or bx["x"] < 0 or bx["r"] > w):
+            problems.append(f"{label}: a header button {bx}")
+    btns = [bx for bx in boxes if bx["cls"].startswith("btn")]
+    for bx in boxes:
+        for l, r in bx["title"] or []:
+            if any(l < o["r"] - 1 and r > o["x"] + 1 for o in btns):
+                problems.append(f"{label}: the title ({l:.0f}-{r:.0f}) runs under a button: {btns}")
+
+
 def tafelstand(browser, base, problems):
-    """Tafelstand (#366, release flag tafelstand on): in Paartjes, Vier op een rij, Kamertje verhuren and Dammen
-    together at 390x844 with real taps the header has a 48 px Tafelstand button (aria-pressed false); pressed, the
-    turn panel turns 180 degrees while player 2 is at the turn and back for player 1 (Vier: a token dropped
-    by a real tap; the board does not move); remembered when the game opens again; against the computer no
-    button; with the flag off no button in a game together. Screenshots shots/tafelstand-*."""
+    """Tafelstand (#366, release flag tafelstand on) under the real CSP: in Paartjes, Vier op een rij, Kamertje
+    verhuren and Dammen together at 390x844 the header has a 48 px Tafelstand button (aria-pressed false; the
+    header whole, the title under no button); pressed (aria-pressed true, its look changes), the panel stays
+    for player 1 and, after player 1's move, turns 180 degrees (a real CSS transform) for player 2; the board does
+    not move. Vier: back for player 1, played to its end, the panel facing player 1 again; remembered when the game
+    opens again; axe on the screen; no button against the computer. At 320x568 in German Kamertje's header holds
+    back, title, Tafelstand and undo. With the flag off no button. Screenshots shots/tafelstand-*."""
     label = "tafelstand"
     for gid, sel in TAFEL_OPEN.items():
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, release=TAFEL_ON)
+        lab = f"{label} {gid}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=TAFEL_ON)
         eb_open(page, gid, sel)
         st = tafel_state(page, gid)
         if not st["btn"] or st["pressed"] != "false" or st["om"]:
-            problems.append(f"{label} {gid}: together the button shows {st}")
+            problems.append(f"{lab}: together the button shows {st}")
             ctx.close()
             continue
-        if st["box"][0] < 48 or st["box"][1] < 48:
-            problems.append(f"{label} {gid}: the button is {st['box']}")
+        tafel_header(page, gid, 390, lab, problems)
+        look = page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-game=\"{gid}\"]')).backgroundColor")
         page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
         page.wait_for_timeout(450)
         st = tafel_state(page, gid)
-        turn = page.evaluate(f"window.__bubbels.{ {'dammen': 'dam'}.get(gid, gid) }.state().turn")
-        across = turn == (1 if gid == "memory" else 2)
-        if st["pressed"] != "true" or st["om"] != across or (across and st["transform"] in ("none", "")):
-            problems.append(f"{label} {gid}: pressed with player {turn} at the turn: {st}")
+        if st["pressed"] != "true" or st["om"]:
+            problems.append(f"{lab}: pressed with player 1 at the turn: {st}")
+        if page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-game=\"{gid}\"]')).backgroundColor") == look:
+            problems.append(f"{lab}: the pressed button looks the same")
+        tafel_turn2(page, gid)
+        st = tafel_state(page, gid)
+        if not st["om"] or st["transform"] in ("none", ""):
+            problems.append(f"{lab}: player 2 at the turn, the panel {st}")
+        # turning the panel never moves the board: off and on again with player 2 at the turn
+        board = page.locator(f"#{gid}-board").bounding_box()
+        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        if tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
+            problems.append(f"{lab}: pressed off, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
+        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        if not tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
+            problems.append(f"{lab}: pressed on again, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
+        page.screenshot(path=str(SHOTS / f"tafelstand-{gid}-390x844.png"))
         if gid == "vier":
-            board = page.locator("#vier-board").bounding_box()
-            for col in (0, 1):
+            found = {}
+            axe_check(page, "tafelstand-vier", axe_source(), found)
+            for v in found["tafelstand-vier"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y tafelstand-vier: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            for col in (1, 0, 1, 0):  # puppy gets three up column 0: player 1 wins
                 page.locator(f".vcol[data-col='{col}']").tap()
                 bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
                 page.wait_for_timeout(450)
                 turn = page.evaluate("window.__bubbels.vier.state().turn")
+                over = page.evaluate("!!window.__bubbels.vier.state().over")
                 st = tafel_state(page, gid)
-                if st["om"] != (turn == 2):
-                    problems.append(f"{label} vier: after a drop, player {turn} at the turn, the panel turned {st['om']}")
-                if turn == 2:
-                    page.screenshot(path=str(SHOTS / "tafelstand-vier-390x844.png"))
-            if page.locator("#vier-board").bounding_box() != board:
-                problems.append(f"{label} vier: the board moved")
-        if gid != "vier":
-            bz_done(f"{label} {gid}", page, errors, foreign, problems)
-            ctx.close()
-            continue
-        # remembered: back to the menu, Vier together again; against the computer no button
-        page.locator("#vier-back").tap()
-        page.wait_for_timeout(250)
-        for s in ("#vier-menu .option-card.mode-duo", "#vier-play"):
-            page.locator(s).first.scroll_into_view_if_needed()
-            page.locator(s).first.tap()
+                if st["om"] != (turn == 2 and not over):
+                    problems.append(f"{lab}: player {turn} at the turn (over {over}), the panel turned {st['om']}")
+            if not page.evaluate("!!window.__bubbels.vier.state().over"):
+                problems.append(f"{lab}: the game did not end: {page.evaluate('window.__bubbels.vier.state().over')}")
+            # remembered: back to the menu, together again; against the computer no button
+            page.locator("#vier-back").tap()
             page.wait_for_timeout(250)
-        if tafel_state(page, "vier")["pressed"] != "true":
-            problems.append(f"{label}: Vier did not remember Tafelstand: {tafel_state(page, 'vier')}")
-        page.locator("#vier-back").tap()
-        page.wait_for_timeout(250)
-        for s in ("#vier-menu .seg-card[data-level='1']", "#vier-play"):
-            page.locator(s).first.scroll_into_view_if_needed()
-            page.locator(s).first.tap()
+            for s2 in ("#vier-menu .option-card.mode-duo", "#vier-play"):
+                page.locator(s2).first.scroll_into_view_if_needed()
+                page.locator(s2).first.tap()
+                page.wait_for_timeout(250)
+            if tafel_state(page, "vier")["pressed"] != "true":
+                problems.append(f"{label}: Vier did not remember Tafelstand: {tafel_state(page, 'vier')}")
+            page.locator("#vier-back").tap()
             page.wait_for_timeout(250)
-        st = tafel_state(page, "vier")
-        if st["btn"] or st["om"]:
-            problems.append(f"{label}: against the computer {st}")
+            for s2 in ("#vier-menu .seg-card[data-level='1']", "#vier-play"):
+                page.locator(s2).first.scroll_into_view_if_needed()
+                page.locator(s2).first.tap()
+                page.wait_for_timeout(250)
+            st = tafel_state(page, "vier")
+            if st["btn"] or st["om"]:
+                problems.append(f"{label}: against the computer {st}")
         if page.evaluate("document.documentElement.scrollWidth") > 390:
-            problems.append(f"{label}: the page scrolls sideways")
-        bz_done(label, page, errors, foreign, problems)
+            problems.append(f"{lab}: the page scrolls sideways")
+        bz_done(lab, page, errors, foreign, problems)
         ctx.close()
+    # a small phone in German: Kamertje's header holds back, title, Tafelstand and its undo
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang="de", csp=True, release={**TAFEL_ON, "taal-de": True})
+    eb_open(page, "kamertje", TAFEL_OPEN["kamertje"])
+    if not tafel_state(page, "kamertje")["btn"]:
+        problems.append(f"{label} kamertje 320x568 de: no button")
+    tafel_header(page, "kamertje", 320, f"{label} kamertje 320x568 de", problems)
+    if page.evaluate("document.documentElement.scrollWidth") > 320:
+        problems.append(f"{label} kamertje 320x568 de: the page scrolls sideways")
+    page.screenshot(path=str(SHOTS / "tafelstand-kamertje-320x568-de.png"))
+    bz_done(f"{label} 320 de", page, errors, foreign, problems)
+    ctx.close()
     # the flag off: nothing of it
     ctx, page, cdp, errors, foreign = bz_page(browser, base, release=TAFEL_OFF)
     eb_open(page, "vier", TAFEL_OPEN["vier"])
@@ -19370,7 +19439,6 @@ def tafelstand(browser, base, problems):
         problems.append(f"{label}: with the flag off {st}")
     bz_done(f"{label} off", page, errors, foreign, problems)
     ctx.close()
-
 
 def eindbord(browser, base, problems):
     """The final board stays in sight (release flag eindbord on; a parent's tip Mark forwarded on 10 Dec

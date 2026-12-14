@@ -363,6 +363,10 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
     linear-gradient(#ffffff, #ffffff) 0 calc(9px * var(--bz-ui)) / 100% calc(4px * var(--bz-ui)) no-repeat; filter: drop-shadow(0 calc(1px * var(--bz-ui)) 0 rgba(110, 140, 190, 0.5)); }
 @media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) #kerst-floor { transform: none; } }
 :where(html.groot-scherm) .tafel-om { transform: rotate(180deg); }
+:where(html.groot-scherm) .tafel-btn[aria-pressed="true"] { background: var(--bz-brand); box-shadow: 0 calc(5px * var(--bz-ui)) 0 var(--bz-brand-press); }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.tafel-hud { gap: calc(6px * var(--bz-ui)); padding-left: calc(10px * var(--bz-ui)); padding-right: calc(10px * var(--bz-ui)); } }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.tafel-hud .btn.icon { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); } }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.tafel-hud .dogu-title { line-height: 1.05; } }
 /* games/bubbels/bubbels.css */
 :where(html.groot-scherm) .hud-mid { flex: 1; min-width: 0; line-height: 1.1; }
 :where(html.groot-scherm) .hud-level { font-size: 1.05rem; font-weight: var(--bz-weight-head); }

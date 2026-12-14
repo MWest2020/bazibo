@@ -38,7 +38,7 @@ export const winKey = (setup) => `cpu-${setup.size}`;
 export function createMemory(shell) {
   const { t, tap } = shell;
   // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
-  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-memory header'), side: $('#screen-memory .memory-side') });
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-memory header'), side: $('#screen-memory .memory-side'), tap });
   const progress = () => store.loadProgress(meta.id).stars;
   const savedSetup = () => {
     const s = store.loadGameOption(meta.id, 'setup', null) || {};

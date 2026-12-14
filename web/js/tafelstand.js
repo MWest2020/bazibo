@@ -22,10 +22,11 @@ const ICON =
 
 /**
  * The Tafelstand button of one game's play screen, put in its header (before the last button or spacer).
- * `side`: the turn panel to turn. Returns `update({ duo, across, over })`, to call whenever the turn or the
+ * `side`: the turn panel to turn; `tap`: the shell's tap sound. With the button shown the header is compact (`tafel-hud`:
+ * 48 px buttons, the title may wrap) and an undo that is off in a game together (`.off`) gives up its place. Returns `update({ duo, across, over })`, to call whenever the turn or the
  * game changes; it shows the button only in a game of two children with the flag on, and turns the panel.
  */
-export function tafelstand({ gameId, header, side }) {
+export function tafelstand({ gameId, header, side, tap = () => {} }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn icon tafel-btn';
@@ -43,12 +44,17 @@ export function tafelstand({ gameId, header, side }) {
     const show = isOn(TAFELSTAND) && !!state.duo;
     btn.hidden = !show;
     if (spacer) spacer.hidden = show; // Paartjes: the button takes the spacer's place
+    // Vier and Dammen: the undo is off (invisible) in a game together; it gives the button its place
+    const after = btn.nextElementSibling;
+    if (after && after !== spacer) after.hidden = show && after.classList.contains('off');
+    header.classList.toggle('tafel-hud', show);
     const on = show && saved();
     label();
     btn.setAttribute('aria-pressed', String(on));
     side.classList.toggle('tafel-om', facesAcross({ on, ...state }));
   }
   btn.addEventListener('click', () => {
+    tap();
     store.saveGameOption(gameId, TAFEL_KEY, !saved());
     update();
   });

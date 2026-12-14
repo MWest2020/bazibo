@@ -1424,6 +1424,13 @@ html.kerst .tile-group::before {
    and Dammen with two children together, the turn panel turns to face the child across the table while it is their
    turn; the board never turns. With reduced motion it turns without the animation. */
 .tafel-om { transform: rotate(180deg); }
+.tafel-btn[aria-pressed="true"] { background: var(--bz-brand); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
+/* with the button the header holds three: compact on phones, the title may take two lines */
+@media (max-width: 480px) {
+  .bar.tafel-hud { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .bar.tafel-hud .btn.icon { width: 48px; height: 48px; }
+  .bar.tafel-hud .dogu-title { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .vier-side, .memory-side { transition: transform 0.35s ease; }
 }

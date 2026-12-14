@@ -803,7 +803,7 @@ export function createKamertje(shell) {
     undoMove();
   });
   // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
-  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-kamertje header'), side: $('#screen-kamertje .vier-side') });
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-kamertje header'), side: $('#screen-kamertje .vier-side'), tap });
   const syncEnd = endButton($('#kamertje-end'), { tap, open: () => game?.over && (cancelCard(), showEndCard()) });
   $('#kamertje-back').addEventListener('click', () => {
     tap();

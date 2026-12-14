@@ -638,7 +638,7 @@ export function createVier(shell) {
     undoMove();
   });
   // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
-  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-vier header'), side: $('#screen-vier .vier-side') });
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-vier header'), side: $('#screen-vier .vier-side'), tap });
   const syncEnd = endButton($('#vier-end'), { tap, open: () => game?.over && (cancelCard(), showEndCard()) });
   $('#vier-back').addEventListener('click', () => {
     tap();
