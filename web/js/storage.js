@@ -23,7 +23,9 @@
 //                 micGate: true,          // a grown-up passed the gate for Papegaai's microphone on this
 //                                         // device (never anything recorded; does not travel in a transfer)
 //                 theme: 'light' | 'auto' | 'dark',   // Licht of donker (theme.js; none = Licht); this device only, never transferred
-//                 kerst: false },         // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
+//                 kerst: false,           // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
+//                 hiddenSections: ['action'] },  // sections of the home screen a parent switched off (sections.js,
+//                                         // flag 'ouders-secties'); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -276,6 +278,13 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
   // Kerstsfeer switched on or off meanwhile (only a choice a parent made is in the session)
   if (typeof session.settings?.kerst === 'boolean') out.settings = { ...out.settings, kerst: session.settings.kerst };
+  // sections switched on or off meanwhile (only a parent's choice is in the session)
+  // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
+  if (Array.isArray(session.settings?.hiddenSections)) {
+    const theirs = Array.isArray(out.settings?.hiddenSections) ? out.settings.hiddenSections : [];
+    const unknown = sectionIds ? theirs.filter((v) => typeof v === 'string' && v.length <= 32 && !sectionIds.has(v)) : [];
+    out.settings = { ...out.settings, hiddenSections: [...new Set([...session.settings.hiddenSections, ...unknown])] };
+  }
   // "Mijn spelletjes" starred in a session that could not read the save (it started without the list): on its
   // own like micGate, so a star never brings the session's default sound and language along; the stored list
   // first, then the session's new stars, so a failed read never loses a star
@@ -441,6 +450,25 @@ export function loadKerst() {
 export function saveKerst(on) {
   if (typeof on !== 'boolean') return;
   save.settings = { ...save.settings, kerst: on };
+  persist(); // not settingsTouched, like the theme
+}
+
+/** Onderdelen op het beginscherm (sections.js, flag 'ouders-secties'): the sections a parent switched off on this
+ *  device, as stored (sections.js readHidden cleans it). Not part of a transfer, like the theme. */
+export function loadHiddenSections() {
+  return Array.isArray(save.settings.hiddenSections) ? [...save.settings.hiddenSections] : [];
+}
+
+/** Store the sections that are off. An id this version does not know (a section a newer version added) stays in
+ *  the list as it was, so a rollback never switches a parent's choice back on. */
+let sectionIds = null; // the sections this version knows (the last saveHiddenSections); mergeSaves keeps the others
+export function saveHiddenSections(list, known) {
+  const keep = new Set(known);
+  sectionIds = keep;
+  const before = Array.isArray(save.settings.hiddenSections) ? save.settings.hiddenSections : [];
+  const unknown = before.filter((v) => typeof v === 'string' && v.length <= 32 && !keep.has(v));
+  const mine = (Array.isArray(list) ? list : []).filter((v) => typeof v === 'string' && keep.has(v));
+  save.settings = { ...save.settings, hiddenSections: [...new Set([...mine, ...unknown])] };
   persist(); // not settingsTouched, like the theme
 }
 

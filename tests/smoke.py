@@ -16305,6 +16305,198 @@ def home_grid(browser, base, problems):
 # ---------- batch 1 of Mark's ideas (issue #136): Blokkenregen, Mollentuin, Steen papier schaar,
 # Kralenketting. Shared helpers first. ----------
 
+# ---------- Onderdelen op het beginscherm (js/sections.js, js/sections-ui.js; flag 'ouders-secties') ----------
+# Mark's mail of 14 Dec 2026: "in instellignen de mogelijkheid hele secties aan / uit te zetten voor ouders";
+# 'test' until his "live". secties_hidden checks the off state; secties_flow turns it on (?test only).
+SECTIES_ON = {"ouders-secties": True}
+SECTIES_JS = """() => [...document.querySelectorAll('#tile-groups .tile-group')].filter((s) => !s.hidden).map((s) => s.dataset.group)"""
+
+
+def secties_seed(hidden, theme=None):
+    settings = {"muted": False, "lang": None, "hiddenSections": hidden}
+    if theme:
+        settings["theme"] = theme
+    doc = json.dumps({"version": 1, "games": {}, "settings": settings, "purchase": {"owned": False}})
+    return f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});"
+
+
+def secties_hidden(browser, base, problems):
+    """With the flag off, at 390x844 under the real CSP, with Actie and Puzzels switched off in the save: every
+    section shows, Settings has no block or tile for it (also with Settings as tiles), there is no screen for it,
+    the list stays in the save; without ?test the flag cannot be turned on."""
+    label = "secties hidden"
+    if not flag_off("ouders-secties"):
+        print("secties hidden: RELEASE['ouders-secties'] is on in web/js/release.js; nothing to check")
+        return
+    for url, tiles in (("/index.html?test", False), ("/index.html?test", True), ("/index.html", False)):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(secties_seed(["action", "puzzles"]))
+        if tiles:
+            ctx.add_init_script(release_on({"instellingen-tegels": True}))
+        if "test" not in url:
+            ctx.add_init_script(release_on(SECTIES_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + url, label)
+        shown = page.evaluate(SECTIES_JS)
+        for g in ("learning", "puzzles", "board", "creative", "action"):
+            if g not in shown:
+                problems.append(f"{label} {url}: section {g} is hidden while the flag is off ({shown})")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(200)
+        if page.locator("#setting-sections, #btn-sections, #screen-sections, .stile[data-tile='sections']:not([hidden])").count():
+            problems.append(f"{label} {url} tiles={tiles}: something of Onderdelen op het beginscherm is in the page")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings?.hiddenSections")
+        if saved != ["action", "puzzles"]:
+            problems.append(f"{label} {url}: the list in the save is {saved!r}, not kept")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors}")
+        ctx.close()
+
+
+def secties_flow(browser, base, problems):
+    """Onderdelen op het beginscherm with its flag on, by real taps at 390x844 under the real CSP, with Settings as
+    tiles as shipped: the tile Beginscherm in Voor ouders opens only the parental gate, a cancel opens nothing;
+    after the gate a screen with every section of the home screen (mark, name, its games, Aan / Uit); Actie and
+    Puzzels off take their sections off the home screen at once (the other sections' rows balanced), kept after a
+    reload and in the save; switching all but one off leaves the last one's Uit quiet with a calm line, and the
+    home screen keeps that one; all on again shows all six. The arrow goes back to Settings. Axe on the screen; English at 320x568, German at 390x844, the dark look. Screenshots `shots/secties-*`."""
+    label = "secties"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**SECTIES_ON, "instellingen-tegels": True})
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.wait_for_timeout(200)
+    tile = page.locator(".stile[data-tile='sections']")
+    if not tile.is_visible():
+        problems.append(f"{label}: no tile Beginscherm in Settings")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if "ouder" not in tile.inner_text():
+        problems.append(f"{label}: the tile does not say it asks a parent ({tile.inner_text()!r})")
+    tile.scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "secties-settings.png"))
+    tile.tap()
+    page.wait_for_timeout(250)
+    if not page.locator(".gate-input").count():
+        problems.append(f"{label}: the tile did not ask the parental gate first ({where(page)})")
+    page.locator("#overlay button", has_text="Annuleren").tap()
+    page.wait_for_timeout(200)
+    if page.is_visible("#screen-sections"):
+        problems.append(f"{label}: a cancelled gate opened the screen")
+    tile.tap()
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    page.wait_for_timeout(200)
+    rows = page.evaluate("[...document.querySelectorAll('#screen-sections [data-section]')].map((r) => r.dataset.section)")
+    if rows != ["learning", "books", "puzzles", "board", "creative", "action"]:
+        problems.append(f"{label}: the screen lists {rows}")
+    for b in page.locator("#screen-sections .seg-btn").all():
+        bb = b.bounding_box()
+        if not bb or bb["height"] < 48:
+            problems.append(f"{label}: a switch is {bb}")
+            break
+    page.screenshot(path=str(SHOTS / "secties-screen.png"))
+    found = {}
+    axe_check(page, "secties", axe_source(), found)
+    for v in found["secties"]:
+        if v["impact"] in AXE_FAILS:
+            problems.append(f"a11y secties: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    for g in ("action", "puzzles"):
+        page.locator(f"#screen-sections [data-section='{g}'] [data-section-on='false']").tap()
+        page.wait_for_timeout(150)
+        if page.get_attribute(f"#screen-sections [data-section='{g}'] [data-section-on='false']", "aria-pressed") != "true":
+            problems.append(f"{label}: {g} is not off after a tap")
+    page.locator("#screen-sections [data-go='settings']").tap()
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#screen-settings [data-go='home']").tap()
+    page.wait_for_selector("#screen-home.active")
+    page.wait_for_timeout(200)
+    shown = page.evaluate(SECTIES_JS)
+    if "action" in shown or "puzzles" in shown or "learning" not in shown:
+        problems.append(f"{label}: the home screen shows {shown} with Actie and Puzzels off")
+    grid = page.evaluate(HOME_GRID_JS)
+    widths = [g["width"] for g in grid["groups"] if g["width"] > 0]  # a hidden section measures 0
+    if max(widths) - min(widths) > 1 or grid["scroll"] > grid["vw"] + 1:
+        problems.append(f"{label}: the home grid is off with two sections hidden: {widths}, scroll {grid['scroll']}")
+    page.screenshot(path=str(SHOTS / "secties-home.png"))
+    start_page(page, base + "/index.html?test", label)
+    shown = page.evaluate(SECTIES_JS)
+    if "action" in shown or "puzzles" in shown:
+        problems.append(f"{label}: after a reload the home screen shows {shown}")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.hiddenSections")
+    if saved != ["action", "puzzles"]:
+        problems.append(f"{label}: the save has {saved}")
+    # all but Creatief off: Creatief's Uit is quiet and says why; the home screen keeps Creatief
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator(".stile[data-tile='sections']").tap()
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    for g in ("learning", "books", "board"):
+        page.locator(f"#screen-sections [data-section='{g}'] [data-section-on='false']").tap()
+        page.wait_for_timeout(120)
+    last = page.locator("#screen-sections [data-section='creative'] [data-section-on='false']")
+    if last.get_attribute("aria-disabled") != "true":
+        problems.append(f"{label}: the last section's Uit is not quiet")
+    last.tap(force=True)  # aria-disabled: Playwright would wait for it to be enabled; a child can still tap it
+    page.wait_for_timeout(150)
+    if last.get_attribute("aria-pressed") != "false" or "Minstens één onderdeel blijft aan" not in page.inner_text("#sections-note"):
+        problems.append(f"{label}: the last section could be switched off, or no line says why ({page.inner_text('#sections-note')!r})")
+    page.screenshot(path=str(SHOTS / "secties-last.png"))
+    page.locator("#screen-sections [data-go='settings']").tap()
+    page.locator("#screen-settings [data-go='home']").tap()
+    page.wait_for_selector("#screen-home.active")
+    page.wait_for_timeout(150)
+    if page.evaluate(SECTIES_JS) != ["creative"]:
+        problems.append(f"{label}: with one left the home screen shows {page.evaluate(SECTIES_JS)}")
+    # and all on again
+    page.tap("#btn-settings")
+    page.locator(".stile[data-tile='sections']").tap()
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    for g in ("learning", "books", "puzzles", "board", "action"):
+        page.locator(f"#screen-sections [data-section='{g}'] [data-section-on='true']").tap()
+        page.wait_for_timeout(100)
+    page.locator("#screen-sections [data-go='settings']").tap()
+    page.locator("#screen-settings [data-go='home']").tap()
+    page.wait_for_timeout(150)
+    if len(page.evaluate(SECTIES_JS)) != 6:
+        problems.append(f"{label}: all on again shows {page.evaluate(SECTIES_JS)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # Settings without tiles (the blocks): the button; English at 320x568, German at 390x844; dark
+    for lang, w, h, theme in (("en", 320, 568, None), ("de", 390, 844, None), ("nl", 390, 844, "dark")):
+        name = f"secties {lang} {w}x{h}{' dark' if theme else ''}"
+        ctx = browser.new_context(locale={"nl": "nl-NL", "en": "en-GB", "de": "de-DE"}[lang], viewport={"width": w, "height": h},
+                                  device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(release_on({**SECTIES_ON, "taal-de": True}))
+        ctx.add_init_script(secties_seed(["action"], theme=theme))
+        page = ctx.new_page()
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        start_page(page, base + "/index.html?test", name)
+        if "action" in page.evaluate(SECTIES_JS):
+            problems.append(f"{name}: Actie shows while it is off")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator("#btn-sections").scroll_into_view_if_needed()
+        page.locator("#btn-sections").tap()
+        solve_gate(page, lang)
+        page.wait_for_selector("#screen-sections.active")
+        page.wait_for_timeout(200)
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if over > 1:
+            problems.append(f"{name}: the page scrolls sideways by {over}px")
+        page.screenshot(path=str(SHOTS / f"secties-{lang}-{w}{'-dark' if theme else ''}.png"))
+        if errs:
+            problems.append(f"{name}: page errors {errs[:2]}")
+        ctx.close()
+
+
 # ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
 # Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
 # The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
@@ -16575,6 +16767,41 @@ def fav_grid(browser, base, problems):
         if errors:
             problems.append(f"{label}: page errors {errors[:2]}")
         ctx.close()
+
+
+def secties_fav(browser, base, problems):
+    """Both flags on (Mijn spelletjes and Onderdelen op het beginscherm): Treintje (Puzzels) and Piano (Creatief)
+    starred, Puzzels off: Mijn spelletjes shows Piano only, and both again once Puzzels is on (the list kept)."""
+    label = "secties + favorites"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({**SECTIES_ON, **FAV_ON}))
+    doc = json.dumps({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "favorites": ["treintje", "piano"], "hiddenSections": ["puzzles"]}, "purchase": {"owned": False}})
+    ctx.add_init_script(f"if (!localStorage.getItem('bubbels.save')) localStorage.setItem('bubbels.save', {json.dumps(doc)});")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label)
+    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.fav)")
+    if got != ["piano"]:
+        problems.append(f"{label}: with Puzzels off Mijn spelletjes shows {got}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#btn-sections").scroll_into_view_if_needed()
+    page.locator("#btn-sections").tap()
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    page.locator("#screen-sections [data-section='puzzles'] [data-section-on='true']").tap()
+    page.wait_for_timeout(150)
+    page.locator("#screen-sections [data-go='settings']").tap()
+    page.locator("#screen-settings [data-go='home']").tap()
+    page.wait_for_timeout(300)
+    got = page.evaluate("[...document.querySelectorAll('#fav-group .tile')].map((t) => t.dataset.fav)")
+    if got != ["treintje", "piano"]:
+        problems.append(f"{label}: with Puzzels on again Mijn spelletjes shows {got}")
+    page.screenshot(path=str(SHOTS / "secties-fav.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
 
 
 def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
@@ -26839,6 +27066,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
+         "secties": (secties_hidden, secties_flow, secties_fav),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -27044,6 +27272,9 @@ FULL_RUN = [
     ("test_build", test_build),
     ("verify_prod", verify_prod),
     ("home_grid", home_grid),
+    ("secties_hidden", secties_hidden),
+    ("secties_flow", secties_flow),
+    ("secties_fav", secties_fav),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),
