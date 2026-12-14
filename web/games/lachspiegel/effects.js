@@ -75,7 +75,7 @@ const GLSL = Object.freeze({
   bol: 'vec2 d = p - 0.5; float r = length(d); float s = r / R; if (s < 1.0 && r > 0.0) p = 0.5 + d / r * R * pow(s, 1.85 + 0.15 * sin(t * 2.2));',
   golf: 'p.x = p.x + 0.06 * sin(p.y * 17.0 + t * 3.1);',
   knijp: 'vec2 d = p - 0.5; float r = length(d); float s = r / R; if (s < 1.0 && r > 0.0) p = 0.5 + d / r * R * pow(s, 0.5);',
-  rek: 'float dy = p.y - 0.5; float k = 2.1 + 0.35 * sin(t * 2.4); p.y = 0.5 + sign(dy) * 0.5 * pow(min(1.0, abs(dy) * 2.0), k);',
+  rek: 'float dy = p.y - 0.5; float a = min(1.0, abs(dy) * 2.0); float k = 2.1 + 0.35 * sin(t * 2.4); if (a > 0.0) p.y = 0.5 + sign(dy) * 0.5 * pow(a, k);', // no pow(0, k): NaN on some GPUs
   tweeling: 'if (p.x >= 0.5) p.x = 1.0 - p.x;',
   draaikolk: 'vec2 d = p - 0.5; float s = length(d) / R; if (s < 1.0) { float a = 2.6 * (1.0 - s) * (1.0 - s) * (1.0 + 0.25 * sin(t * 1.3)); float c = cos(a); float n = sin(a); p = 0.5 + vec2(d.x * c - d.y * n, d.x * n + d.y * c); }',
 });

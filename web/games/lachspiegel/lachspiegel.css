@@ -110,8 +110,8 @@
   .lsp-strip { grid-column: 2; grid-row: 2; align-self: center; }
   .lsp-done { grid-column: 2; grid-row: 3; min-width: 0; width: 100%; }
 }
-/* short upright phones (320x568): smaller effect buttons, so the mirror keeps its room */
-@media (orientation: portrait) and (max-height: 640px) {
+/* short upright phones (320x568) and phones sideways: the effect buttons as pictures only, so the mirror keeps its room */
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) {
   .lsp-pick { min-width: 52px; min-height: 52px; padding: 4px; justify-content: center; }
   .lsp-pick .lsp-fx-svg { width: 36px; height: 36px; }
   /* the picture alone; the name stays the button's name for screen readers */

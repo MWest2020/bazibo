@@ -25998,6 +25998,13 @@ def lsp_flow(browser, base, problems):
                 b = page.locator(sel).bounding_box()
                 if not bz_on_screen(b, w, h):
                     problems.append(f"{label}: at {w}x{h} {sel} is off screen: {b}")
+            strip_box, done_box = page.locator("#lsp-strip").bounding_box(), page.locator("#lsp-done").bounding_box()
+            if bz_overlap(strip_box, done_box):
+                problems.append(f"{label}: at {w}x{h} the effect row runs under Klaar: {strip_box} {done_box}")
+            for b in page.locator("#lsp-strip .lsp-pick").all():
+                bb = b.bounding_box()
+                if bb["width"] < 48 or bb["height"] < 48 or not bz_on_screen(bb, w, h):
+                    problems.append(f"{label}: at {w}x{h} an effect button of {bb}")
             v = page.locator(".lsp-view").bounding_box()
             if v["height"] < 120 or v["width"] < 120:
                 problems.append(f"{label}: at {w}x{h} the mirror is {v}")
@@ -26025,6 +26032,11 @@ def lsp_flow(browser, base, problems):
         if lsp_open(page, "draaikolk", label, problems, gate=False):
             page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
             lsp_off(page, label, "pagehide", problems)
+            if lsp_state(page)["mode"] != "paused" or not page.locator("#lsp-cam-on").is_visible():
+                problems.append(f"{label}: after pagehide {lsp_state(page)}, Camera aan visible {page.locator('#lsp-cam-on').is_visible()}")
+            page.locator("#lsp-cam-on").tap()
+            if not bz_wait(page, "window.__bubbels.lachspiegel.state().mode === 'live'", 8000):
+                problems.append(f"{label}: Camera aan after pagehide: {lsp_state(page)}")
         # home and back in: a new visit asks the gate again
         page.locator("#lsp-back").tap() if where(page)[0] == "lachspiegel" else None
         page.wait_for_timeout(150)
@@ -26107,10 +26119,60 @@ def lsp_more(browser, base, problems):
             problems.append(f"{label}: a refused camera shows {where(page)} {title!r} {card_buttons(page)}")
         page.screenshot(path=str(SHOTS / "lachspiegel-refused-390x844.png"))
         vm_axe(page, "lachspiegel-refused", problems)
+        if where(page)[0] != "lachspiegel-menu":
+            problems.append(f"{label}: the refused card is not over the menu: {where(page)}")
         page.click("#ov-buttons button")
         page.wait_for_timeout(200)
         if where(page) != ["lachspiegel-menu", False] or lsp_state(page)["live"]:
             problems.append(f"{label}: OK after a refused camera: {where(page)} {lsp_state(page)}")
+        bz_done(label + " refused", page, errors, foreign, problems)
+        ctx.close()
+        # a camera that comes late: the child left while it was asked; when it comes, every track is ended at once
+        slow = ("(() => { const md = navigator.mediaDevices; if (!md) return; const g = md.getUserMedia.bind(md);"
+                " md.getUserMedia = (c) => new Promise((ok, no) => setTimeout(() => g(c).then(ok, no), 1500)); })();")
+        for how in ("back", "pagehide"):
+            ctx, page, errors, foreign = lsp_ctx(cb, origin, init=(slow,))
+            lsp_to_menu(page)
+            page.locator("#lsp-menu .lsp-fx-card[data-fx='wiebel']").tap()
+            page.wait_for_timeout(150)
+            page.click("#ov-buttons button >> nth=0")
+            solve_gate(page, "nl")
+            page.wait_for_timeout(300)
+            if lsp_state(page)["mode"] != "opening":
+                problems.append(f"{label}: a slow camera: not opening {lsp_state(page)}")
+            if how == "back":
+                page.locator("#lsp-back").tap()
+            else:
+                page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
+            page.wait_for_timeout(2200)
+            if page.evaluate(LSP_LIVE) or lsp_state(page)["live"] or page.evaluate("window.__gum") != 1:
+                problems.append(f"{label}: a slow camera after {how}: {page.evaluate(LSP_LIVE)} live tracks, {lsp_state(page)}")
+            bz_done(f"{label} slow {how}", page, errors, foreign, problems)
+            ctx.close()
+        # without the full version (the website as players have it, the flag forced on): the row and a tap on the
+        # mirror only ever reach the three free effects
+        ctx, page, errors, foreign = lsp_ctx(cb, base, init=(release_on(LSP_ON),))
+        lsp_to_menu(page)
+        if lsp_open(page, "wiebel", label, problems):
+            picks = page.eval_on_selector_all("#lsp-strip .lsp-pick", "els => els.map((e) => e.dataset.fx)")
+            if picks != ["wiebel", "bol", "golf"]:
+                problems.append(f"{label}: without the full version the row has {picks}")
+            seen = []
+            for _ in range(4):
+                page.locator("#lsp-stage").tap()
+                page.wait_for_timeout(150)
+                seen.append(lsp_state(page)["effect"])
+            if seen != ["bol", "golf", "wiebel", "bol"]:
+                problems.append(f"{label}: without the full version a tap on the mirror goes {seen}")
+            # the keyboard: the focus stays on a picked button
+            page.locator("#lsp-strip .lsp-pick[data-fx='golf']").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(150)
+            if page.evaluate("document.activeElement?.dataset?.fx") != "golf" or lsp_state(page)["effect"] != "golf":
+                problems.append(f"{label}: Enter on Golven: focus on {page.evaluate('document.activeElement?.id || document.activeElement?.tagName')}, {lsp_state(page)}")
+            page.locator("#lsp-done").tap()
+            lsp_off(page, label, "Klaar (free)", problems)
+        bz_done(label + " free", page, errors, foreign, problems)
         ctx.close()
         # the dark look
         dark = seeded({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "theme": "dark"}, "purchase": {"owned": False}})

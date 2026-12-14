@@ -287,13 +287,15 @@ export function createLachspiegel(shell) {
     if (!raf) raf = requestAnimationFrame(loop);
   }
 
+  /** A refused or missing camera: back to the menu, with a calm card over it (OK and the back button both close it). */
   function noCamera(kind) {
     stopCamera();
     mode = 'off';
+    shell.show('lachspiegel-menu');
     shell.showOverlay({
       title: t('lsp.noCamTitle'),
       text: t(kind === 'denied' ? 'lsp.noCamDenied' : 'lsp.noCamNone'),
-      buttons: [[t('common.ok'), 'big primary', leave]],
+      buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]],
     });
   }
 
@@ -368,9 +370,10 @@ export function createLachspiegel(shell) {
     }
   });
   window.addEventListener('pagehide', () => {
-    if (stream) {
-      stopCamera();
+    if (stream || mode === 'opening' || mode === 'live') {
+      stopCamera(); // also a camera still being asked for: camGen drops it when it comes
       mode = 'paused';
+      if (onScreen('lachspiegel')) render();
     }
   });
 
@@ -391,7 +394,7 @@ export function createLachspiegel(shell) {
     for (const id of EFFECTS) {
       const isLocked = meta.isLocked(id, owned());
       const name = t(`lsp.fx.${id}`);
-      const card = optionCard({ art: effectSvg(id), title: name, sub: t(`lsp.sub.${id}`), locked: isLocked, cls: 'lsp-fx-card', label: isLocked ? t('lsp.lockedAria', { name, sub: t(`lsp.sub.${id}`) }) : '' });
+      const card = optionCard({ art: effectSvg(id), title: name, sub: t(`lsp.sub.${id}`), locked: isLocked, cls: 'lsp-fx-card' });
       card.dataset.fx = id;
       card.addEventListener('click', () => {
         tap();
@@ -407,6 +410,7 @@ export function createLachspiegel(shell) {
     if (!open().includes(effect)) effect = open()[0];
     $('#lsp-title').textContent = t(`lsp.fx.${effect}`);
     const strip = $('#lsp-strip');
+    const focused = document.activeElement?.closest?.('#lsp-strip .lsp-pick')?.dataset.fx; // kept on its button after the rebuild
     strip.textContent = '';
     for (const id of open()) {
       const b = document.createElement('button');
@@ -422,6 +426,7 @@ export function createLachspiegel(shell) {
       });
       strip.appendChild(b);
     }
+    if (focused) strip.querySelector(`.lsp-pick[data-fx="${focused}"]`)?.focus({ preventScroll: true });
     const paused = mode === 'paused';
     $('#lsp-cam-on').hidden = !paused;
     $('#screen-lachspiegel').dataset.mode = mode;
