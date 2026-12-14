@@ -19344,7 +19344,7 @@ def peuterregel(browser, base, problems):
         boxes = page.eval_on_selector_all("#ke-options .ke-opt", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width, r.height]; })")
         if any(min(b[2], b[3]) < 48 for b in boxes):
             problems.append(f"{label} keuken q{qi + 1}: a picture button under 48 px: {boxes}")
-        if len(boxes) == 4 and len({b[1] for b in boxes}) != 2:
+        if len(boxes) == 4 and (len({b[0] for b in boxes}) != 2 or len({b[1] for b in boxes}) != 2):
             problems.append(f"{label} keuken q{qi + 1}: four pictures not two by two: {boxes}")
         page.screenshot(path=str(SHOTS / f"peuterregel-keuken-q{qi + 1}-390x844.png"))
         other = next(o for o in q["options"] if o not in q["need"])
