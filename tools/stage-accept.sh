@@ -6,6 +6,7 @@
 #   _headers    X-Robots-Tag: noindex on every response;
 #   _redirects  every .html page served at its own address (tools/cf-redirects.sh). Production on
 #               Cloudflare Pages gets the same (tools/stage-prod.sh); Plesk does not redirect.
+# The website's own pages (tools/gen-site.mjs) are written again into the copy with the texts of 'test' flags in.
 # One app file is replaced, the test build (Mark, 5 Dec 2026: testers need no code or purchase):
 #   js/test-build.js  becomes tools/test-build.on.js: everything unlocked, a badge "Testversie: alles
 #               ontgrendeld" and a Settings toggle to lock it again (docs/how-to/test-links.md);
@@ -21,6 +22,9 @@ cd "$(dirname "$0")/.."
 rm -rf "$out"
 cp -R web "$out"
 cp tools/test-build.on.js "$out/js/test-build.js"
+# the website's own pages again with the texts of 'test' flags in (tools/gen-site.mjs --accept): they run no script,
+# so a site text behind a flag shows here only this way; production never gets this
+node tools/gen-site.mjs --accept "$out"
 on=$(cksum < tools/test-build.on.js | cut -d' ' -f1)  # a new badge text alone is a new cache too
 sed -i.bak "s/^const VERSION = '\([^']*\)';/const VERSION = '\1-$on-test';/" "$out/sw.js" && rm "$out/sw.js.bak"
 grep -q "^const VERSION = '[^']*-test';" "$out/sw.js" || { echo "stage-accept: could not mark the cache name in sw.js" >&2; exit 1; }

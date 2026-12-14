@@ -31,7 +31,7 @@ test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the ho
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
   const shared = (id) => Object.hasOwn(SHARED, id) && SHARED[id].length > 1 && SHARED[id].every((g) => ids.has(g)) && !ids.has(id);
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || id.startsWith('app-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, of the apps' full version, a language, a shared flag or one of the whole app`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || id.startsWith('app-') || id.startsWith('site-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, of the apps' full version, of the website, a language, a shared flag or one of the whole app`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 

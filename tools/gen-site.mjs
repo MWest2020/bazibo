@@ -16,10 +16,10 @@
 //   node tools/gen-site.mjs           write the files
 //   node tools/gen-site.mjs --check   exit 1 when a file differs from what it would write (npm test runs it too)
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES, GROUPS, WORD_GAMES } from '../web/js/games.js';
-import { released } from '../web/js/release.js';
+import { released, RELEASE, TEST } from '../web/js/release.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { BRAND } from '../web/js/brand.js';
 import { PLAY_URL } from '../web/js/store-links.js';
@@ -29,6 +29,13 @@ import { LEARN, AREAS } from './site/learn.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WEB = join(ROOT, 'web');
 for (const g of GAMES) await import(`../web/games/${g.id}/strings.js`);
+
+// A text on these pages can wait for a release flag (a part of the website, `site-…` in web/js/release.js). Its pages
+// run no script, so the flag works here: off, the text is left out; 'test', it is in the acceptance copy only, which
+// tools/stage-accept.sh writes again with `--accept <dir>` (never web/ itself, never production).
+let ACCEPT = false;
+/** Whether a website text behind flag `f` is on: for players (true), or in the acceptance copy ('test'). */
+export const textOn = (f) => released(f) || (ACCEPT && RELEASE[f] === TEST);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
 export const UPDATED = { nl: '12 december 2026', en: '12 December 2026' };
@@ -199,6 +206,9 @@ const UI = {
     more: 'Meer in',
     shot: (n) => `Schermafbeelding van ${n} in Bazibo, het gratis deel`,
     freeText: 'Elk spel heeft een gratis deel, zonder account en zonder reclame. Eén aankoop van €1 opent alles in alle spellen: in de Android-app via Google Play, op de website met een Bazibo-code. Geen abonnement.',
+    // #368 (flag 'site-een-euro'): the same, said plainer
+    freeText2: '€1 voor alles: één keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement, geen reclame en geen account. Bazibo verzamelt niets over je kind. Elk spel heeft een gratis deel. Kopen kan in de Android-app via Google Play, of op de website met een Bazibo-code.',
+    oneEuro: '<strong>€1 voor alles.</strong> Eén keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je kind.',
     howOpen: (n, gr, books) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
     footerLine: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
@@ -221,6 +231,8 @@ const UI = {
     more: 'More in',
     shot: (n) => `Screenshot of ${n} in Bazibo, the free part`,
     freeText: 'Every game has a free part, with no account and no ads. One purchase of €1 opens everything in every game: in the Android app through Google Play, on the website with a Bazibo code. No subscription.',
+    freeText2: '€1 for everything: pay once and everything in every game opens. No separate packs, no subscription, no ads and no account. Bazibo collects nothing about your child. Every game has a free part. You can buy it in the Android app through Google Play, or on the website with a Bazibo code.',
+    oneEuro: '<strong>€1 for everything.</strong> Pay once and everything in every game opens. No separate packs, no subscription. Bazibo collects nothing about your child.',
     howOpen: (n, gr, books) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. It works in the browser, offline too after the first visit, and as an app for Android.`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
     footerLine: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
@@ -365,7 +377,7 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <h2>${u.does}</h2>
   <p>${g.does[lang]}</p>
   <h2>${u.free}</h2>
-  <p>${u.freeText}</p>${area}${school}
+  <p>${textOn('site-een-euro') ? u.freeText2 : u.freeText}</p>${area}${school}
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
   <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang])))}</p>
     </div>
@@ -403,7 +415,7 @@ ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title
   <p>${nl
     ? `${groupList('nl')}, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.`
     : `${groupList('en')}, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.`}</p>
-  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
+${textOn('site-een-euro') ? `  <p class="lead">${u.oneEuro}</p>\n` : ''}  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${groups}`;
   const title = nl ? `Alle spellen: kinderspelletjes 3–10 jaar – ${BRAND.name}` : `All games: kids' games for ages 3–10 – ${BRAND.name}`;
   const description = nl
@@ -694,8 +706,18 @@ ${out.join('\n')}
 
 // ---------- all files ----------
 
-/** { path under web/: content } for every file this tool writes. */
-export function siteFiles() {
+/** { path under web/: content } for every file this tool writes; `accept`: the acceptance copy's (textOn). */
+export function siteFiles({ accept = false } = {}) {
+  const was = ACCEPT;
+  ACCEPT = accept;
+  try {
+    return writeAll();
+  } finally {
+    ACCEPT = was;
+  }
+}
+
+function writeAll() {
   const games = siteGames();
   const files = {};
   const pairs = [...HAND_PAIRS];
@@ -726,7 +748,19 @@ function stale(files) {
   return out;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--accept')) {
+  // the acceptance copy (tools/stage-accept.sh): the same pages with the website texts of 'test' flags in, written
+  // into that copy only
+  const out = process.argv[process.argv.indexOf('--accept') + 1];
+  if (!out || resolve(out) === resolve(WEB)) {
+    console.error('usage: node tools/gen-site.mjs --accept <a staged copy of web/, never web/ itself>');
+    process.exit(2);
+  }
+  for (const [p, content] of Object.entries(siteFiles({ accept: true }))) {
+    mkdirSync(dirname(join(out, p)), { recursive: true });
+    writeFileSync(join(out, p), content);
+  }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = siteFiles();
   const check = process.argv.includes('--check');
   let bad = 0;

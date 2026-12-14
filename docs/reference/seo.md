@@ -37,6 +37,14 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   [site facts](site-facts.md); `npm test` fails without), its README row and its Plannen / Roadmap line
   before its flag turns on, or the generator stops; its screenshot may follow (the page shows none until then).
 - `/nl/spellen/` and `/en/games/`: every game by group.
+- **A text behind a release flag** (a part of the website, `site-…` in `web/js/release.js`): the pages run no script, so
+  the generator decides (`textOn`): `true` writes the text into `web/`; `'test'` leaves it out of `web/` and
+  `tools/stage-accept.sh` writes the pages again into the acceptance copy with `node tools/gen-site.mjs --accept
+  <dir>` (it refuses `web/` itself), so the text shows on bazibo-accept and the PR previews only; production
+  (`tools/stage-prod.sh`) never runs it. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026): "€1 voor alles. Eén keer
+  betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je
+  kind." on `/nl/spellen/` and `/en/games/`, said plainer in every game page's "Gratis en volledig", and a line under
+  the home tiles on the website only (main.js, never in an app) (`tests/site-een-euro.test.js`).
 - `/nl/leerkrachten/` and `/en/teachers/`: why it suits a school, opening a game on the whiteboard (there is
   no link that opens one game: the app has none), the games per groep, the learning areas by topic (no
   kerndoel numbers, "niet door SLO beoordeeld"; [AI search](ai-search.md#kerndoelen)).

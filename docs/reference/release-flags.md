@@ -76,6 +76,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
   a stored list stays as it is. Smoke parts `secties_hidden`, `secties_flow` (part `secties`).
+  `'test'`, waiting for his "live" (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
+  `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
+  je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
+  shown on accept through `gen-site.mjs --accept` ([seo](seo.md#game-pages)); off: the texts as before. The store
+  listings are not touched (they go with a store release, on Mark's word).
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
   Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
   off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save
