@@ -25,7 +25,8 @@ const K = allStrings();
 const closed = (d) => /^M/.test(d) && /Z$/.test(d) && !/[^MLHVQCATZ0-9 .,\-e]/.test(d) && d.split('M').length === 2;
 // both off, as after a kill (promote.yml writes false over true): exactly as before. Live since 11 Dec 2026,
 // so every test starts from here and turns on only what it names.
-const OFF = resolveFlags({ ...RELEASE, [BG_FLAG]: false, [MORE_FLAG]: false }, false);
+// 'kunst-polish' off too: it redraws the fish's and the bird's tails (tests/kunst-attached.test.js covers it on)
+const OFF = resolveFlags({ ...RELEASE, [BG_FLAG]: false, [MORE_FLAG]: false, 'kunst-polish': false }, false);
 const on = (flags) => useFlags(resolveFlags({ ...OFF, ...flags }, false));
 const BOTH = { [BG_FLAG]: true, [MORE_FLAG]: true };
 useFlags(OFF);

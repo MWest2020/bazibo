@@ -21293,7 +21293,7 @@ def planeten_layouts(browser, base, problems):
 
 # the world's book alone: the other books' flags forced off (both true since Mark's "ja lage landen live en esopet
 # live", 11 Dec 2026), so this part keeps checking the one book Van over de wereld
-VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False}
+VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False, "verhalen-omusubi2": False}  # Rijstbal part 2 off: this part counts the five world covers (verhalen_omusubi has it on)
 VH_STORIES = ["schildpad", "anansi", "rijstbal", "olifanten", "feest"]
 
 
@@ -22116,7 +22116,7 @@ def verhalen_books(browser, base, problems):
 
 # Uit de Lage Landen (flag verhalen-lage-landen, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
-LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False}  # Esopet off: this part counts the books
+LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False, "verhalen-omusubi2": False}  # Esopet off: this part counts the books; Rijstbal part 2 off: and the five world covers
 LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
 LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "kinderdijk": "Kinderdijk", "aardmannetjes": "Limburg", "beiaard": "Dendermonde"}
 
@@ -22262,7 +22262,7 @@ def verhalen_lage_landen(browser, base, problems):
         bz_done(lab, page, errors, foreign, problems)
         ctx.close()
 
-# De rollende rijstbal's song and second part (flag verhalen-omusubi2, 'test': Mark's mail of 11 Dec 2026, "moge de muizen
+# De rollende rijstbal's song and second part (flag verhalen-omusubi2, live since his "Live zetten" of 14 Dec 2026; Mark's mail of 11 Dec 2026, "moge de muizen
 # omusubi kororin zingen (tekst zegt het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version").
 OMUSUBI_ON = {"verhalen": True, "verhalen-omusubi2": True}
 OMUSUBI_SONG = "Omusubi kororin, sutton ton!"
@@ -22276,7 +22276,7 @@ def vh_song(page):
 
 
 def verhalen_omusubi(browser, base, problems):
-    """De rollende rijstbal with its song and second part. Off (the flag forced off, as for players while it is 'test'):
+    """De rollende rijstbal with its song and second part. Off (the flag forced off, as a kill leaves it):
     five covers on the shelf, page 3 as it is live ("Kororin, kororin!" in the sentence, no sung line), Nog een verhaal
     after it to De olifanten en de muizen. On, at 390x844 by real touch under the real CSP with the full version: the
     cover of De rollende rijstbal, deel 2 right after the first part, "uit Japan"; the first part read by real swipes,
@@ -22546,7 +22546,7 @@ def verhalen_turns(browser, base, problems):
 
 # Esopet (flag verhalen-esopet, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
 # fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
-ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False}  # Lage Landen off: this part counts the books
+ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False, "verhalen-omusubi2": False}  # Lage Landen off: this part counts the books; Rijstbal part 2 off: and the five world covers
 ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
 
 

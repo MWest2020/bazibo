@@ -100,7 +100,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels and weetjes are previews (#367, #370).
-const WAITING = ['tafels', 'weetjes', 'verhalen-omusubi2', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site'];
+const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -120,7 +120,7 @@ const LIVE_11_DEC_NIGHT = ['donker-instelling'];
 // mee live gaan, met 4 van de 10 nieuwe gratis?"): Kleurplaten's background and ten more pictures (#345).
 const LIVE_11_DEC_KLEUREN = ['kleuren-achtergrond', 'kleuren-meer'];
 // Live on Mark's "ja lage landen live en esopet live" (mail of 11 Dec 2026, 22:29): two more books on the Boekenplank.
-// (verhalen-omusubi2 he did not name: it stays 'test', above.)
+// (verhalen-omusubi2 he did not name then; it went live on 14 Dec, below.)
 const LIVE_11_DEC_BOOKS = ['verhalen-lage-landen', 'verhalen-esopet'];
 // Live on Mark's "Top zo goed, mag live" (mail of 12 Dec 2026, 12:59, on the boards per age and the dot-to-dot
 // lines of #359): Kamertje verhuren.
@@ -140,8 +140,13 @@ test("the apps' code flags are on (or false after a kill); the website's iOS lin
 // Live on Mark's "Verder mag kerst live" (mail of 13 Dec 2026, 22:28): Kerstsfeer, on bazibo.nl and in store version 1.19.2.
 const LIVE_13_DEC_KERST = ['kerst'];
 
-test("the parts Mark said live on 11, 12 and 13 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+// Live on 14 Dec 2026, on bazibo.nl and in the store version after 1.19.2: the art polish on Mark's "top, mag live .
+// kunst live" (mail of 14 Dec 2026, 12:04; #405), and De rollende rijstbal's song and part 2 on his "Live zetten"
+// (reply to the digest of 14 Dec 2026; #342).
+const LIVE_14_DEC = ['kunst-polish', 'verhalen-omusubi2'];
+
+test("the parts Mark said live on 11, 12, 13 and 14 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
