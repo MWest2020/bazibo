@@ -206,7 +206,8 @@ export function makeQuestion(tier, k, r) {
 }
 
 /** A round: ROUND_LEN questions going through the tier's kinds, from a seed (pure). `peuter` (the release flag
- *  'peuterregel', js/peuter.js): in 3-5 two beads to choose from, the right one and one that is not in the string;
+ *  'peuterregel', js/peuter.js): in 3-5 two beads to choose from, the right one and another, one that is not on the
+ *  string when the question had one (an ABC string's three choices are all on it);
  *  the trim has a stream of its own, so the round is otherwise exactly the same. */
 export function makeRound({ tier, seed, peuter = false }) {
   if (!KINDS[tier]) throw new Error(`no tier ${tier}`);

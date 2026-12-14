@@ -1796,6 +1796,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ke-options { width: 100%; gap: calc(8px * var(--bz-ui)); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :where(html.groot-scherm) .ke-options.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 :where(html.groot-scherm) .ke-options.odd { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(html.groot-scherm) .ke-options.fill.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :where(html.groot-scherm) .ke-options.steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :where(html.groot-scherm) .ke-opt { min-width: 0; min-height: calc(64px * var(--bz-ui)); flex-direction: column; gap: calc(2px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)) calc(4px * var(--bz-ui)) calc(5px * var(--bz-ui)); border: 0; border-radius: calc(16px * var(--bz-ui)); background: #fff; font: 800 0.8rem/1.1 var(--font); box-shadow: 0 calc(4px * var(--bz-ui)) 0 #e6d3b3; }
 :where(html.groot-scherm) .ke-opt .ke-pic { width: clamp(calc(38px * var(--bz-ui)), 11vw, calc(60px * var(--bz-ui))); height: clamp(calc(38px * var(--bz-ui)), 11vw, calc(60px * var(--bz-ui))); flex: none; }
@@ -1826,6 +1827,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (min-height: 740px) { :where(html.groot-scherm) .ke-say { font-size: 1.05rem; } }
 @media (min-width: 700px) and (min-height: 700px) { :where(html.groot-scherm) .ke-options.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 700px) and (min-height: 700px) { :where(html.groot-scherm) .ke-options.odd { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 700px) and (min-height: 700px) { :where(html.groot-scherm) .ke-options.fill.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 700px) and (min-height: 700px) { :where(html.groot-scherm) .ke-opt .ke-pic { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); } }
 @media (min-width: 700px) and (min-height: 700px) { :where(html.groot-scherm) .ke-cook { width: calc(84px * var(--bz-ui)); height: calc(101px * var(--bz-ui)); } }
 @media (max-height: 640px) { :where(html.groot-scherm) #ke-stage { gap: calc(6px * var(--bz-ui)); padding-bottom: calc(6px * var(--bz-ui)); } }

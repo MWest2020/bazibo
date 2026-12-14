@@ -437,6 +437,8 @@ export function createKeuken(shell) {
     if (it.kind !== 'steps') game.tried.add(id);
     sfx.boop();
     if (game.tries >= MAX_TRIES) game.help = true;
+    // with 'peuterregel' a 3-5 fill has one choice that does not fit: once it was tried, what is left glows
+    if (it.kind === 'fill' && game.tried.size >= it.options.length - it.need.length) game.help = true;
     say(cookLine(it, { say: 'try', res: r, id, help: game.help }));
     renderOptions();
     const again = document.querySelector(`#ke-options .ke-opt[data-id="${CSS.escape(id)}"]`) || btn;

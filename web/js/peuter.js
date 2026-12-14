@@ -27,15 +27,17 @@ export function draw(seed) {
 
 /**
  * The choices of a question for the youngest: every right one, and of the rest only `wrong` (1), picked by
- * `seed` from those `prefer` likes (what plainly does not fit), else from all the rest. The order stays as it was.
+ * `seed` from those `prefer` likes (what plainly does not fit) first, then from the rest. The order stays as it was.
  */
 export function peuterOptions(options, isRight, seed, { prefer = null, wrong = PEUTER_WRONG } = {}) {
   const rest = options.filter((o) => !isRight(o));
   if (rest.length <= wrong) return options.slice();
   const liked = prefer ? rest.filter(prefer) : [];
-  const from = liked.length ? liked : rest;
+  const others = rest.filter((o) => !liked.includes(o));
   const keep = new Set();
-  const pool = from.slice();
-  for (let k = 0; k < wrong && pool.length; k++) keep.add(pool.splice(Math.floor(draw(`${seed}:${k}`) * pool.length), 1)[0]);
+  // the liked ones first, then the rest when there are too few
+  for (const pool of [liked.slice(), others.slice()]) {
+    while (keep.size < wrong && pool.length) keep.add(pool.splice(Math.floor(draw(`${seed}:${keep.size}`) * pool.length), 1)[0]);
+  }
   return options.filter((o) => isRight(o) || keep.has(o));
 }

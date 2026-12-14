@@ -1,5 +1,5 @@
 // Peuterregel (#366, release flag 'peuterregel', js/peuter.js): in a 3-5 question at most one choice does not fit.
-// Kralenketting 3-5: two beads, the right one and one that is not on the string; Keukentje 3-5 "Wat hoort
+// Kralenketting 3-5: two beads, the right one and another (not on the string when it had one); Keukentje 3-5 "Wat hoort
 // erbij?": the dish's own things and one more. With the flag off every round exactly as before; 6-7 and 8-10
 // never change; every trimmed question still has its answers among the choices (it can be finished).
 import { test } from 'node:test';
@@ -36,7 +36,7 @@ test('peuterOptions: every right one, one that does not fit (a preferred one whe
   for (let s = 0; s < 1000; s++) assert.ok(draw(s) >= 0 && draw(s) < 1);
 });
 
-test('Kralenketting: the flag off is exactly as before; 3-5 with it on: two beads, one right, the other not on the string', () => {
+test('Kralenketting: the flag off is exactly as before; 3-5 with it on: two beads, one right, the other not on the string when it had one', () => {
   for (const tier of kralen.TIER_IDS) {
     for (let s = 0; s < SEEDS; s++) {
       const seed = kralen.hashSeed(`peuter:${tier}:${s}`);
@@ -104,4 +104,10 @@ test('the screens pass the flag to the rounds', () => {
     assert.ok(src.includes(call), file);
     assert.ok(src.includes("import { PEUTERREGEL } from '../../js/peuter.js';"), file);
   }
+});
+
+test('peuterOptions: with more wrong ones wanted than preferred, the rest tops them up', () => {
+  const out = peuterOptions(['A', 'b', 'c', 'd'], (o) => o === 'A', 'top', { prefer: (o) => o === 'b', wrong: 2 });
+  assert.equal(out.length, 3);
+  assert.ok(out.includes('A') && out.includes('b'));
 });
