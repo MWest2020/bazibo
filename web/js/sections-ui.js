@@ -62,8 +62,12 @@ export function setupSections(deps) {
   const note = document.createElement('p');
   note.className = 'sections-note';
   note.id = 'sections-note';
-  note.setAttribute('aria-live', 'polite');
-  scroll.append(lead, list);
+  // what a tap on the quiet Uit says again, for a screen reader (the line under the section stays as it is)
+  const say = document.createElement('p');
+  say.className = 'sections-say';
+  say.setAttribute('aria-live', 'polite');
+  let sayTimer = 0;
+  scroll.append(lead, list, say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -137,8 +141,9 @@ export function setupSections(deps) {
     const ids = present();
     if (!on && b.getAttribute('aria-disabled') === 'true') {
       // said again (the live region), next to the section
-      note.textContent = '';
-      setTimeout(() => (note.textContent = t('sections.last')), 30);
+      say.textContent = '';
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(() => (say.textContent = t('sections.last')), 30);
       return;
     }
     const hidden = current();

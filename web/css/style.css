@@ -599,6 +599,7 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .sections-row .setting-text { font-size: 0.95rem; }
 .sections-row .seg-btn[aria-disabled="true"] { color: var(--bz-ink-quiet); border-style: dashed; }
 .sections-note { max-width: 480px; margin: 12px auto 0; font-weight: 800; color: var(--bz-ink); text-align: center; }
+.sections-say { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Settings as tiles (flag 'instellingen-tegels', js/settings-tiles.js, Mark's "Variant A"): Taal and Geluid in
    one row on top, then two groups of tiles like the home screen; the old blocks stay in the page, hidden,
    because every tile presses their buttons. A last tile alone in its row takes the whole row. */
