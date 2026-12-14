@@ -2917,6 +2917,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .wj-more { font-size: clamp(1.05rem, 1vh + 0.7rem, 1.35rem); font-weight: var(--bz-weight-text); }
 :where(html.groot-scherm) [data-age="t3"] .wj-art { width: min(52vw, 26vh, calc(240px * var(--bz-ui))); }
 :where(html.groot-scherm) .wj-done { flex-direction: column; gap: var(--bz-space-3); padding-top: var(--bz-space-4); }
+:where(html.groot-scherm) .wj-status { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); margin: calc(-1px * var(--bz-ui)); padding: 0; clip: rect(0 0 0 0); border: 0; }
 :where(html.groot-scherm) .wj-done-title { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); }
 :where(html.groot-scherm) .wj-done-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); }
 :where(html.groot-scherm) .wj-do { max-width: 30em; padding: var(--bz-space-3) var(--bz-space-4); border-radius: var(--bz-radius-l); background: var(--bz-group-tint); }
@@ -2927,7 +2928,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .wj-done-actions { flex-direction: column; gap: var(--bz-space-3); width: 100%; }
 :where(html.groot-scherm) .wj-done-week { width: 100%; max-width: 30em; }
 :where(html.groot-scherm) .wj-done-week .wj-week-opt { margin-top: var(--bz-space-2); }
-:where(html.groot-scherm) .wj-grid { padding-top: var(--bz-space-2); }
+:where(html.groot-scherm) .wj-grid { width: 100%; max-width: calc(560px * var(--bz-ui)); margin: 0 auto; padding-top: var(--bz-space-2); padding-bottom: var(--bz-space-4); }
 :where(html.groot-scherm) .wj-week-grid { grid-template-columns: repeat(auto-fill, minmax(calc(118px * var(--bz-ui)), 1fr)); }
 :where(html.groot-scherm) .wj-thumb .option-art > svg { background: #fffaf0; padding: 8%; }
 :where(html.groot-scherm) .wj-nav { flex: none; gap: var(--bz-space-3); }

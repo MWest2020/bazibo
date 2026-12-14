@@ -65,6 +65,28 @@ the only save).
 - **Reviewed:** an independent fact review by agy (Gemini) of every card in the three languages and every source
   (below, and on the PR).
 
+### The independent fact review (agy, 14 Dec 2026)
+
+agy (Gemini, headless, read-only) checked all 30 cards in the three languages, the eight things to do and every source
+(by web search; it could not open pages itself, so the pages were opened by us, see above). 2 high, 11 medium and 15 low
+findings; what changed:
+
+- **High:** the butterfly no longer says it does *not* taste with its tongue (butterflies have taste sensors on the
+  proboscis too): it "can taste with the tips of its legs", and drinks nectar with its roltong "like a straw". The
+  tortoise no longer says growth rings show its age (a known myth, although a zoo page says it): "the shell grows along
+  with it".
+- **Medium, changed:** lions are the only cats that live in *big* groups (male cheetahs live in pairs); the frog starts
+  as an egg; the rabbit's teeth "do not get too long"; German Giraffe "das höchste Tier" (not "größte", the elephant is);
+  English "sheep recognise people they know"; the goat "sees wide" and its pupil stays "level" ("vlak", "waagerecht");
+  the ladybird's colour "says: I taste nasty, leave me alone" (no birds); "Teken je lievelingsdier".
+- **Low, changed:** the cow chews "again" (not exactly twice); the bee finds flowers "with lots of nectar"; geese behind
+  the leader; the mole's fur "can lie either way"; starfish in the plural; bats "make" high sounds; dog "voetkussentjes";
+  "Leg alles voorzichtig terug"; "het zwarte stipje" (the question no longer gives the answer); German grammar fixes.
+- **Kept:** the mouse's poor eyes and whiskers in the dark: agy could not find it by search, but Zodion's page says it
+  ("Het gezichtsvermogen van huismuizen is slecht ontwikkeld, ze verplaatsen zich in het donker door te tasten met hun
+  snorharen"). The German fox line keeps its word order, as "Sie" at the start of a sentence is never used in German
+  strings (`tests/i18n-de.test.js`).
+
 | Card | Sources |
 |---|---|
 | olifant | [nationalzoo.si.edu](https://nationalzoo.si.edu/animals/asian-elephant), [animals.sandiegozoo.org](https://animals.sandiegozoo.org/animals/elephant) |
@@ -115,6 +137,7 @@ animal and no AI picture.
   thing to do, the free part, the release flag, the back button, and that nothing but the age is saved or sent.
 - Smoke part `weetjes` (`tests/smoke.py`): `weetjes_hidden` (nothing while the flag is off), then with the flag on at
   390x844 under the real CSP by real taps: the tile on the Boekenplank, the three ages, today's stack card by card to
-  Klaar voor vandaag by the arrows and a swipe, the wiggle, the week's cards in the fold offering only OK on the web,
-  then with everything open the week's cards; the card at every age at 320x568, 844x390 and 768x1024 with nothing off
+  Klaar voor vandaag by the arrows, the keys and swipes (also across the picture, which then does not wiggle; back from
+  the end card), the end card said aloud, the wiggle, the Android back, the week's cards in the fold offering only OK on the web,
+  then with everything open the week's cards and the Android back from a card of the week; the card at every age at 320x568, 844x390 and 768x1024 with nothing off
   screen and no sideways scroll, the dark look, German, and axe on the menu, a card and the end card.

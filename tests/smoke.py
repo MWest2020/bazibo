@@ -20519,10 +20519,10 @@ def wj_state(page):
     return page.evaluate("window.__bubbels.weetjes.state()")
 
 
-def wj_swipe(cdp, page, dx):
-    """One finger across the card, sideways by dx px (touch events)."""
-    b = page.locator("#wj-stage").bounding_box()
-    x, y = b["x"] + b["width"] / 2 - dx / 2, b["y"] + b["height"] * 0.55
+def wj_swipe(cdp, page, dx, on=None):
+    """One finger across the card (or starting on element `on`), sideways by dx px (touch events)."""
+    b = page.locator(on or "#wj-stage").bounding_box()
+    x, y = b["x"] + b["width"] / 2 - dx / 2, b["y"] + b["height"] * (0.5 if on else 0.55)
     cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
     for k in range(1, 7):
         cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 6, "y": y + 2 * k / 6, "id": 1}]})
@@ -20647,10 +20647,16 @@ def weetjes_flow(browser, base, problems):
     wj_swipe(cdp, page, 160)  # left to right: back
     if wj_state(page)["i"] != 1:
         problems.append(f"{label}: a swipe back went to card {wj_state(page)['i']} (want 1)")
+    # a swipe that starts on the picture turns the card, and the new card does not wiggle
+    wj_swipe(cdp, page, -120, on="#wj-art")
+    page.wait_for_timeout(120)
+    if wj_state(page)["i"] != 2 or page.evaluate("document.querySelector('#wj-art').classList.contains('wiggle')"):
+        problems.append(f"{label}: a swipe across the picture: card {wj_state(page)['i']}, wiggle {page.evaluate('document.querySelector(\'#wj-art\').classList.contains(\'wiggle\')')}")
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(80)
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(80)
-    page.locator("#wj-next").tap()
-    page.wait_for_timeout(150)
+    wj_swipe(cdp, page, -180)  # onto the end card
     st = wj_state(page)
     if not st["done"] or not page.is_visible("#wj-done") or page.is_visible("#wj-card"):
         problems.append(f"{label}: after the last card {st}, the end card visible {page.is_visible('#wj-done')}")
@@ -20661,8 +20667,17 @@ def weetjes_flow(browser, base, problems):
     buttons = page.locator("#wj-done button").all_inner_texts()
     if any(("meer" in b.lower() and "deze week" not in b.lower()) for b in buttons):
         problems.append(f"{label}: the end card offers {buttons}")
+    if "Klaar voor vandaag" not in page.text_content("#wj-status"):
+        problems.append(f"{label}: the end card is not said aloud ({page.text_content('#wj-status')!r})")
     page.screenshot(path=str(SHOTS / "weetjes-done-390x844.png"))
     vm_axe(page, "weetjes-done", problems)
+    wj_swipe(cdp, page, 180, on="#wj-do-text")  # back from the end card (a finger on its words, not on a button)
+    if wj_state(page)["done"] or wj_state(page)["i"] != 2:
+        problems.append(f"{label}: a swipe back from the end card went to {wj_state(page)}")
+    page.locator("#wj-next").tap()
+    page.wait_for_timeout(120)
+    if not wj_state(page)["done"]:  # a tap right after a swipe is not swallowed (the browser's "stop the fling")
+        problems.append(f"{label}: Volgende right after a swipe did nothing: {wj_state(page)}")
     page.locator("#wj-again").tap()
     page.wait_for_timeout(120)
     if wj_state(page)["i"] != 0 or wj_state(page)["done"]:
@@ -20698,6 +20713,14 @@ def weetjes_flow(browser, base, problems):
         problems.append(f"{label}: Terug went to {where(page)}")
     page.locator("#weetjes-start").tap()
     page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.back()")  # the Android back: a card to the menu, the menu home
+    page.wait_for_timeout(150)
+    if where(page) != ["weetjes-menu", False]:
+        problems.append(f"{label}: the Android back from a card went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the Android back from the menu went to {where(page)}")
     # the age is kept
     start_page(page, base + "/index.html?test", label)
     page.locator("#tile-weetjes").tap()
@@ -20741,6 +20764,16 @@ def weetjes_week(browser, base, problems):
     page.wait_for_timeout(100)
     if wj_state(page)["list"][wj_state(page)["i"]] != want[3]:
         problems.append(f"{label}: Volgende in the week went to {wj_state(page)}")
+    if page.get_attribute("#weetjes-back", "aria-label") != "Terug naar de week":
+        problems.append(f"{label}: Terug on a week's card is named {page.get_attribute('#weetjes-back', 'aria-label')!r}")
+    page.evaluate("window.__bubbels.back()")  # the Android back: a week's card to the week
+    page.wait_for_timeout(150)
+    if wj_state(page)["mode"] != "grid" or where(page) != ["weetjes", False]:
+        problems.append(f"{label}: the Android back from a week's card went to {where(page)} {wj_state(page)}")
+    page.locator(f"#wj-grid .wj-thumb[data-card='{want[-1]}']").tap()  # the oldest card: Volgende is off, the focus on Vorige
+    page.wait_for_timeout(150)
+    if page.evaluate("document.activeElement && document.activeElement.id") != "wj-prev":
+        problems.append(f"{label}: the last card of the week has the focus on {page.evaluate('document.activeElement && document.activeElement.id')!r}")
     page.locator("#weetjes-back").tap()
     page.wait_for_timeout(150)
     if wj_state(page)["mode"] != "grid" or where(page) != ["weetjes", False]:

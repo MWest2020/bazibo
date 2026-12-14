@@ -26,7 +26,7 @@ export const CARDS = Object.freeze([
     id: 'leeuw',
     pic: ['word', 'lion'],
     src: [
-      { url: `${SDZ}lion`, says: 'the only cats that live in social groups called prides; a roar heard up to 4.8 km away; much of its life spent sleeping and resting' },
+      { url: `${SDZ}lion`, says: 'the only cats that live in large, social groups called prides; a roar heard up to 4.8 km away; much of its life spent sleeping and resting' },
       { url: 'https://www.nationalgeographic.com/animals/mammals/facts/african-lion', says: 'the only cats that live in groups (prides); roars heard from five miles away' },
     ],
   },
@@ -138,7 +138,7 @@ export const CARDS = Object.freeze([
     id: 'vlinder',
     pic: ['word', 'butterfly'],
     src: [
-      { url: 'https://www.bnnvara.nl/vroegevogels/artikelen/de-bijzondere-zintuigen-van-de-vlinder', says: 'butterflies taste with the ends of their legs (tarsi), not with their tongue; they do have a tongue to eat with: a roltong' },
+      { url: 'https://www.bnnvara.nl/vroegevogels/artikelen/de-bijzondere-zintuigen-van-de-vlinder', says: 'butterflies taste with the ends of their legs (tarsi); they have a long tongue to eat (drink) with: a roltong' },
       { url: 'https://cdn3.schooltv.nl/fileadmin/week27_dagvlinder_soortsafari_lesbrief_docent.pdf', says: 'butterflies taste with their legs whether a plant is right for their eggs' },
     ],
   },
@@ -218,7 +218,7 @@ export const CARDS = Object.freeze([
     src: [
       { url: 'https://www.nationalgeographic.com/science/article/how-the-turtle-got-its-shell-through-skeletal-shifts-and-muscular-origami', says: "the shell is made of ribs fused to the backbone; unlike in cartoons you couldn't pull a turtle out of its shell" },
       { url: 'https://ucmp.berkeley.edu/anapsids/testudines/testudinesmm.html', says: 'the shell plates are fused with the ribs and the vertebrae' },
-      { url: 'https://www.columbuszoo.org/animals/aldabra-tortoise', says: 'the Aldabra tortoise can easily live over 100 years; growth rings on the shell show how old they are' },
+      { url: 'https://www.columbuszoo.org/animals/aldabra-tortoise', says: 'the Aldabra tortoise can easily live over 100 years' },
     ],
   },
   {

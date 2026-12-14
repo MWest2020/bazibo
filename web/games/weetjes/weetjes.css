@@ -72,7 +72,9 @@
 [data-age="t3"] .wj-art { width: min(52vw, 26vh, 240px); }
 
 /* ---------- Klaar voor vandaag ---------- */
-.wj-done { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-3); padding-top: var(--bz-space-4); text-align: center; }
+.wj-done { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-3); padding-top: var(--bz-space-4); text-align: center; touch-action: pan-y; }
+/* what a screen reader says when the end card shows: there, but never seen */
+.wj-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .wj-done-title { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
 .wj-done-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); color: var(--bz-ink); }
 .wj-do {
@@ -91,7 +93,7 @@
 .wj-done-week .wj-week-opt { margin-top: var(--bz-space-2); }
 
 /* ---------- this week's cards ---------- */
-.wj-grid { padding-top: var(--bz-space-2); }
+.wj-grid { width: 100%; max-width: 560px; margin: 0 auto; padding-top: var(--bz-space-2); padding-bottom: var(--bz-space-4); }
 .wj-week-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .wj-thumb .option-art > svg { background: #fffaf0; padding: 8%; aspect-ratio: 1; }
 

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-5a65ed83f2';
+const VERSION = 'bubbels-95c56930b5';
 const ASSETS = [
   './',
   'index.html',
@@ -460,10 +460,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '802f9a11cc22c41e',
-  'index.html': '802f9a11cc22c41e',
+  './': '50568a05767a6e98',
+  'index.html': '50568a05767a6e98',
   'css/style.css': '3bed7df2d04fa74a',
-  'css/groot.css': 'ac82a7900af6e358',
+  'css/groot.css': 'a6f7ef9e715d4ac7',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -739,12 +739,12 @@ const HASHES = {
   'games/verhalen/verhalen.css': '07a89ff88d80d6e2',
   'games/verhalen/verhalen.js': 'fca750bf17beacbf',
   'games/weetjes/art.js': 'c67172e4b93ce963',
-  'games/weetjes/cards.js': '43f67d2dc41e3dd3',
+  'games/weetjes/cards.js': 'c78126578eedbf0a',
   'games/weetjes/meta.js': '65872078122a4474',
   'games/weetjes/rules.js': 'a8e92e9c8006562f',
-  'games/weetjes/strings.js': 'f413e6aebfd8b519',
-  'games/weetjes/weetjes.css': 'af314ff358c67bbb',
-  'games/weetjes/weetjes.js': '2c0c9422771b2ab6',
+  'games/weetjes/strings.js': 'a783afcadf155148',
+  'games/weetjes/weetjes.css': '545d87c9cdbd1fff',
+  'games/weetjes/weetjes.js': '2397e1d5996b6c6f',
   'games/verf/art.js': 'd05855e4b6463877',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
