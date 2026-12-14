@@ -25715,6 +25715,425 @@ def run_parts(browser, base, todo, problems):
 # kerst_on and kerst_reduced turn it on, kerst_off checks it absent.
 # The apps' code flags (on from the store version 1.19.2, #163, #174) likewise: the unlock parts from before check
 # the apps with each flag off and turn it on themselves; web_unlock_as_shipped checks them as release.js has them.
+# ---------- Lachspiegel (release flag lachspiegel, website only; docs/games/lachspiegel.md) ----------
+# Mark's mail of 12 Dec 2026: "Een speleltjes in Bazibo met een lachspeigel. Dus gebruik van camrea, geen foto's opslaan
+# nog." (#371). The fake camera shows our own drawn face (never a real child): a yellow face on stripes, so every bend shows.
+LSP_ON = {"lachspiegel": True}
+LSP_FACE_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">'
+    '<rect width="640" height="480" fill="#bfe6f5"/>'
+    + "".join(f'<rect x="{x}" y="0" width="20" height="480" fill="#9fd3ea"/>' for x in range(0, 640, 40))
+    + "".join(f'<rect x="0" y="{y}" width="640" height="6" fill="#ffffff" opacity="0.6"/>' for y in range(20, 480, 60))
+    + '<ellipse cx="320" cy="250" rx="150" ry="175" fill="#ffd76a" stroke="#2b2340" stroke-width="8"/>'
+    '<path d="M180 160q140-150 280 0q-40-60-140-70q-100 10-140 70z" fill="#8a5a34"/>'
+    '<circle cx="262" cy="220" r="26" fill="#fff" stroke="#2b2340" stroke-width="5"/><circle cx="378" cy="220" r="26" fill="#fff" stroke="#2b2340" stroke-width="5"/>'
+    '<circle cx="268" cy="224" r="13" fill="#2b2340"/><circle cx="384" cy="224" r="13" fill="#2b2340"/>'
+    '<path d="M320 240l-16 50h32z" fill="#f0a040"/>'
+    '<ellipse cx="225" cy="290" rx="28" ry="16" fill="#ff9fae"/><ellipse cx="415" cy="290" rx="28" ry="16" fill="#ff9fae"/>'
+    '<path d="M250 320q70 70 140 0" fill="none" stroke="#2b2340" stroke-width="10" stroke-linecap="round"/>'
+    '</svg>'
+)
+LSP_LIVE = "window.__tracks.filter((t) => t.readyState === 'live').length"
+
+
+def lsp_cam_browser(browser):
+    """A Chromium whose front camera shows LSP_FACE_SVG (one Y4M frame, made by the browser from the SVG)."""
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-lsp-"))
+    cam = tmp / "face.y4m"
+    page = browser.new_page()
+    data = page.evaluate(KFOTO_Y4M_JS, "data:image/svg+xml;base64," + base64.b64encode(LSP_FACE_SVG.encode()).decode())
+    page.close()
+    cam.write_bytes(base64.b64decode(data))
+    return browser.browser_type.launch(executable_path=CHROME, args=MIC_ARGS + [f"--use-file-for-fake-video-capture={cam}"])
+
+
+def lsp_state(page):
+    return page.evaluate("window.__bubbels.lachspiegel.state()")
+
+
+def lsp_site():
+    """The acceptance copy (tools/stage-accept.sh: the test build, 'test' flags on, everything open) on its own server."""
+    import subprocess
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="bazibo-lsp-site-"))
+    site = tmp / "site"
+    subprocess.run(["sh", str(ROOT / "tools" / "stage-accept.sh"), str(site)], check=True, stdout=subprocess.DEVNULL)
+    port = free_port()
+    httpd = TestServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{port}", httpd
+
+
+def lsp_ctx(cb, origin, w=390, h=844, init=(), reduced=None, scheme=None):
+    opts = dict(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    if reduced:
+        opts["reduced_motion"] = reduced
+    if scheme:
+        opts["color_scheme"] = scheme
+    ctx = cb.new_context(**opts)
+    ctx.add_init_script(KFOTO_COUNT)  # counts camera requests and keeps the tracks; records CSP violations
+    for s in init:
+        ctx.add_init_script(s)
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(origin) and not r.url.startswith("data:") and foreign.append(r.url))
+    page.goto(origin + "/index.html?test")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(250)
+    return ctx, page, errors, foreign
+
+
+def lsp_to_menu(page):
+    page.locator("#tile-lachspiegel").scroll_into_view_if_needed()
+    page.locator("#tile-lachspiegel").tap()
+    page.wait_for_timeout(200)
+
+
+def lsp_open(page, fx, label, problems, gate=True):
+    """From the menu: tap effect `fx`; with `gate` the parent's card and the gate are passed; then wait for the mirror."""
+    page.locator(f"#lsp-menu .lsp-fx-card[data-fx='{fx}']").scroll_into_view_if_needed()
+    page.locator(f"#lsp-menu .lsp-fx-card[data-fx='{fx}']").tap()
+    page.wait_for_timeout(200)
+    if gate:
+        if card_buttons(page) != ["Voor ouders", "Annuleren"]:
+            problems.append(f"{label}: {fx}: the parent's card shows {card_buttons(page)}")
+            return False
+        page.click("#ov-buttons button >> nth=0")
+        solve_gate(page, "nl")
+    elif where(page)[1]:
+        problems.append(f"{label}: {fx}: a card {card_buttons(page)} where the gate was passed in this visit")
+    if not bz_wait(page, "window.__bubbels.lachspiegel.state().mode === 'live' && window.__bubbels.lachspiegel.state().frames > 3", 8000):
+        problems.append(f"{label}: {fx}: no mirror: {lsp_state(page)}")
+        return False
+    return True
+
+
+def lsp_off(page, label, how, problems):
+    """After `how`: every camera track ended, the video empty, the mirror's state off or paused."""
+    page.wait_for_timeout(150)
+    st = lsp_state(page)
+    live = page.evaluate(LSP_LIVE)
+    if live or st["live"] or st["videoHasStream"]:
+        problems.append(f"{label}: after {how} the camera is still on ({live} live tracks, {st})")
+
+
+def lsp_hidden(browser, base, problems):
+    """Lachspiegel while its flag is off (as shipped: 'test', off for players), at 390x844 under the real CSP: no tile and
+    no way in by #lachspiegel-menu or ?game=lachspiegel, the flag cannot be turned on without ?test, and its line on
+    Plannen and Roadmap stays hidden. Then website only: with the flag forced on, a stand-in Android app and a stand-in
+    iOS app have no tile and Creatief as without it; the website with the flag on has the tile."""
+    label = "lachspiegel hidden"
+    off = flag_off("lachspiegel")
+    urls = ("/index.html?test", "/index.html?test#lachspiegel-menu", "/index.html?game=lachspiegel#lachspiegel", "/index.html#lachspiegel-menu") if off else ()
+    for url in urls:
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if "test" not in url:
+            ctx.add_init_script(release_on(LSP_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='lachspiegel']").count() or "Lachspiegel" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: a Lachspiegel tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    if off:
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        page = ctx.new_page()
+        for path, name in (("nl/plannen/index.html", "Lachspiegel"), ("en/roadmap/index.html", "Funny Mirror")):
+            page.goto(f"{base}/{path}")
+            page.wait_for_timeout(200)
+            if f"{name}:" in page.inner_text("main"):
+                problems.append(f"{label}: {path} shows {name}")
+        ctx.close()
+    else:
+        print("lachspiegel hidden: RELEASE.lachspiegel is on in web/js/release.js; the apps are checked below")
+    # website only: never in the apps, whatever the flag
+    for app_name, app in (("android", APP_ONLY), ("ios", IOS_APP), ("website", None)):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(release_on(LSP_ON))
+        if app:
+            ctx.add_init_script(app)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "/index.html?test")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(250)
+        tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        has = "lachspiegel" in tiles
+        if has != (app is None):
+            problems.append(f"{label}: {app_name} with the flag on: Creatief {tiles}")
+        if app is None:
+            page.locator("#tile-lachspiegel").screenshot(path=str(SHOTS / "lachspiegel-tile.png"))
+        if errors:
+            problems.append(f"{label} {app_name}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def lsp_menu(browser, base, problems):
+    """The menu on the website without the full version, at 390x844 under the real CSP, the flag on: the tile in Creatief;
+    Pudding, Ballonhoofd and Golven open, Deukje, Elastiek, Tweeling and Draaikolk in the fold; a locked one offers only
+    OK on the web and asks no camera; the line about the camera; axe; 320x568 and the dark look."""
+    label = "lachspiegel menu"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=LSP_ON)
+    page.evaluate("() => { window.__gum = 0; const md = navigator.mediaDevices; if (md && md.getUserMedia) { const g = md.getUserMedia.bind(md); md.getUserMedia = (c) => { window.__gum++; return g(c); }; } }")
+    bz_tile(page, "lachspiegel", "Lachspiegel", "Creatief", label, problems)
+    if where(page) != ["lachspiegel-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#lsp-menu .lsp-fx-card", "els => els.map((e) => [e.dataset.fx, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["wiebel", False, False], ["bol", False, False], ["golf", False, False], ["knijp", True, True], ["rek", True, True], ["tweeling", True, True], ["draaikolk", True, True]]
+    if sorted(cards) != sorted(want):
+        problems.append(f"{label}: the effect cards are {cards}")
+    line = page.inner_text("#lsp-menu .lsp-cam-line").strip()
+    if line != "De camera blijft op dit toestel. Er wordt niets bewaard of verstuurd.":
+        problems.append(f"{label}: the camera line {line!r}")
+    for c in page.locator("#lsp-menu .lsp-fx-card:not(.locked)").all():
+        b = c.bounding_box()
+        if b["height"] < 48 or b["width"] < 48:
+            problems.append(f"{label}: an effect card of {b}")
+    page.screenshot(path=str(SHOTS / "lachspiegel-menu-390x844.png"), full_page=True)
+    vm_axe(page, "lachspiegel-menu", problems)
+    bz_locked_offers_ok(page, "#lsp-menu .lsp-fx-card[data-fx='tweeling']", "lachspiegel-menu", label, problems)
+    page.screenshot(path=str(SHOTS / "lachspiegel-menu-fold-390x844.png"), full_page=True)
+    vm_axe(page, "lachspiegel-menu-fold", problems)
+    if page.evaluate("window.__gum"):
+        problems.append(f"{label}: the camera was asked from the menu")
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.wait_for_timeout(200)
+    if page.evaluate("document.scrollingElement.scrollWidth") > 320:
+        problems.append(f"{label}: sideways scroll at 320x568")
+    page.screenshot(path=str(SHOTS / "lachspiegel-menu-320x568.png"), full_page=True)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def lsp_flow(browser, base, problems):
+    """Lachspiegel as a tester on the acceptance copy (its flag 'test' on by itself, everything open), at 390x844 under the
+    real CSP, by real taps, Chromium's fake camera showing our own drawn face: the parent's card (the privacy text) and
+    Annuleren ask no camera; Voor ouders, the gate, then exactly one camera request, video only; the mirror in WebGL with
+    frames drawn; every effect by the row and a tap on the mirror going on; the background stops every track and Camera
+    aan starts it again without a second gate; Klaar, the back arrow, the Android back button and pagehide each stop it;
+    another effect in the same visit asks no gate, a new visit does; the mirror at 320x568, 844x390 and 768x1024 with
+    nothing off screen and no sideways scroll; nothing new in the save or browser storage, no request outside the site,
+    no CSP violation; axe on the card and the mirror."""
+    label = "lachspiegel"
+    origin, httpd = lsp_site()
+    cb = lsp_cam_browser(browser)
+    try:
+        ctx, page, errors, foreign = lsp_ctx(cb, origin)
+        before = page.evaluate(KFOTO_STORAGE_JS)
+        lsp_to_menu(page)
+        if where(page) != ["lachspiegel-menu", False] or page.locator("#lsp-menu .lsp-fx-card.locked").count():
+            problems.append(f"{label}: the menu on the acceptance copy: {where(page)}, locked {page.locator('#lsp-menu .lsp-fx-card.locked').count()}")
+        page.locator("#lsp-menu .lsp-fx-card[data-fx='wiebel']").tap()
+        page.wait_for_timeout(200)
+        text = page.inner_text("#ov-text")
+        if card_buttons(page) != ["Voor ouders", "Annuleren"] or "De camera blijft op dit toestel. Er wordt niets bewaard of verstuurd" not in text:
+            problems.append(f"{label}: the parent's card {card_buttons(page)} {text!r}")
+        page.screenshot(path=str(SHOTS / "lachspiegel-parent-390x844.png"))
+        vm_axe(page, "lachspiegel-parent", problems)
+        page.click("#ov-buttons button >> nth=1")  # Annuleren
+        page.wait_for_timeout(150)
+        if where(page) != ["lachspiegel-menu", False] or page.evaluate("window.__gum"):
+            problems.append(f"{label}: Annuleren left {where(page)} and {page.evaluate('window.__gum')} camera requests")
+        page.locator("#lsp-menu .lsp-fx-card[data-fx='wiebel']").tap()
+        page.wait_for_timeout(150)
+        page.click("#ov-buttons button >> nth=0")  # Voor ouders
+        page.wait_for_selector(".gate-input")
+        if page.evaluate("window.__gum"):
+            problems.append(f"{label}: the camera was asked before the gate was passed")
+        solve_gate(page, "nl")
+        if not bz_wait(page, "window.__bubbels.lachspiegel.state().mode === 'live' && window.__bubbels.lachspiegel.state().frames > 5", 8000):
+            problems.append(f"{label}: no mirror after the gate: {lsp_state(page)}")
+        st = lsp_state(page)
+        kinds = page.evaluate("window.__tracks.map((t) => t.kind)")
+        if where(page) != ["lachspiegel", False] or page.evaluate("window.__gum") != 1 or kinds != ["video"] or st["audio"] or st["renderer"] != "webgl" or st["effect"] != "wiebel":
+            problems.append(f"{label}: after the gate {where(page)}, {page.evaluate('window.__gum')} requests, tracks {kinds}, {st}")
+        if page.inner_text("#lsp-title").strip() != "Pudding" or page.inner_text("#lsp-say").strip() != "Kijk eens! Tik op de spiegel voor de volgende.":
+            problems.append(f"{label}: the mirror says {page.inner_text('#lsp-title')!r} {page.inner_text('#lsp-say')!r}")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(SHOTS / "lachspiegel-wiebel-390x844.png"))
+        vm_axe(page, "lachspiegel-mirror", problems)
+        # every effect: a tap on the mirror goes on, in order; the row picks one
+        for want in ("bol", "golf", "knijp", "rek", "tweeling", "draaikolk", "wiebel"):
+            page.locator("#lsp-stage").tap()
+            page.wait_for_timeout(250)
+            st = lsp_state(page)
+            pressed = page.eval_on_selector_all("#lsp-strip .lsp-pick[aria-pressed='true']", "els => els.map((e) => e.dataset.fx)")
+            if st["effect"] != want or pressed != [want]:
+                problems.append(f"{label}: a tap on the mirror gave {st['effect']} (pressed {pressed}), not {want}")
+            page.screenshot(path=str(SHOTS / f"lachspiegel-{want}-390x844.png"))
+        page.locator("#lsp-strip .lsp-pick[data-fx='golf']").tap()
+        page.wait_for_timeout(150)
+        if lsp_state(page)["effect"] != "golf" or page.inner_text("#lsp-title").strip() != "Golven":
+            problems.append(f"{label}: the row's Golven gave {lsp_state(page)}")
+        for b in page.locator("#lsp-strip .lsp-pick, #lsp-done").all():
+            bb = b.bounding_box()
+            if bb["height"] < 48 or bb["width"] < 48:
+                problems.append(f"{label}: a button of {bb}")
+        # the background: off; Camera aan: on again, no second gate
+        page.evaluate("() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }")
+        lsp_off(page, label, "the background", problems)
+        if lsp_state(page)["mode"] != "paused" or page.evaluate("getComputedStyle(document.querySelector('#lsp-gl')).visibility") != "hidden" or not page.locator("#lsp-cam-on").is_visible():
+            problems.append(f"{label}: in the background: {lsp_state(page)}, Camera aan visible {page.locator('#lsp-cam-on').is_visible()}")
+        page.evaluate("() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }")
+        page.screenshot(path=str(SHOTS / "lachspiegel-paused-390x844.png"))
+        page.locator("#lsp-cam-on").tap()
+        if not bz_wait(page, "window.__bubbels.lachspiegel.state().mode === 'live'", 8000) or where(page)[1] or page.evaluate("window.__gum") != 2:
+            problems.append(f"{label}: Camera aan: {lsp_state(page)}, card {where(page)[1]}, {page.evaluate('window.__gum')} requests")
+        # sizes, with the camera on
+        for w, h in ((320, 568), (844, 390), (768, 1024)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(300)
+            for sel in ("#lsp-done", ".lsp-view", "#lsp-strip", "#lsp-back"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h):
+                    problems.append(f"{label}: at {w}x{h} {sel} is off screen: {b}")
+            v = page.locator(".lsp-view").bounding_box()
+            if v["height"] < 120 or v["width"] < 120:
+                problems.append(f"{label}: at {w}x{h} the mirror is {v}")
+            if page.evaluate("document.scrollingElement.scrollWidth") > w:
+                problems.append(f"{label}: sideways scroll at {w}x{h}")
+            page.screenshot(path=str(SHOTS / f"lachspiegel-mirror-{w}x{h}.png"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(200)
+        # Klaar
+        page.locator("#lsp-done").tap()
+        lsp_off(page, label, "Klaar", problems)
+        if where(page) != ["lachspiegel-menu", False]:
+            problems.append(f"{label}: Klaar went to {where(page)}")
+        # the same visit: no gate; the back arrow
+        if lsp_open(page, "bol", label, problems, gate=False):
+            page.locator("#lsp-back").tap()
+            lsp_off(page, label, "the back arrow", problems)
+        # the Android back button (the shell's onBack)
+        if lsp_open(page, "rek", label, problems, gate=False):
+            page.evaluate("window.__bubbels.back()")
+            lsp_off(page, label, "the Android back button", problems)
+            if where(page) != ["lachspiegel-menu", False]:
+                problems.append(f"{label}: the Android back button went to {where(page)}")
+        # pagehide
+        if lsp_open(page, "draaikolk", label, problems, gate=False):
+            page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
+            lsp_off(page, label, "pagehide", problems)
+        # home and back in: a new visit asks the gate again
+        page.locator("#lsp-back").tap() if where(page)[0] == "lachspiegel" else None
+        page.wait_for_timeout(150)
+        page.locator("#lsp-menu-back").tap()
+        page.wait_for_timeout(200)
+        lsp_to_menu(page)
+        page.locator("#lsp-menu .lsp-fx-card[data-fx='golf']").tap()
+        page.wait_for_timeout(200)
+        if card_buttons(page) != ["Voor ouders", "Annuleren"]:
+            problems.append(f"{label}: a new visit did not ask the gate again: {where(page)} {card_buttons(page)}")
+        page.click("#ov-buttons button >> nth=1")
+        page.wait_for_timeout(150)
+        if page.evaluate(LSP_LIVE):
+            problems.append(f"{label}: a camera track is still live at the end")
+        # storage: nothing new
+        page.wait_for_timeout(400)
+        after = page.evaluate(KFOTO_STORAGE_JS)
+        new_ls = sorted(set(after["ls"]) - set(before["ls"]))
+        save = json.loads(after["ls"].get("bubbels.save") or "{}")
+        if new_ls or after["ss"] or after["idb"] or "lachspiegel" in (save.get("games") or {}) or re.search(r"data:image|base64|lsp", json.dumps(after["ls"])):
+            problems.append(f"{label}: storage after the visit: new keys {new_ls}, sessionStorage {list(after['ss'])}, IndexedDB {after['idb']}, save games {list((save.get('games') or {}))}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    finally:
+        cb.close()
+        httpd.shutdown()
+
+
+def lsp_more(browser, base, problems):
+    """The other ways, on the acceptance copy with the fake camera: the 2D way (as without WebGL) draws frames for every
+    effect; with reduced motion the mirror stands still (two pictures of a still camera are the same; without it the
+    jelly moves); a refused camera gives the calm card "Geen camera" and OK goes back to the menu, nothing live; the dark
+    look at 390x844 (the menu, the card and the mirror)."""
+    label = "lachspiegel more"
+    origin, httpd = lsp_site()
+    cb = lsp_cam_browser(browser)
+    try:
+        # the 2D way
+        ctx, page, errors, foreign = lsp_ctx(cb, origin)
+        page.evaluate("window.__bubbels.lachspiegel.flat()")
+        lsp_to_menu(page)
+        if lsp_open(page, "wiebel", label, problems):
+            st = lsp_state(page)
+            if st["renderer"] != "2d" or not page.locator("#lsp-2d").is_visible() or page.locator("#lsp-gl").is_visible():
+                problems.append(f"{label}: the 2D way: {st}")
+            for fx in ("bol", "golf", "knijp", "rek", "tweeling", "draaikolk"):
+                page.locator(f"#lsp-strip .lsp-pick[data-fx='{fx}']").tap()
+                f0 = lsp_state(page)["frames"]
+                page.wait_for_timeout(300)
+                if lsp_state(page)["frames"] <= f0:
+                    problems.append(f"{label}: the 2D way draws no frames for {fx}")
+                page.screenshot(path=str(SHOTS / f"lachspiegel-2d-{fx}-390x844.png"))
+            page.locator("#lsp-done").tap()
+            lsp_off(page, label, "Klaar (2D)", problems)
+        bz_done(label + " 2d", page, errors, foreign, problems)
+        ctx.close()
+        # reduced motion: still; without: moving
+        for reduce, want_same in (("reduce", True), ("no-preference", False)):
+            ctx, page, errors, foreign = lsp_ctx(cb, origin, reduced=reduce)
+            lsp_to_menu(page)
+            if lsp_open(page, "wiebel", label, problems):
+                page.wait_for_timeout(600)
+                a = page.locator("#lsp-gl").screenshot()
+                page.wait_for_timeout(450)
+                b = page.locator("#lsp-gl").screenshot()
+                if (a == b) != want_same:
+                    problems.append(f"{label}: reduced motion {reduce}: two pictures {'differ' if want_same else 'are the same'}")
+            bz_done(f"{label} {reduce}", page, errors, foreign, problems)
+            ctx.close()
+        # a refused camera
+        ctx, page, errors, foreign = lsp_ctx(cb, origin, init=(KFOTO_DENY,))
+        lsp_to_menu(page)
+        page.locator("#lsp-menu .lsp-fx-card[data-fx='golf']").tap()
+        page.wait_for_timeout(150)
+        page.click("#ov-buttons button >> nth=0")
+        solve_gate(page, "nl")
+        page.wait_for_timeout(600)
+        title = page.inner_text("#ov-title").strip() if where(page)[1] else ""
+        if title != "Geen camera" or "De camera mag niet aan." not in page.inner_text("#ov-text") or card_buttons(page) != [TEXT["nl"]["ok"]]:
+            problems.append(f"{label}: a refused camera shows {where(page)} {title!r} {card_buttons(page)}")
+        page.screenshot(path=str(SHOTS / "lachspiegel-refused-390x844.png"))
+        vm_axe(page, "lachspiegel-refused", problems)
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(200)
+        if where(page) != ["lachspiegel-menu", False] or lsp_state(page)["live"]:
+            problems.append(f"{label}: OK after a refused camera: {where(page)} {lsp_state(page)}")
+        ctx.close()
+        # the dark look
+        dark = seeded({"version": 1, "games": {}, "settings": {"muted": False, "lang": None, "theme": "dark"}, "purchase": {"owned": False}})
+        ctx, page, errors, foreign = lsp_ctx(cb, origin, init=(dark,))
+        theme = page.evaluate("document.documentElement.getAttribute('data-theme')")
+        if theme != "dark":
+            problems.append(f"{label}: the dark look did not take: {theme}")
+        lsp_to_menu(page)
+        page.screenshot(path=str(SHOTS / "lachspiegel-menu-dark-390x844.png"), full_page=True)
+        vm_axe(page, "lachspiegel-menu-dark", problems)
+        if lsp_open(page, "bol", label, problems):
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(SHOTS / "lachspiegel-mirror-dark-390x844.png"))
+            vm_axe(page, "lachspiegel-mirror-dark", problems)
+            page.locator("#lsp-done").tap()
+            lsp_off(page, label, "Klaar (dark)", problems)
+        bz_done(label + " dark", page, errors, foreign, problems)
+        ctx.close()
+    finally:
+        cb.close()
+        httpd.shutdown()
+
+
 DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
@@ -26451,6 +26870,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "verstop-pixels": (verstop_hint_pixels,),
          "kaart": (kaart_flow, kaart_nl, kaart_layouts),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
+         "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
@@ -26638,6 +27058,10 @@ FULL_RUN = [
     ("kaart_flow", kaart_flow),
     ("kaart_nl", kaart_nl),
     ("kaart_layouts", kaart_layouts),
+    ("lsp_hidden", lsp_hidden),
+    ("lsp_menu", lsp_menu),
+    ("lsp_flow", lsp_flow),
+    ("lsp_more", lsp_more),
     ("papegaai_flow", papegaai_flow),
     ("papegaai_no_mic", papegaai_no_mic),
     ("papegaai_permission", papegaai_permission),

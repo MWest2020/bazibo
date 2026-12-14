@@ -112,9 +112,13 @@
 }
 /* short upright phones (320x568): smaller effect buttons, so the mirror keeps its room */
 @media (orientation: portrait) and (max-height: 640px) {
-  .lsp-pick { min-width: 56px; min-height: 56px; padding: 2px 6px 4px; }
-  .lsp-pick .lsp-fx-svg { width: 32px; height: 32px; }
+  .lsp-pick { min-width: 52px; min-height: 52px; padding: 4px; justify-content: center; }
+  .lsp-pick .lsp-fx-svg { width: 36px; height: 36px; }
+  /* the picture alone; the name stays the button's name for screen readers */
+  .lsp-pick-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lsp-pick { position: relative; }
   .lsp-strip { gap: 6px; }
+  .lsp-say { font-size: var(--bz-text-s); }
 }
 @media (prefers-reduced-motion: reduce) {
   .lsp-pick { transition: none; }

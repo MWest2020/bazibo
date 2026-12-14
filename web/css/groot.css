@@ -3449,9 +3449,11 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-view { grid-row: 2 / 4; height: 100%; } }
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-strip { grid-column: 2; grid-row: 2; } }
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-done { grid-column: 2; grid-row: 3; min-width: 0; width: 100%; } }
-@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-pick { min-width: calc(56px * var(--bz-ui)); min-height: calc(56px * var(--bz-ui)); padding: calc(2px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(4px * var(--bz-ui)); } }
-@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-pick .lsp-fx-svg { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-pick { min-width: calc(52px * var(--bz-ui)); min-height: calc(52px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-pick .lsp-fx-svg { width: calc(36px * var(--bz-ui)); height: calc(36px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-pick-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
 @media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-strip { gap: calc(6px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px) { :where(html.groot-scherm) .lsp-say { font-size: var(--bz-text-s); } }
 /* games/disco/disco.css */
 :where(html.groot-scherm) .dc-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) #dc-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(12px * var(--bz-ui)); }

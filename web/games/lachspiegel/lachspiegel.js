@@ -391,7 +391,7 @@ export function createLachspiegel(shell) {
     for (const id of EFFECTS) {
       const isLocked = meta.isLocked(id, owned());
       const name = t(`lsp.fx.${id}`);
-      const card = optionCard({ art: effectSvg(id), title: name, sub: t(`lsp.sub.${id}`), locked: isLocked, cls: 'lsp-fx-card', label: isLocked ? t('lsp.lockedAria', { name }) : '' });
+      const card = optionCard({ art: effectSvg(id), title: name, sub: t(`lsp.sub.${id}`), locked: isLocked, cls: 'lsp-fx-card', label: isLocked ? t('lsp.lockedAria', { name, sub: t(`lsp.sub.${id}`) }) : '' });
       card.dataset.fx = id;
       card.addEventListener('click', () => {
         tap();
