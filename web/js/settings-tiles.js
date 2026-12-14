@@ -28,6 +28,7 @@ export const ICONS = Object.freeze({
   privacy: icon('<path d="M24 6l14 5v10c0 9-6 16-14 20-8-4-14-11-14-20V11z"/><path d="M18 24l4 4 8-8"/>'),
   terms: icon('<path d="M13 6h16l7 7v29H13z"/><path d="M29 6v7h7M18 21h13M18 27h13M18 33h9"/>'),
   sections: icon('<rect x="7" y="8" width="14" height="14" rx="3"/><rect x="27" y="8" width="14" height="14" rx="3"/><rect x="7" y="28" width="14" height="14" rx="3"/><path d="M28 35h12"/>'),
+  speeltijd: icon('<path d="M33 9a15 15 0 1 0 6 24a12 12 0 1 1 -6 -24z"/>'),
   plans: icon('<path d="M8 38V10M8 38h32"/><path d="M14 30l7-8 6 5 10-12"/>'),
 });
 const PERSON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="8" cy="4" r="3"/><path d="M2.5 15c0-3.6 2.4-6 5.5-6s5.5 2.4 5.5 6z"/></svg>';
@@ -49,6 +50,8 @@ export const GROUPS = Object.freeze([
   Object.freeze({ id: 'parents', tiles: Object.freeze([
     // Onderdelen op het beginscherm (flag 'ouders-secties'; its button exists only with the flag on, sections-ui.js)
     { id: 'sections', name: 'settings.tile.sections', sub: 'settings.tile.sectionsSub', press: '#btn-sections', gate: true },
+    // Rustig stoppen (flag 'ouders-speeltijd'; its button exists only with the flag on, speeltijd-ui.js)
+    { id: 'speeltijd', name: 'settings.tile.speeltijd', sub: 'settings.tile.speeltijdSub', press: '#btn-speeltijd', gate: true },
     { id: 'insta', name: 'settings.tile.insta', sub: 'settings.tile.instaSub', press: '#btn-instagram', gate: true },
     { id: 'privacy', name: 'settings.privacy', sub: 'settings.tile.privacySub', press: '#privacy-link' },
     { id: 'terms', name: 'settings.terms', press: '#terms-link' },
