@@ -14,6 +14,8 @@ import { canHide, readHidden, setSection, shownSections } from './sections.js';
  * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (GROUPS of games.js), present() (the ids of
  * the sections the home screen has now, in order), namesOf(id) (the names of its tiles now), markOf(id) (its mark, an SVG
  * string), askParent, hideOverlay, show, tap, starting, onShow, onChange(hidden) (the home screen again).
+ * onlyFree (optional, only with the flag 'ouders-gratis'): { get(), set(on), hidden() }, Alleen gratis spellen (#407): a
+ * block under the sections with Aan / Uit, hidden while hidden() (the full version owned).
  * Returns { hidden(): the list now, render }.
  */
 export function setupSections(deps) {
@@ -141,6 +143,9 @@ export function setupSections(deps) {
 
   /** Alleen gratis spellen: its name, what it does, Aan / Uit. */
   function renderFree() {
+    // the full version owned: nothing is locked, so nothing to hide (and nothing to buy)
+    free.hidden = !!onlyFree.hidden?.();
+    if (free.hidden) return free.replaceChildren();
     const name = document.createElement('h3');
     name.id = 'sections-free-name';
     name.textContent = t('sections.free.title');

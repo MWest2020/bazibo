@@ -21,10 +21,13 @@ function fakeDoc() {
 test('the release flag: test only; set up in one place, only with the flag on and never in an app that sells nothing', () => {
   assert.equal(RELEASE['ouders-gratis'], 'test', "on the acceptance site only until Mark's live");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /onlyFree: isOn\('ouders-gratis'\) && !isFreeOnly\(\) \?/, 'the block only with the flag on, not in the iOS app that sells nothing');
-  assert.match(main, /if \(isOn\('ouders-secties'\) && isOn\('ouders-gratis'\) && !isFreeOnly\(\)\) \{\n\s+applyFreeChoice\(\);/, 'a stored choice does nothing with the flag off');
+  assert.match(main, /onlyFree: isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn \?/, 'the block only with the flag on, not in the iOS app that sells nothing');
+  assert.match(main, /if \(isOn\('ouders-secties'\) && isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn\) \{\n\s+applyFreeChoice\(\);/, 'a stored choice does nothing with the flag off');
   assert.match(main, /freeChosen = store\.loadOnlyFree\(\) && !unlock\.owned;/, 'owned: nothing to hide');
-  assert.match(main, /if \(freeChosen\) \{\n[^\n]*\n\s+hideOverlay\(\);\n\s+return;/, 'no offer while it is on');
+  const offer = main.slice(main.indexOf('function offerUnlock('));
+  assert.ok(offer.indexOf('if (freeChosen && !fromSettings) {') > 0 && offer.indexOf('if (freeChosen && !fromSettings) {') < offer.indexOf("if (unlock.kind === 'code') {"), 'no offer in the games while it is on, on the website too');
+  assert.match(main, /offerUnlock\('', \{ fromSettings: true \}\)/, "Settings' own button still offers the full version");
+  assert.match(main, /offerUnlock: \(lead\) => offerUnlock\(lead\)/, 'a game can never pass fromSettings');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /sections-free|Alleen gratis/, 'nothing of it ships in the HTML');
 });

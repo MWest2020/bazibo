@@ -16893,8 +16893,19 @@ def gratis_flow(browser, base, problems):
         page.locator("#screen-sections [data-go='settings']").tap()
         page.wait_for_selector("#screen-settings.active")
         page.wait_for_timeout(150)
-        if not page.locator(".stile[data-tile='full']:not([hidden]), #btn-full").first.is_visible():
+        full = page.locator(".stile[data-tile='full']:not([hidden]), #btn-full").first
+        if not full.is_visible():
             problems.append(f"{label}: Settings no longer offers the full version (a parent must still be able to buy)")
+        else:
+            full.tap()
+            page.wait_for_timeout(200)
+            if not page.is_visible("#overlay"):
+                problems.append(f"{label}: Settings' full version opens no card while it is on")
+            page.evaluate("document.querySelector('#overlay').hidden = true")
+        page.evaluate("window.__bubbels.offer()")
+        page.wait_for_timeout(150)
+        if page.is_visible("#overlay"):
+            problems.append(f"{label}: a game's offer still shows while it is on ({page.inner_text('#ov-title')!r})")
         start_page(page, base + "/index.html?test", label)
         page.locator(".tile[data-game='bubbels']").tap()
         page.wait_for_selector("#screen-levels.active")

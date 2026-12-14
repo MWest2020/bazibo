@@ -499,7 +499,7 @@ function codeButton() {
 }
 $('#btn-full').addEventListener('click', () => {
   tap();
-  offerUnlock();
+  offerUnlock('', { fromSettings: true }); // a parent in Settings may buy also with Alleen gratis spellen on
 });
 // Voortgang overzetten changes the save, so a parent opens it (the same gate as buying)
 $('#btn-transfer').addEventListener('click', () => {
@@ -978,7 +978,7 @@ $('#tile-groups').addEventListener('click', (e) => {
 
 /** What every game gets from the shell, and the extras a few need (sound, the gate, another game). */
 function shellFor(gameId) {
-  const shell = { t, show, showOverlay, hideOverlay, offerUnlock, unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
+  const shell = { t, show, showOverlay, hideOverlay, offerUnlock: (lead) => offerUnlock(lead), unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
   // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
   if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
@@ -1143,13 +1143,20 @@ let freeChosen = false;
 function applyFreeChoice() {
   freeChosen = store.loadOnlyFree() && !unlock.owned;
   setFreeChoice(freeChosen);
+  if ($('#screen-sections')?.classList.contains('active')) sectionsUi?.render(); // owned now: the block goes
 }
 
-function offerUnlock(lead = '') {
+function offerUnlock(lead = '', { fromSettings = false } = {}) {
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
   if (unlock.owned) {
     showOverlay({ art, title: t('offer.title'), text: t('offer.owned'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    return;
+  }
+  if (freeChosen && !fromSettings) {
+    // Alleen gratis spellen (#407): a parent chose to see no offer in the games; a "more" button just lands on the
+    // menu (Settings' own full-version button still offers it)
+    hideOverlay();
     return;
   }
   if (unlock.kind === 'code') {
@@ -1162,11 +1169,6 @@ function offerUnlock(lead = '') {
       buttons: [[t('common.ok'), 'big primary', hideOverlay]],
       parents: [t('offer.parents', { price: webPrice() }), () => askParent(showWebFull)],
     });
-    return;
-  }
-  if (freeChosen) {
-    // Alleen gratis spellen (#407): a parent chose to see no offer; a "more" button just lands on the menu
-    hideOverlay();
     return;
   }
   if (!unlock.available && isNativeApp()) {
@@ -1613,12 +1615,12 @@ async function boot() {
       onShow: (fn) => showHooks.push(fn),
       onChange: () => showTilesForLang(),
       // Alleen gratis spellen (#407, flag 'ouders-gratis', 'test' until Mark's "live"); not in an app that sells nothing
-      onlyFree: isOn('ouders-gratis') && !isFreeOnly() ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()) } : null,
+      onlyFree: isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()), hidden: () => unlock.owned } : null,
     });
     onLangChange(() => sectionsUi.render());
   }
   // Alleen gratis spellen: a parent's choice, only while the full version is not owned (owned, nothing is locked)
-  if (isOn('ouders-secties') && isOn('ouders-gratis') && !isFreeOnly()) {
+  if (isOn('ouders-secties') && isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn) {
     applyFreeChoice();
     unlock.onChange(applyFreeChoice);
   }
