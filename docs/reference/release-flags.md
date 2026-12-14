@@ -230,3 +230,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
+  dat er teveel ruimte aan weerszijden zit."): `'groot-breed'`, classroom displays without the paper on both sides: with
+  `'groot-scherm'` on a screen of the large tier, the home tiles grow until the sections fill the width, and in landscape the
+  app is drawn larger (`--bz-ui` 1.75 / 2.33 / 3.5) with menus 820 instead of 560 px wide
+  ([large screens](large-screens.md#wider-no-paper-on-both-sides-groot-breed)). A flag of the whole app (`APP` in
+  `tests/release.test.js`). Off: the tier exactly as before; phones and tablets never get it either way. Smoke parts
+  `groot-breed`.

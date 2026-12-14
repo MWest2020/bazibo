@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-03b5ed7554';
 const ASSETS = [
   './',
   'index.html',
@@ -478,24 +478,24 @@ const ASSETS = [
 const HASHES = {
   './': 'c965aec584d64889',
   'index.html': 'c965aec584d64889',
-  'css/style.css': '9250a18dafe49ccd',
-  'css/groot.css': 'af8736bda37e4d66',
+  'css/style.css': '242e7b6e53936807',
+  'css/groot.css': '0619e62e27e13433',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
-  'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '4e1fcd346d2d1ad1',
+  'js/groot.js': 'a13f453ff0db9171',
+  'js/main.js': 'ed98def3773c2aa0',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '90d3d20aca5df10e',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/release.js': '813fc92c0de254cf',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
   'js/kerst.js': 'c0adf260b407abbc',
   'js/kerst-layer.js': '65546d6f9b2e7f67',
-  'js/home-grid.js': 'f9e2839f61d63f9b',
+  'js/home-grid.js': '09d1597b992ef8e7',
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '92cc2526059b4249',
   'js/favorites.js': 'c5bef6ac2df0a813',
@@ -618,7 +618,7 @@ const HASHES = {
   'games/ganzen/art.js': '1791cd397d302aba',
   'games/ganzen/board.js': '9e1a4b2ed9db6d5b',
   'games/ganzen/ganzen.css': '2804f2bb79178ea3',
-  'games/ganzen/ganzen.js': '190be972cd38e738',
+  'games/ganzen/ganzen.js': '0d3d8e3f2d390c28',
   'games/ganzen/meta.js': 'f61d190f8efe078b',
   'games/ganzen/rules.js': '09cca52b623ac1e7',
   'games/ganzen/scene.js': 'ca3f4ac553cd8208',
@@ -674,7 +674,7 @@ const HASHES = {
   'games/tekenen/symmetry.js': '9bb4674305f0885f',
   'games/tekenen/tekenen.css': '13a93847adf83e2f',
   'games/tekenen/tekenen.js': '12c533d394d9ad58',
-  'games/tekenen/tile.js': '215f9de76a5aabb7',
+  'games/tekenen/tile.js': '67bb4d7fdabf704f',
   'games/klok/art.js': '5e36b465e3a115bf',
   'games/klok/klok.css': '7fe44ef066a3613b',
   'games/klok/klok.js': 'ebfd788b0f380b13',

@@ -170,3 +170,39 @@ test('a part of a drawing keeps its own units (the SVG already grows with its bo
   assert.match(css, /\.bz-cameo \.dn-arm-l \{ transform-origin: 20px 56px;/);
   assert.match(css, /\.letters-trace text \{ font: 900 70px\/1 var\(--font\); \}/);
 });
+
+// 'groot-breed' (#310; Mark, 14 Dec 2026: "Ook zie ik soms dat er teveel ruimte aan weerszijden zit")
+test("groot-breed: the class only with groot-scherm and the flag; larger only in landscape; the sheet says so too", () => {
+  for (const t of TIERS) {
+    assert.equal(t.query.split(', ')[0], t.wide, 'wide is the landscape half of the tier');
+    assert.ok(t.breed > t.ui, 'breed draws larger');
+    assert.ok(Math.abs(1920 * (t.ui / 1.5) / t.breed - 1097) < 3, 'about 1100 px across in every tier');
+  }
+  const off = fakePage(true, [TIERS[0].query, TIERS[0].wide]);
+  useLargeScreens(true, off.doc, off.win, false);
+  assert.equal(off.classes.has('groot-breed'), false, 'flag off: no class');
+  assert.equal(uiScale(off.win), 1.5, 'flag off: the tier as before');
+  const land = fakePage(true, [TIERS[0].query, TIERS[0].wide]);
+  useLargeScreens(true, land.doc, land.win, true);
+  assert.equal(land.classes.has('groot-breed'), true);
+  assert.equal(uiScale(land.win), 1.75);
+  const port = fakePage(true, [TIERS[0].query]);
+  useLargeScreens(true, port.doc, port.win, true);
+  assert.equal(port.classes.has('groot-breed'), true, 'portrait: the tiles still fill the width');
+  assert.equal(uiScale(port.win), 1.5, 'portrait: not larger');
+  const k4 = fakePage(true, TIERS.flatMap((t) => [t.query, t.wide]));
+  useLargeScreens(true, k4.doc, k4.win, true);
+  assert.equal(uiScale(k4.win), 3.5);
+  land.mq.matches = false;
+  land.fire();
+  assert.equal(land.classes.has('groot-breed'), false, 'a window made smaller drops it with the tier');
+  const phone = fakePage(false);
+  useLargeScreens(true, phone.doc, phone.win, true);
+  assert.equal(phone.classes.size, 0, 'a phone never gets either class');
+  useLargeScreens(false, phone.doc, phone.win, true);
+  assert.equal(phone.classes.size, 0, "'groot-scherm' off: 'groot-breed' alone does nothing");
+  const css = read('web/css/groot.css');
+  for (const t of TIERS) assert.ok(css.includes(`@media ${t.wide} { :root.groot-breed:where(.groot-scherm) { --bz-ui: ${t.breed}; } }`));
+  const style = read('web/css/style.css');
+  for (const line of style.split('\n')) if (line.includes('groot-breed') && !line.trim().startsWith('/*') && /[{,]/.test(line)) assert.match(line.trim(), /^(html\.groot-breed |@media|\/\*|[^{]*\*\/)/, `a groot-breed rule not behind html.groot-breed: ${line}`);
+});

@@ -667,10 +667,13 @@ export function createGanzen(shell) {
     const panel = $('#ganzen-stage .ganzen-side');
     const el = $('#ganzen-board');
     const border = 2 * (parseFloat(getComputedStyle(el).borderLeftWidth) || 0);
-    const w = stage.clientWidth - 12 - border - (side ? panel.offsetWidth + 12 : 0);
-    const h = stage.clientHeight - 10 - border - (side ? 0 : panel.offsetHeight + 10);
-    // the stones sit on a winding path that fills the space (board.js), at most 72 px apart
     const k = uiScale(); // larger on a classroom display (js/groot.js)
+    // with 'groot-breed' (#310) the stage's padding and gap are taken at their real size there (css/groot.css scales
+    // them): the wider board would otherwise run 30 px past a 4K screen; without it (and on a phone) as before
+    const g = document.documentElement.classList.contains('groot-breed') ? k : 1;
+    const w = stage.clientWidth - 12 * g - border - (side ? panel.offsetWidth + 12 * g : 0);
+    const h = stage.clientHeight - 10 * g - border - (side ? 0 : panel.offsetHeight + 10 * g);
+    // the stones sit on a winding path that fills the space (board.js), at most 72 px apart
     lay = boardLayout(Math.floor(w), Math.floor(h), 72 * k);
     const key = `${game.setup.board} ${lay.w}x${lay.h}`;
     if (key !== drawn) {

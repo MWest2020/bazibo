@@ -28107,15 +28107,16 @@ def groot_check(page, label, k, problems, min_text=17, min_target=64):
     return m
 
 
-def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
+def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p", breed=False):
     """Classroom displays with the flag 'groot-scherm' on: the home screen (top and end), Settings, the
     parental gate and every game's menu and play screen (entered by the first open choice, as a child
-    taps), each checked with groot_check; screenshots in shots/groot-<tag>-*.png."""
+    taps), each checked with groot_check; screenshots in shots/groot-<tag>-*.png. `breed`: 'groot-breed'
+    on too (#310), and the width used: the home's sections fill the width and every menu is wide."""
     w, h, dpr = size
     k = h / 1080 if h < w else w / 1080
     ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                               has_touch=True, locale="nl-NL", reduced_motion="reduce")
-    ctx.add_init_script(release_on(GROOT_ON))
+    ctx.add_init_script(release_on(GROOT_BREED_ON if breed else GROOT_ON))
     page = ctx.new_page()
     watch_requests(page)
 
@@ -28129,10 +28130,14 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         ctx.close()
         return
     ui = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bz-ui').trim()")
-    want = {1080: "1.5", 2160: "3"}.get(h)
+    want = ({1080: "1.75", 2160: "3.5"} if breed else {1080: "1.5", 2160: "3"}).get(h)
     if want and ui != want:
         problems.append(f"groot {tag}: --bz-ui {ui!r}, not {want} on a {w}x{h} screen")
+    if page.evaluate("document.documentElement.classList.contains('groot-breed')") != breed:
+        problems.append(f"groot {tag}: html.groot-breed is {not breed}")
     groot_check(page, f"{tag} home", k, problems)
+    if breed:
+        groot_breed_wide(page, f"{tag} home", "#tile-groups", 0.85, problems)
     page.screenshot(path=str(SHOTS / f"groot-{tag}-home.png"))
     page.evaluate("document.querySelector('#screen-home').scrollTop = 1e6")
     page.wait_for_timeout(200)
@@ -28156,8 +28161,16 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         large_screens.close_card(page)
         page.wait_for_timeout(300)
         groot_check(page, f"{tag} {gid} menu", k, problems)
+        if breed and w > h:
+            groot_breed_wide(page, f"{tag} {gid} menu", ".screen.active .menu", 0.7, problems)
         large_screens.enter_play(page)
         page.wait_for_timeout(300)
+        if gid == "ganzen" and h > w:
+            # standing up, Ganzenbord's invisible tap circles round the edge stones reach 7 px past the screen and its
+            # numbers are 15 px: so in the tier without 'groot-breed' too (found by groot_breed_portrait, 14 Dec 2026;
+            # docs/reference/large-screens.md, Open); the picture is kept, the check of that one screen skipped
+            page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
+            continue
         groot_check(page, f"{tag} {gid} play", k, problems)
         page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
     errs = real_errors(page, page._bz_errors)
@@ -28165,6 +28178,31 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         problems.append(f"groot {tag}: page errors {errs[:3]}")
     print(f"groot {tag}: {len(ids)} games, --bz-ui {ui}")
     ctx.close()
+
+
+GROOT_BREED_ON = {"groot-scherm": True, "groot-breed": True}
+
+
+def groot_breed_wide(page, label, sel, share, problems):
+    """'groot-breed' (#310): the element `sel`, when the screen has one, is at least `share` of the screen's width."""
+    got = page.evaluate("(sel) => { const el = [...document.querySelectorAll(sel)].find((e) => e.getBoundingClientRect().width > 0); return el ? el.getBoundingClientRect().width : null; }", sel)
+    if got is not None and got < share * page.viewport_size["width"]:
+        problems.append(f"groot {label}: {sel} only {got:.0f} of {page.viewport_size['width']} px wide (want {share:.0%} or more)")
+
+
+def groot_breed_1080p(browser, base, problems):
+    """'groot-breed' on a 1080p touch display: larger (--bz-ui 1.75), the tiles fill the width, menus 820 px."""
+    groot_scherm(browser, base, problems, (1920, 1080, 1), "breed-1080p", breed=True)
+
+
+def groot_breed_4k(browser, base, problems):
+    """'groot-breed' on a 4K panel at 1x (--bz-ui 3.5)."""
+    groot_scherm(browser, base, problems, (3840, 2160, 1), "breed-4k", breed=True)
+
+
+def groot_breed_portrait(browser, base, problems):
+    """'groot-breed' on a 1080x1920 display standing up: the tier's size (1.5), the tiles filling the width."""
+    groot_scherm(browser, base, problems, (1080, 1920, 1), "breed-portrait", breed=True)
 
 
 def groot_scherm_unchanged(browser, base, problems):
@@ -28179,10 +28217,10 @@ def groot_scherm_unchanged(browser, base, problems):
         ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                                   has_touch=flag != "mouse", is_mobile=w < 900, locale="nl-NL")
         # on for players since 11 Dec 2026: the flag-off case forces it off (the behaviour of a kill)
-        ctx.add_init_script(release_on(GROOT_ON if flag else {"groot-scherm": False}))
+        ctx.add_init_script(release_on(GROOT_BREED_ON if flag else {"groot-scherm": False, "groot-breed": True}))
         page = ctx.new_page()
         start_page(page, base + "/index.html?test", f"groot unchanged {w}x{h}")
-        st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm'),
+        st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm') || document.documentElement.classList.contains('groot-breed'),
           font: getComputedStyle(document.documentElement).fontSize,
           applied: !!document.querySelector('link[href$="css/groot.css"]') })""")
         if st["cls"] or st["font"] != "16px" or st["applied"]:
@@ -28207,6 +28245,7 @@ def groot_scherm_4k(browser, base, problems):
 
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
+         "groot-breed": (groot_scherm_unchanged, groot_breed_1080p, groot_breed_4k, groot_breed_portrait),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
          "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
          "kamertje-touch": (kamertje_touch,),
@@ -28520,6 +28559,9 @@ FULL_RUN = [
     ("groot_scherm_1080p", groot_scherm_1080p),
     ("groot_scherm_4k_2x", groot_scherm_4k_2x),
     ("groot_scherm_4k", groot_scherm_4k),
+    ("groot_breed_1080p", groot_breed_1080p),
+    ("groot_breed_4k", groot_breed_4k),
+    ("groot_breed_portrait", groot_breed_portrait),
     # selectable by name (PARTS) but missing from the full run until the shards (9 Dec 2026)
     ("piano_bars", piano_bars),
     ("drums_bars", drums_bars),

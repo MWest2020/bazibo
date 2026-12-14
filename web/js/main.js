@@ -5,7 +5,7 @@ import { settingsTiles } from './settings-tiles.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
-import { useLargeScreens, largeSheets, uiScale } from './groot.js';
+import { useLargeScreens, largeSheets, uiScale, tileScale } from './groot.js';
 import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
@@ -166,7 +166,8 @@ if (inApp(window) && !APP_COUNTS) {
   document.head.appendChild(meta);
 }
 // Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.
-useLargeScreens(isOn('groot-scherm'));
+// 'groot-breed' (#310): on such a display the home tiles fill the width, and in landscape everything is a bit larger and the menus wider.
+useLargeScreens(isOn('groot-scherm'), document, window, isOn('groot-breed'));
 // Licht of donker (flag 'donker-instelling'; js/theme.js): Licht (the default) from the first moment, the saved
 // choice once the save has loaded (boot); only Automatisch follows the device. With the flag off the page stays exactly as it was. In the apps one
 // console line per change says what the device and the page are (the emulator check reads it).
@@ -650,8 +651,9 @@ function buildTiles() {
       if (book) tile.dataset.book = book.id;
       // Bubbels paints its bubbles on a canvas; the other games put their own drawing in a span
       const art = document.createElement(game.id === 'bubbels' ? 'canvas' : 'span');
-      // 160 px for its 88 CSS px; on a classroom display (js/groot.js) as many as it is shown at
-      if (art instanceof HTMLCanvasElement) art.width = art.height = uiScale() > 1 ? Math.ceil(88 * uiScale() * Math.min(window.devicePixelRatio || 1, 2)) : 160;
+      // 160 px for its 88 CSS px; on a classroom display (js/groot.js) as many as it is shown at (with
+      // 'groot-breed' the tiles grow too: tileScale)
+      if (art instanceof HTMLCanvasElement) art.width = art.height = uiScale() > 1 ? Math.ceil(88 * tileScale() * Math.min(window.devicePixelRatio || 1, 2)) : 160;
       art.className = 'tile-art';
       art.setAttribute('aria-hidden', 'true');
       if (book) art.innerHTML = TILE_ART[`${game.id}-${book.id}`] || '';
@@ -712,8 +714,12 @@ function layoutTiles() {
     tileMax: Number.isFinite(tileMax) ? tileMax : Infinity,
     gap: px(box, '--tile-gap'),
     pad: px(box, '--group-pad'),
+    grow: document.documentElement.classList.contains('groot-breed'),
   });
   box.style.setProperty('--tile', `${lay.tile}px`);
+  // 'groot-breed': the drawing and the name grow with the tile (style.css); 1 when the tiles stand at --tile-min
+  if (document.documentElement.classList.contains('groot-breed')) box.style.setProperty('--art-k', String(Math.max(1, lay.tile / px(box, '--tile-min')).toFixed(3)));
+  else box.style.removeProperty('--art-k');
   box.style.setProperty('--groups-w', `${lay.groupsWidth}px`);
   groups.forEach((g, i) => {
     const { cols, shortStarts } = lay.sections[i];
