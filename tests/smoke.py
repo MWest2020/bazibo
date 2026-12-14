@@ -23170,6 +23170,58 @@ def afval_meer(browser, base, problems):
         ctx.close()
 
 
+def afval_de(browser, base, problems):
+    """Afval sorteren the German way (#262, flag afval-de; the Umweltbundesamt's poster of 23 Mar 2026), at
+    390x844 under the real CSP: in German with the flag on, 8-10's rounds name the Biotonne and the Gelbe
+    Tonne, styrofoam and the orange net go into the Gelbe Tonne (a real tap, no mistake counted) and every
+    round plays to its card; with the flag off, or in Dutch, styrofoam stays with the rest as before.
+    Screenshots shots/afval-de-*."""
+    for on, lang in ((True, "de"), (False, "de"), (True, "nl")):
+        label = f"afval-de {'on' if on else 'off'} {lang}"
+        ctx = browser.new_context(locale={"de": "de-DE", "nl": "nl-NL"}[lang], viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(OWNED_APP)  # 8-10 is in the full version
+        ctx.add_init_script(release_on({"afval-de": on}))
+        page, errors, foreign = b2_open(ctx, base)
+        if page.evaluate("document.documentElement.lang") != lang:
+            problems.append(f"{label}: the app speaks {page.evaluate('document.documentElement.lang')}, not {lang}")
+        german = on and lang == "de"
+        met = set()
+        for n in range(1, 7):
+            page.evaluate(f"window.__bubbels.afval.start('t3-{n}')")
+            af_skip_how(page)
+            names = page.locator("#af-bins .af-bin-name").all_inner_texts()
+            if german and not {"Biotonne", "Gelbe Tonne"} <= set(names):
+                problems.append(f"{label}: t3-{n} bins named {names}")
+            if not german and "Gelbe Tonne" in names:
+                problems.append(f"{label}: t3-{n} shows the German bins {names}")
+            for i in range(6):
+                st = page.evaluate("window.__bubbels.afval.state()")
+                if st["item"] in ("piepschuim", "netje"):
+                    met.add(st["item"])
+                    want = "pmd" if german else "rest"
+                    if st["bin"] != want:
+                        problems.append(f"{label}: {st['item']} goes into {st['bin']}, not {want}")
+                    if german and n <= 6 and not (SHOTS / f"afval-de-{st['item']}.png").exists():
+                        page.screenshot(path=str(SHOTS / f"afval-de-{st['item']}.png"))
+                page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").tap()
+                page.wait_for_timeout(150)
+                if page.evaluate("window.__bubbels.afval.state().mistakes"):
+                    problems.append(f"{label}: the right bin for {st['item']} counted a mistake")
+                if german and st["item"] in ("piepschuim", "netje") and "Gelbe Tonne" not in page.inner_text("#af-say"):
+                    problems.append(f"{label}: the why for {st['item']} does not name the Gelbe Tonne: {page.inner_text('#af-say')}")
+                page.evaluate("window.__bubbels.afval.next()")
+                page.wait_for_timeout(150)
+            page.wait_for_timeout(500)
+            if not page.evaluate("window.__bubbels.afval.state().done") or not where(page)[1]:
+                problems.append(f"{label}: t3-{n} did not end with its card")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        if met != {"piepschuim", "netje"}:
+            problems.append(f"{label}: the rounds of 8-10 did not ask styrofoam and the net ({sorted(met)})")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 def afval_flow(browser, base, problems):
     """Afval sorteren under the real CSP (390x844, the web build): the tile in Leren, 6-7 and 8-10 in
     the fold offering only OK on the web; round t1-1 (after the how-to card): a wrong bin first by a
@@ -28366,7 +28418,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "kleuren-achtergrond": (kleuren_achtergrond,),
          "kleuren-meer": (kleuren_meer,),
          "kfoto": (kfoto_hidden, kfoto_flow, kfoto_more),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer, afval_de), "afval-de": (afval_de,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),
@@ -28587,6 +28639,7 @@ FULL_RUN = [
     ("dj_flow", dj_flow),
     ("afval_flow", afval_flow),
     ("afval_meer", afval_meer),
+    ("afval_de", afval_de),
     ("schenken_flow", schenken_flow),
     ("schenken_lost", schenken_lost),
     ("doku_stuck", doku_stuck),
