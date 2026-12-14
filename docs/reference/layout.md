@@ -14,6 +14,8 @@
 | `web/js/home-grid.js` | the home screen's tile grid (pure): balanced rows per section, every section as wide as the widest |
 | `web/js/sections.js` | Onderdelen op het beginscherm (pure): which sections a parent switched off, never the last one |
 | `web/js/sections-ui.js` | Onderdelen op het beginscherm (flag `'ouders-secties'`): the block in Settings, the gate, the screen with Aan / Uit per section, built only with the flag on |
+| `web/js/favorites.js` | Mijn spelletjes (pure): the starred tile keys, read, toggle, merge, which to show |
+| `web/js/home-favorites.js` | Mijn spelletjes on the home screen (flag `'home-mijn-spelletjes'`): the bar, the choosing mode, the section on top, built by script only with the flag on |
 | `web/js/i18n.js` | Dutch and English strings, language choice |
 | `web/js/storage.js` | the save document, migration, Preferences in the apps, localStorage on the web |
 | `web/js/unlock.js` | the purchase state (store answer, offline cache) and free tiers |

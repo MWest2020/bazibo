@@ -10,11 +10,13 @@ data is migrated once and kept. Details in `docs/release.md`, section 5.
 this device only, never in a transfer; nothing stored, or a value this version does not know, reads as `'light'`
 (the default) and an unknown value is kept; a stored `'auto'` stays Automatisch (only a player who chose it has it).
 
-`settings.favorites` is the list of a parked home-screen feature (Mijn spelletjes, starred games;
-taken out of the code on 7 Dec 2026 to come back in a controlled way). This version shows nothing of
-it and never changes it: a save that has the list keeps it as it is, and it still travels in
-Voortgang overzetten (`keptList` in `web/js/transfer.js`: game ids of the right shape, each once),
-so it is there again when the feature returns (`tests/forward-compat.test.js`).
+`settings.favorites` is the list of Mijn spelletjes (starred tiles; `web/js/favorites.js`, shown only with the
+release flag `'home-mijn-spelletjes'`): tile keys (a game's id, or `<game>-<book>` for a book of the Boekenplank)
+in the order they were starred, read through `readFavorites` (the right shape, each once, at most 96). A key this
+version does not know is kept, never shown. With the flag off nothing changes it: a save that has the list keeps it
+as it is. It travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`, the same shape); after a failed
+read a star of the session is merged after the stored ones (`mergeSaves`), never with the session's sound or
+language.
 
 `settings.hiddenSections` is the list of sections of the home screen a parent switched off (Onderdelen op het
 beginscherm, `web/js/sections.js`, flag `'ouders-secties'`): group ids of `GROUPS`, on this device only, never in a
@@ -59,7 +61,7 @@ app the receive tab also takes an unlock code's QR or text directly. The iOS app
   30. The receiver collects the parts of one set in any order, checks size (at most 512 kB
   unpacked), checksum and the shape of every value before anything touches the save. Merge keeps
   the best of both (stars and counts the higher value, colouring pages per region, how-to cards
-  seen stay seen, the parked `settings.favorites` list this device's ids first and then the new ones); replace takes the code's progress and settings (that list too, when the code has it). The purchase stays the
+  seen stay seen, Mijn spelletjes' `settings.favorites` list this device's keys first and then the new ones); replace takes the code's progress and settings (that list too, when the code has it). The purchase stays the
   device's own either way. When a code would need more than 30 QR codes, the sender offers one
   without colouring pages.
 - `web/js/transfer-ui.js`: the screen. QR codes are drawn with qrcode-generator, read with the

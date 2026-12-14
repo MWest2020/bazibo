@@ -60,10 +60,21 @@ one; a section with no game a player can see is not built); each section sits on
 name in the group's ink (Boekenplank: the brand's purple, `--bz-brand-tint` and `--bz-brand-dark`, with a
 mark of three books, `SHELF_MARK` in main.js, as it is no scrap of the logo's ring); an optional `subKey`
 puts a small second line under the name (Ludo); a section's name stands beside its group mark.
-**Mijn spelletjes** (starred games on top, #194) is parked: taken out of the code completely on 7 Dec
-2026 (Mark: "niet commented out, maar tijdelijk volledig weg"), to come back in a controlled way,
-step by step on acceptance first. Only the data stays: `settings.favorites` in a save is kept as
-it is and still travels (`keptList` in `web/js/transfer.js`; [save data](save-data.md)).
+**Mijn spelletjes** (starred games on top; first #194, taken out completely on 7 Dec 2026 after a flash on an
+incognito page, Mark: "niet commented out, maar tijdelijk volledig weg"; back on acceptance on his mail of 14 Dec
+2026, "de mijn spelletjes feature", behind `'home-mijn-spelletjes'`, `'test'`). Nothing of it is in `index.html`:
+`web/js/home-favorites.js` builds it from script, and main.js calls it only with the flag on, so with the flag off
+not a pixel of it shows, not even before the script runs (smoke `fav_hidden` looks every frame). With it on, a
+button "Mijn spelletjes kiezen" above the tiles turns every tile into a star toggle (`aria-pressed`, one name in
+both states: "Zet Treintje bij Mijn spelletjes"; the whole tile is the target, so a tap outside the mode always
+opens the game and never stars it) until Klaar, Escape or the Android back. The starred tiles stand in a section
+of their own at the top (`data-group="mine"`, the brand's purple, a gold star as its mark), in the order they were
+starred, as copies of the tiles; they stay in their own sections too, with a small gold star. A book of the
+Boekenplank is starred on its own (key `verhalen-wereld`). A starred tile that is not on the home screen now (a
+word game in German, a game whose flag is off, a section switched off) is kept but not shown. While choosing, an
+unstarred tile stays in the section until Klaar and the tapped tile keeps its place on the screen (nothing moves
+under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`); the list is `settings.favorites`
+([save data](save-data.md)) and travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`).
 
 ## Onderdelen op het beginscherm
 

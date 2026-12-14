@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-676b29a97b';
+const VERSION = 'bubbels-4b60c2b4ee';
 const ASSETS = [
   './',
   'index.html',
@@ -25,6 +25,8 @@ const ASSETS = [
   'js/home-grid.js',
   'js/sections.js',
   'js/sections-ui.js',
+  'js/favorites.js',
+  'js/home-favorites.js',
   'js/bubble-art.js',
   'js/audio.js',
   'js/beat.js',
@@ -455,20 +457,20 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '52c42e2541912686',
-  'index.html': '52c42e2541912686',
-  'css/style.css': '88b54a33a4870978',
-  'css/groot.css': 'c9a0103f4ea397be',
+  './': '6c7981c0aa0b34e3',
+  'index.html': '6c7981c0aa0b34e3',
+  'css/style.css': '98ab8f1058debc7c',
+  'css/groot.css': 'b53125f1dc8786c3',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': '04ebb45d7dedddbf',
+  'js/main.js': 'bc4745b718699b5d',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '70b103f25a1a9635',
+  'js/i18n.js': '90d3d20aca5df10e',
   'js/games.js': '2a0dfc344b89fcf5',
-  'js/release.js': 'dfad8646c3011eed',
+  'js/release.js': '3531e2ce64d50b53',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -477,11 +479,13 @@ const HASHES = {
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '92cc2526059b4249',
+  'js/favorites.js': 'c5bef6ac2df0a813',
+  'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': '2204e26e82cef543',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': '17a79d3b15f98abb',
+  'js/storage.js': 'a3977142ba1e5fd4',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
@@ -490,7 +494,7 @@ const HASHES = {
   'js/random.js': 'd61efce83597a1aa',
   'js/fold.js': '4f4062de43290db8',
   'js/menu.js': '28fac5459d1643ed',
-  'js/transfer.js': 'a3127284e3bb8bed',
+  'js/transfer.js': '540e1b54ef9182cd',
   'js/transfer-ui.js': '0252619e9fd21cb7',
   'js/seo.js': 'a7c724ed2885370c',
   'js/unlock-code.js': '66659188605b174c',

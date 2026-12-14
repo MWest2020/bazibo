@@ -76,6 +76,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
   a stored list stays as it is. Smoke parts `secties_hidden`, `secties_flow` (part `secties`).
+  `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
+  Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
+  off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save
+  stays as it is. The first version (4 Dec 2026, flag `home-favorieten`) was switched off on 6 Dec (#216) and taken
+  out on 7 Dec (#227). Smoke parts `fav_hidden`, `fav_flow`, `fav_grid` (part `favorites`).
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
