@@ -178,7 +178,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   included, the device's own calendar; the two dates are the only thing to change for next year). Parents switch it off in
   Settings › Kerstsfeer Aan / Uit (`settings.kerst` in the save, this device only, never transferred). The flakes are CSS
   animations of `transform` only (nothing asks for animation frames, so `home_calm` holds), paused while the page is hidden,
-  fewer on a device with 2 GB or less (`flakeCount`), none with reduced motion (the static touches stay). Every element is
+  fewer on a device with 2 GB or less (`flakeCount`), none with reduced motion (the static touches stay). Mark's wishes of
+  13 Dec 2026 20:22 ("Sneeuw mag iets duidelijker en kan het blijven liggen zolang het scherm open is? Slinger mogen iets
+  lager aan de zijkanten. En een kerstboom op de achtergrond."): bigger flakes with a blue-grey rim; snow that settles while
+  the home screen is open (`#kerst-floor`, a bank along the bottom edge growing to 18 px in three minutes; a CSS transform
+  on the compositor; the home screen is clipped above the bank and the safe area, never made shorter (it must stay the WebView's page scroller), it starts again when the home screen comes back,
+  still at 18 px with reduced motion; the sections' snow stays still: growing it cost the main thread on a Moto G4); the
+  garland lower toward the sides with a tail and bow down each, drawn around the settings button (`garlandSvg`; under the
+  button the tail starts below it); a faint Christmas tree behind the home screen (`#kerst-tree`: beside the tiles on a wide
+  screen, at the foot of the page on a phone, none under 340 px). Every element is
   aria-hidden with `pointer-events: none`, under every card. Off (the flag false or 'test' for players, outside the window,
   or switched off): `web/js/kerst-layer.js` is never loaded and the page is exactly as before. A flag of the whole app (`APP`
   in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
