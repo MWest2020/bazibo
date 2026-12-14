@@ -209,6 +209,50 @@
       "posted_at": "2026-12-12T23:20:36.000Z"
     },
     {
+      "id": "dec-14-kerstsfeer",
+      "title": "Kerstsfeer in Bazibo: sneeuw en een kerstboom tot 6 januari",
+      "kind": "release",
+      "not_before": "2026-12-15",
+      "expires": "2027-01-06",
+      "status": "draft",
+      "note": "Kerstsfeer staat sinds 14 december live op bazibo.nl (productie e6971ab: duidelijkere sneeuw, sneeuw die blijft liggen, de slinger lager aan de zijkanten, een kerstboom). In de apps komt het met 1.19.2. Carrousel van 6 beelden, crème (de terugblik was donkerblauw); de schermafbeeldingen zijn gemaakt van een kopie van productie e6971ab, lokaal geserveerd, als volledige versie. Een carrousel, dus ik plaats hem zelf met de tool (je verdeling van 13 dec). Hij staat in de rij vóór de reels van Kaartpuzzel en Aankleden, die via jou per mail gaan: anders wacht hij op die reels. Vroegst dinsdag 15 december om 19:05; na 6 januari vervalt hij. Op X de beelden 1, 2, 4 en 5 (de uit-knop zit erbij).",
+      "caption": "Kerstsfeer in Bazibo: sneeuw en een kerstboom tot 6 januari. Liever zonder? Zet het uit bij Instellingen.\n\nOp het beginscherm valt sneeuw, hangt een slinger en staat onderaan een kerstboom. Zolang het beginscherm open is, blijft de sneeuw onderaan liggen. In de menu's van de spelletjes sneeuwt het ook, en Mijn tuintje ligt onder een laagje sneeuw. Tijdens het spelen niet: dan blijft het scherm rustig.\n\nUitzetten kan bij Instellingen, onder Kerstsfeer. Na 6 januari is het vanzelf weg.\n\nNu op bazibo.nl, en in de apps met de volgende update.\n\nOp de beelden staat de volledige versie; elk spel heeft ook een gratis deel.\n\nSwipe voor alles, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #kerst #sneeuw #leerspelletjes #spelenderwijsleren #kinderspelletjes #kleuters #zonderreclame",
+      "x_media": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "images": [
+        {
+          "file": "dec-14-kerstsfeer/1.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Kerstsfeer in Bazibo. Daaronder: Tot 6 januari sneeuw en een kerstboom. Een lijstje: Sneeuw op het beginscherm, Een slinger en een kerstboom, Sneeuw in de menu's, Mijn tuintje in de sneeuw, Uit te zetten bij Instellingen. Rechts een telefoon met het beginscherm van de Bazibo-app in licht: een slinger met gekleurde lampjes langs de bovenkant, een sneeuwkapje op het logo, vallende sneeuwvlokjes en de speltegels onder Leren, zoals Klok kijken, Letters en Egeltje. Onderaan: Swipe voor meer, bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-14-kerstsfeer/2.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Licht en donker. Daaronder: Onderaan het beginscherm staat een kerstboom. Zolang het scherm open is, blijft de sneeuw liggen. Twee telefoons met de onderkant van het beginscherm van de Bazibo-app, links licht en rechts donker: speltegels onder Actie, zoals Bubbels schieten en Slangetje, sneeuwvlokjes, een kleine kerstboom onderaan en een randje sneeuw langs de onderkant van het scherm. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-14-kerstsfeer/3.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Ook in de menu's. Daaronder: In de menu's van de spelletjes sneeuwt het ook, zoals hier bij Kleurplaten. Tijdens het spelen niet: dan blijft het scherm rustig. Rechts een telefoon met het menu Kies een kleurplaat in de Bazibo-app: kleurplaten zoals een zon, een huis, een vis, een poes, een raket en een sneeuwpop, met sneeuwvlokjes erover. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-14-kerstsfeer/4.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Mijn tuintje in de sneeuw. Daaronder: Sneeuw op de heuvels, op het hek en in het gras. Je kind maakt er een wintertuin van. Rechts een telefoon met Mijn tuintje in de Bazibo-app: een tuin met een pad, sneeuw op de heuvels en op het hek, plekjes sneeuw in het gras, een tulp, een roos, lavendel, twee struiken en een merel, en de zin De merel staat in de tuin. Daaronder bloemen om te kiezen. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-14-kerstsfeer/5.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Liever zonder? Daaronder: Zet het uit bij Instellingen, onder Kerstsfeer. Na 6 januari is het vanzelf weg. Rechts een telefoon met Instellingen in de Bazibo-app: Licht of donker, en daaronder Kerstsfeer, met de zin Sneeuw en een slinger, in de feestdagen, en de knoppen Aan en Uit; Aan is gekozen. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-14-kerstsfeer/6.jpg",
+          "alt": "Crèmekleurige afbeelding met het Bazibo-logo en de kop Fijne feestdagen. Daaronder: Nu op bazibo.nl. In de apps met de volgende update. Speel gratis op bazibo.nl. Zonder reclame, zonder tracking. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",

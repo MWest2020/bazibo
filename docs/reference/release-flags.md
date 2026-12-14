@@ -158,6 +158,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tile). Its line on Plannen / Roadmap shows (`data-release`), and the website has its pages
   (`tools/gen-site.mjs`: the game page nl/en with its screenshots from `tools/site_shots.py`, the games index, the
   teachers' pages, `llms.txt`, the sitemap), so a kill rewrites them with the stamp.
+  `'test'`, waiting for Mark's live (his reply to the digest of 14 Dec 2026 on #367: "ja, laat maar een preview
+  zien"): the game `tafels` (Tafels / Times Tables / Einmaleins, in Leren after Kangoeroe): the tables 1 to 10
+  without a clock, the child picks which, four numbers to tap, the dots and a helping sum after a miss, Draai turns
+  the dots, the answer glows after a second miss; free the tables of 1, 2, 5 and 10 ([Tafels](../games/tafels.md);
+  smoke part `tafels`: `tafels_hidden` checks there is no tile and no way in while it is off, the other parts force
+  it on). Off: no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
+  Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
+  `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim).
   On since 11 Dec 2026 (his mail of 22:29: "ja lage landen live en esopet live"), `'test'` before (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
   fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
   book (about 1250) in our own words, two free, each ending on its moral and the old booklet
