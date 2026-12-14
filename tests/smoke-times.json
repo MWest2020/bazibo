@@ -50,6 +50,8 @@
   "herstart_wait": 20,
   "home_calm": 7,
   "home_grid": 12,
+  "secties_hidden": 6,
+  "secties_flow": 30,
   "home_targets": 80,
   "ios_app": 6,
   "kaart_flow": 22,

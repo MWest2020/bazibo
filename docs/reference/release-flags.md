@@ -72,6 +72,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "in instellignen de mogelijkheid hele secties aan / uit te
+  zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
+  gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
+  a stored list stays as it is. Smoke parts `secties_hidden`, `secties_flow` (part `secties`).
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
