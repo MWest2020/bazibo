@@ -3,6 +3,7 @@
 // group, free tier), strings.js and a controller, then an entry here, a line in game-loaders.js
 // (its code, loaded on demand) and its tile picture in tools/gen-tile-art.mjs (`npm run tiles`);
 // the shell builds its tile in the section of its `group` (main.js) and draws that picture.
+import { isOn } from './release.js';
 import { meta as bubbels } from '../games/bubbels/meta.js';
 import { meta as dogudoku } from '../games/dogudoku/meta.js';
 import { meta as picturedoku } from '../games/picturedoku/meta.js';
@@ -74,8 +75,12 @@ export const GROUPS = [
 // docs/reference/i18n-de.md#the-word-games-in-step-1). Slangetje's letter levels and Egeltje's word
 // rounds are hidden inside those games the same way (`hiddenForLang` there too).
 export const WORD_GAMES = Object.freeze(['letters', 'woordzoeker', 'zweeds']);
-/** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang`. */
-export const hiddenForLang = (id, lang) => lang === 'de' && (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id));
+/** The word games and parts that have German words (#261): shown in German while the shared release flag
+ *  `woorden-de` is on. The rest wait (docs/reference/i18n-de.md). */
+export const DE_WORDS_READY = Object.freeze(['woordzoeker']);
+/** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang` (`on`: the release flags). */
+export const hiddenForLang = (id, lang, on = isOn) =>
+  lang === 'de' && (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id)) && !(DE_WORDS_READY.includes(id) && on('woorden-de'));
 
 // A game for the website only (meta.js `webOnly`: Lachspiegel, whose camera text in the iOS app needs a store
 // release first, #371) has no tile and no way in inside the apps, whatever its release flag says. `app`:

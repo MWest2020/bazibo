@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-caf3f65d94';
 const ASSETS = [
   './',
   'index.html',
@@ -476,8 +476,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'c965aec584d64889',
-  'index.html': 'c965aec584d64889',
+  './': '54ab0ae702779b4b',
+  'index.html': '54ab0ae702779b4b',
   'css/style.css': '9250a18dafe49ccd',
   'css/groot.css': 'af8736bda37e4d66',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -488,8 +488,8 @@ const HASHES = {
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '90d3d20aca5df10e',
-  'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/games.js': 'eaa6b4192abd70f5',
+  'js/release.js': 'f280620529036164',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -682,11 +682,11 @@ const HASHES = {
   'games/klok/strings.js': '8e128b7ab9183111',
   'games/klok/time.js': '6aeeadcfbb1c4197',
   'games/letters/art.js': 'b59fc0385be46ace',
-  'games/letters/bank.js': '3d8a4091dbea1333',
+  'games/letters/bank.js': '307af051c9e7faac',
   'games/letters/letters.css': '5b880b5f69f7bd24',
   'games/letters/letters.js': 'a8a56faead85a2a5',
   'games/letters/meta.js': 'a6b8e00892af3959',
-  'games/letters/older.js': '121bb23e61edb6bc',
+  'games/letters/older.js': '782b33211c537dfe',
   'games/letters/pairs.js': 'ad8dc714b08d063f',
   'games/letters/pictures.js': '83c643b3d492b177',
   'games/letters/pictures-more.js': 'ad04da4500e9c4a9',
@@ -774,10 +774,10 @@ const HASHES = {
   'games/verf/verf.js': '362b5c1b48cfa6ae',
   'games/woordzoeker/art.js': 'a9c248995da24226',
   'games/woordzoeker/meta.js': '663b24ac0ad01dcf',
-  'games/woordzoeker/rules.js': '1e539861131d7fdf',
+  'games/woordzoeker/rules.js': '33e1567903d4ad71',
   'games/woordzoeker/strings.js': 'f5cc2c6afad44126',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
-  'games/woordzoeker/woordzoeker.js': '089b0c9e3d66c938',
+  'games/woordzoeker/woordzoeker.js': 'ee5e58d9909d96a6',
   'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
   'games/aankleden/aankleden.js': '8c52f2aefa128ab3',
   'games/aankleden/art.js': 'f602effbce3580fe',

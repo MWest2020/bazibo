@@ -72,6 +72,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
+  in German, shared by the word games (`SHARED` in `tests/release.test.js`): for now Woordzoeker with German words while the
+  app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
+  games hidden in German exactly as before. Smoke part `woorden-de`.
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "in instellignen de mogelijkheid hele secties aan / uit te
   zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,

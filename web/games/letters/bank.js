@@ -198,11 +198,55 @@ export const BANK_MORE = Object.freeze([
   ['bee', 'bij', 'bee'],
 ]);
 
+/**
+ * German words for the bank's pictures (#261; Mark's answer to the digest of 14 Dec 2026), behind the
+ * shared release flag `woorden-de` and only while the app speaks German: by picture, the everyday word a
+ * German child of 4 to 8 uses for it, checked by a native-quality review (docs/reference/i18n-de.md).
+ * Stored lowercase a-z like the bank; German nouns are written with a capital, so the games show them in
+ * capitals (HUND) and say them with one (Hund). Only words without ä, ö, ü or ß: the games' letters are
+ * a-z, and writing "Kuken" or "Fussball" would teach a wrong spelling, so a picture whose German word has
+ * one has no German word here (Schildkröte, Löwe, Käse, Tür, Würfel, Mütze ...), and neither has a picture
+ * whose German word another picture already has. A game takes the German words only for the pictures
+ * listed (wordsOf), so with the flag off nothing of it is used.
+ */
+export const DE_BANK = Object.freeze({
+  // Letters' first nineteen
+  sun: 'sonne', house: 'haus', fish: 'fisch', flower: 'blume', dog: 'hund', car: 'auto', cat: 'katze', bird: 'vogel', boat: 'boot',
+  elephant: 'elefant', rocket: 'rakete', apple: 'apfel', banana: 'banane', grapes: 'trauben', carrot: 'karotte', pear: 'birne',
+  mushroom: 'pilz', ball: 'ball',
+  // fruit and food
+  strawberry: 'erdbeere', cherries: 'kirschen', lemon: 'zitrone', melon: 'melone', orange: 'orange', blueberry: 'blaubeere',
+  water: 'wasser', salt: 'salz', milk: 'milch', bread: 'brot', tomato: 'tomate', cucumber: 'gurke', pasta: 'nudeln',
+  onion: 'zwiebel', garlic: 'knoblauch', broccoli: 'brokkoli', potato: 'kartoffel', pizza: 'pizza', soup: 'suppe', pie: 'kuchen',
+  salad: 'salat', peanut: 'erdnuss', biscuit: 'keks', mug: 'becher',
+  // animals
+  cow: 'kuh', hen: 'huhn', pig: 'schwein', piglet: 'ferkel', lamb: 'lamm', goat: 'ziege', goose: 'gans', hedgehog: 'igel',
+  rabbit: 'hase', owl: 'eule', crab: 'krabbe', snail: 'schnecke', mouse: 'maus', frog: 'frosch', mole: 'maulwurf', giraffe: 'giraffe',
+  flamingo: 'flamingo', parrot: 'papagei',
+  // outside
+  tree: 'baum', leaf: 'blatt', bush: 'busch', stone: 'stein', log: 'baumstamm', conker: 'kastanie', shell: 'muschel', castle: 'burg',
+  bucket: 'eimer', hay: 'heu', star: 'stern', moon: 'mond', cloud: 'wolke', drop: 'tropfen', rainbow: 'regenbogen', snowman: 'schneemann',
+  // things at home and to play with
+  bed: 'bett', pot: 'topf', coat: 'jacke', cap: 'kappe', bus: 'bus', train: 'zug', book: 'buch', pencil: 'stift', drawing: 'bild',
+  newspaper: 'zeitung', box: 'kiste', bottle: 'flasche', jar: 'glas', tin: 'dose', phone: 'telefon', balloon: 'ballon', kite: 'drachen',
+  teddy: 'teddy', heart: 'herz', circle: 'kreis', triangle: 'dreieck', square: 'quadrat',
+});
+/** The same for BANK_MORE's pictures (with `more`, the games' <game>-meer flags). */
+export const DE_BANK_MORE = Object.freeze({
+  fox: 'fuchs', pan: 'pfanne', net: 'netz', bag: 'tasche', jug: 'kanne', top: 'kreisel', ram: 'schaf', comb: 'kamm', doll: 'puppe',
+  bell: 'glocke', gate: 'tor', barrel: 'fass', skirt: 'rock', sock: 'socke', bowl: 'schale', branch: 'ast', cart: 'karren', juice: 'saft',
+  seesaw: 'wippe', scarf: 'schal', chef: 'koch', wool: 'wolle', bone: 'knochen', hat: 'hut', bat: 'fledermaus', cup: 'tasse',
+  ant: 'ameise', nut: 'nuss', peg: 'klammer', pin: 'nadel', pod: 'erbsen', map: 'karte', tent: 'zelt', bee: 'biene',
+});
+
 /** The bank's rows: BANK, and with `more` (<game>-meer) BANK_MORE after it. */
 export const bankRows = (more = false) => (more ? [...BANK, ...BANK_MORE] : BANK);
 
 /** Every word of a language as [word, picture], in the bank's order (with `more`: BANK_MORE too). */
-export const wordsOf = (lang, more = false) => bankRows(more).map(([pic, nl, en]) => [lang === 'en' ? en : nl, pic]);
+export const wordsOf = (lang, more = false) =>
+  lang === 'de'
+    ? bankRows(more).filter(([pic]) => DE_BANK[pic] || (more && DE_BANK_MORE[pic])).map(([pic]) => [DE_BANK[pic] || DE_BANK_MORE[pic], pic])
+    : bankRows(more).map(([pic, nl, en]) => [lang === 'en' ? en : nl, pic]);
 
 /**
  * Words to build letter by letter (Letters' "Woordje maken", Egeltje's tiers 1 and 2), with the
@@ -221,6 +265,13 @@ export const BUILD_WORDS = Object.freeze({
       'sla', 'bed', 'kaas', 'melk', 'zout', 'soep', 'koe', 'boom', 'blad', 'boek', 'doos', 'fles', 'blik', 'egel', 'krab', 'slak', 'muis', 'uil',
       'geit', 'gans', 'ster', 'maan', 'wolk', 'hart']),
   }),
+  // German (woorden-de, #261): t2 only so far, the short words of Woordzoeker's 4-5 (three or four letters,
+  // pictures that cannot be read as another word); t1 waits for Letters and Egeltje in German
+  de: Object.freeze({
+    t1: Object.freeze([]),
+    t2: Object.freeze(['hund', 'haus', 'ball', 'boot', 'baum', 'maus', 'igel', 'hase', 'gans', 'lamm', 'eule', 'bett', 'topf', 'bus', 'zug',
+      'buch', 'glas', 'dose', 'herz', 'mond', 'heu', 'keks', 'salz', 'brot', 'kuh', 'huhn', 'pilz', 'auto']),
+  }),
   en: Object.freeze({
     t1: Object.freeze(['sun', 'cat', 'dog', 'car', 'hen', 'pig', 'box', 'tin', 'log', 'bed', 'bus', 'mug', 'cap', 'pot']),
     t2: Object.freeze(['sun', 'cat', 'dog', 'car', 'fish', 'boat', 'ball', 'hen', 'pig', 'box', 'tin', 'log', 'egg', 'bed', 'bus', 'mug', 'cap',
@@ -236,6 +287,7 @@ export const BUILD_WORDS = Object.freeze({
  * heart early (bell, doll, sock, wool, gate, bone, cart, bee; hoed, mier, noot, rits, slab, peul, web).
  */
 export const BUILD_MORE = Object.freeze({
+  de: Object.freeze({ t1: Object.freeze([]), t2: Object.freeze(['hut', 'ast', 'tor', 'rock', 'kamm', 'netz', 'fass', 'saft', 'nuss', 'zelt', 'koch']) }),
   nl: Object.freeze({
     t1: Object.freeze(['vos', 'pan', 'pen', 'net', 'tas', 'kan', 'tol', 'ram', 'kam', 'pop', 'bel', 'hek', 'ton', 'rok', 'sok', 'kom', 'tak',
       'kar', 'sap', 'wip', 'das', 'gum', 'kok', 'wol', 'bot', 'mug', 'kop']),
@@ -253,7 +305,7 @@ export const BUILD_MORE = Object.freeze({
  * BUILD_MORE's after them. Tier 2 also takes every new tier-1 word, as it takes the old ones.
  */
 export function buildWords(lang, tier, more = false) {
-  const L = lang === 'en' ? 'en' : 'nl';
+  const L = lang === 'en' || lang === 'de' ? lang : 'nl';
   const t = tier === 't1' ? 't1' : 't2';
   const base = BUILD_WORDS[L][t];
   if (!more) return base;

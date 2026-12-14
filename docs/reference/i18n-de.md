@@ -42,6 +42,15 @@ read learns the wrong spelling, and the game would look broken. The tiles come b
 German words. Kleurenkermis's word signs (the colour words of the Stroop part) are German already
 in step 1: they are ten colour names, part of the UI table, not a word bank.
 
+## The word games in step 2
+
+With the shared release flag `woorden-de` on (`'test'` for now), the word games that have German words come
+back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
+written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). Letters,
+Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Egeltje's word rounds wait: they
+need German build lists by sound, German look-alike pairs (`pairs.js` from a German word list with a licence we
+may use) and, for Zweedse puzzel, clues.
+
 ## Speech and sound
 
 Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;

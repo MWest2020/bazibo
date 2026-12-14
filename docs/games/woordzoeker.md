@@ -79,6 +79,20 @@ and in the list a tick, that colour and a line through it.
   words every play" of `woordzoeker-groter` (above), which made even a first play of a menu puzzle a
   fresh one: with both on, the bigger tiles stay and replays follow this rule. Smoke part
   `woorden-meer`; `woordzoeker-groter`'s smoke part checks its own replay with `woordzoeker-meer` off.
+- **In German** (#261, step 2 of German; Mark's answer to the digest of 14 Dec 2026), behind the shared
+  release flag `woorden-de` (`'test'`: the acceptance site and PR previews only): while the app speaks German
+  the game has a tile again and plays German words: the bank's pictures by `DE_BANK` / `DE_BANK_MORE`
+  (`web/games/letters/bank.js`), the 4-5 words in `BUILD_WORDS.de` (three or four letters: Hund, Haus, Igel,
+  ...), the written words for 8-10 in `OLDER_DE` (`older.js`). German nouns are written with a capital, so the
+  grid and the words are shown in capitals (HUND) and said with one ("Hund gefunden"). Only words without ä,
+  ö, ü or ß: the letters are a-z, and "Kuken" or "Fussball" would teach a wrong spelling, so Schildkröte,
+  Löwe, Käse, Tür, Würfel and the like have no German word yet. A German puzzle also never shows a German
+  rude, teasing or scary word in any line (`GRID_BLOCK_DE`, only for German puzzles, so the Dutch and English
+  puzzles stay exactly as they were: checked by hashing every menu puzzle, 30 random ones per age and every
+  pool before and after). The words were checked by agy as a native speaker (Mark speaks no German; verdict
+  file in the PR). With the flag off a German app hides the game as before. The other word games (Letters,
+  Zweedse puzzel, Slangetje's letters, Egeltje's words) wait for their German words
+  (`DE_WORDS_READY` in `web/js/games.js`).
 - **Never stuck**: a drag that finds nothing only says "Daar staat geen woord" (never counted); after
   three in a row the Help button glows. Help shows the first letter of a word still to find, then
   the whole word. Stars count only the help asked (none 3, one 2, more 1), never time.
