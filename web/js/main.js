@@ -10,6 +10,7 @@ import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
+import { setupSpeeltijd } from './speeltijd-ui.js';
 import { shownSections } from './sections.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
@@ -1602,6 +1603,24 @@ async function boot() {
       onChange: () => showTilesForLang(),
     });
     onLangChange(() => sectionsUi.render());
+  }
+  // Rustig stoppen (release flag 'ouders-speeltijd', 'test' until Mark's "live", #417): only with the flag on is any of
+  // it built (the block in Settings, its screen, the closing card), and only then does a stored play time count
+  if (isOn('ouders-speeltijd')) {
+    const speeltijd = setupSpeeltijd({
+      $,
+      t,
+      store,
+      askParent,
+      hideOverlay,
+      show,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+      screen: () => shownScreen,
+      overlayOpen: () => !$('#overlay').hidden,
+    });
+    onLangChange(() => speeltijd.render());
   }
   renderLanguage();
   drawTileArt();

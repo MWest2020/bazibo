@@ -1,0 +1,103 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CHOICES, NEW_SESSION_MS, REST_MS, calmScreen, createClock, readChoice, resting } from '../web/js/speeltijd.js';
+import { RELEASE } from '../web/js/release.js';
+import { GROUPS as TILE_GROUPS } from '../web/js/settings-tiles.js';
+import { allStrings } from '../web/js/i18n.js';
+import * as store from '../web/js/storage.js';
+import { payloadOf } from '../web/js/transfer.js';
+
+// Rustig stoppen (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026), behind the
+// release flag 'ouders-speeltijd'.
+
+const MIN = 60 * 1000;
+function fakeNow(start = 1_000_000) {
+  let t = start;
+  const now = () => t;
+  now.add = (ms) => (t += ms);
+  return now;
+}
+
+test("the release flag: test only; set up in one place, only with the flag on; nothing in the HTML", () => {
+  assert.equal(RELEASE['ouders-speeltijd'], 'test');
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.equal((main.match(/setupSpeeltijd\(/g) || []).length, 1);
+  const at = main.indexOf('const speeltijd = setupSpeeltijd(');
+  assert.match(main.slice(main.lastIndexOf('if (', at), at), /^if \(isOn\('ouders-speeltijd'\)\) \{/);
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html.replace(/<link rel="modulepreload"[^>]*>/g, ''), /speeltijd/i, 'only its module in the preload list');
+  const ui = readFileSync(new URL('../web/js/speeltijd-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon/, 'only the save, through storage.js');
+  assert.match(ui, /open\.addEventListener\('click', \(\) => \{[\s\S]*?askParent\(\(\) => \{/, 'the choices only after the gate');
+  assert.match(ui, /parents\.addEventListener\('click', \(\) => \{[\s\S]*?askParent\(\(\) => \{[\s\S]*?wake\(\);/, 'only a grown-up opens the app again');
+  assert.doesNotMatch(ui, /textContent = [^;]*(used\(\)|remaining|countdown)/i, 'no time is ever shown');
+});
+
+test('the choices: off, 10, 20, 30 minutes; anything else is off', () => {
+  assert.deepEqual([...CHOICES], [0, 10, 20, 30]);
+  for (const v of [undefined, null, '20', 15, -10, 20.5, {}]) assert.equal(readChoice(v), 0);
+  assert.equal(readChoice(20), 20);
+});
+
+test('the clock counts only while visible; a long time away starts a new session', () => {
+  const now = fakeNow();
+  const clock = createClock({ now });
+  now.add(9 * MIN);
+  assert.equal(clock.due(10), false);
+  clock.visible(false);
+  now.add(5 * MIN); // a short break: the time stays
+  clock.visible(true);
+  assert.equal(clock.used(), 9 * MIN);
+  now.add(1 * MIN);
+  assert.equal(clock.due(10), true);
+  assert.equal(clock.due(0), false, 'off never ends');
+  clock.visible(false);
+  now.add(NEW_SESSION_MS);
+  clock.visible(true);
+  assert.equal(clock.used(), 0, 'a new session after a long time away');
+  now.add(3 * MIN);
+  clock.reset();
+  assert.equal(clock.used(), 0);
+  clock.visible(true); // twice visible changes nothing
+  now.add(MIN);
+  assert.equal(clock.used(), MIN);
+});
+
+test('the rest after the closing card', () => {
+  assert.equal(resting(0, 5), false);
+  assert.equal(resting(1000, 1000 + REST_MS - 1), true);
+  assert.equal(resting(1000, 1000 + REST_MS), false);
+  assert.equal(resting(5000, 1000), false, 'a clock set back does not lock the app');
+  assert.equal(resting(NaN, 5), false);
+});
+
+test('only calm screens: the home screen, Settings and menus, never a game', () => {
+  for (const s of ['home', 'settings', 'levels', 'tafels-menu', 'dogudoku-levels']) assert.equal(calmScreen(s), true, s);
+  for (const s of ['game', 'tafels', 'dogudoku', 'kleuren-page', undefined, '']) assert.equal(calmScreen(s), false, String(s));
+});
+
+test('stored on this device only, never in a transfer; a merge keeps a choice made meanwhile', () => {
+  store.savePlayTime(20);
+  assert.equal(store.loadPlayTime(), 20);
+  store.savePlayTime('30');
+  assert.equal(store.loadPlayTime(), 20, 'only a whole number');
+  store.savePlayEnded(123);
+  assert.equal(store.loadPlayEnded(), 123);
+  const sent = payloadOf(store.snapshot()).settings;
+  assert.equal('playTime' in sent || 'playEnded' in sent, false, 'not in Voortgang overzetten');
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en' }, purchase: {} };
+  assert.equal('playTime' in store.mergeSaves(stored, { games: {}, settings: {} }, false).settings, false);
+  assert.equal(store.mergeSaves(stored, { games: {}, settings: { playTime: 10, playEnded: 7 } }, false).settings.playTime, 10);
+  store.savePlayTime(0);
+  store.savePlayEnded(0);
+});
+
+test('a tile in Voor ouders that asks a grown-up first; its words in every language, du', () => {
+  const tile = TILE_GROUPS.find((g) => g.id === 'parents').tiles.find((x) => x.id === 'speeltijd');
+  assert.equal(tile.press, '#btn-speeltijd');
+  assert.equal(tile.gate, true);
+  const keys = ['title', 'text', 'textOn', 'open', 'lead', 'minutes', 'sleepTitle', 'sleepText', 'parents'].map((k) => `speeltijd.${k}`);
+  for (const lang of ['nl', 'en', 'de']) for (const k of [...keys, 'settings.tile.speeltijd', 'settings.tile.speeltijdSub']) assert.ok(allStrings()[lang][k], `${lang} ${k}`);
+  for (const k of keys) assert.doesNotMatch(allStrings().de[k], /\bSie\b|\bIhnen\b|\bIhr\b/, k);
+});
