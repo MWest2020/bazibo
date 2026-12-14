@@ -194,8 +194,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   timer on screen or competition.
 - Food and facts: Keukentje has no amounts, brands, allergies or diets and never calls food good,
   bad, healthy or unhealthy; facts are real and sourced (Planeten from NASA; no Pluto; never a question
-  that hangs on a few percent); Afval sorteren follows Milieu Centraal and leaves out things whose bin
-  depends on the town. Mark checks Keukentje's lists, Kleurenkermis's `THINGS` and Afval's list.
+  that hangs on a few percent); Afval sorteren follows Milieu Centraal (in German with `'afval-de'`: the Umweltbundesamt) and
+  leaves out things whose bin depends on the town. Mark checks Keukentje's lists, Kleurenkermis's `THINGS` and Afval's list.
 
 ### Save data and transfer
 

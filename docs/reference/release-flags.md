@@ -72,6 +72,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #262): `'afval-de'`, Afval sorteren
+  the German way while the app speaks German: the Biotonne, Papier, the Gelbe Tonne, the Glascontainer, the Restmüll and
+  back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
+  Umweltbundesamt (23 Mar 2026) ([Afval sorteren](../games/afval.md)); off: the Dutch rules in every language, exactly as
+  before. Smoke part `afval-de`.
   `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
   in German, shared by the word games (`SHARED` in `tests/release.test.js`): for now Woordzoeker with German words while the
   app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
