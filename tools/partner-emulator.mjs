@@ -247,6 +247,8 @@ async function screenCheck() {
   const seek = async (re, swipes = 12, down = true) => {
     for (let i = 0; ; i++) {
       const nodes = await screen();
+    { const vis = nodes.filter((n) => n.bounds && (n.text || n.desc)).filter((n) => { const y = (n.bounds[1] + n.bounds[3]) / 2; return y > H * 0.05 && y < H * 0.95; }).map((n) => `${(n.text || n.desc).slice(0, 18)}@${n.bounds[1]}`); say(`DIAG ${vis.length} in view: ${vis.slice(0, 4).join(' | ')} ... ${vis.slice(-3).join(' | ')}`); }
+      { const vis = nodes.filter((n) => n.bounds && (n.text || n.desc)).filter((n) => { const y = (n.bounds[1] + n.bounds[3]) / 2; return y > H * 0.05 && y < H * 0.95; }).map((n) => `${(n.text || n.desc).slice(0, 18)}@${n.bounds[1]}`); say(`DIAG ${vis.length} in view: ${vis.slice(0, 4).join(' | ')} ... ${vis.slice(-3).join(' | ')}`); }
       for (const n of nodes) seen.push(n.text, n.desc);
       const n = findNode(nodes, re, view);
       if (n || i === swipes) return n;
