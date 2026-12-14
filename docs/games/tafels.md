@@ -93,5 +93,5 @@ four digits (`gate.digits`). Tests: `tests/gate.test.js`; smoke `tafels_vraag` (
 - `tests/tafels.solvable.test.js`: every round for every choice of tables (all 1023) over 40 seeds: one right
   number among four different ones, the helping sum and the dots (turned or not) come to the answer, and tapping
   the numbers in turn reaches the answer or its glow.
-- Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_layouts` (also alone as
+- Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_vraag` (the gate with `tafels-vraag`), `tafels_layouts` (also alone as
   `tafels-layouts`); see [run and test](../how-to/run-and-test.md).

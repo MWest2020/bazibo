@@ -9410,6 +9410,8 @@ def tafels_vraag(browser, base, problems):
             continue
         if "Welk getal is dit:" not in text or re.search(r"\d|keer", text):
             problems.append(f"{label}: Tafels' gate asks {text!r}")
+        if page.get_attribute(".gate-input", "maxlength") != "4":
+            problems.append(f"{label}: the field takes {page.get_attribute('.gate-input', 'maxlength')} digits, not 4")
         page.screenshot(path=str(SHOTS / "tafels-vraag.png"))
         n = page.evaluate(TAFELS_VRAAG_JS, text)
         if not n:
@@ -9427,6 +9429,8 @@ def tafels_vraag(browser, base, problems):
             page.wait_for_timeout(200)
             if page.locator(".gate-input").count() and page.is_visible(".gate-input"):
                 problems.append(f"{label}: the right number did not pass ({page.inner_text('#ov-text')!r})")
+            elif not page.is_visible("#overlay"):
+                problems.append(f"{label}: no card after the gate (the payment card should follow)")
         start_page(page, base + "/index.html?test", label)
         bz_tile(page, "bubbels", "Bubbels schieten", "Actie", label, problems)
         unfold(page)
@@ -9436,7 +9440,26 @@ def tafels_vraag(browser, base, problems):
         page.wait_for_selector(".gate-input")
         if not re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text")):
             problems.append(f"{label}: Bubbels' gate asks {page.inner_text('#ov-text')!r}, not the sum")
+        if page.get_attribute(".gate-input", "maxlength") != "3":
+            problems.append(f"{label}: Bubbels' field takes {page.get_attribute('.gate-input', 'maxlength')} digits")
         bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the longest written-out numbers at 320 px, Dutch and German: the card never scrolls sideways
+    for lang in ("nl", "de"):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang=lang, release={**TAFELS_ON, "tafels-vraag": True, "taal-de": True})
+        page.locator("#tile-tafels").scroll_into_view_if_needed()
+        page.locator("#tile-tafels").tap()
+        page.wait_for_selector("#screen-tafels-menu.active")
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        long = page.evaluate("""async (lang) => { const { numberWords } = await import('./js/parental-gate.js');
+          const t = document.querySelector('#ov-text'); t.textContent = t.textContent.replace(/: [^?]+\\?$/, `: ${numberWords(7777, lang)}?`);
+          const c = document.querySelector('#overlay .card'); return [c.scrollWidth, c.clientWidth, document.documentElement.scrollWidth, innerWidth]; }""", lang)
+        if long[0] > long[1] + 1 or long[2] > long[3] + 1:
+            problems.append(f"{label}: at 320 px in {lang} the longest number pushes sideways {long}")
+        page.screenshot(path=str(SHOTS / f"tafels-vraag-320-{lang}.png"))
         ctx.close()
 
 

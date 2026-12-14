@@ -127,9 +127,41 @@ test('the number gate takes four digits and passes only the number', () => {
 });
 
 test("only in Tafels and only with its flag ('test' until Mark's live); elsewhere the times sum", () => {
-  assert.equal(RELEASE['tafels-vraag'], 'test');
+  assert.ok(RELEASE['tafels-vraag'] === 'test' || RELEASE['tafels-vraag'] === false, "'test' (or false after a kill)");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /const inTafels = !!document\.querySelector\('\.screen\.active\[id\^="screen-tafels"\]'\);/);
   assert.match(main, /kind: inTafels && isOn\('tafels-vraag'\) \? 'number' : 'sum'/);
   assert.equal(createGate({ rand: seq(0.15, 0.6) }).question, 'Hoeveel is zeven keer zeven?', 'the default is the sum');
+});
+
+test('the number gate: a wrong answer brings another written-out number, three close it, look-alikes fail', () => {
+  const gate = createGate({ kind: 'number', rand: seq(0.75, 0.4, 0.5, 0.7, 0, 0, 0, 0) });
+  for (const input of ['', '8457.0', '8 457', '+8457', '08457', 'achtduizend']) {
+    const g = createGate({ kind: 'number', rand: seq(0.75, 0.4, 0.5, 0.7) });
+    assert.equal(g.check(input), 'retry', JSON.stringify(input));
+    assert.match(g.question, /^Welk getal is dit: [a-zë ]+\?$/, 'again a written-out number, never a sum');
+  }
+  assert.equal(gate.check('1'), 'retry');
+  assert.equal(gate.check('2'), 'retry');
+  assert.equal(gate.check('3'), 'closed');
+  assert.equal(gate.check(String(2111)), 'closed', 'closed stays closed');
+  assert.equal(createGate().check('0049'), 'retry', 'the sum: never four characters');
+});
+
+test('the number question in every language, an unknown one in Dutch, and the hard spellings', () => {
+  const r = () => seq(0.75, 0.4, 0.5, 0.7);
+  assert.equal(makeNumberQuestion(r(), 'en').text, 'Which number is this: eight thousand four hundred and fifty-seven?');
+  assert.equal(makeNumberQuestion(r(), 'de').text, 'Welche Zahl ist das: achttausendvierhundertsiebenundfünfzig?');
+  assert.equal(makeNumberQuestion(r(), 'fr').text, 'Welk getal is dit: achtduizend vierhonderdzevenenvijftig?');
+  assert.equal(numberWords(2111, 'nl'), 'tweeduizend honderdelf');
+  assert.equal(numberWords(2111, 'de'), 'zweitausendeinhundertelf');
+  assert.equal(numberWords(9999, 'en'), 'nine thousand nine hundred and ninety-nine');
+  assert.equal(numberWords(6716, 'de'), 'sechstausendsiebenhundertsechzehn');
+  assert.equal(numberWords(7717, 'de'), 'siebentausendsiebenhundertsiebzehn');
+  assert.equal(numberWords(7172, 'de'), 'siebentausendeinhundertzweiundsiebzig');
+  assert.equal(numberWords(4112, 'de'), 'viertausendeinhundertzwölf');
+  assert.equal(numberWords(4144, 'en'), 'four thousand one hundred and forty-four');
+  assert.equal(numberWords(3114, 'nl'), 'drieduizend honderdveertien');
+  assert.equal(numberWords(3118, 'nl'), 'drieduizend honderdachttien');
+  assert.equal(numberWords(3181, 'nl'), 'drieduizend honderdeenentachtig');
 });

@@ -99,6 +99,7 @@ export function makeNumberQuestion(rand = secureRandom, lang = 'nl') {
  *  'number' (a written-out number, makeNumberQuestion). */
 export function createGate({ rand = secureRandom, maxTries = MAX_TRIES, lang = 'nl', kind = 'sum' } = {}) {
   const make = kind === 'number' ? makeNumberQuestion : makeQuestion;
+  const valid = kind === 'number' ? /^\d{4}$/ : /^\d{1,3}$/; // the number: exactly its four digits
   let q = make(rand, lang);
   let wrong = 0;
   return {
@@ -113,7 +114,7 @@ export function createGate({ rand = secureRandom, maxTries = MAX_TRIES, lang = '
     check(input) {
       if (wrong >= maxTries) return 'closed';
       const s = String(input ?? '').trim();
-      if (/^\d{1,4}$/.test(s) && Number(s) === q.answer) return 'pass';
+      if (valid.test(s) && Number(s) === q.answer) return 'pass';
       wrong += 1;
       if (wrong >= maxTries) return 'closed';
       q = make(rand, lang);
