@@ -40,3 +40,7 @@ who remembers a third of the cards in at least 30%); keep it gentle. Cards in `a
 needs at least as many pictures as the biggest board has pairs, each different by shape and colour
 within its set, with a name `memory.pic.<id>` in both languages. Free: 2×3 and 3×4 with the fruit;
 the full version adds 4×4, 4×5 and the picture-book and shapes cards.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish and the bird (Kleurplaten's) and the watermelon's top outline.

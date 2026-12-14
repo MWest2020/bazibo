@@ -34,6 +34,21 @@ export function wordPictureSvg(picture, { cls = '' } = {}) {
   return pageSvg({ ...page, viewBox: '0 0 200 200', stroke: 4 }, p[1], { cls: `letters-pic ${cls}` });
 }
 
+// The ground a picture brings with it (a strip of grass, a road, a sea and a sun): Legpuzzel puts the pictures in a scene of
+// its own, where that strip showed as a patch pasted over the scene's grass or road ('kunst-polish', docs/design/art-audit.md)
+const BACKDROP = Object.freeze({ house: ['ground'], car: ['road'], boat: ['sun', 'sea'], elephant: ['ground'], turtle: ['ground'] });
+
+/** A picture to stand in a scene (Legpuzzel): as wordPictureSvg, without the ground it brings along (BACKDROP). */
+export function scenePictureSvg(picture, { cls = '' } = {}) {
+  const drop = BACKDROP[picture];
+  const p = PAGE_PICTURES[picture];
+  const page = p && PAGES.find((x) => x.id === p[0]);
+  if (!drop || !page) return wordPictureSvg(picture, { cls });
+  // the car's road had its lane marks in the details
+  const deco = picture === 'car' ? page.deco.replace(/<path d="M20 186H44M80 186H120M156 186H180"[^>]*\/>/, '') : page.deco;
+  return pageSvg({ ...page, regions: page.regions.filter((r) => !drop.includes(r.id)), deco, viewBox: '0 0 200 200', stroke: 4 }, p[1], { cls: `letters-pic ${cls}` });
+}
+
 /** The kinds of round, as menu pictures. */
 export function modeSvg(mode, { big = 'a', tiles = ['b', 'a', 'k'] } = {}) {
   const tile = (x, y, ch, fill) =>

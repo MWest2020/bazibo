@@ -106,3 +106,7 @@ attributes are blocked by the CSP: position things through `el.style`, never in 
 Take-back: the child's last move with the same throw. Free (both modes): two players (a child
 against easy, or two children) with 2 or 4 pawns; the full version adds a 3rd and 4th player and
 medium. Saved: wins against the computer per mode and level and the last setup (with its mode).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the menu board's fourth pawn stands inside the board.

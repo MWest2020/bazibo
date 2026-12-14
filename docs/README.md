@@ -126,6 +126,7 @@ row in the README's games table.
 
 - [Brand brief](design/brand-brief.md): the brand for an outside designer (Dutch and English).
 - [Style audit](design/style-audit.md): what the app looked like in November 2026, measured.
+- [Art audit](design/art-audit.md): every game's pictures looked at in December 2026, and what was redrawn behind `'kunst-polish'`.
 - [Bazibo 2.0 proposal](design/v2-proposal.md): the design proposal that followed from the audit.
 - [Vier op een rij on two phones](design/coop-qr-webrtc.md): the co-op spike, WebRTC over QR codes
   (hidden behind `?test&coop`).

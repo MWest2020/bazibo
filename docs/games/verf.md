@@ -119,3 +119,7 @@ attribute, so `--kk-ink` is set from code). The completability proof is `tests/v
 Free: t1 (`meta.freeTiers`); the full version adds t2, t3, the studio and random rounds. Saved:
 stars per round, random rounds per tier, `howSeen` (per tier and `studio`), `lastTier`, `patterns`
 (shapes `sanitizePayload` already knows; a transfer round trip is tested).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the grapes' last grape is no longer cut off.

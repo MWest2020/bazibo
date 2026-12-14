@@ -59,3 +59,7 @@ piece shows something, no `id`s or `url(#)` (they go into a canvas through a `da
 the CSP allows; `blob:` is not allowed). The pieces are canvases moved with transforms; keep
 dragging free of redraws. Free: 9, 16 and 25 pieces with the first three pictures; the full version
 adds 30, 48 and 60 pieces and five more pictures.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the scenes no longer paste each picture's own strip of ground over the scene (`scenePictureSvg` in `web/games/letters/art.js`); the bird sits in the tree, the cat on the pavement, the boat on the water, and the fish's tails are joined. The home tile is generated and stays as it is.

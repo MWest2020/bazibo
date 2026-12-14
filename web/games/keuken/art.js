@@ -3,6 +3,8 @@
 // and the little kitchen on the menu and the how-to card. Every ingredient differs from the others
 // by shape and colour (`LOOK`, tested), so a child can tell them apart without reading.
 
+import { isOn } from '../../js/release.js';
+
 const OL = '#4a3426'; // the outline
 const g = (inner) => `<g stroke="${OL}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${inner}</g>`;
 const svg = (inner, cls = '') => `<svg class="ke-pic${cls ? ` ${cls}` : ''}" viewBox="0 0 64 64" aria-hidden="true">${g(inner)}</svg>`;
@@ -55,7 +57,7 @@ const ING = {
   water: () =>
     `<path d="M17 12h30l-4 44H21z" fill="#e9f5ff"/><path d="M19.5 26h25l-2.8 30H22.3z" fill="#5fb4f0" stroke="none"/><path d="M17 12h30l-4 44H21z" fill="none"/><path d="M19.6 26c4 2 8-2 12.5 0s8.5 2 12.5 0" fill="none" stroke="#2a78b8" stroke-width="1.6"/><path d="M25 32v16" stroke="#ffffff" stroke-width="3" opacity="0.7"/>`,
   gist: () =>
-    `<ellipse cx="32" cy="52" rx="24" ry="6" fill="#ffffff"/><path d="M14 30l12-8h26l-12 8z" fill="#faf0d2"/><path d="M14 30h26v20H14z" fill="#f3e3b6"/><path d="M40 30l12-8v20l-12 8z" fill="#ddc78f"/>${dots([[20, 38], [28, 43], [34, 36], [22, 46], [46, 34]], 1.3, '#cdb27a')}<path d="M44 54l3-2 2 2M50 50l2-1" fill="none" stroke="#ddc78f" stroke-width="2"/>${dots([[50, 14], [55, 8], [45, 9]], 2.4, '#ffffff', '#ddc78f')}`,
+    `<ellipse cx="32" cy="52" rx="24" ry="6" fill="#ffffff"/><path d="M14 30l12-8h26l-12 8z" fill="#faf0d2"/><path d="M14 30h26v20H14z" fill="#f3e3b6"/><path d="M40 30l12-8v20l-12 8z" fill="#ddc78f"/>${dots([[20, 38], [28, 43], [34, 36], [22, 46], [46, 34]], 1.3, '#cdb27a')}<path d="${isOn('kunst-polish') ? 'M40 52l3-2 2 2M46 49l2-1' : 'M44 54l3-2 2 2M50 50l2-1'}" fill="none" stroke="#ddc78f" stroke-width="2"/>${dots([[50, 14], [55, 8], [45, 9]], 2.4, '#ffffff', '#ddc78f')}`,
   zout: () =>
     `<path d="M21 26h22l3 30H18z" fill="#ffffff"/><path d="M22 26c0-8 4-14 10-14s10 6 10 14z" fill="#b9c3cc"/>${dots([[28, 18], [32, 16], [36, 18], [30, 22], [34, 22]], 1.2, OL)}<path d="M22 38h20" stroke="#7fb7e8" stroke-width="3"/>${dots([[50, 40], [53, 46], [48, 50]], 1, '#ffffff', '#b9c3cc')}`,
   melk: () =>
@@ -100,7 +102,7 @@ const ING = {
   wortel: () =>
     `<path d="M26 20c4-2 10-2 14 2L22 58c-2 2-4 1-4-1z" fill="#f08a24"/><path d="M27 30l5 2M24 38l5 2M22 46l4 2" stroke="#c4621a" stroke-width="1.6"/><path d="M33 20c-2-6 0-12 4-14 0 6-1 10-4 14zM34 20c2-6 8-10 14-8-3 5-8 8-14 8zM35 21c6-2 12 0 14 4-5 2-10 0-14-4z" fill="#4fae46" stroke-width="1.6"/>`,
   prei: () =>
-    `<path d="M14 54l20-26 6 4-20 26c-2 2-5 0-6-4z" fill="#f6f8ee"/><path d="M34 28l12-20 4 3-8 22zM40 32l14-14 2 4-12 14z" fill="#7fb54a"/><path d="M30 30l6-18 5 2-1 18z" fill="#a6d16e"/><path d="M14 54l-4 4M17 57l-4 4M12 51l-4 2" stroke-width="1.6"/>`,
+    `<path d="M14 54l20-26 6 4-20 26c-2 2-5 0-6-4z" fill="#f6f8ee"/><path d="M34 28l12-20 4 3-8 22zM40 32l14-14 2 4-12 14z" fill="#7fb54a"/><path d="M30 30l6-18 5 2-1 18z" fill="#a6d16e"/><path d="${isOn('kunst-polish') ? 'M14 54l-4 4M17 57l-4 4M14.5 53l-6 2' : 'M14 54l-4 4M17 57l-4 4M12 51l-4 2'}" stroke-width="1.6"/>`,
   ui: () =>
     `<path d="M32 16c-4 8-20 14-20 26 0 9 9 14 20 14s20-5 20-14c0-12-16-18-20-26z" fill="#d9862a"/><path d="M32 16c-6 10-10 22-6 40M32 16c6 10 10 22 6 40" fill="none" stroke="#9a6224" stroke-width="1.6"/><path d="M30 16c0-4 1-8 2-10 1 2 2 6 2 10" fill="#7fb54a" stroke-width="1.6"/>`,
   knoflook: () =>
@@ -186,9 +188,12 @@ export function dishSvg(id, cls = '') {
 const SRC = {
   koe: () =>
     `<path d="M10 22c-6-2-8-8-4-10 4 0 8 4 10 8zM54 22c6-2 8-8 4-10-4 0-8 4-10 8z" fill="#ffffff"/><path d="M14 18c0-6 8-10 18-10s18 4 18 10v18c0 10-8 20-18 20s-18-10-18-20z" fill="#ffffff"/><path d="M14 22c4 0 8-4 8-10-4 0-8 4-8 10zM40 10c2 6 6 10 10 10v-4c-2-4-6-6-10-6z" fill="#3a2e2a" stroke="none"/><path d="M20 40h24c2 0 4 3 4 7 0 6-6 9-16 9s-16-3-16-9c0-4 2-7 4-7z" fill="#f7b0c0"/>${dots([[26, 47], [38, 47]], 2.2, OL)}${dots([[24, 28], [40, 28]], 2.6, OL)}<path d="M22 8l-2-5M42 8l2-5" stroke="#e2c38a" stroke-width="3"/>`,
+  // 'kunst-polish': the legs hung under the body with a gap (Mark, 11 Dec 2026: "Iets meer refined images"); now they
+  // start inside the body (drawn behind it) and stand on two little feet
   kip: () =>
-    `<path d="M12 36c0-10 8-18 20-16 4-8 14-8 16-2 4 0 6 4 4 8 4 12-4 26-20 26-12 0-20-6-20-16z" fill="#ffffff"/><path d="M38 14c0-4 2-6 4-6 0-3 4-3 4 0 2-2 5 0 4 3 2 1 2 4 0 5z" fill="#e8412f"/><path d="M54 26l6 2-6 3z" fill="#f6b23a"/><circle cx="46" cy="22" r="2" fill="${OL}"/><path d="M50 28c1 3 0 6-2 6" fill="#e8412f" stroke-width="1.4"/><path d="M18 38c6 0 12 4 14 10-8 0-14-4-14-10z" fill="#efe4d0"/><path d="M28 56v4M36 56v4" stroke="#f6b23a" stroke-width="2.4"/>`,
-  graan: () => `${WHEAT(20, 34, 1.15)}${WHEAT(32, 30, 1.25)}${WHEAT(44, 34, 1.15)}<path d="M6 56h52" stroke="#8c6a3a" stroke-width="3"/>`,
+    `${isOn('kunst-polish') ? '<path d="M28 46v14M36 46v14M24.5 60.5h7M32.5 60.5h7" fill="none" stroke="#f6b23a" stroke-width="2.6"/>' : ''}<path d="M12 36c0-10 8-18 20-16 4-8 14-8 16-2 4 0 6 4 4 8 4 12-4 26-20 26-12 0-20-6-20-16z" fill="#ffffff"/><path d="M38 14c0-4 2-6 4-6 0-3 4-3 4 0 2-2 5 0 4 3 2 1 2 4 0 5z" fill="#e8412f"/><path d="M54 26l6 2-6 3z" fill="#f6b23a"/><circle cx="46" cy="22" r="2" fill="${OL}"/><path d="M50 28c1 3 0 6-2 6" fill="#e8412f" stroke-width="1.4"/><path d="M18 38c6 0 12 4 14 10-8 0-14-4-14-10z" fill="#efe4d0"/>${isOn('kunst-polish') ? '' : '<path d="M28 56v4M36 56v4" stroke="#f6b23a" stroke-width="2.4"/>'}`,
+  // 'kunst-polish': the stalks stopped short of the ground; they reach it now
+  graan: () => `${isOn('kunst-polish') ? '<path d="M20 49v7M32 46v10M44 49v7" stroke="#b8862b" stroke-width="2.3"/>' : ''}${WHEAT(20, 34, 1.15)}${WHEAT(32, 30, 1.25)}${WHEAT(44, 34, 1.15)}<path d="M6 56h52" stroke="#8c6a3a" stroke-width="3"/>`,
   schimmel: () =>
     `<circle cx="28" cy="28" r="20" fill="#f6efe2"/>${[[20, 22, 6], [32, 20, 5], [26, 34, 6.5], [38, 32, 5], [18, 34, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e3c992" stroke="#a88247" stroke-width="1.4"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.3}" fill="#c9a46a" stroke="none"/>`).join('')}<circle cx="28" cy="28" r="20" fill="none" stroke-width="3.4"/><path d="M42 42l14 14" stroke-width="6"/>${dots([[50, 18], [54, 12]], 2, '#ffffff', '#a88247')}`,
   rijstveld: () =>
@@ -204,7 +209,7 @@ const SRC = {
   cacao: () =>
     `<path d="M32 6c10 4 16 14 16 26s-6 22-16 26c-10-4-16-14-16-26S22 10 32 6z" fill="#c9792b"/><path d="M32 8v48M24 12c-4 10-4 30 0 40M40 12c4 10 4 30 0 40" fill="none" stroke="#9a5418" stroke-width="1.6"/><ellipse cx="50" cy="50" rx="5" ry="3.4" fill="#6e3a1e" transform="rotate(-30 50 50)"/><ellipse cx="14" cy="52" rx="5" ry="3.4" fill="#6e3a1e" transform="rotate(30 14 52)"/>`,
   pinda: () =>
-    `<path d="M22 14c-8 0-12 8-10 14 1 4 4 6 4 9-1 4-4 6-2 12 2 6 8 9 14 8 6-1 9-6 8-11 0-3-2-5-1-8 2-3 6-5 6-10 0-8-8-14-19-14z" transform="rotate(-25 32 32) translate(8 2)" fill="#e3b97a"/><path d="M26 22c2 2 6 2 8 0M24 32c3 2 6 2 9 0M26 44c2 1 5 1 7 0" transform="rotate(-25 32 32) translate(8 2)" fill="none" stroke="#b88a4a" stroke-width="1.4"/>${dots([[46, 50], [52, 54]], 3.4, '#f2c78f', '#b88a4a')}`,
+    `<path d="M22 14c-8 0-12 8-10 14 1 4 4 6 4 9-1 4-4 6-2 12 2 6 8 9 14 8 6-1 9-6 8-11 0-3-2-5-1-8 2-3 6-5 6-10 0-8-8-14-19-14z" transform="rotate(-25 32 32) translate(8 2)" fill="#e3b97a"/><path d="M26 22c2 2 6 2 8 0M24 32c3 2 6 2 9 0M26 44c2 1 5 1 7 0" transform="rotate(-25 32 32) translate(8 2)" fill="none" stroke="#b88a4a" stroke-width="1.4"/>${dots(isOn('kunst-polish') ? [[11, 54], [18.5, 57]] : [[46, 50], [52, 54]], 3.4, '#f2c78f', '#b88a4a')}`, // 'kunst-polish': the two loose nuts lay half over the shell's outline; now beside it
   melk: () => ING.melk(),
 };
 
@@ -222,7 +227,10 @@ const OVEN = `<rect x="8" y="8" width="48" height="50" rx="6" fill="#e4e8ee"/><r
 const BLENDER = (fill) => `<path d="M18 8h28l-3 34H21z" fill="#eef6ff"/>${fill ? `<path d="M19.6 20h24.8l-2 22H21.6z" fill="${fill}" stroke="none"/>` : ''}<path d="M18 8h28l-3 34H21z" fill="none"/><path d="M16 42h32l3 16H13z" fill="#55606e"/><circle cx="32" cy="50" r="3" fill="#ffd84a"/>`;
 
 const ACT = {
-  mix: () => `${BOWL}<path d="M40 6L30 34" stroke-width="3"/><path d="M28 30c-4 2-6 8-2 10s8-2 8-6M30 32c-6 0-10 4-6 8" fill="none" stroke="#8a96a3" stroke-width="2"/>`,
+  // 'kunst-polish': the whisk hung in front of the bowl's rim; it stirs in the batter now
+  mix: () => (isOn('kunst-polish')
+    ? `${BOWL}<path d="M40 6L30 29" stroke-width="3"/><path d="M28 25c-4 2-6 7-2 9s8-2 8-5M30 27c-6 0-10 3-6 7" fill="none" stroke="#8a96a3" stroke-width="2"/>`
+    : `${BOWL}<path d="M40 6L30 34" stroke-width="3"/><path d="M28 30c-4 2-6 8-2 10s8-2 8-6M30 32c-6 0-10 4-6 8" fill="none" stroke="#8a96a3" stroke-width="2"/>`),
   pour: () => `${PAN(44)}<path d="M38 8l16 6-4 10-14-2z" fill="#eef6ff"/><path d="M38 20c-6 4-10 12-10 22" fill="none" stroke="#f2c35b" stroke-width="5"/><ellipse cx="26" cy="44" rx="14" ry="3" fill="#f2c35b" stroke="none"/>`,
   flip: () => `${PAN(46)}<ellipse cx="26" cy="22" rx="14" ry="4.5" fill="#f2c35b" transform="rotate(-18 26 22)"/><path d="M8 34c0-14 10-24 22-26" fill="none" stroke="#3b7fd9" stroke-width="2.6"/><path d="M26 4l6 4-6 4" fill="none" stroke="#3b7fd9" stroke-width="2.6"/>`,
   knead: () => `<path d="M4 50h56v8H4z" fill="#d9a86b"/><path d="M12 50c0-10 8-16 20-16s20 6 20 16z" fill="#f3e3c3"/><path d="M22 30c0-8 4-14 10-14s10 6 10 14l-2 6H24z" fill="#f7c9a8"/><path d="M27 20v8M32 18v10M37 20v8" stroke="#d99a7a" stroke-width="1.6"/>`,
