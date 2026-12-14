@@ -27649,9 +27649,13 @@ def doku_meer(browser, base, problems):
         cell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
         # the last free 4x4 solved, with the flag on and off
         choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
-        page.wait_for_timeout(300)
+        for _ in range(20):  # the how-to card of the size, the first time (it may come a moment later)
+            if page.is_visible("#overlay"):
+                break
+            page.wait_for_timeout(100)
         if page.is_visible("#overlay"):
             page.click("#ov-buttons button")
+            page.wait_for_timeout(300)
         for r, c in enumerate(page.evaluate("window.__bubbels.dogu.puzzle()")["solution"]):
             page.click(cell(r, c))
         page.wait_for_timeout(1900)
@@ -27678,7 +27682,7 @@ def doku_meer(browser, base, problems):
             sel = "#screen-dogudoku-levels .random-btn >> nth=1"
         else:
             sel = "#screen-dogudoku-levels .random-btn >> nth=0"
-        page.click("#ov-buttons button >> text=Puzzels")
+        page.click('#ov-buttons button >> text="Puzzels"')  # exact: "Meer puzzels" would match too
         page.wait_for_timeout(300)
         choose(page, sel, tap=True)
         page.wait_for_timeout(250)
