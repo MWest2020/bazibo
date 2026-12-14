@@ -1,8 +1,9 @@
 // The game itself: state, input, physics and drawing on one canvas.
 // The board uses fixed logical coordinates (W x H) that are scaled to fit the screen.
 import * as G from './grid.js';
-import { COLORS, getSprite, clearSprites, drawBubble } from '../../js/bubble-art.js';
+import { COLORS, FLAT_COLORS, getSprite, clearSprites, drawBubble } from '../../js/bubble-art.js';
 import * as sfx from '../../js/audio.js';
+import { isOn } from '../../js/release.js';
 
 export const R = 25;
 export const COLS = 8;
@@ -24,6 +25,35 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeOut = (p) => 1 - (1 - p) ** 3;
 
+// The look of the canvas. GLOSS is Bubbels as it always was: every colour exactly as before, so with the flag
+// 'bubbels-stijl' off nothing changes. FLAT_LIGHT and FLAT_DARK are the house style of #278 (design/brand/
+// tokens.json): cream paper and ink, the dark look's own paper and light ink; the warning keeps its red.
+export const GLOSS = Object.freeze({
+  flat: false, hintBg: 'rgba(255,255,255,0.92)', hintInk: '#3B2FA8', ripple: 'rgba(91,75,219,0.6)', handInk: '#3B2FA8',
+  lidTop: '#3B2FA8', lidBottom: '#6B5CF0', rivet: 'rgba(255,255,255,0.25)', line: 'rgba(91, 75, 219, 0.22)', guideDot: '#ffffff',
+  platShadow: 'rgba(40,30,120,0.25)', platBlur: 14, platTop: '#FFFFFF', platBottom: '#D9D2FF', barrelTop: '#8A7DFF',
+  barrelBottom: '#4A3CC9', barrelShine: 'rgba(255,255,255,0.35)', ring: '#5B4BDB', ringIn: '#ECE8FF',
+  nextBg: 'rgba(255,255,255,0.85)', nextRing: 'rgba(91,75,219,0.55)', ink: '#5B4BDB', dotOff: 'rgba(91,75,219,0.4)', inkRgb: [91, 75, 219],
+});
+export const FLAT_LIGHT = Object.freeze({
+  flat: true, paper: '#fbf7f0', hill: '#f2eadb', scraps: ['#f7edd4', '#e4eefa', '#fae4ef'],
+  hintBg: 'rgba(255,255,255,0.94)', hintInk: '#28245c', ripple: 'rgba(40,36,92,0.5)', handInk: '#28245c',
+  lidTop: '#28245c', lidBottom: '#28245c', rivet: 'rgba(251,247,240,0.35)', line: 'rgba(40,36,92,0.22)', guideDot: '#5a5585',
+  platShadow: 'rgba(40,36,92,0.14)', platBlur: 0, platTop: '#efe5d2', platBottom: '#efe5d2', barrelTop: '#28245c',
+  barrelBottom: '#28245c', barrelShine: 'rgba(255,255,255,0.18)', ring: '#28245c', ringIn: '#fbf7f0',
+  nextBg: 'rgba(255,255,255,0.7)', nextRing: 'rgba(90,85,133,0.7)', ink: '#28245c', dotOff: 'rgba(40,36,92,0.35)', inkRgb: [40, 36, 92],
+});
+export const FLAT_DARK = Object.freeze({
+  ...FLAT_LIGHT, paper: '#1e1b3b', hill: '#25214a', scraps: ['#2a2547', '#232650', '#2d2450'],
+  hintBg: '#2f2a5c', hintInk: '#f3f1ff', ripple: 'rgba(243,241,255,0.6)',
+  lidTop: '#3d3775', lidBottom: '#3d3775', rivet: 'rgba(243,241,255,0.25)', line: 'rgba(243,241,255,0.25)', guideDot: '#cdc8ee',
+  platShadow: 'rgba(0,0,0,0.3)', platTop: '#2f2a5c', platBottom: '#2f2a5c', barrelTop: '#cdc8ee', barrelBottom: '#cdc8ee',
+  barrelShine: 'rgba(40,36,92,0.25)', ring: '#cdc8ee', ringIn: '#1e1b3b', nextBg: 'rgba(47,42,92,0.85)',
+  nextRing: 'rgba(205,200,238,0.7)', ink: '#cdc8ee', dotOff: 'rgba(205,200,238,0.4)', inkRgb: [205, 200, 238],
+});
+/** The look for the flag and the page's theme (pure). */
+export const lookFor = (flat, dark) => (!flat ? GLOSS : dark ? FLAT_DARK : FLAT_LIGHT);
+
 export class Game {
   constructor(canvas, hooks = {}) {
     this.canvas = canvas;
@@ -44,6 +74,8 @@ export class Game {
     this.recoil = 0;
     this.aim = { active: false, hover: false, angle: Math.PI / 2 };
     this.grid = G.makeGrid([], COLS);
+    this.look = GLOSS;
+    this.lookKey = '';
     this._bind();
     this.resize();
   }
@@ -364,7 +396,7 @@ export class Game {
       if (e.type === 'pop' && !e.sounded && e.t >= 0) {
         e.sounded = true;
         sfx.pop(e.i, e.vol, e.gap);
-        const col = COLORS[e.color];
+        const col = this._cols()[e.color];
         const n = 7;
         for (let j = 0; j < n; j++) {
           const a = (j / n) * TAU + rand(-0.3, 0.3);
@@ -432,12 +464,32 @@ export class Game {
     this.canvas.height = Math.round(cssH * dpr);
     this.k = this.canvas.width / W;
     clearSprites();
-    this.bg = makeBackground(this.k);
+    this._restyle();
     if (this._active && !this._raf) this.render(); // resizing clears the canvas
   }
 
+  /** 'bubbels-stijl' and the page's theme ('dark' or not), read as the board is drawn: a change of either
+   *  in Settings shows the next time the board is drawn. */
+  _lookKey() {
+    const flat = isOn('bubbels-stijl');
+    return `${flat ? 'flat' : 'gloss'}:${flat && globalThis.document?.documentElement?.dataset.theme === 'dark' ? 'dark' : 'light'}`;
+  }
+
+  _restyle() {
+    this.lookKey = this._lookKey();
+    const [style, theme] = this.lookKey.split(':');
+    this.look = lookFor(style === 'flat', theme === 'dark');
+    this.canvas.classList?.toggle('flat', this.look.flat);
+    this.bg = this.look.flat ? makeFlatBackground(this.k, this.look) : makeBackground(this.k);
+  }
+
+  /** The six colours of the look (the same order and symbols in both). */
+  _cols() {
+    return this.look.flat ? FLAT_COLORS : COLORS;
+  }
+
   _sprite(ctx, color, x, y, scale = 1, alpha = 1) {
-    const spr = getSprite(color, R * this.k);
+    const spr = getSprite(color, R * this.k, this.look.flat ? 'flat' : 'gloss');
     const s = (spr.width / this.k) * scale;
     if (alpha !== 1) ctx.globalAlpha = alpha;
     ctx.drawImage(spr, x - s / 2, y - s / 2, s, s);
@@ -447,6 +499,7 @@ export class Game {
   render() {
     const ctx = this.ctx;
     if (!this.k) return;
+    if (this._lookKey() !== this.lookKey) this._restyle();
     ctx.setTransform(this.k, 0, 0, this.k, 0, 0);
     ctx.drawImage(this.bg, 0, 0, W, H);
     ctx.save();
@@ -519,17 +572,17 @@ export class Game {
     if (text) {
       const tw = ctx.measureText(text).width + 36;
       const ty = DEADLINE - 44;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = this.look.hintBg;
       ctx.beginPath();
       ctx.roundRect(W / 2 - tw / 2, ty - 22, tw, 44, 22);
       ctx.fill();
-      ctx.fillStyle = '#3B2FA8';
+      ctx.fillStyle = this.look.hintInk;
       ctx.fillText(text, W / 2, ty + 1);
     }
     // touch ripple under the finger
     if (h.press || h.released) {
       const k = h.released;
-      ctx.strokeStyle = 'rgba(91,75,219,0.6)';
+      ctx.strokeStyle = this.look.ripple;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(h.x, h.y, 14 + k * 26 + (h.press ? 2 * Math.sin(this.time * 10) : 0), 0, TAU);
@@ -542,7 +595,7 @@ export class Game {
     ctx.translate(h.x + 6, h.y + 4 - lift);
     ctx.rotate(-0.25);
     ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#3B2FA8';
+    ctx.strokeStyle = this.look.handInk;
     ctx.lineWidth = 3;
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -569,8 +622,8 @@ export class Game {
   _drawLid(ctx) {
     const y = this.lidY - 3;
     const g = ctx.createLinearGradient(0, 0, 0, y);
-    g.addColorStop(0, '#3B2FA8');
-    g.addColorStop(1, '#6B5CF0');
+    g.addColorStop(0, this.look.lidTop);
+    g.addColorStop(1, this.look.lidBottom);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(0, -20);
@@ -585,7 +638,7 @@ export class Game {
     ctx.fill();
     // little rivet dots on the plate once it has dropped
     if (this.drops > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillStyle = this.look.rivet;
       for (let d = 0; d < this.drops; d++) {
         const yy = LID + d * ROW_H + ROW_H / 2;
         for (let i = 0; i < 8; i++) {
@@ -604,7 +657,7 @@ export class Game {
     ctx.lineDashOffset = -this.time * 20;
     ctx.lineWidth = 3;
     const pulse = d > 0 ? 0.5 + 0.5 * Math.sin(this.time * 8) : 0;
-    ctx.strokeStyle = d > 0 ? `rgba(235, 70, 90, ${0.35 + 0.45 * pulse * d})` : 'rgba(91, 75, 219, 0.22)';
+    ctx.strokeStyle = d > 0 ? `rgba(235, 70, 90, ${0.35 + 0.45 * pulse * d})` : this.look.line;
     ctx.beginPath();
     ctx.moveTo(8, DEADLINE);
     ctx.lineTo(W - 8, DEADLINE);
@@ -624,7 +677,7 @@ export class Game {
     const gap = 17;
     let offset = (this.time * 60) % gap;
     let along = 0;
-    const col = COLORS[this.current];
+    const col = this._cols()[this.current];
     ctx.save();
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
@@ -637,7 +690,7 @@ export class Game {
         const y = a.y + ((b.y - a.y) * d) / len;
         const fade = clamp(1 - total / 900, 0.25, 1);
         ctx.globalAlpha = fade * alpha;
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = this.look.guideDot;
         ctx.beginPath();
         ctx.arc(x, y, 4.2, 0, TAU);
         ctx.fill();
@@ -670,12 +723,12 @@ export class Game {
     const { x, y } = SHOOTER;
     // platform
     ctx.save();
-    ctx.shadowColor = 'rgba(40,30,120,0.25)';
-    ctx.shadowBlur = 14;
+    ctx.shadowColor = this.look.platShadow;
+    ctx.shadowBlur = this.look.platBlur;
     ctx.shadowOffsetY = 4;
     const pg = ctx.createLinearGradient(0, y - 10, 0, H);
-    pg.addColorStop(0, '#FFFFFF');
-    pg.addColorStop(1, '#D9D2FF');
+    pg.addColorStop(0, this.look.platTop);
+    pg.addColorStop(1, this.look.platBottom);
     ctx.fillStyle = pg;
     ctx.beginPath();
     ctx.arc(x, y + 44, 64, Math.PI, 0);
@@ -690,24 +743,24 @@ export class Game {
     ctx.translate(x, y);
     ctx.rotate(-a);
     const bg = ctx.createLinearGradient(0, -14, 0, 14);
-    bg.addColorStop(0, '#8A7DFF');
-    bg.addColorStop(1, '#4A3CC9');
+    bg.addColorStop(0, this.look.barrelTop);
+    bg.addColorStop(1, this.look.barrelBottom);
     ctx.fillStyle = bg;
     ctx.beginPath();
     ctx.roundRect(-back, -13, 62, 26, 13);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = this.look.barrelShine;
     ctx.beginPath();
     ctx.roundRect(10 - back, -9, 44, 6, 3);
     ctx.fill();
     ctx.restore();
 
     // ring around the loaded bubble
-    ctx.fillStyle = '#5B4BDB';
+    ctx.fillStyle = this.look.ring;
     ctx.beginPath();
     ctx.arc(x, y, R + 7, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#ECE8FF';
+    ctx.fillStyle = this.look.ringIn;
     ctx.beginPath();
     ctx.arc(x, y, R + 3, 0, TAU);
     ctx.fill();
@@ -716,11 +769,11 @@ export class Game {
     // next bubble with a swap hint
     const swapP = this.effects.find((e) => e.type === 'swap');
     const sw = swapP ? 1 + 0.2 * Math.sin((swapP.t / swapP.dur) * Math.PI) : 1;
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = this.look.nextBg;
     ctx.beginPath();
     ctx.arc(NEXT.x, NEXT.y, R * 0.82 + 6, 0, TAU);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(91,75,219,0.55)';
+    ctx.strokeStyle = this.look.nextRing;
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 5]);
     ctx.lineDashOffset = this.time * 8;
@@ -729,7 +782,7 @@ export class Game {
     if (this.next !== null && this.phase !== 'won' && this.phase !== 'lost') this._sprite(ctx, this.next, NEXT.x, NEXT.y, 0.78 * sw);
     // little circular arrows between next and current
     ctx.save();
-    ctx.strokeStyle = '#5B4BDB';
+    ctx.strokeStyle = this.look.ink;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     const mx = (NEXT.x + x) / 2 - 6;
@@ -753,10 +806,10 @@ export class Game {
       ctx.beginPath();
       ctx.arc(cx, cy, 6, 0, TAU);
       if (i < left) {
-        ctx.fillStyle = left <= 1 ? '#EB465A' : '#5B4BDB';
+        ctx.fillStyle = left <= 1 ? '#EB465A' : this.look.ink;
         ctx.fill();
       } else {
-        ctx.strokeStyle = 'rgba(91,75,219,0.4)';
+        ctx.strokeStyle = this.look.dotOff;
         ctx.lineWidth = 2;
         ctx.stroke();
       }
@@ -765,7 +818,8 @@ export class Game {
     const ix = startX + 66;
     const iy = H - 72;
     const warn = left <= 2 ? 0.5 + 0.5 * Math.sin(this.time * 8) : 0;
-    const col = warn ? `rgb(${Math.round(91 + 144 * warn)}, ${Math.round(75 - 5 * warn)}, ${Math.round(219 - 129 * warn)})` : '#5B4BDB';
+    const [ir, ig, ib] = this.look.inkRgb; // towards the warning's red (235, 70, 90)
+    const col = warn ? `rgb(${Math.round(ir + (235 - ir) * warn)}, ${Math.round(ig + (70 - ig) * warn)}, ${Math.round(ib + (90 - ib) * warn)})` : this.look.ink;
     ctx.save();
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -796,7 +850,7 @@ export class Game {
       this._sprite(ctx, e.color, e.x, e.y, 1 + 0.4 * easeOut(p), 1 - p);
       ctx.save();
       ctx.globalAlpha = (1 - p) * 0.9;
-      ctx.strokeStyle = COLORS[e.color].light;
+      ctx.strokeStyle = this._cols()[e.color].light;
       ctx.lineWidth = 4 * (1 - p) + 0.5;
       ctx.beginPath();
       ctx.arc(e.x, e.y, R * (1 + 0.9 * easeOut(p)), 0, TAU);
@@ -810,10 +864,12 @@ export class Game {
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.arc(e.x - e.r * 0.3, e.y - e.r * 0.3, e.r * 0.35, 0, TAU);
-      ctx.fill();
+      if (!this.look.flat) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.arc(e.x - e.r * 0.3, e.y - e.r * 0.3, e.r * 0.35, 0, TAU);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -872,6 +928,40 @@ function makeBackground(k) {
   }
   // soft hill behind the launcher
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, H - 70);
+  ctx.bezierCurveTo(W * 0.3, H - 115, W * 0.7, H - 115, W, H - 70);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+  return c;
+}
+
+/** The house style's board (#278): cream paper (or the dark look's own paper), three cut-paper scraps at the
+ *  edges in the groups' tints, and a flat paper hill behind the launcher. Fixed shapes, so it never jumps. */
+function makeFlatBackground(k, look) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * k);
+  c.height = Math.round(H * k);
+  const ctx = c.getContext('2d');
+  ctx.scale(k, k);
+  ctx.fillStyle = look.paper;
+  ctx.fillRect(0, 0, W, H);
+  const scrap = (x, y, w, h, a, fill) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 14);
+    ctx.fill();
+    ctx.restore();
+  };
+  scrap(-6, 250, 120, 170, -0.22, look.scraps[0]);
+  scrap(W + 10, 400, 130, 150, 0.18, look.scraps[1]);
+  scrap(60, H - 190, 140, 90, 0.12, look.scraps[2]);
+  ctx.fillStyle = look.hill;
   ctx.beginPath();
   ctx.moveTo(0, H);
   ctx.lineTo(0, H - 70);

@@ -6198,6 +6198,45 @@ def offer_context(browser, base, app=False, save=None):
 BUBBELS_NINE = {"version": 1, "games": {"bubbels": {"stars": {str(i): 2 for i in range(1, 10)}}}, "settings": {"muted": True, "lang": "nl"}}
 
 
+# Bubbels in the house style (#278; Mark's "Als het kan, graag", 14 Dec 2026): flag bubbels-stijl, 'test'
+BUBBELS_STIJL_ON = {"bubbels-stijl": True}
+
+
+def bubbels_stijl(browser, base, problems):
+    """Bubbels with 'bubbels-stijl' on and off, at 390x844 and 320x568, light and dark: on, the board is a canvas
+    of class flat on cream paper (the dark look its own paper), level 1 plays (a shot fired, the board still
+    playable) and nothing goes outside; off, the old board (no class flat, not the cream paper). Screenshots
+    bubbels-stijl-<look>-<w>x<h>.png."""
+    paper = {"light": (0xFB, 0xF7, 0xF0), "dark": (0x1E, 0x1B, 0x3B)}
+    # a spot of plain paper: near the left edge between the scraps, under level 1's bubbles, clear of the hint
+    spot = "(() => { const c = document.querySelector('#game'); const k = c.width / 400; return Array.from(c.getContext('2d').getImageData(Math.round(40 * k), Math.round(460 * k), 1, 1).data).slice(0, 3); })()"
+    for on in (True, False):
+        for look in ("light", "dark"):
+            for w, h in ((390, 844), (320, 568)):
+                if not on and (look == "dark" or w == 320):
+                    continue
+                label = f"bubbels-stijl {'on' if on else 'off'} {look} {w}x{h}"
+                ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, release=BUBBELS_STIJL_ON if on else {"bubbels-stijl": False})
+                if look == "dark":
+                    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+                page.evaluate("window.__bubbels.play(0)")
+                if not bz_wait(page, "window.__bubbels.state().phase === 'aim'"):
+                    problems.append(f"{label}: level 1 did not start ({where(page)})")
+                page.wait_for_timeout(400)
+                flat = page.evaluate("document.querySelector('#game').classList.contains('flat')")
+                px = page.evaluate(spot)
+                near = all(abs(a - b) <= 3 for a, b in zip(px, paper[look]))
+                if flat != on or near != on:
+                    problems.append(f"{label}: canvas flat={flat}, paper pixel {px} (want flat={on}, the paper {paper[look]} {'' if on else 'not '}there)")
+                if on:
+                    page.screenshot(path=str(SHOTS / f"bubbels-stijl-{look}-{w}x{h}.png"))
+                    page.evaluate("window.__bubbels.fire(80)")
+                    if not bz_wait(page, "['aim','won','lost'].includes(window.__bubbels.state().phase) && window.__bubbels.state().shots === 1", 6000):
+                        problems.append(f"{label}: the shot did not land ({page.evaluate('window.__bubbels.state()')})")
+                bz_done(label, page, errors, foreign, problems)
+                ctx.close()
+
+
 def bubbels_level10_won(page, label, problems):
     """Play level 10 and end it for real on the game screen (every bubble popped, the normal win
     path with its short wait), then wait for the win card. True when its first button is the offer."""
@@ -28211,6 +28250,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
          "kamertje-touch": (kamertje_touch,),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
+         "bubbels-stijl": (bubbels_stijl,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
          "schaak-terug": (schaak_terug,),
@@ -28350,6 +28390,7 @@ FULL_RUN = [
     ("weetjes_flow", weetjes_flow),
     ("weetjes_week", weetjes_week),
     ("weetjes_layouts", weetjes_layouts),
+    ("bubbels_stijl", bubbels_stijl),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
