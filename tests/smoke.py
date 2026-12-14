@@ -9456,10 +9456,13 @@ def tafels_vraag(browser, base, problems):
         page.wait_for_selector(".gate-input")
         long = page.evaluate("""async (lang) => { const { numberWords } = await import('./js/parental-gate.js');
           const t = document.querySelector('#ov-text'); t.textContent = t.textContent.replace(/: [^?]+\\?$/, `: ${numberWords(7777, lang)}?`);
-          const c = document.querySelector('#overlay .card'); return [c.scrollWidth, c.clientWidth, document.documentElement.scrollWidth, innerWidth]; }""", lang)
+          const c = document.querySelector('#overlay .card'); return [c.scrollWidth, c.clientWidth, document.documentElement.scrollWidth, innerWidth, t.textContent.includes(numberWords(7777, lang))]; }""", lang)
+        if not long[4]:
+            problems.append(f"{label}: at 320 px in {lang} the question could not be set to the longest number")
         if long[0] > long[1] + 1 or long[2] > long[3] + 1:
             problems.append(f"{label}: at 320 px in {lang} the longest number pushes sideways {long}")
         page.screenshot(path=str(SHOTS / f"tafels-vraag-320-{lang}.png"))
+        bz_done(f"{label} 320 {lang}", page, errors, foreign, problems)
         ctx.close()
 
 

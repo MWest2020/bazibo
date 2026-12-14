@@ -142,10 +142,11 @@ test('the number gate: a wrong answer brings another written-out number, three c
     assert.match(g.question, /^Welk getal is dit: [a-zë ]+\?$/, 'again a written-out number, never a sum');
   }
   assert.equal(gate.check('1'), 'retry');
+  assert.equal(gate.question, 'Welk getal is dit: tweeduizend honderdelf?', 'a wrong answer brings another number');
   assert.equal(gate.check('2'), 'retry');
   assert.equal(gate.check('3'), 'closed');
-  assert.equal(gate.check(String(2111)), 'closed', 'closed stays closed');
-  assert.equal(createGate().check('0049'), 'retry', 'the sum: never four characters');
+  assert.equal(gate.check('8457'), 'closed', 'closed stays closed, also for the right number');
+  assert.equal(createGate({ rand: seq(0.15, 0.6) }).check('0049'), 'retry', 'the sum (7 x 7): never four characters');
 });
 
 test('the number question in every language, an unknown one in Dutch, and the hard spellings', () => {
