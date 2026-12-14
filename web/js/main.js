@@ -10,6 +10,7 @@ import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
+import { setupSpeeltijd } from './speeltijd-ui.js';
 import { shownSections } from './sections.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
@@ -207,7 +208,7 @@ const kerst = { choice: true, layer: null, loading: null }; // Kerstsfeer (flag 
 function show(name) {
   clearOpening(); // a new screen: a game still loading for the old one does not open
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  hideOverlay();
+  $('#overlay').hidden = true; // hideOverlay's reload check waits for the hooks below (Rustig stoppen's card first)
   shownScreen = name;
   if (name === 'settings') renderSettings();
   kerst.layer?.setScreen(name);
@@ -753,6 +754,8 @@ function showTilesForLang() {
 let favorites = null;
 // Onderdelen op het beginscherm (sections-ui.js), set up in boot() only with its flag on
 let sectionsUi = null;
+// Rustig stoppen (speeltijd-ui.js), set up in boot() only with its flag on
+let speeltijd = null;
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 /** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
 function presentSections() {
@@ -1139,6 +1142,7 @@ function prefetchGames() {
 
 /** The offer card: shown at the end of a game's free part, or from the settings. `lead` says why. */
 function offerUnlock(lead = '') {
+  if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
   if (unlock.owned) {
@@ -1351,7 +1355,7 @@ function refusedLater(reason) {
   sayRefused();
 }
 function sayRefused() {
-  const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
+  const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening && !speeltijd?.sleeping();
   if (!refusedReason || !calm || unlock.owned) return;
   const reason = refusedReason;
   refusedReason = null;
@@ -1603,6 +1607,24 @@ async function boot() {
     });
     onLangChange(() => sectionsUi.render());
   }
+  // Rustig stoppen (release flag 'ouders-speeltijd', 'test' until Mark's "live", #417): only with the flag on is any of
+  // it built (the block in Settings, its screen, the closing card), and only then does a stored play time count
+  if (isOn('ouders-speeltijd')) {
+    speeltijd = setupSpeeltijd({
+      $,
+      t,
+      store,
+      askParent,
+      hideOverlay,
+      show,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+      screen: () => shownScreen,
+      busy: () => !$('#overlay').hidden || !!opening,
+    });
+    onLangChange(() => speeltijd.render());
+  }
   renderLanguage();
   drawTileArt();
   drawDoguTile();
@@ -1663,6 +1685,7 @@ async function boot() {
   layoutTiles();
   document.documentElement.dataset.home = '1';
   hideSplash();
+  speeltijd?.start(); // Rustig stoppen: still resting after the closing card? Then it shows (after the splash)
   const holdForCode = unlock.kind === 'code' && deepCode !== null;
   if (holdForCode) redeeming += 1; // the queued update reload must not drop the mail's code
   for (const fn of readyQueue.splice(0)) fn();
@@ -1670,13 +1693,13 @@ async function boot() {
   if (unlock.kind === 'code') {
     // the mail's link first; otherwise say kindly why a kept code no longer opens anything
     if (deepCode !== null) redeemCode(deepCode);
-    else if (codeStart?.reason === 'revoked') showCodeRefused('revoked');
+    else if (codeStart?.reason === 'revoked') (speeltijd?.sleeping() ? refusedLater('revoked') : showCodeRefused('revoked')); // never over Rustig stoppen's card
   } else {
     // asks the store in the app (and checks a kept code, Android: a revoked one says so kindly)
     unlock.start().then((r) => {
       noteStore(r, { boot: true });
       // only when it closed something, and never over a game the child has started meanwhile
-      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening;
+      const calm = $('#screen-home').classList.contains('active') && $('#overlay').hidden && !opening && !speeltijd?.sleeping();
       if (r?.code === 'revoked' && !unlock.owned && calm) showCodeRefused('revoked');
     });
   }
@@ -1769,6 +1792,11 @@ function overlayState() {
 
 function onBack() {
   const App = window.Capacitor?.Plugins?.App;
+  if (speeltijd?.sleeping()) {
+    // under the closing card the back button never reaches the screens below: it only closes the gate's card
+    if (overlayState() !== 'none') hideOverlay();
+    return;
+  }
   if (favorites?.editing() && currentScreen() === 'home' && overlayState() === 'none') {
     favorites.end(); // choosing Mijn spelletjes: back is Klaar
     return;
@@ -1883,7 +1911,7 @@ function reloadIfUpdated() {
   if (opening) return; // a tap waits for its game: never between the tap and the game
   // calm: the home screen with no card open. Never a game, Settings or a card (a hidden tab is no
   // excuse: a parent copying the code from the mail app comes back to the card they left).
-  const calm = currentScreen() === 'home' && $('#overlay').hidden && !favorites?.editing(); // never while choosing Mijn spelletjes
+  const calm = currentScreen() === 'home' && $('#overlay').hidden && !favorites?.editing() && !speeltijd?.sleeping(); // never while choosing Mijn spelletjes or under the closing card
   if (!calm) return;
   updateReady = false;
   location.reload();

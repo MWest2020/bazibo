@@ -129,6 +129,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'transfer') return 'settings';
   if (screen === 'about') return 'settings';
   if (screen === 'sections') return 'settings'; // Onderdelen op het beginscherm (flag 'ouders-secties')
+  if (screen === 'speeltijd') return 'settings'; // Rustig stoppen (flag 'ouders-speeltijd')
   if (screen === 'home') return 'exit';
   return 'home';
 }
