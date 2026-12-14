@@ -108,6 +108,11 @@ test('back: a Klok kijken round goes to its menu (kept), a card on it too, the m
   assert.equal(backAction({ screen: 'kangoeroe', overlay: 'busy' }), 'ignore');
   assert.equal(backAction({ screen: 'kangoeroe-menu' }), 'home');
   assert.equal(backAction({ screen: 'kangoeroe-menu', overlay: 'card' }), 'close'); // the offer for a locked round
+  assert.equal(backAction({ screen: 'tafels' }), 'tafels-menu'); // the round is kept
+  assert.equal(backAction({ screen: 'tafels', overlay: 'card' }), 'tafels-menu'); // the how-to and the end card
+  assert.equal(backAction({ screen: 'tafels', overlay: 'busy' }), 'ignore');
+  assert.equal(backAction({ screen: 'tafels-menu' }), 'home');
+  assert.equal(backAction({ screen: 'tafels-menu', overlay: 'card' }), 'close'); // the offer for a locked table
   assert.equal(backAction({ screen: 'keuken' }), 'keuken-menu'); // the round is kept
   assert.equal(backAction({ screen: 'keuken', overlay: 'card' }), 'keuken-menu'); // the how-to and the end card
   assert.equal(backAction({ screen: 'keuken', overlay: 'busy' }), 'ignore');

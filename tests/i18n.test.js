@@ -244,6 +244,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of KANGOEROE_TIERS) used.add(`kangoeroe.tier.${id}`).add(`kangoeroe.short.${id}`).add(`kangoeroe.how.${id}`);
   for (const k of ['count', 'add', 'land', 'missing', 'skipOn', 'skipBack']) used.add(`kangoeroe.lead.${k}`);
   for (const n of [1, 2, 3]) used.add(`kangoeroe.win${n}`);
+  // Tafels: built as t(`tafels.support.${kind}`), t(`tafels.win${n}`), and the chosen line by number
+  for (const k of ['swap', 'plus', 'minus', 'double', 'half', 'ten', 'one']) used.add(`tafels.support.${k}`);
+  for (const n of [1, 2, 3]) used.add(`tafels.win${n}`);
+  used.add('tafels.chosen').add('tafels.chosenMany');
   // Keukentje: built as t(`keuken.<kind>.${id}`)
   for (const id of KEUKEN_TIERS) used.add(`keuken.tier.${id}`).add(`keuken.short.${id}`).add(`keuken.how.${id}`);
   for (const k of KEUKEN_LINES) used.add(k); // the cook's lines, built by cookLine

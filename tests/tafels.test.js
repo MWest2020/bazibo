@@ -115,6 +115,45 @@ test('the helping sum: from a table the child knows, and it always comes to the 
   assert.deepEqual(R.gridOf(3, 8, true), { rows: 8, cols: 3 }, 'turned: the same dots');
 });
 
+test('the helping sum in words: every kind in Dutch, English and German, no placeholder left, never the answer', () => {
+  const kinds = new Set();
+  for (const lang of ['nl', 'en', 'de']) {
+    setLang(lang);
+    for (let a = 1; a <= 10; a++) {
+      for (let b = 1; b <= 10; b++) {
+        const s = R.support(a, b);
+        kinds.add(s.kind);
+        const vars = { a, b, x: t('tafels.times'), sa: s.sa, sb: s.sb, base: s.base, extra: s.extra, first: s.first, second: s.second };
+        const line = t(`tafels.support.${s.kind}`, vars);
+        assert.notEqual(line, `tafels.support.${s.kind}`, `${lang} ${a} x ${b}`);
+        assert.doesNotMatch(line, /[{}]|undefined/, `${lang} ${a} x ${b}: ${line}`);
+        if (a * b > 10 || s.kind !== 'one') assert.doesNotMatch(line, new RegExp(`(=|\\bis|\\bist) ${a * b}(?!\\d)`), `${lang} ${a} x ${b} says the answer: ${line}`);
+        const turned = t('tafels.turned', vars);
+        assert.doesNotMatch(turned, /[{}]|undefined/);
+      }
+    }
+  }
+  setLang('nl');
+  assert.deepEqual([...kinds].sort(), ['double', 'half', 'minus', 'one', 'plus', 'swap', 'ten']);
+});
+
+test('a fact of two chosen tables counts for both: 10 × 5 with the 5 and the 10 gives stars to both', () => {
+  let both = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    for (const q of R.makeRound({ tables: [2, 5, 10], seed })) {
+      assert.deepEqual(q.tables, [...new Set([q.a, q.b])].filter((n) => [2, 5, 10].includes(n)).sort((x, y) => x - y));
+      assert.ok(q.tables.includes(q.table));
+      if (q.tables.length === 2) both += 1;
+    }
+  }
+  assert.ok(both > 0);
+  assert.deepEqual(R.tableStars([{ tables: [5, 10], slips: 0 }]), { t5: 3, t10: 3 });
+  // every table of a choice of all ten gets stars now and then (the tenth no longer only from 10 × 10)
+  const got = new Set();
+  for (let seed = 1; seed <= 20; seed++) for (const q of R.makeRound({ tables: R.TABLES.slice(), seed })) for (const n of q.tables) got.add(n);
+  assert.deepEqual([...got].sort((x, y) => x - y), R.TABLES.slice());
+});
+
 test('the dots: one per unit, parts by shape (round, square, hollow); drawings without ids, url(#), <use>, styles or text', () => {
   const count = (s, tag) => (s.match(new RegExp(`<${tag} `, 'g')) || []).length;
   const plain = gridSvg(6, 7);

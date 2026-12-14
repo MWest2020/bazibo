@@ -29,7 +29,8 @@ export function createTafels(shell) {
   const seenHow = () => !!(store.loadGameOption(meta.id, 'howSeen', {}) || {}).play;
   const chosen = () => cleanChoice(store.loadGameOption(meta.id, 'tables', null), shell.unlock.owned);
 
-  // { tables, seed, qs, i, misses, helped, slips, shown, turned, results: [{ table, slips }], waiting, done }
+  // { tables, seed, qs, i, misses, tried (the numbers missed on this sum), helped, slips, shown, turned,
+  //   results: [{ tables, slips }], waiting, done }
   let game = null;
   let plays = 0; // counts rounds started, so a late timer never acts on a newer round
   let timer = null;
@@ -39,6 +40,13 @@ export function createTafels(shell) {
   const x = () => t('tafels.times');
 
   shell.unlock.onChange(() => {
+    // the full version gone (a refund) while a round of its tables waits: that round is not kept
+    if (game && !game.done && game.tables.some((n) => meta.isLocked(n, shell.unlock.owned))) {
+      plays++;
+      clearTimer();
+      game = null;
+      if (onScreen('tafels')) shell.show('tafels-menu');
+    }
     if (onScreen('tafels-menu')) renderMenu();
   });
   shell.onShow((name) => {
@@ -176,7 +184,7 @@ export function createTafels(shell) {
     clearTimer();
     const clean = cleanChoice(tables, shell.unlock.owned);
     const qs = makeRound({ tables: clean, seed });
-    game = { tables: clean, seed, qs, i: 0, misses: 0, helped: false, slips: 0, shown: false, turned: false, results: [], waiting: false, done: false };
+    game = { tables: clean, seed, qs, i: 0, misses: 0, tried: [], helped: false, slips: 0, shown: false, turned: false, results: [], waiting: false, done: false };
     shell.show('tafels');
     renderAll();
     if (!seenHow()) {
@@ -199,7 +207,7 @@ export function createTafels(shell) {
   }
 
   function resume() {
-    if (!game || game.done) return;
+    if (!game || game.done || game.tables.some((n) => meta.isLocked(n, shell.unlock.owned))) return;
     shell.show('tafels');
     if (game.waiting) next();
     else renderAll();
@@ -237,7 +245,17 @@ export function createTafels(shell) {
     renderOptions();
     renderSupport();
     renderDots();
-    setStatus('');
+    setStatus(statusNow());
+  }
+
+  /** The line under the numbers as the sum stands now (after Menu and Verder spelen, or a new language). */
+  function statusNow() {
+    const it = q();
+    if (game.waiting) return t('tafels.good', { a: it.a, b: it.b, x: x(), n: it.answer });
+    if (game.misses >= GLOW_AFTER) return t('tafels.glow');
+    if (game.misses > 0) return t('tafels.notYet');
+    if (game.shown) return t('tafels.helpOpen');
+    return '';
   }
 
   function renderSum() {
@@ -258,6 +276,13 @@ export function createTafels(shell) {
       b.className = 'tf-option';
       b.dataset.n = String(n);
       b.textContent = String(n);
+      // a number already missed keeps resting; the answer keeps its green or its glow
+      if (game.tried.includes(n)) {
+        b.classList.add('tried');
+        b.setAttribute('aria-disabled', 'true');
+      }
+      if (n === q().answer && game.waiting) b.classList.add('right');
+      else if (n === q().answer && game.misses >= GLOW_AFTER) b.classList.add('glow');
       b.addEventListener('click', () => {
         sfx.unlock();
         pick(n, b);
@@ -287,6 +312,7 @@ export function createTafels(shell) {
       drawRows = s.base; // ten rows, the last ones hollow: ten groups and a few taken away
     }
     const grid = $('#tf-grid');
+    grid.classList.remove('tf-turning'); // only a tap on Draai turns (turn() adds it again)
     grid.innerHTML = gridSvg(drawRows, cols, parts);
     grid.dataset.rows = String(rows);
     grid.dataset.cols = String(cols);
@@ -315,7 +341,7 @@ export function createTafels(shell) {
     const it = q();
     if (isRight(it, n)) {
       game.waiting = true;
-      game.results.push({ table: it.table, slips: game.slips });
+      game.results.push({ tables: it.tables.slice(), slips: game.slips });
       button.classList.add('right');
       for (const b of document.querySelectorAll('#tf-answer .tf-option')) b.classList.remove('glow');
       renderSum();
@@ -328,6 +354,7 @@ export function createTafels(shell) {
     // not this one: it rests (never red, never a buzzer), the dots open, the second miss lights the way
     game.misses += 1;
     game.slips += 1;
+    game.tried.push(n);
     button.classList.add('tried');
     button.setAttribute('aria-disabled', 'true');
     sfx.boop();
@@ -370,7 +397,7 @@ export function createTafels(shell) {
   function next() {
     if (!game) return;
     game.i += 1;
-    Object.assign(game, { misses: 0, helped: false, slips: 0, shown: false, turned: false, waiting: false });
+    Object.assign(game, { misses: 0, tried: [], helped: false, slips: 0, shown: false, turned: false, waiting: false });
     if (game.i >= ROUND_LEN) {
       finish();
       return;

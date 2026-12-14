@@ -9316,6 +9316,14 @@ def tafels_flow(browser, base, problems):
             if page.locator("#tf-answer .tf-option.glow").count() != 1 or page.get_attribute("#tf-answer .tf-option.glow", "data-n") != str(q["answer"]):
                 problems.append(f"{lab}: after two misses the glow is on {page.eval_on_selector_all('#tf-answer .tf-option.glow', 'els => els.map((e) => e.dataset.n)')}")
             page.screenshot(path=str(SHOTS / "tafels-glow-390x844.png"))
+            # Menu and Verder spelen: the two missed numbers keep resting, the answer keeps its glow and the line
+            page.locator("#tafels-back").tap()
+            page.wait_for_timeout(150)
+            page.locator("#tafels-continue").tap()
+            page.wait_for_timeout(150)
+            resting = page.eval_on_selector_all("#tf-answer .tf-option[aria-disabled='true'].tried", "els => els.map((e) => Number(e.dataset.n))")
+            if sorted(resting) != sorted(wrong[:2]) or page.get_attribute("#tf-answer .tf-option.glow", "data-n") != str(q["answer"]) or "licht" not in page.inner_text("#tf-status") or tf_state(page)["slips"] != 2:
+                problems.append(f"{lab}: after Menu and Verder spelen resting {resting} (want {wrong[:2]}), glow {page.eval_on_selector_all('#tf-answer .tf-option.glow', 'els => els.map((e) => e.dataset.n)')}, status {page.inner_text('#tf-status')!r}")
             slips_want += 2
         if i == 1:
             page.locator("#tf-help").tap()
@@ -9419,6 +9427,14 @@ def tafels_layouts(browser, base, problems):
                     problems.append(f"{lab}: the dots overlap the numbers")
                 if k == 0:
                     page.screenshot(path=str(SHOTS / f"tafels-support{'-turned' if turned else ''}-{w}x{h}.png"))
+            if k == 2:
+                # the widest sum, 10 × 10 = 100, inside its card with the dots open and closed
+                for opened in (True, False):
+                    page.evaluate(f"document.querySelector('#screen-tafels').classList.toggle('tf-open', {'true' if opened else 'false'}); document.querySelector('#tf-support').hidden = {'false' if opened else 'true'}; document.querySelector('#tf-sum').textContent = '10 × 10 = 100'")
+                    fit = page.evaluate("(() => { const s = document.querySelector('#tf-sum'), p = document.querySelector('#tf-prompt'); const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(); return [s.scrollWidth <= s.clientWidth + 1, a.left >= b.left - 0.5 && a.right <= b.right + 0.5, Math.round(a.width), Math.round(b.width)]; })()")
+                    if not (fit[0] and fit[1]):
+                        problems.append(f"{label} {w}x{h}: 10 × 10 = 100 does not fit its card ({'open' if opened else 'closed'}): {fit}")
+                page.evaluate("document.querySelector('#screen-tafels').classList.add('tf-open'); document.querySelector('#tf-support').hidden = false")
             tf_tap_option(page, q["answer"])
             tf_next(page, k)
         bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)

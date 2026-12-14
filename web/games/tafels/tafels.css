@@ -43,8 +43,9 @@
   text-align: center;
 }
 .tf-prompt.happy { background: #eaffdc; box-shadow: 0 4px 0 #9be15d; }
-.tf-sum { margin: 0; font: 900 clamp(2.3rem, 12vw, 3.4rem)/1.1 var(--font); color: var(--bz-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#screen-tafels:not(.tf-open) .tf-sum { font-size: clamp(2.8rem, 15vw, 4.2rem); }
+/* 10 × 10 = 100 (13 characters, about 6.5em) fits inside the card from 320 px up, closed or open */
+.tf-sum { margin: 0; font: 900 clamp(1.9rem, 10.5vw, 3.4rem)/1.1 var(--font); color: var(--bz-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#screen-tafels:not(.tf-open) .tf-sum { font-size: clamp(2.1rem, 11.5vw, 4rem); }
 
 /* the support: a helping sum, the dots, Draai */
 .tf-support[hidden], .tf-turned[hidden] { display: none; }
@@ -117,7 +118,7 @@
 @media (max-height: 640px) {
   #tf-stage { gap: 6px; padding-bottom: 8px; }
   .tf-prompt { padding: 4px 12px; }
-  .tf-sum { font-size: clamp(1.9rem, 10vw, 2.5rem); }
+  .tf-sum, #screen-tafels:not(.tf-open) .tf-sum { font-size: clamp(1.8rem, 10vw, 2.5rem); }
   .tf-help-text { font-size: 0.92rem; }
   .tf-turned { font-size: 0.86rem; }
   .tf-support { padding: 6px 10px; gap: 4px; }
@@ -139,7 +140,7 @@
   #tf-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "sum help" "side help"; align-items: start; gap: 8px 14px; padding: 8px 12px; }
   #screen-tafels:not(.tf-open) #tf-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "side"; align-content: center; justify-items: center; }
   .tf-prompt { grid-area: sum; width: 100%; padding: 4px 12px; }
-  .tf-sum, #screen-tafels:not(.tf-open) .tf-sum { font-size: 2.2rem; }
+  .tf-sum, #screen-tafels:not(.tf-open) .tf-sum { font-size: min(2.2rem, 4.4vw); }
   .tf-support { grid-area: help; width: 100%; height: 100%; max-width: none; padding: 6px 10px; gap: 4px; }
   .tf-help-text { font-size: 0.9rem; }
   .tf-turned { font-size: 0.84rem; }

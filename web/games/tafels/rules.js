@@ -114,7 +114,9 @@ export function makeRound({ tables, seed }) {
     const b = turn ? table : m;
     const answer = a * b;
     const options = shuffle([answer, ...distractors(a, b, rand)], rand);
-    qs.push({ a, b, table, other: m, answer, options });
+    // the chosen tables this fact belongs to: 10 × 5 with the 5 and the 10 chosen counts for both
+    const of = [...new Set([a, b])].filter((n) => tables.includes(n)).sort((x, y) => x - y);
+    qs.push({ a, b, table, other: m, tables: of, answer, options });
   }
   return qs;
 }
@@ -131,12 +133,13 @@ export function starsFor(slips) {
 }
 
 /**
- * Stars per table from one round's results ([{ table, slips }]): each table the round practised gets
- * the stars of its own sums (a table with no sum in it gets nothing).
+ * Stars per table from one round's results ([{ tables, slips }]): each table the round practised gets
+ * the stars of its own sums, a fact of two chosen tables counting for both (a table with no sum in it
+ * gets nothing).
  */
 export function tableStars(results) {
   const slips = {};
-  for (const r of results) slips[r.table] = (slips[r.table] || 0) + r.slips;
+  for (const r of results) for (const t of r.tables || [r.table]) slips[t] = (slips[t] || 0) + r.slips;
   const out = {};
   for (const [t, s] of Object.entries(slips)) out[`t${t}`] = starsFor(s);
   return out;
