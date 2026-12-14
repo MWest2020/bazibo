@@ -237,6 +237,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (`aria-pressed`, 48 px, remembered per game as `games.<id>.tafel`, a boolean the transfer already knows); pressed,
   the turn panel (who is at the turn, the status line) turns 180 degrees while player 2, the child across, is at the
   turn, and back for player 1; at the end it faces player 1, as before. The board never turns. `web/js/tafelstand.js`,
-  one class `.tafel-om` in style.css (no animation with reduced motion). A shared flag (`SHARED` in
+  in style.css `.tafel-om` (no animation with reduced motion), the pressed look of `.tafel-btn` and the header's
+  `tafel-hud` (the title may wrap; an undo that is off gives up its place) and `tafel-hud3` (three buttons: 48 px on phones). A shared flag (`SHARED` in
   `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`. Off: no button, the panels as before.
   Kleurenkermis has turned corners of its own and is not part of it.

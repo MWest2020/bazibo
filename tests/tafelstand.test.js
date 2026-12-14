@@ -38,8 +38,9 @@ function fakeEl(tag = 'div') {
     get className() { return [...classes].join(' '); },
     setAttribute: (k, v) => { el.attrs[k] = String(v); },
     addEventListener: (type, fn) => { el.handlers[type] = fn; },
-    insertBefore: (node, ref) => { const i = el.children.indexOf(ref); el.children.splice(i < 0 ? el.children.length : i, 0, node); },
+    insertBefore: (node, ref) => { const i = el.children.indexOf(ref); el.children.splice(i < 0 ? el.children.length : i, 0, node); node.parent = el; },
     get lastElementChild() { return el.children[el.children.length - 1] || null; },
+    get nextElementSibling() { const sib = el.parent?.children || []; return sib[sib.indexOf(el) + 1] || null; },
   };
   return el;
 }
@@ -50,6 +51,7 @@ function setup(lastCls) {
   const last = fakeEl('button');
   last.className = lastCls;
   header.children.push(fakeEl('button'), fakeEl('div'), last);
+  for (const c of header.children) c.parent = header;
   const side = fakeEl('div');
   return { header, last, side };
 }
@@ -94,6 +96,36 @@ test('tafelstand(): no button with the flag off or against the computer; with it
   }
 });
 
+test('tafelstand(): an undo that is off gives up its place; one in use stays and the header is compact; the tap sound', () => {
+  try {
+    useFlags({ ...RELEASE, tafelstand: true });
+    // Vier / Dammen: the undo is off in a game together
+    let { header, last, side } = setup('btn icon off');
+    let taps = 0;
+    let update = tafelstand({ gameId: 'dammen', header, side, tap: () => taps++ });
+    update({ duo: true, across: false, over: false });
+    assert.equal(last.hidden, true, 'the off undo is hidden');
+    assert.ok(header.classList.contains('tafel-hud'));
+    assert.equal(header.classList.contains('tafel-hud3'), false, 'two buttons');
+    header.children[2].handlers.click();
+    assert.equal(taps, 1, 'the tap sound');
+    last.classList.toggle('off', false); // against the computer the undo is on again
+    update({ duo: false });
+    assert.equal(last.hidden, false, 'against the computer the undo is back');
+    assert.equal(header.classList.contains('tafel-hud'), false);
+    // Kamertje: the undo stays in a game together
+    ({ header, last, side } = setup('btn icon'));
+    update = tafelstand({ gameId: 'kamertje', header, side });
+    update({ duo: true, across: false, over: false });
+    assert.equal(last.hidden, false);
+    assert.ok(header.classList.contains('tafel-hud3'), 'three buttons: compact');
+    store.saveGameOption('dammen', TAFEL_KEY, false);
+  } finally {
+    useFlags(RELEASE);
+    delete globalThis.document;
+  }
+});
+
 test("tafelstand(): in Paartjes the button takes the header's spacer's place", () => {
   try {
     const { header, last, side } = setup('bar-spacer');
@@ -120,7 +152,7 @@ test('the four games: one panel each, two children together only, player 2 (Paar
   for (const [id, [file, side, call]] of Object.entries(wiring)) {
     const src = read(file);
     assert.ok(src.includes("import { tafelstand } from '../../js/tafelstand.js';"), id);
-    assert.ok(src.includes(`side: $('${side}')`), `${id}: the turn panel`);
+    assert.ok(src.includes(`side: $('${side}'), tap })`), `${id}: the turn panel and the tap sound`);
     assert.ok(src.includes(`tafel({ duo: ${call}`), `${id}: updated with the turn`);
   }
   // the panels exist and the board is never inside one
@@ -137,6 +169,7 @@ test('the four games: one panel each, two children together only, player 2 (Paar
 test('the CSS turns the panel 180 degrees, without the animation under reduced motion; the words in every language', () => {
   const css = read('css/style.css');
   assert.match(css, /\.tafel-om \{ transform: rotate\(180deg\); \}/);
+  assert.match(css, /\.btn\.icon\.tafel-btn\[aria-pressed="true"\] \{ background: var\(--bz-brand\)/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\n  \.vier-side, \.memory-side \{ transition: transform/);
   const tables = allStrings();
   for (const lang of LANGS) assert.ok(tables[lang]['tafel.button'], `${lang}: tafel.button`);

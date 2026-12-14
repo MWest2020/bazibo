@@ -19328,13 +19328,15 @@ def tafel_turn2(page, gid):
 def tafel_header(page, gid, w, label, problems):
     """The header with the button: every button 48 px or more and on screen, the title not under a button."""
     boxes = page.evaluate("""(gid) => { const h = document.querySelector(`#screen-${gid} header`);
-      return [...h.children].filter((e) => !e.hidden && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: r.left, r: r.right, w: r.width, h: r.height, title: e.classList.contains('hud-mid') ? [...e.querySelectorAll('div')].map((d) => { const q = d.getBoundingClientRect(); return [q.left, q.right]; }) : null }; }); }""", gid)
+      return [...h.children].filter((e) => !e.hidden && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: r.left, r: r.right, w: r.width, h: r.height, title: e.classList.contains('hud-mid') ? [...e.querySelectorAll('div')].map((d) => { const rg = document.createRange(); rg.selectNodeContents(d); const q = rg.getBoundingClientRect(); return [q.left, q.right, d.scrollWidth > d.clientWidth + 1]; }) : null }; }); }""", gid)
     for bx in boxes:
         if bx["cls"].startswith("btn") and (bx["w"] < 48 or bx["h"] < 48 or bx["x"] < 0 or bx["r"] > w):
             problems.append(f"{label}: a header button {bx}")
     btns = [bx for bx in boxes if bx["cls"].startswith("btn")]
     for bx in boxes:
-        for l, r in bx["title"] or []:
+        for l, r, over in bx["title"] or []:
+            if over:
+                problems.append(f"{label}: the title overflows its place")
             if any(l < o["r"] - 1 and r > o["x"] + 1 for o in btns):
                 problems.append(f"{label}: the title ({l:.0f}-{r:.0f}) runs under a button: {btns}")
 
@@ -19344,7 +19346,8 @@ def tafelstand(browser, base, problems):
     verhuren and Dammen together at 390x844 the header has a 48 px Tafelstand button (aria-pressed false; the
     header whole, the title under no button); pressed (aria-pressed true, its look changes), the panel stays
     for player 1 and, after player 1's move, turns 180 degrees (a real CSS transform) for player 2; the board does
-    not move. Vier: back for player 1, played to its end, the panel facing player 1 again; remembered when the game
+    not move. Vier: the undo that is off gives up its place, back for player 1, played to player 2's win, the panel
+    facing player 1 again; remembered when the game
     opens again; axe on the screen; no button against the computer. At 320x568 in German Kamertje's header holds
     back, title, Tafelstand and undo. With the flag off no button. Screenshots shots/tafelstand-*."""
     label = "tafelstand"
@@ -19387,7 +19390,9 @@ def tafelstand(browser, base, problems):
             for v in found["tafelstand-vier"]:
                 if v["impact"] in AXE_FAILS:
                     problems.append(f"a11y tafelstand-vier: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
-            for col in (1, 0, 1, 0):  # puppy gets three up column 0: player 1 wins
+            if not page.evaluate("document.querySelector('#vier-undo').hidden"):
+                problems.append(f"{lab}: the undo that is off together still takes its place")
+            for col in (1, 0, 1, 2, 1):  # player 2 gets three up column 1 and wins: at the end the panel faces player 1
                 page.locator(f".vcol[data-col='{col}']").tap()
                 bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
                 page.wait_for_timeout(450)
@@ -19396,7 +19401,7 @@ def tafelstand(browser, base, problems):
                 st = tafel_state(page, gid)
                 if st["om"] != (turn == 2 and not over):
                     problems.append(f"{lab}: player {turn} at the turn (over {over}), the panel turned {st['om']}")
-            if not page.evaluate("!!window.__bubbels.vier.state().over"):
+            if page.evaluate("window.__bubbels.vier.state().over?.winner") != 2:
                 problems.append(f"{lab}: the game did not end: {page.evaluate('window.__bubbels.vier.state().over')}")
             # remembered: back to the menu, together again; against the computer no button
             page.locator("#vier-back").tap()
@@ -19416,6 +19421,8 @@ def tafelstand(browser, base, problems):
             st = tafel_state(page, "vier")
             if st["btn"] or st["om"]:
                 problems.append(f"{label}: against the computer {st}")
+            if page.evaluate("(() => { const u = document.querySelector('#vier-undo'); return u.hidden || u.offsetParent === null; })()"):
+                problems.append(f"{label}: against the computer the undo did not come back")
         if page.evaluate("document.documentElement.scrollWidth") > 390:
             problems.append(f"{lab}: the page scrolls sideways")
         bz_done(lab, page, errors, foreign, problems)

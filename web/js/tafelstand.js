@@ -22,8 +22,9 @@ const ICON =
 
 /**
  * The Tafelstand button of one game's play screen, put in its header (before the last button or spacer).
- * `side`: the turn panel to turn; `tap`: the shell's tap sound. With the button shown the header is compact (`tafel-hud`:
- * 48 px buttons, the title may wrap) and an undo that is off in a game together (`.off`) gives up its place. Returns `update({ duo, across, over })`, to call whenever the turn or the
+ * `side`: the turn panel to turn; `tap`: the shell's tap sound. With the button shown the title may wrap (`tafel-hud`),
+ * an undo that is off in a game together (`.off`) gives up its place, and with three buttons (`tafel-hud3`) the
+ * header is compact on phones (48 px buttons). Returns `update({ duo, across, over })`, to call whenever the turn or the
  * game changes; it shows the button only in a game of two children with the flag on, and turns the panel.
  */
 export function tafelstand({ gameId, header, side, tap = () => {} }) {
@@ -48,6 +49,8 @@ export function tafelstand({ gameId, header, side, tap = () => {} }) {
     const after = btn.nextElementSibling;
     if (after && after !== spacer) after.hidden = show && after.classList.contains('off');
     header.classList.toggle('tafel-hud', show);
+    // Kamertje keeps its undo in a game together: three buttons, compact on phones
+    header.classList.toggle('tafel-hud3', show && !!after && after !== spacer && !after.hidden);
     const on = show && saved();
     label();
     btn.setAttribute('aria-pressed', String(on));
