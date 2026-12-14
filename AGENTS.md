@@ -44,6 +44,15 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   or run-time imports (`tests/foto.test.js`). The drawing is not saved, has no colour of the photo, and
   `DETAIL`'s highest step stays abstract (no eyes, nose, mouth or hair texture). Only the drawing is
   printed, copied or downloaded.
+- Lachspiegel: the camera never leaves the device and nothing of it is kept. Camera only after the card
+  "De camera blijft op dit toestel. Er wordt niets bewaard of verstuurd." and `askParent`, once per visit to
+  the game; the front camera, video only (`audio: false`); frames go from the video into a WebGL texture or
+  2D strips and onto the screen, never read back (no `toDataURL`, `toBlob`, `getImageData`, `readPixels`,
+  `captureStream`, `MediaRecorder`, `ImageCapture`), and nothing in `web/games/lachspiegel/` uses `storage.js`,
+  browser storage, the network, a log, a worker or run-time imports (`tests/lachspiegel.test.js`). The camera
+  stops on Klaar, back, any other screen, the background and `pagehide`. No photo button, sharing or gallery;
+  no face detection; only funny distortions, never thinner, fatter, smoother or prettier. Website only
+  (`meta.webOnly`, `shownHere`): never in the apps before a store release with a new iOS camera text.
 - Gevoelens: nothing about how the child feels, or what the child picked, is stored or sent (saved:
   only `stars` and `howSeen`; no browser storage, network or analytics in the folder). "Hoe voel jij je
   vandaag?" is never stored, sent or kept after its card; "Teken een gevoel" is kept only if the child

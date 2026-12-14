@@ -42,6 +42,7 @@
     "kamertje": "a board game against a person or the computer; no shipped levels (every game ends: each turn draws a line and there are finitely many, tests/kamertje.test.js)",
     "kleuren": "free colouring; a page is done when the child says so",
     "kwartet": "a card game against people or the computer; no shipped levels",
+    "lachspiegel": "free play in front of the camera; no goal to reach",
     "pachisi": "a dice game; no shipped levels",
     "papegaai": "free play with the child's own voice; no goal to reach",
     "schaak": "a board game against a person or the computer; no shipped levels",

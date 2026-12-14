@@ -45,6 +45,7 @@ export const LOADERS = Object.freeze({
   piano: () => import('../games/piano/piano.js').then((m) => m.createPiano),
   drums: () => import('../games/drums/drums.js').then((m) => m.createDrums),
   papegaai: () => import('../games/papegaai/papegaai.js').then((m) => m.createPapegaai),
+  lachspiegel: () => import('../games/lachspiegel/lachspiegel.js').then((m) => m.createLachspiegel),
   disco: () => import('../games/disco/disco.js').then((m) => m.createDisco),
   dj: () => import('../games/dj/dj.js').then((m) => m.createDj),
   afval: () => import('../games/afval/afval.js').then((m) => m.createAfval),

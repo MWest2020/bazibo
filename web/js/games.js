@@ -44,6 +44,7 @@ import { meta as blokken } from '../games/blokken/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
+import { meta as lachspiegel } from '../games/lachspiegel/meta.js';
 import { meta as disco } from '../games/disco/meta.js';
 import { meta as dj } from '../games/dj/meta.js';
 import { meta as afval } from '../games/afval/meta.js';
@@ -73,6 +74,12 @@ export const GROUPS = [
 export const WORD_GAMES = Object.freeze(['letters', 'woordzoeker', 'zweeds']);
 /** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang`. */
 export const hiddenForLang = (id, lang) => lang === 'de' && (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id));
+
+// A game for the website only (meta.js `webOnly`: Lachspiegel, whose camera text in the iOS app needs a store
+// release first, #371) has no tile and no way in inside the apps, whatever its release flag says. `app`:
+// store-links.js inApp(window).
+/** Whether game `g` may show where the page runs (the website, or the app when `app`). */
+export const shownHere = (g, app) => !(g?.webOnly === true && app === true);
 
 // Where a game with an unknown `group` lands (with an error in the console), so it never disappears.
 export const OTHER_GROUP = Object.freeze({ id: 'other', titleKey: 'home.group.other' });
@@ -109,6 +116,7 @@ export const GAMES = [
   { ...piano, status: 'ready' },
   { ...drums, status: 'ready' },
   { ...papegaai, status: 'ready' },
+  { ...lachspiegel, status: 'ready' },
   { ...disco, status: 'ready' },
   { ...dj, status: 'ready' },
   { ...klok, status: 'ready' },

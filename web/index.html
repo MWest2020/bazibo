@@ -131,6 +131,7 @@
   <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/lachspiegel/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/disco/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dj/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/afval/meta.js" fetchpriority="low">
@@ -210,6 +211,7 @@
   <link rel="modulepreload" href="games/piano/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/lachspiegel/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/disco/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dj/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/afval/strings.js" fetchpriority="low">
@@ -259,6 +261,7 @@
   <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/lachspiegel/lachspiegel.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/disco/disco.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dj/dj.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/afval/afval.css" media="print" data-app-styles>
@@ -2433,6 +2436,41 @@
           <button id="papegaai-rec" class="papegaai-rec" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span id="papegaai-rec-label"></span></button>
         </div>
         <div id="papegaai-voices" class="papegaai-voices" role="group" data-i18n-aria="papegaai.voices" aria-label="Stemmen"></div>
+      </div>
+    </section>
+
+    <!-- Lachspiegel: the funny mirrors (website only), then the mirror itself: the front camera, bent; nothing kept or sent -->
+    <section id="screen-lachspiegel-menu" class="screen" data-i18n-aria="games.lachspiegel" aria-label="Lachspiegel">
+      <header class="bar">
+        <button id="lsp-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="lsp.menu">Lachspiegel</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="lsp-menu" class="menu"></div></div>
+    </section>
+
+    <section id="screen-lachspiegel" class="screen" data-i18n-aria="games.lachspiegel" aria-label="Lachspiegel" data-mode="off">
+      <header class="bar">
+        <button id="lsp-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 id="lsp-title">Lachspiegel</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="lsp-main">
+        <p id="lsp-say" class="lsp-say" aria-live="polite"></p>
+        <div class="lsp-view">
+          <button id="lsp-stage" class="lsp-stage" type="button" data-i18n-aria="lsp.stageAria" aria-label="Volgende gekke spiegel">
+            <canvas id="lsp-gl" class="lsp-canvas" aria-hidden="true"></canvas>
+            <canvas id="lsp-2d" class="lsp-canvas" aria-hidden="true" hidden></canvas>
+          </button>
+          <video id="lsp-video" class="lsp-video" playsinline muted aria-hidden="true"></video>
+          <button id="lsp-cam-on" class="btn big primary lsp-cam-on" type="button" data-i18n="lsp.camOn" hidden>Camera aan</button>
+        </div>
+        <div id="lsp-strip" class="lsp-strip" role="group" data-i18n-aria="lsp.effects" aria-label="Gekke spiegels"></div>
+        <button id="lsp-done" class="btn big primary lsp-done" type="button" data-i18n="lsp.done">Klaar</button>
       </div>
     </section>
 

@@ -125,6 +125,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | piano | Piano | Klavier |
 | drums | Drumstel | Schlagzeug |
 | papegaai | Papegaai | Papagei |
+| lachspiegel | Lachspiegel | Lachspiegel (the German word for a fairground mirror) |
 | disco | Disco | Disco |
 | dj | DJ-set | DJ-Pult |
 | klok | Klok kijken | Uhr lesen |

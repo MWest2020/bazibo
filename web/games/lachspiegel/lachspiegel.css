@@ -1,0 +1,121 @@
+/* Lachspiegel: the home tile, the menu's effect pictures, the parent's card and the mirror screen.
+   Upright: the mirror on top, the effects and Klaar below; sideways: the effects beside the mirror.
+   Every button 48 px or more (the effect buttons and Klaar 64). Shared look lives in css/style.css. */
+
+/* ---------- home tile, menu and the parent's card ---------- */
+#tile-lachspiegel .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-lachspiegel .lsp-tile-svg { width: 92px; height: 92px; display: block; }
+.lsp-fx-card .lsp-fx-svg { width: 100%; height: 100%; display: block; }
+.lsp-cam-line { color: var(--bz-ink-soft); }
+.lsp-gate-art { width: 96px; height: 96px; display: block; margin: 0 auto; }
+@media (max-height: 600px) { .lsp-gate-art { width: 64px; height: 64px; } }
+
+/* ---------- the mirror ---------- */
+#lsp-back { width: 56px; height: 56px; }
+#screen-lachspiegel .bar-spacer { width: 56px; }
+.lsp-main {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 0 16px 14px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  justify-items: center;
+}
+.lsp-say {
+  margin: 0;
+  min-height: 1.3em;
+  max-width: 40ch;
+  text-align: center;
+  font-size: var(--bz-text-m);
+  font-weight: 800;
+  color: var(--bz-ink);
+}
+.lsp-view {
+  position: relative;
+  width: min(100%, 560px);
+  height: 100%;
+  min-height: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #28243f;
+  border: 6px solid var(--bz-group-acc);
+}
+.lsp-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  touch-action: manipulation;
+}
+.lsp-stage:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: -8px; }
+.lsp-canvas { width: 100%; height: 100%; display: block; }
+.lsp-canvas[hidden] { display: none; }
+/* the camera's own picture is never shown: only the bent mirror (the video stays in the page, 1 px, so every
+   browser keeps giving it frames) */
+.lsp-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: 0; top: 0; }
+.lsp-cam-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 64px; }
+.lsp-cam-on[hidden] { display: none; }
+#screen-lachspiegel[data-mode="paused"] .lsp-canvas,
+#screen-lachspiegel[data-mode="off"] .lsp-canvas { visibility: hidden; } /* nothing of the camera while it is off */
+
+.lsp-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.lsp-pick {
+  font: inherit;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 4px 8px 6px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--bz-brand-edge);
+}
+.lsp-pick .lsp-fx-svg { width: 40px; height: 40px; display: block; }
+.lsp-pick-name { font-size: var(--bz-text-xs); font-weight: 800; line-height: 1.1; }
+.lsp-pick[aria-pressed="true"] { border-color: var(--bz-group-acc); background: var(--bz-group-tint); color: var(--bz-group-ink); }
+.lsp-pick:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.lsp-done { min-height: 64px; min-width: 200px; }
+
+/* sideways: the mirror on the left, the effects and Klaar on the right */
+@media (orientation: landscape) and (max-height: 560px) {
+  .lsp-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .lsp-say { grid-column: 1 / -1; }
+  .lsp-view { grid-row: 2 / 4; height: 100%; }
+  .lsp-strip { grid-column: 2; grid-row: 2; align-self: center; }
+  .lsp-done { grid-column: 2; grid-row: 3; min-width: 0; width: 100%; }
+}
+/* short upright phones (320x568): smaller effect buttons, so the mirror keeps its room */
+@media (orientation: portrait) and (max-height: 640px) {
+  .lsp-pick { min-width: 56px; min-height: 56px; padding: 2px 6px 4px; }
+  .lsp-pick .lsp-fx-svg { width: 32px; height: 32px; }
+  .lsp-strip { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lsp-pick { transition: none; }
+}

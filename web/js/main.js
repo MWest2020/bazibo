@@ -3,7 +3,7 @@
 import { BRAND } from './brand.js';
 import { settingsTiles } from './settings-tiles.js';
 import { markSvg, wordmarkSvg } from './logo.js';
-import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang } from './games.js';
+import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
 import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { watchTheme } from './theme.js';
@@ -68,6 +68,7 @@ import '../games/doolhof/strings.js';
 import '../games/piano/strings.js';
 import '../games/drums/strings.js';
 import '../games/papegaai/strings.js';
+import '../games/lachspiegel/strings.js';
 import '../games/disco/strings.js';
 import '../games/dj/strings.js';
 import '../games/afval/strings.js';
@@ -171,7 +172,8 @@ const theme = watchTheme({
   save: (v) => store.saveTheme(v),
   log: inApp(window) ? (line) => console.info(line) : null,
 });
-const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS));
+// a game for the website only (Lachspiegel, meta.js webOnly) never shows in the apps, whatever its flag (games.js shownHere)
+const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS) && shownHere(g, inApp(window)));
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
 // to from the first moment, so a link that arrives while the games are still loading is not lost:
@@ -902,6 +904,7 @@ function drawDrumsTile() {
 
 function drawPapegaaiTile() {
   tileArt('papegaai').innerHTML = TILE_ART.papegaai;
+  tileArt('lachspiegel').innerHTML = TILE_ART.lachspiegel;
 }
 
 function drawBatch2Tiles() {
@@ -946,6 +949,7 @@ function shellFor(gameId) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
   if (gameId === 'kleuren') shell.askParent = askParent; // Van een foto: the gate before the camera (foto.js)
+  if (gameId === 'lachspiegel') shell.askParent = askParent; // Lachspiegel: the gate before the camera, every visit (lachspiegel.js)
   // Papegaai asks a grown-up (the parental gate) before the microphone the first time on a device;
   // the shell keeps only that yes (storage.js `micGate`), never anything the game heard
   if (gameId === 'papegaai') {
@@ -1647,6 +1651,7 @@ async function boot() {
       piano: games.piano.testHook(),
       drums: games.drums.testHook(),
       papegaai: games.papegaai.testHook(),
+      lachspiegel: games.lachspiegel.testHook(),
       disco: games.disco.testHook(),
       dj: games.dj.testHook(),
       afval: games.afval.testHook(),
@@ -1732,6 +1737,7 @@ function onBack() {
   else if (action === 'tuintje-leave') games.tuintje.leave();
   else if (action === 'tuintje-garden') games.tuintje.leaveColour();
   else if (action === 'sps-menu') games.sps.leave();
+  else if (action === 'lachspiegel-menu') games.lachspiegel.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
   else if (action === 'blokken-menu') games.blokken.leave();
   else if (action === 'afval-menu') games.afval.leave();
