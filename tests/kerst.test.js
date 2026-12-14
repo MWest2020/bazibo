@@ -262,8 +262,10 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   assert.match(floor, /animation: kerst-settle \d+s linear both;/);
   const z = Number(/z-index: (\d+);/.exec(floor)[1]);
   assert.ok(z < 10, 'under every card');
-  // the home screen ends where the bank starts (also above a phone's safe area), so no tile or button is ever under it
-  assert.match(block, /\.kerst #screen-home \{ bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\); padding-bottom: 0; \}/);
+  // the home screen is clipped where the bank starts (also above a phone's safe area), so no tile or button is ever
+  // seen under it; clipped, never made shorter (it must keep filling the window: the WebView's page scroller)
+  assert.match(block, /\.kerst #screen-home \{ clip-path: inset\(0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\) 0\); \}/);
+  assert.doesNotMatch(block, /#screen-home \{[^}]*\b(bottom|height|inset):/);
   // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
   assert.match(block, /@keyframes kerst-settle \{ from \{ transform: scaleY\(0\.\d+\); \} to \{ transform: none; \} \}/);
   // the sections' snow stays still (a growing ridge costs the main thread on a Moto G4: measured, 14 Dec 2026)

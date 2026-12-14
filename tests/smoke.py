@@ -12331,7 +12331,11 @@ def kerst_state(page):
 # The settled snow (#kerst-floor), the garland and the tree must never cover anything a child taps: the overlap of
 # their boxes with every button, tile and link on the home screen, as far as each is on the screen, is 0.
 KERST_COVER = """() => {
-  const home = document.querySelector('#screen-home').getBoundingClientRect();
+  const homeEl = document.querySelector('#screen-home'); const box = homeEl.getBoundingClientRect();
+  // what of the home screen is seen: its box less a clip-path inset at the bottom (the bank's strip)
+  const clip = /^inset\(([^)]*)\)$/.exec(getComputedStyle(homeEl).clipPath);
+  const cut = clip ? (() => { const v = clip[1].trim().split(/\s+/).map(parseFloat); return v.length === 1 ? v[0] : v.length === 2 ? v[0] : v[2]; })() : 0;
+  const home = { left: box.left, top: box.top, right: box.right, bottom: box.bottom - cut };
   const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   const seen = (r) => ({ left: Math.max(r.left, home.left), top: Math.max(r.top, home.top), right: Math.min(r.right, home.right), bottom: Math.min(r.bottom, home.bottom) });
   const taps = [...document.querySelectorAll('#screen-home :is(button, a, .tile), .overlay:not([hidden]) :is(button, a)')]
@@ -12429,6 +12433,9 @@ def kerst_on(browser, base, problems):
     page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 400000")  # at its cap
     kerst_cover(page, label, problems)
     page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 0")
+    fill = page.evaluate("(() => { const r = document.querySelector('#screen-home').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+    if fill[0] != 0 or abs(fill[1] - fill[2]) > 0.5:
+        problems.append(f"{label}: the home screen no longer fills the window (the WebView's page scroller): {fill}")
     page.screenshot(path=str(SHOTS / "kerst-home-390x844.png"))
     # a tile under the snow: Bubbels' levels (a menu: snow), a level (play: none), back (snow)
     page.locator("#tile-bubbels").tap()  # Playwright fails the tap if anything over the tile would take it
@@ -12499,9 +12506,9 @@ def kerst_on(browser, base, problems):
     st = kerst_state(page)
     if st["on"] or st["snow"] or st["garland"] or st["cap"] or st["saved"] is not False or not st["setting"]:
         problems.append(f"{label}: Uit leaves {st}")
-    left = page.evaluate("[!!document.querySelector('#kerst-floor'), !!document.querySelector('#kerst-tree'), getComputedStyle(document.querySelector('#screen-home')).bottom]")
-    if left != [False, False, "0px"]:
-        problems.append(f"{label}: Uit leaves the settled snow / tree / a shorter home screen: {left}")
+    left = page.evaluate("[!!document.querySelector('#kerst-floor'), !!document.querySelector('#kerst-tree'), getComputedStyle(document.querySelector('#screen-home')).clipPath]")
+    if left != [False, False, "none"]:
+        problems.append(f"{label}: Uit leaves the settled snow / tree / a clipped home screen: {left}")
     start_page(page, base + "/index.html?test", label)
     page.wait_for_timeout(300)
     st = kerst_state(page)

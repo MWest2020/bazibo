@@ -173,7 +173,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   13 Dec 2026 20:22 ("Sneeuw mag iets duidelijker en kan het blijven liggen zolang het scherm open is? Slinger mogen iets
   lager aan de zijkanten. En een kerstboom op de achtergrond."): bigger flakes with a blue-grey rim; snow that settles while
   the home screen is open (`#kerst-floor`, a bank along the bottom edge growing to 18 px in three minutes; a CSS transform
-  on the compositor, the home screen ends above the bank and the safe area, it starts again when the home screen comes back,
+  on the compositor; the home screen is clipped above the bank and the safe area, never made shorter (it must stay the WebView's page scroller), it starts again when the home screen comes back,
   still and thin with reduced motion; the sections' snow stays still: growing it cost the main thread on a Moto G4); the
   garland lower toward the sides with a tail and bow down each, drawn around the settings button (`garlandSvg`; under the
   button the tail starts below it); a faint Christmas tree behind the home screen (`#kerst-tree`: beside the tiles on a wide
