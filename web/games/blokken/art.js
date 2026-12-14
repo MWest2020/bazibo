@@ -4,6 +4,7 @@
 // pictures and the home tile. Presentation attributes only (no ids, url(#) or style attributes).
 // Board units: a square is 100 x 100.
 import { SHAPES, SHAPE_IDS, FACE, cellsOf, sizeOf } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 export const U = 100;
 // one colour per shape, from Bazibo's palette (never the classic falling-blocks set of seven)
@@ -142,7 +143,8 @@ export const PAD_ICONS = Object.freeze({
 /** The how-to picture: a finger taps (turn), slides (move) and swipes down (drop). */
 export function howSvg() {
   const finger = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0c0-6 9-6 9 0v14c4-2 9-1 10 3v12c0 9-6 14-14 14S-8 38-8 30V18c0-4 5-5 8-3z" fill="#f3d2b5" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
-  return `<svg class="bk-how-svg" viewBox="0 0 240 90" aria-hidden="true">
+  // 'kunst-polish': the third piece (three blocks wide) ran out of the picture; the picture is wider now
+  return `<svg class="bk-how-svg" viewBox="0 0 ${isOn('kunst-polish') ? 272 : 240} 90" aria-hidden="true">
     <g transform="translate(14 6) scale(0.3)">${blockSvg(0, 0, COLOURS.hoek, 'awake')}${blockSvg(0, 1, COLOURS.hoek)}${blockSvg(1, 1, COLOURS.hoek)}</g>
     <path d="M30 76a14 14 0 1 0 22-14" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>${finger(40, 36)}
     <g transform="translate(96 6) scale(0.3)">${blockSvg(0, 0, COLOURS.duo, 'awake')}${blockSvg(1, 0, COLOURS.duo)}</g>

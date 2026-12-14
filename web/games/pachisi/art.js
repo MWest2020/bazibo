@@ -7,6 +7,7 @@
 //           star, lotus), so the players can be told apart without seeing colours
 //   shells  cowrie shells: open (mouth up: the toothed slit) or closed (the spotted back)
 import { SIZE, TRACK, CASTLES, PATHS, rowOf, colOf, isCastle } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#2b2370';
 const CLOTH = '#a63d4f';
@@ -177,7 +178,8 @@ export function miniBoardSvg({ cls = '', pawns = true } = {}) {
     `<g>${cells}</g>` +
     `<rect x="80" y="80" width="30" height="30" fill="#3b2f8f"/>` +
     lotus(95, 95, 9) +
-    (pawns ? at(0, PATHS[0][20], 30) + at(1, PATHS[2][30], 30) + at(2, PATHS[0][45], 30) + at(3, PATHS[2][60], 30) : '') +
+    // 'kunst-polish': the fourth pawn stood on the board's outer edge and was cut off by it; one step further in
+    (pawns ? at(0, PATHS[0][20], 30) + at(1, PATHS[2][30], 30) + at(2, PATHS[0][45], 30) + at(3, PATHS[2][isOn('kunst-polish') ? 62 : 60], 30) : '') +
     `</svg>`
   );
 }

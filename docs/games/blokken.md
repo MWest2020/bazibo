@@ -43,3 +43,7 @@ completability proof is `tests/blokken.solvable.test.js`: the careful player ove
 per age, and random children tapping, swiping and dropping: never a stuck well, and the goal from
 wherever they stop. Free: ages 3-5
 (`meta.freeAges`). Saved: rounds finished per age (`random`), `howSeen`, `lastAge`.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the how-to card shows all three pieces (the third was cut off).

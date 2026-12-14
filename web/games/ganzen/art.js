@@ -3,6 +3,7 @@
 import { boardLayout } from './board.js';
 import { sceneSvg } from './scene.js';
 import { kindOf } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#2b2370';
 
@@ -89,7 +90,8 @@ const ICONS = {
     `<path d="M20 68h60M38 58v10M58 68v10M30 78v10M70 78v10" stroke="#8e89a8" stroke-width="2"/>`,
   maze: () =>
     `<rect x="14" y="14" width="72" height="72" rx="8" fill="#b9e6a7" stroke="${INK}" stroke-width="3"/>` +
-    `<path d="M14 30h56M30 30v26h40M30 70h56M50 44v12" fill="none" stroke="#3f8f4a" stroke-width="7" stroke-linecap="round"/>` +
+    // 'kunst-polish': the walls ran on past the maze's border (their round ends stuck out on both sides)
+    `<path d="${isOn('kunst-polish') ? 'M18 30h52M30 30v26h40M30 70h52M50 44v12' : 'M14 30h56M30 30v26h40M30 70h56M50 44v12'}" fill="none" stroke="#3f8f4a" stroke-width="7" stroke-linecap="round"/>` +
     `<circle cx="22" cy="78" r="5" fill="#ffc531" stroke="${INK}" stroke-width="2"/>`,
   prison: () =>
     `<rect x="18" y="20" width="64" height="66" rx="10" fill="#c9c6d6" stroke="${INK}" stroke-width="3"/>` +

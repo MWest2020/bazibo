@@ -62,3 +62,7 @@ always-finishable proof (Mark, 3 Dec 2026: "games moeten altijd uitspeelbaar zij
 and `SOLVABLE_SEEDS` random rounds per kind and tier on every board eaten up (the oldest tier by a
 guide that keeps its tail in reach), and random children on all of them: the next thing always on
 the board where the head can get to it, and every round ending, won or bumped (the try-again card).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the shared pictures follow their games, and the Kleuren card's fruit are no longer cut off by its edge.

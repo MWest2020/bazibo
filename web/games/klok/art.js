@@ -3,6 +3,7 @@
 // long blue minute hand. The interactive clock keeps its hands as elements, so a drag only turns
 // them (setHands); the small clocks for answers and the home tile are plain strings.
 import { hourAngle, minuteAngle, isDay, DAY_PARTS } from './time.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#2b2370';
 const RIM = '#5b4bdb';
@@ -162,7 +163,9 @@ const ICONS = {
 };
 
 export function activitySvg(id) {
-  return `<svg class="klok-activity" viewBox="0 0 80 72" aria-hidden="true">${ICONS[id] || ''}</svg>`;
+  // 'kunst-polish' (Mark, 11 Dec 2026: "Iets meer refined images"): the bath's feet hung under it with a gap
+  const art = isOn('kunst-polish') && id === 'bath' ? ICONS.bath.replace('M14 64 l-3 6 M66 64 l3 6', 'M16 57 l-4 11 M64 57 l4 11') : ICONS[id];
+  return `<svg class="klok-activity" viewBox="0 0 80 72" aria-hidden="true">${art || ''}</svg>`;
 }
 export const ACTIVITY_IDS = Object.keys(ICONS);
 

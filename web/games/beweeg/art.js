@@ -2,6 +2,7 @@
 // child doing it, with a mark that shows how), so children who do not read can follow, and the
 // home tile. The room, the disco ball and Blokje come from Disco's art.js.
 import { dancerSvg } from '../disco/art.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#28245c';
 const SKIN = '#f4c7a1';
@@ -36,8 +37,14 @@ export const MOVE_ART = Object.freeze({
 
 /** A move's picture (viewBox 0 0 64 64). */
 export function moveSvg(id) {
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${MOVE_ART[id] || ''}</svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${(isOn('kunst-polish') && POLISHED[id]) || MOVE_ART[id] || ''}</svg>`;
 }
+
+// 'kunst-polish' (Mark, 11 Dec 2026: "Iets meer refined images"): standing tall, the hands reached past the top of the
+// picture and were cut off flat; they stop just inside it now
+const POLISHED = Object.freeze({
+  tall: MOVE_ART.tall.replace('M32 21L30 2', 'M32 21L30 4').replace('M32 21L34 2', 'M32 21L34 4'),
+});
 
 /** The home tile: Blokje doing a star jump on a dance floor, with a little heart for moving. */
 export function tileSvg() {

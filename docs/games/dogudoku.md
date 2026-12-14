@@ -47,3 +47,7 @@ Picturedoku the same way:
 tap never changes a filled square the child did not just choose), puzzles through `tools/gen-picturedoku.mjs` (also
 `npm run puzzles`; every puzzle unique and solvable with singles only); its pictures must stay
 different by shape and colour.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the beagle's blaze, the spaniel's patch and the poodle's top-knot no longer break the head's outline; the spaniel's top curls have their outline.

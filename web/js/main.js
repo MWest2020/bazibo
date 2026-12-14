@@ -145,6 +145,9 @@ if (PARTNER_FULL) document.documentElement.classList.add('partner-full');
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
 const RELEASE_FLAGS = resolveFlags(TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE, TEST_ON);
 useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the art redrawn in code checks isOn(); the
+// few fixes that are CSS (art that vanished on a dark card) hang on this attribute, so with the flag off nothing changes
+if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 // The app's network (#174). app-csp.js lets the app reach the one activation address, as the website
 // can; while 'app-code-tellen' is off the app checks a code offline only, so here a third policy takes
 // even that away again (two policies are both enforced: a later one can only narrow).

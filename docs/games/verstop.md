@@ -97,3 +97,7 @@ tiers 2-3 and random rounds. Saved: stars per round (`<scene>-<tier>-<n>`), rand
 `howSeen`, `lastScene` and `lastTier` (all shapes `sanitizePayload` already knows). New animals or
 creatures need a drawing, a unique colour and `verstop.the.<id>` (animals also `verstop.an.<id>`)
 in both languages.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the ladybug's legs, the frog's feet and the mole's paw join their bodies, the log's mushroom stands right way up, the lamb has two cheeks, the advent window's handle is a round knob (the bar read as a 1), and the how-to card's bush is inside its picture.

@@ -175,6 +175,16 @@
   --bz-group-acc: var(--bz-paper-acc, #4f43c4); --bz-group-tint: var(--bz-paper-tint, #edeafb); --bz-group-ink: var(--bz-paper-ink, #382e9c);
   color-scheme: light;
 }
+/* 'kunst-polish' (data-kunst on <html>, set by main.js while the flag is on): Mijn tuintje's plants and animals are
+   drawn with a dark ink outline for a light card; on the dark look's dark cards the outlines and the blackbird
+   vanished, so those cards (and their tabs) are light paper too. Keukentje's dish name sits on the kitchen's own
+   light board and was drawn in the dark look's light ink (unreadable): it keeps the light look's ink. */
+:root[data-theme="dark"][data-kunst] :is(.tj-item, #tj-tabs .ak-tab) {
+  --bz-ink: #28245c; --bz-ink-soft: #5a5585; --bz-ink-quiet: #635e8e; --bz-surface: #ffffff; --ink: #28245c; --card: #ffffff;
+  --bz-group-acc: var(--bz-paper-acc, #c8508a); --bz-group-tint: var(--bz-paper-tint, #fae4ef); --bz-group-ink: var(--bz-paper-ink, #993963);
+  color: #28245c; color-scheme: light;
+}
+:root[data-theme="dark"][data-kunst] .ke-name { color: #28245c; }
 /* light paper that is see-through white in the light look (over the paper page it reads as white): solid in the
    dark one, or the dark page would turn it grey and its words would lose contrast */
 :root[data-theme="dark"] :is(.slang-target, .klok-prompt, .klok-face.activity .klok-activity, .kg-prompt, .km-ask, .vz-ask,

@@ -4,6 +4,8 @@
 //   4 carrot (orange, long)    5 pear (green, pear-shaped)  6 mushroom (brown cap, dots)
 //   7 flower (pink, petals)    8 fish (blue, with a tail)   9 ball (black and white)
 // 4×4 uses 1-4, 6×6 uses 1-6, 9×9 uses all nine.
+import { isOn } from '../../js/release.js';
+
 
 const INK = '#3b2a22';
 const LINE = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -63,8 +65,18 @@ export const PICTURES = [
 ];
 
 /** Picture v (1..9) as an SVG string. */
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart"): the fish's tail
+// touched its body with one point and its back fin was drawn over the body; the tail now reaches into the body with a
+// base and the fin sits behind it (both drawn before the body)
+const FISH = 8;
+const polishedFish = () => {
+  const [tail, body, fin, ...rest] = PICTURES[FISH - 1].split('\n').map((l) => l.trim()).filter(Boolean);
+  return [tail.replace('M12.5 24 4.5 15.5', 'M15 20.5 4.5 15.5').replace('c-.2 1.1 1.2 1.7 2 .9z', 'c-.2 1.1 1.2 1.7 2 .9L15 27.5z'), fin, body, ...rest].join('\n   ');
+};
+
 export function pictureSvg(v, { cls = '' } = {}) {
-  return `<svg class="pic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${PICTURES[v - 1]}</svg>`;
+  const art = v === FISH && isOn('kunst-polish') ? polishedFish() : PICTURES[v - 1];
+  return `<svg class="pic ${cls}" viewBox="0 0 48 48" aria-hidden="true">${art}</svg>`;
 }
 
 /** The number for picture v, for older children who switched to numbers. */

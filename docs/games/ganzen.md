@@ -32,3 +32,7 @@ meadow, winter, the sea); never copy a publisher's board. No voice in this game 
 robot voice): "count yourself" is visual only (the square to tap glows, the count pops up big),
 and the only sounds are the shell's effects, which follow the sound setting. Free: the classic
 board with 2 players; the full version adds 3-4 players and the winter and sea boards.
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the maze square's walls stay inside its border.

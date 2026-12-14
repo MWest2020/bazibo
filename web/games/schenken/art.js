@@ -3,6 +3,8 @@
 // colour has its own sign on each layer too (circle, square, triangle, diamond, star, heart, drop,
 // leaf), so colour-blind children can tell them apart (tested: the colours differ and every sign is
 // different).
+import { isOn } from '../../js/release.js';
+
 
 /** The lemonades: a colour and its sign, in the order the levels use them. */
 export const FLAVOURS = Object.freeze([
@@ -238,7 +240,12 @@ export function seatSvg(colour, animal, mood = 'wait', cup = 'none') {
   s += `<path d="M0 48H60V60H0Z" fill="#f2c993"/><path d="M0 48.5H60" stroke="#c98d4a" stroke-width="2"/><path d="M0 53.5H60" stroke="#e0ad6c" stroke-width="1" opacity="0.7"/>`;
   if (!party) s += cupSvg(colour, cup);
   // a straw from the glass to the mouth while drinking (not the elephant: its trunk)
-  if (m === 'drink' && L.mouth !== 'trunk') s += `<path d="M${CUP_BOX.x + 6} ${CUP_BOX.y + 8}L${L.mouth === 'beak' ? 31 : 32.5} ${L.mouthY + 0.4}" stroke="#f07fb0" stroke-width="2" stroke-linecap="round"/><path d="M${CUP_BOX.x + 6} ${CUP_BOX.y + 8}L${L.mouth === 'beak' ? 31 : 32.5} ${L.mouthY + 0.4}" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 2.4"/>`;
+  // ('kunst-polish': the straw went in through the glass's side below its rim; now it bends over the rim into the drink)
+  if (m === 'drink' && L.mouth !== 'trunk' && isOn('kunst-polish')) {
+    const straw = `M${CUP_BOX.x + 5} ${CUP_BOX.y + 10}L${CUP_BOX.x + 3.4} ${CUP_BOX.y - 1.6}L${L.mouth === 'beak' ? 31 : 32.5} ${L.mouthY + 0.4}`;
+    s += `<path d="${straw}" fill="none" stroke="#f07fb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="${straw}" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 2.4"/>`;
+  } else if (m === 'drink' && L.mouth !== 'trunk') s += `<path d="M${CUP_BOX.x + 6} ${CUP_BOX.y + 8}L${L.mouth === 'beak' ? 31 : 32.5} ${L.mouthY + 0.4}" stroke="#f07fb0" stroke-width="2" stroke-linecap="round"/><path d="M${CUP_BOX.x + 6} ${CUP_BOX.y + 8}L${L.mouth === 'beak' ? 31 : 32.5} ${L.mouthY + 0.4}" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 2.4"/>`;
+
   // the paws on the table, or up in the air at a party (its glass is empty and put away then)
   if (party) s += `<g class="sk-animal">${[1, -1].map((k) => `<path d="M${30 - 15 * k} 41L${30 - 23 * k} 26" stroke="${L.edge}" stroke-width="6.4" stroke-linecap="round"/><path d="M${30 - 15 * k} 41L${30 - 23 * k} 26" stroke="${L.fur}" stroke-width="4.2" stroke-linecap="round"/><circle cx="${30 - 23.4 * k}" cy="24.6" r="3.4" fill="${L.fur}" stroke="${L.edge}" stroke-width="1.6"/>`).join('')}</g>`;
   else s += `<g class="sk-animal">${[21, 39].map((x) => `<ellipse cx="${x}" cy="48.6" rx="4.2" ry="2.7" fill="${L.fur}" stroke="${L.edge}" stroke-width="1.6"/>`).join('')}</g>`;

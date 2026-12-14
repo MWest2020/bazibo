@@ -6,6 +6,7 @@ import { COLORS, drawBubble } from '../../js/bubble-art.js';
 import { pictureSvg } from '../picturedoku/art.js';
 import { wordPictureSvg as sharedPictureSvg } from '../letters/pictures.js';
 import { dogSvg } from '../dogudoku/art.js';
+import { isOn } from '../../js/release.js';
 
 const TAU = Math.PI * 2;
 
@@ -132,7 +133,8 @@ export function modeSvg(mode) {
       `<rect x="${x}" y="${y}" width="24" height="24" rx="6" fill="#fff8e1" stroke="#c9a14a" stroke-width="2"/><text x="${x + 12}" y="${y + 13}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900" fill="${INK}">${ch}</text>`;
     return `<svg viewBox="0 0 64 48" aria-hidden="true">${tile(4, 8, 'A')}${tile(22, 18, 'B')}${tile(38, 4, 'C')}</svg>`;
   }
-  return `<svg viewBox="0 0 64 48" aria-hidden="true">
+  // 'kunst-polish': the first and last fruit were cut off by the picture's sides; the picture is wider
+  return `<svg viewBox="${isOn('kunst-polish') ? '-8 -4 80 56' : '0 0 64 48'}" aria-hidden="true">
     <g transform="translate(-6 4) scale(0.8)">${inner(colorFruitSvg(0))}</g>
     <g transform="translate(14 -2) scale(0.8)">${inner(colorFruitSvg(1))}</g>
     <g transform="translate(34 6) scale(0.8)">${inner(colorFruitSvg(2))}</g>
