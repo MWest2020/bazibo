@@ -1,6 +1,8 @@
 """Images for a Google Play promotional-content event (Play Console › Grow users › Promotional content),
-rendered from the real app in headless Chromium. Writes store/events/<version>/*.png: the primary image
-(1920x1080) and the square image (1080x1080 and 512x512), a few candidates of each.
+rendered from the real app in headless Chromium. Writes store/events/<event>/*.png: the primary image
+(1920x1080) and the square image (1080x1080 and 512x512), a few candidates of each. Two sets: 1.19.0 (a Major
+update: Kamertje verhuren and the Boekenplank) and kerst-2026 (a time-limited event: Kerstsfeer, the release
+flag 'kerst', on a day in its window).
 
 Play's rules for these images (support.google.com/googleplay/android-developer/answer/12929944): no text,
 no logo, no app name; the key content inside the safe zone (15% from the top, 20% from the bottom, 10% from
@@ -13,7 +15,7 @@ check of the result is tests/store-events.test.js (size, no alpha, the drawing i
 
 Run (one memory-capped browser, docs/how-to/social-post.md "On this machine"):
   timeout -s KILL 600 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySwapMax=0 \\
-    uv run --with playwright==1.65.2 --with pillow python tools/event_shots.py [--ref <git ref>] [--version 1.19.0]
+    uv run --with playwright==1.65.2 --with pillow python tools/event_shots.py [--ref <git ref>] [--event 1.19.0|kerst-2026]
 
 --ref: the commit whose web/ is shot (default the branch production on origin, what bazibo.nl serves); it is
 copied with git archive and served on 127.0.0.1, so nothing is loaded from the internet and every flag is
@@ -35,7 +37,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from store_shots import CHROME, Quiet, free_port
+from store_shots import CHROME, SEEDED_RANDOM, Quiet, free_port
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNED_APP = (ROOT / "tools" / "social" / "shoot.mjs").read_text().split("export const OWNED_APP = `")[1].split("`;")[0]
@@ -302,29 +304,266 @@ def layouts(raw):
     return out
 
 
+# ---------- Kerstsfeer (the Christmas event, store/events/kerst-2026/) ----------
+# Kerstsfeer (release flag 'kerst', js/kerst.js) shows only in its window (13 Dec - 6 Jan, the device's own
+# calendar), so the capture sets the page's clock to a day in it (Playwright's clock: the app is not changed).
+KERST_DAY = "2026-12-20 10:00 Europe/Amsterdam"
+WINTER_TINT = "#e4eefa"  # the action group's tint (web/css/style.css), a cold blue for the home-screen image
+# Mijn tuintje with free things only (garden.js FREE_ITEMS: plant() refuses a locked one, and there is no
+# owned stand-in in this capture), the ones that belong in a winter garden: (id, x %, y %) on the lawn
+GARDEN = [("appelboom", 17, 60), ("struik", 82, 50), ("struik", 64, 56), ("madelief", 36, 76), ("konijn", 50, 86),
+          ("egel", 25, 91), ("merel", 87, 74), ("vijver", 73, 92)]
+# the garden at two shapes: wide for the 16:9 image, about 4:3 for the square (CSS px; the drawing follows)
+GARDEN_SIZES = {"wide": (1100, 600), "square": (800, 620)}
+# Everything is captured without its page around it: the backgrounds off, except a flake's own round fill.
+KERST_CLEAR = """
+*:not(.kf-dot):not(.tile-group):not(.tile):not(.tj-art) { background: transparent !important; }
+.tile { box-shadow: none !important; }
+#kerst-snow .kf, #kerst-snow .kf-in, .tj-plant, .tj-plant * { animation: none !important; }
+#kerst-snow .kf { top: 200px !important; }
+#kerst-snow { z-index: 60 !important; }
+"""
+
+
+def capture_kerst(web, raw):
+    """Serve `web` on 127.0.0.1 on a day in Kerstsfeer's window and take its drawings into `raw`: the winter
+    garden (Mijn tuintje's snowy hills, fence and lawn) at two shapes, the garland, a few flakes and the
+    snow-capped section of tiles on the home screen (its words hidden)."""
+    port = free_port()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=str(web)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{port}"
+    foreign = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None)
+            try:
+                info = kerst_shots(browser, base, raw, foreign)
+            finally:
+                browser.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    if foreign:
+        sys.exit(f"the page asked for something outside 127.0.0.1: {foreign[:3]}")
+    return info
+
+
+def kerst_shots(browser, base, raw, foreign):
+    import datetime
+    from zoneinfo import ZoneInfo
+
+    day, _, tz = KERST_DAY.rpartition(" ")
+    when = datetime.datetime.strptime(day, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(tz))
+    # a 10" tablet on its side at 3x; motion allowed, so the falling flakes are on the page (they are held still
+    # for the capture by KERST_CLEAR); light theme; a fresh save (no parent switched Kerstsfeer off)
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=3, locale="nl-NL",
+                              timezone_id=tz, has_touch=True, color_scheme="light", reduced_motion="no-preference",
+                              bypass_csp=True)
+    ctx.clock.install(time=when)
+    ctx.add_init_script(SEEDED_RANDOM)  # the same blackbird (male or female, tuintje.js lookOf) every run
+    own = lambda u: u == base or u.startswith(base + "/") or u.startswith("data:")
+    ctx.route(lambda u: not own(u), lambda r: (foreign.append(r.request.url), r.abort()))
+    page = ctx.new_page()
+    page.goto(f"{base}/index.html?test=1")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_function("document.documentElement.classList.contains('kerst') && !!document.querySelector('#kerst-snow .kf')")
+    page.wait_for_timeout(600)
+    page.add_style_tag(content=KERST_CLEAR)
+    page.wait_for_timeout(200)
+
+    # the garland: seven whole swags (the home screen cuts its ends off at the screen's edge)
+    page.add_style_tag(content=".kerst-garland { left: 40px !important; right: auto !important; width: 700px !important; justify-content: flex-start !important; top: 120px !important; }")
+    page.wait_for_timeout(100)
+    shot(page, ".kerst-garland", 2, raw / "garland.png")
+
+    # flakes: every fourth is a crystal (kerst.js flakes), the others round
+    n = page.locator("#kerst-snow .kf").count()
+    crystals = [k for k in range(n) if k % 4 == 3][:4]
+    dots = [k for k in range(n) if k % 4 != 3][:6]
+    if not crystals or not dots:
+        sys.exit(f"only {n} flakes on the page")
+    for k in crystals + dots:
+        shot(page, f"#kerst-snow .kf:nth-child({k + 1})", 3, raw / f"flake-{'c' if k % 4 == 3 else 'd'}{k:02d}.png")
+
+    # a section of tiles with its snow ridge: the tiles' drawings, no word. Creatief, because none of its tile
+    # drawings has a letter or a digit in it (Leren's have: the clock's numbers, a b c); the section's head (its
+    # name and its mark, the logo's b) taken out of the layout, the tiles' names hidden
+    group = "#tile-groups .tile-group[data-group='creative']"
+    if page.locator(f"{group} text").count():
+        sys.exit(f"a drawing in {group} has text in it")
+    page.locator(group).scroll_into_view_if_needed()
+    page.wait_for_timeout(200)
+    page.evaluate("""(sel) => {
+      const s = document.createElement('style'); s.id = 'event-words-off';
+      s.textContent = `${sel} .group-head { display: none !important; } ${sel} :is(.tile-name, .tile-sub), ${sel} :is(.tile-name, .tile-sub) * { visibility: hidden !important; }`;
+      document.head.append(s);
+    }""", group)
+    # (this rule is more specific than shot()'s "everything inside the element visible", so the words stay
+    # hidden; it names their children too, which would otherwise be visible again by that rule)
+    shot(page, group, 14, raw / "tiles.png")
+    # the same section on a narrower screen (a 7" tablet upright), fewer tiles a row, for the square image
+    page.set_viewport_size({"width": 600, "height": 960})
+    page.wait_for_timeout(500)
+    page.locator(group).scroll_into_view_if_needed()
+    page.wait_for_timeout(200)
+    shot(page, group, 14, raw / "tiles-narrow.png")
+    page.evaluate("document.querySelector('#event-words-off')?.remove()")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(300)
+
+    # Mijn tuintje, the winter garden, through the game itself
+    page.evaluate("window.__bubbels.tuintje.open()")
+    page.wait_for_timeout(500)
+    page.locator("#overlay button, .overlay button").first.click()  # its first-time card ("Naar de tuin!")
+    page.wait_for_timeout(300)
+    sizes = {}
+    for name, (w, h) in GARDEN_SIZES.items():
+        page.evaluate("document.querySelector('#event-garden')?.remove()")
+        page.evaluate("""([w, h]) => {
+          const s = document.createElement('style'); s.id = 'event-garden';
+          s.textContent = `#tj-garden { position: fixed !important; left: 20px !important; top: 20px !important; width: ${w}px !important;
+            height: ${h}px !important; max-width: none !important; max-height: none !important; aspect-ratio: auto !important; z-index: 50; }
+            #tj-garden #tj-night, #tj-garden #tj-night * { visibility: hidden !important; }`;
+          document.head.append(s);
+        }""", [w, h])
+        page.wait_for_timeout(300)
+        for i in reversed(range(len(page.evaluate("window.__bubbels.tuintje.state().garden")))):
+            page.evaluate(f"window.__bubbels.tuintje.remove({i})")
+        for id_, x, y in GARDEN:
+            if not page.evaluate(f"window.__bubbels.tuintje.plant('{id_}', {x}, {y})"):
+                sys.exit(f"Mijn tuintje refused {id_} (locked, or the garden is full)")
+        page.evaluate("window.__bubbels.tuintje.select(-1)")
+        page.wait_for_timeout(500)
+        st = page.evaluate("window.__bubbels.tuintje.state()")
+        birds = [g["id"] for g in st["garden"] if g["id"].startswith("merel")]
+        sizes.setdefault("bird", birds)
+        if birds != sizes["bird"]:  # the same blackbird in both shapes: plant again until it is
+            for _ in range(20):
+                i = next(k for k, g in enumerate(st["garden"]) if g["id"].startswith("merel"))
+                page.evaluate(f"window.__bubbels.tuintje.remove({i})")
+                page.evaluate("([x, y]) => window.__bubbels.tuintje.plant('merel', x, y)", [g for g in GARDEN if g[0] == "merel"][0][1:])
+                st = page.evaluate("window.__bubbels.tuintje.state()")
+                if [g["id"] for g in st["garden"] if g["id"].startswith("merel")] == sizes["bird"]:
+                    break
+            else:
+                sys.exit("the blackbird differs between the two gardens")
+        if st["night"]:
+            sys.exit("the garden is at night")
+        # the scene on the page is the game's own drawing with snow (art.js sceneSvg(night, snow)), not without
+        snow = page.evaluate("""async () => {
+          const { sceneSvg } = await import('./games/tuintje/art.js');
+          const as = (svg) => { const d = document.createElement('div'); d.innerHTML = svg; return d.innerHTML; };
+          const now = document.querySelector('#tj-scene').innerHTML;
+          return { kerst: document.documentElement.classList.contains('kerst'), snowy: now === as(sceneSvg(false, true)), plain: now === as(sceneSvg(false, false)) };
+        }""")
+        if not (snow["kerst"] and snow["snowy"] and not snow["plain"]):
+            sys.exit(f"the garden is not drawn with Kerstsfeer's snow: {snow}")
+        shot(page, "#tj-garden", 0, raw / f"garden-{name}.png")
+        sizes[name] = f"{w}x{h}"
+    sizes["bird"] = sizes["bird"][0] if sizes["bird"] else None
+    ctx.close()
+    return {"garden": sizes, "flakes": len(crystals) + len(dots)}
+
+
+def kerst_layouts(raw):
+    """The Christmas candidates, as layouts() (image px; each drawing's padding counted by the test)."""
+    from PIL import Image
+
+    def place(name, cx, cy, w):
+        iw, ih = Image.open(raw / name).size
+        h = w * ih / iw
+        return (raw / name, round(cx - w / 2), round(cy - h / 2), round(w))
+
+    def top_left(name, x, y, w):
+        return (raw / name, round(x), round(y), round(w))
+
+    def height(name, w):
+        iw, ih = Image.open(raw / name).size
+        return w * ih / iw
+
+    # 4 crystals and 6 round flakes; fewer when the page made fewer (kerst.js flakeCount on a small host): reused
+    c_ = sorted(p.name for p in raw.glob("flake-c*.png"))
+    d_ = sorted(p.name for p in raw.glob("flake-d*.png"))
+    crystals = [c_[k % len(c_)] for k in range(4)]
+    dots = [d_[k % len(d_)] for k in range(6)]
+    out = {}
+
+    # A: the winter garden with the garland over its top edge, flakes on the blue beside it (never on the garden:
+    # the app lets no snow fall over a play screen)
+    gw = 1120
+    gh = height("garden-wide.png", gw)
+    gx, gy = 960 - gw / 2, 1080 * 0.475 - gh / 2 + 22
+    flakes_a = [(crystals[0], 275, 300, 60), (dots[0], 325, 430, 28), (crystals[1], 255, 570, 54), (dots[1], 330, 700, 24),
+                (dots[2], 265, 790, 30), (crystals[2], 1650, 340, 58), (dots[3], 1595, 480, 26), (crystals[3], 1665, 630, 52),
+                (dots[4], 1605, 770, 28), (dots[5], 1645, 215, 24)]
+    out["primary-a-wintertuin-1920x1080"] = ((1920, 1080), BRAND_TINT, [
+        top_left("garden-wide.png", gx, gy, gw),
+        place("garland.png", 960, gy + 6, gw * 0.98),
+    ] + [place(f, x, y, w) for f, x, y, w in flakes_a])
+
+    # B: the home screen's first section with its snow ridge, the garland above it, flakes around
+    tw = 1180
+    th = height("tiles.png", tw)
+    ty = 1080 * 0.475 - th / 2 + 40
+    flakes_b = [(crystals[0], 270, 260, 56), (dots[0], 1660, 250, 26), (crystals[1], 1675, 600, 54), (dots[1], 255, 640, 26),
+                (dots[2], 290, 790, 24), (crystals[2], 1635, 785, 50), (dots[3], 300, 450, 22), (crystals[3], 1610, 420, 44)]
+    out["primary-b-startscherm-1920x1080"] = ((1920, 1080), WINTER_TINT, [
+        place("garland.png", 960, ty - 48, 980),
+        place("tiles.png", 960, ty + th / 2, tw),
+    ] + [place(f, x, y, w) for f, x, y, w in flakes_b])
+
+    # square B: the same section four tiles a row, the garland above it
+    qw = 760
+    qh = height("tiles-narrow.png", qw)
+    qy = 1080 * 0.475 - qh / 2 + 34
+    out["square-b-startscherm-1080x1080"] = ((1080, 1080), WINTER_TINT, [
+        place("garland.png", 540, qy - 40, 700),
+        place("tiles-narrow.png", 540, qy + qh / 2, qw),
+        place(crystals[0], 150, 260, 40), place(dots[0], 935, 250, 20), place(crystals[1], 940, 760, 38), place(dots[1], 140, 790, 20),
+    ])
+    # square A: the garden about 4:3, the garland over its top edge, a few flakes in the margin
+    sw = 760
+    sh = height("garden-square.png", sw)
+    sx, sy = 540 - sw / 2, 1080 * 0.475 - sh / 2 + 20
+    out["square-a-wintertuin-1080x1080"] = ((1080, 1080), BRAND_TINT, [
+        top_left("garden-square.png", sx, sy, sw),
+        place("garland.png", 540, sy + 5, sw * 0.98),
+        place(crystals[0], 134, 300, 34), place(dots[0], 946, 360, 18), place(crystals[1], 944, 700, 32), place(dots[1], 134, 760, 18),
+    ])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--ref", default="origin/production")
-    ap.add_argument("--version", default="1.19.0")
+    ap.add_argument("--event", "--version", dest="event", default="1.19.0",
+                    help="the folder under store/events/: 1.19.0 (Kamertje and the Boekenplank) or kerst-2026 (Kerstsfeer)")
     args = ap.parse_args()
-    out_dir = ROOT / "store" / "events" / args.version
+    if args.event not in ("1.19.0", "kerst-2026"):
+        sys.exit(f"unknown event {args.event}: 1.19.0 or kerst-2026")
+    kerst = args.event == "kerst-2026"
+    out_dir = ROOT / "store" / "events" / args.event
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="event-shots-") as tmp:
         web, sha = export_web(args.ref, tmp)
         raw = Path(tmp) / "raw"
         raw.mkdir()
-        info = capture(web, raw)
-        compose_all(raw, out_dir)
-    print(f"shot from {sha[:7]}: board seed {info['seed']}, {info['lines']} lines, score {info['scores']}, books {info['books']}")
+        info = (capture_kerst if kerst else capture)(web, raw)
+        compose_all(raw, out_dir, kerst_layouts if kerst else layouts)
+    if kerst:
+        print(f"shot from {sha[:7]}: Kerstsfeer on ({KERST_DAY}), garden {info['garden']}, {info['flakes']} flakes")
+    else:
+        print(f"shot from {sha[:7]}: board seed {info['seed']}, {info['lines']} lines, score {info['scores']}, books {info['books']}")
 
 
-def compose_all(raw, out_dir):
+def compose_all(raw, out_dir, layouts_of=layouts):
     from PIL import Image
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None)
         page = browser.new_page(device_scale_factor=1)
-        for name, (size, bg, items) in layouts(raw).items():
+        for name, (size, bg, items) in layouts_of(raw).items():
             path = out_dir / f"{name}.png"
             compose(page, size, bg, items, path)
             print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
