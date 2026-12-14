@@ -92,6 +92,12 @@ test('the German sorting facts (Umweltbundesamt, 23 Mar 2026): every empty packa
       assert.deepEqual([...new Set(r.items.map((id) => de(id)))].sort(), [...TIERS[tier].bins].sort(), `${tier} seed ${seed}`);
     }
   }
+  // the menu's rounds together show every thing new at the tier, the German way too
+  for (const tier of TIER_IDS) for (const more of [false, true]) {
+    const seen = new Set();
+    for (let n = 1; n <= ROUNDS_PER_TIER; n++) for (const id of fixedRound(`${tier}-${n}`, more, true).items) seen.add(id);
+    for (const it of itemsFor(tier, more, true).filter((x) => isFresh(x, tier, more))) assert.ok(seen.has(it.id), `${tier}${more ? ' meer' : ''}: the German menu rounds never show ${it.id}`);
+  }
   assert.equal(judge('piepschuim', 'pmd', true).right, true);
   assert.equal(judge('piepschuim', 'rest', true).right, false);
   assert.equal(judge('piepschuim', 'rest').right, true);

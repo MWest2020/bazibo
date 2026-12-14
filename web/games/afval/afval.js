@@ -57,7 +57,11 @@ export function createAfval(shell) {
   });
   shell.onLangChange(() => {
     // a round sorted by the other country's rules is dropped (the German rule set, #262), like Letters drops a round of the other language
-    if (game && !game.done && game.de !== de()) game = null;
+    if (game && game.de !== de()) {
+      const playing = onScreen('afval');
+      game = null;
+      if (playing) leave(); // back to the menu: the bins of this round belong to the other rule set
+    }
     if (onScreen('afval-menu')) renderMenu();
     if (game && onScreen('afval')) render();
   });

@@ -33,9 +33,9 @@ for (const tier of TIER_IDS) for (const more of [false, true]) {
 }
 
 // the German rule set (afval-de while the app speaks German, #262): the same, by Germany's bins
-for (const tier of TIER_IDS) {
-  test(`${tier} (afval-de): every menu round and 300 random rounds can be finished the German way`, () => {
-    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, true, true), true), `${tier}-${n}`);
-    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, more: true, de: true }), true), `${tier} seed ${seed}`);
+for (const tier of TIER_IDS) for (const more of [false, true]) {
+  test(`${tier}${more ? ' (afval-meer)' : ''} (afval-de): every menu round and 300 random rounds can be finished the German way`, () => {
+    for (let n = 1; n <= ROUNDS_PER_TIER; n++) assert.ok(playRound(fixedRound(`${tier}-${n}`, more, true), true), `${tier}-${n}`);
+    for (let seed = 1; seed <= 300; seed++) assert.ok(playRound(makeRound({ tier, seed: seed * 104729, more, de: true }), true), `${tier} seed ${seed}`);
   });
 }
