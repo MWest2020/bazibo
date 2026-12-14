@@ -139,6 +139,13 @@ from Monday 14 Dec (its akkoord stands: the order is not in the approval hash). 
 maandag"): the recap goes on Monday 14 Dec instead (`not_before` and `expires` 14 Dec; neither is in
 the approval hash, so his akkoord of 22:00 stands), and nothing goes out on Sunday 13 Dec.
 
+On 14 Dec Kerstsfeer went live (production e6971ab), so `dec-14-kerstsfeer` (a carousel of 6 from a
+copy of production served locally, `not_before` 15 Dec, `expires` 6 Jan 2027, the last day of the
+layer) goes in front of `reel-kaart-nl` and `reel-aankleden-disco`. Since Mark's division of 13 Dec
+the reels go to him by mail and he posts them himself, so behind them the carousel would wait for
+the reels and its approval mail would not be asked; in front, the round posts it and the reels
+follow when Mark has posted them (`mark-posted`).
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
