@@ -38,6 +38,7 @@ import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { uiScale } from '../../js/groot.js';
+import { tafelstand } from '../../js/tafelstand.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -446,6 +447,7 @@ export function createKamertje(shell) {
     if (syncEnd(game.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
     // a take-back also after the end, and while the computer is still thinking (it cancels that line)
     $('#kamertje-undo').disabled = !canUndo();
+    tafel({ duo: game.setup.mode === 'duo', across: game.state.turn === 2, over: !!game.over });
   }
 
   const canUndo = () => !!game && (isCpu() ? game.history.some((h) => h.player === 1) : game.history.length > 0);
@@ -800,6 +802,8 @@ export function createKamertje(shell) {
     tap();
     undoMove();
   });
+  // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-kamertje header'), side: $('#screen-kamertje .vier-side') });
   const syncEnd = endButton($('#kamertje-end'), { tap, open: () => game?.over && (cancelCard(), showEndCard()) });
   $('#kamertje-back').addEventListener('click', () => {
     tap();

@@ -19281,6 +19281,97 @@ def eb_card_and_back(page, gid, lab, lang, line, problems):
         problems.append(f"{lab}: the focus is not on Verder after Bekijk het bord")
 
 
+TAFEL_ON = {"tafelstand": True}
+TAFEL_OFF = {"tafelstand": False}
+TAFEL_OPEN = {
+    "vier": ("#vier-menu .option-card.board-small", "#vier-menu .option-card.mode-duo"),
+    "dammen": ("#dammen-menu .option-card.board-small", "#dammen-menu .option-card.mode-duo"),
+    "kamertje": ("#kamertje-menu .option-card.mode-duo",),
+    "memory": (".memory-opt.mode-duo",),
+}
+TAFEL_SIDE = {"vier": "#screen-vier .vier-side", "dammen": "#screen-dammen .vier-side", "kamertje": "#screen-kamertje .vier-side", "memory": "#screen-memory .memory-side"}
+
+
+def tafel_state(page, gid):
+    return page.evaluate("""([gid, side]) => { const b = document.querySelector(`.tafel-btn[data-game="${gid}"]`); const s = document.querySelector(side);
+      return { btn: !!b && !b.hidden && b.offsetParent !== null, pressed: b ? b.getAttribute('aria-pressed') : null, om: s.classList.contains('tafel-om'),
+        transform: getComputedStyle(s).transform, box: b && !b.hidden ? [b.getBoundingClientRect().width, b.getBoundingClientRect().height] : null }; }""", [gid, TAFEL_SIDE[gid]])
+
+
+def tafelstand(browser, base, problems):
+    """Tafelstand (#366, release flag tafelstand on): in Paartjes, Vier op een rij, Kamertje verhuren and Dammen
+    together at 390x844 with real taps the header has a 48 px Tafelstand button (aria-pressed false); pressed, the
+    turn panel turns 180 degrees while player 2 is at the turn and back for player 1 (Vier: a token dropped
+    by a real tap; the board does not move); remembered when the game opens again; against the computer no
+    button; with the flag off no button in a game together. Screenshots shots/tafelstand-*."""
+    label = "tafelstand"
+    for gid, sel in TAFEL_OPEN.items():
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, release=TAFEL_ON)
+        eb_open(page, gid, sel)
+        st = tafel_state(page, gid)
+        if not st["btn"] or st["pressed"] != "false" or st["om"]:
+            problems.append(f"{label} {gid}: together the button shows {st}")
+            ctx.close()
+            continue
+        if st["box"][0] < 48 or st["box"][1] < 48:
+            problems.append(f"{label} {gid}: the button is {st['box']}")
+        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        st = tafel_state(page, gid)
+        turn = page.evaluate(f"window.__bubbels.{ {'dammen': 'dam'}.get(gid, gid) }.state().turn")
+        across = turn == (1 if gid == "memory" else 2)
+        if st["pressed"] != "true" or st["om"] != across or (across and st["transform"] in ("none", "")):
+            problems.append(f"{label} {gid}: pressed with player {turn} at the turn: {st}")
+        if gid == "vier":
+            board = page.locator("#vier-board").bounding_box()
+            for col in (0, 1):
+                page.locator(f".vcol[data-col='{col}']").tap()
+                bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
+                page.wait_for_timeout(450)
+                turn = page.evaluate("window.__bubbels.vier.state().turn")
+                st = tafel_state(page, gid)
+                if st["om"] != (turn == 2):
+                    problems.append(f"{label} vier: after a drop, player {turn} at the turn, the panel turned {st['om']}")
+                if turn == 2:
+                    page.screenshot(path=str(SHOTS / "tafelstand-vier-390x844.png"))
+            if page.locator("#vier-board").bounding_box() != board:
+                problems.append(f"{label} vier: the board moved")
+        if gid != "vier":
+            bz_done(f"{label} {gid}", page, errors, foreign, problems)
+            ctx.close()
+            continue
+        # remembered: back to the menu, Vier together again; against the computer no button
+        page.locator("#vier-back").tap()
+        page.wait_for_timeout(250)
+        for s in ("#vier-menu .option-card.mode-duo", "#vier-play"):
+            page.locator(s).first.scroll_into_view_if_needed()
+            page.locator(s).first.tap()
+            page.wait_for_timeout(250)
+        if tafel_state(page, "vier")["pressed"] != "true":
+            problems.append(f"{label}: Vier did not remember Tafelstand: {tafel_state(page, 'vier')}")
+        page.locator("#vier-back").tap()
+        page.wait_for_timeout(250)
+        for s in ("#vier-menu .seg-card[data-level='1']", "#vier-play"):
+            page.locator(s).first.scroll_into_view_if_needed()
+            page.locator(s).first.tap()
+            page.wait_for_timeout(250)
+        st = tafel_state(page, "vier")
+        if st["btn"] or st["om"]:
+            problems.append(f"{label}: against the computer {st}")
+        if page.evaluate("document.documentElement.scrollWidth") > 390:
+            problems.append(f"{label}: the page scrolls sideways")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the flag off: nothing of it
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=TAFEL_OFF)
+    eb_open(page, "vier", TAFEL_OPEN["vier"])
+    st = tafel_state(page, "vier")
+    if st["btn"] or st["om"]:
+        problems.append(f"{label}: with the flag off {st}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
+    ctx.close()
+
+
 def eindbord(browser, base, problems):
     """The final board stays in sight (release flag eindbord on; a parent's tip Mark forwarded on 10 Dec
     2026). Schaken at 390x844 by real taps under the real CSP: against the easy computer, a position where
@@ -28213,6 +28304,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
+         "tafelstand": (tafelstand,),
          "schaak-terug": (schaak_terug,),
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
@@ -28353,6 +28445,7 @@ FULL_RUN = [
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
+    ("tafelstand", tafelstand),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),

@@ -230,3 +230,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  14 Dec 2026: "propose en dan test-preview"): `'tafelstand'`, Tafelstand / Table mode, for two children facing each
+  other across one tablet on a table. In Paartjes, Vier op een rij, Kamertje verhuren and Dammen, in a game of two
+  children together (never against the computer, never Samen op twee telefoons), the header has a button Tafelstand
+  (`aria-pressed`, 48 px, remembered per game as `games.<id>.tafel`, a boolean the transfer already knows); pressed,
+  the turn panel (who is at the turn, the status line) turns 180 degrees while player 2, the child across, is at the
+  turn, and back for player 1; at the end it faces player 1, as before. The board never turns. `web/js/tafelstand.js`,
+  one class `.tafel-om` in style.css (no animation with reduced motion). A shared flag (`SHARED` in
+  `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`. Off: no button, the panels as before.
+  Kleurenkermis has turned corners of its own and is not part of it.

@@ -1419,3 +1419,11 @@ html.kerst .tile-group::before {
 @media (prefers-reduced-motion: reduce) {
   #kerst-floor { animation: none; transform: none; }
 }
+
+/* Tafelstand (#366, release flag 'tafelstand', js/tafelstand.js): in Paartjes, Vier op een rij, Kamertje verhuren
+   and Dammen with two children together, the turn panel turns to face the child across the table while it is their
+   turn; the board never turns. With reduced motion it turns without the animation. */
+.tafel-om { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .vier-side, .memory-side { transition: transform 0.35s ease; }
+}

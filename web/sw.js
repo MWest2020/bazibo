@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-df43d31103';
 const ASSETS = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   'js/games.js',
   'js/release.js',
   'js/endboard.js',
+  'js/tafelstand.js',
   'js/settings-tiles.js',
   'js/theme.js',
   'js/kerst.js',
@@ -478,8 +479,8 @@ const ASSETS = [
 const HASHES = {
   './': 'c965aec584d64889',
   'index.html': 'c965aec584d64889',
-  'css/style.css': '9250a18dafe49ccd',
-  'css/groot.css': 'af8736bda37e4d66',
+  'css/style.css': '7168dad224ddc56a',
+  'css/groot.css': '1efb2f6b205e72b9',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -487,10 +488,11 @@ const HASHES = {
   'js/main.js': '4e1fcd346d2d1ad1',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '90d3d20aca5df10e',
+  'js/i18n.js': '835e9ad3326c8b65',
   'js/games.js': 'c6e500d252c63b35',
   'js/release.js': 'cd1e7012b1aa504b',
   'js/endboard.js': '24aaa0f50be71cd0',
+  'js/tafelstand.js': '0d2b9243e9a86186',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
   'js/kerst.js': 'c0adf260b407abbc',
@@ -562,7 +564,7 @@ const HASHES = {
   'games/memory/ai.js': 'd2c716801e1812b6',
   'games/memory/art.js': 'b2f89b8c38fc3bac',
   'games/memory/memory.css': '784ed84959a4d72a',
-  'games/memory/memory.js': 'a32cd614f7f51407',
+  'games/memory/memory.js': 'bd35d9215625f3d2',
   'games/memory/meta.js': '6430e94e9f4485b9',
   'games/memory/rules.js': '278c32e737cdec08',
   'games/memory/strings.js': 'fa853869970e6fa3',
@@ -582,12 +584,12 @@ const HASHES = {
   'games/vier/rules.js': '1cd63fb5036a5a23',
   'games/vier/strings.js': 'd6356b2901c28400',
   'games/vier/vier.css': '8e65e279ec3f84c9',
-  'games/vier/vier.js': '053750f18100abbe',
+  'games/vier/vier.js': '4e5710308b7185cf',
   'games/dammen/ai.js': '693b634177555e00',
   'games/dammen/ai-worker.js': '50aff84091ae9174',
   'games/dammen/art.js': '2443c12e9d552dc2',
   'games/dammen/dammen.css': '56fad2ffa74701e0',
-  'games/dammen/dammen.js': '5a4dbfd697f8f0ba',
+  'games/dammen/dammen.js': '75c67af03c2f9a9e',
   'games/dammen/meta.js': '5c774bc493f27f13',
   'games/dammen/rules.js': '1775a762a947040c',
   'games/dammen/strings.js': 'b3cd9d451c81c5ca',
@@ -603,7 +605,7 @@ const HASHES = {
   'games/kamertje/ai.js': '0fd01fe54037f898',
   'games/kamertje/art.js': '9e92b2abb97528bf',
   'games/kamertje/kamertje.css': '4cb82f8568cc47bc',
-  'games/kamertje/kamertje.js': '33490460c6e173d7',
+  'games/kamertje/kamertje.js': 'c3785b559c97c88b',
   'games/kamertje/meta.js': '21271b33e1a31d3b',
   'games/kamertje/rules.js': '6ac5223496a3cd98',
   'games/kamertje/strings.js': 'fcc1d923a9c4dd70',

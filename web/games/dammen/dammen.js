@@ -30,6 +30,7 @@ import { foldLocked } from '../../js/fold.js';
 import { optionCard, optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { uiScale } from '../../js/groot.js';
+import { tafelstand } from '../../js/tafelstand.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -405,6 +406,7 @@ export function createDammen(shell) {
     if (syncEnd(g.over) || (atEnd && text !== was)) fitBoard(); // Verder came or went, or the end line changed (a language)
     const canUndo = isCpu() && !moving && game.history.some((h) => h.player === 1) && (!g.over || !g.over.winner || g.over.winner === 2);
     $('#dammen-undo').disabled = !canUndo;
+    tafel({ duo: game.setup.mode === 'duo', across: g.turn === 2, over: !!g.over });
   }
 
   /** Draw the pieces and the hints. `redraw`: also redraw pieces that did not change (a new look). */
@@ -819,6 +821,8 @@ export function createDammen(shell) {
     tap();
     undoMove();
   });
+  // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-dammen header'), side: $('#screen-dammen .vier-side') });
   const syncEnd = endButton($('#dammen-end'), { tap, open: () => game?.g.over && (cancelCard(), showEndCard()) });
   $('#dammen-back').addEventListener('click', () => {
     tap();

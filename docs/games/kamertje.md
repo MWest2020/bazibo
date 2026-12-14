@@ -182,3 +182,7 @@ already carries (`sanitizePayload`'s counters and options).
   768x1024 and 1024x768 with its cell size and a box drawn dot to dot by real touch, 10×10 only on the tablets;
   the dark look with a lit slide; a classroom display), `kamertje_touch` (also alone as `kamertje-touch`: the
   wrong-line rate by real touch, jittered slides and taps on every board, see [Playing a line](#playing-a-line)).
+
+## Tafelstand ('tafelstand')
+
+Behind the release flag `'tafelstand'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in a game of two children together the header has a button **Tafelstand**. Pressed, the turn panel (who is at the turn and the status line) turns 180 degrees to face the child across the table while player 2 is at the turn, and back for the other child; at the end it faces player 1. The board never turns. Remembered per game on this device (`games.kamertje.tafel`). Not against the computer. Shared with the other two-player games in `web/js/tafelstand.js`.
