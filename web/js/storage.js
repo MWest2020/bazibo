@@ -26,8 +26,10 @@
 //                 kerst: false,           // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
 //                 hiddenSections: ['action'],  // sections of the home screen a parent switched off (sections.js,
 //                                         // flag 'ouders-secties'); this device only, never transferred
-//                 onlyFree: true },       // Alleen gratis spellen: a parent hid the full version's choices (free-only.js
+//                 onlyFree: true,         // Alleen gratis spellen: a parent hid the full version's choices (free-only.js
 //                                         // setFreeChoice, flag 'ouders-gratis'; none = off); this device only, never transferred
+//                 playTime: 20,           // Rustig stoppen: minutes a parent chose (speeltijd.js, flag 'ouders-speeltijd'; 0/none = off)
+//                 playEnded: 1797… },     // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -282,6 +284,9 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (typeof session.settings?.kerst === 'boolean') out.settings = { ...out.settings, kerst: session.settings.kerst };
   // Alleen gratis spellen switched on or off meanwhile (only a parent's choice is in the session)
   if (typeof session.settings?.onlyFree === 'boolean') out.settings = { ...out.settings, onlyFree: session.settings.onlyFree };
+  // Rustig stoppen chosen or ended meanwhile (only a parent's choice and the card's time are in the session)
+  if (typeof session.settings?.playTime === 'number') out.settings = { ...out.settings, playTime: session.settings.playTime };
+  if (typeof session.settings?.playEnded === 'number') out.settings = { ...out.settings, playEnded: session.settings.playEnded };
   // sections switched on or off meanwhile (only a parent's choice is in the session)
   // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
   if (Array.isArray(session.settings?.hiddenSections)) {
@@ -467,6 +472,28 @@ export function saveOnlyFree(on) {
   if (typeof on !== 'boolean') return;
   save.settings = { ...save.settings, onlyFree: on };
   persist(); // not settingsTouched, like the theme
+}
+
+/** Rustig stoppen (speeltijd.js, flag 'ouders-speeltijd', #417): the minutes a parent chose (speeltijd.js readChoice
+ *  cleans it) and when the closing card came. This device only, never in a transfer, like the theme. */
+export function loadPlayTime() {
+  return save.settings.playTime;
+}
+
+export function savePlayTime(minutes) {
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) return;
+  save.settings = { ...save.settings, playTime: minutes };
+  persist(); // not settingsTouched, like the theme
+}
+
+export function loadPlayEnded() {
+  return Number.isFinite(save.settings.playEnded) ? save.settings.playEnded : 0;
+}
+
+export function savePlayEnded(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return;
+  save.settings = { ...save.settings, playEnded: ms };
+  persist();
 }
 
 /** Onderdelen op het beginscherm (sections.js, flag 'ouders-secties'): the sections a parent switched off on this

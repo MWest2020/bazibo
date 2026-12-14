@@ -21,6 +21,9 @@ language.
 `settings.onlyFree` is `true` only while a parent chose Alleen gratis spellen (flag `'ouders-gratis'`, `free-only.js`
 `setFreeChoice`): on this device only, never in a transfer, like the theme; a choice made after a failed read wins in
 the merge.
+`settings.playTime` (minutes, 0 or none = off) and `settings.playEnded` (when the closing card came, ms; 0 = a grown-up
+opened the app again) are Rustig stoppen's (flag `'ouders-speeltijd'`, `speeltijd.js`): this device only, never in a
+transfer, like the theme; a choice made after a failed read wins in the merge.
 
 `settings.hiddenSections` is the list of sections of the home screen a parent switched off (Onderdelen op het
 beginscherm, `web/js/sections.js`, flag `'ouders-secties'`): group ids of `GROUPS`, on this device only, never in a

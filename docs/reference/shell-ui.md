@@ -102,6 +102,21 @@ owned. Kept as `settings.onlyFree`
 ([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
 nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 
+## Rustig stoppen
+
+A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;
+flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
+builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
+`screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
+with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is
+visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown: no timer,
+nothing counts down. When the time is up the card waits for a calm moment (`calmScreen`: the home screen, Settings, a
+game's menu or level list, with no card open), never in a game, so nothing in progress is lost. The card: three
+paper shapes asleep under a moon, "Tijd om te rusten", and a small "Voor ouders: verder spelen" that asks the gate;
+everything under it is `inert`, the gate's card shows over it. For `REST_MS` (30 minutes) after the card the app opens
+on it again. Kept as `settings.playTime` and `settings.playEnded` ([save data](save-data.md)), this device only, never
+in a transfer or sent; with the flag off nothing is built and a stored choice does nothing. Smoke `speeltijd_flow`.
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings

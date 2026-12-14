@@ -65,3 +65,5 @@ offer over the game's list (`shell.show(<list>)`, then the offer), never over th
 right. The test hook `window.__bubbels` only exists with `?test` in the address; so does the web
 code's test key (`window.__baziboUnlockTestKey`, `__baziboUnlockTestRevoked`, set by the smoke
 test's init script, never by a link).
+
+Rustig stoppen (`tests/smoke.py speeltijd`; flag `ouders-speeltijd`, forced on there with a fake clock): `speeltijd_flow` (off: nothing in the page; on: the tile asks the gate, the four choices, 10 minuten kept; 11 minutes on in Bubbels' play screen no card, on the level list the closing card with everything under it inert; a reload during the rest opens on it; Voor ouders asks the gate and opens the app; axe; light and dark).
