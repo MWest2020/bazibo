@@ -174,7 +174,7 @@ test('a part of a drawing keeps its own units (the SVG already grows with its bo
 // 'groot-breed' (#310; Mark, 14 Dec 2026: "Ook zie ik soms dat er teveel ruimte aan weerszijden zit")
 test("groot-breed: the class only with groot-scherm and the flag; larger only in landscape; the sheet says so too", () => {
   for (const t of TIERS) {
-    assert.equal(t.query.split(', ')[0], t.wide, 'wide is the landscape half of the tier');
+    assert.equal(`${t.query.split(', ')[0]} and (orientation: landscape)`, t.wide, 'wide is the landscape half of the tier, landscape only');
     assert.ok(t.breed > t.ui, 'breed draws larger');
     assert.ok(Math.abs(1920 * (t.ui / 1.5) / t.breed - 1097) < 3, 'about 1100 px across in every tier');
   }
@@ -193,6 +193,10 @@ test("groot-breed: the class only with groot-scherm and the flag; larger only in
   const k4 = fakePage(true, TIERS.flatMap((t) => [t.query, t.wide]));
   useLargeScreens(true, k4.doc, k4.win, true);
   assert.equal(uiScale(k4.win), 3.5);
+  const k4up = fakePage(true, TIERS.map((t) => t.query)); // a 4K panel standing up: every tier, no landscape half
+  useLargeScreens(true, k4up.doc, k4up.win, true);
+  assert.equal(uiScale(k4up.win), 3, 'portrait 4K keeps 3, as the sheet does (wide is landscape only)');
+  for (const t of TIERS) assert.match(t.wide, /\(orientation: landscape\)$/);
   land.mq.matches = false;
   land.fire();
   assert.equal(land.classes.has('groot-breed'), false, 'a window made smaller drops it with the tier');

@@ -10,13 +10,14 @@
  *  portrait, and only with a touch screen (`any-pointer: coarse`), so a laptop or a desktop monitor
  *  with a mouse keeps its layout. tools/gen-groot-css.mjs writes them into css/groot.css. */
 const TOUCH = ' and (any-pointer: coarse)';
-// `wide`: the landscape half of the tier's query. `breed`: --bz-ui there with 'groot-breed' (#310, Mark's
+const LAND = ' and (orientation: landscape)'; // a 4K panel standing up (2160x3840) is also 1600 px wide
+// `wide`: the landscape half of the tier's query, landscape only. `breed`: --bz-ui there with 'groot-breed' (#310, Mark's
 // "Ook zie ik soms dat er teveel ruimte aan weerszijden zit", 14 Dec 2026): as if the screen were about
 // 1100x620 instead of 1280x720, so the app is drawn larger and the menus widen; portrait keeps `ui`.
 export const TIERS = Object.freeze([
-  { query: `(min-width: 1600px) and (min-height: 880px)${TOUCH}, (min-width: 1000px) and (min-height: 1600px)${TOUCH}`, ui: 1.5, wide: `(min-width: 1600px) and (min-height: 880px)${TOUCH}`, breed: 1.75 },
-  { query: `(min-width: 2400px) and (min-height: 1300px)${TOUCH}, (min-width: 1400px) and (min-height: 2400px)${TOUCH}`, ui: 2, wide: `(min-width: 2400px) and (min-height: 1300px)${TOUCH}`, breed: 2.33 },
-  { query: `(min-width: 3200px) and (min-height: 1750px)${TOUCH}, (min-width: 2000px) and (min-height: 3200px)${TOUCH}`, ui: 3, wide: `(min-width: 3200px) and (min-height: 1750px)${TOUCH}`, breed: 3.5 },
+  { query: `(min-width: 1600px) and (min-height: 880px)${TOUCH}, (min-width: 1000px) and (min-height: 1600px)${TOUCH}`, ui: 1.5, wide: `(min-width: 1600px) and (min-height: 880px)${TOUCH}${LAND}`, breed: 1.75 },
+  { query: `(min-width: 2400px) and (min-height: 1300px)${TOUCH}, (min-width: 1400px) and (min-height: 2400px)${TOUCH}`, ui: 2, wide: `(min-width: 2400px) and (min-height: 1300px)${TOUCH}${LAND}`, breed: 2.33 },
+  { query: `(min-width: 3200px) and (min-height: 1750px)${TOUCH}, (min-width: 2000px) and (min-height: 3200px)${TOUCH}`, ui: 3, wide: `(min-width: 3200px) and (min-height: 1750px)${TOUCH}${LAND}`, breed: 3.5 },
 ]);
 export const LARGE_QUERY = TIERS[0].query;
 

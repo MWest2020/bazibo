@@ -199,5 +199,8 @@
   "zweeds_layouts": 27,
   "letters_45": 40,
   "schaak_terug": 30,
-  "instellingen_tegels": 60
+  "instellingen_tegels": 60,
+  "groot_breed_1080p": 200,
+  "groot_breed_4k": 200,
+  "groot_breed_portrait": 180
 }

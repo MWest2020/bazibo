@@ -28078,7 +28078,7 @@ def letters_45(browser, base, problems):
 sys.path.insert(0, str(ROOT / "tools"))
 import large_screens  # noqa: E402  (the measuring script of tools/large_screens.py, shared)
 
-GROOT_ON = {"groot-scherm": True}
+GROOT_ON = {"groot-scherm": True, "groot-breed": False}  # the tier as it is without #310, also once groot-breed is on
 # the main targets a child taps: tiles, the shell's icon buttons, menu choices, level cells, the Play
 # bar and the card's buttons
 GROOT_TARGETS = ("#btn-settings, .btn.icon, .tile, .option-card, .seg-card, .level-cell, .menu-actions .btn, "
@@ -28130,8 +28130,8 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p", bre
         ctx.close()
         return
     ui = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bz-ui').trim()")
-    want = ({1080: "1.75", 2160: "3.5"} if breed else {1080: "1.5", 2160: "3"}).get(h)
-    if want and ui != want:
+    want = ({(1920, 1080): "1.75", (3840, 2160): "3.5", (1080, 1920): "1.5"} if breed else {(1920, 1080): "1.5", (3840, 2160): "3"}).get((w, h))
+    if not want or ui != want:
         problems.append(f"groot {tag}: --bz-ui {ui!r}, not {want} on a {w}x{h} screen")
     if page.evaluate("document.documentElement.classList.contains('groot-breed')") != breed:
         problems.append(f"groot {tag}: html.groot-breed is {not breed}")

@@ -933,7 +933,7 @@ html.groot-breed .tile-art { zoom: calc(var(--art) * var(--art-k, 1)); }
 html.groot-breed .tile-name { font-size: min(calc(1.15rem * var(--art-k, 1)), 14.6cqi); }
 html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5cqi); }
 @media (orientation: landscape) {
-  html.groot-breed :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid) { max-width: 820px; }
+  html.groot-breed :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid, .ak-friends) { max-width: 820px; }
   html.groot-breed .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 

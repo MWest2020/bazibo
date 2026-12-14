@@ -2,9 +2,9 @@
 @media (min-width: 1600px) and (min-height: 880px) and (any-pointer: coarse), (min-width: 1000px) and (min-height: 1600px) and (any-pointer: coarse) { :root:where(.groot-scherm) { --bz-ui: 1.5; } }
 @media (min-width: 2400px) and (min-height: 1300px) and (any-pointer: coarse), (min-width: 1400px) and (min-height: 2400px) and (any-pointer: coarse) { :root:where(.groot-scherm) { --bz-ui: 2; } }
 @media (min-width: 3200px) and (min-height: 1750px) and (any-pointer: coarse), (min-width: 2000px) and (min-height: 3200px) and (any-pointer: coarse) { :root:where(.groot-scherm) { --bz-ui: 3; } }
-@media (min-width: 1600px) and (min-height: 880px) and (any-pointer: coarse) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 1.75; } }
-@media (min-width: 2400px) and (min-height: 1300px) and (any-pointer: coarse) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 2.33; } }
-@media (min-width: 3200px) and (min-height: 1750px) and (any-pointer: coarse) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 3.5; } }
+@media (min-width: 1600px) and (min-height: 880px) and (any-pointer: coarse) and (orientation: landscape) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 1.75; } }
+@media (min-width: 2400px) and (min-height: 1300px) and (any-pointer: coarse) and (orientation: landscape) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 2.33; } }
+@media (min-width: 3200px) and (min-height: 1750px) and (any-pointer: coarse) and (orientation: landscape) { :root.groot-breed:where(.groot-scherm) { --bz-ui: 3.5; } }
 :root:where(.groot-scherm) { font-size: calc(100% * var(--bz-ui, 1)); }
 /* css/style.css */
 :root:where(.groot-scherm) { --bz-space-1: calc(4px * var(--bz-ui)); --bz-space-2: calc(8px * var(--bz-ui)); --bz-space-3: calc(12px * var(--bz-ui)); --bz-space-4: calc(16px * var(--bz-ui)); --bz-space-5: calc(24px * var(--bz-ui)); --bz-space-6: calc(32px * var(--bz-ui)); --bz-space-7: calc(48px * var(--bz-ui)); --bz-radius-s: calc(8px * var(--bz-ui)); --bz-radius-m: calc(14px * var(--bz-ui)); --bz-radius-l: calc(22px * var(--bz-ui)); --bz-radius-xl: calc(32px * var(--bz-ui)); --bz-radius-pill: calc(999px * var(--bz-ui)); --bz-target: calc(48px * var(--bz-ui)); --bz-target-main: calc(56px * var(--bz-ui)); --bz-target-icon: calc(60px * var(--bz-ui)); --bz-target-big: calc(76px * var(--bz-ui)); --bz-edge: 0 calc(6px * var(--bz-ui)) 0; --bz-edge-s: 0 calc(5px * var(--bz-ui)) 0; --bz-shadow: 0 calc(10px * var(--bz-ui)) calc(22px * var(--bz-ui)) rgba(40, 36, 92, 0.22); --bz-shadow-s: 0 calc(8px * var(--bz-ui)) calc(16px * var(--bz-ui)) rgba(40, 36, 92, 0.15); --radius: calc(24px * var(--bz-ui)); }
@@ -230,7 +230,7 @@ html:lang(de):where(.groot-scherm) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 
 html.groot-breed:where(.groot-scherm) .tile-groups { --tile-max: calc(210px * var(--bz-ui)); }
 html.groot-breed:where(.groot-scherm) .tile-name { font-size: min(calc(1.15rem * var(--art-k, 1)), 14.6cqi); }
 html.groot-breed:where(.groot-scherm) .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5cqi); }
-@media (orientation: landscape) { html.groot-breed:where(.groot-scherm) :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid) { max-width: calc(820px * var(--bz-ui)); } }
+@media (orientation: landscape) { html.groot-breed:where(.groot-scherm) :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid, .ak-friends) { max-width: calc(820px * var(--bz-ui)); } }
 @media (orientation: landscape) { html.groot-breed:where(.groot-scherm) .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 :where(html.groot-scherm) .levels-scroll { flex: 1; -webkit-overflow-scrolling: touch; padding: var(--bz-space-2) var(--bz-space-4) var(--bz-space-6); }
 :where(html.groot-scherm) .menu { max-width: calc(560px * var(--bz-ui)); margin: 0 auto; padding-bottom: var(--bz-space-4); }
