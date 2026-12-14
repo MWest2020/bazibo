@@ -634,6 +634,15 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 }
 .setting h3 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 900; color: var(--primary-dark); }
 .setting-text { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+/* Onderdelen op het beginscherm (flag 'ouders-secties', js/sections-ui.js): a block per section with its mark, its
+   games and Aan / Uit; the last section that shows has a quiet, dashed Uit (aria-disabled) and a calm line why */
+.sections-lead { max-width: 480px; margin: 4px auto 16px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }
+.sections-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.sections-head h3 { margin: 0; }
+.sections-row .setting-text { font-size: 0.95rem; }
+.sections-row .seg-btn[aria-disabled="true"] { color: var(--bz-ink-quiet); border-style: dashed; }
+.sections-note { max-width: 480px; margin: 12px auto 0; font-weight: 800; color: var(--bz-ink); text-align: center; }
+.sections-say { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Settings as tiles (flag 'instellingen-tegels', js/settings-tiles.js, Mark's "Variant A"): Taal and Geluid in
    one row on top, then two groups of tiles like the home screen; the old blocks stay in the page, hidden,
    because every tile presses their buttons. A last tile alone in its row takes the whole row. */

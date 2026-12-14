@@ -1,0 +1,171 @@
+// Onderdelen op het beginscherm (sections.js; Mark's mail of 14 Dec 2026: "in instellignen de mogelijkheid hele
+// secties aan / uit te zetten voor ouders"). Only main.js calls this, and only while the release flag
+// 'ouders-secties' is on: the block in Settings and the screen with the switches are built here, nothing of
+// it is in index.html.
+//
+// Settings › Voor ouders › Onderdelen kiezen asks a grown-up first (the parental gate), then opens a screen with
+// one block per section of the home screen (its mark, its name, the games in it, Aan / Uit). A switch takes effect
+// at once and is kept on this device. The last section that shows cannot be switched off: its Uit says so in a
+// calm line instead.
+
+import { canHide, readHidden, setSection, shownSections } from './sections.js';
+
+/**
+ * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (GROUPS of games.js), present() (the ids of
+ * the sections the home screen has now, in order), namesOf(id) (the names of its tiles now), markOf(id) (its mark, an SVG
+ * string), askParent, hideOverlay, show, tap, starting, onShow, onChange(hidden) (the home screen again).
+ * Returns { hidden(): the list now, render }.
+ */
+export function setupSections(deps) {
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange } = deps;
+  const known = groups.map((g) => g.id);
+  // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
+  const current = () => readHidden(store.loadHiddenSections(), known);
+
+  // Settings: the block with its button (the tiles of 'instellingen-tegels' press it, settings-tiles.js)
+  const block = document.createElement('div');
+  block.className = 'setting';
+  block.id = 'setting-sections';
+  const head = document.createElement('h3');
+  const text = document.createElement('p');
+  text.className = 'setting-text';
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.id = 'btn-sections';
+  open.className = 'btn secondary wide';
+  block.append(head, text, open);
+  ($('#setting-parents') || $('#btn-about').closest('.setting')).after(block);
+
+  // the screen with the switches
+  const screen = document.createElement('section');
+  screen.id = 'screen-sections';
+  screen.className = 'screen';
+  const bar = document.createElement('header');
+  bar.className = 'bar';
+  const back = document.createElement('button');
+  back.className = 'btn icon';
+  back.type = 'button';
+  back.dataset.go = 'settings';
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const title = document.createElement('h2');
+  title.id = 'sections-title';
+  const spacer = document.createElement('span');
+  spacer.className = 'bar-spacer';
+  bar.append(back, title, spacer);
+  screen.setAttribute('aria-labelledby', title.id);
+  const scroll = document.createElement('div');
+  scroll.className = 'settings-scroll sections-scroll';
+  const lead = document.createElement('p');
+  lead.className = 'sections-lead';
+  const list = document.createElement('div');
+  list.className = 'sections-list';
+  const note = document.createElement('p');
+  note.className = 'sections-note';
+  note.id = 'sections-note';
+  // what a tap on the quiet Uit says again, for a screen reader (the line under the section stays as it is)
+  const say = document.createElement('p');
+  say.className = 'sections-say';
+  say.setAttribute('aria-live', 'polite');
+  let sayTimer = 0;
+  scroll.append(lead, list, say);
+  screen.append(bar, scroll);
+  $('#screen-settings').after(screen);
+
+  /** One block per section the home screen has now: mark, name, the games in it, Aan / Uit. */
+  function render() {
+    head.textContent = t('sections.title');
+    text.textContent = t('sections.text');
+    open.textContent = t('sections.open');
+    back.setAttribute('aria-label', t('common.back'));
+    title.textContent = t('sections.title');
+    lead.textContent = t('sections.lead');
+    const ids = present();
+    const hidden = current();
+    const shown = shownSections(ids, hidden);
+    list.replaceChildren();
+    note.remove();
+    for (const id of ids) {
+      const group = groups.find((g) => g.id === id);
+      const row = document.createElement('div');
+      row.className = 'setting sections-row';
+      row.dataset.section = id;
+      row.dataset.group = id;
+      const top = document.createElement('div');
+      top.className = 'sections-head';
+      const mark = document.createElement('span');
+      mark.className = 'group-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = markOf(id);
+      const name = document.createElement('h3');
+      name.id = `sections-name-${id}`;
+      name.textContent = t(group.titleKey);
+      top.append(mark, name);
+      const count = document.createElement('p');
+      count.className = 'setting-text';
+      count.textContent = namesOf(id).join(', ');
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.setAttribute('role', 'group');
+      seg.setAttribute('aria-labelledby', name.id);
+      const on = shown.includes(id);
+      for (const [key, value] of [['settings.on', true], ['settings.off', false]]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seg-btn';
+        b.dataset.sectionOn = String(value);
+        b.textContent = t(key);
+        b.setAttribute('aria-pressed', String(on === value));
+        // the last section that shows: its Uit cannot be pressed, and says why (aria-describedby)
+        if (!value && on && !canHide(ids, hidden, id)) {
+          b.setAttribute('aria-disabled', 'true');
+          b.setAttribute('aria-describedby', note.id);
+        }
+        seg.append(b);
+      }
+      row.append(top, count, seg);
+      // the last section that shows: the line why its Uit is quiet stands right under it (and is its description)
+      if (on && !canHide(ids, hidden, id)) {
+        note.textContent = t('sections.last');
+        row.append(note);
+      }
+      list.append(row);
+    }
+  }
+
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-section-on]');
+    if (!b || starting()) return;
+    tap();
+    const id = b.closest('[data-section]').dataset.section;
+    const on = b.dataset.sectionOn === 'true';
+    const ids = present();
+    if (!on && b.getAttribute('aria-disabled') === 'true') {
+      // said again (the live region), next to the section
+      say.textContent = '';
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(() => (say.textContent = t('sections.last')), 30);
+      return;
+    }
+    const hidden = current();
+    const next = setSection(ids, hidden, id, on);
+    if (next.join() === hidden.join()) return;
+    store.saveHiddenSections(next, known);
+    render();
+    list.querySelector(`[data-section="${id}"] [data-section-on="${on}"]`)?.focus({ preventScroll: true });
+    onChange(next);
+  });
+
+  open.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    askParent(() => {
+      hideOverlay();
+      show('sections');
+    });
+  });
+  onShow((name) => {
+    if (name === 'sections' || name === 'settings') render();
+  });
+  render();
+  return { hidden: current, render };
+}
