@@ -398,8 +398,9 @@ board or artwork:
   not the README. Every relative link and #heading in README, AGENTS, CREDITS, `store/` and `docs/`
   resolves (`tests/docs.test.js`). `docs/` is never served or bundled.
 - Roadmap: `docs/reference/roadmap.yml`; mark an item done only with evidence, in the same PR.
-- Mijn spelletjes (#194) is parked, removed from the code; it comes back only step by step, on
-  acceptance first. Keep `settings.favorites` in a save as it is (it still travels).
+- Mijn spelletjes (`'home-mijn-spelletjes'`, back on acceptance on Mark's mail of 14 Dec 2026): nothing of it
+  in `index.html`; `home-favorites.js` builds the bar, the section and the stars only with the flag on (the first
+  version flashed before its flag hid it, 6 Dec 2026). Keep `settings.favorites` in a save as it is (it travels).
 
 ### Tests, PRs, review
 
