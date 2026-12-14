@@ -44,6 +44,7 @@ row in the README's games table.
 - [Letters / Letters](games/letters.md) (`letters`)
 - [Egeltje / Little Hedgehog](games/doolhof.md) (`doolhof`)
 - [Kangoeroe op de getallenlijn / Kangaroo Hops](games/kangoeroe.md) (`kangoeroe`)
+- [Tafels / Times Tables](games/tafels.md) (`tafels`)
 - [Keukentje / Little Kitchen](games/keuken.md) (`keuken`)
 - [Winkeltje / Little Shop](games/winkel.md) (`winkel`)
 - [Kleurenkermis / Colour Fair](games/kermis.md) (`kermis`)

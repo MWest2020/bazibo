@@ -95,7 +95,9 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   // (#364), so the Sunday recap (13 Dec only) goes in between
   assert.equal(ids.indexOf('recap-2026-12-13'), ids.indexOf('dec-8-update') + 1, 'the Sunday recap is next after the update carousel');
   assert.equal(ids.indexOf('reel-updates-open'), ids.indexOf('recap-2026-12-13') + 1, 'the updates reel right after the recap');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('reel-updates-open') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // 14 Dec 2026: the Kerstsfeer carousel (live 14 Dec, until 6 Jan) in front of the reels, which go to Mark by mail
+  assert.equal(ids.indexOf('dec-14-kerstsfeer'), ids.indexOf('reel-updates-open') + 1, 'the Kerstsfeer carousel before the game reels');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-14-kerstsfeer') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');

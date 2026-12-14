@@ -113,6 +113,8 @@
   <link rel="modulepreload" href="games/klok/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/letters/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kangoeroe/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tafels/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tafels/rules.js" fetchpriority="low">
   <link rel="modulepreload" href="games/keuken/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/winkel/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kermis/meta.js" fetchpriority="low">
@@ -209,6 +211,7 @@
   <link rel="modulepreload" href="games/kermis/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/keuken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kangoeroe/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tafels/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/winkel/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kaart/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/doolhof/strings.js" fetchpriority="low">
@@ -243,6 +246,7 @@
   <link rel="stylesheet" href="games/klok/klok.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/letters/letters.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tafels/tafels.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/keuken/keuken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/kermis/kermis.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/winkel/winkel.css" media="print" data-app-styles>
@@ -1422,6 +1426,55 @@
           <div id="kg-answer" class="kg-answer"></div>
           <div id="kg-dots" class="klok-dots" role="img"></div>
           <p id="kg-status" class="klok-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tafels: choose the tables to practise (1 to 10; 1, 2, 5 and 10 free) -->
+    <section id="screen-tafels-menu" class="screen" data-i18n-aria="games.tafels" aria-label="Tafels">
+      <header class="bar">
+        <button id="tafels-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="tafels.menu">Tafels</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="tafels-menu" class="menu tf-menu"></div></div>
+    </section>
+
+    <!-- Tafels: one sum at a time, four numbers to pick from, the dots as help (no clock, no voice) -->
+    <section id="screen-tafels" class="screen" data-i18n-aria="games.tafels" aria-label="Tafels">
+      <header class="bar dogu-hud klok-hud tf-hud">
+        <button id="tafels-back" class="btn icon" type="button" data-i18n-aria="tafels.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tf-sub" class="hud-level"></div>
+          <div id="tf-title" class="dogu-title"></div>
+        </div>
+        <button id="tf-help" class="btn icon tf-help" type="button" aria-pressed="false" data-i18n-aria="tafels.help" aria-label="Hulp: laat de stippen zien">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a6.6 6.6 0 0 0-4 11.9c.7.5 1.1 1.3 1.1 2.1v.7h5.8v-.7c0-.8.4-1.6 1.1-2.1a6.6 6.6 0 0 0-4-11.9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.6 20.2h4.8M10.6 22.4h2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div id="tf-stage">
+        <div id="tf-prompt" class="tf-prompt">
+          <p id="tf-sum" class="tf-sum" role="img"></p>
+        </div>
+        <div id="tf-support" class="tf-support" hidden>
+          <p id="tf-help-text" class="tf-help-text"></p>
+          <div class="tf-gridbox">
+            <div id="tf-grid" class="tf-grid" role="img"></div>
+            <button id="tf-turn" class="btn secondary tf-turn" type="button" aria-pressed="false" data-i18n-aria="tafels.turnAria" aria-label="Draai de stippen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.4 2.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="tf-turn-label">Draai</span>
+            </button>
+          </div>
+          <p id="tf-turned" class="tf-turned" hidden></p>
+        </div>
+        <div class="tf-side">
+          <div id="tf-answer" class="tf-answer" role="group" aria-label="Kies het antwoord"></div>
+          <div id="tf-dots" class="tf-dots" role="img"></div>
+          <p id="tf-status" class="klok-status tf-status" aria-live="polite"></p>
         </div>
       </div>
     </section>
