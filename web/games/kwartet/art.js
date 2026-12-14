@@ -11,6 +11,7 @@ import { dogSvg } from '../dogudoku/art.js';
 import { sourceSvg } from '../keuken/art.js';
 import { thingSvg } from '../kermis/art.js';
 import { figureSvg, SPOT_ART } from '../verstop/art.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#3b2a22';
 const LINE = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -201,7 +202,15 @@ export function pictureOf(card) {
 }
 
 /** A picture as SVG (square). */
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the kite's bows hung beside its string, and the
+// cloud's shade lay as a loose bar under the cloud; the bows sit on the string, the shade inside the cloud
+const POLISHED = Object.freeze({
+  kite: NEW.kite.replace('M24.5 34.5l-3.4-1.2 1 3.4zM22 41l-3.6-.4 1.6 3.2z', 'M27.6 34.5l-3.4-1.2 1 3.4zM24.2 41.4l-3.6-.4 1.6 3.2z'),
+  cloud: NEW.cloud.replace('M14 37.5h24', 'M16 33.5h20'),
+});
+
 export function pictureSvg(id, { cls = '' } = {}) {
+  if (isOn('kunst-polish') && POLISHED[id]) return svg48(POLISHED[id], `kpic ${cls}`);
   if (NEW[id]) return svg48(NEW[id], `kpic ${cls}`);
   if (BORROWED[id]) return rewrap(BORROWED[id](), `kpic ${cls}`);
   if (id in DOGS) return dogSvg(DOGS[id], { cls: `kpic ${cls}` });

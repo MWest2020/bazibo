@@ -10,6 +10,7 @@
 // eye stalk) is its `vz-arm` group, drawn from the shoulder up and to the right, so CSS can wave it
 // round the bottom-left corner of its box. No ids and no url(#) (several copies share a page).
 import { SPOTS } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#2b1a2a';
 const eye = (x, y, r = 3.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${(x + r * 0.35).toFixed(1)}" cy="${(y - r * 0.38).toFixed(1)}" r="${(r * 0.36).toFixed(1)}" fill="#fff"/>`;
@@ -198,7 +199,8 @@ export const ANIMALS = Object.freeze({
         `<ellipse cx="50" cy="51" rx="12.5" ry="15" fill="${c.f}"/>` +
         `<circle cx="44" cy="37" r="6" ${ring(c.w, c.o, 1.6)}/><circle cx="56" cy="37" r="6" ${ring(c.w, c.o, 1.6)}/><circle cx="50" cy="33" r="6.5" ${ring(c.w, c.o, 1.6)}/>` +
         `<circle cx="45" cy="49" r="3.4" fill="#fff"/><circle cx="55" cy="49" r="3.4" fill="#fff"/><circle cx="45.5" cy="49.5" r="1.9" fill="${INK}"/><circle cx="55.5" cy="49.5" r="1.9" fill="${INK}"/>` +
-        `<path d="M47 58q3 3 6 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>` + cheek(42, 56, '#ff9fb8');
+        // 'kunst-polish': a cheek on both sides of the face (it had only the left one)
+        `<path d="M47 58q3 3 6 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>` + cheek(42, 56, '#ff9fb8') + (isOn('kunst-polish') ? cheek(58, 56, '#ff9fb8') : '');
     },
   },
 });
@@ -307,7 +309,9 @@ export const CREATURES = Object.freeze({
     color: '#e23a3a',
     draw: () => {
       const c = { r: '#e23a3a', d: '#8e1c1c', k: '#2b2b33' };
-      return `<path d="M30 92l-4 4M70 92l4 4M24 80l-8 2" stroke="${c.k}" stroke-width="3.4" stroke-linecap="round"/>` +
+      // 'kunst-polish': the legs stood off the shell with a gap; now they start under it (drawn behind it)
+      const legs = isOn('kunst-polish') ? 'M34 88l-8 8M66 88l8 8M30 78l-14 4' : 'M30 92l-4 4M70 92l4 4M24 80l-8 2';
+      return `<path d="${legs}" stroke="${c.k}" stroke-width="3.4" stroke-linecap="round"/>` +
         arm(72, 74, 11, -15, c.k, '#000', c.k, 4) +
         `<path d="M44 38l-6-10M56 38l6-10" stroke="${c.k}" stroke-width="2.4" stroke-linecap="round"/><circle cx="38" cy="27" r="3" fill="${c.k}"/><circle cx="62" cy="27" r="3" fill="${c.k}"/>` +
         `<circle cx="50" cy="47" r="13" fill="${c.k}"/>` +
@@ -339,7 +343,8 @@ export const CREATURES = Object.freeze({
     draw: () => {
       const c = { g: '#78c850', d: '#3a7d22', w: '#d9f2b0' };
       return arm(68, 78, 13, -16, c.g, c.d) +
-        `<path d="M28 94c-6 0-8-4-4-6M72 94c6 0 8-4 4-6" fill="none" stroke="${c.d}" stroke-width="3" stroke-linecap="round"/>` +
+        // 'kunst-polish': the hind feet lay on the ground beside the body with a gap; now they come from under it
+        `<path d="${isOn('kunst-polish') ? 'M39 91c-9 2-13-1-11-5M61 91c9 2 13-1 11-5' : 'M28 94c-6 0-8-4-4-6M72 94c6 0 8-4 4-6'}" fill="none" stroke="${c.d}" stroke-width="3" stroke-linecap="round"/>` +
         `<ellipse cx="50" cy="80" rx="22" ry="15" ${ring(c.g, c.d)}/><ellipse cx="50" cy="83" rx="13" ry="9" fill="${c.w}"/>` +
         `<ellipse cx="50" cy="58" rx="26" ry="17" ${ring(c.g, c.d)}/>` +
         `<circle cx="36" cy="44" r="10" ${ring(c.g, c.d)}/><circle cx="64" cy="44" r="10" ${ring(c.g, c.d)}/>` +
@@ -391,7 +396,8 @@ export const CREATURES = Object.freeze({
     draw: () => {
       const c = { b: '#5a5060', d: '#2e2733', n: '#ff8fb0', h: '#f4c7b0' };
       return arm(70, 74, 13, -15, c.b, c.d, c.h) +
-        `<path d="M22 78c-6 2-8 8-6 12 4-2 8-2 10-6z" ${ring(c.h, '#b88570', 1.8)}/>` +
+        // 'kunst-polish': the digging paw hung beside the body with a gap; now it comes from under it
+        `<path d="${isOn('kunst-polish') ? 'M27 78c-6 2-8 8-6 12 4-2 8-2 10-6z' : 'M22 78c-6 2-8 8-6 12 4-2 8-2 10-6z'}" ${ring(c.h, '#b88570', 1.8)}/>` +
         `<ellipse cx="50" cy="68" rx="25" ry="27" ${ring(c.b, c.d)}/>` +
         `<ellipse cx="50" cy="74" rx="15" ry="16" fill="#77697e"/>` +
         `<path d="M38 56q4 3 8 0M54 56q4 3 8 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>` +
@@ -546,7 +552,8 @@ export const SPOT_ART = Object.freeze({
         `<path d="M22 68h40M18 80h50M30 88h30" stroke="#7a4f2c" stroke-width="2.2" stroke-linecap="round"/>` +
         `<ellipse cx="80" cy="76" rx="11" ry="18" ${ring('#e2bd86', '#5a3a1e', 2.6)}/>` +
         `<ellipse cx="80" cy="76" rx="6.5" ry="11" fill="none" stroke="#b58a52" stroke-width="2"/><ellipse cx="80" cy="76" rx="2.6" ry="4.6" fill="#b58a52"/>` +
-        `<path d="M36 58v-6M36 52c-6 0-8-6-8-6h16s-2 6-8 6z" ${ring('#ff7070', '#a83636', 1.6)}/><circle cx="34" cy="48" r="1.4" fill="#fff"/>`,
+        // 'kunst-polish': the little mushroom's cap stood upside down (a bowl); now a dome on its stem
+        `<path d="${isOn('kunst-polish') ? 'M36 58v-6M28 52c0-5 4-8 8-8s8 3 8 8z' : 'M36 58v-6M36 52c-6 0-8-6-8-6h16s-2 6-8 6z'}" ${ring('#ff7070', '#a83636', 1.6)}/><circle cx="34" cy="48" r="1.4" fill="#fff"/>`,
     }),
   },
   door: {
@@ -588,7 +595,8 @@ export const SPOT_ART = Object.freeze({
         cover: `<path d="${doorway}" ${ring('#fff3d6', '#43308f', 2.4)}/>` +
           `<path d="M66 40l2 4 4 .6-3 2.8.7 4.2-3.7-2-3.7 2 .7-4.2-3-2.8 4-.6z" fill="#ffcf2e" stroke="#a87d00" stroke-width="1"/>` +
           `<text x="44" y="72" text-anchor="middle" font-size="30" font-weight="900" fill="#43308f" font-family="system-ui, sans-serif">${n}</text>` +
-          `<rect x="73" y="54" width="4.4" height="14" rx="2.2" fill="#43308f"/>`,
+          // the window's handle; 'kunst-polish': a round knob, as the bar next to the number read as a 1 ("4 |" looked like 41)
+          (isOn('kunst-polish') ? `<circle cx="75" cy="61" r="3.2" fill="#43308f"/>` : `<rect x="73" y="54" width="4.4" height="14" rx="2.2" fill="#43308f"/>`),
       };
     },
   },
@@ -732,7 +740,7 @@ export function howSvg() {
   return `<svg class="vz-how-svg" viewBox="0 0 180 110" aria-hidden="true">
     <rect width="180" height="110" rx="18" fill="${SCENE_COLORS.garden}"/>
     <g transform="translate(6 18) scale(.86)">${figureG({ kind: 'creature', id: 'snail' })}<g transform="translate(10 -40) rotate(-14 50 96)">${spotOnly('stone')}</g></g>
-    <g transform="translate(80 26) scale(.78)"><g transform="translate(36 8) rotate(12 50 96)">${spotOnly('bush')}</g>${figureG({ kind: 'animal', id: 'hedgehog', feature: null })}</g>
+    <g transform="translate(80 26) scale(.78)"><g transform="translate(${isOn('kunst-polish') ? 20 : 36} 8) rotate(12 50 96)">${spotOnly('bush')}</g>${figureG({ kind: 'animal', id: 'hedgehog', feature: null })}</g>
   </svg>`;
 }
 

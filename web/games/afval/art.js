@@ -3,6 +3,7 @@
 // bottle bank, the shop's collection box), and the home tile. The bins are told apart by their
 // sign as well as their colour, so colour-blind children and children who do not read can sort.
 import { BINS } from './items.js';
+import { isOn } from '../../js/release.js';
 
 const INK = '#28245c';
 const S = (body) => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
@@ -55,8 +56,17 @@ export const ITEM_ART = Object.freeze({
   olie: `<path d="M28 2h8v6h-8z" fill="#3a3550" stroke="#28245c" stroke-width="2"/><path d="M28 8h8v10c4 3 6 6 6 10v28a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V28c0-4 2-7 6-10z" fill="#b9cf6a" stroke="#5f7a1e" stroke-width="2.5" stroke-linejoin="round"/><rect x="24" y="34" width="16" height="14" rx="2" fill="#fff6d8" stroke="#5f7a1e" stroke-width="1.5"/><ellipse cx="32" cy="41" rx="3.5" ry="4.5" fill="#556b2f"/><path d="M32 36q3-2 5 0" fill="none" stroke="#3f8a3a" stroke-width="1.6" stroke-linecap="round"/><path d="M26 28v4" stroke="#f3f8de" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`,
 });
 
+// 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the cereal box's side leaned the other way
+// than its top (the top's back corner hung in the air above it), one line of the net bag poked out of its side
+const POLISHED = Object.freeze({
+  cornflakes: ITEM_ART.cornflakes.replace('M48 8l8 5v46l-8-5z', 'M48 8l8-4v50l-8 4z'),
+  netje: ITEM_ART.netje.replace('M16 46l28-26', 'M20 46l24-22'),
+  // the sun's rays crossed the drawing's own border
+  tekening: ITEM_ART.tekening.replace('M24 12v-2M24 38v-2M12 24h-2M38 24h-2', 'M24 14.5v-2M24 35.5v-2M14.5 24h-2M35.5 24h-2'),
+});
+
 export function itemSvg(id) {
-  return S(ITEM_ART[id] || '');
+  return S((isOn('kunst-polish') && POLISHED[id]) || ITEM_ART[id] || '');
 }
 
 // ---------- the bins ----------

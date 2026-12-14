@@ -175,3 +175,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
   off (`DEFAULTS_OFF`). In the apps from store version 1.19.2, the first built with it `true`. It returns by itself
   on 13 December next year while the flag stays `true`: decide in January whether to set it `false`.
+  `'test'` since 14 Dec 2026 (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …
+  alles langs mij laten passeren"): `'kunst-polish'`, the art of every game but Verhalen looked at picture by picture
+  and its real defects redrawn in our own style: tails, legs and feet that floated (the fish, the hen), details outside
+  their thing, parts cut off by a picture's edge, Legpuzzel's scenes without the strips of ground their pictures brought
+  along, and in the dark look Mijn tuintje's cards and Keukentje's dish name ([art audit](../design/art-audit.md)). Each
+  picture checks `isOn('kunst-polish')` when it is drawn; the two CSS fixes hang on `html[data-kunst]`, which `main.js`
+  sets while the flag is on. A shared flag (`SHARED` in `tests/release.test.js`, with the games it touches). Off: every
+  picture byte for byte as before. The home tiles (generated) are not part of it.

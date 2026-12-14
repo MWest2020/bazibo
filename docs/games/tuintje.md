@@ -98,3 +98,7 @@ While Kerstsfeer is on (release flag `kerst`, its date window and a parent's swi
 the garden has a little still snow: white on the hills and the fence, a few patches on the lawn (`sceneSvg(night, true)`, drawn
 on top of the same garden). Nothing falls in the garden and nothing about playing changes; without it the drawing is byte for byte
 as before (`tests/kerst.test.js`).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): in the dark look the plants and animals keep their light cards and tabs (their dark outlines vanished on the dark ones).

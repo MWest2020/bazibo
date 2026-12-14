@@ -335,3 +335,7 @@ The palette, a tap on a part and undo for colouring one picture are shared in `w
 a game that lets a child colour something reuses it and `pageSvg`, never a palette of its own.
 
 The bin in the list of the child's own pictures: [throwing away a picture](../reference/shell-ui.md#throwing-away-a-picture).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish's and the bird's tails, and the little fish's on the whale page, now join their bodies along their base instead of by one point (`POLISHED` in `pictures.js`, same region ids, so saved colourings keep their colours); `tests/kunst-attached.test.js` checks every page's tails, fins, legs and ears.

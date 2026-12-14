@@ -173,3 +173,7 @@ OpenTaal and 12dicts, downloaded pinned into `~/.cache/bazibo-words/`, and write
 words a wrong letter in a gap would spell, never edited by hand). `tests/words.test.js` holds the
 rules (no doubles, length and difficulty per band, a-z only, no lange ij to build, the blocklist,
 NL and EN about as many per band, at least three times the words of 3 Dec 2026).
+
+## Art polish ('kunst-polish')
+
+Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the shared pictures follow their games (the fish, bird, hen, frog, lamb, leek, peanut, kite, bee, log, melon and the child's drawing).

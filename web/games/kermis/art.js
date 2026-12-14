@@ -8,6 +8,7 @@
 // (a slow CSS transition). Details keep their own colours (a green stalk, black spots), never close
 // to the thing's own colour (tested), so a "Nee" picture never shows the right colour somewhere.
 import { INKS, SHAPES } from './colours.js';
+import { isOn } from '../../js/release.js';
 
 const OUT = '#3b2f2f';
 const LEAF = '#3f8f3a';
@@ -82,7 +83,7 @@ const THING_ART = {
     <g ${SHADE}><circle cx="24" cy="42" r="1.3"/><circle cx="32" cy="38" r="1.3"/><circle cx="40" cy="31" r="1.3"/><circle cx="47" cy="27" r="1.3"/><circle cx="30" cy="30" r="1.3"/><circle cx="39" cy="22" r="1.3"/></g>`,
   broccoli: (B) => `
     <path d="M26 36h12l-2 22h-8z" ${B} ${line()}/>
-    <path d="M26 36h12l-2 22h-8z" ${SHINE}/>
+    <path d="M26 36h12l-2 22h-8z" ${SHINE}/>${isOn('kunst-polish') ? `<path d="M26 36h12l-2 22h-8z" fill="none" ${line()}/>` : ''}
     <g ${B} ${line()}><circle cx="20" cy="30" r="10"/><circle cx="44" cy="30" r="10"/><circle cx="32" cy="22" r="12"/><circle cx="26" cy="34" r="8"/><circle cx="38" cy="34" r="8"/></g>
     <g ${SHADE}><circle cx="28" cy="18" r="2"/><circle cx="37" cy="21" r="2"/><circle cx="18" cy="28" r="2"/><circle cx="46" cy="29" r="2"/></g>`,
   varken: (B) => `
@@ -123,7 +124,7 @@ const THING_ART = {
     <ellipse cx="34" cy="39" rx="20" ry="15" ${B} ${line()}/>
     <path d="M26 25.5v27M35 24v30M44 27v24" fill="none" stroke="#2b2422" stroke-width="5"/>
     <ellipse cx="34" cy="39" rx="20" ry="15" fill="none" ${line()}/>
-    <path d="M54 39l7-2-1 5z" fill="#2b2422" ${line(1.6)}/>
+    <path d="${isOn('kunst-polish') ? 'M53 36l9 3-9 3z' : 'M54 39l7-2-1 5z'}" fill="#2b2422" ${line(1.6)}/>
     <circle cx="13" cy="38" r="8" fill="#2b2422" ${line()}/>
     <circle cx="11" cy="36" r="2" fill="#ffffff"/>
     <g fill="#ffffff" fill-opacity="0.75" ${line(2)}><ellipse cx="28" cy="18" rx="7" ry="10" transform="rotate(-20 28 18)"/><ellipse cx="40" cy="17" rx="7" ry="10" transform="rotate(20 40 17)"/></g>`,
@@ -137,7 +138,7 @@ const THING_ART = {
     <path d="M6 37C6 20 18 9 32 9s26 11 26 28c0 3-3 4-26 4S6 40 6 37z" ${B} ${line()}/>
     <g fill="#ffffff"><circle cx="20" cy="24" r="4"/><circle cx="34" cy="17" r="3.5"/><circle cx="45" cy="27" r="4"/><circle cx="29" cy="32" r="3"/><circle cx="13" cy="33" r="2.5"/><circle cx="51" cy="35" r="2.4"/></g>`,
   brandweerauto: (B) => `
-    <path d="M8 15h34M8 21h34M12 15v6M18 15v6M24 15v6M30 15v6M36 15v6" fill="none" stroke="#8a9096" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M8 15h34M8 21h34M12 15v6M18 15v6M24 15v6M30 15v6M36 15v6${isOn('kunst-polish') ? 'M14 21v5M34 21v5' : ''}" fill="none" stroke="#8a9096" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M47 23v-4h5v4" fill="#1c7ed6" ${line(1.6)}/>
     <path d="M4 25h38v-2h9c4 0 6 2 8 6l3 9v12H4z" ${B} ${line()}/>
     <path d="M45 27h6c2 0 3 1 4 3l2 7H45z" fill="#cfe8f7" ${line(2)}/>

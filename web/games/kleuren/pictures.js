@@ -48,6 +48,21 @@ export const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="
 export const smile = (x, y, w) => `<path d="M${x - w} ${y}Q${x} ${y + w * 0.9} ${x + w} ${y}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
 export const line = (d, w = 3) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+/**
+ * 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart"): parts redrawn
+ * where a tail hung on the body by a single point. The same region ids, so a saved colouring keeps its colours;
+ * pageSvg (art.js) draws these instead while the flag is on. Shared with Letters, Paartjes and Kwartet (their
+ * coloured-in pictures are these pages).
+ */
+export const POLISHED = Object.freeze({
+  // the fish's tail: its base now reaches into the body (drawn on top of it), so it joins along the whole width
+  vis: Object.freeze({ tail: P([62, 88], [14, 64], [24, 100], [14, 136], [62, 112]) }),
+  // the bird's tail, the same way into the body
+  vogel: Object.freeze({ tail: P([68, 94], [12, 80], [22, 104], [14, 128], [68, 116]) }),
+  // the little fish on the whale's page (pictures-meer.js): its tail touched it with a tip too
+  walvis: Object.freeze({ fishtail: P([162, 167], [145, 162], [145, 182], [162, 177]) }),
+});
+
 /** [id, d] pairs to regions. */
 export const regs = (...list) => list.map(([id, d]) => ({ id, d }));
 

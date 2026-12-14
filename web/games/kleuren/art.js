@@ -1,6 +1,7 @@
 // Drawing a colouring page as SVG: the regions (filled from the saved colours, white when empty),
 // the outlines, and the details on top. The same function draws the big page and the thumbnails.
-import { INK } from './pictures.js';
+import { INK, POLISHED } from './pictures.js';
+import { isOn } from '../../js/release.js';
 
 /** The palette: friendly colours, three skin tones, and white last (white = empty, the eraser). */
 export const PALETTE = Object.freeze([
@@ -31,7 +32,10 @@ export const COLOUR_KEYS = PALETTE.map((_, i) => `kleur.colour.${i}`);
  * palette index. `live`: the big page (regions get data-r so taps find them) or a thumbnail.
  */
 export function pageSvg(page, fills = {}, { live = false, cls = '' } = {}) {
+  // 'kunst-polish' (Mark, 11 Dec 2026: "visje met zwevende staart"): a few parts redrawn, the same ids (POLISHED)
+  const fix = isOn('kunst-polish') && page.kind !== 'mandala' ? POLISHED[page.id] : null;
   const paths = page.regions
+    .map((r) => (fix && fix[r.id] ? { ...r, d: fix[r.id] } : r))
     .map((r) => {
       const c = fills[r.id];
       // a thumbnail leaves out a blank part without an outline (the background), so it looks as before
