@@ -173,7 +173,7 @@ test('the art: our own drawings, no ids, url(#), <use>, styles or text; the laye
   }
   const css = read('web/css/style.css');
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
-  for (const sel of ['#kerst-snow {', '.kerst-garland {', '#kerst-floor {', '#kerst-tree {', '.kerst-cap-box {', '.kerst .tile-group::before {']) {
+  for (const sel of ['#kerst-snow {', '.kerst-garland {', '#kerst-floor {', '#kerst-tree {', '.kerst-cap-box {', 'html.kerst .tile-group::before {']) {
     const at = block.indexOf(`\n${sel}`); // the rule itself, at the start of a line
     const rule = block.slice(at, block.indexOf('}', at));
     assert.ok(at > 0, sel);
@@ -264,7 +264,7 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   assert.ok(z < 10, 'under every card');
   // the home screen is clipped where the bank starts (also above a phone's safe area), so no tile or button is ever
   // seen under it; clipped, never made shorter (it must keep filling the window: the WebView's page scroller)
-  const home = rule('.kerst #screen-home {');
+  const home = rule('html.kerst #screen-home {');
   assert.match(home, /clip-path: inset\(0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\) 0\);/);
   // the end of the page and a control scrolled into view stop above the bank
   assert.match(home, /(?<![-\w])padding-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
@@ -273,12 +273,12 @@ test('the snow settles along the bottom edge while the home screen is open: a tr
   // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
   assert.match(block, /@keyframes kerst-settle \{ from \{ transform: scaleY\(0\.\d+\); \} to \{ transform: none; \} \}/);
   // the sections' snow stays still (a growing ridge costs the main thread on a Moto G4: measured, 14 Dec 2026)
-  assert.doesNotMatch(rule('.kerst .tile-group::before {'), /animation/);
+  assert.doesNotMatch(rule('html.kerst .tile-group::before {'), /animation/);
   // hidden (another screen) it stops; shown again it starts from nothing
   assert.match(block, /#kerst-floor\[hidden\] \{ display: none; \}/);
   assert.match(read('web/js/kerst-layer.js'), /floor\.hidden = name !== 'home';/);
   // paused while the page is hidden
-  assert.match(block, /\.kerst-paused #kerst-floor \{ animation-play-state: paused; \}/);
+  assert.match(block, /html\.kerst-paused #kerst-floor \{ animation-play-state: paused; \}/);
   // reduced motion: a still bank, as high as the clip, after the rules it overrides
   const rm = block.lastIndexOf('@media (prefers-reduced-motion: reduce)');
   assert.ok(rm > block.indexOf('#kerst-floor {'));
@@ -290,7 +290,7 @@ test('the Christmas tree: behind everything on the home screen, faint, never a t
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
   const tree = block.slice(block.indexOf('#kerst-tree {'), block.indexOf('}', block.indexOf('#kerst-tree {')));
   assert.match(tree, /z-index: -1;/);
-  assert.match(block, /\.kerst \.home-inner \{ isolation: isolate; \}/, 'a layer of its own: the tree stays inside the home screen, over the page');
+  assert.match(block, /html\.kerst \.home-inner \{ isolation: isolate; \}/, 'a layer of its own: the tree stays inside the home screen, over the page');
   const op = Number(/opacity: ([\d.]+);/.exec(tree)[1]);
   assert.ok(op > 0 && op <= 0.5, 'faint');
   assert.ok(Number(/:root\[data-theme="dark"\] #kerst-tree \{ opacity: ([\d.]+); \}/.exec(block)[1]) <= op, 'fainter still at night');
@@ -298,5 +298,24 @@ test('the Christmas tree: behind everything on the home screen, faint, never a t
   assert.match(TREE, /aria-hidden="true"/);
   assert.match(TREE, /viewBox="0 0 120 160"/);
   const layer = read('web/js/kerst-layer.js');
-  assert.match(layer, /const where = side >= 110 \* scale \? 'side' : w >= 340 \* scale \? 'foot' : 'none';/);
+  assert.match(layer, /const where = side >= 110 \* ui \? 'side' : w >= 340 \* ui \? 'foot' : 'none';/);
+});
+
+test('on a classroom display (groot.css) the clip, the bank and the sections\' snow scale together', () => {
+  const css = read('web/css/style.css');
+  const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'), css.indexOf('/* ----------', css.indexOf('/* ---------- Kerstsfeer') + 10));
+  // .kerst and .kerst-paused sit on <html> beside .groot-scherm: a bare .kerst selector never matches in groot.css
+  assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g, ''), /(^|[\s,}])\.kerst(-paused)?[\s.#:]/m, 'html.kerst, never a bare .kerst');
+  const groot = read('web/css/groot.css');
+  const rule = (sel) => (groot.split('\n').find((l) => l.startsWith(sel)) || '');
+  const home = rule('html.kerst:where(.groot-scherm) #screen-home {');
+  const floor = rule(':where(html.groot-scherm) #kerst-floor {');
+  assert.match(home, /clip-path: inset\(0 0 calc\(calc\(18px \* var\(--bz-ui\)\) \+ env\(safe-area-inset-bottom\)\) 0\);/);
+  assert.match(floor, /height: calc\(calc\(18px \* var\(--bz-ui\)\) \+ env\(safe-area-inset-bottom\)\);/, 'the bank as high as the clip, at every scale');
+  assert.ok(rule('html.kerst:where(.groot-scherm) .tile-group::before {'), 'the sections\' snow scales too');
+  // the layer reads the scale each time (a turn can cross a tier) and lays out again after main.js sized the sections
+  const layer = read('web/js/kerst-layer.js');
+  assert.match(layer, /const scale = \(\) => uiScale\(win\);/);
+  assert.match(layer, /new RO\(\(\) => onResize\(\)\)/);
+  assert.match(layer, /watch\?\.disconnect\(\);/);
 });

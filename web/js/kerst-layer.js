@@ -169,7 +169,7 @@ const SWAY = ['kf-sway-a', 'kf-sway-b', 'kf-sway-c'];
 export function mountKerst({ doc = globalThis.document, win = globalThis.window, count = 0, screen = 'home' } = {}) {
   const root = doc.documentElement;
   root.classList.add('kerst');
-  const scale = uiScale(win);
+  const scale = () => uiScale(win); // read each time: a resize or a turn can cross a large-screen tier
 
   const snow = doc.createElement('div');
   snow.id = 'kerst-snow';
@@ -178,11 +178,12 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   const sway = (n) => n > FLAKES.low;
   function fill(n) {
     snow.textContent = '';
+    const ui = scale();
     for (const f of flakes(n)) {
       const outer = doc.createElement('i');
       outer.className = 'kf';
       outer.style.left = `${f.x}%`;
-      outer.style.width = outer.style.height = `${Math.round(f.size * scale)}px`;
+      outer.style.width = outer.style.height = `${Math.round(f.size * ui)}px`;
       outer.style.animationDuration = `${f.dur}s`;
       outer.style.animationDelay = `${f.delay}s`;
       const inner = doc.createElement('b');
@@ -206,22 +207,23 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   home?.prepend(garland);
   let drawn = '';
   const drape = () => {
+    const ui = scale();
     const w = Math.max(home?.clientWidth || win.innerWidth || 0, 320); // inside a scrollbar, if the screen has one
     const g = garland.getBoundingClientRect();
     const avoid = [];
     for (const b of home?.querySelectorAll('.home-top button') || []) {
       const r = b.getBoundingClientRect();
-      if (r.width) avoid.push({ x0: (r.left - g.left) / scale, y0: (r.top - g.top) / scale, x1: (r.right - g.left) / scale, y1: (r.bottom - g.top) / scale });
+      if (r.width) avoid.push({ x0: (r.left - g.left) / ui, y0: (r.top - g.top) / ui, x1: (r.right - g.left) / ui, y1: (r.bottom - g.top) / ui });
     }
-    const key = `${w} ${win.innerHeight} ${avoid.map((a) => Object.values(a).map(Math.round).join(',')).join(' ')}`;
+    const key = `${w} ${win.innerHeight} ${ui} ${avoid.map((a) => Object.values(a).map(Math.round).join(',')).join(' ')}`;
     if (key === drawn) return;
     drawn = key;
-    const tail = Math.min(Math.max((win.innerHeight || 640) * 0.14, 50), 150) / scale;
-    const d = garlandSvg({ w: w / scale, tail, avoid });
+    const tail = Math.min(Math.max(((win.innerHeight || 640) * 0.14) / ui, 50), 150); // in the drawing's own units
+    const d = garlandSvg({ w: w / ui, tail, avoid });
     garland.innerHTML = d.svg;
     const art = garland.firstElementChild;
-    art.setAttribute('width', String(Math.round(d.width * scale)));
-    art.setAttribute('height', String(Math.round(d.height * scale)));
+    art.setAttribute('width', String(Math.round(d.width * ui)));
+    art.setAttribute('height', String(Math.round(d.height * ui)));
   };
   drape();
 
@@ -245,12 +247,13 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   tree.innerHTML = TREE;
   inner?.prepend(tree);
   const placeTree = () => {
+    const ui = scale();
     const w = win.innerWidth || 0;
     const groups = doc.getElementById('tile-groups')?.getBoundingClientRect();
     const side = groups && groups.width ? Math.min(groups.left, w - groups.right) : 0;
-    const where = side >= 110 * scale ? 'side' : w >= 340 * scale ? 'foot' : 'none';
+    const where = side >= 110 * ui ? 'side' : w >= 340 * ui ? 'foot' : 'none';
     tree.dataset.place = where;
-    if (where === 'side') tree.style.setProperty('--kerst-tree-w', `${Math.round(Math.min(200 * scale, side - 28 * scale))}px`);
+    if (where === 'side') tree.style.setProperty('--kerst-tree-w', `${Math.round(Math.min(200 * ui, side - 28 * ui))}px`);
     else tree.style.removeProperty('--kerst-tree-w');
   };
   placeTree();
@@ -259,6 +262,11 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
     placeTree();
   };
   win.addEventListener('resize', onResize);
+  // again once the page has laid itself out: main.js sizes the sections (layoutTiles) in a ResizeObserver and
+  // after its styles are in, which can come after a resize event or after this layer was mounted
+  const RO = win.ResizeObserver || globalThis.ResizeObserver;
+  const watch = typeof RO === 'function' ? new RO(() => onResize()) : null;
+  for (const el of [home, doc.getElementById('tile-groups')]) if (el && watch) watch.observe(el);
 
   const mark = doc.getElementById('brand-mark');
   const cap = doc.createElement('span');
@@ -287,6 +295,7 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
     unmount() {
       doc.removeEventListener('visibilitychange', onVisible);
       win.removeEventListener('resize', onResize);
+      watch?.disconnect();
       snow.remove();
       garland.remove();
       floor.remove();

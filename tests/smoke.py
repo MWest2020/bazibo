@@ -12302,11 +12302,11 @@ KERST_IN = "2026-12-20T12:00:00"
 KERST_OUT = "2027-02-01T12:00:00"
 
 
-def kerst_ctx(browser, date=KERST_IN, flag=True, reduced="no-preference", w=390, h=844):
-    ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True,
+def kerst_ctx(browser, date=KERST_IN, flag=True, reduced="no-preference", w=390, h=844, more=None, dpr=2, mobile=True):
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mobile, has_touch=True,
                               reduced_motion=reduced)
     if flag is not None:
-        ctx.add_init_script(release_on({"kerst": flag}))
+        ctx.add_init_script(release_on({"kerst": flag, **(more or {})}))
     if date:
         ctx.add_init_script(f"window.__baziboKerstDate = {json.dumps(date)};")
     ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
@@ -12483,8 +12483,9 @@ def kerst_on(browser, base, problems):
     if state != [True, "paused", "paused"]:
         problems.append(f"{label}: hidden, the snow is {state}")
     page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
-    if page.evaluate("getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState") != "running":
-        problems.append(f"{label}: the snow does not go on once the page is back")
+    back = page.evaluate("[getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState, getComputedStyle(document.querySelector('#kerst-floor')).animationPlayState]")
+    if back != ["running", "running"]:
+        problems.append(f"{label}: the snow does not go on once the page is back: {back}")
     # Mijn tuintje: still snow on the lawn, no falling snow over the garden
     page.locator("#tile-tuintje").scroll_into_view_if_needed()
     page.locator("#tile-tuintje").tap()
@@ -12537,6 +12538,16 @@ def kerst_on(browser, base, problems):
     page.wait_for_selector("#kerst-snow", state="attached")
     if kerst_state(page)["saved"] is not True:
         problems.append(f"{label}: Aan is not saved: {kerst_state(page)}")
+    # a window made wider with the home screen open: once main.js has sized the sections again, the garland is as
+    # wide as the home screen and the tree stands beside the tiles, clear of them (the layer lays out after layoutTiles)
+    page.tap("#screen-settings [data-go='home']")
+    page.wait_for_selector("#screen-home.active")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(500)
+    wide = page.evaluate("""() => { const t = document.querySelector('#kerst-tree'); const r = t.getBoundingClientRect(); const g = document.querySelector('#tile-groups').getBoundingClientRect();
+      return { place: t.dataset.place, clear: r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
+    if wide["place"] != "side" or not wide["clear"] or abs(wide["svg"] - wide["home"]) > 1:
+        problems.append(f"{label}: after the window grew to 1280x800: {wide}")
     st = kerst_state(page)
     if errors or st["csp"]:
         problems.append(f"{label}: errors {errors[:2]} CSP {st['csp'][:2]}")
@@ -12560,8 +12571,9 @@ def kerst_reduced(browser, base, problems):
     kerst_cover(page, label, problems)
     page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))
     ctx.close()
-    for w, h in ((844, 390), (1024, 768), (320, 568)):
-        ctx, page, errors, asked = kerst_ctx(browser, w=w, h=h)
+    # and on classroom displays (groot-scherm: everything x1.5 and x3): the clip grows with the bank
+    for w, h, more in ((844, 390, None), (1024, 768, None), (320, 568, None), (1920, 1080, GROOT_ON), (3840, 2160, GROOT_ON)):
+        ctx, page, errors, asked = kerst_ctx(browser, w=w, h=h, more=more, dpr=1 if more else 2, mobile=not more)
         start_page(page, base + "/index.html?test", f"kerst {w}x{h}")
         page.wait_for_selector("#kerst-snow")
         sw = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#screen-home').scrollWidth]")
@@ -12572,6 +12584,11 @@ def kerst_reduced(browser, base, problems):
         expect = "none" if w < 340 else None
         if expect and c["treePlace"] != expect:
             problems.append(f"kerst {w}x{h}: the tree is {c['treePlace']} on a very narrow phone")
+        if more:
+            g = page.evaluate("[document.documentElement.classList.contains('groot-scherm'), document.querySelector('#kerst-floor').offsetHeight, getComputedStyle(document.querySelector('.tile-group'), '::before').height]")
+            want = 27 if w < 3000 else 54
+            if not g[0] or g[1] != want or g[2] != f"{13 * want / 18:g}px":
+                problems.append(f"kerst {w}x{h}: groot-scherm {g[0]}, bank {g[1]} px (want {want}), sections' snow {g[2]}")
         page.screenshot(path=str(SHOTS / f"kerst-home-{w}x{h}.png"))
         if errors:
             problems.append(f"kerst {w}x{h}: errors {errors[:2]}")
