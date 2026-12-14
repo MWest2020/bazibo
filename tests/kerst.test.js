@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KERST_WINDOW, inKerstWindow, cleanKerst, kerstOffered, kerstOn, snowScreen, flakeCount, FLAKES, flakes, seeded } from '../web/js/kerst.js';
-import { CRYSTAL, LOGO_CAP, garlandSwag } from '../web/js/kerst-layer.js';
+import { CRYSTAL, LOGO_CAP, TREE, garlandSvg } from '../web/js/kerst-layer.js';
 import { RELEASE, TEST, resolveFlags, released } from '../web/js/release.js';
 import { sceneSvg } from '../web/games/tuintje/art.js';
 import * as store from '../web/js/storage.js';
@@ -83,7 +83,7 @@ test('the flakes: seeded (the same every start), spread across, slow, a crystal 
     assert.ok(f.x >= 0 && f.x <= 100, `x ${f.x}`);
     assert.ok(f.dur >= 11 && f.dur <= 19, `a calm fall: ${f.dur} s`);
     assert.ok(f.delay <= 0 && -f.delay <= f.dur, 'already falling at the start');
-    assert.ok(f.size >= 4 && f.size <= 18);
+    assert.ok(f.crystal ? f.size >= 15 && f.size <= 22 : f.size >= 6 && f.size <= 11, `a clear flake: ${f.size} px`);
   }
   assert.equal(a.filter((f) => f.crystal).length, 4);
   const r = seeded(7);
@@ -167,13 +167,13 @@ test('nothing loads outside the window: main.js only imports the layer dynamical
 });
 
 test('the art: our own drawings, no ids, url(#), <use>, styles or text; the layer never takes a tap', () => {
-  for (const svg of [CRYSTAL, LOGO_CAP, garlandSwag(0), garlandSwag(7)]) {
+  for (const svg of [CRYSTAL, LOGO_CAP, TREE, garlandSvg().svg, garlandSvg({ w: 1280, tail: 140, avoid: { x0: 1204, y0: 12, x1: 1264, y1: 72 } }).svg]) {
     assert.doesNotMatch(svg, /\sid=|url\(|<use|style=|<text/);
     assert.match(svg, /aria-hidden="true"/);
   }
   const css = read('web/css/style.css');
   const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
-  for (const sel of ['#kerst-snow {', '.kerst-garland {', '.kerst-cap-box {', '.kerst .tile-group::before {']) {
+  for (const sel of ['#kerst-snow {', '.kerst-garland {', '#kerst-floor {', '#kerst-tree {', '.kerst-cap-box {', '.kerst .tile-group::before {']) {
     const rule = block.slice(block.indexOf(sel), block.indexOf('}', block.indexOf(sel)));
     assert.match(rule, /pointer-events: none/, sel);
   }
@@ -197,4 +197,87 @@ test('Mijn tuintje: snow only with Kerstsfeer, the garden exactly as before with
     assert.ok(snowy.indexOf('<ellipse') > snowy.indexOf('<rect y="120"'));
     assert.doesNotMatch(snowy, /\sid=|url\(|style=|<text/);
   }
+});
+
+// Mark's wishes of 13 Dec 2026 20:22 (mail 1a270db696ccf34c): "Sneeuw mag iets duidelijker en kan het blijven liggen
+// zolang het scherm open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
+const boxes = (svg) => {
+  const out = [];
+  for (const m of svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)"/g)) {
+    const [x, y, r] = m.slice(1).map(Number);
+    out.push([x - r, y - r, x + r, y + r]);
+  }
+  for (const m of svg.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/g)) {
+    const [x, y, w, h] = m.slice(1).map(Number);
+    out.push([x, y, x + w, y + h]);
+  }
+  return out;
+};
+
+test('the garland hangs lower toward the sides, a tail down each, and never touches the settings button', () => {
+  for (const w of [320, 390, 820, 1280]) {
+    const free = garlandSvg({ w, tail: 110 });
+    const ropeAt = (lo, hi) => boxes(free.svg).filter((b) => b[2] - b[0] > 9 && b[2] - b[0] < 9.4 && (b[0] + b[2]) / 2 >= lo && (b[0] + b[2]) / 2 <= hi);
+    const topOf = (bs) => Math.min(...bs.map((b) => b[1]));
+    const middle = ropeAt(w / 2 - 30, w / 2 + 30);
+    const left = ropeAt(0, 30);
+    const right = ropeAt(w - 30, w);
+    assert.ok(middle.length && left.length && right.length, `${w}: rope across the top and down both sides`);
+    assert.ok(Math.max(...left.map((b) => b[3])) > topOf(middle) + 100, `${w}: the left tail hangs well below the middle`);
+    assert.ok(Math.max(...right.map((b) => b[3])) > topOf(middle) + 100, `${w}: the right tail too`);
+    // the swags' anchors: lower at the edges than in the middle
+    const nearTop = (lo, hi) => topOf(ropeAt(lo, hi));
+    assert.ok(nearTop(w * 0.12, w * 0.2) > nearTop(w * 0.45, w * 0.55), `${w}: lower toward the left`);
+    assert.ok(nearTop(w * 0.8, w * 0.88) > nearTop(w * 0.45, w * 0.55), `${w}: lower toward the right`);
+    assert.ok(free.height >= 110 && free.width === w);
+    // the settings button where .home-top puts it (16 px in from the right, 12 down, 60 square): nothing of the garland on it
+    const btn = { x0: w - 76, y0: 12, x1: w - 16, y1: 72 };
+    const d = garlandSvg({ w, tail: 110, avoid: btn });
+    const on = boxes(d.svg).filter((b) => b[0] < btn.x1 && b[2] > btn.x0 && b[1] < btn.y1 && b[3] > btn.y0);
+    assert.deepEqual(on, [], `${w}: the garland touches the button`);
+    assert.ok(boxes(d.svg).length > boxes(free.svg).length * 0.7, `${w}: most of the garland stays`);
+  }
+});
+
+test('the snow settles along the bottom edge while the home screen is open: a transform only, to a cap, never over the home screen', () => {
+  const css = read('web/css/style.css');
+  const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
+  const rule = (sel) => block.slice(block.indexOf(sel), block.indexOf('}', block.indexOf(sel)));
+  const floor = rule('#kerst-floor {');
+  assert.match(floor, /position: fixed;/);
+  assert.match(floor, /bottom: 0;/);
+  assert.match(floor, /height: calc\(18px \+ env\(safe-area-inset-bottom\)\);/, 'the cap: 18 px');
+  assert.match(floor, /animation: kerst-settle \d+s linear both;/);
+  const z = Number(/z-index: (\d+);/.exec(floor)[1]);
+  assert.ok(z < 10, 'under every card');
+  // the home screen ends where the bank starts, so no tile or button is ever under it
+  assert.match(block, /\.kerst #screen-home \{ bottom: 18px; \}/);
+  // the growth is a transform only (the compositor; nothing asks for frames) and ends at the cap
+  assert.match(block, /@keyframes kerst-settle \{ from \{ transform: scaleY\(0\.\d+\); \} to \{ transform: none; \} \}/);
+  assert.match(block, /@keyframes kerst-ridge \{ from \{ transform: none; \} to \{ transform: scaleY\(1\.\d+\); \} \}/);
+  assert.match(rule('.kerst .tile-group::before {'), /transform-origin: 50% 100%;/, 'the ridges grow upward, never onto the tiles');
+  // hidden (another screen) it stops; shown again it starts from nothing
+  assert.match(block, /#kerst-floor\[hidden\] \{ display: none; \}/);
+  assert.match(read('web/js/kerst-layer.js'), /floor\.hidden = name !== 'home';/);
+  // paused while the page is hidden
+  assert.match(block, /\.kerst-paused #kerst-floor, \.kerst-paused \.tile-group::before \{ animation-play-state: paused; \}/);
+  // reduced motion: a still, thin bank, after the rules it overrides
+  const rm = block.lastIndexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(rm > block.indexOf('#kerst-floor {') && rm > block.indexOf('.kerst .tile-group::before {'));
+  assert.match(block.slice(rm), /#kerst-floor, \.kerst \.tile-group::before \{ animation: none; \}\s*#kerst-floor \{ transform: scaleY\(0\.\d+\); \}/);
+});
+
+test('the Christmas tree: behind everything on the home screen, faint, never a tap; beside the tiles or at the foot, none on a very narrow phone', () => {
+  const css = read('web/css/style.css');
+  const block = css.slice(css.indexOf('/* ---------- Kerstsfeer'));
+  const tree = block.slice(block.indexOf('#kerst-tree {'), block.indexOf('}', block.indexOf('#kerst-tree {')));
+  assert.match(tree, /z-index: -1;/);
+  assert.match(block, /\.kerst \.home-inner \{ z-index: 0; \}/, 'a layer of its own: the tree stays inside the home screen, over the page');
+  const op = Number(/opacity: ([\d.]+);/.exec(tree)[1]);
+  assert.ok(op > 0 && op <= 0.6, 'faint');
+  assert.match(block, /#kerst-tree\[data-place="none"\] \{ display: none; \}/);
+  assert.match(TREE, /aria-hidden="true"/);
+  assert.match(TREE, /viewBox="0 0 120 160"/);
+  const layer = read('web/js/kerst-layer.js');
+  assert.match(layer, /const where = side >= 110 \* scale \? 'side' : w >= 340 \* scale \? 'foot' : 'none';/);
 });

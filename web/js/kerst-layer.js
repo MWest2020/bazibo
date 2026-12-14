@@ -9,8 +9,14 @@
 //  - #kerst-snow: falling flakes over the home screen, Settings and the games' menus only, never over a
 //    play screen (setScreen). CSS animations of `transform` only (the compositor moves them; nothing asks
 //    for animation frames), paused while the page is hidden, none with reduced motion;
-//  - a garland along the top of the home screen, behind the settings button;
+//  - a garland along the top of the home screen, lower toward the sides with a tail down each, never over
+//    or under the settings button (garlandSvg);
+//  - #kerst-floor: the snow that settles along the bottom edge while the home screen is open (a CSS
+//    animation of transform, to a cap; the home screen ends above it), still and thin with reduced motion;
+//  - #kerst-tree: a Christmas tree on the home screen's background, behind everything on it;
 //  - a snow cap on the logo's b.
+// Mark's wishes of 13 Dec 2026 20:22: "Sneeuw mag iets duidelijker en kan het blijven liggen zolang het scherm
+// open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
 // Sizes set from here multiply by uiScale() (classroom displays, js/groot.js).
 
 import { flakes, snowScreen, FLAKES } from './kerst.js';
@@ -22,42 +28,121 @@ const svg = (viewBox, body, cls) => `<svg class="${cls}" viewBox="${viewBox}" ar
 const CRYSTAL_ARMS = 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.2 2.4M12 2l2.2 2.4M12 22l-2.2-2.4M12 22l2.2-2.4';
 export const CRYSTAL = svg(
   '0 0 24 24',
-  `<path d="${CRYSTAL_ARMS}" fill="none" stroke="#9fb7d9" stroke-width="3.6" stroke-linecap="round"/><path d="${CRYSTAL_ARMS}" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>`,
+  `<path d="${CRYSTAL_ARMS}" fill="none" stroke="#87a3cc" stroke-width="4.2" stroke-linecap="round"/><path d="${CRYSTAL_ARMS}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>`,
   'kf-crystal',
 );
 
 /** The garland's lights, in the brand's scrap colours. */
 const LIGHTS = ['#f08a5e', '#ffc531', '#3f86d0', '#c8508a', '#2a8f88'];
 
-/** One swag of the garland (100 x 40): a full green rope of overlapping tufts along a curve, three lights
- *  hanging from it. */
-export function garlandSwag(k) {
-  const at = (t) => {
-    const u = 1 - t;
-    return [u * u * -2 + 2 * u * t * 50 + t * t * 102, u * u * 6 + 2 * u * t * 30 + t * t * 6];
-  };
+const f1 = (n) => n.toFixed(1);
+const quad = (a, c, b) => (t) => {
+  const u = 1 - t;
+  return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+};
+const meets = (box, r) => !!r && box[0] < r.x1 && box[2] > r.x0 && box[1] < r.y1 && box[3] > r.y0;
+
+/**
+ * The garland, one drawing as wide as the screen (Mark, 13 Dec 2026: "Slinger mogen iets lager aan de
+ * zijkanten"): swags along the top that hang lower toward the left and right edges, and at each edge a tail
+ * hanging down the side, a bow where it turns. `w`: the width in the drawing's own units (CSS px / uiScale);
+ * `tail`: how far the tails hang (units); `avoid`: the header buttons' box in the same units ({x0, y0, x1, y1},
+ * or null): no tuft, light or bow of the garland is drawn where it would touch it, so the garland never lies
+ * over or under a button (it seems to pass behind it). Returns { svg, height }.
+ */
+export function garlandSvg({ w = 390, tail = 110, avoid = null } = {}) {
+  const W = Math.max(Math.round(w), 200);
+  const r = avoid ? { x0: avoid.x0 - 3, y0: avoid.y0 - 3, x1: avoid.x1 + 3, y1: avoid.y1 + 3 } : null;
+  const n = Math.max(2, Math.round(W / 100));
+  const s = W / n;
+  const edge = 8; // the tails hang this far in from the edge
+  const ay = (x) => 6 + 14 * Math.abs((x - W / 2) / (W / 2 - edge)) ** 2; // 6 in the middle, 20 at the edges
   let rope = '';
-  for (let i = 0; i <= 26; i++) {
-    const [x, y] = at(i / 26);
-    const dy = i % 2 ? 1.2 : -1.2;
-    rope += `<circle cx="${x.toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="4.6" fill="${i % 3 ? '#2f7d4f' : '#3f9a63'}"/>`;
+  let shine = '';
+  let lights = '';
+  const tuft = (x, y, i) => {
+    if (meets([x - 5.8, y - 5.8, x + 5.8, y + 5.8], r)) return;
+    rope += `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.6" fill="${i % 3 ? '#2f7d4f' : '#3f9a63'}"/>`;
+    if (i % 2) shine += `<path d="M${f1(x - 2)} ${f1(y - 1.6)}l2 1.4 2-1.4" fill="none" stroke="#6cc08a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+  const light = (x, y, k) => {
+    if (meets([x - 4.6, y, x + 4.6, y + 15.4], r)) return;
+    const c = LIGHTS[k % LIGHTS.length];
+    lights += `<rect x="${f1(x - 2.6)}" y="${f1(y)}" width="5.2" height="4" rx="1.2" fill="#6b6790"/>` +
+      `<path d="M${f1(x)} ${f1(y + 3.6)}c-4.4 0-5.4 5-4.2 8 1 2.2 2.7 3.2 4.2 3.2s3.2-1 4.2-3.2c1.2-3 0.2-8-4.2-8z" fill="${c}"/>` +
+      `<path d="M${f1(x - 2)} ${f1(y + 7)}q0.5-1.5 1.7-2" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>`;
+  };
+  // the swags along the top, from tail to tail
+  const xs = Array.from({ length: n + 1 }, (_, k) => edge + ((W - 2 * edge) * k) / n);
+  let li = 0;
+  let ti = 0;
+  for (let k = 0; k < n; k++) {
+    const a = [xs[k], ay(xs[k])];
+    const b = [xs[k + 1], ay(xs[k + 1])];
+    const at = quad(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 24], b);
+    const steps = Math.round((b[0] - a[0]) / 3.9);
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = at(i / steps);
+      tuft(x, y + (i % 2 ? 1.2 : -1.2), ti++);
+    }
+    for (const t of [0.25, 0.5, 0.75]) {
+      const [x, y] = at(t);
+      light(x, y + 3.5, li++);
+    }
   }
-  for (let i = 1; i < 26; i += 2) {
-    const [x, y] = at(i / 26);
-    rope += `<path d="M${(x - 2).toFixed(1)} ${(y - 1.6).toFixed(1)}l2 1.4 2-1.4" fill="none" stroke="#6cc08a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // the tails down the sides, a light every 26 units, a bow where each turns
+  const end = ay(edge) + Math.max(tail, 30);
+  let bows = '';
+  for (const x0 of [edge, W - edge]) {
+    const inward = x0 < W / 2 ? 1 : -1;
+    const top = ay(x0);
+    const at = quad([x0, top], [x0 + 5 * inward, (top + end) / 2], [x0, end]);
+    const steps = Math.round((end - top) / 3.9);
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = at(i / steps);
+      tuft(x + (i % 2 ? 1 : -1), y, ti++);
+    }
+    for (let y = top + 22; y < end - 4; y += 26) {
+      const [x] = at((y - top) / (end - top));
+      light(x, y, li++);
+    }
+    const bx = x0;
+    const by = top + 2;
+    if (!meets([bx - 9, by - 6, bx + 9, by + 14], r)) {
+      bows += `<path d="M${f1(bx)} ${f1(by)}c-3-5-9-6-8.5-1.5 0.3 3 5 3.5 8.5 1.5zM${f1(bx)} ${f1(by)}c3-5 9-6 8.5-1.5-0.3 3-5 3.5-8.5 1.5z" fill="#d8434e"/>` +
+        `<path d="M${f1(bx - 1)} ${f1(by + 1)}l-4 12 3-1.5 1.5 2.5 1-13zM${f1(bx + 1)} ${f1(by + 1)}l4 12-3-1.5-1.5 2.5-1-13z" fill="#b8323f"/>` +
+        `<circle cx="${f1(bx)}" cy="${f1(by + 0.2)}" r="2.3" fill="#e8636b"/>`;
+    }
   }
-  const lights = [0.25, 0.5, 0.75]
-    .map((t, i) => {
-      const [x, y0] = at(t);
-      const y = y0 + 3.5;
-      const c = LIGHTS[(k * 3 + i) % LIGHTS.length];
-      return `<rect x="${(x - 2.6).toFixed(1)}" y="${y.toFixed(1)}" width="5.2" height="4" rx="1.2" fill="#6b6790"/>` +
-        `<path d="M${x.toFixed(1)} ${(y + 3.6).toFixed(1)}c-4.4 0-5.4 5-4.2 8 1 2.2 2.7 3.2 4.2 3.2s3.2-1 4.2-3.2c1.2-3 0.2-8-4.2-8z" fill="${c}"/>` +
-        `<path d="M${(x - 2).toFixed(1)} ${(y + 7).toFixed(1)}q0.5-1.5 1.7-2" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>`;
-    })
-    .join('');
-  return svg('0 0 100 40', rope + lights, 'kg-swag');
+  const height = Math.ceil(end + 18);
+  return { svg: svg(`0 0 ${W} ${height}`, rope + shine + lights + bows, 'kg-drape'), height, width: W };
 }
+
+/** The Christmas tree on the home screen's background (Mark, 13 Dec 2026: "En een kerstboom op de
+ *  achtergrond"): flat, three tiers in the garland's greens, a little snow on each tier, five baubles in the
+ *  brand's colours and a star, in a 120 x 160 frame. Our own drawing. */
+const STAR = (() => {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? 5.4 : 12;
+    pts.push(`${f1(60 + rr * Math.cos(a))} ${f1(17 + rr * Math.sin(a))}`);
+  }
+  return `M${pts.join('L')}Z`;
+})();
+export const TREE = svg(
+  '0 0 120 160',
+  '<path d="M51 132h18v20q0 4-4 4h-10q-4 0-4-4z" fill="#8a5a3c"/>' +
+    '<path d="M60 70L106 128q3 6-4 6H18q-7 0-4-6z" fill="#2f7d4f"/>' +
+    '<path d="M60 48L94 96q3 6-4 6H30q-7 0-4-6z" fill="#3f9a63"/>' +
+    '<path d="M60 26L82 64q3 6-4 6H42q-7 0-4-6z" fill="#4aa86f"/>' +
+    '<path d="M16 130q8-5 14 0 8-5 14 0M76 130q8-5 14 0 8-5 14 0M28 98q7-4 12 0M80 98q7-4 12 0M40 66q6-4 10 0M70 66q6-4 10 0" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>' +
+    '<circle cx="46" cy="118" r="5.5" fill="#f08a5e"/><circle cx="78" cy="112" r="5.5" fill="#3f86d0"/>' +
+    '<circle cx="60" cy="88" r="5" fill="#c8508a"/><circle cx="72" cy="56" r="4.5" fill="#ffc531"/>' +
+    '<circle cx="47" cy="78" r="4.5" fill="#2a8f88"/>' +
+    `<path d="${STAR}" fill="#ffc531" stroke="#d99a0e" stroke-width="1.6" stroke-linejoin="round"/>`,
+  'kerst-tree-art',
+);
 
 /** The snow cap on the logo's b, in the mark's own 96 x 96 frame (js/logo.js markSvg): along the top edge
  *  of the big orange scrap, with three small drips. */
@@ -105,18 +190,70 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   fill(count);
   doc.body.append(snow);
 
-  // the garland: as many swags as the screen is wide (100 px each, centred, the ends cut off), more after a resize
+  // the garland: one drawing as wide as the screen, drawn again after a resize and when the home screen
+  // shows (the settings button's box is only known while it is on the screen)
   const home = doc.getElementById('screen-home');
   const garland = doc.createElement('div');
   garland.className = 'kerst-garland';
   garland.setAttribute('aria-hidden', 'true');
-  const swags = () => {
-    const want = Math.ceil(Math.max(win.innerWidth || 0, 360) / (100 * scale)) + 2;
-    for (let k = garland.childElementCount; k < want; k++) garland.insertAdjacentHTML('beforeend', garlandSwag(k));
-  };
-  swags();
-  win.addEventListener('resize', swags);
   home?.prepend(garland);
+  let drawn = '';
+  const drape = () => {
+    const w = Math.max(win.innerWidth || 0, 320);
+    const g = garland.getBoundingClientRect();
+    let avoid = null;
+    for (const b of home?.querySelectorAll('.home-top button') || []) {
+      const r = b.getBoundingClientRect();
+      if (!r.width) continue;
+      const box = { x0: (r.left - g.left) / scale, y0: (r.top - g.top) / scale, x1: (r.right - g.left) / scale, y1: (r.bottom - g.top) / scale };
+      avoid = avoid ? { x0: Math.min(avoid.x0, box.x0), y0: Math.min(avoid.y0, box.y0), x1: Math.max(avoid.x1, box.x1), y1: Math.max(avoid.y1, box.y1) } : box;
+    }
+    const key = `${w} ${win.innerHeight} ${avoid ? Object.values(avoid).map(Math.round).join(',') : '-'}`;
+    if (key === drawn) return;
+    drawn = key;
+    const tail = Math.min(Math.max((win.innerHeight || 640) * 0.14, 50), 150) / scale;
+    const d = garlandSvg({ w: w / scale, tail, avoid });
+    garland.innerHTML = d.svg;
+    const art = garland.firstElementChild;
+    art.setAttribute('width', String(Math.round(d.width * scale)));
+    art.setAttribute('height', String(Math.round(d.height * scale)));
+  };
+  drape();
+
+  // the snow that settles while the home screen is open (Mark: "kan het blijven liggen zolang het scherm open
+  // is?"): a bank along the bottom edge that grows for a few minutes to its cap (css/style.css, a transform
+  // only), under the home screen, which ends above it (html.kerst #screen-home), so it never lies over a
+  // tile or a button; it starts again from nothing when the home screen comes back. Still and thin with
+  // reduced motion.
+  const floor = doc.createElement('div');
+  floor.id = 'kerst-floor';
+  floor.setAttribute('aria-hidden', 'true');
+  doc.body.append(floor);
+
+  // the Christmas tree on the home screen's background: in the free space beside the tiles on a wide screen
+  // (standing on the snow), else at the foot of the home screen, under the last section; none on a very
+  // narrow phone
+  const inner = home?.querySelector('.home-inner');
+  const tree = doc.createElement('span');
+  tree.id = 'kerst-tree';
+  tree.setAttribute('aria-hidden', 'true');
+  tree.innerHTML = TREE;
+  inner?.prepend(tree);
+  const placeTree = () => {
+    const w = win.innerWidth || 0;
+    const groups = doc.getElementById('tile-groups')?.getBoundingClientRect();
+    const side = groups && groups.width ? Math.min(groups.left, w - groups.right) : 0;
+    const where = side >= 110 * scale ? 'side' : w >= 340 * scale ? 'foot' : 'none';
+    tree.dataset.place = where;
+    if (where === 'side') tree.style.setProperty('--kerst-tree-w', `${Math.round(Math.min(200 * scale, side - 28 * scale))}px`);
+    else tree.style.removeProperty('--kerst-tree-w');
+  };
+  placeTree();
+  const onResize = () => {
+    drape();
+    placeTree();
+  };
+  win.addEventListener('resize', onResize);
 
   const mark = doc.getElementById('brand-mark');
   const cap = doc.createElement('span');
@@ -133,6 +270,8 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
 
   const setScreen = (name) => {
     snow.hidden = !snowScreen(name);
+    floor.hidden = name !== 'home'; // hidden it stops; shown again its animation starts from nothing
+    if (name === 'home') onResize();
   };
   setScreen(screen);
   changed();
@@ -142,9 +281,11 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
     setCount: fill,
     unmount() {
       doc.removeEventListener('visibilitychange', onVisible);
-      win.removeEventListener('resize', swags);
+      win.removeEventListener('resize', onResize);
       snow.remove();
       garland.remove();
+      floor.remove();
+      tree.remove();
       cap.remove();
       root.classList.remove('kerst', 'kerst-paused');
       changed();

@@ -12326,6 +12326,41 @@ def kerst_state(page):
         saved: (JSON.parse(localStorage.getItem('bubbels.save') || '{}').settings || {}).kerst, csp: window.__csp || [] }; }""")
 
 
+# Mark's wishes of 13 Dec 2026 20:22 (mail 1a270db696ccf34c): "Sneeuw mag iets duidelijker en kan het blijven liggen
+# zolang het scherm open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
+# The settled snow (#kerst-floor), the garland and the tree must never cover anything a child taps: the overlap of
+# their boxes with every button, tile and link on the home screen, as far as each is on the screen, is 0.
+KERST_COVER = """() => {
+  const home = document.querySelector('#screen-home').getBoundingClientRect();
+  const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const seen = (r) => ({ left: Math.max(r.left, home.left), top: Math.max(r.top, home.top), right: Math.min(r.right, home.right), bottom: Math.min(r.bottom, home.bottom) });
+  const taps = [...document.querySelectorAll('#screen-home :is(button, a, .tile), .overlay:not([hidden]) :is(button, a)')]
+    .filter((e) => e.getClientRects().length).map((e) => seen(e.getBoundingClientRect())).filter((r) => r.right > r.left && r.bottom > r.top);
+  const floorEl = document.querySelector('#kerst-floor');
+  const floor = floorEl && !floorEl.hidden ? floorEl.getBoundingClientRect() : null;
+  const bits = [...document.querySelectorAll('.kerst-garland svg > *')].map((e) => e.getBoundingClientRect());
+  const treeEl = document.querySelector('#kerst-tree');
+  const tree = treeEl && treeEl.getClientRects().length ? treeEl.getBoundingClientRect() : null;
+  const tiles = [...document.querySelectorAll('#screen-home .tile')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+  return { taps: taps.length, floor: floor ? taps.reduce((a, r) => a + area(r, floor), 0) : -1, floorH: floor ? Math.round(floor.height * 10) / 10 : 0,
+    garland: taps.reduce((a, r) => a + bits.reduce((b, g) => b + area(r, g), 0), 0), garlandBits: bits.length,
+    tree: tree ? tiles.reduce((a, r) => a + area(r, tree), 0) : 0, treePlace: treeEl ? treeEl.dataset.place : null,
+    treeOnTop: tree && tree.width ? (document.elementFromPoint(tree.left + tree.width / 2, tree.top + tree.height / 2) || {}).closest?.('#kerst-tree') != null : false }; }"""
+
+
+def kerst_cover(page, label, problems, scrolls=(0, 0.25, 0.5, 0.75, 1)):
+    """The settled snow, the garland and the tree over nothing a child taps, from the top to the end of the home
+    screen in quarters (their overlap with every button, tile and link is 0); the tree is never what a tap finds."""
+    for at in scrolls:
+        page.evaluate(f"(() => {{ const h = document.querySelector('#screen-home'); h.scrollTop = (h.scrollHeight - h.clientHeight) * {at}; }})()")
+        page.wait_for_timeout(120)
+        c = page.evaluate(KERST_COVER)
+        if c["floor"] != 0 or c["garland"] or c["tree"] or c["treeOnTop"] or not c["taps"] or not c["garlandBits"]:
+            problems.append(f"{label} (scrolled {at}): Kerstsfeer covers something to tap: {c}")
+    page.evaluate("document.querySelector('#screen-home').scrollTop = 0")
+    return c
+
+
 def kerst_off(browser, base, problems):
     """Kerstsfeer absent where it must be: as players get it (no ?test: the flag 'test' is off outside the
     test builds), with the flag forced off (a kill) in the window, and with the flag on outside the window.
@@ -12380,12 +12415,28 @@ def kerst_on(browser, base, problems):
         problems.append(f"{label}: {hit} flakes take a tap")
     if page.evaluate("getComputedStyle(document.querySelector('.kerst-garland')).pointerEvents") != "none":
         problems.append(f"{label}: the garland can take a tap")
+    # the snow settles: the bank along the bottom grows (a running transform animation), to its cap of 18 px; the
+    # garland is drawn around the settings button; the tree is on the page; none of it covers a tap
+    settle = page.evaluate("""() => { const f = document.querySelector('#kerst-floor'); const a = f && f.getAnimations()[0];
+      return { there: !!f && !f.hidden, pe: f && getComputedStyle(f).pointerEvents, running: !!a && a.playState === 'running', name: a && a.animationName,
+        h: f && f.offsetHeight, tree: !!document.querySelector('#screen-home #kerst-tree svg') }; }""")
+    if not (settle["there"] and settle["pe"] == "none" and settle["running"] and settle["name"] == "kerst-settle" and settle["h"] == 18 and settle["tree"]):
+        problems.append(f"{label}: the settling snow / tree: {settle}")
+    grow = page.evaluate("""async () => { const f = document.querySelector('#kerst-floor'); const h = () => f.getBoundingClientRect().height;
+      const a = h(); f.getAnimations()[0].currentTime = 90000; const b = h(); f.getAnimations()[0].currentTime = 400000; const c = h(); f.getAnimations()[0].currentTime = 0; return [a, b, c]; }""")
+    if not (grow[0] < 6 and grow[0] < grow[1] < grow[2] and abs(grow[2] - 18) < 0.5):
+        problems.append(f"{label}: the bank does not grow slowly to its cap: {grow}")
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 400000")  # at its cap
+    kerst_cover(page, label, problems)
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0].currentTime = 0")
     page.screenshot(path=str(SHOTS / "kerst-home-390x844.png"))
     # a tile under the snow: Bubbels' levels (a menu: snow), a level (play: none), back (snow)
     page.locator("#tile-bubbels").tap()  # Playwright fails the tap if anything over the tile would take it
     page.wait_for_selector("#screen-levels.active")
     if not kerst_state(page)["shown"]:
         problems.append(f"{label}: no snow on Bubbels' levels (a menu)")
+    if not page.evaluate("document.querySelector('#kerst-floor').hidden"):
+        problems.append(f"{label}: snow settles on Bubbels' levels (only the home screen keeps it)")
     page.screenshot(path=str(SHOTS / "kerst-menu-390x844.png"))
     page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
     page.wait_for_selector("#screen-game.active")
@@ -12399,11 +12450,19 @@ def kerst_on(browser, base, problems):
     page.wait_for_selector("#screen-vier-menu.active")
     if not kerst_state(page)["shown"]:
         problems.append(f"{label}: no snow on Vier op een rij's menu")
+    # the settled snow resets when the screen changes: back on the home screen it starts again from nothing
+    page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0]?.finish?.()")
+    page.locator("#screen-vier-menu [data-go='home'], #screen-vier-menu .bar button").first.tap()
+    page.wait_for_selector("#screen-home.active")
+    page.wait_for_timeout(150)
+    t = page.evaluate("(() => { const a = document.querySelector('#kerst-floor').getAnimations()[0]; return a ? [a.playState, a.currentTime] : null; })()")
+    if not t or t[0] != "running" or t[1] > 5000:
+        problems.append(f"{label}: back on the home screen the settled snow does not start again: {t}")
     start_page(page, base + "/index.html?test", label)
     # paused while the page is hidden
     page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
-    state = page.evaluate("[document.documentElement.classList.contains('kerst-paused'), getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState]")
-    if state != [True, "paused"]:
+    state = page.evaluate("[document.documentElement.classList.contains('kerst-paused'), getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState, getComputedStyle(document.querySelector('#kerst-floor')).animationPlayState]")
+    if state != [True, "paused", "paused"]:
         problems.append(f"{label}: hidden, the snow is {state}")
     page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
     if page.evaluate("getComputedStyle(document.querySelector('#kerst-snow .kf')).animationPlayState") != "running":
@@ -12439,6 +12498,9 @@ def kerst_on(browser, base, problems):
     st = kerst_state(page)
     if st["on"] or st["snow"] or st["garland"] or st["cap"] or st["saved"] is not False or not st["setting"]:
         problems.append(f"{label}: Uit leaves {st}")
+    left = page.evaluate("[!!document.querySelector('#kerst-floor'), !!document.querySelector('#kerst-tree'), getComputedStyle(document.querySelector('#screen-home')).bottom]")
+    if left != [False, False, "0px"]:
+        problems.append(f"{label}: Uit leaves the settled snow / tree / a shorter home screen: {left}")
     start_page(page, base + "/index.html?test", label)
     page.wait_for_timeout(300)
     st = kerst_state(page)
@@ -12473,6 +12535,11 @@ def kerst_reduced(browser, base, problems):
     st = kerst_state(page)
     if st["flakes"] or st["shown"] or not (st["garland"] and st["cap"]):
         problems.append(f"{label}: {st}")
+    # no snow falls, so none settles: a still, thin bank (no animation), still over nothing to tap
+    still = page.evaluate("(() => { const f = document.querySelector('#kerst-floor'); return f ? [f.getAnimations().length, Math.round(f.getBoundingClientRect().height * 10) / 10, document.querySelector('.kerst .tile-group')?.getAnimations({ subtree: true }).length] : null; })()")
+    if not still or still[0] or not (4 <= still[1] <= 10) or still[2]:
+        problems.append(f"{label}: the settled snow is not a still, thin bank: {still}")
+    kerst_cover(page, label, problems)
     page.screenshot(path=str(SHOTS / "kerst-reduced-390x844.png"))
     ctx.close()
     for w, h in ((844, 390), (1024, 768), (320, 568)):
@@ -12482,6 +12549,13 @@ def kerst_reduced(browser, base, problems):
         sw = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#screen-home').scrollWidth]")
         if max(sw) > w:
             problems.append(f"kerst {w}x{h}: sideways scroll {sw}")
+        page.evaluate("document.querySelector('#kerst-floor').getAnimations()[0]?.finish?.()")  # the bank at its cap
+        page.evaluate("document.querySelectorAll('.tile-group').forEach((g) => g.getAnimations({ subtree: true }).forEach((a) => a.finish()))")
+        c = kerst_cover(page, f"kerst {w}x{h}", problems)
+        expect = "none" if w < 340 else None
+        if expect and c["treePlace"] != expect:
+            problems.append(f"kerst {w}x{h}: the tree is {c['treePlace']} on a very narrow phone")
+        page.screenshot(path=str(SHOTS / f"kerst-home-{w}x{h}.png"))
         if errors:
             problems.append(f"kerst {w}x{h}: errors {errors[:2]}")
         ctx.close()
