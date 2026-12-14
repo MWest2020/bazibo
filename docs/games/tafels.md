@@ -54,7 +54,7 @@ Ages 6-10, in Leren, right after Kangoeroe op de getallenlijn.
 No clock, no timer, nothing faster with progress; the next sum comes only after a right answer. Stars count
 slips, never time: a miss or opening the light bulb is one slip a sum (the bulb counts once, and not after a
 miss). A round: at most one slip 3 stars, up to four 2, more 1 (`starsFor`). Each table gets the stars of its own
-sums in that round (`tableStars`), only ever raised, shown on its toggle once played.
+sums in that round (`tableStars`; a fact of two chosen tables, 10 × 5 with the 5 and the 10, counts for both), only ever raised, shown on its toggle once played.
 
 German writes the times sign as a dot ("7 · 8"), as German primary schools do (`tafels.times`).
 
