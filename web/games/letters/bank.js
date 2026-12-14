@@ -270,7 +270,7 @@ export const BUILD_WORDS = Object.freeze({
   de: Object.freeze({
     t1: Object.freeze([]),
     t2: Object.freeze(['hund', 'haus', 'ball', 'boot', 'baum', 'maus', 'igel', 'hase', 'gans', 'lamm', 'eule', 'bett', 'topf', 'bus', 'zug',
-      'buch', 'glas', 'dose', 'herz', 'mond', 'heu', 'keks', 'salz', 'brot', 'kuh', 'huhn', 'pilz', 'auto']),
+      'buch', 'glas', 'dose', 'herz', 'mond', 'burg', 'keks', 'salz', 'brot', 'kuh', 'huhn', 'pilz', 'auto']),
   }),
   en: Object.freeze({
     t1: Object.freeze(['sun', 'cat', 'dog', 'car', 'hen', 'pig', 'box', 'tin', 'log', 'bed', 'bus', 'mug', 'cap', 'pot']),

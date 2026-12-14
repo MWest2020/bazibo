@@ -130,6 +130,7 @@ export const GRID_BLOCK_DE = Object.freeze([
   'arsch', 'fick', 'fotze', 'hure', 'nutte', 'sau', 'kacke', 'scheis', 'pisse', 'titte', 'muschi', 'schwanz', 'pimmel', 'furz', 'kotz',
   'idiot', 'depp', 'doof', 'dumm', 'blod', 'spast', 'schwul', 'neger', 'porno', 'geil', 'nackt', 'hitler', 'teufel', 'holle', 'tod',
   'tot', 'mord', 'blut', 'leiche', 'grab', 'gift', 'waffe', 'bombe', 'krieg', 'messer', 'fett',
+  'kot', 'kack', 'pipi', 'popo', 'pups', 'wichs', 'mongo', 'hoden', 'sarg',
 ]);
 const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
 const GRID_BLOCKED_DE = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_DE])];

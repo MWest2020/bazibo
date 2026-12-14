@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-caf3f65d94';
+const VERSION = 'bubbels-b0c27da30b';
 const ASSETS = [
   './',
   'index.html',
@@ -682,7 +682,7 @@ const HASHES = {
   'games/klok/strings.js': '8e128b7ab9183111',
   'games/klok/time.js': '6aeeadcfbb1c4197',
   'games/letters/art.js': 'b59fc0385be46ace',
-  'games/letters/bank.js': '307af051c9e7faac',
+  'games/letters/bank.js': 'daa0083a86f02854',
   'games/letters/letters.css': '5b880b5f69f7bd24',
   'games/letters/letters.js': 'a8a56faead85a2a5',
   'games/letters/meta.js': 'a6b8e00892af3959',
@@ -772,12 +772,12 @@ const HASHES = {
   'games/verf/strings.js': '65708f88e765dc7e',
   'games/verf/verf.css': 'b30ef7edb57e7a05',
   'games/verf/verf.js': '362b5c1b48cfa6ae',
-  'games/woordzoeker/art.js': 'a9c248995da24226',
+  'games/woordzoeker/art.js': '3ac98b37a763e2db',
   'games/woordzoeker/meta.js': '663b24ac0ad01dcf',
-  'games/woordzoeker/rules.js': '33e1567903d4ad71',
+  'games/woordzoeker/rules.js': '3210335b583897f6',
   'games/woordzoeker/strings.js': 'f5cc2c6afad44126',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
-  'games/woordzoeker/woordzoeker.js': 'ee5e58d9909d96a6',
+  'games/woordzoeker/woordzoeker.js': '9b61d0da1b01048f',
   'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
   'games/aankleden/aankleden.js': '8c52f2aefa128ab3',
   'games/aankleden/art.js': 'f602effbce3580fe',

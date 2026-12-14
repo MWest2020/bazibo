@@ -528,7 +528,7 @@ export function createWoordzoeker(shell) {
       const b = cellBtn(r, c);
       b?.classList.add('start');
       b?.setAttribute('aria-pressed', 'true');
-      say(t('woordzoeker.start', { ch: game.p.grid[r][c] }));
+      say(t('woordzoeker.start', { ch: big(game.p.grid[r][c]) }));
       return;
     }
     const a = game.pending;
