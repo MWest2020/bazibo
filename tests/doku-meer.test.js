@@ -13,7 +13,7 @@ const load = (g) => {
 };
 
 test("the release flag: test only until Mark's live", () => {
-  assert.equal(RELEASE['doku-meer'], 'test');
+  assert.ok(RELEASE['doku-meer'] === 'test' || RELEASE['doku-meer'] === false, "'test' until Mark's live, or false after a kill");
 });
 
 test('a size opens only when every free puzzle of it has stars', () => {
@@ -47,6 +47,7 @@ test('both games ask freshOpen for the card, the play and the win card; the full
     assert.match(src, /const freshOpen = \(n\) => shell\.unlock\.owned \|\| \(isOn\('doku-meer'\) && freeSizeDone\(puzzles, store\.loadProgress\(meta\.id\)\.stars, n\)\);/, g);
     assert.match(src, /locked: !freshOpen\(n\),/, `${g}: the card`);
     assert.match(src, /if \(!freshOpen\(sizeOf\(key\)\)\) \{/, `${g}: playRandom`);
+    assert.match(src, /nav === token && freshOpen\(sizeOf\(key\)\)/, `${g}: a puzzle made in the background is kept only while still open`);
     assert.match(src, /if \(!shell\.unlock\.owned && tier && freshOpen\(done\.n\)\) \{/, `${g}: the win card`);
     assert.doesNotMatch(src, /locked: !shell\.unlock\.owned,/, `${g}: no card locked by ownership alone`);
   }

@@ -27632,6 +27632,55 @@ def doku_meer(browser, base, problems):
             if errors:
                 problems.append(f"{label} {game}: page errors {errors[:2]}")
             ctx.close()
+    # Dogudoku end to end, no full version: the last free 4x4 solved, its win card offers "Nog een" first and "Meer
+    # puzzels" (the offer, only OK on the web) still; "Nog een" plays a fresh 4x4 and solving it is counted; the next
+    # size's random card still offers the full version; with the flag off the 4x4 card does too
+    for on in (True, False):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"doku-meer": on}))
+        ctx.add_init_script(seeded({"version": 1, "games": {"dogudoku": {"stars": {"1": 3, "2": 3, "3": 3}}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        start_page(page, base + "/index.html?test", label)
+        page.locator("#tile-dogudoku").scroll_into_view_if_needed()
+        page.locator("#tile-dogudoku").tap()
+        page.wait_for_selector("#screen-dogudoku-levels.active")
+        cell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
+        if on:
+            choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
+            page.wait_for_timeout(300)
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button")
+            for r, c in enumerate(page.evaluate("window.__bubbels.dogu.puzzle()")["solution"]):
+                page.click(cell(r, c))
+            page.wait_for_timeout(1900)
+            buttons = page.locator("#ov-buttons button").all_inner_texts()
+            if buttons[:2] != ["Nog een", "Meer puzzels"]:
+                problems.append(f"{label}: the last free 4x4's win card offers {buttons}")
+            page.click("#ov-buttons button >> text=Nog een")
+            page.wait_for_selector("#screen-dogudoku.active", timeout=15000)
+            page.wait_for_timeout(400)
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button")
+            pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+            if not pz or pz["random"] != "s4":
+                problems.append(f"{label}: Nog een opened {pz}")
+            else:
+                for r, c in enumerate(pz["solution"]):
+                    page.click(cell(r, c))
+                page.wait_for_timeout(600)
+                if page.evaluate("window.__bubbels.dogu.randomSolved()").get("s4") != 1:
+                    problems.append(f"{label}: the fresh 4x4 was not counted {page.evaluate('window.__bubbels.dogu.randomSolved()')}")
+            page.wait_for_timeout(1300)
+            page.click("#ov-buttons button >> text=Puzzels")
+            page.wait_for_timeout(300)
+            sel = "#screen-dogudoku-levels .random-btn >> nth=1"
+        else:
+            sel = "#screen-dogudoku-levels .random-btn >> nth=0"
+        choose(page, sel, tap=True)
+        page.wait_for_timeout(250)
+        if card_buttons(page) != [TEXT["nl"]["ok"]] or page.is_visible("#screen-dogudoku.active"):
+            problems.append(f"{label} on={on}: a locked random card did not just offer OK ({card_buttons(page)})")
+        ctx.close()
 
 
 def woorden_meer(browser, base, problems):
