@@ -11226,8 +11226,8 @@ def kaart_flow(browser, base, problems):
 def kaart_de(browser, base, problems):
     """Germany with its 16 Länder (flag kaart-de, #263), at 390x844 with real input: on a de-DE device in German
     the menu shows Deutschland and opens on it; round de-t1-1 played by real mouse drags along the pieces, each
-    placement saying a small fact that names the Land; three stars saved; axe on the play screen; the capitals of
-    tier 3 named the German way (München). Without the flag: no Deutschland on a de-DE device, and an Austrian
+    placement saying a small fact that names the Land; three stars saved; axe on the play screen; the capitals in
+    German (München, Hannover). Ander land… names Germany with its flag on. Without the flag: no Deutschland on a de-DE device, and an Austrian
     (de-AT) or Swiss (de-CH) device never gets Germany as its own country. Screenshots shots/kaart-de-*."""
     label = "kaart de"
     ctx = km_context(browser, 390, 844, locale="de-DE", owned=True)
@@ -11273,9 +11273,10 @@ def kaart_de(browser, base, problems):
     if page.evaluate("window.__bubbels.kaart.stars()").get("de-t1-1") != 3:
         problems.append(f"{label}: de-t1-1 saved {page.evaluate('window.__bubbels.kaart.stars()')}")
     page.screenshot(path=str(SHOTS / "kaart-de-t1-win-390x844.png"))
-    names = page.evaluate("import('./games/kaart/packs.js').then((m) => m.loadPack('de')).then((p) => p.points.list.map((x) => x.en))")
-    if "Munich" not in names:
-        problems.append(f"{label}: the capitals are {names}")
+    # tier 3's capitals as a German child reads them (the strings the game says, kaart.p.de.<id>)
+    names = page.evaluate("import('./games/kaart/packs.js').then((m) => m.loadPack('de')).then((p) => import('./games/kaart/names-de.js').then((n) => p.points.list.map((x) => n.nameIn(x, 'de'))))")
+    if "München" not in names or "Hannover" not in names:
+        problems.append(f"{label}: the capitals in German are {names}")
     if errors or foreign:
         problems.append(f"{label}: errors {errors[:3]}, outside {foreign[:3]}")
     ctx.close()

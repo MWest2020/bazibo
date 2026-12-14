@@ -17,6 +17,7 @@ addStrings({
     'kaart.otherCountry': 'Ander land…',
     'kaart.countryTitle': 'Welk land?',
     'kaart.countryText': 'Er is een kaart van Nederland, de Verenigde Staten en het Verenigd Koninkrijk. Kies je eigen land, of geen.',
+    'kaart.countryTextDe': 'Er is een kaart van Nederland, de Verenigde Staten, het Verenigd Koninkrijk en Duitsland. Kies je eigen land, of geen.', // with Germany (kaart-de)
     'kaart.noCountry': 'Geen land',
     'kaart.tier.t1': 'leggen, met de lijnen',
     'kaart.tier.t0': 'leggen, met plaatjes',
@@ -107,6 +108,7 @@ addStrings({
     'kaart.otherCountry': 'Other country…',
     'kaart.countryTitle': 'Which country?',
     'kaart.countryText': 'There is a map of the Netherlands, the United States and the United Kingdom. Pick your own country, or none.',
+    'kaart.countryTextDe': 'There is a map of the Netherlands, the United States, the United Kingdom and Germany. Pick your own country, or none.', // with Germany (kaart-de)
     'kaart.noCountry': 'No country',
     'kaart.tier.t1': 'puzzle, with the borders',
     'kaart.tier.t0': 'puzzle, with pictures',
@@ -201,6 +203,7 @@ addStrings({
     'kaart.otherCountry': 'Anderes Land…',
     'kaart.countryTitle': 'Welches Land?',
     'kaart.countryText': 'Es gibt eine Karte der Niederlande, der Vereinigten Staaten und des Vereinigten Königreichs. Wähle dein eigenes Land, oder keins.',
+    'kaart.countryTextDe': 'Es gibt eine Karte der Niederlande, der Vereinigten Staaten, des Vereinigten Königreichs und von Deutschland. Wähle dein eigenes Land, oder keins.', // with Germany (kaart-de)
     'kaart.noCountry': 'Kein Land',
     'kaart.tier.t1': 'puzzeln, mit Linien',
     'kaart.tier.t0': 'puzzeln, mit Bildern',
@@ -229,7 +232,7 @@ addStrings({
     'kaart.fact.de.ST': 'Der Brocken in Sachsen-Anhalt ist mit 1141 Metern der höchste Berg Norddeutschlands.',
     'kaart.fact.de.NW': 'Kein Bundesland hat mehr Einwohner als Nordrhein-Westfalen. Der Kölner Dom ist 157 Meter hoch.',
     'kaart.fact.de.HE': 'Die Brüder Grimm, die Märchen sammelten, wurden in Hanau in Hessen geboren.',
-    'kaart.fact.de.TH': 'Auf einem Berg in Thüringen steht die Wartburg, eine Burg, über 900 Jahre alt.',
+    'kaart.fact.de.TH': 'Auf einem Berg in Thüringen steht die Wartburg, eine über 900 Jahre alte Burg.',
     'kaart.fact.de.SN': 'Im Erzgebirge in Sachsen macht man Nussknacker und andere Figuren aus Holz.',
     'kaart.fact.de.RP': 'Am Rhein in Rheinland-Pfalz stehen viele alte Burgen auf den Bergen.',
     'kaart.fact.de.SL': 'An der Saarschleife im Saarland macht die Saar eine große Kurve.',

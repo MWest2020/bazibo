@@ -180,7 +180,7 @@ test('kaart: a small region is picked by a tap on or right by it; open sea far f
 });
 
 test('kaart: a capital tap picks the nearest dot; an ocean tap picks by the water, never on land', () => {
-  for (const id of ['nl', 'europe', 'us', 'uk']) {
+  for (const id of ['nl', 'europe', 'us', 'uk', 'de']) {
     const pack = packs[id];
     const r = (FINGER * 1.4) / (phone(pack) * zoomFor(pack, phone(pack)));
     for (const p of pack.points.list) assert.equal(hitPoint(pack, p.at[0][0], p.at[0][1], r)?.id, p.id, `${id}: the dot of ${p.id}`);
@@ -377,7 +377,7 @@ test('kaart: Germany (flag kaart-de) only while its flag is on, by an exact tag 
       assert.ok(f && f.length > 30 && f.length <= 100, `${lang} ${g.id}: short enough for a small phone sideways`);
       assert.ok(f.includes(nameIn(g, lang)), `${lang} ${g.id} names its Land`);
     }
-    for (const lang of ['nl', 'en', 'de']) assert.ok(s[lang]['kaart.pack.de'], lang);
+    for (const lang of ['nl', 'en', 'de']) assert.ok(s[lang]['kaart.pack.de'] && /Duitsland|Germany|Deutschland/.test(s[lang]['kaart.countryTextDe']), lang);
   }
   // the numbers as the sources say them (docs/games/kaart.md)
   assert.match(s.de['kaart.fact.de.ST'], /1141 Metern/);

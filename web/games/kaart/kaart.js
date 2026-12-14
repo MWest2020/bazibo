@@ -236,7 +236,7 @@ export function createKaart(shell) {
     };
     shell.showOverlay({
       title: t('kaart.countryTitle'),
-      text: t('kaart.countryText'),
+      text: t(packOn('de') ? 'kaart.countryTextDe' : 'kaart.countryText'), // the text names Germany only while its flag is on
       buttons: [
         ...countryIds().map((id) => [t(`kaart.pack.${id}`), `big ${id === country() ? 'primary' : 'secondary'}`, choose(id)]),
         [t('kaart.noCountry'), `big ${country() ? 'secondary' : 'primary'}`, choose(null)],
