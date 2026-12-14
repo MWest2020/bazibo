@@ -15,8 +15,10 @@
 // service worker's cache and not in the apps (tools/site-only.mjs).
 //   node tools/gen-site.mjs           write the files
 //   node tools/gen-site.mjs --check   exit 1 when a file differs from what it would write (npm test runs it too)
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+//   node tools/gen-site.mjs --accept <dir>   the acceptance copy: the same pages with the texts of 'test' website flags
+//                                     in, into <dir> (a staged copy; never web/ or anything in it; tools/stage-accept.sh)
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES, GROUPS, WORD_GAMES } from '../web/js/games.js';
 import { released, RELEASE, TEST } from '../web/js/release.js';
@@ -34,8 +36,10 @@ for (const g of GAMES) await import(`../web/games/${g.id}/strings.js`);
 // run no script, so the flag works here: off, the text is left out; 'test', it is in the acceptance copy only, which
 // tools/stage-accept.sh writes again with `--accept <dir>` (never web/ itself, never production).
 let ACCEPT = false;
-/** Whether a website text behind flag `f` is on: for players (true), or in the acceptance copy ('test'). */
-export const textOn = (f) => released(f) || (ACCEPT && RELEASE[f] === TEST);
+let FLAGS = RELEASE;
+/** Whether a website text behind flag `f` is on: for players (true), or in the acceptance copy ('test'). `flags`,
+ *  `accept`: for the tests (a killed flag is false: off everywhere). */
+export const textOn = (f, flags = FLAGS, accept = ACCEPT) => released(f, flags) || (accept && flags[f] === TEST);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
 export const UPDATED = { nl: '12 december 2026', en: '12 December 2026' };
@@ -706,15 +710,30 @@ ${out.join('\n')}
 
 // ---------- all files ----------
 
-/** { path under web/: content } for every file this tool writes; `accept`: the acceptance copy's (textOn). */
-export function siteFiles({ accept = false } = {}) {
-  const was = ACCEPT;
+/** { path under web/: content } for every file this tool writes; `accept`: the acceptance copy's (textOn); `flags`: other
+ *  release flags for the website's texts (the tests). */
+export function siteFiles({ accept = false, flags = RELEASE } = {}) {
+  const was = [ACCEPT, FLAGS];
   ACCEPT = accept;
+  FLAGS = flags;
   try {
     return writeAll();
   } finally {
-    ACCEPT = was;
+    [ACCEPT, FLAGS] = was;
   }
+}
+
+/** Whether `target` is web/ or inside it (also through a symlink), where the acceptance copy must never go. */
+export function insideWeb(target) {
+  const inside = (a, b) => {
+    const r = relative(b, a);
+    return r === '' || (!r.startsWith('..') && !isAbsolute(r));
+  };
+  if (inside(resolve(target), resolve(WEB))) return true;
+  // the nearest part of the path that exists, resolved through symlinks
+  let p = resolve(target);
+  while (!existsSync(p) && dirname(p) !== p) p = dirname(p);
+  return inside(realpathSync(p), realpathSync(WEB));
 }
 
 function writeAll() {
@@ -752,7 +771,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   // the acceptance copy (tools/stage-accept.sh): the same pages with the website texts of 'test' flags in, written
   // into that copy only
   const out = process.argv[process.argv.indexOf('--accept') + 1];
-  if (!out || resolve(out) === resolve(WEB)) {
+  if (!out || out.startsWith('-') || insideWeb(out)) {
     console.error('usage: node tools/gen-site.mjs --accept <a staged copy of web/, never web/ itself>');
     process.exit(2);
   }

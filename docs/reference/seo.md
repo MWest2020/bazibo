@@ -40,8 +40,9 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
 - **A text behind a release flag** (a part of the website, `site-…` in `web/js/release.js`): the pages run no script, so
   the generator decides (`textOn`): `true` writes the text into `web/`; `'test'` leaves it out of `web/` and
   `tools/stage-accept.sh` writes the pages again into the acceptance copy with `node tools/gen-site.mjs --accept
-  <dir>` (it refuses `web/` itself), so the text shows on bazibo-accept and the PR previews only; production
-  (`tools/stage-prod.sh`) never runs it. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026): "€1 voor alles. Eén keer
+  <dir>` (it refuses `web/`, anything inside it, also through a symlink, and an option for a dir), so the text shows on
+  bazibo-accept and the PR previews only; production (`tools/stage-prod.sh`) never runs it. The acceptance cache name
+  includes `gen-site.mjs`'s checksum, so a changed website text alone reaches returning testers. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026): "€1 voor alles. Eén keer
   betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je
   kind." on `/nl/spellen/` and `/en/games/`, said plainer in every game page's "Gratis en volledig", and a line under
   the home tiles on the website only (main.js, never in an app) (`tests/site-een-euro.test.js`).
