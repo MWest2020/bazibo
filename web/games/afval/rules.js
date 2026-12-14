@@ -4,7 +4,7 @@
 // older child's round). A choice is right (the thing goes in) or not (it bounces back with a short
 // line, that bin is greyed for this thing, a mistake is counted once per thing); after MAX_TRIES the
 // right bin glows. Stars count mistakes only, never time.
-import { ITEMS, TIERS, TIER_IDS, itemById, tierOf } from './items.js';
+import { ITEMS, TIERS, TIER_IDS, itemById, tierOf, binOf } from './items.js';
 
 export const ROUNDS_PER_TIER = 6;
 export const ROUND_LEN = 6;
@@ -35,10 +35,11 @@ function shuffle(arr, rand) {
   return arr;
 }
 
-/** The things a tier may ask: up to its age, into its bins. `more`: the release flag `afval-meer` (items.js). */
-export function itemsFor(tier, more = false) {
+/** The things a tier may ask: up to its age, into its bins. `more`: the release flag `afval-meer`;
+ *  `de`: the German rule set (`afval-de` while the app speaks German; items.js). */
+export function itemsFor(tier, more = false, de = false) {
   const t = TIERS[tier];
-  return ITEMS.filter((it) => tierOf(it, more) <= t.n && t.bins.includes(it.bin));
+  return ITEMS.filter((it) => tierOf(it, more) <= t.n && t.bins.includes(binOf(it, de)));
 }
 
 /**
@@ -55,20 +56,20 @@ export function isFresh(it, tier, more = false) {
  * bin of the tier is in it (t3: the five at home and, in every round, the shop); from t2 on at least
  * half are things new at that tier; never one thing twice.
  */
-export function makeRound({ tier, seed, shown = null, more = false }) {
+export function makeRound({ tier, seed, shown = null, more = false, de = false }) {
   const t = TIERS[tier];
   if (!t) throw new Error(`afval: unknown tier ${tier}`);
   const rand = rng(seed);
   const fresh = (it) => isFresh(it, tier, more); // new at this tier
   // things not shown yet in this tier's rounds first (the menu's rounds go round all of them)
-  const pool = shuffle(itemsFor(tier, more).slice(), rand).sort((a, b) => (shown ? shown.has(a.id) - shown.has(b.id) : 0));
+  const pool = shuffle(itemsFor(tier, more, de).slice(), rand).sort((a, b) => (shown ? shown.has(a.id) - shown.has(b.id) : 0));
   const picked = [];
   const take = (it) => {
     if (it && !picked.includes(it) && picked.length < ROUND_LEN) picked.push(it);
   };
   // one of every bin first (the newest kind of thing for that bin when there is one)
   for (const bin of shuffle(t.bins.slice(), rand)) {
-    const own = pool.filter((it) => it.bin === bin);
+    const own = pool.filter((it) => binOf(it, de) === bin);
     take(own.find(fresh) || own[0]);
   }
   // then the tier's own things until they are at least half, then anything
@@ -84,17 +85,17 @@ const fixed = new Map();
  * prefers the things the tier's rounds before it did not show yet, so the menu's rounds together
  * show every thing of the tier (tested).
  */
-export function fixedRound(id, more = false) {
-  const key = `${id}|${more ? 1 : 0}`;
+export function fixedRound(id, more = false, de = false) {
+  const key = `${id}|${more ? 1 : 0}|${de ? 'de' : ''}`;
   if (fixed.has(key)) return fixed.get(key);
   const [tier, n] = String(id).split('-');
   if (!TIER_IDS.includes(tier) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
   const shown = new Set();
   for (let k = 1; k < Number(n); k++) {
-    for (const x of fixedRound(`${tier}-${k}`, more).items) shown.add(x);
-    if (shown.size >= itemsFor(tier, more).length) shown.clear(); // all shown: go round again
+    for (const x of fixedRound(`${tier}-${k}`, more, de).items) shown.add(x);
+    if (shown.size >= itemsFor(tier, more, de).length) shown.clear(); // all shown: go round again
   }
-  const r = makeRound({ tier, seed: hashSeed(`afval:${id}`), shown, more });
+  const r = makeRound({ tier, seed: hashSeed(`afval:${id}`), shown, more, de });
   fixed.set(key, r);
   return r;
 }
@@ -103,10 +104,10 @@ export function fixedRound(id, more = false) {
  * The child puts thing `id` into `bin`. Returns { right, why }: `why` is the line's key: the thing's
  * own reason when right; when not, the line names the bin that was tried.
  */
-export function judge(id, bin) {
+export function judge(id, bin, de = false) {
   const it = itemById(id);
   if (!it) return { right: false, why: null };
-  if (it.bin === bin) return { right: true, why: `afval.why.${id}` };
+  if (binOf(it, de) === bin) return { right: true, why: `afval.why.${id}` };
   return { right: false, why: `afval.not.${bin}` };
 }
 
@@ -120,8 +121,8 @@ export function startThing() {
   return { tried: [], help: false };
 }
 
-export function tryBin(st, id, bin) {
-  const r = judge(id, bin);
+export function tryBin(st, id, bin, de = false) {
+  const r = judge(id, bin, de);
   if (r.right) return { st, ...r, counted: false };
   if (st.tried.includes(bin)) return { st, ...r, counted: false, again: true };
   const tried = [...st.tried, bin];
