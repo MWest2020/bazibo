@@ -35,6 +35,7 @@ import { tileSvg as verf } from '../web/games/verf/art.js';
 import { tileSvg as kralen } from '../web/games/kralen/art.js';
 import { tileSvg as planeten } from '../web/games/planeten/art.js';
 import { bookTileSvg } from '../web/games/verhalen/art.js';
+import { tileSvg as weetjes } from '../web/games/weetjes/art.js';
 import { SHELVES as BOOKS } from '../web/games/verhalen/meta.js';
 import { tileSvg as woordzoeker } from '../web/games/woordzoeker/art.js';
 import { tileSvg as zweeds } from '../web/games/zweeds/art.js';
@@ -98,6 +99,7 @@ export function tilePictures() {
     verf: verf(),
     kralen: kralen(),
     planeten: planeten(),
+    weetjes: weetjes(),
     // Verhalen has no tile of its own: a book per collection on the Boekenplank (main.js buildTiles), `verhalen-<book>`
     ...Object.fromEntries(BOOKS.map((sh) => [`verhalen-${sh.id}`, bookTileSvg(sh)])),
     woordzoeker: woordzoeker(),

@@ -124,6 +124,7 @@
   <link rel="modulepreload" href="games/gevoelens/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/planeten/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verhalen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/weetjes/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verf/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/woordzoeker/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/meta.js" fetchpriority="low">
@@ -202,6 +203,7 @@
   <link rel="modulepreload" href="games/kralen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/planeten/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verhalen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/weetjes/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/woordzoeker/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/aankleden/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/strings.js" fetchpriority="low">
@@ -260,6 +262,7 @@
   <link rel="stylesheet" href="games/verf/verf.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/planeten/planeten.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/verhalen/verhalen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/weetjes/weetjes.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/woordzoeker/woordzoeker.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/zweeds/zweeds.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
@@ -2162,6 +2165,68 @@
           </button>
           <p id="vh-dots" class="vh-dots" role="img"></p>
           <button id="vh-next" class="btn icon vh-arrow" type="button" data-i18n-aria="verhalen.next" aria-label="Volgende bladzijde">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Weetjeskaarten / Dierenweetjes: the age, today's cards, and (full version) this week's cards -->
+    <section id="screen-weetjes-menu" class="screen" data-i18n-aria="games.weetjes" aria-label="Dierenweetjes">
+      <header class="bar">
+        <button id="weetjes-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="weetjes.menu">Dierenweetjes</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="weetjes-menu" class="menu wj-menu"></div></div>
+    </section>
+
+    <!-- Weetjeskaarten: a card at a time (the arrows, a swipe or the arrow keys), Klaar voor vandaag, the week's cards -->
+    <section id="screen-weetjes" class="screen" data-i18n-aria="games.weetjes" aria-label="Dierenweetjes">
+      <header class="bar">
+        <button id="weetjes-back" class="btn icon" type="button" data-i18n-aria="weetjes.menuBtn" aria-label="Terug naar de dierenweetjes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-title">
+          <h2 id="wj-title" class="wj-title"></h2>
+          <p id="wj-sub" class="bar-sub"></p>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="wj-stage" class="wj-stage">
+        <div id="wj-card" class="wj-card" role="group" aria-labelledby="wj-name">
+          <button id="wj-art" class="wj-art" type="button" aria-label="Tik op het dier"></button>
+          <div class="wj-words" aria-live="polite">
+            <h3 id="wj-name" class="wj-name"></h3>
+            <p id="wj-text" class="wj-text"></p>
+            <p id="wj-more" class="wj-more" hidden></p>
+          </div>
+        </div>
+        <p id="wj-status" class="wj-status" aria-live="polite"></p>
+        <div id="wj-done" class="wj-done" hidden>
+          <h3 class="wj-done-title" data-i18n="weetjes.doneTitle">Klaar voor vandaag!</h3>
+          <p class="wj-done-text" data-i18n="weetjes.doneText">Morgen liggen er nieuwe kaarten voor je klaar.</p>
+          <div class="wj-do">
+            <p class="wj-do-head" data-i18n="weetjes.doHead">Iets om te doen</p>
+            <p id="wj-do-text" class="wj-do-text"></p>
+          </div>
+          <div class="wj-done-actions">
+            <div class="wj-done-buttons">
+              <button id="wj-again" class="btn big secondary" type="button" data-i18n="weetjes.again">Nog eens bekijken</button>
+              <button id="wj-done-back" class="btn big primary" type="button" data-i18n="weetjes.back">Terug</button>
+            </div>
+            <div id="wj-done-week" class="wj-done-week"></div>
+          </div>
+        </div>
+        <div id="wj-grid" class="wj-grid" hidden></div>
+        <nav id="wj-nav" class="wj-nav" data-i18n-aria="weetjes.cards" aria-label="Kaarten">
+          <button id="wj-prev" class="btn icon wj-arrow" type="button" data-i18n-aria="weetjes.prev" aria-label="Vorige kaart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p id="wj-dots" class="wj-dots" role="img"></p>
+          <button id="wj-next" class="btn icon wj-arrow" type="button" data-i18n-aria="weetjes.next" aria-label="Volgende kaart">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </nav>
