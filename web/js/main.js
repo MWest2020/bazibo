@@ -9,6 +9,8 @@ import { useLargeScreens, largeSheets, uiScale } from './groot.js';
 import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
+import { setupSections } from './sections-ui.js';
+import { shownSections } from './sections.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
@@ -733,12 +735,34 @@ function showTilesForLang() {
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
   }
-  for (const section of document.querySelectorAll('#tile-groups .tile-group')) section.hidden = !section.querySelector('.tile:not([hidden])');
-  if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen
+  // Onderdelen op het beginscherm (flag 'ouders-secties'): a section a parent switched off hides too
+  const on = sectionsUi ? shownSections(presentSections(), sectionsUi.hidden()) : null;
+  for (const section of document.querySelectorAll('#tile-groups .tile-group')) {
+    const off = !!on && GROUP_IDS.has(section.dataset.group) && !on.includes(section.dataset.group);
+    if (section.hidden !== (off || !section.querySelector('.tile:not([hidden])'))) changed = true;
+    section.hidden = off || !section.querySelector('.tile:not([hidden])');
+  }
+  if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen (not those of a section that is off)
   else if (changed) layoutTiles();
 }
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
+// Onderdelen op het beginscherm (sections-ui.js), set up in boot() only with its flag on
+let sectionsUi = null;
+const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
+/** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
+function presentSections() {
+  return GROUPS.map((g) => g.id).filter((id) => tilesOfSection(id).length);
+}
+function tilesOfSection(id) {
+  return [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .tile[data-game]`)].filter((tile) => !hiddenForLang(tile.dataset.game, getLang()));
+}
+/** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
+function inSectionOff(id) {
+  if (!sectionsUi) return false;
+  const group = GAMES.find((g) => g.id === id)?.group;
+  return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
+}
 showTilesForLang();
 
 /** Each game's screens take the colour of its group (data-group; the tokens in style.css): the
@@ -957,7 +981,7 @@ function shellFor(gameId) {
   }
   if (gameId === 'aankleden') {
     Object.assign(shell, {
-      openGame: (id) => SHOWN.some((g) => g.id === id) && !hiddenForLang(id, getLang()) && startGame(id), // "Naar Tekenen" when there are no drawings yet; never a game switched off
+      openGame: (id) => SHOWN.some((g) => g.id === id) && !hiddenForLang(id, getLang()) && !inSectionOff(id) && startGame(id), // "Naar Tekenen" when there are no drawings yet; never a game switched off
     });
   }
   return shell;
@@ -1547,6 +1571,27 @@ async function boot() {
     // (not the iOS app: there a code is only typed or pasted in Settings, so a transfer never carries one in)
     onCode: unlock.kind === 'code' || playCode() ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
   });
+  // Onderdelen op het beginscherm (release flag 'ouders-secties', 'test' until Mark's "live"): only with the flag on
+  // is any of it built (the block in Settings, its screen), and only then are sections switched off
+  if (isOn('ouders-secties')) {
+    sectionsUi = setupSections({
+      $,
+      t,
+      store,
+      groups: GROUPS,
+      present: presentSections,
+      namesOf: (id) => tilesOfSection(id).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
+      markOf: (id) => (id === 'books' ? SHELF_MARK : markSvg(id)),
+      askParent,
+      hideOverlay,
+      show,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+      onChange: () => showTilesForLang(),
+    });
+    onLangChange(() => sectionsUi.render());
+  }
   renderLanguage();
   drawTileArt();
   drawDoguTile();

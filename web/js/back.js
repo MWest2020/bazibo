@@ -122,6 +122,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'drums-list') return 'drums-list-back';
   if (screen === 'transfer') return 'settings';
   if (screen === 'about') return 'settings';
+  if (screen === 'sections') return 'settings'; // Onderdelen op het beginscherm (flag 'ouders-secties')
   if (screen === 'home') return 'exit';
   return 'home';
 }
