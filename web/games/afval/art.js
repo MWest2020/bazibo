@@ -2,7 +2,7 @@
 // thing to sort, the bins (wheelie bins in the common Dutch colours with a sign on the front, the
 // bottle bank, the shop's collection box), and the home tile. The bins are told apart by their
 // sign as well as their colour, so colour-blind children and children who do not read can sort.
-import { BINS } from './items.js';
+import { BINS, BINS_DE } from './items.js';
 import { isOn } from '../../js/release.js';
 
 const INK = '#28245c';
@@ -80,14 +80,24 @@ const SIGN = {
   winkel: `<rect x="-6" y="-6" width="12" height="16" rx="2" fill="#fff"/><rect x="-3" y="-9" width="6" height="3" fill="#fff"/><path d="M-1 0l-2 4h3l-1 4 4-6h-3l1-2z" fill="#963231"/>`,
 };
 
+// The German rule set's own signs: the Gelbe Tonne's packaging sign in dark ink (white on yellow is too
+// faint), the Biotonne's leaf vein in its own brown.
+const SIGN_DE = {
+  gft: SIGN.gft.replace('#256b2f', '#5a3a1f'),
+  pmd: SIGN.pmd.replaceAll('#fff', '#4a3b00').replace('#b45d10', '#f2c81f'),
+};
+
 /**
  * A bin (viewBox 0 0 80 92): a wheelie bin with a lid, the bottle bank with round holes, or the
  * shop's collection box with a battery sign; the sign on the front in white. `cls` on the lid lets
  * CSS open it (`af-lid`).
  */
-export function binSvg(id) {
-  const b = BINS[id] || BINS.rest;
-  const sign = `<g transform="translate(40 52) scale(1.25)">${SIGN[id] || ''}</g>`;
+export function binSvg(id, de = false) {
+  const set = de ? BINS_DE : BINS;
+  const b = set[id] || set.rest;
+  // the German rule set (`afval-de`): the Biotonne brown, the Gelbe Tonne yellow with its sign in ink
+  const own = de && SIGN_DE[id];
+  const sign = `<g transform="translate(40 52) scale(1.25)">${own || SIGN[id] || ''}</g>`;
   if (id === 'glas') {
     return `<svg viewBox="0 0 80 92" aria-hidden="true"><path d="M8 88V40C8 20 22 8 40 8s32 12 32 32v48z" fill="${b.colour}" stroke="${b.dark}" stroke-width="3"/><circle cx="26" cy="28" r="6" fill="${b.dark}"/><circle cx="54" cy="28" r="6" fill="${b.dark}"/><g class="af-lid"></g>${sign}<path d="M4 88h72" stroke="${b.dark}" stroke-width="4" stroke-linecap="round"/></svg>`;
   }
@@ -98,8 +108,8 @@ export function binSvg(id) {
 }
 
 /** The how-to and menu picture: three bins with things going in. */
-export function howSvg() {
-  const bins = ['gft', 'papier', 'glas'].map((id, k) => `<g transform="translate(${10 + k * 76} 34) scale(0.78)">${binSvg(id).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`).join('');
+export function howSvg(de = false) {
+  const bins = ['gft', 'papier', 'glas'].map((id, k) => `<g transform="translate(${10 + k * 76} 34) scale(0.78)">${binSvg(id, de).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`).join('');
   return `<svg viewBox="0 0 240 110" aria-hidden="true">${bins}<g transform="translate(22 0) scale(0.5)">${ITEM_ART.banaan}</g><g transform="translate(98 0) scale(0.5)">${ITEM_ART.krant}</g><g transform="translate(174 0) scale(0.5)">${ITEM_ART.jampot}</g></svg>`;
 }
 

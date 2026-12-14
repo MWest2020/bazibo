@@ -43,6 +43,40 @@ export const BINS = Object.freeze({
 });
 export const BIN_IDS = Object.freeze(Object.keys(BINS));
 
+/**
+ * The German rule set (#262; Mark's answer to the digest, 14 Dec 2026), behind the release flag
+ * `afval-de` and only while the app speaks German: the same bins by id, as Germany names and colours
+ * them, after the Umweltbundesamt's poster "Wir trennen unseren Abfall" (umweltbundesamt.de, version of
+ * 23 Mar 2026, docs/games/afval.md) and the dual systems' "Mülltrennung wirkt" table for children
+ * (muelltrennung-wirkt.de, 31 Oct 2025):
+ *   gft     the Biotonne (brown): kitchen waste (fruit, vegetables, food scraps, tea bags, egg shells)
+ *           and garden waste (grass, hedge cuttings)
+ *   papier  Altpapier, the blue bin: paper, cardboard, empty paper packaging; never drink cartons
+ *   pmd     the Gelbe Tonne / Gelber Sack (yellow): every empty packaging that is not glass or paper,
+ *           of plastic, metal (aluminium, tinplate) or composites, drink cartons too. So in Germany a
+ *           styrofoam packaging piece and a plastic fruit net are packaging (Gelbe Tonne), where Milieu
+ *           Centraal puts them with the rest.
+ *   glas    the Altglascontainer: empty glass packaging without a deposit (jars, bottles), never
+ *           drinking glasses, crockery or crystal
+ *   rest    the Restmüll (grey): what cannot be recycled (nappies, hygiene things)
+ *   winkel  back to the shop: batteries into the collection box wherever batteries are sold; small
+ *           electrical things (under 25 cm) back to the larger shops that sell them, or the Wertstoffhof
+ * Some towns have a Wertstofftonne (packaging and other plastic and metal together): the game teaches the
+ * Gelbe Tonne, which every town has, and the doc page says so. Everything else of the list keeps its bin.
+ */
+export const BINS_DE = Object.freeze({
+  ...BINS,
+  gft: Object.freeze({ colour: '#8a5a35', dark: '#5a3a1f' }),
+  pmd: Object.freeze({ colour: '#f2c81f', dark: '#8a6d00' }),
+});
+/** Where a thing goes in Germany when that differs from the Dutch bin. */
+export const DE_BIN = Object.freeze({ piepschuim: 'pmd', netje: 'pmd' });
+/** The texts the German rule set says its own way: `afval.<key>` becomes `afval.de.<key>` (strings.js). */
+export const DE_TEXT = Object.freeze([
+  'bin.gft', 'bin.pmd', 'not.gft', 'not.pmd', 'how.t1', 'how.t2', 'how.t3',
+  ...['piepschuim', 'netje', 'melkpak', 'shampoo', 'yoghurt', 'blik', 'chips', 'bakje', 'jampot', 'appelmoes', 'augurken', 'zaklamp', 'telefoon'].map((id) => `why.${id}`),
+]);
+
 /** [id, bin, tier]: the tier is the youngest age it is asked at (1: 3-5, 2: 6-7, 3: 8-10). */
 const RAW = [
   ['banaan', 'gft', 1],
@@ -95,6 +129,8 @@ export const ITEMS = Object.freeze(
 );
 export const ITEM_IDS = Object.freeze(ITEMS.map((it) => it.id));
 export const itemById = (id) => ITEMS.find((it) => it.id === id) || null;
+/** The bin of a thing: the Dutch one, or with `de` (the German rule set) Germany's. */
+export const binOf = (it, de = false) => (de && DE_BIN[it.id]) || it.bin;
 
 /** The youngest tier a thing is asked at: with `afval-meer` on (`more`), a `young` thing from 3-5; a `more` thing never without it (Infinity). */
 export function tierOf(it, more = false) {
