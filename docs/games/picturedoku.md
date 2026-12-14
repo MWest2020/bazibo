@@ -23,12 +23,14 @@ in `art.js`, the screen in `picturedoku.js`).
   all again. 10 are free, the easiest of every size (4 / 4 / 2).
 
 **A fresh puzzle once the levels are done?** (Mark's mail of 8 Dec 2026: "als elke keer een andere
-puzzel zou als je de levels hebt uitgespeeld de default moeten zijn", built for the word games, see
-[Woordzoeker](woordzoeker.md)): not here, by decision. Picturedoku's menu puzzles are made and proven
-beforehand (`npm run puzzles`: exactly one solution each), no word repeats, and a fresh puzzle is
-already the full version's endless play (the "Nieuwe puzzel" card, made on the device); giving fresh
-puzzles after the free ones would give that away. The question is open for Mark in issue #269
-(default: as it is).
+puzzel zou als je de levels hebt uitgespeeld de default moeten zijn", built first for the word games, see
+[Woordzoeker](woordzoeker.md)). Asked in issue #269 whether Picturedoku should do it too, also for free, Mark answered
+"Doe maar" (reply to the digest, 14 Dec 2026). With the release flag `'doku-meer'` (`'test'` until his "live";
+shared with Dogudoku): once every free puzzle of a size has stars, that
+size's random card opens without the full version (`freeSizeDone` in `web/js/random.js`), and the win card of a free
+puzzle of that size offers "Nieuwe puzzel" first. Every size has free puzzles, so each can open this way; the
+puzzles themselves are the same on-device generator as the full version's endless play (`tests/picturedoku.solvable.test.js`
+covers it). Off: the random cards stay the full version's. Tests: `tests/doku-meer.test.js`; smoke `doku_meer`.
 
 ## Rules and internals (from AGENTS.md)
 

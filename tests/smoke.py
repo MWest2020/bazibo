@@ -27596,6 +27596,44 @@ def meer_overlay_ok(page):
         page.wait_for_timeout(150)
 
 
+def doku_meer(browser, base, problems):
+    """Dogudoku and Picturedoku with 'doku-meer' (#269), 390x844, no full version: with every free 4x4 puzzle starred
+    the 4x4 random card is open (the next size's still locked), a tap plays a fresh puzzle; with the flag off the
+    same card is locked. Screenshots `shots/doku-meer-*`."""
+    label = "doku-meer"
+    stars = {"dogudoku": {"1": 3, "2": 3, "3": 2, "4": 3}, "picturedoku": {"1": 3, "2": 3, "3": 3, "4": 1}}
+    for on in (True, False):
+        for game, screen, title in (("dogudoku", "dogudoku-levels", "#dogu-title"), ("picturedoku", "picturedoku-levels", "#pdoku-title")):
+            ctx = browser.new_context(locale="nl-NL", **PHONE)
+            ctx.add_init_script(release_on({"doku-meer": on}))
+            ctx.add_init_script(seeded({"version": 1, "games": {game: {"stars": stars[game]}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{game}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{game}").tap()
+            page.wait_for_selector(f"#screen-{screen}.active")
+            page.wait_for_timeout(200)
+            locks = page.eval_on_selector_all(f"#screen-{screen} .random-btn", "els => els.map((e) => e.classList.contains('locked'))")
+            if not locks:
+                problems.append(f"{label} {game}: no random cards")
+            elif on and (locks[0] or not all(locks[1:])):
+                problems.append(f"{label} {game}: with the free 4x4 done the cards are locked {locks}")
+            elif not on and not all(locks):
+                problems.append(f"{label} {game}: with the flag off a card is open {locks}")
+            if on:
+                page.screenshot(path=str(SHOTS / f"doku-meer-{game}.png"))
+                page.locator(f"#screen-{screen} .random-btn").first.tap()
+                page.wait_for_selector(f"#screen-{game}.active", timeout=15000)
+                page.wait_for_timeout(300)
+                if page.inner_text(title).strip() != "Willekeurig":
+                    problems.append(f"{label} {game}: the card opened {page.inner_text(title)!r}")
+            if errors:
+                problems.append(f"{label} {game}: page errors {errors[:2]}")
+            ctx.close()
+
+
 def woorden_meer(browser, base, problems):
     """The word games with the release flags letters-meer, zweeds-meer, woordzoeker-meer and doolhof-meer
     on (Mark's mail of 8 Dec 2026: more words and pictures, "nodig voor de speelbaarheid", and "elke keer
@@ -28250,6 +28288,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
+         "doku-meer": (doku_meer,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -28424,6 +28463,7 @@ FULL_RUN = [
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),
+    ("doku_meer", doku_meer),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),

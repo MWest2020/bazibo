@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-8137f9539e';
+const VERSION = 'bubbels-5fdfd798ea';
 const ASSETS = [
   './',
   'index.html',
@@ -489,7 +489,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '90d3d20aca5df10e',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'cd1e7012b1aa504b',
+  'js/release.js': '36d11072506279d7',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '9f31568b1a0e2923',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -510,7 +510,7 @@ const HASHES = {
   'js/free-only.js': 'f28c0cf6f5e5e2bf',
   'js/parental-gate.js': '76c77d298194457f',
   'js/back.js': 'd9604a22e92c3a71',
-  'js/random.js': 'd61efce83597a1aa',
+  'js/random.js': '974beed960689f96',
   'js/fold.js': '4f4062de43290db8',
   'js/menu.js': '28fac5459d1643ed',
   'js/transfer.js': '540e1b54ef9182cd',
@@ -544,7 +544,7 @@ const HASHES = {
   'games/bubbels/strings.js': '16d0d8648378ecfa',
   'games/dogudoku/art.js': 'b048b06a6e5ffa1e',
   'games/dogudoku/dogudoku.css': 'ea819a3fc184e882',
-  'games/dogudoku/dogudoku.js': 'e52c2bed2e00e7a1',
+  'games/dogudoku/dogudoku.js': '818b3556a97de702',
   'games/dogudoku/meta.js': '7f2fa0ff5672f280',
   'games/dogudoku/generate.js': '19272a7348304bbf',
   'games/dogudoku/puzzles.json': 'e7767cf86faeee06',
@@ -555,7 +555,7 @@ const HASHES = {
   'games/picturedoku/meta.js': '05d7ed1f71555bb9',
   'games/picturedoku/generate.js': '6ed0a1bdd9285134',
   'games/picturedoku/picturedoku.css': '04e4996ca52170e5',
-  'games/picturedoku/picturedoku.js': '72e741088a0ceedc',
+  'games/picturedoku/picturedoku.js': '7e35dd64faa2e1f9',
   'games/picturedoku/puzzles.json': '381a4c5307c9347a',
   'games/picturedoku/rules.js': '1aef1d1f9fd83b5f',
   'games/picturedoku/strings.js': '1f590f5214a0a104',

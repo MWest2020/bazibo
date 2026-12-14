@@ -65,3 +65,5 @@ offer over the game's list (`shell.show(<list>)`, then the offer), never over th
 right. The test hook `window.__bubbels` only exists with `?test` in the address; so does the web
 code's test key (`window.__baziboUnlockTestKey`, `__baziboUnlockTestRevoked`, set by the smoke
 test's init script, never by a link).
+
+Dogudoku and Picturedoku after their free puzzles (`tests/smoke.py doku-meer`; flag `doku-meer`, forced on and off there): `doku_meer` (with the free 4x4 puzzles starred and no full version the 4x4 random card is open and plays a fresh puzzle, the next size's stays locked; off: every card locked).

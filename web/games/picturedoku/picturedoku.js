@@ -15,7 +15,8 @@ import { pictureSvg, numberSvg } from './art.js';
 import * as input from './input.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
-import { makeRandom, newSeed, randomCard } from '../../js/random.js';
+import { makeRandom, newSeed, randomCard, freeSizeDone } from '../../js/random.js';
+import { isOn } from '../../js/release.js';
 import { RANDOM_TIERS } from './generate.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead } from '../../js/menu.js';
@@ -68,6 +69,9 @@ export function createPicturedoku(shell) {
   let nav = 0; // counts screen changes: a random puzzle that arrives after the child left is dropped
 
   const locked = (p) => !p.free && !shell.unlock.owned;
+  // fresh puzzles of size n: the full version, or (flag 'doku-meer', #269) every free puzzle of that size has stars
+  const freshOpen = (n) => shell.unlock.owned || (isOn('doku-meer') && freeSizeDone(puzzles, store.loadProgress(meta.id).stars, n));
+  const sizeOf = (key) => RANDOM_TIERS.find((x) => x.key === key)?.n;
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const asNumbers = () => numbersOn() && current && current.n > 4;
   const art = (v, opts) => (asNumbers() ? numberSvg(v, opts) : pictureSvg(v, opts));
@@ -110,7 +114,7 @@ export function createPicturedoku(shell) {
           randomCard({
             t,
             tap,
-            locked: !shell.unlock.owned,
+            locked: !freshOpen(n),
             solved: store.loadRandomSolved(meta.id)[tier.key] || 0,
             onPlay: () => playRandom(tier.key),
             onLocked: () => shell.offerUnlock(t('random.lead')),
@@ -168,7 +172,7 @@ export function createPicturedoku(shell) {
    * back first; `fresh` makes a new one, `seed` a given one (tests).
    */
   async function playRandom(key, { fresh = false, seed = null } = {}) {
-    if (!shell.unlock.owned) {
+    if (!freshOpen(sizeOf(key))) {
       shell.offerUnlock(t('random.lead'));
       return;
     }
@@ -181,7 +185,7 @@ export function createPicturedoku(shell) {
     randomBusy = true;
     try {
       const token = nav;
-      const p = await makeRandom(shell, 'picturedoku', 'randomPuzzle', [key, seed ?? newSeed()], { stillWanted: () => nav === token && shell.unlock.owned });
+      const p = await makeRandom(shell, 'picturedoku', 'randomPuzzle', [key, seed ?? newSeed()], { stillWanted: () => nav === token && freshOpen(sizeOf(key)) });
       if (!p) return;
       p.random = key;
       randomKept.set(key, p);
@@ -605,6 +609,12 @@ export function createPicturedoku(shell) {
       // "Later" (or the gate, or the store) lands there and not on the solved board
       text = `${t('pdoku.winText')} ${t('pdoku.lastFree')}`;
       buttons.push([t('pdoku.more'), 'big primary', () => (shell.show('picturedoku-levels'), offer())]);
+    }
+    // all the free puzzles of this size done (flag 'doku-meer', #269): a fresh one of this size first, free
+    const tier = RANDOM_TIERS.find((x) => x.n === done.n);
+    if (!shell.unlock.owned && tier && freshOpen(done.n)) {
+      for (const b of buttons) b[1] = 'big secondary';
+      buttons.unshift([t('random.new'), 'big primary', () => playRandom(tier.key, { fresh: true })]);
     }
     buttons.push([t('pdoku.puzzles'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('picturedoku-levels')]);
     shell.showOverlay({
