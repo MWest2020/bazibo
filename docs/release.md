@@ -49,7 +49,11 @@ Android Studio brings the JDK and the SDK.
      Mark: "Verder mag kerst live"; the first builds from 0dc83c9 never reached a store), never replacing a version
      in review (watcher `bz-1192-watch`). Google Play: submitted once production 1.19.1 is PUBLISHED. App Store: Apple
      approved 1.19.1 on 13 Dec 2026, so 1.19.2 is submitted as soon as the App Review code is minted (through jumpy). The next
-     release is 1.20.0 or later, version code 25 or higher. Since 1.19.0 the App Store description and promotional text are
+     release is 1.20.0 or later, version code 25 or higher. **1.20.0 carries what went live on bazibo.nl after
+     69b4ac7** and is not in 1.19.2 (which stays as built, not rebuilt): the art polish (`kunst-polish: true`, Mark's mail
+     of 14 Dec 2026, 12:04: "top, mag live . kunst live"), De rollende rijstbal's song and part 2 (`verhalen-omusubi2:
+     true`, his reply to the digest of 14 Dec 2026: "Live zetten") and Kerstsfeer as he asked on 13 Dec (#399); its
+     release notes name them. Since 1.19.0 the App Store description and promotional text are
      the ones in `store/` too (they still said 27 games).
    - Build a store release from `origin/production`, not from main: it is what bazibo.nl players have,
      and parts on `'test'` stay off (`tools/check-no-test-build.mjs`). Android: a worktree at that

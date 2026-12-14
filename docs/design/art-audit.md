@@ -8,7 +8,8 @@ every other game, the same way: render every picture, look at each one, have a s
 merge the two lists, reject what is not a defect with its reason, and redraw only what is really wrong, in our own
 style, keeping the character of the art. Everything redrawn sits behind the release flag `'kunst-polish'`
 ([release flags](../reference/release-flags.md)); with the flag off every picture is byte for byte what production draws
-(checked over all 1261 SVG pictures on 14 Dec 2026).
+(checked over all 1261 SVG pictures on 14 Dec 2026). Live since Mark's mail of 14 Dec 2026, 12:04: "top, mag live .
+kunst live" (#405), on bazibo.nl and in the store version after 1.19.2.
 
 ## How it was looked at
 

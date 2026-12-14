@@ -129,11 +129,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   deels vrij"): `'verhalen-lage-landen'`, Verhalen's second shelf Uit de Lage Landen, six stories of the Netherlands and
   Flanders (two free), the end page on Kaartpuzzel's map of the Netherlands ([Verhalen](../games/verhalen.md#uit-de-lage-landen-the-second-shelf);
   smoke part `verhalen_lage_landen`). On, it is a book of its own on the Boekenplank (a tile drawn as a book, opening its own story list), and its line on Plannen / Roadmap shows (`data-release`). Off: no such book. Smoke parts that count the books force it off where they check one book less (`VERHALEN_ON`, `ESOPET_ON`).
-  `'test'`, waiting for his "live" (his mail of 11 Dec 2026, 15:44: "moge de muizen omusubi kororin zingen (tekst zegt
+  On since 14 Dec 2026 (his reply to the digest of 14 Dec 2026: "Live zetten"; #342; on bazibo.nl and in the store
+  version after 1.19.2), `'test'` before (his mail of 11 Dec 2026, 15:44: "moge de muizen omusubi kororin zingen (tekst zegt
   het) en het heeft een vervolg met een buurman. Die moeten we ook doen. Kiddy version"): `'verhalen-omusubi2'`, De
   rollende rijstbal with the mice's song as a sung line on pages 3, 4 and 7 and its second part, the neighbour, as a
   gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
-  part `verhalen_omusubi`). Off: the story as it is live, five stories on the shelf.
+  part `verhalen_omusubi`). Off (after a kill): the first part without the song, five stories on the shelf. In the apps
+  from the first store version built with it `true`, the one after 1.19.2 (1.20.0).
   On since 12 Dec 2026 (his mail of 12:59, after trying the boards per age and the dot-to-dot lines of #359: "Top zo
   goed, mag live"), `'test'` before (his chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub
   klaar"): the game `kamertje` (Kamertje verhuren / Dots and Boxes / Käsekästchen, in Bordspellen after Tijgers en
@@ -183,11 +185,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
   off (`DEFAULTS_OFF`). In the apps from store version 1.19.2, the first built with it `true`. It returns by itself
   on 13 December next year while the flag stays `true`: decide in January whether to set it `false`.
-  `'test'` since 14 Dec 2026 (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …
+  On since 14 Dec 2026 (his mail of 12:04: "top, mag live . kunst live"; #405; on bazibo.nl and in the store version
+  after 1.19.2), `'test'` before (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …
   alles langs mij laten passeren"): `'kunst-polish'`, the art of every game but Verhalen looked at picture by picture
   and its real defects redrawn in our own style: tails, legs and feet that floated (the fish, the hen), details outside
   their thing, parts cut off by a picture's edge, Legpuzzel's scenes without the strips of ground their pictures brought
   along, and in the dark look Mijn tuintje's cards and Keukentje's dish name ([art audit](../design/art-audit.md)). Each
   picture checks `isOn('kunst-polish')` when it is drawn; the two CSS fixes hang on `html[data-kunst]`, which `main.js`
   sets while the flag is on. A shared flag (`SHARED` in `tests/release.test.js`, with the games it touches). Off: every
-  picture byte for byte as before. The home tiles (generated) are not part of it.
+  picture byte for byte as before (a kill sets it `false`). The home tiles (generated) are not part of it. In the apps
+  from the first store version built with it `true`, the one after 1.19.2 (1.20.0).

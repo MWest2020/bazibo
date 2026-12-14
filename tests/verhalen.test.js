@@ -366,7 +366,7 @@ test('the Low Countries stories are offline once opened: every file in the servi
 const OMUSUBI = (f) => f === 'verhalen-omusubi2';
 
 test("Rijstbal's second part: a story of its own right after the first, behind its own flag; off, the shelf and Nog een verhaal as before", () => {
-  assert.ok(['test', true, false].includes(RELEASE['verhalen-omusubi2']), 'a release flag: test, then true on his "live", false after a kill');
+  assert.ok([true, false].includes(RELEASE['verhalen-omusubi2']), 'live on Mark\'s "Live zetten" (14 Dec 2026): true, or false after a kill; never back to \'test\'');
   const s = storyById('rijstbal2');
   assert.equal(s.flag, 'verhalen-omusubi2');
   assert.equal(s.pages, 10);
