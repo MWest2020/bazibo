@@ -35,6 +35,7 @@ import '../web/games/letters/strings.js';
 import '../web/games/verstop/strings.js';
 import { SCENE_IDS as VZ_SCENES, ANIMAL_IDS as VZ_ANIMALS, CREATURE_IDS as VZ_CREATURES, FEATURE_IDS as VZ_FEATURES, SPOT_KINDS as VZ_SPOTS, TIER_IDS as VZ_TIERS } from '../web/games/verstop/rules.js';
 import '../web/games/kangoeroe/strings.js';
+import '../web/games/tafels/strings.js';
 import { TIER_IDS as KANGOEROE_TIERS } from '../web/games/kangoeroe/hops.js';
 import '../web/games/winkel/strings.js';
 import { TIER_IDS as WINKEL_TIERS, ITEM_IDS as WINKEL_ITEMS, LINE_KEYS as WINKEL_LINES } from '../web/games/winkel/rules.js';

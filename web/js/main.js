@@ -62,6 +62,7 @@ import '../games/zweeds/strings.js';
 import '../games/kermis/strings.js';
 import '../games/keuken/strings.js';
 import '../games/kangoeroe/strings.js';
+import '../games/tafels/strings.js';
 import '../games/winkel/strings.js';
 import '../games/kaart/strings.js';
 import '../games/doolhof/strings.js';
@@ -878,6 +879,7 @@ function drawKeukenTile() {
 
 function drawKangoeroeTile() {
   tileArt('kangoeroe').innerHTML = TILE_ART.kangoeroe;
+  tileArt('tafels').innerHTML = TILE_ART.tafels;
 }
 
 function drawWinkelTile() {
@@ -1628,6 +1630,7 @@ async function boot() {
       verstop: games.verstop.testHook(),
       treintje: games.treintje.testHook(),
       kangoeroe: games.kangoeroe.testHook(),
+      tafels: games.tafels.testHook(),
       keuken: games.keuken.testHook(),
       kermis: games.kermis.testHook(),
       kralen: games.kralen.testHook(),
@@ -1717,6 +1720,7 @@ function onBack() {
   else if (action === 'verstop-menu') games.verstop.leave();
   else if (action === 'treintje-menu') games.treintje.leave();
   else if (action === 'kangoeroe-menu') games.kangoeroe.leave();
+  else if (action === 'tafels-menu') games.tafels.leave();
   else if (action === 'winkel-menu') games.winkel.leave();
   else if (action === 'kaart-menu') games.kaart.leave();
   else if (action === 'keuken-menu') games.keuken.leave();

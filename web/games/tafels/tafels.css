@@ -1,0 +1,150 @@
+/* Tafels: the home tile, the menu (the tables as toggles, the start button), the question screen
+   (the sum, the support with the dots and Draai, four numbers to pick, progress). No red anywhere:
+   a number that is not the answer only rests (quiet ink, a dashed edge). Shared look in css/style.css. */
+
+/* ---------- home tile and menu ---------- */
+#tile-tafels .tile-art { display: flex; align-items: center; justify-content: center; }
+.tf-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; overflow: visible; }
+.tf-menu-art { display: flex; justify-content: center; margin: 0 0 6px; }
+.tf-menu-art svg { width: 190px; height: auto; display: block; }
+.tf-ov { display: inline-flex; width: 180px; height: 90px; }
+.tf-ov svg { width: 100%; height: 100%; }
+.tf-tables .num { font-variant-numeric: tabular-nums; }
+.tf-chosen { min-height: 1.3em; margin: 10px 0 4px; text-align: center; }
+.btn.big.tf-start { display: block; width: 100%; max-width: 340px; margin: 6px auto 4px; }
+
+/* ---------- the question screen ---------- */
+.tf-hud { gap: 10px; }
+.tf-help[aria-pressed="true"] { background: var(--bz-group-tint); color: var(--bz-group-ink); box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
+#tf-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 12px;
+}
+#screen-tafels:not(.tf-open) #tf-stage { justify-content: center; gap: 22px; }
+
+/* the sum */
+.tf-prompt {
+  width: min(100%, 520px);
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--bz-surface);
+  box-shadow: 0 4px 0 #e6d6a8;
+  text-align: center;
+}
+.tf-prompt.happy { background: #eaffdc; box-shadow: 0 4px 0 #9be15d; }
+.tf-sum { margin: 0; font: 900 clamp(2.3rem, 12vw, 3.4rem)/1.1 var(--font); color: var(--bz-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#screen-tafels:not(.tf-open) .tf-sum { font-size: clamp(2.8rem, 15vw, 4.2rem); }
+
+/* the support: a helping sum, the dots, Draai */
+.tf-support[hidden], .tf-turned[hidden] { display: none; }
+.tf-support {
+  width: min(100%, 560px);
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: var(--bz-surface);
+  box-shadow: 0 4px 0 #e6d6a8;
+}
+.tf-help-text, .tf-turned { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.3; color: var(--bz-ink); text-align: center; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.tf-turned { color: var(--bz-ink-soft); font-size: 0.95rem; }
+.tf-gridbox { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tf-grid { flex: 1 1 auto; min-height: 90px; max-height: 300px; width: 100%; display: flex; align-items: center; justify-content: center; }
+.tf-grid-svg { width: 100%; height: 100%; max-width: 300px; display: block; }
+.tf-grid.tf-turning .tf-grid-svg { animation: tf-turn 0.45s ease-out; }
+@keyframes tf-turn {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(0); }
+}
+.btn.tf-turn { flex: none; min-height: 48px; padding: 6px 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.btn.tf-turn svg { width: 24px; height: 24px; flex: none; }
+.btn.tf-turn[aria-pressed="true"] { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+.btn.tf-turn.tf-nudge { box-shadow: 0 0 0 4px #ffb020; }
+
+/* the four numbers, progress, the line under them */
+.tf-side { width: min(100%, 520px); flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tf-answer { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tf-option {
+  min-height: 60px;
+  min-width: 0;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: var(--bz-surface);
+  color: var(--bz-brand-dark);
+  font: 900 1.8rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 5px 0 #d6cff7;
+}
+.tf-option:active { transform: translateY(3px); box-shadow: 0 2px 0 #d6cff7; }
+.tf-option:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.tf-option.tried { background: #f3f1fa; color: var(--bz-ink-quiet); border: 3px dashed #c8c2e6; box-shadow: none; cursor: default; transform: none; }
+.tf-option.right { background: #dcf7d4; box-shadow: 0 5px 0 #7cc46f; color: #1f7a36; }
+.tf-option.glow { border-color: #ff8a3d; animation: tf-glow 1.4s ease-in-out infinite; }
+@keyframes tf-glow {
+  50% { box-shadow: 0 5px 0 #d6cff7, 0 0 0 6px rgba(255, 138, 61, 0.35); }
+}
+.tf-dots { display: flex; gap: 7px; justify-content: center; }
+.tf-dot { width: 12px; height: 12px; border-radius: 50%; background: #e8e2c8; }
+.tf-dot.done { background: var(--bz-group-acc); }
+.tf-dot.now { box-shadow: 0 0 0 3px var(--bz-group-acc); background: var(--bz-surface); }
+.tf-status { min-height: 2.6em; margin: 0; text-align: center; }
+
+/* narrow phones */
+@media (max-width: 359px) {
+  .tf-answer { gap: 7px; }
+  .tf-option { font-size: 1.5rem; }
+}
+
+/* short phones: smaller sum and text, so the dots keep room */
+@media (max-height: 640px) {
+  #tf-stage { gap: 6px; padding-bottom: 8px; }
+  .tf-prompt { padding: 4px 12px; }
+  .tf-sum { font-size: clamp(1.9rem, 10vw, 2.5rem); }
+  .tf-help-text { font-size: 0.92rem; }
+  .tf-turned { font-size: 0.86rem; }
+  .tf-support { padding: 6px 10px; gap: 4px; }
+  .tf-grid { min-height: 70px; }
+  .btn.tf-turn { min-height: 48px; padding: 4px 14px; }
+  .tf-option { min-height: 52px; }
+  .tf-status { min-height: 2.4em; font-size: 0.92rem; }
+  .tf-dot { width: 10px; height: 10px; }
+}
+
+/* sideways phones: the bar on the left (like Klok kijken), the sum and numbers left, the dots right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-tafels { flex-direction: row; }
+  .tf-hud { flex-direction: column; justify-content: space-between; padding: 10px 6px 10px 12px; max-width: 120px; }
+  .tf-hud .hud-mid { flex: 0; }
+  .tf-hud .hud-level { white-space: normal; font-size: 0.92rem; }
+  .tf-hud .dogu-title { white-space: normal; font-size: 0.86rem; }
+  .tf-hud .btn.icon { width: 54px; height: 54px; }
+  #tf-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "sum help" "side help"; align-items: start; gap: 8px 14px; padding: 8px 12px; }
+  #screen-tafels:not(.tf-open) #tf-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "side"; align-content: center; justify-items: center; }
+  .tf-prompt { grid-area: sum; width: 100%; padding: 4px 12px; }
+  .tf-sum, #screen-tafels:not(.tf-open) .tf-sum { font-size: 2.2rem; }
+  .tf-support { grid-area: help; width: 100%; height: 100%; max-width: none; padding: 6px 10px; gap: 4px; }
+  .tf-help-text { font-size: 0.9rem; }
+  .tf-turned { font-size: 0.84rem; }
+  .tf-gridbox { flex-direction: row; }
+  .tf-grid { min-height: 0; max-height: none; height: 100%; }
+  .tf-side { grid-area: side; width: 100%; }
+  .tf-answer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tf-option { min-height: 50px; font-size: 1.5rem; }
+  .tf-status { min-height: 0; font-size: 0.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-grid.tf-turning .tf-grid-svg, .tf-option.glow { animation: none; }
+}

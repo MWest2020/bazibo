@@ -1,0 +1,88 @@
+// Tafels: every picture, drawn in code (SVG, no ids, no url(#), no style attributes, no text).
+//   - gridSvg: the sum as dots, `rows` groups of `cols`, with a little gap after every fifth row and
+//     column (the five-structure, so a child sees 5 and 10 without counting one by one). A helping
+//     sum colours its two parts: the base rows as round dots, the rows added as rounded squares
+//     (shape and colour differ), the rows taken away hollow.
+//   - tileSvg / menuArt: a small grid of dots on a card with a times sign and Bol, the round friend.
+// Colours: the learning section's gold, the brand's purple and the warm accent (all on white paper).
+
+import { LOOK, BUILD, bodyShape, face } from '../disco/art.js';
+
+const PURPLE = '#5b4bdb';
+const PURPLE_EDGE = '#3d2fb0';
+const ORANGE = '#ff8a3d';
+const ORANGE_EDGE = '#c2560f';
+const HOLLOW = '#8b84c4';
+
+const CELL = 12; // one dot's square, in the grid's own units
+const GAP = 6; // the extra room after every fifth row and column
+
+/** Where row or column `i` sits (with the five-gap). */
+const at = (i) => i * CELL + Math.floor(i / 5) * GAP + CELL / 2;
+const span = (n) => n * CELL + Math.floor((n - 1) / 5) * GAP;
+
+/**
+ * The dots of `rows` × `cols`. `parts`: { base, extra, minus } in rows (a helping sum), or null for
+ * one colour. With `minus`, the last `extra` of `base` rows are hollow (taken away).
+ */
+export function gridSvg(rows, cols, parts = null) {
+  const w = span(cols);
+  const h = span(rows);
+  let s = '';
+  for (let r = 0; r < rows; r++) {
+    let kind = 'base';
+    if (parts && !parts.minus && r >= parts.base) kind = 'extra';
+    if (parts && parts.minus && r >= parts.base - parts.extra) kind = 'gone';
+    for (let c = 0; c < cols; c++) {
+      const x = at(c);
+      const y = at(r);
+      if (kind === 'extra') s += `<rect x="${x - 4.4}" y="${y - 4.4}" width="8.8" height="8.8" rx="2.4" fill="${ORANGE}" stroke="${ORANGE_EDGE}" stroke-width="1.2"/>`;
+      else if (kind === 'gone') s += `<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="${HOLLOW}" stroke-width="1.6" stroke-dasharray="2.2 1.8"/>`;
+      else s += `<circle cx="${x}" cy="${y}" r="4.6" fill="${PURPLE}" stroke="${PURPLE_EDGE}" stroke-width="1"/>`;
+    }
+  }
+  return `<svg class="tf-grid-svg" viewBox="-3 -3 ${w + 6} ${h + 6}" aria-hidden="true" focusable="false">${s}</svg>`;
+}
+
+/** Bol, the round friend of Disco (Blokje, Bol, Punt), its head centred at (x, y), `size` wide. */
+function bol(x, y, size) {
+  const b = BUILD.bol;
+  const k = size / 100;
+  return `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${k})"><g transform="translate(0 -12)">${bodyShape('bol')}${face(b.face[0], b.face[1], LOOK.bol.cheek, b.face[2])}</g></g>`;
+}
+
+/** A times sign (two crossed rounded bars). */
+function times(x, y, size, colour) {
+  const d = size / 2;
+  return `<path d="M${x - d} ${y - d}L${x + d} ${y + d}M${x + d} ${y - d}L${x - d} ${y + d}" stroke="${colour}" stroke-width="${size / 3.2}" stroke-linecap="round"/>`;
+}
+
+/** The little card of dots: 3 rows of 4 (the third row orange, the helping-sum look). */
+function card(x, y) {
+  let dots = '';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 4; c++) {
+      const cx = x + 14 + c * 14;
+      const cy = y + 14 + r * 14;
+      dots += r < 2 ? `<circle cx="${cx}" cy="${cy}" r="5" fill="${PURPLE}"/>` : `<rect x="${cx - 4.6}" y="${cy - 4.6}" width="9.2" height="9.2" rx="2.4" fill="${ORANGE}"/>`;
+    }
+  }
+  return `<rect x="${x}" y="${y}" width="70" height="56" rx="10" fill="#fff" stroke="#d9c07a" stroke-width="2.4"/>${dots}`;
+}
+
+export function tileSvg() {
+  return `<svg class="tf-tile-svg" viewBox="0 0 120 100" aria-hidden="true">
+    ${card(8, 22)}
+    ${times(92, 30, 16, ORANGE)}
+    ${bol(94, 70, 40)}
+  </svg>`;
+}
+
+/** The picture at the top of the menu and on the how-to card. */
+export function menuArt() {
+  return `<svg viewBox="0 0 200 100" aria-hidden="true">
+    ${card(18, 22)}
+    ${times(112, 50, 18, ORANGE)}
+    ${bol(160, 54, 60)}
+  </svg>`;
+}
