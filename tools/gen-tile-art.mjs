@@ -17,6 +17,7 @@ import { tileSvg as legpuzzel } from '../web/games/legpuzzel/art.js';
 import { tileSvg as dammen } from '../web/games/dammen/art.js';
 import { tileSvg as baghchal } from '../web/games/baghchal/art.js';
 import { tileSvg as kamertje } from '../web/games/kamertje/art.js';
+import { tileSvg as lachspiegel } from '../web/games/lachspiegel/art.js';
 import { tileSvg as schaak } from '../web/games/schaak/art.js';
 import { tileSvg as ganzen } from '../web/games/ganzen/art.js';
 import { tileSvg as pachisi } from '../web/games/pachisi/ludo-art.js'; // Ludo is the tile (Pachisi is its second mode)
@@ -95,6 +96,7 @@ function drawTilePictures() {
     dammen: dammen(),
     baghchal: baghchal(),
     kamertje: kamertje(),
+    lachspiegel: lachspiegel(),
     schaak: schaak(),
     ganzen: ganzen(),
     pachisi: pachisi(),

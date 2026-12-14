@@ -60,6 +60,7 @@ export const LEARN = Object.freeze({
   schaak: { nl: 'Schaken met alle regels: elk stuk laat zien waar het heen mag.', en: 'Chess with every rule: each piece shows where it may go.', src: { learn: doc('schaak') } },
   ganzen: { nl: 'Tellen met twee dobbelstenen en vakjes aftellen.', en: 'Counting two dice and counting the squares.', area: 'rekenen', src: { learn: doc('ganzen'), area: `${S.sloRekenen} (end of groep 2: dice patterns, counting on)` } },
   pachisi: { nl: 'Ogen van de dobbelsteen tellen, om de beurt spelen en tegen je verlies kunnen.', en: 'Counting the dots on a die, taking turns and being a good sport.', src: { learn: doc('pachisi') } },
+  lachspiegel: { nl: 'Spelen met je eigen spiegelbeeld: zien hoe je er gek vervormd uitziet, en ontdekken wat elk effect doet.', en: 'Playing with your own mirror image: seeing yourself bent in funny ways, and finding out what each effect does.', src: { learn: doc('lachspiegel') } },
   kwartet: { nl: 'Groeperen in sets, vragen wat je mist en onthouden wie wat heeft.', en: 'Grouping into sets, asking for what you miss and remembering who has what.', src: { learn: doc('kwartet') } },
   sps: { nl: 'Wie wint van wie: een plaatje laat zien waarom.', en: 'Who beats whom: a picture shows why.', src: { learn: doc('sps') } },
   slang: { nl: 'Getallen op volgorde, de letters van een woord en kleuren herkennen.', en: 'Numbers in order, the letters of a word and recognising colours.', src: { learn: doc('slang') } },

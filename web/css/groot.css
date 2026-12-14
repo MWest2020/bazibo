@@ -3595,6 +3595,38 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :root[data-theme="dark"]:where(.groot-scherm) .papegaai-muted { background: rgba(35, 32, 67, 0.9); }
 :root[data-theme="dark"]:where(.groot-scherm) :is(.btn.pg-pill, .papegaai-say, .pg-voice) { box-shadow: 0 calc(4px * var(--bz-ui)) 0 var(--bz-brand-edge); }
 :root[data-theme="dark"]:where(.groot-scherm) .pg-voice:active { box-shadow: 0 calc(1px * var(--bz-ui)) 0 var(--bz-brand-edge); }
+/* games/lachspiegel/lachspiegel.css */
+:where(html.groot-scherm) #tile-lachspiegel .lsp-tile-svg { width: calc(92px * var(--bz-ui)); height: calc(92px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-fx-card .lsp-fx-svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .lsp-gate-art { width: calc(96px * var(--bz-ui)); height: calc(96px * var(--bz-ui)); margin: 0 auto; }
+@media (max-height: 600px) { :where(html.groot-scherm) .lsp-gate-art { width: calc(64px * var(--bz-ui)); height: calc(64px * var(--bz-ui)); } }
+:where(html.groot-scherm) #lsp-back { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) #screen-lachspiegel .bar-spacer { width: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-main { flex: 1; min-height: 0; width: min(100%, calc(1100px * var(--bz-ui))); margin: 0 auto; padding: 0 calc(16px * var(--bz-ui)) calc(14px * var(--bz-ui)); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-say { margin: 0; min-height: 1.3em; max-width: 40ch; font-size: var(--bz-text-m); font-weight: 800; }
+:where(html.groot-scherm) .lsp-view { width: min(100%, calc(560px * var(--bz-ui))); height: 100%; min-height: 0; border-radius: calc(28px * var(--bz-ui)); background: #28243f; border: calc(6px * var(--bz-ui)) solid var(--bz-group-acc); }
+:where(html.groot-scherm) .lsp-stage { inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; }
+:where(html.groot-scherm) .lsp-stage:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(-8px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-canvas { width: 100%; height: 100%; }
+:where(html.groot-scherm) .lsp-video { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); left: 0; top: 0; }
+:where(html.groot-scherm) .lsp-cam-on { left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: calc(64px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-strip { flex-wrap: wrap; gap: calc(8px * var(--bz-ui)); max-width: 100%; }
+:where(html.groot-scherm) .lsp-pick { font: inherit; min-width: calc(64px * var(--bz-ui)); min-height: calc(64px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(6px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) solid transparent; border-radius: calc(18px * var(--bz-ui)); background: var(--bz-surface); flex-direction: column; gap: calc(2px * var(--bz-ui)); box-shadow: 0 calc(3px * var(--bz-ui)) 0 var(--bz-brand-edge); }
+:where(html.groot-scherm) .lsp-pick .lsp-fx-svg { width: calc(40px * var(--bz-ui)); height: calc(40px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-pick-name { font-size: var(--bz-text-xs); font-weight: 800; line-height: 1.1; }
+:where(html.groot-scherm) .lsp-pick[aria-pressed="true"] { border-color: var(--bz-group-acc); background: var(--bz-group-tint); }
+:where(html.groot-scherm) .lsp-pick:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .lsp-done { min-height: calc(64px * var(--bz-ui)); min-width: calc(200px * var(--bz-ui)); }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-main { grid-template-columns: minmax(0, 1fr) minmax(0, calc(260px * var(--bz-ui))); grid-template-rows: auto minmax(0, 1fr) auto; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-say { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-view { grid-row: 2 / 4; height: 100%; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-strip { grid-column: 2; grid-row: 2; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-done { grid-column: 2; grid-row: 3; min-width: 0; width: 100%; } }
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-pick { min-width: calc(52px * var(--bz-ui)); min-height: calc(52px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-pick .lsp-fx-svg { width: calc(36px * var(--bz-ui)); height: calc(36px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-pick-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-strip { gap: calc(6px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .lsp-say { font-size: var(--bz-text-s); } }
 /* games/disco/disco.css */
 :where(html.groot-scherm) .dc-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) #dc-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(12px * var(--bz-ui)); }

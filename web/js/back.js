@@ -50,6 +50,7 @@
 //   the drums' rhythm list             -> free play (the kit)
 //   the end card of a rhythm           -> the rhythm list
 //   Papegaai (the parrot)              -> the home screen (leaving drops the recording)
+//   the Lachspiegel mirror             -> its menu (the camera stops; nothing is kept)
 //   Disco, DJ-set                      -> the home screen (the music stops; a recording is kept)
 //   an Afval sorteren round (or its card) -> its menu (the round is kept: "keep playing")
 //   a Gevoelens round (or its card)   -> its menu (the round is kept: "keep playing")
@@ -111,6 +112,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'tuintje') return 'tuintje-leave';
   if (screen === 'tuintje-kleur') return 'tuintje-garden';
   if (screen === 'sps') return 'sps-menu';
+  if (screen === 'lachspiegel') return 'lachspiegel-menu';
   if (screen === 'mollen') return 'mollen-menu';
   if (screen === 'blokken') return 'blokken-menu';
   if (screen === 'afval') return 'afval-menu';

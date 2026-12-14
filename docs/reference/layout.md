@@ -24,6 +24,7 @@
 | `web/js/random.js`, `web/js/gen-worker.js` | random play: seeds, the "Random" cards, running a game's generator in a worker |
 | `web/js/bubble-art.js`, `web/js/audio.js` | the bubble look and the synthesised sounds (shared) |
 | `web/games/papegaai/` | Papegaai (Parrot): `meta.js` (free part), `effects.js` (pure), `sound.js` (microphone and voices), `capture-worklet.js`, `art.js` (the parrot), `papegaai.js` (the screen) |
+| `web/games/lachspiegel/` | Lachspiegel (Funny Mirror, website only): `meta.js` (free part, `webOnly`), `effects.js` (the effects as JS and GLSL, the cover fit, the 2D strips; pure), `art.js` (the tile, the effect pictures, the parent's card), `lachspiegel.js` (menu, the gate, the camera and the mirror), `strings.js`, `lachspiegel.css` |
 | `web/games/doolhof/` | Egeltje (garden maze): `meta.js` (free part), `maze.js` and `rules.js` (pure), `art.js` (garden, hedgehog, crows), `doolhof.js` (the screens) |
 | `web/games/treintje/` | Treintje (Train Tracks): `meta.js` (free part), `generate.js` (the puzzles, pure and seeded), `rules.js` (pure: steps, drags, the track's shape), `art.js` (grass, railway, stations, fences, the train, the tile), `treintje.js` (the screens) |
 | `web/games/blokken/` | Blokkenregen (Block Rain): `meta.js` (free part), `rules.js` (pure: shapes, turning, landing, full rows, the gentle emptying, a careful player), `art.js` (blocks with faces, the well, the shadow, the tile), `blokken.js` (the screens) |

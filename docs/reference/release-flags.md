@@ -221,3 +221,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   sets while the flag is on. A shared flag (`SHARED` in `tests/release.test.js`, with the games it touches). Off: every
   picture byte for byte as before (a kill sets it `false`). The home tiles (generated) are not part of it. In the apps
   from the first store version built with it `true`, the one after 1.19.2 (1.20.0).
+  `'test'` since 14 Dec 2026 (Mark's mail of 12 Dec 2026: "Een speleltjes in Bazibo met een lachspeigel. Dus gebruik van
+  camrea, geen foto's opslaan nog."; his answer to #371: "ja, laat maar een preview zien"): the game `lachspiegel`
+  (Lachspiegel / Funny Mirror / Lachspiegel, in Creatief after Papegaai): the front camera bent by funny effects, three free
+  (Pudding, Ballonhoofd, Golven), four in the full version; the camera only after the parental gate, nothing kept or sent
+  ([Lachspiegel](../games/lachspiegel.md); smoke part `lachspiegel`: `lsp_hidden` checks no tile and no way in while it
+  is off, the other parts force it on). **Website only**: `meta.js` `webOnly`, so in the apps it has no tile whatever the
+  flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
+  No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
+  hidden while it is `'test'` (`data-release`).

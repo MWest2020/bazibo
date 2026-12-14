@@ -37,6 +37,7 @@ row in the README's games table.
 - [Piano / Piano](games/piano.md) (`piano`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)
+- [Lachspiegel / Funny Mirror](games/lachspiegel.md) (`lachspiegel`)
 - [Disco / Disco](games/disco.md) (`disco`)
 - [DJ-set / DJ Set](games/dj.md) (`dj`)
 - [Klok kijken / Telling Time](games/klok.md) (`klok`)

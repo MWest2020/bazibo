@@ -69,6 +69,7 @@ import { SONG_IDS as PIANO_SONGS, KEY_IDS as PIANO_KEYS } from '../web/games/pia
 import '../web/games/drums/strings.js';
 import { RHYTHM_IDS as DRUM_RHYTHMS, PAD_IDS as DRUM_PADS, LEVELS as DRUM_LEVELS } from '../web/games/drums/kit.js';
 import '../web/games/papegaai/strings.js';
+import '../web/games/lachspiegel/strings.js';
 import { VOICE_IDS as PARROT_VOICES } from '../web/games/papegaai/effects.js';
 import '../web/games/disco/strings.js';
 import { SONG_IDS as DISCO_SONGS, MOVE_IDS as DISCO_MOVES, DANCERS as DISCO_DANCERS } from '../web/games/disco/songs.js';

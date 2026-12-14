@@ -66,6 +66,7 @@ no age band of its own.
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
 | [Drumstel / Drums](docs/games/drums.md) | Creative | 4-10 | Eight drums and cymbals: play freely or play along with rhythms. |
 | [Papegaai / Parrot](docs/games/papegaai.md) | Creative | - | Record your voice and the parrot says it back, in funny voices too. |
+| [Lachspiegel / Funny Mirror](docs/games/lachspiegel.md) | Creative | 3+ | See yourself in the camera, bent by funny effects; nothing kept or sent (website only). |
 | [Disco / Disco](docs/games/disco.md) | Creative | - | A little disco: pick a song, tap the dancers, change the lights. |
 | [DJ-set / DJ Set](docs/games/dj.md) | Creative | - | Loops on pads in one tempo, a volume per track, record your set. |
 | [Bubbels schieten / Bubble Shooter](docs/games/bubbels.md) | Action | - | Aim, shoot, pop three of a colour; 30 levels. |
