@@ -9412,20 +9412,6 @@ def tafels_flow(browser, base, problems):
         problems.append(f"{label}: Meer tafels offers {card_buttons(page)}")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    # Andere tafels from the end card: the menu, no card left
-    page.evaluate("window.__bubbels.tafels.blik.start(4)")
-    page.wait_for_timeout(200)
-    for _ in range(10):
-        st = tk_state(page)
-        if st["done"]:
-            break
-        tk_can(page, st["q"]["answer"]).tap()
-        bz_wait(page, f"window.__bubbels.tafels.blik.state().i !== {st['i']} || !document.querySelector('#overlay').hidden", 4000)
-    if "Andere tafels" in card_buttons(page):
-        page.locator("#ov-buttons button", has_text="Andere tafels").click()
-        page.wait_for_timeout(200)
-    if where(page) != ["tafels-menu", False]:
-        problems.append(f"{label}: Andere tafels went to {where(page)}")
     if where(page) != ["tafels-menu", False]:
         problems.append(f"{label}: after the offer {where(page)}")
     saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels")
@@ -9628,6 +9614,15 @@ def tk_can(page, n):
     return page.locator(f"#tk-cans .tk-can[data-n='{n}']")
 
 
+def tk_start(page, seed):
+    """A Blikjes round with a fixed seed; its how-to card (the first time in this context) closed with OK."""
+    page.evaluate(f"window.__bubbels.tafels.blik.start({seed})")
+    bz_wait(page, "document.querySelector('#screen-tafels-blik').classList.contains('active')", 4000)
+    if bz_wait(page, "!document.querySelector('#overlay').hidden", 1500):
+        page.click("#ov-buttons button")
+        bz_wait(page, "document.querySelector('#overlay').hidden", 2000)
+
+
 TK_FIT_JS = """() => {
   const r = (e) => e.getBoundingClientRect();
   const cans = [...document.querySelectorAll('#tk-cans .tk-can')].map(r);
@@ -9671,7 +9666,8 @@ def tafelblik_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "tafelblik-menu-390x844.png"))
     vm_axe(page, "tafelblik-menu", problems)
     start.tap()
-    page.wait_for_timeout(250)
+    bz_wait(page, "!document.querySelector('#overlay').hidden && document.querySelector('#screen-tafels-blik').classList.contains('active')", 4000)
+    page.wait_for_timeout(150)
     if where(page) != ["tafels-blik", True] or "Blikjes spuiten" not in page.inner_text("#ov-title"):
         problems.append(f"{label}: the card opened {where(page)} (the how-to card first)")
     else:
@@ -9786,6 +9782,19 @@ def tafelblik_flow(browser, base, problems):
         problems.append(f"{label}: Meer tafels offers {card_buttons(page)}")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
+    # Andere tafels from the end card: the menu, no card left
+    tk_start(page, 4)
+    for _ in range(10):
+        st = tk_state(page)
+        if st["done"]:
+            break
+        tk_can(page, st["q"]["answer"]).tap()
+        bz_wait(page, f"window.__bubbels.tafels.blik.state().i !== {st['i']} || !document.querySelector('#overlay').hidden", 4000)
+    if "Andere tafels" in card_buttons(page):
+        page.locator("#ov-buttons button", has_text="Andere tafels").click()
+        page.wait_for_timeout(200)
+    if where(page) != ["tafels-menu", False]:
+        problems.append(f"{label}: Andere tafels went to {where(page)}")
     saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels || {}")
     if (saved.get("howSeen") or {}).get("blik") is not True or any(v for v in (saved.get("stars") or {}).values()):
         problems.append(f"{label}: saved {saved}")
@@ -9800,11 +9809,7 @@ def tafelblik_flow(browser, base, problems):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     vl_choose(page, base, "aan", label)
-    page.evaluate("window.__bubbels.tafels.blik.start(11)")
-    page.wait_for_timeout(250)
-    if where(page)[1]:
-        page.click("#ov-buttons button")
-        page.wait_for_timeout(150)
+    tk_start(page, 11)
     page.evaluate("window.__said = []")
     q = tk_state(page)["q"]
     other = next(n for n in q["options"] if n != q["answer"])
@@ -9836,11 +9841,7 @@ def tafelblik_flow(browser, base, problems):
             page.emulate_media(reduced_motion="reduce")
         if dark:
             page.evaluate("document.documentElement.dataset.theme = 'dark'")
-        page.evaluate("window.__bubbels.tafels.blik.start(3)")
-        page.wait_for_timeout(250)
-        if where(page)[1]:
-            page.click("#ov-buttons button")
-            page.wait_for_timeout(150)
+        tk_start(page, 3)
         tag = f"{w}x{h}" + ("-de-dark" if dark else "") + ("-still" if still else "")
         fit = page.evaluate(TK_FIT_JS)
         if fit["cans"] != 4 or fit["small"] or fit["out"] or fit["overlap"] or fit["sideways"] > 0 or fit["stage"] > 1 or not fit["label100"]:
