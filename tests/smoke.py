@@ -19221,7 +19221,7 @@ def kralen_willekeurig(browser, base, problems):
     want = [["t1", False, False, "Willekeurig · 3-5"], ["t2", True, True, "Willekeurig · 6-7"], ["t3", True, True, "Willekeurig · 8-10"]]
     if cards != want:
         problems.append(f"{label}: the Willekeurig cards are {cards}, want {want}")
-    if page.evaluate("!!document.querySelector('#kralen-menu > .level-grid > .random-btn')"):
+    if page.evaluate("!!document.querySelector('#kralen-menu .random-btn:not([data-tier])')"):
         problems.append(f"{label}: the one card of before is still above the rounds")
     page.screenshot(path=str(SHOTS / "kralen-willekeurig-menu-390x844.png"), full_page=True)
     bz_locked_offers_ok(page, "#kralen-menu .random-btn[data-tier='t3']", "kralen-menu", label, problems)
