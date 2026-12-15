@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-355795e9ab';
+const VERSION = 'bubbels-9e55e3d2d2';
 const ASSETS = [
   './',
   'index.html',
@@ -502,7 +502,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '1c6b1da18cfb98a4',
   'js/games.js': '5ddcc93c531789a8',
-  'js/release.js': '14c46b75b10aa443',
+  'js/release.js': '7881aed35013a18c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -749,7 +749,7 @@ const HASHES = {
   'games/kralen/kralen.js': '6fdbd66aa06fcb0c',
   'games/kralen/meta.js': '60c3d58889cbf08e',
   'games/kralen/rules.js': '1d31828cef47b1d7',
-  'games/kralen/strings.js': '73c481a7b29ddb3a',
+  'games/kralen/strings.js': 'd51c97ffadd39cf1',
   'games/gevoelens/art.js': '3d9da9748188dddc',
   'games/gevoelens/extras.js': 'd0dacabe2e23576a',
   'games/gevoelens/gevoelens.css': '6d48a224baf72ae7',

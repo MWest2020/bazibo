@@ -242,6 +242,7 @@ addStrings({
     'kralen.rounds': 'Manches',
     'kralen.more': 'Plus de manches',
     'kralen.lastFree': 'C’était la dernière manche gratuite.',
+    'kralen.lockedLeadAge': 'Collier de perles est gratuit pour les 3-5 ans, Hasard aussi. Les motifs pour les 6-7 ans et les 8-10 ans sont dans la version complète.',
   },
   es: {
     'games.kralen': 'Collar de cuentas',
@@ -299,5 +300,6 @@ addStrings({
     'kralen.rounds': 'Rondas',
     'kralen.more': 'Más rondas',
     'kralen.lastFree': 'Era la última ronda gratis.',
+    'kralen.lockedLeadAge': 'Collar de cuentas de 3 a 5 años es gratis, y Al azar también. Los patrones de 6-7 y 8-10 años están en la versión completa.',
   },
 });
