@@ -78,9 +78,12 @@ another product.
   sommen). The sum stands at the top ("3 × 4 = ?"), the line asks "Welk blikje is 3 × 4?", and four tin cans with the
   numbers stand on a wooden fence; a toy water squirter (round, with a see-through tank, never a real gun's shape)
   stands below.
-- **The right can:** the squirter turns to it, a jet of water flies, the can tumbles off the fence with a splash, a
-  soft "pssht" and a tin "tonk", "Raak! 3 × 4 = 12." and the sum shows its answer; after a moment new cans stand for the
-  next sum, and a dot fills in the progress row.
+- **The right can:** the squirter turns to it, a jet of water flies, the can is knocked off the fence with a splash, a
+  soft "pssht" and a tin "tonk": it flies up a little, falls in front of the fence onto the grass, lying on its side,
+  with a hollow "klonk" (`canLand`), bounces once (a softer klonk) and rolls away out of the scene, to the side away
+  from the squirter (Mark's mail of 15 Dec 2026 on the preview: "Leuk, maar kan het blikje vallen?"; the way is
+  measured in the scene by `fallPath`, the motion is `tk-fall` in tafels.css). "Raak! 3 × 4 = 12." and the sum shows
+  its answer; after a moment new cans stand for the next sum, and a dot fills in the progress row.
 - **Another can:** the jet flies, the can wobbles and stays: it rests (pale, a dashed ring, `aria-disabled`; a tap on
   it does nothing) with a soft boop, and the line tells the sum kindly, in Mark's words: "Nee, dat is niet het goede
   antwoord. 3 × 4 is 12." The right can glows orange at once (`GLOW_AFTER` 1), so a sum is never a dead end. No red,
@@ -96,7 +99,7 @@ another product.
 - **Looks:** each can its own colour and pattern (purple stripes, orange dots, green zigzag, blue rings), so they
   differ by shape as well as colour; the looks move on each sum. The number is HTML on the can's paper label (no text
   in a drawing). Upright the sum and the line stand above the fence; sideways on a phone they stand left of it. With
-  reduced motion nothing flies, wobbles or tumbles: the jet stands for a moment and the can is gone. Dark look: the
+  reduced motion nothing flies, wobbles or falls: the jet stands for a moment and the hit can lies still on the grass. Dark look: the
   scene is light paper (style.css).
 
 ## The support
