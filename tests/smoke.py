@@ -9241,7 +9241,7 @@ def tafels_hidden(browser, base, problems):
     off = flag_off("tafels")
     # live (true since Mark's "Dan live.", 15 Dec 2026): only ?test can force it off, as a kill leaves it
     urls = ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu")
-    for url in urls if off else [u for u in urls if "test" in u]:
+    for url in urls if off else ("/index.html?test", "/index.html?test#tafels-menu", "/index.html?test&game=tafels#tafels"):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"tafels": False}))  # forced off, as a kill leaves it
@@ -13558,10 +13558,10 @@ def kerst_on(browser, base, problems):
     page.set_viewport_size({"width": 1280, "height": 800})
     page.wait_for_timeout(500)
     wide = page.evaluate("""() => { const t = document.querySelector('#kerst-tree'); const r = t.getBoundingClientRect(); const g = document.querySelector('#tile-groups').getBoundingClientRect();
-      return { place: t.dataset.place, clear: r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
+      return { place: t.dataset.place, clear: t.dataset.place === 'foot' ? r.top >= g.bottom - 1 : r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
     # beside the tiles when there is room (kerst-layer.js), else at the foot (Leren has Tafels since 15 Dec 2026: at
     # 1280x800 the sections take the room); never over the tiles
-    if wide["place"] not in ("side", "foot") or (wide["place"] == "side" and not wide["clear"]) or abs(wide["svg"] - wide["home"]) > 1:
+    if wide["place"] not in ("side", "foot") or not wide["clear"] or abs(wide["svg"] - wide["home"]) > 1:
         problems.append(f"{label}: after the window grew to 1280x800: {wide}")
     st = kerst_state(page)
     if errors or st["csp"]:
