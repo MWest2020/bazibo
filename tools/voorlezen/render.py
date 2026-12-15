@@ -112,8 +112,8 @@ def speak(voice, cfg, text: str) -> np.ndarray:
 
 
 def render_lang(lang: str, plan: dict, models: Path, shard=None):
-    from piper import PiperVoice  # imported here: only the build machine has it
-    from piper.config import SynthesisConfig
+    from piper_tts import PiperVoice  # imported here: only the build machine has it
+    from piper_tts.config import SynthesisConfig
 
     d = OUT / lang
     d.mkdir(parents=True, exist_ok=True)

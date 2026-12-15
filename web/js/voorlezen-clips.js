@@ -18,12 +18,13 @@ import { cleanText } from './voorlezen.js';
 export const CLIP_LANGS = Object.freeze(['nl', 'en', 'de']);
 /** Where the index and the packs are, relative to the page. */
 export const CLIP_BASE = 'voorlezen/';
-/** The signs that are read as a word (Tafels, Verf mengen, Kangoeroe): a key keeps them, the voice says the word. */
-export const SYMBOLS = '×·=+−';
+/** The signs that are read as a word (Tafels, Verf mengen, Kangoeroe): a key keeps them, the voice says the word. A
+ *  middle dot between two numbers (German's times sign, "3 · 4") is the times sign ×; any other is a separator. */
+export const SYMBOLS = '×=+−';
 export const SYMBOL_WORDS = Object.freeze({
-  nl: Object.freeze({ '×': 'keer', '·': 'keer', '=': 'is', '+': 'plus', '−': 'min' }),
-  en: Object.freeze({ '×': 'times', '·': 'times', '=': 'is', '+': 'plus', '−': 'minus' }),
-  de: Object.freeze({ '×': 'mal', '·': 'mal', '=': 'ist', '+': 'plus', '−': 'minus' }),
+  nl: Object.freeze({ '×': 'keer', '=': 'is', '+': 'plus', '−': 'min' }),
+  en: Object.freeze({ '×': 'times', '=': 'is', '+': 'plus', '−': 'minus' }),
+  de: Object.freeze({ '×': 'mal', '=': 'ist', '+': 'plus', '−': 'minus' }),
 });
 /** The numbers spoken on their own, for the lines put together from pieces. */
 export const NUMBERS_UP_TO = 200;
@@ -36,22 +37,25 @@ export const PIECE_GAP = 0.06;
 /** The sentences of a text, as written (pure): split after . ! ? or … and a space. */
 export function sentences(text) {
   return cleanText(text)
-    .split(/(?<=[.!?…])\s+/u)
+    .replace(/([.!?…])\s+/gu, '$1\n') // no lookbehind: Safari before 16.4 cannot parse one
+    .split('\n')
     .map((s) => s.trim())
     .filter(Boolean);
 }
 
 /**
  * The key a sentence is stored and looked up by (pure): lower case, only letters, digits and the signs in SYMBOLS
- * (each sign a word of its own), one space between words. "Goed zo! 3 × 4 = 12." -> "goed zo 3 × 4 = 12".
+ * (each sign a word of its own), one space between words. "Goed zo! 3 × 4 = 12." -> "goed zo 3 × 4 = 12"; German's
+ * "3 · 4" -> "3 × 4"; a placeholder's braces count as digits there ("{a} · {b}" -> "a × b").
  */
 export function keyOf(text) {
   return cleanText(text)
     .replace(/[\u00AD\u200B]/g, '') // a soft hyphen or a zero-width space splits no word
+    .replace(/([\d}])\s*·\s*(?=[\d{])/g, '$1 × ')
     .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}×·=+−]+/gu, ' ')
-    .replace(/([×·=+−])/g, ' $1 ')
+    .replace(/[^\p{L}\p{N}×=+−]+/gu, ' ')
+    .replace(/([×=+−])/g, ' $1 ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -155,7 +159,7 @@ export function spokenText(sentence, lang) {
     .replace(/[\u00AD\u200B]/g, '')
     .replace(/\u2011/g, '-')
     .replace(/×/g, ` ${w['×']} `)
-    .replace(/(\d|\})\s*·\s*(?=\d|\{)/g, `$1 ${w['·']} `)
+    .replace(/(\d|\})\s*·\s*(?=\d|\{)/g, `$1 ${w['×']} `)
     .replace(/\s·(?=\s|$)/g, ',')
     .replace(/(^|\s)=(?=\s|$)/g, `$1${w['=']}`)
     .replace(/(^|\s)\+(?=[\s\d.,!?]|$)/g, `$1${w['+']} `)
@@ -169,7 +173,7 @@ export function spokenText(sentence, lang) {
 /**
  * The player: fetches a language's index and its packs from the app's own files, only when asked, and plays clips
  * with the Web Audio API. win: window (its AudioContext, fetch and document). Returns { usable(lang), ready(lang),
- * load(lang), plan(lang, text), play(plan, onEnd) -> stop() | null, prime() }.
+ * load(lang), plan(lang, text), play(plan, onEnd) -> stop() | null, prime(), forget() }.
  */
 export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
   let AC = null;
@@ -198,7 +202,11 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     if (have) return Promise.resolve(have);
     const p = win
       .fetch(`${base}${lang}.json`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (r.ok) return r.json();
+        if (r.status === 404 || r.status === 410) return null; // not there (an app without the voice): never again
+        throw new Error(`voorlezen: ${lang}.json ${r.status}`); // offline or a passing error: tried again later
+      })
       .then((idx) => {
         const ok = idx && idx.s && Array.isArray(idx.packs) ? idx : null;
         indexes.set(lang, ok);
@@ -220,7 +228,8 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
         ctx = new AC();
       }
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    // 'suspended' before a tap, 'interrupted' after iOS sent the app to the background or took the audio
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -245,8 +254,14 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
         if (!r.ok) throw new Error(`voorlezen: ${url} ${r.status}`);
         return r.arrayBuffer();
       })
-      .then((buf) => decode(c, buf));
-    p.catch(() => packs.delete(url));
+      .then((buf) =>
+        decode(c, buf).catch(() => {
+          throw Object.assign(new Error('voorlezen: no decode'), { decode: true });
+        }),
+      );
+    p.catch(() => {
+      if (packs.get(url) === p) packs.delete(url);
+    });
     packs.set(url, p);
     while (packs.size > KEEP) packs.delete(packs.keys().next().value);
     return p;
@@ -260,9 +275,22 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     return { ...p, lang, count: p.sentences.reduce((n, s) => n + s.length, 0) };
   }
 
+  /** The context running, or a short wait for it (a resume the browser holds back never comes): true when it runs. */
+  function running(c) {
+    if (c.state === 'running') return Promise.resolve(true);
+    return Promise.race([
+      c.resume().then(
+        () => c.state === 'running',
+        () => false,
+      ),
+      new Promise((r) => setTimeout(() => r(c.state === 'running'), 600)),
+    ]);
+  }
+
   /**
-   * Plays a plan; `onEnd` runs once when it is done, fails or is stopped. Call it in the tap (the audio context starts
-   * there). Returns stop(), or null when there is nothing to play.
+   * Plays a plan; `onEnd(failed)` runs once when it is done (false), is stopped (false) or cannot play (true: a pack
+   * that does not come, sound that does not decode or a context that does not run). Call it in the tap (the audio
+   * context starts there). Returns stop(), or null when there is nothing to play.
    */
   function play(p, onEnd) {
     const idx = p && indexes.get(p.lang);
@@ -275,9 +303,11 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     }
     const sources = [];
     let done = false;
-    const end = () => {
+    let guard = null;
+    const end = (failed = false) => {
       if (done) return;
       done = true;
+      clearTimeout(guard);
       for (const s of sources) {
         try {
           s.onended = null;
@@ -286,12 +316,13 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
           /* not started or already ended */
         }
       }
-      onEnd?.();
+      onEnd?.(failed === true);
     };
     const names = [...new Set(p.sentences.flat().map((k) => idx.packs[idx.s[k][0]]))];
-    Promise.all(names.map((n) => pack(c, p.lang, n)))
-      .then((bufs) => {
+    Promise.all([Promise.all(names.map((n) => pack(c, p.lang, n))), running(c)])
+      .then(([bufs, ok]) => {
         if (done) return;
+        if (!ok) return end(true);
         const byName = new Map(names.map((n, i) => [n, bufs[i]]));
         let at = c.currentTime + 0.05;
         let last = null;
@@ -309,11 +340,17 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
             last = src;
           });
         });
-        if (last) last.onended = end;
-        else end();
+        if (last) {
+          last.onended = () => end();
+          // never stuck on Stop: a context that stops on its way (iOS) ends the run a little after its last clip
+          guard = setTimeout(() => end(), (at - c.currentTime + 2) * 1000);
+        } else end();
       })
-      .catch(end);
-    return end;
+      .catch((e) => {
+        if (e && e.decode) canOgg = false; // this browser cannot decode the packs: from now on the device reads
+        end(true);
+      });
+    return () => end();
   }
 
   /** In the tap: the audio context made or woken (a browser lets sound start only after one). */
@@ -325,5 +362,8 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     }
   }
 
-  return { usable, ready, load, plan, play, prime };
+  /** The decoded packs let go (a language change, the background): they are fetched again when needed. */
+  const forget = () => packs.clear();
+
+  return { usable, ready, load, plan, play, prime, forget };
 }

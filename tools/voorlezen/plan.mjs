@@ -23,20 +23,20 @@ export const ITEM_CHARS = 10;
 export const SHELL_READ = Object.freeze(['voorlezen.sample']);
 /** Keys never read: what only a screen reader gets (aria-label), and the lines about the full version (an offer is
  *  never read: hard rule). */
-export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|[fF]ull|[oO]ffer|[uU]nlock/;
+export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock/;
 
-/** Every string table, with the game (folder) each key comes from: { owner: key -> true }, and the tables. */
+/** Every string table, with the game (folder) each key comes from (read from its strings.js, so it does not matter
+ *  what was imported before), the shell's keys 'app': { T, owner: Map key -> owner }. */
 export async function tables() {
   const T = allStrings();
-  const owner = new Map();
-  for (const k of Object.keys(T.nl)) owner.set(k, 'app');
-  const games = readdirSync(`${ROOT}web/games`).sort();
-  for (const g of games) {
+  const games = new Map(); // key -> the game whose strings.js has it
+  for (const g of readdirSync(`${ROOT}web/games`).sort()) {
     const f = `${ROOT}web/games/${g}/strings.js`;
     if (!existsSync(f)) continue;
     await import(pathToFileURL(f).href);
-    for (const k of Object.keys(T.nl)) if (!owner.has(k)) owner.set(k, g);
+    for (const m of readFileSync(f, 'utf8').matchAll(/^\s*['"]([\w.-]+)['"]\s*:/gm)) if (!games.has(m[1])) games.set(m[1], g);
   }
+  const owner = new Map(Object.keys(T.nl).map((k) => [k, games.get(k) || 'app']));
   return { T, owner };
 }
 

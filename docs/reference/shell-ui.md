@@ -176,7 +176,7 @@ voice" ([hard rules](hard-rules.md)).
   on CC0 or public-domain recordings: Dutch `nl_NL-ronnie-medium`, German `de_DE-thorsten-medium`, English
   `en_GB-cori-high` ([CREDITS](../../CREDITS.md)). They ship as Ogg Opus packs of about a minute, one game's
   sentences each, in `web/voorlezen/<lang>/`, with an index `web/voorlezen/<lang>.json` (a sentence's key: lower
-  case, letters, digits and `× · = + −`). `web/js/voorlezen-clips.js` fetches the index once Voorlezen is on and a
+  case, letters, digits and `× = + −`; German's times sign "3 · 4" counts as ×, any other middle dot is a separator). `web/js/voorlezen-clips.js` fetches the index once Voorlezen is on and a
   pack when a speaker needs it, from the app's own files (the website: its own origin; nothing is sent), and plays
   the clips with Web Audio, 0.32 s between sentences. A line with numbers in it is put together from pieces: a
   template per sentence with `{placeholders}` (the words between them are clips of their own, like the numbers 0 to
@@ -185,8 +185,12 @@ voice" ([hard rules](hard-rules.md)).
   was fetched) and stay out of the apps until the flag is `true`.
 - **The device's voice, where the own voice has no line.** When the own voice covers every sentence it reads; else
   the device's own voice reads the whole text, if it has one for the app's language; else the own voice reads the
-  sentences it has. A browser without Ogg Opus in Web Audio (an older Safari: Apple's devices have Dutch voices of
-  their own) always uses the device. The device's voice: `speechSynthesis` with the app's language (`nl-NL`,
+  sentences it has. When the own voice cannot play after all (a pack not fetched yet while offline, sound the browser
+  cannot decode, an audio context that does not run within 0.6 s) the device's voice reads instead, and a run never
+  stays on Stop (it ends 2 s after its last clip at the latest). A browser without Ogg Opus (an older Safari: Apple's
+  devices have Dutch voices of their own) always uses the device. The index is fetched once Voorlezen is on, or when
+  the Voorlezen screen opens (Probeer de stem); with a device voice and no index yet, the device reads that one press.
+  Decoded packs (the last six) are let go in the background and on a language change. The device's voice: `speechSynthesis` with the app's language (`nl-NL`,
   `de-DE`, `en-GB`, then any voice of that language), only a voice with `localService` (Chrome's "Google …" voices
   send the text to a server and are never used), at 0.9 of the device's pace, in pieces of at most `CHUNK`
   characters (some engines stop a long utterance). No network, nothing counted.

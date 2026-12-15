@@ -36,6 +36,10 @@ test('sentences and keys: split at the end of a sentence, looked up without case
   assert.equal(keyOf('Goed zo! 3 × 4 = 12.'), 'goed zo 3 × 4 = 12');
   assert.equal(keyOf('“Kijk,” zegt de aard­appel 🥔'), 'kijk zegt de aardappel');
   assert.equal(keyOf('3×4'), '3 × 4');
+  assert.equal(keyOf('3 · 4 ist 12.'), '3 × 4 ist 12', "German's times sign is the times sign");
+  assert.equal(keyOf('7 jaar · Makkelijk'), '7 jaar makkelijk', 'a separator is no sign');
+  assert.deepEqual(sentences('Eén. Twee! Drie'), ['Eén.', 'Twee!', 'Drie']);
+  assert.doesNotMatch(read('web/js/voorlezen-clips.js'), /\(\?<[=!]/, 'no lookbehind: Safari before 16.4');
   assert.equal(keyOf('  '), '');
   assert.equal(spokenText('3 × 4 = 12.', 'nl'), '3 keer 4 is 12.');
   assert.equal(spokenText('3 · 4 = 12.', 'de'), '3 mal 4 ist 12.');
@@ -139,7 +143,7 @@ test("lines a child hears: the trial, Tafels' kind answer for every sum, a how-t
   }
 });
 
-function fakeWin({ ogg = true, files = {} } = {}) {
+function fakeWin({ ogg = true, files = {}, state = 'running', resumes = true, packs = true } = {}) {
   const started = [];
   class Src {
     connect() {}
@@ -152,7 +156,7 @@ function fakeWin({ ogg = true, files = {} } = {}) {
   }
   class AC {
     constructor() {
-      this.state = 'running';
+      this.state = state;
       this.currentTime = 1;
       this.destination = {};
     }
@@ -163,6 +167,8 @@ function fakeWin({ ogg = true, files = {} } = {}) {
       return Promise.resolve({ decoded: buf.name });
     }
     resume() {
+      if (!resumes) return new Promise(() => {}); // a browser that holds it back
+      this.state = 'running';
       return Promise.resolve();
     }
   }
@@ -174,6 +180,7 @@ function fakeWin({ ogg = true, files = {} } = {}) {
     document: { createElement: () => ({ canPlayType: () => (ogg ? 'probably' : '') }) },
     fetch(url) {
       fetched.push(url);
+      if (url.endsWith('.ogg') && !packs) return Promise.reject(new TypeError('offline'));
       const body = url.endsWith('.ogg') ? {} : files[url];
       if (body === undefined) return Promise.resolve({ ok: false, status: 404 });
       return Promise.resolve({ ok: true, json: () => Promise.resolve(body), arrayBuffer: () => Promise.resolve({ name: url }) });
@@ -322,4 +329,74 @@ test('the voices: CC0 or public domain only, pinned by revision and checksum, na
     assert.match(v.json, /^[0-9a-f]{64}$/);
     assert.ok(credits.includes(v.name), `${v.name} in CREDITS.md`);
   }
+});
+
+test('when the own voice cannot play (a pack offline, a context that never runs), the device reads, and nothing sticks on Stop', async () => {
+  const dev = synthWith([{ name: 'Xander', lang: 'nl-NL', localService: true }]);
+  for (const opts of [{ packs: false }, { state: 'suspended', resumes: false }]) {
+    const win = fakeWin({ files: { 'voorlezen/nl.json': IDX }, ...opts });
+    const clips = createClipPlayer({ win });
+    await clips.load('nl');
+    const before = dev.said.length;
+    const r = createReader({ synth: dev, Utterance: Utt, lang: () => 'nl', clips });
+    let ended = 0;
+    assert.equal(r.speak('Goed zo!', { onEnd: () => (ended += 1) }), true);
+    await new Promise((res) => setTimeout(res, 700));
+    assert.equal(win.started.length, 0, JSON.stringify(opts));
+    assert.equal(dev.said.length, before + 1, `${JSON.stringify(opts)}: the device read it`);
+    assert.equal(r.speaking(), true);
+    dev.said.at(-1).onend();
+    assert.equal(ended, 1);
+    assert.equal(r.speaking(), false);
+    // without a device voice: the run ends, the button goes back
+    const r2 = createReader({ synth: synthWith([]), Utterance: Utt, lang: () => 'nl', clips });
+    let ended2 = 0;
+    assert.equal(r2.speak('Goed zo!', { onEnd: () => (ended2 += 1) }), true);
+    await new Promise((res) => setTimeout(res, 700));
+    assert.equal(ended2, 1);
+    assert.equal(r2.speaking(), false);
+  }
+});
+
+test('stopped while the index or a pack is on its way: nothing plays later, onEnd once', async () => {
+  const win = fakeWin({ files: { 'voorlezen/nl.json': IDX } });
+  const clips = createClipPlayer({ win });
+  const r = createReader({ synth: synthWith([]), Utterance: Utt, lang: () => 'nl', clips });
+  let ended = 0;
+  r.speak('Goed zo!', { onEnd: () => (ended += 1) });
+  r.stop();
+  await settle();
+  assert.equal(ended, 1);
+  assert.equal(win.started.length, 0, 'the index came after the stop');
+  r.speak('Goed zo!', { onEnd: () => (ended += 1) });
+  r.stop();
+  await settle();
+  assert.equal(ended, 2);
+  assert.equal(win.started.length, 0, 'the pack came after the stop');
+});
+
+test('a device voice and no index yet: the device reads this once, the index is fetched for the next press', async () => {
+  const win = fakeWin({ files: { 'voorlezen/nl.json': IDX } });
+  const clips = createClipPlayer({ win });
+  const dev = synthWith([{ name: 'Xander', lang: 'nl-NL', localService: true }]);
+  const r = createReader({ synth: dev, Utterance: Utt, lang: () => 'nl', clips });
+  assert.equal(r.speak('Goed zo!'), true);
+  assert.equal(dev.said.length, 1);
+  assert.deepEqual(win.fetched, ['voorlezen/nl.json']);
+  await settle();
+  r.stop();
+  assert.equal(r.speak('Goed zo!'), true);
+  await settle();
+  assert.equal(dev.said.length, 1);
+  assert.equal(win.started.length, 1, 'the own voice now');
+  r.stop();
+});
+
+test("the plan's games come from their own strings.js, whatever was imported first", async () => {
+  const p = await makePlan();
+  const owners = new Set(p.langs.nl.packs.map((x) => x.owner));
+  for (const g of ['tafels', 'treintje', 'verhalen', 'getallen', 'app']) assert.ok(owners.has(g), g);
+  const keys = new Set(p.langs.nl.packs.flatMap((x) => x.items.map((it) => it.key)));
+  assert.ok(keys.has('dat glas is al vol'), 'a line about a full glass is read (only fullVersion is left out)');
+  assert.ok(!keys.has('volledige versie'), 'the full version is never read');
 });

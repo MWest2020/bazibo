@@ -244,7 +244,7 @@ test('a tile in Voor ouders that asks a grown-up first; its words in every langu
 test('quiet when the card closes, on a new screen and in the background', () => {
   assert.match(ui, /new MutationObserver\(\(\) => \{\n\s+if \(\$\('#overlay'\)\.hidden\) reader\.stop\(\);/);
   assert.match(ui, /onShow\(\(name\) => \{\n\s+reader\.stop\(\);/);
-  assert.match(ui, /visibilityState === 'hidden'\) reader\.stop\(\)/);
+  assert.match(ui, /visibilityState === 'hidden'\) \{\n\s+reader\.stop\(\);/);
   assert.match(ui, /'pagehide', \(\) => reader\.stop\(\)/);
 });
 

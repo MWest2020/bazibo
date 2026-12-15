@@ -215,10 +215,17 @@ export function createReader({ synth, Utterance, lang, clips = null }) {
     // an engine that ended (or failed) at once, inside speak(), already ended the run
     return current?.id === id;
   }
-  /** Bazibo's own voice for the run `id`: false when there is nothing to play. */
-  function own(plan, id) {
+  /** Bazibo's own voice for the run `id`: false when there is nothing to play. When it cannot play after all (a pack
+   *  that does not come offline, sound this browser cannot decode), the device's voice `v` reads `text`, if there is
+   *  one. */
+  function own(plan, id, text, v) {
     if (!plan?.count) return false;
-    const cancel = clips.play(plan, () => finish(id));
+    const cancel = clips.play(plan, (failed) => {
+      if (failed && v && current?.id === id) {
+        current.cancel = null;
+        if (!device(text, v, id) && current?.id === id) finish(id);
+      } else finish(id);
+    });
     if (!cancel) return false;
     if (current?.id === id) current.cancel = cancel;
     return current?.id === id;
@@ -236,7 +243,7 @@ export function createReader({ synth, Utterance, lang, clips = null }) {
         const plan = clips.plan(L, text);
         if (plan?.count && (!plan.missing || !v)) {
           current = { id, onEnd, cancel: null };
-          if (own(plan, id)) return true;
+          if (own(plan, id, text, v)) return true;
           current = null;
           if (!v) return false;
         }
@@ -245,9 +252,11 @@ export function createReader({ synth, Utterance, lang, clips = null }) {
         current = { id, onEnd, cancel: null };
         clips.load(L).then(() => {
           if (current?.id !== id) return;
-          if (!own(clips.ready(L) ? clips.plan(L, text) : null, id)) finish(id);
+          if (!own(clips.ready(L) ? clips.plan(L, text) : null, id, text, null)) finish(id);
         });
         return true;
+      } else {
+        clips.load(L); // the device reads this once; the own voice from the next press
       }
     }
     if (!v || !chunks(text).length) return false;

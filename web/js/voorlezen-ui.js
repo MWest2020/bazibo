@@ -144,6 +144,14 @@ export function setupVoorlezen(deps) {
   scr.append(bar, scroll);
   $('#screen-settings').after(scr);
 
+  /** The own voice's index for the language now (the app's own file, nothing sent); without one after all, Settings
+   *  says which voice reads instead, or why there is none. */
+  function loadIndex() {
+    clips.load(lang()).then(() => {
+      if (!reader.ownVoice()) render();
+    });
+  }
+
   const LABEL = { uit: 'settings.off', aan: 'voorlezen.on', auto: 'voorlezen.auto' };
   let cardBtn = null; // the speaker on the card now
   const barBtns = new Map(); // screen name -> its header button, only while Voorlezen is on
@@ -153,11 +161,7 @@ export function setupVoorlezen(deps) {
     const own = reader.ownVoice();
     const voice = reader.voice();
     // with Voorlezen on, the index of the own voice comes before the first press (the app's own file, nothing sent)
-    if (own && c !== 'uit') {
-      clips.load(lang()).then(() => {
-        if (!reader.ownVoice()) render(); // no index for this language after all: the device's voice, or why there is none
-      });
-    }
+    if (own && (c !== 'uit' || scr.classList.contains('active'))) loadIndex();
     head.textContent = t('voorlezen.title');
     blockText.textContent = !own && !voice ? t('voorlezen.noVoiceShort') : c === 'auto' ? t('voorlezen.textAuto') : c === 'aan' ? t('voorlezen.textOn') : t('voorlezen.text');
     open.textContent = t('voorlezen.open');
@@ -251,9 +255,13 @@ export function setupVoorlezen(deps) {
     reader.stop();
     if (name === 'settings' || name === 'voorlezen') render();
     else bars();
+    if (name === 'voorlezen' && reader.ownVoice()) loadIndex(); // Probeer de stem with the own voice, also while Uit
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') reader.stop();
+    if (document.visibilityState === 'hidden') {
+      reader.stop();
+      clips.forget(); // the decoded packs are not kept in the background
+    }
   });
   win.addEventListener?.('pagehide', () => reader.stop());
   reader.onVoices(() => render());
@@ -261,6 +269,7 @@ export function setupVoorlezen(deps) {
   return {
     render() {
       reader.stop();
+      clips.forget(); // a language change: another language's packs
       render();
     },
     card,
