@@ -77,6 +77,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
   Umweltbundesamt (23 Mar 2026) ([Afval sorteren](../games/afval.md)); off: the Dutch rules in every language, exactly as
   before. Smoke part `afval-de`.
+  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
+  Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
+  exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs
+  exactly as before. Smoke part `kaart-de`.
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "in instellignen de mogelijkheid hele secties aan / uit te
   zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,

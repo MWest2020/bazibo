@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c30b9f0b5a';
+const VERSION = 'bubbels-b7e06dcf7d';
 const ASSETS = [
   './',
   'index.html',
@@ -372,6 +372,7 @@ const ASSETS = [
   'games/kaart/names-de.js',
   'games/kaart/meta.js',
   'games/kaart/packs.js',
+  'games/kaart/packs/de.js',
   'games/kaart/packs/continents.js',
   'games/kaart/packs/europe.js',
   'games/kaart/packs/nl.js',
@@ -492,7 +493,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '79ea75ee93bec7db',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': '957757dd03c0af3f',
+  'js/release.js': '3fca573e4228cf22',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/peuter.js': '862843ca8ba29e48',
   'js/settings-tiles.js': '8dbc67c7d2258b12',
@@ -843,18 +844,19 @@ const HASHES = {
   'games/kaart/art.js': '6d3ff79d5229b08a',
   'games/kaart/icons.js': '49b72915d91417a7',
   'games/kaart/kaart.css': 'bf3109813d8349f0',
-  'games/kaart/kaart.js': '9be3aba4c1161157',
+  'games/kaart/kaart.js': '7129fc1915cb4082',
   'games/kaart/map.js': 'bb868fc3a41d98b4',
-  'games/kaart/names-de.js': 'b00115d72fd264ff',
+  'games/kaart/names-de.js': 'efcbc4b7a4b18d79',
   'games/kaart/meta.js': 'ea54663790081803',
-  'games/kaart/packs.js': '133d3710e9d0b96b',
+  'games/kaart/packs.js': '5bfa314cfdf6d7a2',
+  'games/kaart/packs/de.js': '1f2e99cbd0a97b14',
   'games/kaart/packs/continents.js': '7c8430f3ef7217e0',
   'games/kaart/packs/europe.js': '5d5881764e7a55ec',
   'games/kaart/packs/nl.js': '3184fb7b305db38d',
   'games/kaart/packs/uk.js': '53be714b730f7772',
   'games/kaart/packs/us.js': '43cb4d353c954abe',
   'games/kaart/rounds.js': 'd8e9fc3af8664715',
-  'games/kaart/strings.js': '19c48cfe32bf6031',
+  'games/kaart/strings.js': 'ab992970f544e58a',
   'games/doolhof/art.js': 'ec94192ff2aead87',
   'games/doolhof/doolhof.css': '50520444fe05c146',
   'games/doolhof/doolhof.js': '3c44ca075c61a005',

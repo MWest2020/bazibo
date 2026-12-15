@@ -2,7 +2,7 @@ import { nameIn, DE_NAMES } from '../web/games/kaart/names-de.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { PACKS, PACK_IDS, COUNTRY_IDS, FREE_PACK, defaultCountry, menuPacks, loadPack } from '../web/games/kaart/packs.js';
+import { PACKS, PACK_IDS, COUNTRY_IDS, FREE_PACK, defaultCountry, menuPacks, loadPack, packOn, countryIds } from '../web/games/kaart/packs.js';
 import { parsePath, shapeOf, insideRings, edgeDistance, hitRegion, hitPoint, snaps, snapDistance, fiddly, fitMap, zoomFor, FIDDLY_PX } from '../web/games/kaart/map.js';
 import { TIER_IDS, TIERS, CHUNK, KINDS, PIC_CHUNK, PICTURE_PACKS, roundsOf, makeRound, roundId, parseRoundId, nextRound, starsFor, chunkSizes, sameNameAsRegion } from '../web/games/kaart/rounds.js';
 import { PROVINCE_ICONS, iconSvg, iconInner, hasIcon } from '../web/games/kaart/icons.js';
@@ -30,7 +30,7 @@ test('kaart: every pack has its data file, a small one, and the registry matches
   }
   assert.ok(total < 200_000, `the packs are ${total} bytes together`);
   assert.ok(PACK_IDS.includes(FREE_PACK));
-  assert.deepEqual(COUNTRY_IDS, ['nl', 'us', 'uk']);
+  assert.deepEqual(COUNTRY_IDS, ['nl', 'us', 'uk', 'de']);
   for (const p of PACKS) if (p.kind === 'country') assert.ok(p.locales.length, `${p.id} has no locales`);
 });
 
@@ -180,7 +180,7 @@ test('kaart: a small region is picked by a tap on or right by it; open sea far f
 });
 
 test('kaart: a capital tap picks the nearest dot; an ocean tap picks by the water, never on land', () => {
-  for (const id of ['nl', 'europe', 'us', 'uk']) {
+  for (const id of ['nl', 'europe', 'us', 'uk', 'de']) {
     const pack = packs[id];
     const r = (FINGER * 1.4) / (phone(pack) * zoomFor(pack, phone(pack)));
     for (const p of pack.points.list) assert.equal(hitPoint(pack, p.at[0][0], p.at[0][1], r)?.id, p.id, `${id}: the dot of ${p.id}`);
@@ -334,6 +334,56 @@ test('kaart: the own country follows the device language exactly (nl-NL or nl, e
   assert.deepEqual(menuPacks(null, ['nl']), ['continents', 'europe', 'nl']);
   assert.deepEqual(menuPacks('us', ['nl']), ['continents', 'europe', 'us', 'nl']);
   assert.deepEqual(menuPacks('nl', ['nl']), ['continents', 'europe', 'nl']);
+});
+
+test('kaart: Germany (flag kaart-de) only while its flag is on, by an exact tag (de-DE or de), never Austria or Switzerland', () => {
+  assert.ok(RELEASE['kaart-de'] === 'test' || RELEASE['kaart-de'] === false, "'test' until Mark's live (or false after a kill)");
+  const on = () => true;
+  const off = () => false;
+  // with its flag off (as for players now) nothing of it: no own country, no menu, not in Ander land…
+  for (const tag of ['de-DE', 'de', 'de-de']) assert.equal(defaultCountry(tag), null, tag);
+  assert.equal(defaultCountry('de-DE', off), null);
+  assert.equal(packOn('de'), false);
+  assert.ok(!countryIds().includes('de'));
+  assert.deepEqual(menuPacks('de'), ['continents', 'europe']);
+  // with it on
+  assert.equal(defaultCountry('de-DE', on), 'de');
+  assert.equal(defaultCountry('de_DE', on), 'de');
+  assert.equal(defaultCountry('de', on), 'de');
+  for (const tag of ['de-AT', 'de-CH', 'de-LU', 'de-LI', 'de-BE', 'nl-NL']) assert.notEqual(defaultCountry(tag, on), 'de', tag);
+  assert.deepEqual(countryIds(on), ['nl', 'us', 'uk', 'de']);
+  assert.deepEqual(menuPacks('de', [], on), ['continents', 'europe', 'de']);
+  assert.deepEqual(menuPacks('de', ['nl'], on), ['continents', 'europe', 'de', 'nl']);
+  // the other packs need no flag
+  for (const id of ['continents', 'europe', 'nl', 'us', 'uk']) assert.equal(packOn(id, off), true, id);
+  // the map: the sixteen Länder with their names as Germany, the Netherlands and English write them, and their capitals
+  const de = packs.de;
+  assert.equal(de.regions.length, 16);
+  assert.deepEqual(de.regions.map((g) => g.nl).sort(), ['Baden-Württemberg', 'Beieren', 'Berlijn', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Voor-Pommeren',
+    'Nedersaksen', 'Noordrijn-Westfalen', 'Rijnland-Palts', 'Saarland', 'Saksen', 'Saksen-Anhalt', 'Sleeswijk-Holstein', 'Thüringen']);
+  assert.deepEqual(de.regions.map((g) => nameIn(g, 'de')).sort(), ['Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern',
+    'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen']);
+  assert.equal(de.regions.find((g) => g.id === 'BY').en, 'Bavaria');
+  assert.equal(de.points.list.length, 16, 'a capital per Land');
+  const cap = Object.fromEntries(de.points.list.map((p) => [p.region, nameIn(p, 'de')]));
+  assert.deepEqual(cap, { SH: 'Kiel', HH: 'Hamburg', MV: 'Schwerin', HB: 'Bremen', NI: 'Hannover', BE: 'Berlin', BB: 'Potsdam', ST: 'Magdeburg', NW: 'Düsseldorf',
+    HE: 'Wiesbaden', TH: 'Erfurt', SN: 'Dresden', RP: 'Mainz', SL: 'Saarbrücken', BW: 'Stuttgart', BY: 'München' });
+  assert.equal(de.points.list.find((p) => p.region === 'BY').nl, 'München');
+  // a small fact per Land, in every language, naming it, short enough for a small phone sideways
+  const s = allStrings();
+  for (const g of de.regions) {
+    for (const lang of ['nl', 'en', 'de']) {
+      const f = s[lang][`kaart.fact.de.${g.id}`];
+      assert.ok(f && f.length > 30 && f.length <= 100, `${lang} ${g.id}: short enough for a small phone sideways`);
+      assert.ok(f.includes(nameIn(g, lang)), `${lang} ${g.id} names its Land`);
+    }
+    for (const lang of ['nl', 'en', 'de']) assert.ok(s[lang]['kaart.pack.de'] && /Duitsland|Germany|Deutschland/.test(s[lang]['kaart.countryTextDe']), lang);
+  }
+  // the numbers as the sources say them (docs/games/kaart.md)
+  assert.match(s.de['kaart.fact.de.ST'], /1141 Metern/);
+  assert.match(s.de['kaart.fact.de.NW'], /157 Meter/);
+  // no pictures, so no 3-5 tier: t1 to t3 like the other countries
+  assert.deepEqual(roundsOf(de, 't0'), []);
 });
 
 test('kaart: the Netherlands for 3-5 (flag kaart-nl): three big provinces a round with a picture each, all twelve over the rounds', () => {

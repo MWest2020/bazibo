@@ -14,7 +14,7 @@
 // picked in the menu, and which how-to cards were seen. An unfinished round is kept while the app
 // stays open ("keep playing").
 import { meta } from './meta.js';
-import { PACK_IDS, COUNTRY_IDS, FREE_PACK, packInfo, defaultCountry, menuPacks, loadPack } from './packs.js';
+import { PACK_IDS, countryIds, packOn, FREE_PACK, packInfo, defaultCountry, menuPacks, loadPack } from './packs.js';
 import { TIERS, TIER_IDS, MAX_TRIES, roundsOf, makeRound, roundId, parseRoundId, nextRound, starsFor, sameNameAsRegion } from './rounds.js';
 import { shapeOf, hitRegion, hitPoint, snaps, fitMap, zoomFor, fiddly } from './map.js';
 import { clampPan, zoomAround } from '../legpuzzel/rules.js';
@@ -55,7 +55,7 @@ export function createKaart(shell) {
   const country = () => {
     const v = store.loadGameOption(meta.id, 'country', null);
     if (v === 'none') return null;
-    if (COUNTRY_IDS.includes(v)) return v;
+    if (countryIds().includes(v)) return v; // a pack whose release flag is off (Germany, kaart-de) is no country here
     return defaultCountry(globalThis.navigator?.language);
   };
   /** The Netherlands for every child playing in Dutch, 3-5 with pictures and a fact per province (flag). */
@@ -236,9 +236,9 @@ export function createKaart(shell) {
     };
     shell.showOverlay({
       title: t('kaart.countryTitle'),
-      text: t('kaart.countryText'),
+      text: t(packOn('de') ? 'kaart.countryTextDe' : 'kaart.countryText'), // the text names Germany only while its flag is on
       buttons: [
-        ...COUNTRY_IDS.map((id) => [t(`kaart.pack.${id}`), `big ${id === country() ? 'primary' : 'secondary'}`, choose(id)]),
+        ...countryIds().map((id) => [t(`kaart.pack.${id}`), `big ${id === country() ? 'primary' : 'secondary'}`, choose(id)]),
         [t('kaart.noCountry'), `big ${country() ? 'secondary' : 'primary'}`, choose(null)],
       ],
     });
@@ -257,7 +257,7 @@ export function createKaart(shell) {
 
   async function startRound(id) {
     const p = parseRoundId(id);
-    if (!p || !PACK_IDS.includes(p.pack) || !TIER_IDS.includes(p.tier)) return;
+    if (!p || !PACK_IDS.includes(p.pack) || !packOn(p.pack) || !TIER_IDS.includes(p.tier)) return;
     if (p.tier === 't0' && !nlOn()) return;
     if (locked(p.pack, p.tier)) {
       offer();
@@ -715,10 +715,12 @@ export function createKaart(shell) {
     }
   }
 
-  /** A little fact about a province of the Netherlands, said when it is put in place (" ..." or ""). */
+  /** A little fact about a province of the Netherlands (kaart-nl) or a Land of Germany (kaart-de), said when
+   *  it is put in place (" ..." or ""). */
+  const FACTS = { nl: () => nlOn(), de: () => isOn('kaart-de') };
   function factOf(id) {
-    if (!nlOn() || game.packId !== 'nl') return '';
-    return ` ${t(`kaart.fact.nl.${id}`)}`;
+    if (!FACTS[game.packId]?.()) return '';
+    return ` ${t(`kaart.fact.${game.packId}.${id}`)}`;
   }
 
   function bounceChip(id) {
