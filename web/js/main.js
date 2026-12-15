@@ -1665,6 +1665,7 @@ async function boot() {
       store,
       askParent,
       hideOverlay,
+      showOverlay,
       show,
       tap,
       starting,

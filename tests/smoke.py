@@ -17642,14 +17642,14 @@ def speeltijd_flow(browser, base, problems):
             problems.append(f"{label}: the tile did not ask the gate first")
         solve_gate(page, "nl")
         page.wait_for_selector("#screen-speeltijd.active")
-        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        labels = page.locator("#screen-speeltijd .seg-btn[data-minutes]").all_inner_texts()
         if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
             problems.append(f"{label}: the choices are {labels}")
         page.locator("#screen-speeltijd [data-minutes='10']").tap()
         page.wait_for_timeout(100)
         if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
             problems.append(f"{label}: 10 minuten is not pressed")
-        for b in page.locator("#screen-speeltijd .seg-btn").all():
+        for b in page.locator("#screen-speeltijd .seg-btn").all():  # the minutes and Zandlopertje's Aan / Uit
             bb = b.bounding_box()
             if not bb or bb["height"] < 48 or bb["width"] < 48:
                 problems.append(f"{label}: a choice is {bb}")
@@ -17729,6 +17729,259 @@ def speeltijd_flow(browser, base, problems):
             problems.append(f"{label}: page errors {errors[:2]}")
         ctx.close()
 
+
+ZL_ON = {"instellingen-tegels": True, "ouders-speeltijd": True}
+ZL_SIZES = ((320, 568), (390, 844), (844, 390), (1920, 1080))
+# What a child can tap or drag on a screen, found independently of speeltijd-ui.js: real controls, and anything with
+# a pointer cursor or its own touch handling (boards, canvases, cards)
+ZL_FREE_JS = """() => {
+  const g = document.querySelector('#speeltijd-glass');
+  if (!g || g.hidden) return { shown: false };
+  if (g.classList.contains('away')) return { shown: true, away: true, hits: [], inside: true, size: [48, 48], corner: 'away', screen: document.querySelector('.screen.active').id };
+  const b = g.getBoundingClientRect();
+  const scr = document.querySelector('.screen.active');
+  const hits = [];
+  for (const el of scr.querySelectorAll('*')) {
+    if (el.closest('[hidden], [inert]')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const tappable = el.matches('button, a[href], summary, [role=button], [role=slider], input, select, textarea, canvas, [tabindex]:not([tabindex="-1"]), .tile, .level-cell') ||
+      cs.cursor === 'pointer' || cs.touchAction === 'none';
+    if (!tappable) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const w = Math.min(b.right, r.right) - Math.max(b.left, r.left);
+    const h = Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top);
+    if (w > 0.5 && h > 0.5) hits.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + String(el.className.baseVal ?? el.className).trim().split(/\\s+/)[0]) + ` ${Math.round(w)}x${Math.round(h)}`);
+  }
+  return { shown: true, corner: g.dataset.corner, size: [Math.round(b.width), Math.round(b.height)],
+    inside: b.left >= -0.5 && b.top >= -0.5 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5,
+    hits: [...new Set(hits)].slice(0, 4), screen: scr.id };
+}"""
+
+
+def zl_context(browser, w, h, minutes=10, extra=None, lang="nl", theme="light"):
+    ctx = browser.new_context(locale={"nl": "nl-NL", "de": "de-DE"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+                              device_scale_factor=1 if w > 1000 else 2, is_mobile=w < 1000, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on({**ZL_ON, **(extra or {})}))
+    ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": lang, "theme": theme, "playTime": minutes}, "purchase": {"owned": False}}))
+    page = ctx.new_page()
+    return ctx, page
+
+
+def speeltijd_glas(browser, base, problems):
+    """Rustig stoppen's zandlopertje (flag 'ouders-speeltijd', Mark's mail of 15 Dec 2026: "In de vorm van een zandlopertje
+    dat op de voorgrond?"). With no play time: no hourglass on the home screen, in Settings or in a game. With 10
+    minutes, under the real CSP at 390x844 with a fake clock: the hourglass on the home screen, full; 5 minutes later half
+    the sand has run; a tap asks the gate and then says "Nog ongeveer 5 minuten speeltijd.", OK back to the same screen;
+    the Speeltijd screen's Zandlopertje Uit hides it everywhere and Aan brings it back; under the closing card it is gone;
+    axe with it, light and dark. Then at 320x568, 390x844, 844x390 and 1920x1080 every game's menu and play screen (and
+    the home screen and Settings): the hourglass shows, 48 px, whole on the screen, over nothing a child can tap.
+    `shots/zandloper-*`."""
+    label = "zandloper"
+    # no time set: nothing
+    ctx, page = zl_context(browser, 390, 844, minutes=0)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label)
+    for step in ("home", "settings", "game"):
+        if step == "settings":
+            page.tap("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+        if step == "game":
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(150)
+            page.locator("#tile-bubbels").tap()
+            page.wait_for_selector("#screen-levels.active")
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label}: an hourglass with no play time set ({step})")
+    ctx.close()
+
+    # 10 minutes: the flow, light and dark
+    for theme in ("light", "dark"):
+        ctx, page = zl_context(browser, 390, 844, extra={"donker-instelling": True} if theme == "dark" else None, theme=theme)
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page.clock.install()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        # the home screen's tile list scrolls under every corner at phone sizes: no hourglass there (never over a tile)
+        page.wait_for_timeout(700)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"] or g["hits"] or not g["inside"]:
+            problems.append(f"{label} {theme}: on the home screen {g}")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(700)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"] or g.get("away") or g["hits"] or not g["inside"] or min(g["size"]) < 48:
+            problems.append(f"{label} {theme}: in Settings {g}")
+        if float(page.get_attribute("#speeltijd-glass", "data-left") or 0) < 0.98:
+            problems.append(f"{label} {theme}: the hourglass starts at {page.get_attribute('#speeltijd-glass', 'data-left')}")
+        if re.search(r"\d", page.inner_text("#speeltijd-glass")):
+            problems.append(f"{label} {theme}: a number on the hourglass")
+        page.screenshot(path=str(SHOTS / f"zandloper-instellingen-{theme}.png"))
+        found = {}
+        axe_check(page, "zandloper", axe_source(), found)
+        for v in found["zandloper"]:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y zandloper {theme}: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        page.clock.fast_forward("05:00")
+        page.wait_for_timeout(300)
+        left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
+        if not 0.45 <= left <= 0.55:
+            problems.append(f"{label} {theme}: after 5 of 10 minutes the sand is at {left}")
+        # a cancelled gate tells nothing
+        page.locator("#speeltijd-glass").tap()
+        page.wait_for_timeout(250)
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(200)
+        if where(page)[1] or "minuten speeltijd" in page.inner_text("body"):
+            problems.append(f"{label} {theme}: a cancelled gate showed {card_buttons(page)}")
+        page.locator("#speeltijd-glass").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{label} {theme}: a tap did not ask the gate first ({card_buttons(page)})")
+        solve_gate(page, "nl")
+        page.wait_for_timeout(250)
+        text = page.inner_text("#overlay") if where(page)[1] else ""
+        if "Nog ongeveer 5 minuten speeltijd." not in text:
+            problems.append(f"{label} {theme}: the parent's card says {text!r}")
+        page.screenshot(path=str(SHOTS / f"zandloper-minuten-{theme}.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+        if where(page) != ["settings", False]:
+            problems.append(f"{label} {theme}: after OK on {where(page)}")
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(200)
+        # almost out (2 of 10 minutes left): the friends yawn once, a quiet note, gone after a moment
+        for _ in range(60):  # in steps of the sand's redraw, until the note shows (it stays 8 s)
+            page.clock.fast_forward("00:05")
+            page.wait_for_timeout(80)
+            if page.is_visible("#speeltijd-bijna"):
+                break
+        left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
+        if not 0.05 < left <= 0.25:
+            problems.append(f"{label} {theme}: the note came with {left} of the sand left")
+        if not page.is_visible("#speeltijd-bijna") or "Je vriendjes gaan bijna slapen." not in page.inner_text("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: no 'bijna slapen' near the end ({page.is_visible('#speeltijd-bijna')})")
+        else:
+            page.screenshot(path=str(SHOTS / f"zandloper-bijna-{theme}.png"))
+            if page.evaluate("getComputedStyle(document.querySelector('#speeltijd-bijna')).pointerEvents") != "none":
+                problems.append(f"{label} {theme}: the note catches taps")
+        page.clock.fast_forward("00:10")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: the note stays")
+        # a game's play screen with it, then Uit on the Speeltijd screen
+        page.locator("#tile-bubbels").scroll_into_view_if_needed()
+        page.locator("#tile-bubbels").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+        page.wait_for_selector("#screen-game.active")
+        page.wait_for_timeout(300)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"]:
+            problems.append(f"{label} {theme}: no hourglass in Bubbels' play screen")
+        page.screenshot(path=str(SHOTS / f"zandloper-bubbels-{theme}.png"))
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        if page.locator("#screen-speeltijd [data-glass]").all_inner_texts() != ["Aan", "Uit"] or page.get_attribute("#screen-speeltijd [data-glass='aan']", "aria-pressed") != "true":
+            problems.append(f"{label} {theme}: the Zandlopertje choice is {page.locator('#screen-speeltijd [data-glass]').all_inner_texts()}")
+        page.screenshot(path=str(SHOTS / f"zandloper-instelling-{theme}.png"), full_page=True)
+        page.locator("#screen-speeltijd [data-glass='uit']").tap()
+        page.wait_for_timeout(150)
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Uit kept the hourglass")
+        start_page(page, base + "/index.html?test", label)
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Uit was not kept")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        page.locator("#screen-speeltijd [data-glass='aan']").tap()
+        page.wait_for_timeout(150)
+        if not page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Aan did not bring it back")
+        # the time up: under the closing card it is gone
+        page.clock.fast_forward("11:00")
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(3500)
+        page.clock.fast_forward("00:05")
+        page.wait_for_timeout(300)
+        if not bz_wait(page, "!document.querySelector('#speeltijd-sleep').hidden", 6000):
+            problems.append(f"{label} {theme}: no closing card on {where(page)} after the time")
+        elif page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: the hourglass over the closing card")
+        elif "Iedereen slaapt" not in page.inner_text("#speeltijd-sleep"):
+            problems.append(f"{label} {theme}: the closing card says {page.inner_text('#speeltijd-sleep')!r}")
+        else:
+            page.locator("#btn-speeltijd-parents").tap()
+            page.wait_for_timeout(250)
+            solve_gate(page, "nl")
+            page.wait_for_timeout(900)
+            if page.is_visible("#speeltijd-sleep") or not page.evaluate(ZL_FREE_JS)["shown"]:
+                problems.append(f"{label} {theme}: after Voor ouders the hourglass did not come back")
+        if errors or page.evaluate("window.__csp || []"):
+            problems.append(f"{label} {theme}: page errors {errors[:2]} csp {page.evaluate('window.__csp || []')[:2]}")
+        ctx.close()
+
+    # every game's menu and play screen at four sizes
+    for w, h in ZL_SIZES:
+        ctx, page = zl_context(browser, w, h)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        tag = f"{w}x{h}"
+        corners = {}
+
+        away = []
+
+        def check(where_, shot=None):
+            page.wait_for_timeout(650)  # placed once the screen is drawn (speeltijd-ui.js placeSoon)
+            g = page.evaluate(ZL_FREE_JS)
+            if g.get("away"):
+                away.append(where_)
+            if not g["shown"] or g["hits"] or not g["inside"] or min(g["size"]) < 48:
+                problems.append(f"{label} {tag} {where_}: {g}")
+            corners[g.get("corner")] = corners.get(g.get("corner"), 0) + 1
+            if shot:
+                page.screenshot(path=str(SHOTS / f"zandloper-{shot}-{tag}.png"))
+
+        start_page(page, base + "/index.html?test", label)
+        page.wait_for_timeout(200)
+        check("home", "home")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(150)
+        check("settings")
+        ids = page.eval_on_selector_all("#tile-groups .tile[data-game]:not([hidden])", "els => els.map((e) => e.id.slice(5))")
+        for gid in ids:
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{gid}").click()
+            page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=10000)
+            large_screens.close_card(page)
+            page.wait_for_timeout(250)
+            check(f"{gid} menu")
+            if gid in ("lachspiegel", "papegaai"):
+                continue  # the camera's and the microphone's first choice asks a parent first: the menu is their screen here
+            large_screens.enter_play(page)
+            page.wait_for_timeout(300)
+            check(f"{gid} play", f"{gid}" if gid in ("bubbels", "tafels", "schaak", "tekenen", "vier", "woordzoeker", "piano", "kleuren") else None)
+        if real_errors(page, errors):
+            problems.append(f"{label} {tag}: page errors {real_errors(page, errors)[:3]}")
+        print(f"[smoke] {label} {tag}: {len(ids)} games, spots {corners}, away (no free spot) on {away}")
+        if len(away) > 15:  # a few screens with no room at all (Piano's keys, Bubbels' board on a small phone), never most
+            problems.append(f"{label} {tag}: no hourglass on {len(away)} screens: {away}")
+        ctx.close()
 
 # ---------- Voorlezen (js/voorlezen.js, js/voorlezen-ui.js; flag 'voorlezen') ----------
 # A day care's request Mark forwarded on 15 Dec 2026 ("cliënten willen graag zelfstandig de instructie horen"); 'test'
@@ -29980,7 +30233,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
-         "speeltijd": (speeltijd_flow,),
+         "speeltijd": (speeltijd_flow, speeltijd_glas),
+         "zandloper": (speeltijd_glas,),
          "voorlezen": (voorlezen_flow, voorlezen_headers),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
@@ -30212,6 +30466,7 @@ FULL_RUN = [
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
     ("speeltijd_flow", speeltijd_flow),
+    ("speeltijd_glas", speeltijd_glas),
     ("voorlezen_flow", voorlezen_flow),
     ("voorlezen_headers", voorlezen_headers),
     ("fav_hidden", fav_hidden),

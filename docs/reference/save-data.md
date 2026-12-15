@@ -22,8 +22,9 @@ language.
 `setFreeChoice`): on this device only, never in a transfer, like the theme; a choice made after a failed read wins in
 the merge.
 `settings.playTime` (minutes, 0 or none = off) and `settings.playEnded` (when the closing card came, ms; 0 = a grown-up
-opened the app again) are Rustig stoppen's (flag `'ouders-speeltijd'`, `speeltijd.js`): this device only, never in a
-transfer, like the theme; a choice made after a failed read wins in the merge.
+opened the app again) are Rustig stoppen's (flag `'ouders-speeltijd'`, `speeltijd.js`), and so is `settings.playGlass`
+(false when a parent switched the zandlopertje off; none = on): this device only, never in a transfer, like the theme; a
+choice made after a failed read wins in the merge.
 `settings.readAloud` (`'uit'`, `'aan'` or `'auto'`; none = off) is Voorlezen's (flag `'voorlezen'`, `voorlezen.js`):
 this device only, never in a transfer, like the theme; a choice made after a failed read wins in the merge.
 
