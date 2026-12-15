@@ -176,26 +176,30 @@ bazibo.nl with the next promote, so ask Mark for one at once
 niet? Mail mark@westerweel.work.") and closes at the next start. The issuer's server refuses it too
 (403 `revoked`) for devices that have not activated yet. Offline, the list ships with the site;
 nothing is fetched. Add the same id to the puzzle platform's copy (MWest2020/honeybomb
-`public/js/klassiek/revoked.js`, a PR there), since the code opens the puzzles too.
+`public/js/klassiek/revoked.js`, a PR and a deploy there), since the code opens the puzzles too.
+That list is the only revocation the puzzles know: they make no activation call, so the issuer's
+403 does not reach them.
 
 **Honest limits.** On the website everything runs in the visitor's own browser, so someone who
 edits the page can open it without paying; the code, the device count and the revocation list keep
 honest people honest and make a code shared on a large scale useless, not more. The app's store
 purchase is unaffected.
 
-**One code for everything: the puzzles too** (Mark, 15 Dec 2026: "1 code voor alles. dus bazibo en
-het puzzelplatform"). The same web code opens the full version of Mark's puzzle platform
+### One code for everything: the puzzles too
+
+Mark, 15 Dec 2026: "1 code voor alles. dus bazibo en het puzzelplatform". The same web code opens the full version of Mark's puzzle platform
 (Honeybomb with its section Klassiek, MWest2020/honeybomb, `/puzzels/`): the puzzle archive and
 endless new puzzles. Every code already sold works there; nothing in Bazibo changed. Nines is not
 part of it, and store purchases (`unlock_all` on Google Play and the App Store) stay per app.
 
 - **Product 1 is the contract.** Product 1 ("the full version") now means Bazibo and the puzzles.
   No new product value: every Bazibo build in the field refuses any product but 1, so a new
-  "all apps" value would not open Bazibo on those devices. Keep `parseCode`'s product check, the
-  context `bazibo-unlock-v1` and `UNLOCK_PUBLIC_KEY` as they are; the puzzles' verifier
-  (`public/js/klassiek/unlock-code.js` there, a trimmed copy of `web/js/unlock-code.js`) depends on
-  them. A puzzles-only code, if ever sold, would get a new product value that only the puzzles
-  accept, and Bazibo would rightly refuse it.
+  "all apps" value would not open Bazibo on those devices. The shared contract is the issued code
+  itself: product byte 1, the context `bazibo-unlock-v1` and the key behind `UNLOCK_PUBLIC_KEY`.
+  The puzzles' verifier (`public/js/klassiek/unlock-code.js` there, a trimmed copy of
+  `web/js/unlock-code.js`) checks the same three; a change to any of them goes into both
+  verifiers. Bazibo's own product check stays as it is: a puzzles-only code, if ever sold, would
+  get a new product value that only the puzzles accept, and Bazibo would rightly refuse it.
 - **Status.** Behind a flag on the puzzles' private preview (honeybomb.pages.dev, Cloudflare Access)
   until the puzzles go public. Nothing on bazibo.nl or in the apps mentions the puzzles yet; the
   issuer's mail and claim page still name Bazibo only. The puzzles check offline only: no
