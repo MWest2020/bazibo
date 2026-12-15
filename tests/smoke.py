@@ -17280,6 +17280,330 @@ def speeltijd_flow(browser, base, problems):
         ctx.close()
 
 
+# ---------- Voorlezen (js/voorlezen.js, js/voorlezen-ui.js; flag 'voorlezen') ----------
+# A day care's request Mark forwarded on 15 Dec 2026 ("cliënten willen graag zelfstandig de instructie horen"); 'test'
+# until his "live". Headless Chromium has no voices, so the parts give the page a stand-in speechSynthesis that keeps
+# what it was asked to say (window.__said) and ends each utterance after a moment; one stand-in voice sends its text
+# to a server (localService false) and must never be used.
+VL_ON = {"instellingen-tegels": True, "voorlezen": True}
+
+
+def vl_synth(voices=True):
+    """An init script: a stand-in speechSynthesis with Dutch, German and English voices on the device (and a network
+    Dutch voice listed first), or none (`voices=False`)."""
+    vs = ("[{name: 'Google Nederlands', lang: 'nl-NL', localService: false, default: true}, {name: 'Xander', lang: 'nl-NL', localService: true},"
+          " {name: 'Anna', lang: 'de-DE', localService: true}, {name: 'Daniel', lang: 'en-GB', localService: true}]") if voices else "[]"
+    return """(() => {
+  const voices = %s;
+  window.__said = []; window.__cancels = 0;
+  let queue = [];
+  const synth = {
+    get speaking() { return queue.length > 0; },
+    getVoices: () => voices,
+    speak(u) { window.__said.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name, rate: u.rate }); queue.push(u);
+      setTimeout(() => { const i = queue.indexOf(u); if (i >= 0) { queue.splice(i, 1); u.onend && u.onend(); } }, 1500); },
+    cancel() { window.__cancels += 1; const q = queue; queue = []; q.forEach((u) => u.onerror && u.onerror({ error: 'canceled' })); },
+    addEventListener() {}, removeEventListener() {},
+  };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+})();""" % vs
+
+
+def vl_choose(page, base, choice, label, lang="nl"):
+    """A fresh start, then Settings › Voorlezen through the gate, then the choice."""
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator(".stile[data-tile='voorlezen']").tap()
+    solve_gate(page, lang)
+    page.wait_for_selector("#screen-voorlezen.active")
+    page.locator(f"#screen-voorlezen [data-read-aloud='{choice}']").tap()
+    page.wait_for_timeout(100)
+
+
+def vl_said(page):
+    return page.evaluate("window.__said.map((s) => s.text).join(' ')")
+
+
+def voorlezen_flow(browser, base, problems):
+    """Voorlezen (flag 'voorlezen'), 390x844 under the real CSP with Settings as tiles and a stand-in voice. Flag off:
+    nothing of it in the page, also with a stored choice. On: Uit by default (no button anywhere); the tile Voorlezen
+    asks the gate (nothing read on the gate's card), then Uit / Aan / Aan, en meteen voorlezen, the device's voice
+    named, Probeer de stem read with the on-device Dutch voice (never the network one). Aan: Treintje's how-to card
+    with a big speaker button under its title that reads the card's words, shows Stop while it reads and goes quiet
+    when OK closes the card; the play screen's header button reads the status line; the Android back and a new screen
+    stop it. Aan, en meteen voorlezen: Woordzoeker's how-to card read as it opens. English: an English voice. No voice
+    on the device: the reason in Settings and no button. Axe on the screen, the card and the play screen; light and
+    dark. Screenshots `shots/voorlezen-*`."""
+    label = "voorlezen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"instellingen-tegels": True, "voorlezen": False})
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings, readAloud: 'aan' }; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#btn-voorlezen, #screen-voorlezen, .voorlees-btn, .stile[data-tile='voorlezen']:not([hidden])").count():
+        problems.append(f"{label}: something of it is in the page with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    for theme in ("light", "dark"):
+        lab = f"{label} {theme}"
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({**VL_ON, **({"donker-instelling": True} if theme == "dark" else {})}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "theme": theme}, "purchase": {"owned": False}}))
+        ctx.add_init_script(vl_synth())
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page = ctx.new_page()
+        errors, foreign = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+        start_page(page, base + "/index.html?test", lab)
+        # Uit by default: no button on a how-to card or in a header
+        if page.locator(".voorlees-btn:not(#btn-voorlezen-try)").count():
+            problems.append(f"{lab}: a speaker button while Voorlezen is off")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        tile = page.locator(".stile[data-tile='voorlezen']")
+        if not tile.is_visible():
+            problems.append(f"{lab}: no tile Voorlezen in Settings")
+            ctx.close()
+            continue
+        if "ouder" not in tile.inner_text():
+            problems.append(f"{lab}: the tile is not marked as a grown-up's")
+        tile.tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{lab}: the tile did not ask the gate first")
+        if page.locator("#ov-voorlees").count() or page.evaluate("window.__said.length"):
+            problems.append(f"{lab}: the gate's card has a speaker or was read: {vl_said(page)!r}")
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-voorlezen.active")
+        labels = page.locator("#screen-voorlezen .seg-btn").all_inner_texts()
+        if labels != ["Uit", "Aan", "Aan, en meteen voorlezen"]:
+            problems.append(f"{lab}: the choices are {labels}")
+        if page.get_attribute("#screen-voorlezen [data-read-aloud='uit']", "aria-pressed") != "true":
+            problems.append(f"{lab}: Uit is not the default")
+        if "Xander" not in page.inner_text("#voorlezen-note"):
+            problems.append(f"{lab}: the note names {page.inner_text('#voorlezen-note')!r}, not the device's Dutch voice")
+        for b in page.locator("#screen-voorlezen .seg-btn, #btn-voorlezen-try").all():
+            bb = b.bounding_box()
+            if not bb or bb["height"] < 48 or bb["width"] < 48 or not bz_on_screen(bb, 390, 844):
+                problems.append(f"{lab}: a button on the screen is {bb}")
+        page.locator("#btn-voorlezen-try").tap()
+        page.wait_for_timeout(100)
+        said = page.evaluate("window.__said.at(-1)")
+        if not said or "Zo klinkt het" not in said["text"] or said["voice"] != "Xander" or said["lang"] != "nl-NL":
+            problems.append(f"{lab}: Probeer de stem said {said}")
+        page.locator("#screen-voorlezen [data-read-aloud='aan']").tap()
+        page.wait_for_timeout(150)
+        if page.get_attribute("#screen-voorlezen [data-read-aloud='aan']", "aria-pressed") != "true":
+            problems.append(f"{lab}: Aan is not pressed")
+        page.screenshot(path=str(SHOTS / f"voorlezen-instellen-{theme}.png"))
+        found = {}
+        axe_check(page, "voorlezen", axe_source(), found)
+        for v in found["voorlezen"]:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y voorlezen: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        page.evaluate("window.__bubbels.back()")  # Android back: to Settings
+        page.wait_for_timeout(200)
+        if not page.is_visible("#screen-settings.active"):
+            problems.append(f"{lab}: back from Voorlezen went to {where(page)}")
+
+        # Aan: Treintje's how-to card with the button, read on a tap
+        start_page(page, base + "/index.html?test", lab)
+        page.locator("#tile-treintje").scroll_into_view_if_needed()
+        page.locator("#tile-treintje").tap()
+        page.wait_for_selector("#screen-treintje-menu.active")
+        page.locator("#treintje-menu .tj-age").first.tap()
+        bz_wait(page, "!!document.querySelector('#ov-voorlees')", 10000)  # the game's code may still be loading
+        page.wait_for_timeout(200)
+        btn = page.locator("#ov-voorlees")
+        if not btn.is_visible():
+            problems.append(f"{lab}: no speaker button on Treintje's how-to card ({where(page)})")
+        else:
+            bb = btn.bounding_box()
+            if bb["height"] < 56 or bb["width"] < 56 or not bz_on_screen(bb, 390, 844):
+                problems.append(f"{lab}: the card's speaker is {bb}")
+            if page.evaluate("window.__said.length > 1"):
+                problems.append(f"{lab}: Aan read the card before a tap")
+            btn.tap()
+            page.wait_for_timeout(100)
+            text = vl_said(page)
+            if "Leg het spoor" not in text or "Sleep met je vinger" not in text:
+                problems.append(f"{lab}: the card's speaker said {text!r}")
+            if "speaking" not in (btn.get_attribute("class") or "") or "Stop" not in btn.inner_text():
+                problems.append(f"{lab}: while reading the button is {btn.get_attribute('class')} {btn.inner_text()!r}")
+            page.screenshot(path=str(SHOTS / f"voorlezen-kaart-{theme}.png"))
+            found = {}
+            axe_check(page, "voorlezen-kaart", axe_source(), found)
+            for v in found["voorlezen-kaart"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y voorlezen-kaart: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            cancels = page.evaluate("window.__cancels")
+            page.locator("#ov-buttons button").first.tap()  # OK
+            page.wait_for_timeout(200)
+            if page.evaluate("window.__cancels") <= cancels or page.evaluate("speechSynthesis.speaking"):
+                problems.append(f"{lab}: closing the card did not stop the reading")
+        # the play screen: the header button reads the status line
+        hb = page.locator("#screen-treintje [data-voorlees='bar']")
+        if not hb.is_visible():
+            problems.append(f"{lab}: no speaker in Treintje's header")
+        else:
+            bb = hb.bounding_box()
+            head = page.locator("#screen-treintje > header").bounding_box()
+            if bb["height"] < 48 or not bz_on_screen(bb, 390, 844) or bb["y"] < head["y"] - 0.5 or bb["y"] + bb["height"] > head["y"] + head["height"] + 0.5:
+                problems.append(f"{lab}: the header's speaker is {bb} in {head}")
+            for sel in ("#treintje-back", "#treintje-new", "#tj-title"):
+                ob = page.locator(sel).bounding_box()
+                if ob and bz_overlap(ob, bb):
+                    problems.append(f"{lab}: the header's speaker overlaps {sel}")
+            hb.tap()
+            page.wait_for_timeout(100)
+            status = page.inner_text("#tj-status").strip()
+            last = page.evaluate("window.__said.at(-1).text")
+            if not status or status.rstrip(".") not in last:
+                problems.append(f"{lab}: the header's speaker said {last!r} for {status!r}")
+            page.screenshot(path=str(SHOTS / f"voorlezen-spel-{theme}.png"))
+            found = {}
+            axe_check(page, "voorlezen-spel", axe_source(), found)
+            for v in found["voorlezen-spel"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y voorlezen-spel: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            page.evaluate("window.__bubbels.back()")  # to the menu: quiet
+            page.wait_for_timeout(200)
+            if page.evaluate("speechSynthesis.speaking"):
+                problems.append(f"{lab}: still reading after back")
+        # Aan, en meteen voorlezen: Woordzoeker's how-to card is read as it opens
+        if theme == "light":
+            vl_choose(page, base, "auto", lab)
+            start_page(page, base + "/index.html?test", lab)
+            n = page.evaluate("window.__said.length")
+            page.locator("#tile-woordzoeker").scroll_into_view_if_needed()
+            page.locator("#tile-woordzoeker").tap()
+            page.wait_for_selector("#woordzoeker-menu .level-cell[data-round='t1-1']")
+            page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
+            bz_wait(page, "!!document.querySelector('#ov-voorlees')", 10000)
+            page.wait_for_timeout(200)
+            title = page.inner_text("#ov-title").strip() if where(page)[1] else ""
+            if not page.locator("#ov-voorlees").is_visible():
+                problems.append(f"{lab}: no speaker on Woordzoeker's how-to card ({where(page)})")
+            elif page.evaluate("window.__said.length") <= n or title not in vl_said(page):
+                problems.append(f"{lab}: auto did not read the card {title!r}: {vl_said(page)!r}")
+            elif "Stop" not in page.inner_text("#ov-voorlees"):
+                problems.append(f"{lab}: auto reads but the button does not show Stop")
+        if real_errors(page, errors):
+            problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+        if foreign:
+            problems.append(f"{lab}: requests outside the app {foreign[:3]}")
+        if page.evaluate("window.__csp || []"):
+            problems.append(f"{lab}: the CSP blocked {page.evaluate('window.__csp')[:3]}")
+        ctx.close()
+
+    # English: the English voice; and Schaken's explanation in the menu
+    ctx = browser.new_context(locale="en-GB", **PHONE)
+    ctx.add_init_script(release_on(VL_ON))
+    ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "en", "readAloud": "aan"}, "purchase": {"owned": False}}))
+    ctx.add_init_script(vl_synth())
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label + " en")
+    page.locator("#tile-schaak").scroll_into_view_if_needed()
+    page.locator("#tile-schaak").tap()
+    page.wait_for_selector("#screen-schaak-menu.active")
+    sp = page.locator("#screen-schaak-menu [data-voorlees='inline']")
+    if not sp.is_visible():
+        problems.append(f"{label} en: no speaker under Chess's explanation")
+    else:
+        sp.tap()
+        page.wait_for_timeout(100)
+        said = page.evaluate("window.__said.at(-1)")
+        how = page.inner_text("#screen-schaak-menu .schaak-how").strip()
+        if not said or said["voice"] != "Daniel" or said["lang"] != "en-GB" or how[:30] not in said["text"]:
+            problems.append(f"{label} en: the menu's speaker said {said} for {how[:40]!r}")
+        if where(page)[0] != "schaak-menu":
+            problems.append(f"{label} en: the speaker opened {where(page)}")
+    if real_errors(page, errors):
+        problems.append(f"{label} en: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+
+    # no voice on this device: the reason in Settings, no button anywhere
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on(VL_ON))
+    ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "readAloud": "aan"}, "purchase": {"owned": False}}))
+    ctx.add_init_script(vl_synth(voices=False))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label + " no voice")
+    page.locator("#tile-treintje").scroll_into_view_if_needed()
+    page.locator("#tile-treintje").tap()
+    page.wait_for_selector("#screen-treintje-menu.active")
+    page.locator("#treintje-menu .tj-age").first.tap()
+    page.wait_for_selector("#screen-treintje.active", timeout=15000)
+    page.wait_for_timeout(300)
+    if page.locator(".voorlees-btn:not(#btn-voorlezen-try)").count():
+        problems.append(f"{label} no voice: a speaker button without a voice")
+    vl_choose(page, base, "aan", label + " no voice")
+    note = page.inner_text("#voorlezen-note")
+    if "geen stem" not in note or page.is_visible("#btn-voorlezen-try"):
+        problems.append(f"{label} no voice: the note says {note!r}, try shown {page.is_visible('#btn-voorlezen-try')}")
+    page.screenshot(path=str(SHOTS / "voorlezen-geen-stem.png"))
+    if real_errors(page, errors):
+        problems.append(f"{label} no voice: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+
+
+def voorlezen_headers(browser, base, problems):
+    """Voorlezen on: the speaker in every play screen's header (PLAY_LINES in js/voorlezen.js) at 320x568, 390x844,
+    844x390 and on a 1080p classroom display: 48 px or more, inside the header and the screen, overlapping no other
+    button or title. Screens are shown directly (?test), nothing is played."""
+    src = (ROOT / "web" / "js" / "voorlezen.js").read_text()
+    block = src[src.index("export const PLAY_LINES"):src.index("});", src.index("export const PLAY_LINES"))]
+    names = re.findall(r"^\s+'?([a-z-]+)'?: \[", block, re.M)
+    for w, h in ((320, 568), (390, 844), (844, 390), (1920, 1080)):
+        lab = f"voorlezen headers {w}x{h}"
+        touch = w < 1000
+        ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=1 if w > 1000 else 2, is_mobile=touch, has_touch=True)
+        ctx.add_init_script(release_on({**VL_ON, **({"groot-scherm": True} if w > 1000 else {})}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "readAloud": "aan"}, "purchase": {"owned": True}}))
+        ctx.add_init_script(vl_synth())
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", lab)
+        for name in names:
+            res = page.evaluate("""(name) => {
+              document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
+              const head = document.querySelector('#screen-' + name + ' > header');
+              const b = head && head.querySelector("[data-voorlees='bar']");
+              if (!b) return { missing: true };
+              const r = (el) => { const x = el.getBoundingClientRect(); return { x: x.x, y: x.y, width: x.width, height: x.height }; };
+              const others = [...head.children].filter((el) => el !== b && !el.hidden && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0).map(r);
+              return { b: r(b), head: r(head), others };
+            }""", name)
+            if res.get("missing"):
+                problems.append(f"{lab}: no speaker in {name}'s header")
+                continue
+            b, head = res["b"], res["head"]
+            if b["height"] < 47.5 or b["width"] < 47.5 or not bz_on_screen(b, w, h):
+                problems.append(f"{lab}: {name}'s speaker is {b}")
+            if b["y"] < head["y"] - 0.5 or b["y"] + b["height"] > head["y"] + head["height"] + 0.5 or b["x"] + b["width"] > head["x"] + head["width"] + 0.5:
+                problems.append(f"{lab}: {name}'s speaker sticks out of its header {b} {head}")
+            for o in res["others"]:
+                if bz_overlap(o, b):
+                    problems.append(f"{lab}: {name}'s speaker overlaps {o}")
+                if not bz_on_screen(o, w, h):
+                    problems.append(f"{lab}: {name}'s header pushes something off screen {o}")
+        if w == 320:
+            page.evaluate("document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-schenken'))")
+            page.screenshot(path=str(SHOTS / "voorlezen-header-schenken-320x568.png"))
+        if real_errors(page, errors):
+            problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+        ctx.close()
+
+
 # ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
 # Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
 # The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
@@ -29203,6 +29527,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "verify-prod": (verify_prod,),
          "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
          "speeltijd": (speeltijd_flow,),
+         "voorlezen": (voorlezen_flow, voorlezen_headers),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -29431,6 +29756,8 @@ FULL_RUN = [
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
     ("speeltijd_flow", speeltijd_flow),
+    ("voorlezen_flow", voorlezen_flow),
+    ("voorlezen_headers", voorlezen_headers),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),

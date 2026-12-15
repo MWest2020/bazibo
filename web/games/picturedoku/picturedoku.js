@@ -224,7 +224,7 @@ export function createPicturedoku(shell) {
   function showHow() {
     store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [current.tier]: true });
     const text = current.tier === 'tiny' ? t('pdoku.howTiny') : t('pdoku.how');
-    shell.showOverlay({ art: pictureSvg(1, { cls: 'ov-pic' }), title: t('pdoku.howTitle'), text, buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
+    shell.showOverlay({ art: pictureSvg(1, { cls: 'ov-pic' }), title: t('pdoku.howTitle'), speak: true, text, buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
   }
 
   function buildBoard() {

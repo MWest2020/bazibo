@@ -229,6 +229,7 @@ export function createWoordzoeker(shell) {
       shell.showOverlay({
         art: howSvg(L),
         title: t('woordzoeker.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: how.map((k) => t(`woordzoeker.how.${k}`)).join(' '),
         buttons: [
           [

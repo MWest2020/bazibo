@@ -11,6 +11,7 @@ import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
+import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections } from './sections.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
@@ -773,6 +774,8 @@ let favorites = null;
 let sectionsUi = null;
 // Rustig stoppen (speeltijd-ui.js), set up in boot() only with its flag on
 let speeltijd = null;
+// Voorlezen (voorlezen-ui.js), set up in boot() only with its flag on
+let voorlezen = null;
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 /** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
 function presentSections() {
@@ -1465,7 +1468,7 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, speak = false }) {
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
@@ -1534,6 +1537,9 @@ function showOverlay({ art = '', title = '', text = '', steps = null, note = '',
     });
     box.appendChild(b);
   }
+  // Voorlezen (flag 'voorlezen'): the speaker button only on a card with `speak` (a game's how-to card), never on the
+  // gate, an offer or a price; every other card stops what was being read
+  voorlezen?.card({ speak, title, text, steps });
   $('#overlay').hidden = false;
   (input || box.querySelector('button'))?.focus({ preventScroll: true });
   return input;
@@ -1665,6 +1671,24 @@ async function boot() {
       busy: () => !$('#overlay').hidden || !!opening,
     });
     onLangChange(() => speeltijd.render());
+  }
+  // Voorlezen (release flag 'voorlezen', 'test' until Mark's "live"; Ipse de Bruggen's request Mark forwarded on 15 Dec
+  // 2026): only with the flag on is any of it built (the block in Settings, its screen behind the gate, the speaker
+  // buttons), and only then does a stored choice count
+  if (isOn('voorlezen')) {
+    voorlezen = setupVoorlezen({
+      $,
+      t,
+      store,
+      askParent,
+      hideOverlay,
+      show,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+      lang: getLang,
+    });
+    onLangChange(() => voorlezen.render());
   }
   renderLanguage();
   drawTileArt();

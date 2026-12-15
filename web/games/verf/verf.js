@@ -236,6 +236,7 @@ export function createVerf(shell) {
     shell.showOverlay({
       art: howSvg(key === 'studio' ? 't3' : key),
       title: key === 'studio' ? t('verf.studio') : t('verf.howTitle'),
+      speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
       text: t(`verf.how.${key}`),
       buttons: [
         [

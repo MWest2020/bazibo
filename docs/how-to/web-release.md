@@ -158,7 +158,7 @@ acceptance host, never in the app) and resolves the flags with `resolveFlags(REL
 before anything reads them. Without that, `released()` and `isOn()` read `'test'` as off.
 
 Now `'test'`: Kleurplaten's Van een foto (`kleuren-foto`, parked, #248), Settings › Voor ouders › Instagram
-(`ouders-instagram`, until the account's GoFundMe link is gone, #289), Alleen gratis spellen (`ouders-gratis`, #407), Settings › Voor ouders › Speeltijd (`ouders-speeltijd`, #417), and the website's line that the iOS app
+(`ouders-instagram`, until the account's GoFundMe link is gone, #289), Alleen gratis spellen (`ouders-gratis`, #407), Settings › Voor ouders › Speeltijd (`ouders-speeltijd`, #417), Settings › Voor ouders › Voorlezen (`voorlezen`, Ipse de Bruggen's request, 15 Dec 2026), and the website's line that the iOS app
 takes a code (`app-code-ios-site`, waiting for Apple's approval of 1.19.2; `app-code-tellen` and `app-code-ios`
 are `true` since the store forms were filled in).
 The full list with every flag's state: [release flags](../reference/release-flags.md). On his "live": `true`, as above. (A whole game set to

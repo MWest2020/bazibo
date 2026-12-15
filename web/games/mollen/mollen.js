@@ -138,6 +138,7 @@ export function createMollen(shell) {
       shell.showOverlay({
         art: howSvg(),
         title: t('mollen.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`mollen.how.${age === 'a3' ? 'a3' : 'a6'}`),
         buttons: [
           [

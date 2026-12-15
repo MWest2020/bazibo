@@ -211,6 +211,7 @@ export function createZweeds(shell) {
       shell.showOverlay({
         art: howSvg(game.lang),
         title: t('zweeds.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`zweeds.how.${tier}`),
         buttons: [
           [

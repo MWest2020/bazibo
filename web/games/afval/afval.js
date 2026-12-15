@@ -155,6 +155,7 @@ export function createAfval(shell) {
       shell.showOverlay({
         art: `<span class="af-ov">${howSvg(de())}</span>`,
         title: t('afval.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: say(`afval.how.${round.tier}`),
         buttons: [
           [

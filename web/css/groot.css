@@ -124,6 +124,21 @@ html:lang(de):where(.groot-scherm) { -webkit-hyphens: auto; }
 :where(html.groot-scherm) .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); }
 :where(html.groot-scherm) .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; line-height: 1.4; }
 :where(html.groot-scherm) .speeltijd-card .btn { min-height: calc(48px * var(--bz-ui)); padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .btn.voorlees-btn { font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .btn.voorlees-btn .voorlees-ico { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
+:where(html.groot-scherm) .btn.voorlees-card, :where(html.groot-scherm) .btn.voorlees-inline { min-height: calc(60px * var(--bz-ui)); min-width: calc(60px * var(--bz-ui)); padding: 0 var(--bz-space-5) 0 var(--bz-space-4); font-size: 1.3rem; }
+:where(html.groot-scherm) .btn.voorlees-card { width: fit-content; margin: calc(4px * var(--bz-ui)) auto calc(16px * var(--bz-ui)); }
+:where(html.groot-scherm) .btn.voorlees-inline { margin: calc(4px * var(--bz-ui)) calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .btn.icon.voorlees-bar { background: var(--bz-brand); box-shadow: var(--bz-edge-s) var(--bz-brand-press), var(--bz-shadow-s); }
+:where(html.groot-scherm) .btn.icon.voorlees-bar:active { box-shadow: 0 calc(1px * var(--bz-ui)) 0 var(--bz-brand-press); }
+:where(html.groot-scherm) .btn.voorlees-btn.speaking { background: var(--bz-brand-dark); }
+:where(html.groot-scherm) .bar.voorlees-hud .dogu-title { line-height: 1.05; }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.voorlees-hud4 { gap: calc(6px * var(--bz-ui)); padding-left: calc(10px * var(--bz-ui)); padding-right: calc(10px * var(--bz-ui)); } }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.voorlees-hud4 .btn.icon { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); } }
+@media (max-width: 480px) { :where(html.groot-scherm) .bar.voorlees-hud4 .btn.icon svg { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); } }
+:where(html.groot-scherm) .voorlezen-seg .seg-btn { min-height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .voorlezen-note { max-width: calc(480px * var(--bz-ui)); margin: calc(16px * var(--bz-ui)) auto calc(12px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
+:where(html.groot-scherm) .voorlezen-scroll > .btn.voorlees-inline { margin: 0 auto; }
 :where(html.groot-scherm) .sections-lead { max-width: calc(480px * var(--bz-ui)); margin: calc(4px * var(--bz-ui)) auto calc(16px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
 :where(html.groot-scherm) .sections-head { gap: calc(8px * var(--bz-ui)); margin-bottom: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .sections-head h3 { margin: 0; }

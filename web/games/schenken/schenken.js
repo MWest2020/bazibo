@@ -150,6 +150,7 @@ export function createSchenken(shell) {
       shell.showOverlay({
         art: `<span class="sk-ov">${howSvg()}</span>`,
         title: t('schenken.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t('schenken.how'),
         buttons: [
           [

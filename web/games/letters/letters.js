@@ -288,6 +288,7 @@ export function createLetters(shell) {
       shell.showOverlay({
         art: `<span class="klok-ov">${artOf(mode, caps)}</span>`,
         title: t('letters.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(howKey(mode, caps)),
         buttons: [
           [
