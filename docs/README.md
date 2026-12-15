@@ -81,6 +81,8 @@ row in the README's games table.
   how branches and previews are cleaned up after a merge.
 - [Social post](how-to/social-post.md): after a promote with visible changes, `npm run social`
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
+- [Flyer and poster](how-to/flyer.md): the printed A4 poster and A5 flyer for libraries and schools,
+  print-ready PDFs (3 mm bleed, crop marks, CMYK) from `tools/flyer/`, and what the printer needs.
 - [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the
   merge driver for `web/sw.js`, the service worker's update handshake.
 - [Social](how-to/social.md): the post queue, Mark's approval mail per post, pacing, and
