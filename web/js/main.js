@@ -1656,7 +1656,7 @@ async function boot() {
     applyFreeChoice();
     unlock.onChange(applyFreeChoice);
   }
-  // Rustig stoppen (release flag 'ouders-speeltijd', 'test' until Mark's "live", #417): only with the flag on is any of
+  // Rustig stoppen (release flag 'ouders-speeltijd', live since Mark's "alles mag live" of 15 Dec 2026, #417): only with the flag on is any of
   // it built (the block in Settings, its screen, the closing card), and only then does a stored play time count
   if (isOn('ouders-speeltijd')) {
     speeltijd = setupSpeeltijd({

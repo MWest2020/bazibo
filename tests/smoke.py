@@ -12880,7 +12880,7 @@ def donker_a11y(browser, base, problems):
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
-TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False}  # Beginscherm off: this part counts the tiles (secties_flow has it on)
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False, "ouders-speeltijd": False}  # Beginscherm and Speeltijd off: this part counts the tiles (secties_flow and speeltijd_flow have them on)
 TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
           "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 

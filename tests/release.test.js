@@ -158,11 +158,11 @@ const LIVE_14_DEC = ['kunst-polish', 'verhalen-omusubi2'];
 // website only, meta.webOnly, whatever the flag says).
 const LIVE_15_DEC = ['home-mijn-spelletjes', 'ouders-secties', 'weetjes', 'lachspiegel'];
 // Live on 15 Dec 2026, on Mark's "alles mag live" (mail of 15 Dec 2026, 15:47, his reply to "Bazibo: 13 previews klaar
-// op de acceptatiesite (batch 2)"): twelve of the thirteen; Speeltijd (ouders-speeltijd) waits for its hourglass (#443).
+// op de acceptatiesite (batch 2)"): all thirteen, Rustig stoppen (ouders-speeltijd, #417) once its hourglass (#443) was merged.
 // Alleen gratis spellen (#407), Tafels' gate (#424; Tafels itself stays 'test'), fresh doku puzzles (#269), "€1 voor
 // alles" (#368), Naast je rekenmethode (#418), Bubbels in the house style (#278), classroom displays wider (#310), German
 // map, words and waste (#263, #261, #262), the toddler rule and Tafelstand (#366).
-const LIVE_15_DEC_BATCH2 = ['ouders-gratis', 'tafels-vraag', 'doku-meer', 'site-een-euro', 'site-naast-methode', 'bubbels-stijl', 'groot-breed', 'kaart-de', 'woorden-de', 'afval-de', 'peuterregel', 'tafelstand'];
+const LIVE_15_DEC_BATCH2 = ['ouders-speeltijd', 'ouders-gratis', 'tafels-vraag', 'doku-meer', 'site-een-euro', 'site-naast-methode', 'bubbels-stijl', 'groot-breed', 'kaart-de', 'woorden-de', 'afval-de', 'peuterregel', 'tafelstand'];
 
 test("the parts Mark said live on 11, 12, 13, 14 and 15 Dec 2026 are true (or false after a kill)", () => {
   for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);

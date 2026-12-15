@@ -106,7 +106,7 @@ nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 ## Rustig stoppen
 
 A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;
-flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
+flag `'ouders-speeltijd'`, live since Mark's "alles mag live", 15 Dec 2026, with the zandlopertje of #443). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
 builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
 `screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
 with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is
