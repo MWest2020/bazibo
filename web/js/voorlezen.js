@@ -20,7 +20,7 @@ export const CHOICES = Object.freeze(['uit', 'aan', 'auto']); // off (the defaul
 export const readChoice = (v) => (CHOICES.includes(v) ? v : 'uit');
 
 /** The language tag to ask a voice for, per app language. English: a British voice first, any English after. */
-export const SPEECH_LANG = Object.freeze({ nl: 'nl-NL', de: 'de-DE', en: 'en-GB' });
+export const SPEECH_LANG = Object.freeze({ nl: 'nl-NL', de: 'de-DE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' });
 export const speechLang = (lang) => SPEECH_LANG[lang] || SPEECH_LANG.nl;
 
 const norm = (tag) => String(tag || '').replace(/_/g, '-').toLowerCase();

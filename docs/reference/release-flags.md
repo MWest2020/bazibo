@@ -35,6 +35,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
   `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](i18n-de.md)).
+  `'test'` since 15 Dec 2026 (previews, Mark's mail of 15 Dec 2026, "laaghangend fruit eerst"): `'taal-fr'` and `'taal-es'`, the app in
+  French and in Spanish, one flag per language, the word games hidden ([Français and Español](i18n-fr-es.md)).
   On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
   On since his "Kermis en kaart ook live" (8 Dec 2026): Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`), and Kaartpuzzel's `'kaart-nl'` (the Netherlands

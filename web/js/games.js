@@ -78,9 +78,14 @@ export const WORD_GAMES = Object.freeze(['letters', 'woordzoeker', 'zweeds']);
 /** The word games and parts that have German words (#261): shown in German while the shared release flag
  *  `woorden-de` is on. The rest wait (docs/reference/i18n-de.md). */
 export const DE_WORDS_READY = Object.freeze(['woordzoeker']);
+/** The languages whose word games wait for their own words: German (step 2 under way, DE_WORDS_READY), French and
+ *  Spanish (no word lists yet, docs/reference/i18n-fr-es.md). */
+export const NO_WORDS_LANGS = Object.freeze(['de', 'fr', 'es']);
 /** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang` (`on`: the release flags). */
 export const hiddenForLang = (id, lang, on = isOn) =>
-  lang === 'de' && (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id)) && !(DE_WORDS_READY.includes(id) && on('woorden-de'));
+  NO_WORDS_LANGS.includes(lang) &&
+  (WORD_GAMES.includes(id) || ['slang-letters', 'doolhof-word'].includes(id)) &&
+  !(lang === 'de' && DE_WORDS_READY.includes(id) && on('woorden-de'));
 
 // A game for the website only (meta.js `webOnly`: Lachspiegel, whose camera text in the iOS app needs a store
 // release first, #371) has no tile and no way in inside the apps, whatever its release flag says. `app`:

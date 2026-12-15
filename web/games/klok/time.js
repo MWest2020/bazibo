@@ -6,6 +6,11 @@
 // 2:40 "tien over half drie". English counts past and to the whole hour. German, as German schools
 // teach it, counts past the hour up to twenty, then around the half hour ("fünf vor halb drei",
 // "fünf nach halb drei"), then to the hour from twenty to: 2:20 "zwanzig nach zwei", 2:40 "zwanzig vor drei".
+// French, as French schools teach it, counts on from the hour up to the half and back from the next hour by
+// fives ("trois heures vingt-cinq", "quatre heures moins vingt-cinq", "quatre heures moins le quart"); other
+// minutes after the half are said as they are ("trois heures trente-sept"). Spanish likewise with "y" and
+// "menos" ("las tres y cuarto", "las cuatro menos cuarto"), for every minute after the half ("las cuatro menos
+// veintitrés"), and "en punto" on the hour (docs/reference/i18n-fr-es.md).
 
 export const DAY = 1440;
 export const FACE = 720;
@@ -24,6 +29,11 @@ export const TIER_IDS = Object.keys(TIERS);
 
 const NL_NUM = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien', 'twintig', 'eenentwintig', 'tweeëntwintig', 'drieëntwintig', 'vierentwintig', 'vijfentwintig', 'zesentwintig', 'zevenentwintig', 'achtentwintig', 'negenentwintig'];
 const DE_NUM = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig'];
+const FR_NUM = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
+const FR_TENS = { 2: 'vingt', 3: 'trente', 4: 'quarante', 5: 'cinquante' };
+/** 0..59 in French, feminine (une heure, vingt et une minutes): "trente-sept", "vingt et une". */
+const frNum = (n) => (n <= 20 ? FR_NUM[n] : n % 10 === 0 ? FR_TENS[n / 10] : `${FR_TENS[Math.floor(n / 10)]}${n % 10 === 1 ? ' et une' : `-${FR_NUM[n % 10]}`}`);
+const ES_NUM = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'];
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -44,7 +54,36 @@ export function minuteOf(t) {
 export function phrase(t, lang = 'nl') {
   const h = hour12(t);
   const m = minuteOf(t);
+  if (lang === 'fr') return phraseFr(frHour(h), frHour(next12(h)), m);
+  if (lang === 'es') return phraseEs(h, m);
   return lang === 'en' ? phraseEn(h, m) : lang === 'de' ? phraseDe(h, m) : phraseNl(h, m);
+}
+
+/** A French hour: "une heure", "trois heures"; midi and minuit for the 24-hour clock (masculine: "midi et demi"). */
+const frHour = (h) => (h === 'midi' || h === 'minuit' ? { word: h, masc: true } : { word: h === 1 ? 'une heure' : `${frNum(h)} heures`, masc: false });
+
+function phraseFr(H, N, m) {
+  if (m === 0) return H.word;
+  if (m === 15) return `${H.word} et quart`;
+  if (m === 30) return `${H.word} et ${H.masc ? 'demi' : 'demie'}`;
+  if (m === 45) return `${N.word} moins le quart`;
+  if (m > 30 && m % 5 === 0) return `${N.word} moins ${frNum(60 - m)}`; // 35, 40, 50, 55: "quatre heures moins dix"
+  return `${H.word} ${frNum(m)}`; // "trois heures vingt-cinq", "trois heures sept", "trois heures trente-sept"
+}
+
+/** The hour in Spanish with its article: "la una", "las tres". */
+const esHour = (h) => (h === 1 ? 'la una' : `las ${ES_NUM[h]}`);
+
+function phraseEs(h, m) {
+  const H = esHour(h);
+  const N = esHour(next12(h));
+  const mins = (n) => (n === 1 ? 'un minuto' : ES_NUM[n]);
+  if (m === 0) return `${H} en punto`;
+  if (m === 15) return `${H} y cuarto`;
+  if (m === 30) return `${H} y media`;
+  if (m === 45) return `${N} menos cuarto`;
+  if (m < 30) return `${H} y ${mins(m)}`; // "las tres y diez", "las tres y siete"
+  return `${N} menos ${mins(60 - m)}`; // "las cuatro menos veinte", "las cuatro menos veintitrés"
 }
 
 function phraseDe(h, m) {
@@ -115,6 +154,8 @@ const PART_WORDS = Object.freeze({
   nl: Object.freeze({ night: '’s\u00a0nachts', morning: '’s\u00a0ochtends', afternoon: '’s\u00a0middags', evening: '’s\u00a0avonds' }), // never broken after ’s
   en: Object.freeze({ night: 'at night', morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening' }),
   de: Object.freeze({ night: 'nachts', morning: 'morgens', afternoon: 'nachmittags', evening: 'abends' }),
+  fr: Object.freeze({ night: 'de la nuit', morning: 'du matin', afternoon: 'de l’après-midi', evening: 'du soir' }),
+  es: Object.freeze({ night: 'de la madrugada', morning: 'de la mañana', afternoon: 'de la tarde', evening: 'de la noche' }),
 });
 
 /** The part of the day of a time: 'night', 'morning', 'afternoon' or 'evening'. */
@@ -132,6 +173,20 @@ export function partWord(t, lang = 'nl') {
 export function phrase24(t, lang = 'nl') {
   if (lang === 'en' && mod(t, DAY) === 12 * 60) return 'twelve o’clock, midday'; // not "in the afternoon"
   if (lang === 'de' && mod(t, DAY) === 12 * 60) return 'zwölf Uhr mittags'; // not "nachmittags"
+  if (lang === 'fr') {
+    // the hour said is the next one for "moins" (11:45 "midi moins le quart"); 12 is midi, 0 minuit, with no part of the day
+    const x = mod(t, DAY);
+    const m = x % 60;
+    const h24 = Math.floor(x / 60);
+    const said = (h) => (h === 12 ? 'midi' : h === 0 ? 'minuit' : hour12(h * 60));
+    const H = said(h24);
+    const N = said((h24 + 1) % 24);
+    const out = phraseFr(frHour(H), frHour(N), m);
+    const named = m === 45 || (m > 30 && m % 5 === 0) ? N : H;
+    return named === 'midi' || named === 'minuit' ? out : `${out} ${partWord(t, lang)}`;
+  }
+  if (lang === 'es' && mod(t, DAY) === 12 * 60) return 'las doce del mediodía';
+  if (lang === 'es' && minuteOf(t) === 0) return `${esHour(hour12(t))} ${partWord(t, lang)}`; // "las tres de la tarde", no "en punto"
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
 

@@ -31,5 +31,21 @@ export const TEST_BUILD = Object.freeze({
       'testBuild.on': 'Frei­geschaltet',
       'testBuild.off': 'Gesperrt',
     },
+    fr: {
+      'testBuild.badge': 'Version de test\u00a0: tout est débloqué',
+      'testBuild.badgeLocked': 'Version de test\u00a0: verrouillée, pour tester l’achat',
+      'testBuild.title': 'Version de test',
+      'testBuild.text': 'Ceci est le site de test. Tout est débloqué, sans code ni achat. Verrouille-le pour tester l’offre et l’achat (jusqu’à ce que tu recharges la page).',
+      'testBuild.on': 'Débloquée',
+      'testBuild.off': 'Verrouillée',
+    },
+    es: {
+      'testBuild.badge': 'Versión de prueba: todo desbloqueado',
+      'testBuild.badgeLocked': 'Versión de prueba: bloqueada, para probar la compra',
+      'testBuild.title': 'Versión de prueba',
+      'testBuild.text': 'Este es el sitio de prueba. Todo está desbloqueado, sin código ni compra. Bloquéalo para probar la oferta y la compra (hasta que vuelvas a cargar la página).',
+      'testBuild.on': 'Desbloqueada',
+      'testBuild.off': 'Bloqueada',
+    },
   },
 });
