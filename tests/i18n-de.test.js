@@ -25,7 +25,7 @@ const DROPPED = {
 };
 
 const withFlag = (on, fn) => {
-  useFlags(resolveFlags({ ...RELEASE, 'taal-de': on }, false));
+  useFlags(resolveFlags({ ...RELEASE, 'taal-de': on, 'taal-fr': false, 'taal-es': false }, false)); // German alone (French and Spanish: i18n-fr-es.test.js)
   try {
     return fn();
   } finally {

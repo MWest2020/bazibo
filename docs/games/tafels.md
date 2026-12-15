@@ -4,7 +4,8 @@ Times Tables (German: Einmaleins), in `web/games/tafels/` (the rules in `rules.j
 menu picture drawn as SVG in `art.js`, the screens in `tafels.js`, the strings in `strings.js`). Issue #367,
 from the December research on what Bazibo misses for 7-10 (Mark's mail "Volgende week", 12 Dec 2026); Mark's
 reply to the digest of 14 Dec 2026: "ja, laat maar een preview zien". Our own design, nothing taken from another
-app. Behind the release flag `tafels`: `'test'` (the acceptance site only) until Mark says live
+app. Behind the release flag `tafels`: `'test'` (the acceptance site only) until Mark's live, `true` since his "Leuk, maar
+kan het blikje vallen? Dan live." (mail of 15 Dec 2026, evening; the can falls since #450)
 ([release flags](../reference/release-flags.md)).
 
 Ages 6-10, in Leren, right after Kangoeroe op de getallenlijn.
