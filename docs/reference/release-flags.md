@@ -109,7 +109,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'`, waiting for his "live" (the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #417):
   `'ouders-speeltijd'`, Settings › Voor ouders › Speeltijd (Rustig stoppen), behind the parental gate
   ([shell UI](shell-ui.md#rustig-stoppen)); off: nothing of it is built, a stored play time does nothing. Smoke part
-  `speeltijd_flow` (part `speeltijd`).
+  `speeltijd_flow` (part `speeltijd`). Since 15 Dec 2026 (Mark: "In de vorm van een zandlopertje dat op de voorgrond?")
+  the same flag also shows the zandlopertje while a play time is set: a small hourglass in a free corner of every
+  screen whose sand runs down slowly, the minutes only for a parent through the gate, switched off on the Speeltijd
+  screen; smoke part `speeltijd_glas` (also alone as `zandloper`).
   `'test'`, waiting for his "live" (a request of Ipse de Bruggen's day care Mark forwarded on 15 Dec 2026, "cliënten
   willen graag zelfstandig de instructie horen", and his "Kunnen we dit maken, en afschermen in het ouder / setting
   portaal?"): `'voorlezen'`, Settings › Voor ouders › Voorlezen behind the parental gate: Uit (the default), Aan, or Aan,

@@ -91,7 +91,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   menu (Rustig stays the default), in the full version, the first right tap wins a question's point;
   even there a wrong tap only pauses that child (`PAUSE_MS`), never costs points, with no harsh sound
   and no red flash, and the end places everyone cheerfully. No other game gets a race or a clock
-  without Mark.
+  without Mark. The one clock a child sees is Rustig stoppen's zandlopertje (Mark, mail of 15 Dec 2026, 15:47: "ik
+  vroeg een zandloper als klok. Bijna op: je vriendjes gaan slapen. zandloper leeg. spelletje afmaken en daarna:
+  iedereen slaapt."): only while a parent set a play time (flag `'ouders-speeltijd'`), sand only, never a number, a
+  ticking or a flash; it changes nothing in any game.
 - Save data only through `web/js/storage.js`: one versioned document (Preferences in the apps,
   localStorage on the web). A new game adds a section under `games`; a format change raises
   `version` and adds a step to `migrate()`. Never drop fields you do not know (a newer app
