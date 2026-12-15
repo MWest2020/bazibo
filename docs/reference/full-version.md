@@ -164,7 +164,9 @@ purchase never travels.
 
 **Changing the key or the format** clears every kept code at the next start (a kept code that no
 longer verifies is treated as tampered). A key rotation therefore needs both keys in the verifier
-for a while, or a new mail to every buyer; never just swap `UNLOCK_PUBLIC_KEY`.
+for a while, or a new mail to every buyer; never just swap `UNLOCK_PUBLIC_KEY`. The puzzle platform checks the same codes with the same key
+([one code for everything](#one-code-for-everything-the-puzzles-too)): a rotation or format change
+goes into its verifier too.
 
 **Revoking a code.** Add its id (the 10 random bytes of the payload as 20 lowercase hex characters,
 as the issuer reports it) to `REVOKED` in `web/js/revoked.js`, with the date and why in a comment;
@@ -173,12 +175,33 @@ bazibo.nl with the next promote, so ask Mark for one at once
 ([web release](../how-to/web-release.md)). From the next visit that code is refused when entered ("Deze code is ingetrokken. Klopt dat
 niet? Mail mark@westerweel.work.") and closes at the next start. The issuer's server refuses it too
 (403 `revoked`) for devices that have not activated yet. Offline, the list ships with the site;
-nothing is fetched.
+nothing is fetched. Add the same id to the puzzle platform's copy (MWest2020/honeybomb
+`public/js/klassiek/revoked.js`, a PR there), since the code opens the puzzles too.
 
 **Honest limits.** On the website everything runs in the visitor's own browser, so someone who
 edits the page can open it without paying; the code, the device count and the revocation list keep
 honest people honest and make a code shared on a large scale useless, not more. The app's store
 purchase is unaffected.
+
+**One code for everything: the puzzles too** (Mark, 15 Dec 2026: "1 code voor alles. dus bazibo en
+het puzzelplatform"). The same web code opens the full version of Mark's puzzle platform
+(Honeybomb with its section Klassiek, MWest2020/honeybomb, `/puzzels/`): the puzzle archive and
+endless new puzzles. Every code already sold works there; nothing in Bazibo changed. Nines is not
+part of it, and store purchases (`unlock_all` on Google Play and the App Store) stay per app.
+
+- **Product 1 is the contract.** Product 1 ("the full version") now means Bazibo and the puzzles.
+  No new product value: every Bazibo build in the field refuses any product but 1, so a new
+  "all apps" value would not open Bazibo on those devices. Keep `parseCode`'s product check, the
+  context `bazibo-unlock-v1` and `UNLOCK_PUBLIC_KEY` as they are; the puzzles' verifier
+  (`public/js/klassiek/unlock-code.js` there, a trimmed copy of `web/js/unlock-code.js`) depends on
+  them. A puzzles-only code, if ever sold, would get a new product value that only the puzzles
+  accept, and Bazibo would rightly refuse it.
+- **Status.** Behind a flag on the puzzles' private preview (honeybomb.pages.dev, Cloudflare Access)
+  until the puzzles go public. Nothing on bazibo.nl or in the apps mentions the puzzles yet; the
+  issuer's mail and claim page still name Bazibo only. The puzzles check offline only: no
+  activation call, so a puzzle device is not counted against the 10 devices (honeybomb open
+  question 21).
+- **Design and gaps:** honeybomb `docs/design.md`, "One code for everything".
 
 ## The code in the Android app
 
