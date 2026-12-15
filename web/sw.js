@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-2735585812';
+const VERSION = 'bubbels-99999f138e';
 const ASSETS = [
   './',
   'index.html',
@@ -480,18 +480,18 @@ const ASSETS = [
 const HASHES = {
   './': '8db34a526cbed98a',
   'index.html': '8db34a526cbed98a',
-  'css/style.css': 'a7003042cafbb248',
+  'css/style.css': '6970817f179a6fba',
   'css/groot.css': 'c4dbf5a915ef929a',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': 'aa8ef05163d43f65',
+  'js/main.js': '205530fdd6e99d8b',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': 'd3e133be453cb033',
+  'js/i18n.js': '79ea75ee93bec7db',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': '499189823fa24051',
+  'js/release.js': '0fcdcf6bc3bfb787',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '8dbc67c7d2258b12',
   'js/theme.js': '8e233b78fdd20cf7',
