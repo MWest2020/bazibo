@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-1a7142a375';
+const VERSION = 'bubbels-9462dacef8';
 const ASSETS = [
   './',
   'index.html',
@@ -844,14 +844,14 @@ const HASHES = {
   'games/kangoeroe/meta.js': '798aa34dbe1f1478',
   'games/kangoeroe/strings.js': 'b74afaa7733f06af',
   'games/tafels/art.js': '970cd7dc4d68d190',
-  'games/tafels/blik-ui.js': '99a8dea783e40b4a',
+  'games/tafels/blik-ui.js': '9c09ce5a859b3efc',
   'games/tafels/blik.js': '214e529a770c5146',
   'games/tafels/bord-ui.js': '09daabccabd53902',
   'games/tafels/bord.js': '8e89005c703a46a3',
   'games/tafels/meta.js': 'bbbea6fc1bb81173',
   'games/tafels/rules.js': 'b8c77c1272791fcc',
   'games/tafels/strings.js': 'ad38260befcb4af1',
-  'games/tafels/tafels.css': '47e2efb87c6db90a',
+  'games/tafels/tafels.css': '80d708d80a81c744',
   'games/tafels/tafels.js': 'bb4fa6e9a5321a85',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',

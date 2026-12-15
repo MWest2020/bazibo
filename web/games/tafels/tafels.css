@@ -380,6 +380,9 @@
 .tk-can.tried::after { content: ''; position: absolute; inset: -4px; border: 3px dashed #8b84c4; border-radius: 14px; pointer-events: none; }
 .tk-can.tried .tk-num { color: var(--bz-ink-quiet); }
 .tk-can.glow { box-shadow: 0 0 0 5px #ff8a3d, 0 0 18px 6px rgba(255, 138, 61, 0.55); }
+.tk-can.wobble { animation: tk-wobble 520ms ease-in-out; }
+.tk-can.arrive { animation: tk-arrive 380ms ease-out; }
+/* after wobble and arrive: the fall wins */
 .tk-can.down {
   pointer-events: none;
   z-index: 2;
@@ -387,8 +390,6 @@
   animation: tk-fall 1500ms linear forwards;
 }
 .tk-can.down.still { animation: none; opacity: 0; }
-.tk-can.wobble { animation: tk-wobble 520ms ease-in-out; }
-.tk-can.arrive { animation: tk-arrive 380ms ease-out; }
 /* Knocked off the fence (blik-ui.js fallPath measures the way): up and back a little, down onto the grass in front of
    the fence lying on its side (the "klonk" at 46%), one small bounce (66%), then it rolls out of the scene. */
 @keyframes tk-fall {
@@ -441,7 +442,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tk-can.down, .tk-can.wobble, .tk-can.arrive { animation: none; }
   /* the hit can lies on the grass in front of the fence, still */
-  .tk-can.down { transform: translate(var(--tk-fx, 0px), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); }
+  .tk-can.down { transition: none; transform: translate(var(--tk-fx, 0px), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); }
   .tk-squirter { transition: none; }
   .tk-water { animation: none; stroke-dashoffset: 0; }
   .tk-drops { animation: none; }

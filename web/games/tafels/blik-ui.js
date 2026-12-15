@@ -273,6 +273,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
     const sr = $('#tk-scene').getBoundingClientRect();
     const fr = $('#tk-fence').getBoundingClientRect();
     const cr = can.getBoundingClientRect();
+    if (!sr.width || !sr.height || !cr.width || !cr.height) return; // no layout: the CSS's own fallbacks
     const w = cr.width;
     const h = cr.height;
     const cx = cr.left + w / 2;
@@ -281,8 +282,11 @@ export function createBlik(shell, { tables, listOf, offer }) {
     const grass = sr.top + sr.height * 0.66;
     const ground = Math.min(sr.bottom - 6, Math.max(fr.bottom + 8, grass + w * 0.9));
     const fy = Math.max(h * 0.4, ground - w / 2 - (cr.top + h / 2)); // the centre of the can lying on the grass
-    const fx = dir * w * 0.55; // pushed a bit sideways as it falls
     const out = dir < 0 ? cx - sr.left : sr.right - cx; // to the scene's edge
+    // pushed a bit sideways as it falls, but the can lying on the grass and its bounce (at 2 × fx) stay in the scene:
+    // an outer can with no room lands a little inwards (it lies wider than it stands)
+    const room = out - h / 2 - 4;
+    const fx = dir * Math.min(w * 0.55, room > 0 ? room / 2 : room);
     const ox = dir * (out + h); // and past it, out of sight
     const set = (k, v) => can.style.setProperty(k, `${Math.round(v)}px`);
     set('--tk-fx', fx);
@@ -308,12 +312,13 @@ export function createBlik(shell, { tables, listOf, offer }) {
       renderDots();
       later(JET_MS, () => {
         fallPath(can);
+        can.classList.remove('arrive', 'wobble'); // the new cans' arrive (kept on them) would win over the fall
         can.classList.add('down');
         splashAt(at);
         sfx.splash();
         setStatus(whole(t('tafels.blik.hit', vars), q));
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        later(still ? 0 : FALL_MS * LAND_AT, () => sfx.canLand(1));
+        later(still ? 200 : FALL_MS * LAND_AT, () => sfx.canLand(1)); // never on top of the splash
         if (!still) later(FALL_MS * BOUNCE_AT, () => sfx.canLand(0.45));
       });
       later(JET_MS + HIT_MS, advance);
