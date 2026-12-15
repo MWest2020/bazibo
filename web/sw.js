@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-1e3b56c0e7';
+const VERSION = 'bubbels-e7dcb3d42e';
 const ASSETS = [
   './',
   'index.html',
@@ -480,8 +480,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '54ab0ae702779b4b',
-  'index.html': '54ab0ae702779b4b',
+  './': '735481757fb872a5',
+  'index.html': '735481757fb872a5',
   'css/style.css': '742e772973260a98',
   'css/groot.css': 'eecdf6b7d180add1',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -493,7 +493,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '79ea75ee93bec7db',
   'js/games.js': 'eaa6b4192abd70f5',
-  'js/release.js': '60f96361902273c8',
+  'js/release.js': 'c075f80a80577341',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/peuter.js': '862843ca8ba29e48',
   'js/settings-tiles.js': '8dbc67c7d2258b12',
