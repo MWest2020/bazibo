@@ -253,9 +253,9 @@ addStrings({
     'tafels.and': 'und',
     'tafels.pick': 'Wähle deine Reihen',
     'tafels.pickLine': 'Tippe auf eine Reihe, um sie an- oder auszuschalten.',
-    'tafels.table': 'Die {n}er-Reihe',
-    'tafels.tableStars': 'Die {n}er-Reihe, {stars} von 3 Sternen',
-    'tafels.tableLocked': 'Die {n}er-Reihe, Vollversion',
+    'tafels.table': 'Die Reihe mit {n}', // the button shows only the number: the name holds it as a word (axe label-content-name-mismatch)
+    'tafels.tableStars': 'Die Reihe mit {n}, {stars} von 3 Sternen',
+    'tafels.tableLocked': 'Die Reihe mit {n}, Vollversion',
     'tafels.keepOne': 'Eine Reihe bleibt an.',
     'tafels.chosen': 'Du übst die Reihe mit der {list}.',
     'tafels.chosenMany': 'Du übst die Reihen mit {list}.',
