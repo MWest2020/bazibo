@@ -35,8 +35,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   of 5 Dec 2026: `verf` (#195),
   `'aankleden-print'` (#206) and `'aankleden-friend'` (#207); since his "Top, mag door (live)!" of 8 Dec 2026:
   `'taal-de'` (the app in German, step 1 of Mark's plan of 7 Dec 2026: Deutsch in Settings, a German device gets German; [Deutsch](i18n-de.md)).
-  `'test'` since 15 Dec 2026 (previews, Mark's mail of 15 Dec 2026, "laaghangend fruit eerst"): `'taal-fr'` and `'taal-es'`, the app in
-  French and in Spanish, one flag per language, the word games hidden ([Français and Español](i18n-fr-es.md)).
+  On since Mark's "Ja, ik spreek het niet. Mag live." (mail of 15 Dec 2026, evening, on #445; on bazibo.nl with the promote after it),
+  `'test'` before (previews, Mark's mail of 15 Dec 2026, "laaghangend fruit eerst"): `'taal-fr'` and `'taal-es'`, the app in
+  French and in Spanish, one flag per language, the word games hidden ([Français and Español](i18n-fr-es.md)); the website
+  names them with the flags (`siteLangs` in `tools/gen-site.mjs`: game pages' `inLanguage`, the teachers' pages, `llms.txt`).
   On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
   On since his "Kermis en kaart ook live" (8 Dec 2026): Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`), and Kaartpuzzel's `'kaart-nl'` (the Netherlands
@@ -222,7 +224,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tile). Its line on Plannen / Roadmap shows (`data-release`), and the website has its pages
   (`tools/gen-site.mjs`: the game page nl/en with its screenshots from `tools/site_shots.py`, the games index, the
   teachers' pages, `llms.txt`, the sitemap), so a kill rewrites them with the stamp.
-  `'test'`, waiting for Mark's live (his reply to the digest of 14 Dec 2026 on #367: "ja, laat maar een preview
+  On since Mark's "Leuk, maar kan het blikje vallen? Dan live." (mail of 15 Dec 2026, evening; the can falls since #450;
+  on bazibo.nl with the promote after it), `'test'` before (his reply to the digest of 14 Dec 2026 on #367: "ja, laat maar een preview
   zien"): the game `tafels` (Tafels / Times Tables / Einmaleins, in Leren after Kangoeroe): the tables 1 to 10
   without a clock, the child picks which, four numbers to tap, the dots and a helping sum after a miss, Draai turns
   the dots, the answer glows after a second miss; free the tables of 1, 2, 5 and 10 ([Tafels](../games/tafels.md);
