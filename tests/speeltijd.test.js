@@ -132,5 +132,5 @@ test('due, then a long time away: a new session, nothing due any more', () => {
   assert.doesNotMatch(ui, /\bpending\b/, 'no latched state: due is asked of the clock every time');
   assert.match(ui, /else if \(shown\) check\(\);\n\s+else schedule\(\);/, 'never a card in the background');
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /function offerUnlock\(lead = ''\) \{\n\s+if \(speeltijd\?\.sleeping\(\)\) return;/, 'no offer over the card');
+  assert.match(main, /function offerUnlock\([^\n]*\) \{\n\s+if \(speeltijd\?\.sleeping\(\)\) return;/, 'no offer over the card');
 });

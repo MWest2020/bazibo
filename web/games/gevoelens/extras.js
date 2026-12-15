@@ -22,6 +22,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { pickOrder } from './rules.js';
 import { isOn } from '../../js/release.js';
+import { isFreeChoice } from '../../js/free-only.js';
 import { friendSvg, headSvg } from './art.js';
 import { finishStroke, pack, mayKeep, newId, clampCoord, GRID, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
 import { drawItems, drawStrokeTail, thumbCanvas } from '../tekenen/render.js';
@@ -318,8 +319,9 @@ export function createExtras(shell) {
     if (!page) return;
     const owned = shell.unlock.owned;
     if (!page.savedId && !mayKeep({ owned, count: store.countDrawings(TEKENEN), saved: false })) {
-      if (owned) {
-        showCard({ art: '', title: t('gevoelens.drawFullTitle'), text: t('gevoelens.drawFullOwned', { max: MAX_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', closeCard]] });
+      // owned, or a parent chose Alleen gratis spellen (no offer then, ouders-gratis): say the album is full
+      if (owned || isFreeChoice()) {
+        showCard({ art: '', title: t('gevoelens.drawFullTitle'), text: t('gevoelens.drawFullOwned', { max: owned ? MAX_DRAWINGS : FREE_DRAWINGS }), buttons: [[t('common.ok'), 'big primary', closeCard]] });
       } else shell.offerUnlock(t('gevoelens.drawFull', { free: FREE_DRAWINGS }));
       return;
     }

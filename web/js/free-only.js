@@ -29,9 +29,47 @@ export function freeOnlyStrings(tables = allStrings()) {
   return out;
 }
 
-/** Is the free-only mode on? (A game asks when its own words would offer the full version.) */
+/** Is the free-only mode on? (A game asks when its own words would offer the full version.) Also while a parent
+ *  chose Alleen gratis spellen (setFreeChoice). */
 export function isFreeOnly(doc = globalThis.document) {
-  return !!doc?.documentElement?.classList.contains('free-only');
+  const list = doc?.documentElement?.classList;
+  return !!list && (list.contains('free-only') || list.contains('free-choice'));
+}
+
+// Alleen gratis spellen (#407, release flag 'ouders-gratis'): a parent who does not want to buy hides everything of
+// the full version on this device, so the child stops tapping on padlocks. The same look as the app that sells
+// nothing, with one difference: the class is `free-choice`, which leaves `[data-sales]` (Plannen, Over Bazibo's
+// word about the price) and Settings' own full-version block alone, so a parent can still buy or enter a code there.
+// Switching it off puts the words back as they were.
+let before = null; // the strings the choice renamed, as they were
+// words the choice keeps: Tekenen's "Meer kleuren" is a free tool's name, not an offer
+const KEEP = new Set(['teken.more']);
+
+/** Is a parent's Alleen gratis spellen on? (Not the app that sells nothing.) */
+export function isFreeChoice(doc = globalThis.document) {
+  return !!doc?.documentElement?.classList.contains('free-choice');
+}
+
+/** A parent's choice on (`on`) or off; `doc` and `strings` ({ allStrings, addStrings }) for the tests. */
+export function setFreeChoice(on, doc = document, strings = { allStrings, addStrings }) {
+  const list = doc.documentElement.classList;
+  if (!!on === list.contains('free-choice')) return;
+  if (on) {
+    const tables = strings.allStrings();
+    const over = freeOnlyStrings(tables);
+    for (const keys of Object.values(over)) for (const k of KEEP) delete keys[k];
+    before = {};
+    for (const [lang, keys] of Object.entries(over)) {
+      before[lang] = {};
+      for (const key of Object.keys(keys)) before[lang][key] = tables[lang][key];
+    }
+    list.add('free-choice');
+    strings.addStrings(over);
+  } else {
+    list.remove('free-choice');
+    if (before) strings.addStrings(before);
+    before = null;
+  }
 }
 
 /** Turn the free-only mode on (once, at start, before a game draws its menu). */

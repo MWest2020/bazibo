@@ -16940,6 +16940,101 @@ def secties_flow(browser, base, problems):
         ctx.close()
 
 
+def gratis_flow(browser, base, problems):
+    """Alleen gratis spellen (#407, flag 'ouders-gratis', with 'ouders-secties'), by real taps at 390x844 under the real
+    CSP: with the flag off the screen has no such block; on, Aan hides Bubbels' Volledige versie fold and every
+    padlock, Settings still offers the full version, it is kept after a reload, and Uit brings the fold back. A
+    locked level's offer is never shown while it is on. Screenshots `shots/gratis-*`."""
+    label = "gratis"
+    for flags, want, owned in (({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": False}, False, False), ({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": True}, True, True), ({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": True}, True, False)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=flags, owned=owned)
+        if not flags["ouders-gratis"]:
+            # a stored choice does nothing with the flag off
+            page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.onlyFree = true; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+            start_page(page, base + "/index.html?test", label)
+            if "free-choice" in (page.get_attribute("html", "class") or ""):
+                problems.append(f"{label}: a stored choice hides the full version with the flag off")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='sections']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-sections.active")
+        page.wait_for_timeout(150)
+        has = page.locator("#sections-free").count() > 0
+        if has != want:
+            problems.append(f"{label}: flag {flags['ouders-gratis']}: the block is {'there' if has else 'missing'}")
+        if owned:
+            if page.is_visible("#sections-free"):
+                problems.append(f"{label}: the block shows while the full version is owned")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        if not want:
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        page.locator("#sections-free").scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / "gratis-screen.png"))
+        found = {}
+        axe_check(page, "gratis", axe_source(), found)
+        for v in found["gratis"]:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y gratis: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        btns = page.locator("#sections-free .seg-btn").all()
+        if len(btns) != 2:
+            problems.append(f"{label}: {len(btns)} switches, not Aan and Uit")
+        for b in btns:
+            bb = b.bounding_box()
+            if not bb or bb["width"] < 48 or bb["height"] < 48:
+                problems.append(f"{label}: a switch is {bb}")
+        page.locator("#sections-free [data-free-on='true']").tap()
+        page.wait_for_timeout(150)
+        if "free-choice" not in (page.get_attribute("html", "class") or ""):
+            problems.append(f"{label}: Aan did not hide the full version")
+        if page.get_attribute("#sections-free [data-free-on='true']", "aria-pressed") != "true":
+            problems.append(f"{label}: Aan is not pressed after a tap")
+        page.locator("#screen-sections [data-go='settings']").tap()
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(150)
+        full = page.locator(".stile[data-tile='full']:not([hidden]), #btn-full").first
+        if not full.is_visible():
+            problems.append(f"{label}: Settings no longer offers the full version (a parent must still be able to buy)")
+        else:
+            full.tap()
+            page.wait_for_timeout(200)
+            if not page.is_visible("#overlay"):
+                problems.append(f"{label}: Settings' full version opens no card while it is on")
+            page.evaluate("document.querySelector('#overlay').hidden = true")
+        page.evaluate("window.__bubbels.offer()")
+        page.wait_for_timeout(150)
+        if page.is_visible("#overlay"):
+            problems.append(f"{label}: a game's offer still shows while it is on ({page.inner_text('#ov-title')!r})")
+        start_page(page, base + "/index.html?test", label)
+        page.locator(".tile[data-game='bubbels']").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.wait_for_timeout(250)
+        if page.locator("#screen-levels .full-fold").first.is_visible() or page.locator("#screen-levels .level-cell.locked").first.is_visible():
+            problems.append(f"{label}: after a reload Bubbels still shows the full version's levels")
+        page.screenshot(path=str(SHOTS / "gratis-bubbels.png"))
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.onlyFree")
+        if saved is not True:
+            problems.append(f"{label}: the save has onlyFree {saved!r}")
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='sections']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-sections.active")
+        page.locator("#sections-free [data-free-on='false']").tap()
+        page.wait_for_timeout(150)
+        if "free-choice" in (page.get_attribute("html", "class") or ""):
+            problems.append(f"{label}: Uit did not bring the full version back")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 def speeltijd_flow(browser, base, problems):
     """Rustig stoppen (#417, flag 'ouders-speeltijd'), 390x844 under the real CSP with Settings as tiles and a fake clock:
     flag off: no tile or block; on: the tile Speeltijd asks the gate, then Uit / 10 / 20 / 30 minuten; 10 chosen and
@@ -28632,7 +28727,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "secties": (secties_hidden, secties_flow, secties_fav),
+         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
          "speeltijd": (speeltijd_flow,),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
@@ -28855,6 +28950,7 @@ FULL_RUN = [
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
     ("secties_fav", secties_fav),
+    ("gratis_flow", gratis_flow),
     ("speeltijd_flow", speeltijd_flow),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),

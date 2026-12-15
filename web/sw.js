@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f3a3b38888';
+const VERSION = 'bubbels-99999f138e';
 const ASSETS = [
   './',
   'index.html',
@@ -480,18 +480,18 @@ const ASSETS = [
 const HASHES = {
   './': '8db34a526cbed98a',
   'index.html': '8db34a526cbed98a',
-  'css/style.css': '4daa22f0a9ba3784',
+  'css/style.css': '6970817f179a6fba',
   'css/groot.css': 'c4dbf5a915ef929a',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': '18eb6166fe611492',
-  'js/main.js': 'c96e7e6b3771a5ac',
+  'js/main.js': '205530fdd6e99d8b',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '9f6c6bc0930cb77a',
+  'js/i18n.js': '79ea75ee93bec7db',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'c2e10027f1748cff',
+  'js/release.js': '0fcdcf6bc3bfb787',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/settings-tiles.js': '8dbc67c7d2258b12',
   'js/theme.js': '8e233b78fdd20cf7',
@@ -499,7 +499,7 @@ const HASHES = {
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': 'f9e2839f61d63f9b',
   'js/sections.js': '5582c792d6966b9d',
-  'js/sections-ui.js': '92cc2526059b4249',
+  'js/sections-ui.js': 'fc59151ed7848365',
   'js/speeltijd.js': '636ef0f18bdcbccb',
   'js/speeltijd-ui.js': 'f8c3c9dbd9375187',
   'js/favorites.js': 'c5bef6ac2df0a813',
@@ -508,10 +508,10 @@ const HASHES = {
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': '488d32e38c747dce',
+  'js/storage.js': '11e25fe64da1d404',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '5df6857f2776354a',
-  'js/free-only.js': 'f28c0cf6f5e5e2bf',
+  'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': '8d89cd501757d720',
   'js/back.js': '8b3455524d79225c',
   'js/random.js': '974beed960689f96',
@@ -736,7 +736,7 @@ const HASHES = {
   'games/kralen/rules.js': '33700e448f61a8af',
   'games/kralen/strings.js': 'e00271d311c4ee05',
   'games/gevoelens/art.js': '3d9da9748188dddc',
-  'games/gevoelens/extras.js': '3a642b304426cf2d',
+  'games/gevoelens/extras.js': 'd0dacabe2e23576a',
   'games/gevoelens/gevoelens.css': '6d48a224baf72ae7',
   'games/gevoelens/gevoelens.js': '9bd82fee8037d1d7',
   'games/gevoelens/meta.js': '5d70f06957a70164',
