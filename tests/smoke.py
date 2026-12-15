@@ -19468,6 +19468,119 @@ def kralen_flow(browser, base, problems):
     ctx.close()
 
 
+# Willekeurig per age in Kralenketting (release flag kralen-willekeurig, 'test'; Mark, 15 Dec 2026: "Randomizer op
+# kralenketting?"): a Willekeurig card under every age's rounds, a new round of new strings every press
+KR_WILLEKEURIG_ON = {"kralen-willekeurig": True, "peuterregel": True}
+
+
+def kralen_willekeurig(browser, base, problems):
+    """Kralenketting with 'kralen-willekeurig' at 390x844 by real taps: without the full version a Willekeurig card in
+    each age's grid, 3-5 open in place and 6-7 and 8-10 locked in the fold (offering only OK on the web), no card of the
+    last age above the rounds; 3-5's card plays a random round of age 3-5 with the toddler rule (two beads), played to
+    the end; Nog een starts another round with new strings; the random rounds are counted for 3-5 and the card says so.
+    With the full version 8-10's card plays age 8-10 (four beads). With the flag off: the one card of before. Screenshots
+    shots/kralen-willekeurig-*."""
+    label = "kralen willekeurig"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=KR_WILLEKEURIG_ON)
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    cards = page.eval_on_selector_all("#kralen-menu .random-btn", "els => els.map(e => [e.dataset.tier || '', e.classList.contains('locked'), !!e.closest('details.full-fold'), e.querySelector('.random-label').textContent])")
+    want = [["t1", False, False, "Willekeurig · 3-5"], ["t2", True, True, "Willekeurig · 6-7"], ["t3", True, True, "Willekeurig · 8-10"]]
+    if cards != want:
+        problems.append(f"{label}: the Willekeurig cards are {cards}, want {want}")
+    if page.evaluate("!!document.querySelector('#kralen-menu .random-btn:not([data-tier])')"):
+        problems.append(f"{label}: the one card of before is still above the rounds")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#kralen-menu .random-btn[data-tier='t3']", "kralen-menu", label, problems)
+    card = page.locator("#kralen-menu .random-btn[data-tier='t1']")
+    card.scroll_into_view_if_needed()
+    box = card.bounding_box()
+    if not box or box["height"] < 48:
+        problems.append(f"{label}: the 3-5 card is {box}")
+    card.tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")  # the how-to card of 3-5
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if where(page) != ["kralen", False] or not st or st["tier"] != "t1" or st["roundId"] is not None:
+        problems.append(f"{label}: the 3-5 card opened {where(page)} {st and (st['tier'], st['roundId'])}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if page.inner_text("#kr-title") != "Willekeurig" or len(st["q"]["options"]) != 2 or page.locator("#kr-tray .kr-opt").count() != 2:
+        problems.append(f"{label}: title {page.inner_text('#kr-title')!r}, {len(st['q']['options'])} beads (want two: the toddler rule)")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-t1-390x844.png"))
+    first = [kr_state(page)["q"]["seq"]]
+    for i in range(6):
+        kr_next(page, i)
+        if i:
+            first.append(kr_state(page)["q"]["seq"])
+        kr_answer_by_tap(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if card_buttons(page) != ["Nog een", "Rondes"] or "1 gehaald" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the end card {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-end-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = kr_state(page)
+    if where(page) != ["kralen", False] or not st or st["tier"] != "t1" or st["i"] != 0 or st["done"]:
+        problems.append(f"{label}: Nog een opened {where(page)} {st and (st['tier'], st['i'], st['done'])}")
+    elif len(st["q"]["options"]) != 2:
+        problems.append(f"{label}: Nog een has {len(st['q']['options'])} beads (want two: the toddler rule)")
+    elif st["q"]["seq"] == first[0]:
+        # a new seed: the first string of the new round differs from the last round's (a tie would need the same seed)
+        again = [st["q"]["seq"]]
+        for i in range(1, 3):
+            kr_answer_by_tap(page, cdp)
+            kr_next(page, i)
+            again.append(kr_state(page)["q"]["seq"])
+        if again == first[:3]:
+            problems.append(f"{label}: Nog een played the same strings again")
+    saved = page.evaluate("window.__bubbels.kralen.saved()")
+    if saved["random"] != {"t1": 1} or saved["stars"]:
+        problems.append(f"{label}: saved {saved}")
+    page.locator("#kralen-back").tap()
+    page.wait_for_timeout(200)
+    sub = page.inner_text("#kralen-menu .random-btn[data-tier='t1'] .random-sub")
+    if "1 gehaald" not in sub:
+        problems.append(f"{label}: the 3-5 card says {sub!r} after one random round")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the full version: 8-10's card plays age 8-10, four beads; nothing locked
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=KR_WILLEKEURIG_ON)
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    if page.locator("#kralen-menu .locked").count() or page.locator("#kralen-menu .random-btn").count() != 3:
+        problems.append(f"{label} full: {page.locator('#kralen-menu .random-btn').count()} cards, {page.locator('#kralen-menu .locked').count()} locked")
+    card = page.locator("#kralen-menu .random-btn[data-tier='t3']")
+    card.scroll_into_view_if_needed()
+    card.tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if not st or st["tier"] != "t3" or st["roundId"] is not None or len(st["q"]["options"]) != 4:
+        problems.append(f"{label} full: the 8-10 card opened {st and (st['tier'], st['roundId'], len(st['q']['options']))}")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-t3-390x844.png"))
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    # off: the one card of before, above the rounds
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"kralen-willekeurig": False})
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    n = page.locator("#kralen-menu .random-btn").count()
+    tiers = page.eval_on_selector_all("#kralen-menu .random-btn[data-tier]", "els => els.length")
+    if n != 1 or tiers:
+        problems.append(f"{label} off: {n} random cards ({tiers} per age), want the one of before")
+    bz_done(label + " off", page, errors, foreign, problems)
+    ctx.close()
+
+
 def kralen_layouts(browser, base, problems):
     """Every tier (the full version) on phones (320x568, 390x844 in English, 568x320, 844x390),
     tablets (768x1024, 1024x768) and desktop, and the longest string (a growing pattern, 14 beads):
@@ -30325,7 +30438,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
-         "kralen": (kralen_flow, kralen_layouts),
+         "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
+         "kralen-willekeurig": (kralen_willekeurig,),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds, gevoelens_meer),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
@@ -30449,6 +30563,7 @@ FULL_RUN = [
     ("eindbord", eindbord),
     ("tafelstand", tafelstand),
     ("peuterregel", peuterregel),
+    ("kralen_willekeurig", kralen_willekeurig),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),

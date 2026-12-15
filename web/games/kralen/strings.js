@@ -18,6 +18,7 @@ addStrings({
     'kralen.roundOpen': 'Ronde {n}',
     'kralen.roundStars': 'Ronde {n}, {stars} van 3 sterren',
     'kralen.roundLocked': 'Ronde {n}, volledige versie',
+    'kralen.lockedLeadAge': 'Kralenketting voor 3 tot 5 jaar is gratis, ook Willekeurig. De patronen voor 6-7 en 8-10 jaar zitten in de volledige versie.', // with 'kralen-willekeurig'
     'kralen.lockedLead': 'Kralenketting voor 3 tot 5 jaar is gratis. De patronen voor 6-7 en 8-10 jaar en eindeloos spelen zitten in de volledige versie.',
     'kralen.randomLead': 'Eindeloos nieuwe kettingen zitten in de volledige versie.',
     'kralen.continue': 'Verder spelen',
@@ -75,6 +76,7 @@ addStrings({
     'kralen.roundOpen': 'Round {n}',
     'kralen.roundStars': 'Round {n}, {stars} of 3 stars',
     'kralen.roundLocked': 'Round {n}, full version',
+    'kralen.lockedLeadAge': 'Bead Patterns for ages 3 to 5 is free, Random too. The patterns for ages 6-7 and 8-10 are in the full version.', // with 'kralen-willekeurig'
     'kralen.lockedLead': 'Bead Patterns for ages 3 to 5 is free. The patterns for ages 6-7 and 8-10 and endless play are in the full version.',
     'kralen.randomLead': 'Endless new strings of beads are in the full version.',
     'kralen.continue': 'Keep playing',
@@ -136,6 +138,7 @@ addStrings({
     'kralen.roundOpen': 'Runde {n}',
     'kralen.roundStars': 'Runde {n}, {stars} von 3 Sternen',
     'kralen.roundLocked': 'Runde {n}, Vollversion',
+    'kralen.lockedLeadAge': 'Perlenkette für 3 bis 5 Jahre ist kostenlos, auch Zufall. Die Muster für 6-7 und 8-10 Jahre sind in der Vollversion.', // with 'kralen-willekeurig'
     'kralen.lockedLead': 'Perlenkette für 3 bis 5 Jahre ist kostenlos. Die Muster für 6-7 und 8-10 Jahre und endloses Spielen sind in der Vollversion.',
     'kralen.randomLead': 'Endlos viele neue Ketten gibt es in der Vollversion.',
     'kralen.continue': 'Weiterspielen',
