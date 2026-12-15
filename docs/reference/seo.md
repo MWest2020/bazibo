@@ -42,11 +42,11 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   `tools/stage-accept.sh` writes the pages again into the acceptance copy with `node tools/gen-site.mjs --accept
   <dir>` (it refuses `web/`, anything inside it, also through a symlink, and an option for a dir), so the text shows on
   bazibo-accept and the PR previews only; production (`tools/stage-prod.sh`) never runs it. The acceptance cache name
-  includes `gen-site.mjs`'s checksum, so a changed website text alone reaches returning testers. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026): "€1 voor alles. Eén keer
+  includes `gen-site.mjs`'s checksum, so a changed website text alone reaches returning testers. `'site-een-euro'` (#368, Mark's "ja", 14 Dec 2026; live since Mark's "alles mag live" (15 Dec 2026)): "€1 voor alles. Eén keer
   betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je
   kind." on `/nl/spellen/` and `/en/games/`, said plainer in every game page's "Gratis en volledig", and a line under
   the home tiles on the website only (main.js, never in an app) (`tests/site-een-euro.test.js`). `'site-naast-methode'`
-  (#418, the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026): the teachers' pages get "Naast je
+  (#418, the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026; live since Mark's "alles mag live" (15 Dec 2026)): the teachers' pages get "Naast je
   rekenmethode" / "Next to your maths method": Bazibo replaces no method, tests and keeps nothing per pupil, fits next to
   the school's maths method for free choice time, a corner or the whiteboard, and has more than maths. No method or
   publisher is named and nothing claims to be better (`tests/site-naast-methode.test.js`).

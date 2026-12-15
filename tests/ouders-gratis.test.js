@@ -19,8 +19,8 @@ function fakeDoc() {
   return { documentElement: { classList: { add: (c) => set.add(c), remove: (c) => set.delete(c), contains: (c) => set.has(c) } } };
 }
 
-test('the release flag: test only; set up in one place, only with the flag on and never in an app that sells nothing', () => {
-  assert.ok(RELEASE['ouders-gratis'] === 'test' || RELEASE['ouders-gratis'] === false, "on the acceptance site only until Mark's live (or false after a kill)");
+test('the release flag: live; set up in one place, only with the flag on and never in an app that sells nothing', () => {
+  assert.ok(RELEASE['ouders-gratis'] === true || RELEASE['ouders-gratis'] === false, "live since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill; never back to 'test'");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /onlyFree: isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn \?/, 'the block only with the flag on, not in the iOS app that sells nothing');
   assert.match(main, /if \(isOn\('ouders-secties'\) && isOn\('ouders-gratis'\) && !isFreeOnly\(\) && !unlock\.builtIn\) \{\n\s+applyFreeChoice\(\);/, 'a stored choice does nothing with the flag off');

@@ -143,7 +143,7 @@ card). Nothing else: no answers, no times.
 
 The parental gate (`web/js/parental-gate.js`) asks a times sum in words ("Hoeveel is zeven keer acht?", 6-12
 times 3-9). A child who practises the tables here and reads well gets closer to answering it. So in Tafels, with the flag
-`'tafels-vraag'` (`'test'` until Mark's "live"; proposed in the mail of 14 Dec 2026 on the Tafels preview, default
+`'tafels-vraag'` (live since Mark's "alles mag live" (15 Dec 2026), #424, shown once Tafels itself is on; proposed in the mail of 14 Dec 2026 on the Tafels preview, default
 "tafels-vraag ja"), the gate asks a written-out number of four digits to type in digits instead: "Welk getal is
 dit: achtduizend vierhonderdzevenenvijftig?" (`makeNumberQuestion`, `numberWords`: 2111-9999 without a zero,
 so every part is said; Dutch with a space after "duizend" and the diaeresis of tweeëntwintig, English with "and",
