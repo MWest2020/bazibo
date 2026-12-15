@@ -122,6 +122,7 @@ export function createWoordzoeker(shell) {
       cont.id = 'woordzoeker-continue';
       cont.className = 'btn big secondary menu-continue';
       cont.textContent = t('woordzoeker.continue');
+      if (TIERS[game.tier]) tagAges(TIERS[game.tier].age, cont); // Leeftijden: a round outside a parent's ages is not offered again
       cont.addEventListener('click', () => {
         tap();
         shell.show('woordzoeker');

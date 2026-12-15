@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0abe447172';
+const VERSION = 'bubbels-7123f26b47';
 const ASSETS = [
   './',
   'index.html',
@@ -514,8 +514,8 @@ const HASHES = {
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': '09d1597b992ef8e7',
   'js/sections.js': '5582c792d6966b9d',
-  'js/sections-ui.js': '4fe5228fdfc9fee5',
-  'js/ages.js': 'c2147be11baca3d2',
+  'js/sections-ui.js': '0a2f2dc08ae6311e',
+  'js/ages.js': '4814deb73a95ef02',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/voorlezen.js': '547869169ba5ae08',
@@ -670,7 +670,7 @@ const HASHES = {
   'games/slang/generate.js': 'c29ce8848c77407b',
   'games/slang/rules.js': 'b16f70bc36a53d94',
   'games/slang/slang.css': '02adfbdec165ad1e',
-  'games/slang/slang.js': '849017006a8b127d',
+  'games/slang/slang.js': 'fc5d38f9803182c1',
   'games/slang/strings.js': 'c5e3bb8759d36a86',
   'games/kleuren/art.js': 'fbecf158fcf6d4b3',
   'games/kleuren/kleuren.css': '24c1459d44b339bf',
@@ -750,7 +750,7 @@ const HASHES = {
   'games/sps/strings.js': 'd9c4f6d01ac9b030',
   'games/kralen/art.js': '7aaa0f33940ff723',
   'games/kralen/kralen.css': 'aaf850544530a777',
-  'games/kralen/kralen.js': '714b29e04a9da01d',
+  'games/kralen/kralen.js': '9e8043d07287ea4a',
   'games/kralen/meta.js': '60c3d58889cbf08e',
   'games/kralen/rules.js': '1d31828cef47b1d7',
   'games/kralen/strings.js': 'd51c97ffadd39cf1',
@@ -800,7 +800,7 @@ const HASHES = {
   'games/woordzoeker/rules.js': '3210335b583897f6',
   'games/woordzoeker/strings.js': '1a5d0ca57fdc784d',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
-  'games/woordzoeker/woordzoeker.js': 'c51ebd9be72fc45a',
+  'games/woordzoeker/woordzoeker.js': 'c2d8694a9a0bbafa',
   'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
   'games/aankleden/aankleden.js': 'bb240ac33a220e4e',
   'games/aankleden/art.js': 'f602effbce3580fe',
@@ -824,7 +824,7 @@ const HASHES = {
   'games/zweeds/rules.js': '929735a1caef24a2',
   'games/zweeds/strings.js': '650efa850565266c',
   'games/zweeds/zweeds.css': 'ad8c360ec1f259db',
-  'games/zweeds/zweeds.js': 'a15845cded2b63f1',
+  'games/zweeds/zweeds.js': '4fe4ba6df4ad6895',
   'games/kermis/art.js': '05fad2f46bd2bbb5',
   'games/kermis/colours.js': 'a1b265ca701130dc',
   'games/kermis/kermis.css': '7c0d68391bca49f4',

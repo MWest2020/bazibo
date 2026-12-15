@@ -200,7 +200,7 @@ export function setupSections(deps) {
     const next = setBand(before, id, b.getAttribute('aria-pressed') !== 'true');
     if (next.join() === before.join()) return;
     ages.set(next);
-    renderAges();
+    render(); // the sections' game lists and the last section's guard follow the ages too
     agesBox.querySelector(`[data-band="${id}"]`)?.focus({ preventScroll: true });
   });
 

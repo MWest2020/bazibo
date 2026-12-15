@@ -103,12 +103,17 @@ export function shownOr(id, ids, rangeOf) {
   return ids.find((k) => levelShown(rangeOf(k))) ?? id;
 }
 
-/** Hides (class `age-off`) every tagged element in `box` outside the choice; when that would hide every tagged one, none
- *  is hidden (never an empty menu). */
+/** Something a child can play now: a button that is not locked, or one inside. */
+const playable = (el) => !!(el.matches?.('button:not(.locked)') || el.querySelector?.('button:not(.locked)'));
+
+/** Hides (class `age-off`) every tagged element in `box` outside the choice; when that would hide every tagged one, or
+ *  every one a child can play now (without the full version the levels for the chosen ages may all be locked, and with
+ *  Alleen gratis spellen the fold is gone too), none is hidden: never an empty menu, never a dead end. */
 export function applyAges(box, chosen = inForce) {
   if (!box?.querySelectorAll) return;
   const tagged = [...box.querySelectorAll('[data-ages]')];
   const off = tagged.filter((el) => !rangeShown(el.dataset.ages, chosen));
-  const all = off.length === tagged.length;
-  for (const el of tagged) el.classList.toggle('age-off', !all && off.includes(el));
+  const free = tagged.filter(playable);
+  const none = off.length === tagged.length || (free.length > 0 && free.every((el) => off.includes(el)));
+  for (const el of tagged) el.classList.toggle('age-off', !none && off.includes(el));
 }

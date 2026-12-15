@@ -21,7 +21,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead, menuLine } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
-import { tagAges, levelShown } from '../../js/ages.js';
+import { tagAges, levelShown, parseRange } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -118,6 +118,8 @@ export function createSlang(shell) {
       if (!ofMode.length || hiddenForLang(`slang-${mode}`, getLang())) continue; // the letter levels wait for German words
       const head = menuHead(t(`slang.mode.${mode}`), { art: modeSvg(mode), sub: t(`slang.mode.${mode}Sub`), cls: 'slang-mode' });
       head.dataset.mode = mode;
+      // Leeftijden: the kind of round hides with its last level (from the youngest of its tiers, every tier "from N")
+      tagAges(Math.min(...ofMode.map((l) => parseRange(TIERS[l.tier].age)?.[0] ?? 3)), head);
       box.appendChild(head);
       const nextOpen = ofMode.find((l) => !got[l.id] && !locked(l) && levelShown(TIERS[l.tier].age));
       for (const tier of Object.keys(TIERS)) {

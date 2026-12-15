@@ -17709,6 +17709,17 @@ def leeftijd_flow(browser, base, problems):
     if shown != ["t1"] or "t3" not in fold or "t2" in fold:
         problems.append(f"{label}: 3-5 and 8 and up: Kralenketting shows the levels {shown}, in the fold {sorted(set(fold))}")
     page.screenshot(path=str(SHOTS / "leeftijd-kralen-35-8.png"))
+    # only 8 and up without the full version: Kralenketting's 8-10 is all locked, so nothing hides (never a dead end)
+    start_page(page, base + "/index.html?test", label)
+    open_screen(page)
+    page.locator("#sections-ages [data-band='3-5']").tap()
+    page.wait_for_timeout(150)
+    start_page(page, base + "/index.html?test", label)
+    if page.locator("#tile-verstop").is_visible() or not page.locator("#tile-tafels").is_visible():
+        problems.append(f"{label}: 8 and up: Verstoppertje (3-7) shows or Tafels does not")
+    shown = tiers_shown(page)
+    if "t1" not in shown:
+        problems.append(f"{label}: 8 and up without the full version: Kralenketting leaves nothing to play ({shown})")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 

@@ -82,6 +82,7 @@ export function createKralen(shell) {
       cont.id = 'kralen-continue';
       cont.className = 'btn big secondary menu-continue';
       cont.textContent = t('kralen.continue');
+      if (TIERS[game.tier]) tagAges(TIERS[game.tier].age, cont); // Leeftijden: a round outside a parent's ages is not offered again
       cont.addEventListener('click', () => {
         tap();
         shell.show('kralen');

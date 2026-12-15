@@ -113,8 +113,10 @@ README.md's table, `GAME_AGES`, checked by `tests/ages.test.js`; a game with no 
 other game opens them (`openGame`); inside a game, the menu hides its age levels outside the ages at its next render:
 each game tags a level's line, picture, grid and random card with `tagAges` (`data-ages`), and `foldLocked` (every menu's
 last step) calls `applyAges` (class `age-off`; a hidden locked level stays out of the Volledige versie fold); a random
-card that plays the last-played level plays the first level that shows (`shownOr`). A menu where every tagged level
-would hide shows them all (never an empty menu). At least one band stays on: the last one is quiet and says why
+card that plays the last-played level plays the first level that shows (`shownOr`), and a Verder card of a round
+outside the ages hides. A menu where every tagged level would hide, or every one a child can play now (without the
+full version the levels for the chosen ages may all be locked, and with Alleen gratis spellen the fold is gone too),
+shows them all: never an empty menu or a dead end. At least one band stays on: the last one is quiet and says why
 ("Minstens één leeftijd blijft aan."); all three on is no filter. Works with the sections (a section whose games are all
 outside the ages hides) and with Alleen gratis spellen (both apply). Kept as `settings.ages` ([save data](save-data.md)),
 never in a transfer; with the flag off nothing of it is built and a stored choice does nothing. Pure rules in
