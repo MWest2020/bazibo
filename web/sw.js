@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a8359a7ac9';
+const VERSION = 'bubbels-fca4b4afd8';
 const ASSETS = [
   './',
   'index.html',
@@ -485,15 +485,15 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '1edbaa027b5826d1',
-  'index.html': '1edbaa027b5826d1',
-  'css/style.css': 'c5dae68bb98c9cce',
-  'css/groot.css': 'c5331c5c6c69db35',
+  './': '7842b869c76dae6a',
+  'index.html': '7842b869c76dae6a',
+  'css/style.css': '37e1b6ba864a8266',
+  'css/groot.css': '3b4a41788a6d154b',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': 'abd4d554d051de4d',
+  'js/main.js': 'e630be1c764ac073',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '561c18252a5ce647',
@@ -524,7 +524,7 @@ const HASHES = {
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': '8d89cd501757d720',
-  'js/back.js': '0ae3804f2234cf12',
+  'js/back.js': '11e37f6469e84680',
   'js/random.js': '974beed960689f96',
   'js/fold.js': '4f4062de43290db8',
   'js/menu.js': '28fac5459d1643ed',
@@ -844,7 +844,7 @@ const HASHES = {
   'games/tafels/rules.js': 'b8c77c1272791fcc',
   'games/tafels/strings.js': '1df6d50936f1cd8e',
   'games/tafels/tafels.css': '0c4c1b9d78b88894',
-  'games/tafels/tafels.js': '625a5907c217453d',
+  'games/tafels/tafels.js': 'd639156587d9ea74',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
   'games/winkel/rules.js': '68c1db51647cf095',
