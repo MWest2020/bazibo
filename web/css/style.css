@@ -634,6 +634,15 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 }
 .setting h3 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 900; color: var(--primary-dark); }
 .setting-text { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+/* Rustig stoppen (flag 'ouders-speeltijd', js/speeltijd-ui.js): the closing card over every screen and the snow (5),
+   under the shell's cards (.overlay is 10), so the parental gate shows over it */
+.speeltijd-sleep { position: fixed; inset: 0; z-index: 8; display: flex; overflow-y: auto; padding: max(var(--bz-space-4), env(safe-area-inset-top)) max(var(--bz-space-4), env(safe-area-inset-right)) max(var(--bz-space-4), env(safe-area-inset-bottom)) max(var(--bz-space-4), env(safe-area-inset-left)); background: var(--bz-base); }
+.speeltijd-sleep[hidden] { display: none; }
+.speeltijd-card { max-width: 420px; width: 100%; margin: auto; text-align: center; }
+.speeltijd-card .speeltijd-art { width: 100%; max-width: 360px; max-height: 40vh; height: auto; display: block; margin: 0 auto var(--bz-space-4); }
+.speeltijd-card h2 { margin: 0 0 var(--bz-space-2); color: var(--bz-brand-dark); }
+.speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; }
+.speeltijd-card .btn { min-height: 48px; padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
 /* Onderdelen op het beginscherm (flag 'ouders-secties', js/sections-ui.js): a block per section with its mark, its
    games and Aan / Uit; the last section that shows has a quiet, dashed Uit (aria-disabled) and a calm line why */
 .sections-lead { max-width: 480px; margin: 4px auto 16px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }
@@ -770,7 +779,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   animation: pop-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .card h2 { margin: 6px 0 6px; font-size: 2.2rem; font-weight: var(--bz-weight-brand); color: var(--bz-brand); }
-.card p { margin: 0 0 20px; font-size: 1.15rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; }
+.card p { margin: 0 0 20px; font-size: 1.15rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; overflow-wrap: break-word; } /* a long written-out number (Tafels' gate) never pushes the card sideways */
 .card p:empty { display: none; }
 /* numbered steps under a card's text (the website's "how it works" before the payment page) */
 .ov-steps { margin: -8px 0 20px; padding: 0 0 0 1.6em; text-align: left; font-size: 1.05rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; }
@@ -1306,6 +1315,12 @@ html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5
 .free-only [data-sales],
 .free-only .kleur-badge.lock,
 .free-only #btn-random-jump { display: none !important; }
+/* Alleen gratis spellen, a parent's choice (#407, flag 'ouders-gratis', js/free-only.js setFreeChoice): the same, but
+   the words about buying ([data-sales]) and Settings' full-version block stay, so a parent can still buy there */
+.free-choice .full-fold,
+.free-choice .locked,
+.free-choice .kleur-badge.lock,
+.free-choice #btn-random-jump { display: none !important; }
 .full-fold-sub { margin: var(--bz-space-3) var(--bz-space-1) var(--bz-space-2); font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); color: var(--bz-brand-dark); }
 
 /* ---------- Kerstsfeer (release flag 'kerst'; js/kerst.js, js/kerst-layer.js) ----------

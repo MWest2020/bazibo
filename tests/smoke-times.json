@@ -203,5 +203,6 @@
   "instellingen_tegels": 60,
   "groot_breed_1080p": 200,
   "groot_breed_4k": 200,
-  "groot_breed_portrait": 180
+  "groot_breed_portrait": 180,
+  "bubbels_stijl": 30
 }

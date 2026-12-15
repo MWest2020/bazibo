@@ -139,6 +139,8 @@
 .ke-options { width: 100%; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ke-options.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ke-options.odd { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 'peuterregel': three bowls and one more, two by two (never three and one alone) */
+.ke-options.fill.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ke-options.steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ke-opt {
   position: relative;
@@ -211,6 +213,7 @@
 @media (min-width: 700px) and (min-height: 700px) {
   .ke-options.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ke-options.odd { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ke-options.fill.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ke-opt .ke-pic { width: 60px; height: 60px; }
   .ke-cook { width: 84px; height: 101px; }
 }

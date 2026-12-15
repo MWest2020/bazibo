@@ -9,6 +9,7 @@
 // A wrong tap is never "wrong": it bounces back with a short line (the dish it belongs to, the
 // ingredient the picked dish lacks, what the picked source gives). After MAX_TRIES the answer glows.
 import { PREFERRED, DISHES, DISH_IDS, INGREDIENT_IDS, LOOKALIKES, lookalikesOf, MADE_OF, ORIGINS, ORIGIN_IDS, SOURCE_IDS, GROUPS, GROUP_IDS, RECIPES, RECIPE_IDS } from './dishes.js';
+import { peuterOptions } from '../../js/peuter.js';
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -176,9 +177,11 @@ function pools(tier) {
  * A round of ROUND_LEN questions. `round` 1..ROUNDS_PER_TIER is a round from the menu: its topics
  * come in turn from one fixed order per tier, so the three rounds together show (nearly) every
  * dish; `round` 0 is a random round (the full version). Never the same topic twice in a round, and
- * a "which dish?" never asks a dish that a fill in the same round just made.
+ * a "which dish?" never asks a dish that a fill in the same round just made. `peuter` (the release flag
+ * 'peuterregel', js/peuter.js): in 3-5 the dish's own things and one more, plainly from another dish; the trim
+ * has a stream of its own, so the round is otherwise exactly the same.
  */
-export function makeRound({ tier, seed, round = 0 }) {
+export function makeRound({ tier, seed, round = 0, peuter = false }) {
   if (!TIERS[tier]) throw new Error(`no tier ${tier}`);
   const rand = rng(seed);
   const kinds = shuffle(KINDS[tier], rand);
@@ -202,7 +205,8 @@ export function makeRound({ tier, seed, round = 0 }) {
     else if (kind === 'steps') out.push(stepsQuestion(topic, rand));
     else out.push(oddQuestion(topic, rand));
   }
-  return out;
+  if (!peuter || TIERS[tier].age !== '3-5') return out;
+  return out.map((q, i) => (q.kind === 'fill' ? { ...q, options: peuterOptions(q.options, (id) => q.need.includes(id), `keuken:${seed}:${round}:${i}`) } : q));
 }
 
 // ---------- what a tap means ----------
