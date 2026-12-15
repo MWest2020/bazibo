@@ -9381,6 +9381,91 @@ def tafels_flow(browser, base, problems):
     ctx.close()
 
 
+TAFELS_VRAAG_JS = """async (text) => {
+  const { numberWords } = await import('./js/parental-gate.js');
+  for (let n = 1000; n < 10000; n++) if (text.includes(`: ${numberWords(n, 'nl')}?`)) return n;
+  return null;
+}"""
+
+
+def tafels_vraag(browser, base, problems):
+    """Tafels' parental gate with 'tafels-vraag' on (390x844, Dutch): a locked table's offer, Voor ouders, the gate asks
+    a written-out number (no sum, no digit), a wrong number brings a new one, the right one passes to the payment card;
+    the same gate in Bubbels still asks the times sum; with the flag off Tafels asks the sum too. Screenshot
+    `shots/tafels-vraag.png`."""
+    label = "tafels-vraag"
+    for on in (True, False):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release={**TAFELS_ON, "tafels-vraag": on})
+        bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        text = page.inner_text("#ov-text")
+        if not on:
+            if not re.search(TEXT["nl"]["ask"], text):
+                problems.append(f"{label}: with the flag off Tafels asks {text!r}")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        if "Welk getal is dit:" not in text or re.search(r"\d|keer", text):
+            problems.append(f"{label}: Tafels' gate asks {text!r}")
+        if page.get_attribute(".gate-input", "maxlength") != "4":
+            problems.append(f"{label}: the field takes {page.get_attribute('.gate-input', 'maxlength')} digits, not 4")
+        page.screenshot(path=str(SHOTS / "tafels-vraag.png"))
+        n = page.evaluate(TAFELS_VRAAG_JS, text)
+        if not n:
+            problems.append(f"{label}: no number found in {text!r}")
+        else:
+            page.fill(".gate-input", str(n + 1 if n < 9999 else n - 1))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(150)
+            again = page.inner_text("#ov-text")
+            if "Dat klopt niet" not in again or "Welk getal is dit" not in again:
+                problems.append(f"{label}: a wrong number gave {again!r}")
+            n = page.evaluate(TAFELS_VRAAG_JS, again)
+            page.fill(".gate-input", str(n))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            if page.locator(".gate-input").count() and page.is_visible(".gate-input"):
+                problems.append(f"{label}: the right number did not pass ({page.inner_text('#ov-text')!r})")
+            elif not page.is_visible("#overlay"):
+                problems.append(f"{label}: no card after the gate (the payment card should follow)")
+        start_page(page, base + "/index.html?test", label)
+        bz_tile(page, "bubbels", "Bubbels schieten", "Actie", label, problems)
+        unfold(page)
+        choose(page, ".full-fold .level-cell >> nth=0", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        if not re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text")):
+            problems.append(f"{label}: Bubbels' gate asks {page.inner_text('#ov-text')!r}, not the sum")
+        if page.get_attribute(".gate-input", "maxlength") != "3":
+            problems.append(f"{label}: Bubbels' field takes {page.get_attribute('.gate-input', 'maxlength')} digits")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the longest written-out numbers at 320 px, Dutch and German: the card never scrolls sideways
+    for lang in ("nl", "de"):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang=lang, release={**TAFELS_ON, "tafels-vraag": True, "taal-de": True})
+        page.locator("#tile-tafels").scroll_into_view_if_needed()
+        page.locator("#tile-tafels").tap()
+        page.wait_for_selector("#screen-tafels-menu.active")
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        long = page.evaluate("""async (lang) => { const { numberWords } = await import('./js/parental-gate.js');
+          const t = document.querySelector('#ov-text'); t.textContent = t.textContent.replace(/: [^?]+\\?$/, `: ${numberWords(7777, lang)}?`);
+          const c = document.querySelector('#overlay .card'); return [c.scrollWidth, c.clientWidth, document.documentElement.scrollWidth, innerWidth, t.textContent.includes(numberWords(7777, lang))]; }""", lang)
+        if not long[4]:
+            problems.append(f"{label}: at 320 px in {lang} the question could not be set to the longest number")
+        if long[0] > long[1] + 1 or long[2] > long[3] + 1:
+            problems.append(f"{label}: at 320 px in {lang} the longest number pushes sideways {long}")
+        page.screenshot(path=str(SHOTS / f"tafels-vraag-320-{lang}.png"))
+        bz_done(f"{label} 320 {lang}", page, errors, foreign, problems)
+        ctx.close()
+
+
 def tafels_layouts(browser, base, problems):
     """Tafels with the full version at 320x568, 360x640, 390x844, sideways at 568x320 and 844x390, and on a tablet at
     768x1024 and 1024x768: the tables 3, 7, 8 and 9 (the biggest grids), a miss so the dots and Draai show; the sum,
@@ -27871,6 +27956,103 @@ def meer_overlay_ok(page):
         page.wait_for_timeout(150)
 
 
+def doku_meer(browser, base, problems):
+    """Dogudoku and Picturedoku with 'doku-meer' (#269), 390x844, no full version: with every free 4x4 puzzle starred
+    the 4x4 random card is open (the next size's still locked), a tap plays a fresh puzzle; with the flag off the
+    same card is locked. Screenshots `shots/doku-meer-*`."""
+    label = "doku-meer"
+    stars = {"dogudoku": {"1": 3, "2": 3, "3": 2, "4": 3}, "picturedoku": {"1": 3, "2": 3, "3": 3, "4": 1}}
+    for on in (True, False):
+        for game, screen, title in (("dogudoku", "dogudoku-levels", "#dogu-title"), ("picturedoku", "picturedoku-levels", "#pdoku-title")):
+            ctx = browser.new_context(locale="nl-NL", **PHONE)
+            ctx.add_init_script(release_on({"doku-meer": on}))
+            ctx.add_init_script(seeded({"version": 1, "games": {game: {"stars": stars[game]}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{game}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{game}").tap()
+            page.wait_for_selector(f"#screen-{screen}.active")
+            page.wait_for_timeout(200)
+            locks = page.eval_on_selector_all(f"#screen-{screen} .random-btn", "els => els.map((e) => e.classList.contains('locked'))")
+            if not locks:
+                problems.append(f"{label} {game}: no random cards")
+            elif on and (locks[0] or not all(locks[1:])):
+                problems.append(f"{label} {game}: with the free 4x4 done the cards are locked {locks}")
+            elif not on and not all(locks):
+                problems.append(f"{label} {game}: with the flag off a card is open {locks}")
+            if on:
+                page.screenshot(path=str(SHOTS / f"doku-meer-{game}.png"))
+                page.locator(f"#screen-{screen} .random-btn").first.tap()
+                page.wait_for_selector(f"#screen-{game}.active", timeout=15000)
+                page.wait_for_timeout(300)
+                if page.inner_text(title).strip() != "Willekeurig":
+                    problems.append(f"{label} {game}: the card opened {page.inner_text(title)!r}")
+            if errors:
+                problems.append(f"{label} {game}: page errors {errors[:2]}")
+            ctx.close()
+    # Dogudoku end to end, no full version: the last free 4x4 solved, its win card offers "Nog een" first and "Meer
+    # puzzels" (the offer, only OK on the web) still; "Nog een" plays a fresh 4x4 and solving it is counted; the next
+    # size's random card still offers the full version; with the flag off the 4x4 card does too
+    for on in (True, False):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"doku-meer": on}))
+        ctx.add_init_script(seeded({"version": 1, "games": {"dogudoku": {"stars": {"1": 3, "2": 3, "3": 3}}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.locator("#tile-dogudoku").scroll_into_view_if_needed()
+        page.locator("#tile-dogudoku").tap()
+        page.wait_for_selector("#screen-dogudoku-levels.active")
+        cell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
+        # the last free 4x4 solved, with the flag on and off
+        choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
+        for _ in range(20):  # the how-to card of the size, the first time (it may come a moment later)
+            if page.is_visible("#overlay"):
+                break
+            page.wait_for_timeout(100)
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(300)
+        for r, c in enumerate(page.evaluate("window.__bubbels.dogu.puzzle()")["solution"]):
+            page.click(cell(r, c))
+        page.wait_for_timeout(1900)
+        buttons = page.locator("#ov-buttons button").all_inner_texts()
+        want = ["Nog een", "Meer puzzels", "Puzzels"] if on else ["Meer puzzels", "Puzzels"]
+        if buttons != want:
+            problems.append(f"{label} on={on}: the last free 4x4's win card offers {buttons}, want {want}")
+        if on:
+            page.click("#ov-buttons button >> text=Nog een")
+            for _ in range(150):  # the fresh puzzle, made on the device (a worker may be cold)
+                if (page.evaluate("window.__bubbels.dogu.puzzle()") or {}).get("random") == "s4" and not page.is_visible("#overlay"):
+                    break
+                page.wait_for_timeout(100)
+            pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+            if not pz or pz["random"] != "s4":
+                problems.append(f"{label}: Nog een opened {pz}")
+            else:
+                for r, c in enumerate(pz["solution"]):
+                    page.click(cell(r, c))
+                page.wait_for_timeout(600)
+                if page.evaluate("window.__bubbels.dogu.randomSolved()").get("s4") != 1:
+                    problems.append(f"{label}: the fresh 4x4 was not counted {page.evaluate('window.__bubbels.dogu.randomSolved()')}")
+            page.wait_for_timeout(1300)
+            sel = "#screen-dogudoku-levels .random-btn >> nth=1"
+        else:
+            sel = "#screen-dogudoku-levels .random-btn >> nth=0"
+        page.click('#ov-buttons button >> text="Puzzels"')  # exact: "Meer puzzels" would match too
+        page.wait_for_timeout(300)
+        choose(page, sel, tap=True)
+        page.wait_for_timeout(250)
+        if card_buttons(page) != [TEXT["nl"]["ok"]] or page.is_visible("#screen-dogudoku.active"):
+            problems.append(f"{label} on={on}: a locked random card did not just offer OK ({card_buttons(page)})")
+        if errors:
+            problems.append(f"{label} on={on}: page errors {errors[:2]}")
+        ctx.close()
+
+
 def woorden_meer(browser, base, problems):
     """The word games with the release flags letters-meer, zweeds-meer, woordzoeker-meer and doolhof-meer
     on (Mark's mail of 8 Dec 2026: more words and pictures, "nodig voor de speelbaarheid", and "elke keer
@@ -28501,7 +28683,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
-         "tafels": (tafels_hidden, tafels_flow, tafels_layouts),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag),
          "tafels-layouts": (tafels_layouts,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
@@ -28525,6 +28707,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
+         "doku-meer": (doku_meer,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -28700,6 +28883,7 @@ FULL_RUN = [
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),
+    ("doku_meer", doku_meer),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),
@@ -28714,6 +28898,7 @@ FULL_RUN = [
     ("tafels_hidden", tafels_hidden),
     ("tafels_flow", tafels_flow),
     ("tafels_layouts", tafels_layouts),
+    ("tafels_vraag", tafels_vraag),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),

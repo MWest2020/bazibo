@@ -243,6 +243,17 @@ function renderLanguage() {
   $('#brand-tagline').textContent = BRAND.tagline[lang];
   $('#brand-lore').textContent = BRAND.lore[lang];
   translateDom(document);
+  // "€1 voor alles" under the home tiles, on the website only (#368, flag 'site-een-euro'; never in the apps: no price there)
+  if (isOn('site-een-euro') && !inApp(window)) {
+    let line = $('#home-one-euro');
+    if (!line) {
+      line = document.createElement('p');
+      line.id = 'home-one-euro';
+      line.className = 'site-links one-euro';
+      $('#games-link').closest('.site-links').before(line);
+    }
+    line.textContent = t('home.oneEuro');
+  }
   // the parents' pages are Dutch and English; German gets the English ones until it has its own (step 3)
   const nl = lang === 'nl';
   const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
@@ -1421,7 +1432,10 @@ async function restoreFullVersion() {
 
 // Parental gate (parental-gate.js): an adult question before buying or restoring.
 function askParent(onPass) {
-  const gate = createGate({ lang: getLang() });
+  // in Tafels a child practises the very sums the gate asks: there it asks a written-out number instead
+  // (release flag 'tafels-vraag', 'test' until Mark's "live"; parental-gate.js makeNumberQuestion)
+  const inTafels = !!document.querySelector('.screen.active[id^="screen-tafels"]');
+  const gate = createGate({ lang: getLang(), kind: inTafels && isOn('tafels-vraag') ? 'number' : 'sum' });
   let input = null;
   const submit = () => {
     const result = gate.check(input.value);
@@ -1433,7 +1447,7 @@ function askParent(onPass) {
     input = showOverlay({
       title: t('gate.title'),
       text: `${lead} ${gate.question}`,
-      field: { label: t('gate.label'), onEnter: submit },
+      field: { label: t('gate.label'), onEnter: submit, digits: gate.digits },
       buttons: [
         [t('gate.ok'), 'big primary', submit],
         [t('common.cancel'), 'big secondary', hideOverlay],
@@ -1490,7 +1504,7 @@ function showOverlay({ art = '', title = '', text = '', steps = null, note = '',
       input.className = 'code-input';
     } else {
       input.inputMode = 'numeric';
-      input.maxLength = 3;
+      input.maxLength = field.digits || 3; // Tafels' written-out number has four ('tafels-vraag')
       input.className = 'gate-input';
     }
     input.setAttribute('aria-label', field.label);
