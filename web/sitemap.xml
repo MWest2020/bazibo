@@ -479,6 +479,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/parrot/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/lachspiegel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/funny-mirror/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/disco/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/disco/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/disco/"/>
@@ -657,5 +669,17 @@
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/dierenweetjes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/animal-facts/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
   </url>
 </urlset>

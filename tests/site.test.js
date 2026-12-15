@@ -161,7 +161,7 @@ test('schema.org: one VideoGame per game page, free with a €1 full version, it
         assert.equal(ld.typicalAgeRange, `${a[0]}-${a[1]}`);
         assert.equal(ld.audience.suggestedMinAge, a[0]);
       }
-      assert.deepEqual(ld.gamePlatform, ['Web browser', 'Android'], 'the App Store app is not in the EU yet');
+      assert.deepEqual(ld.gamePlatform, g.webOnly ? ['Web browser'] : ['Web browser', 'Android'], 'the App Store app is not in the EU yet; a website-only game (Lachspiegel) not in the apps');
       if (ld.image) assert.ok(existsSync(join(WEB, ld.image.replace('https://bazibo.nl/', ''))), ld.image);
     }
   }

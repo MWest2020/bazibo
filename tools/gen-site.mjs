@@ -165,6 +165,7 @@ export function siteGames() {
       does,
       langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : ['nl', 'en', 'de'],
       books: booksOf(g),
+      webOnly: !!g.webOnly, // on the website only, never in the apps (Lachspiegel: meta.webOnly)
     };
   });
 }
@@ -213,7 +214,7 @@ const UI = {
     // #368 (flag 'site-een-euro'): the same, said plainer
     freeText2: '€1 voor alles: één keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement, geen reclame en geen account. Bazibo verzamelt niets over je kind. Elk spel heeft een gratis deel. Kopen kan in de Android-app via Google Play, of op de website met een Bazibo-code.',
     oneEuro: '<strong>€1 voor alles.</strong> Eén keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je kind.',
-    howOpen: (n, gr, books) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.`,
+    howOpen: (n, gr, books, webOnly) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. ${webOnly ? 'Alleen op de website, nog niet in de apps.' : 'Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.'}`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
     footerLine: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
   },
@@ -237,7 +238,7 @@ const UI = {
     freeText: 'Every game has a free part, with no account and no ads. One purchase of €1 opens everything in every game: in the Android app through Google Play, on the website with a Bazibo code. No subscription.',
     freeText2: '€1 for everything: pay once and everything in every game opens. No separate packs, no subscription, no ads and no account. Bazibo collects nothing about your child. Every game has a free part. You can buy it in the Android app through Google Play, or on the website with a Bazibo code.',
     oneEuro: '<strong>€1 for everything.</strong> Pay once and everything in every game opens. No separate packs, no subscription. Bazibo collects nothing about your child.',
-    howOpen: (n, gr, books) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. It works in the browser, offline too after the first visit, and as an app for Android.`,
+    howOpen: (n, gr, books, webOnly) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. ${webOnly ? 'On the website only, not in the apps yet.' : 'It works in the browser, offline too after the first visit, and as an app for Android.'}`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
     footerLine: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
   },
@@ -344,7 +345,7 @@ function gameLd(g, lang, dir, img) {
     ...(existsSync(join(WEB, img)) ? { image: `${SITE}${img}` } : {}),
     inLanguage: g.langs,
     genre: groupTitle(g.group, lang),
-    gamePlatform: ['Web browser', 'Android'],
+    gamePlatform: g.webOnly ? ['Web browser'] : ['Web browser', 'Android'],
     applicationCategory: 'GameApplication',
     isAccessibleForFree: true,
     offers: [
@@ -383,7 +384,7 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <h2>${u.free}</h2>
   <p>${textOn('site-een-euro') ? u.freeText2 : u.freeText}</p>${area}${school}
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
-  <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang])))}</p>
+  <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang]), g.webOnly))}</p>
     </div>
   </div>${others.length ? `
   <h2>${u.more} ${esc(gr)}</h2>
@@ -589,7 +590,7 @@ function privacyPage(lang) {
   <h2>Wat op het apparaat blijft</h2>
   <p>Sterren per level, spelinstellingen, kleurplaten en tekeningen, de taal en of het geluid aan staat. Dat staat in de browser (of de app) van dat apparaat en komt nooit bij ons. In de Android- en iPhone-app gaat het mee in de gewone back-up van de telefoon (Google of iCloud, onder het eigen account; wij kunnen er niet bij). Wissen: de websitegegevens van bazibo.nl in de browser wissen, of de app verwijderen.</p>
   <h2>Camera en microfoon</h2>
-  <p>Papegaai gebruikt de microfoon alleen terwijl een kind opneemt (hooguit 10 seconden), na een vraag voor volwassenen; het geluid blijft in het werkgeheugen en wordt nooit bewaard of verstuurd. Voortgang overzetten gebruikt de camera alleen om een QR-code te lezen, achter dezelfde vraag; er worden geen beelden bewaard of verstuurd.</p>
+  <p>Papegaai gebruikt de microfoon alleen terwijl een kind opneemt (hooguit 10 seconden), na een vraag voor volwassenen; het geluid blijft in het werkgeheugen en wordt nooit bewaard of verstuurd. Voortgang overzetten gebruikt de camera alleen om een QR-code te lezen, achter dezelfde vraag; er worden geen beelden bewaard of verstuurd.${textOn('lachspiegel') ? ' Lachspiegel (alleen op de website) gebruikt de camera aan de voorkant, alleen beeld, na een uitleg en dezelfde vraag; het beeld gaat alleen naar het scherm, er wordt niets bewaard of verstuurd en geen gezicht herkend.' : ''}</p>
   <h2>De website</h2>
   <p>bazibo.nl staat bij Yourhosting (Nederland), met een kopie bij Cloudflare Pages. Zoals elke webserver houden die in logbestanden technische gegevens bij: het IP-adres, het tijdstip en de opgevraagde pagina. Die zijn er voor beveiliging en storingen, worden kort bewaard en worden niet gebruikt om bezoekers te volgen.</p>
   <h2>Eén uitzondering: een code voor de volledige versie</h2>
@@ -612,7 +613,7 @@ function privacyPage(lang) {
   <h2>What stays on the device</h2>
   <p>Stars per level, game settings, coloured pictures and drawings, the language and whether the sound is on. That is kept in the browser (or the app) on that device and never reaches us. In the Android and iPhone app it goes along in the phone's ordinary backup (Google or iCloud, under the device owner's account; we cannot reach it). To erase it: clear bazibo.nl's site data in the browser, or remove the app.</p>
   <h2>Camera and microphone</h2>
-  <p>Parrot uses the microphone only while a child records (at most 10 seconds), after a question for adults; the sound stays in memory and is never stored or sent. Transfer progress uses the camera only to read a QR code, behind the same question; no images are stored or sent.</p>
+  <p>Parrot uses the microphone only while a child records (at most 10 seconds), after a question for adults; the sound stays in memory and is never stored or sent. Transfer progress uses the camera only to read a QR code, behind the same question; no images are stored or sent.${textOn('lachspiegel') ? ' Funny Mirror (on the website only) uses the front camera, picture only, after a short note and the same question; the picture goes only to the screen, nothing is stored or sent and no face is recognised.' : ''}</p>
   <h2>The website</h2>
   <p>bazibo.nl is hosted by Yourhosting (the Netherlands), with a copy on Cloudflare Pages. Like any web server, these keep technical data in log files: the IP address, the time and the page requested. Those exist for security and troubleshooting, are kept only briefly and are not used to track visitors.</p>
   <h2>One exception: a code for the full version</h2>
@@ -664,7 +665,7 @@ function llms(games, full) {
     lines.push(`## Games: ${groupTitle(gr.id, 'en')} (${groupTitle(gr.id, 'nl')})`, '');
     for (const g of list) {
       const name = g.title.en === g.title.nl ? g.title.en : `${g.title.en} (${g.title.nl})`;
-      lines.push(`- [${name}](${en(g)}): ${ageText(g)}. ${g.learn.en}`);
+      lines.push(`- [${name}](${en(g)}): ${ageText(g)}${g.webOnly ? ', on the website only' : ''}. ${g.learn.en}`);
       if (full) lines.push(`  ${strip(g.does.en)}`, `  NL: ${strip(g.does.nl)}`);
     }
     lines.push('');

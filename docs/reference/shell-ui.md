@@ -54,7 +54,7 @@ again after a purchase or a restore; the smoke test buys in the session and chec
 
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
 `meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
-audience: Leren first for teachers, then Boekenplank (reading, only Verhalen; Mark's mail of 10 Dec
+audience: Leren first for teachers, then Boekenplank (reading: Verhalen's books and Dierenweetjes; Mark's mail of 10 Dec
 2026: "aparte sectie? Boekenplank? Bibliotheek?"), Puzzels, Bordspellen, Creatief, Actie; a new game picks
 one; a section with no game a player can see is not built); each section sits on its group's tint with its
 name in the group's ink (Boekenplank: the brand's purple, `--bz-brand-tint` and `--bz-brand-dark`, with a
@@ -62,7 +62,7 @@ mark of three books, `SHELF_MARK` in main.js, as it is no scrap of the logo's ri
 puts a small second line under the name (Ludo); a section's name stands beside its group mark.
 **Mijn spelletjes** (starred games on top; first #194, taken out completely on 7 Dec 2026 after a flash on an
 incognito page, Mark: "niet commented out, maar tijdelijk volledig weg"; back on acceptance on his mail of 14 Dec
-2026, "de mijn spelletjes feature", behind `'home-mijn-spelletjes'`, `'test'`). Nothing of it is in `index.html`:
+2026, "de mijn spelletjes feature", behind `'home-mijn-spelletjes'`; live since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live"). Nothing of it is in `index.html`:
 `web/js/home-favorites.js` builds it from script, and main.js calls it only with the flag on, so with the flag off
 not a pixel of it shows, not even before the script runs (smoke `fav_hidden` looks every frame). With it on, a
 button "Mijn spelletjes kiezen" above the tiles turns every tile into a star toggle (`aria-pressed`, one name in
@@ -79,7 +79,8 @@ under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`)
 ## Onderdelen op het beginscherm
 
 A parent switches whole sections of the home screen on or off (Mark's mail of 14 Dec 2026: "in instellignen de
-mogelijkheid hele secties aan / uit te zetten voor ouders"; flag `'ouders-secties'`, `'test'` until his "live").
+mogelijkheid hele secties aan / uit te zetten voor ouders"; flag `'ouders-secties'`, live since his mail of 15 Dec 2026:
+"Super, mag allemaal live").
 Nothing of it is in `index.html`: `web/js/sections-ui.js` builds the block in Settings (with the tiles of
 `'instellingen-tegels'`: the tile Beginscherm in Voor ouders, marked "ouder") and the screen `screen-sections`,
 and main.js calls it only with the flag on. The button asks the parental gate first; the screen has a block per
