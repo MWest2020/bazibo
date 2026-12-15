@@ -139,6 +139,7 @@ export function setupSpeeltijd(deps) {
   new MutationObserver(() => {
     if ($('#overlay').hidden && !card.hidden && !card.contains(document.activeElement)) parents.focus({ preventScroll: true });
     if (glass) glass.inert = !$('#overlay').hidden; // under a card the hourglass is out of reach (it is under it too)
+    if (glass && $('#overlay').hidden && !glass.hidden) drawGlass({ place: false }); // a "bijna slapen" held back by a card
   }).observe($('#overlay'), { attributes: true, attributeFilter: ['hidden'] });
 
   // the hourglass in a corner, over every screen but under the cards and the closing card
@@ -150,18 +151,36 @@ export function setupSpeeltijd(deps) {
   $('#overlay').before(glass);
   let glassTimer = 0; // the next redraw of the sand (only while it shows and the app is visible)
   // "bijna slapen": the friends yawn once when the sand is almost out (a quiet note, never in the way: taps go through)
+  // a live region that is always there (a screen reader hears what comes into it); the note itself shows and goes inside it
+  const almostLive = document.createElement('div');
+  almostLive.id = 'speeltijd-bijna-live';
+  almostLive.setAttribute('role', 'status');
   const almost = document.createElement('div');
   almost.id = 'speeltijd-bijna';
   almost.className = 'speeltijd-bijna';
   almost.hidden = true;
-  almost.setAttribute('role', 'status');
   const almostArt = document.createElement('div');
   almostArt.innerHTML = yawnSvg([GROUP_COLOURS.action, GROUP_COLOURS.creative, GROUP_COLOURS.learning]);
   const almostText = document.createElement('p');
   almost.append(almostArt.firstElementChild, almostText);
-  $('#overlay').before(almost);
+  almostLive.append(almost);
+  $('#overlay').before(almostLive);
   let almostSaid = false; // once per play time (a new choice, a parent's "verder spelen" or a new session: again)
   let almostTimer = 0;
+  /** The note away (its words out of the live region); `reset`: it may come again (a new play time). */
+  function hideAlmost({ reset = false } = {}) {
+    clearTimeout(almostTimer);
+    almost.hidden = true;
+    almostText.textContent = '';
+    if (reset) almostSaid = false;
+  }
+  function showAlmost() {
+    almostSaid = true;
+    almost.hidden = false;
+    almostText.textContent = t('speeltijd.almost');
+    clearTimeout(almostTimer);
+    almostTimer = setTimeout(() => hideAlmost(), ALMOST_SHOWN_MS);
+  }
   const ALMOST_SHOWN_MS = 8000;
   let drawn = -1; // the share of sand drawn last (a redraw only when it moved)
 
@@ -199,7 +218,7 @@ export function setupSpeeltijd(deps) {
       }),
     );
     glass.setAttribute('aria-label', t('speeltijd.glassAria'));
-    almostText.textContent = t('speeltijd.almost');
+    if (!almost.hidden) almostText.textContent = t('speeltijd.almost');
     sleepTitle.textContent = t('speeltijd.sleepTitle');
     sleepText.textContent = t('speeltijd.sleepText');
     parents.textContent = t('speeltijd.parents');
@@ -265,6 +284,7 @@ export function setupSpeeltijd(deps) {
     glass.style.left = '';
     glass.style.top = '';
     glass.classList.remove('away'); // measured where it would stand (away, it has no box)
+    const side = (r) => (r.left + r.right) / 2 < vw / 2; // a header button on the left half
     const spot = (c) => {
       glass.dataset.corner = c;
       if (c === 'bar-l' || c === 'bar-r') {
@@ -284,7 +304,8 @@ export function setupSpeeltijd(deps) {
       list.reduce((sum, r) => sum + Math.max(0, Math.min(s.right, r.right) - Math.max(s.left, r.left)) * Math.max(0, Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top)), 0);
     let found = null;
     for (const c of GLASS_SPOTS) {
-      if ((c === 'bar-l' || c === 'bar-r') && (!barBox || !btns.length)) continue;
+      if (c === 'bar-l' && (!barBox || !btns.some(side))) continue; // beside a button on that side only (never in a notch)
+      if (c === 'bar-r' && (!barBox || !btns.some((r) => !side(r)))) continue;
       const s = spot(c);
       if (!s.out && area(s, boxes) === 0 && area(s, words) === 0) {
         found = { c, left: glass.style.left, top: glass.style.top };
@@ -297,29 +318,44 @@ export function setupSpeeltijd(deps) {
     glass.style.top = found ? found.top : '';
   }
 
+  // a screen that changes without a new screen (a game's card closed, controls shown): placed again once it settled
+  let changeTimer = 0;
+  let watching = false;
+  const changes = new MutationObserver((records) => {
+    const scr = document.querySelector('.screen.active');
+    if (glass.hidden || !scr || !records.some((r) => scr.contains(r.target))) return;
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => !glass.hidden && document.visibilityState !== 'hidden' && placeGlass(), 400);
+  });
+  function watchChanges(on) {
+    if (on === watching) return;
+    watching = on;
+    if (on) changes.observe(app, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    else {
+      changes.disconnect();
+      clearTimeout(changeTimer);
+    }
+  }
+
   /** The hourglass: shown while a time is set, it is on and the closing card is not up; the sand as the clock stands. */
   function drawGlass({ place = true } = {}) {
     clearTimeout(glassTimer);
     const show = !!choice() && glassOn() && card.hidden && !starting();
     glass.hidden = !show;
     document.documentElement.classList.toggle('speeltijd-glass-on', show);
+    const near = almostOut(clock.used(), choice());
+    if (!near && clock.used() < (choice() || 0) * 60 * 1000) hideAlmost({ reset: true }); // more than 2 minutes left (again)
+    watchChanges(show && document.visibilityState !== 'hidden');
     if (!show) {
       drawn = -1;
-      almost.hidden = true;
+      hideAlmost();
       return;
     }
     if (place && document.visibilityState !== 'hidden') placeGlass();
     const left = Math.round(sandLeft(clock.used(), choice()) * 200) / 200;
-    // almost out: the friends yawn, once (shown for a moment, then gone; a new session or a reset may say it again)
-    if (!almostOut(clock.used(), choice()) && left > 0) almostSaid = false;
-    else if (!almostSaid && almostOut(clock.used(), choice()) && document.visibilityState !== 'hidden') {
-      almostSaid = true;
-      almost.hidden = false;
-      clearTimeout(almostTimer);
-      almostTimer = setTimeout(() => {
-        almost.hidden = true;
-      }, ALMOST_SHOWN_MS);
-    }
+    // almost out: the friends yawn, once, never in the background or under a card (then when the card closes)
+    if (document.visibilityState === 'hidden') hideAlmost();
+    else if (near && !almostSaid && $('#overlay').hidden) showAlmost();
     if (left !== drawn) {
       glass.innerHTML = glassSvg(left);
       glass.dataset.left = String(left);
@@ -447,12 +483,7 @@ export function setupSpeeltijd(deps) {
   });
   addEventListener('resize', placeSoon);
   // a screen that changes without a new screen (a game's card closed, controls shown): placed again once it settled
-  let changeTimer = 0;
-  new MutationObserver((records) => {
-    if (glass.hidden || records.every((r) => glass.contains(r.target))) return; // its own sand or spot: nothing new
-    clearTimeout(changeTimer);
-    changeTimer = setTimeout(() => !glass.hidden && document.visibilityState !== 'hidden' && placeGlass(), 400);
-  }).observe($('#overlay').parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  // (only while the hourglass shows and the app is visible; only changes on the screen that shows count)
   render();
   schedule();
   drawGlass();

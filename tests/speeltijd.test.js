@@ -244,7 +244,7 @@ test('zandloper: the friends yawn (a square, a circle, a triangle), and everyone
     assert.doesNotMatch(all[lang]['speeltijd.almost'] + all[lang]['speeltijd.sleepTitle'], /\d/, 'no number for the child');
   }
   const ui = readFileSync(new URL('../web/js/speeltijd-ui.js', import.meta.url), 'utf8');
-  assert.match(ui, /almost\.setAttribute\('role', 'status'\)/);
+  assert.match(ui, /almostLive\.setAttribute\('role', 'status'\)/, 'an always-present live region');
   const css = readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8');
   assert.match(css, /\.speeltijd-bijna \{[^}]*pointer-events: none/, 'never in the way of a tap');
 });
