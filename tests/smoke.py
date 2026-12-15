@@ -9577,6 +9577,32 @@ def tafelbord_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "tafelbord-de-dark-320x568.png"))
     bz_done(f"{label} 320x568", page, errors, foreign, problems)
     ctx.close()
+    # both boards (the big one in the full version) at 320x568, 568x320 and 844x390: every square and number 48 px,
+    # nothing sideways, inside the board's own stage either
+    fit_js = """() => { const st = document.querySelector('#tb-stage');
+      const els = [...document.querySelectorAll('#tb-board .tb-cell, .tb-factor')];
+      const r = (e) => e.getBoundingClientRect();
+      return { small: els.filter((e) => Math.min(r(e).width, r(e).height) < 47.5).length,
+        out: els.filter((e) => r(e).left < -0.5 || r(e).right > innerWidth + 0.5).length,
+        stage: st.scrollWidth - st.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; }"""
+    for w, h in ((320, 568), (568, 320), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, csp=True, owned=True, release=TAFELS_ON)
+        for board in ("groot", "klein"):
+            page.evaluate(f"window.__bubbels.tafels.bord.start('{board}', 'samen', 5)")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            st = tb_state(page)
+            mv = st["moves"][0]
+            page.locator(f"#tb-strip-{mv['marker']} .tb-factor[data-factor='{mv['factor']}']").tap()
+            page.wait_for_timeout(120)
+            fit = page.evaluate(fit_js)
+            if fit["small"] or fit["out"] or fit["stage"] > 1 or fit["page"] > 0:
+                problems.append(f"{label} {board} {w}x{h}: {fit}")
+            page.screenshot(path=str(SHOTS / f"tafelbord-{board}-{w}x{h}.png"), full_page=True)
+        bz_done(f"{label} layouts {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
 
 
 TAFELS_VRAAG_JS = """async (text) => {

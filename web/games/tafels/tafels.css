@@ -165,6 +165,8 @@
 #tb-stage {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -267,9 +269,18 @@
   .tb-status { min-height: 2.4em; font-size: 0.92rem; }
 }
 
-/* sideways phones and tablets: the board left, the strips and the line right */
+/* narrow phones: the big board's six columns of 48 px fit from 320 px up */
+@media (max-width: 359px) {
+  #tb-stage { padding-left: 4px; padding-right: 4px; }
+  .tb-board[data-board="groot"] { gap: 4px; }
+}
+
+/* sideways phones: the bar on the left (as in Tafels); stacked below 720 px wide, so nothing scrolls sideways */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-tafels-bord { flex-direction: row; }
+}
+/* wide enough: the board left, the strips and the line right */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) {
   #tb-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board top" "board strips" "board status"; align-content: start; gap: 6px 14px; padding: 8px 12px; }
   .tb-top { grid-area: top; width: 100%; }
   .tb-board { grid-area: board; width: auto; grid-template-columns: repeat(var(--tb-cols), 48px); }

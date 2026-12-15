@@ -25,7 +25,8 @@ export function createBord(shell, { offer }) {
   const x = () => t('tafels.times');
   const onScreen = () => $('#screen-tafels-bord').classList.contains('active');
 
-  // { g (bord.js state), vs: 'bol' | 'samen', seed, plan: { marker, factor } | null, tried: [index], misses, note, rand }
+  // { g (bord.js state), vs: 'bol' | 'samen', seed, plan: { marker, factor } | null, tried: [index], misses,
+  //   note: { key, vars } | null (a line said, translated when shown), rand }
   let s = null;
   let plays = 0;
   let timer = null;
@@ -62,7 +63,7 @@ export function createBord(shell, { offer }) {
     }
     plays++;
     clearTimer();
-    s = { g: newGame(boardId, seed), vs: vs === 'samen' ? 'samen' : 'bol', seed, plan: null, tried: [], misses: 0, note: '', rand: rng(seed ^ 0x5bd1e995) };
+    s = { g: newGame(boardId, seed), vs: vs === 'samen' ? 'samen' : 'bol', seed, plan: null, tried: [], misses: 0, note: null, rand: rng(seed ^ 0x5bd1e995) };
     shell.show('tafels-bord');
     renderAll();
     const seen = store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -94,10 +95,18 @@ export function createBord(shell, { offer }) {
     if (!childTurn()) bolTurn();
   }
 
-  function leave() {
-    plays++; // a waiting step of Bol's turn is dropped; it starts again on resume
+  /** Off the board (the back button, any other screen): a waiting step is dropped and a line said is gone; a move
+   *  of Bol's that was under way starts again on resume. The child's own planned move stays. */
+  function pause() {
+    plays++;
     clearTimer();
-    if (s && s.g.winner === null && s.vs === 'bol' && s.g.turn === 1) s.plan = null;
+    if (!s) return;
+    s.note = null;
+    if (s.g.winner === null && s.vs === 'bol' && s.g.turn === 1) s.plan = null;
+  }
+
+  function leave() {
+    pause();
     shell.hideOverlay();
     shell.show('tafels-menu');
   }
@@ -233,8 +242,23 @@ export function createBord(shell, { offer }) {
     $('#tb-status').textContent = text;
   }
 
+  /** A line for the status, kept as its key (so a new language shows it in that language) until the next step. */
+  function say(key, vars = {}) {
+    s.note = { key: `tafels.bord.${key}`, vars };
+    return s.note;
+  }
+
+  /** After `ms`, the line `note` gives way to whose turn it is, unless something else was said since. */
+  function fade(note, ms) {
+    later(ms, () => {
+      if (s.note !== note) return;
+      s.note = null;
+      setStatus(statusNow());
+    });
+  }
+
   function statusNow() {
-    if (s.note) return s.note;
+    if (s.note) return t(s.note.key, { x: x(), ...s.note.vars });
     if (s.g.winner !== null) return '';
     if (!childTurn()) return t('tafels.bord.bolThinks');
     if (stuck(s.g) && !s.plan) return t('tafels.bord.stuck');
@@ -252,24 +276,27 @@ export function createBord(shell, { offer }) {
   function factor(k, v) {
     if (!childTurn()) return;
     tap();
-    if (s.g.markers[k] === v && (!s.plan || s.plan.marker === k)) {
-      // the arrow already stands there (or a planned move is taken back to where it was)
+    if (stuck(s.g)) {
+      // no move of one arrow reaches a free square: the line says to pick a free square on the board
       s.plan = null;
-      s.tried = [];
-      s.misses = 0;
-      s.note = t('tafels.bord.same');
+      say('stuck');
       renderAll();
       return;
     }
-    if (stuck(s.g)) {
-      s.note = t('tafels.bord.stuck');
+    if (s.plan && s.plan.marker === k && s.plan.factor === v) return; // already there
+    if (s.g.markers[k] === v) {
+      // that arrow stands there: no move (a planned move of either arrow is taken back)
+      s.plan = null;
+      s.tried = [];
+      s.misses = 0;
+      say('same');
       renderAll();
       return;
     }
     s.plan = { marker: k, factor: v };
     s.tried = [];
     s.misses = 0;
-    s.note = '';
+    s.note = null;
     renderAll();
   }
 
@@ -282,11 +309,11 @@ export function createBord(shell, { offer }) {
         if (!next) return; // a taken square: nothing happens, the line already says to pick a free one
         s.g = next;
         sfx.chime();
-        afterMove(t('tafels.bord.good', { a: next.markers[0], b: next.markers[1], x: x(), n: next.cells[i] }));
+        afterMove('good', { a: next.markers[0], b: next.markers[1], n: next.cells[i] });
         return;
       }
-      s.note = t('tafels.bord.first');
-      setStatus(s.note);
+      say('first');
+      setStatus(statusNow());
       return;
     }
     const [a, b] = shown();
@@ -295,7 +322,7 @@ export function createBord(shell, { offer }) {
       // not the answer: it rests (dashed, quiet); the second miss lights the right square
       s.misses += 1;
       s.tried.push(i);
-      s.note = '';
+      s.note = null;
       sfx.boop();
       renderBoard();
       setStatus(statusNow());
@@ -307,36 +334,31 @@ export function createBord(shell, { offer }) {
       s.plan = null;
       s.tried = [];
       s.misses = 0;
-      s.note = t('tafels.bord.taken', { n: product });
+      say('taken', { n: product });
       sfx.boop();
       renderAll();
       return;
     }
     s.g = next;
     sfx.chime();
-    afterMove(t('tafels.bord.good', { a, b, x: x(), n: product }));
+    afterMove('good', { a, b, n: product });
   }
 
   /** After a move: the end card, or the next turn (Bol's after a pause, or the other child's). */
-  function afterMove(line) {
+  function afterMove(key, vars) {
     s.plan = null;
     s.tried = [];
     s.misses = 0;
-    s.note = line;
+    const note = say(key, vars);
     renderAll();
-    s.note = '';
-    if (s.g.winner !== null) {
-      later(700, finish);
-      return;
-    }
-    if (s.vs === 'bol' && s.g.turn === 1) bolTurn(line);
-    else later(1200, () => setStatus(statusNow()));
+    if (s.g.winner !== null) later(700, finish);
+    else if (s.vs === 'bol' && s.g.turn === 1) bolTurn();
+    else fade(note, 1200);
   }
 
   // ---------- Bol's turn ----------
 
-  function bolTurn(keep = '') {
-    if (keep) setStatus(keep);
+  function bolTurn() {
     later(BOL_THINK_MS, () => {
       const mv = computerMove(s.g, s.rand);
       if (!mv) return;
@@ -345,17 +367,16 @@ export function createBord(shell, { offer }) {
         if (!next) return;
         s.g = next;
         sfx.boop();
-        s.note = t('tafels.bord.bolFree', { n: next.cells[mv.free] });
+        const note = say('bolFree', { n: next.cells[mv.free] });
         renderAll();
-        s.note = '';
         if (s.g.winner !== null) later(900, finish);
-        else later(BOL_PUT_MS, () => renderAll());
+        else fade(note, BOL_PUT_MS);
         return;
       }
-      // first the arrow moves and the sum shows, then the sign goes on the square
+      // first the arrow moves and the sum shows ("Bol kiest een getal …"), then the sign goes on the square
       s.plan = { marker: mv.marker, factor: mv.factor };
       const [a, b] = shown();
-      s.note = t('tafels.bord.bolThinks');
+      s.note = null;
       renderAll();
       later(BOL_PUT_MS, () => {
         const next = play(s.g, mv.marker, mv.factor);
@@ -363,11 +384,10 @@ export function createBord(shell, { offer }) {
         if (!next) return;
         s.g = next;
         sfx.boop();
-        s.note = t('tafels.bord.bolPut', { a, b, x: x(), n: a * b });
+        const note = say('bolPut', { a, b, n: a * b });
         renderAll();
-        s.note = '';
         if (s.g.winner !== null) later(900, finish);
-        else later(1400, () => setStatus(statusNow()));
+        else fade(note, 1400);
       });
     });
   }
@@ -410,7 +430,7 @@ export function createBord(shell, { offer }) {
       if (s && onScreen()) renderAll();
     },
     onShow(name) {
-      if (name !== 'tafels-bord') clearTimer();
+      if (name !== 'tafels-bord') pause();
     },
     testHook: {
       state: () =>
