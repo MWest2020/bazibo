@@ -298,7 +298,7 @@
 
 /* ---------- Blikjes spuiten (blik-ui.js): the sum, the cans on the fence, the toy squirter ----------
    No red: a can that is not the answer only rests (quiet, a dashed ring); the answer glows orange. With reduced
-   motion nothing flies, wobbles or tumbles. */
+   motion nothing flies, wobbles or falls: the hit can lies on the grass. */
 .tk-cards .option-art svg { width: 100%; height: 100%; }
 .tk-ov { display: inline-flex; width: 180px; height: 96px; }
 .tk-ov svg { width: 100%; height: 100%; }
@@ -380,14 +380,25 @@
 .tk-can.tried::after { content: ''; position: absolute; inset: -4px; border: 3px dashed #8b84c4; border-radius: 14px; pointer-events: none; }
 .tk-can.tried .tk-num { color: var(--bz-ink-quiet); }
 .tk-can.glow { box-shadow: 0 0 0 5px #ff8a3d, 0 0 18px 6px rgba(255, 138, 61, 0.55); }
-.tk-can.down { pointer-events: none; animation: tk-tumble 700ms ease-in forwards; }
-.tk-can.down.still { animation: none; opacity: 0; }
 .tk-can.wobble { animation: tk-wobble 520ms ease-in-out; }
 .tk-can.arrive { animation: tk-arrive 380ms ease-out; }
-@keyframes tk-tumble {
-  0% { transform: none; opacity: 1; }
-  30% { transform: translateY(-14%) rotate(-14deg); opacity: 1; }
-  100% { transform: translate(18%, 70%) rotate(88deg); opacity: 0; }
+/* after wobble and arrive: the fall wins */
+.tk-can.down {
+  pointer-events: none;
+  z-index: 2;
+  transform-origin: 50% 50%;
+  animation: tk-fall 1500ms linear forwards;
+}
+.tk-can.down.still { animation: none; opacity: 0; }
+/* Knocked off the fence (blik-ui.js fallPath measures the way): up and back a little, down onto the grass in front of
+   the fence lying on its side (the "klonk" at 46%), one small bounce (66%), then it rolls out of the scene. */
+@keyframes tk-fall {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  14% { transform: translate(calc(var(--tk-fx, 0px) * -0.25), -18%) rotate(calc(var(--tk-dir, 1) * -16deg)); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6); }
+  46% { transform: translate(var(--tk-fx, 0px), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  56% { transform: translate(calc(var(--tk-fx, 0px) * 1.5), calc(var(--tk-fy, 120%) + var(--tk-hop, -14px))) rotate(calc(var(--tk-dir, 1) * 120deg)); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  66% { transform: translate(calc(var(--tk-fx, 0px) * 2), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7); }
+  100% { transform: translate(var(--tk-ox, 300%), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 450deg)); }
 }
 @keyframes tk-wobble {
   0%, 100% { transform: rotate(0); }
@@ -430,7 +441,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tk-can.down, .tk-can.wobble, .tk-can.arrive { animation: none; }
-  .tk-can.down { opacity: 0; }
+  /* the hit can lies on the grass in front of the fence, still */
+  .tk-can.down { transition: none; transform: translate(var(--tk-fx, 0px), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); }
   .tk-squirter { transition: none; }
   .tk-water { animation: none; stroke-dashoffset: 0; }
   .tk-drops { animation: none; }
