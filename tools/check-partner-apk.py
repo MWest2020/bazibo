@@ -2,7 +2,7 @@
 """Check a partner APK before it goes anywhere (docs/how-to/partner-apk.md).
 
     python3 -I tools/check-partner-apk.py --apk <apk> --web <web dir of the commit> --version-code <n>
-        [--partner-name <name>] [--expect-cert <SHA-256>] [--min-version-code <n>] [--debug]
+        [--partner-name <name>] [--partner-marker <16 hex>] [--expect-cert <SHA-256>] [--min-version-code <n>] [--debug]
 
 Fails (exit 1, one line per problem) unless:
   - the package is work.westerweel.bazibo.partner, the label "Bazibo", the version code the one asked
@@ -13,7 +13,7 @@ Fails (exit 1, one line per problem) unless:
   - no class of Google Play Billing, Google Play services, Firebase or cordova-plugin-purchase is in
     the dex files, and nothing in the manifest or config.xml names them;
   - the web bundle is the commit's web/ byte for byte, except js/partner-build.js, which turns the
-    full version on (with --partner-name's name); besides it only Capacitor's cordova.js and
+    full version on (with --partner-name's name and --partner-marker's build id); besides it only Capacitor's cordova.js and
     cordova_plugins.js, and no cordova plugin at all;
   - the signature verifies (v2 or later) with one signer whose certificate SHA-256 is --expect-cert.
 Uses the Android SDK's build-tools (aapt, apksigner, dexdump) from $ANDROID_HOME.
@@ -76,6 +76,12 @@ def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True, errors="replace").stdout
 
 
+def partner_line(name, marker=""):
+    """The one line of the partner's js/partner-build.js, as tools/build-partner-apk.sh writes it."""
+    build = f", build: {json.dumps(marker)}" if marker else ""
+    return f"export const PARTNER_BUILD = {{ full: true, name: {json.dumps(name, ensure_ascii=False)}{build} }};"
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -87,6 +93,7 @@ def main():
     ap.add_argument("--version-code", required=True)
     ap.add_argument("--min-version-code", type=int, default=0)
     ap.add_argument("--partner-name", default="")
+    ap.add_argument("--partner-marker", default="")
     ap.add_argument("--expect-cert", default="")
     ap.add_argument("--debug", action="store_true")
     a = ap.parse_args()
@@ -181,9 +188,9 @@ def main():
         for rel in sorted(set(bundled) - set(ours) - EXTRA_WEB):
             problems.append(f"assets/public/{rel} is not part of the web bundle")
         flag = z.read(bundled["js/partner-build.js"]).decode() if "js/partner-build.js" in bundled else ""
-        want = f"export const PARTNER_BUILD = {{ full: true, name: {json.dumps(a.partner_name, ensure_ascii=False)} }};"
+        want = partner_line(a.partner_name, a.partner_marker)
         if want not in flag.splitlines():
-            problems.append(f"assets/public/js/partner-build.js does not turn the full version on for {a.partner_name!r}")
+            problems.append("assets/public/js/partner-build.js does not turn the full version on for the partner asked for (name, build id)")
         if "cordova_plugins.js" in bundled:
             plugins = z.read(bundled["cordova_plugins.js"]).decode()
             if re.search(r'"id"\s*:', plugins) or "cordova-plugin-purchase" in plugins:
