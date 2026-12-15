@@ -12,12 +12,14 @@
 // (web/js/main.js) owns the card, the sound setting and the purchase, passed in as `shell`.
 import { meta } from './meta.js';
 import { TABLES, ROUND_LEN, GLOW_AFTER, cleanChoice, toggleChoice, makeRound, isRight, starsFor, tableStars, support, supportValue, gridOf, hashSeed } from './rules.js';
-import { gridSvg, menuArt } from './art.js';
+import { gridSvg, menuArt, boardArt } from './art.js';
+import { BOARDS, cellsOf } from './bord.js';
+import { createBord } from './bord-ui.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
-import { menuHead, menuLine, levelCell } from '../../js/menu.js';
+import { menuHead, menuLine, levelCell, optionCard } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -36,6 +38,8 @@ export function createTafels(shell) {
   let timer = null;
 
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  // Tafelbord, the board game with the tables (a part of Tafels, behind its flag 'tafels')
+  const bord = createBord(shell, { offer: () => shell.offerUnlock(t('tafels.bord.lockedLead')) });
   const q = () => game.qs[game.i];
   const x = () => t('tafels.times');
 
@@ -47,15 +51,18 @@ export function createTafels(shell) {
       game = null;
       if (onScreen('tafels')) shell.show('tafels-menu');
     }
+    bord.onUnlockChange();
     if (onScreen('tafels-menu')) renderMenu();
   });
   shell.onShow((name) => {
     if (name === 'tafels-menu') renderMenu();
     if (name !== 'tafels') clearTimer();
+    bord.onShow(name);
   });
   shell.onLangChange(() => {
     if (onScreen('tafels-menu')) renderMenu();
     if (game && !game.done && onScreen('tafels')) renderAll();
+    bord.onLangChange();
   });
 
   function clearTimer() {
@@ -146,7 +153,44 @@ export function createTafels(shell) {
     });
     box.appendChild(start);
     syncChoice();
+    renderBordMenu(box);
     foldLocked(box);
+  }
+
+  /** Tafelbord in the menu: a game against Bol or together, on the small board (free) or the big one. */
+  function renderBordMenu(box) {
+    box.appendChild(menuHead(t('tafels.bord.head'), { cls: 'tb-head' }));
+    box.appendChild(menuLine(t('tafels.bord.line')));
+    if (bord.running()) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'tb-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('tafels.bord.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        bord.resume();
+      });
+      box.appendChild(cont);
+    }
+    const row = document.createElement('div');
+    row.className = 'option-row tb-cards';
+    for (const id of ['klein', 'groot']) {
+      const { cols, rows } = cellsOf(id);
+      const isLocked = !BOARDS[id].free && !shell.unlock.owned;
+      for (const vs of ['bol', 'samen']) {
+        const who = t(vs === 'bol' ? 'tafels.bord.vsBol' : 'tafels.bord.samen');
+        const b = optionCard({ art: boardArt(cols, rows, vs), title: who, sub: t(`tafels.bord.${id}Sub`), locked: isLocked, cls: `tb-card tb-${id}-${vs}` });
+        b.dataset.board = id;
+        b.dataset.vs = vs;
+        b.addEventListener('click', () => {
+          tap();
+          bord.begin(id, vs); // a locked board offers the full version instead
+        });
+        row.appendChild(b);
+      }
+    }
+    box.appendChild(row);
   }
 
   /** The pressed tables and the line under them, without rebuilding the menu (the focus stays). */
@@ -442,6 +486,7 @@ export function createTafels(shell) {
       shell.show('tafels-menu');
     },
     leave,
+    leaveBord: () => bord.leave(),
     testHook() {
       return {
         state: () =>
@@ -460,6 +505,7 @@ export function createTafels(shell) {
         /** A round from these tables with a fixed seed (the smoke test plays it by real taps). */
         start: (tables, seed = hashSeed('tafels:smoke')) => begin({ tables, seed }),
         support: () => game && supportValue(support(q().a, q().b)),
+        bord: bord.testHook,
       };
     },
   };

@@ -1898,6 +1898,7 @@ function onBack() {
   else if (action === 'treintje-menu') games.treintje.leave();
   else if (action === 'kangoeroe-menu') games.kangoeroe.leave();
   else if (action === 'tafels-menu') games.tafels.leave();
+  else if (action === 'tafels-bord-menu') games.tafels.leaveBord();
   else if (action === 'winkel-menu') games.winkel.leave();
   else if (action === 'kaart-menu') games.kaart.leave();
   else if (action === 'keuken-menu') games.keuken.leave();

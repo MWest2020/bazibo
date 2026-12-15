@@ -184,7 +184,7 @@ test('strings: every key in Dutch, English and German, German says du, and nothi
 });
 
 test('calm and private: no clock, no speed, nothing outside the game and the save', () => {
-  const code = ['tafels.js', 'rules.js', 'art.js', 'meta.js'].map(read).join('\n');
+  const code = ['tafels.js', 'rules.js', 'art.js', 'meta.js', 'bord.js', 'bord-ui.js'].map(read).join('\n');
   assert.doesNotMatch(code, /setInterval|Date\.now|performance\.now|requestAnimationFrame/, 'no clock that counts');
   assert.doesNotMatch(code, /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|navigator\.|document\.cookie/);
   assert.match(read('tafels.js'), /from '\.\.\/\.\.\/js\/storage\.js'/);

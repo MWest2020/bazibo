@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9c9b432c29';
+const VERSION = 'bubbels-3e926a4842';
 const ASSETS = [
   './',
   'index.html',
@@ -356,6 +356,8 @@ const ASSETS = [
   'games/kangoeroe/meta.js',
   'games/kangoeroe/strings.js',
   'games/tafels/art.js',
+  'games/tafels/bord-ui.js',
+  'games/tafels/bord.js',
   'games/tafels/meta.js',
   'games/tafels/rules.js',
   'games/tafels/strings.js',
@@ -483,15 +485,15 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '82fcddde86eb1fe0',
-  'index.html': '82fcddde86eb1fe0',
-  'css/style.css': '8bda3c68f19246dd',
-  'css/groot.css': '41fedc0dabf0ddc4',
+  './': '7842b869c76dae6a',
+  'index.html': '7842b869c76dae6a',
+  'css/style.css': '37e1b6ba864a8266',
+  'css/groot.css': '3b4a41788a6d154b',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '006f422dc33e1206',
+  'js/main.js': 'b0da1a3e1cad7ba0',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '561c18252a5ce647',
@@ -509,7 +511,7 @@ const HASHES = {
   'js/sections-ui.js': 'fc59151ed7848365',
   'js/speeltijd.js': '636ef0f18bdcbccb',
   'js/speeltijd-ui.js': 'f8c3c9dbd9375187',
-  'js/voorlezen.js': '9ee0b2a653f421a5',
+  'js/voorlezen.js': 'c12e2e74ebe29a70',
   'js/voorlezen-ui.js': '66a118858f1071c5',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
@@ -522,7 +524,7 @@ const HASHES = {
   'js/billing-native.js': '5df6857f2776354a',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': '8d89cd501757d720',
-  'js/back.js': 'ecaec360f36fa549',
+  'js/back.js': '11e37f6469e84680',
   'js/random.js': '974beed960689f96',
   'js/fold.js': '4f4062de43290db8',
   'js/menu.js': '28fac5459d1643ed',
@@ -835,12 +837,14 @@ const HASHES = {
   'games/kangoeroe/kangoeroe.js': '005c66bc1d9c3c1f',
   'games/kangoeroe/meta.js': '798aa34dbe1f1478',
   'games/kangoeroe/strings.js': 'db065a44ca0274c5',
-  'games/tafels/art.js': '127d6e416bd95b64',
+  'games/tafels/art.js': '303e037a6f4dd672',
+  'games/tafels/bord-ui.js': '09daabccabd53902',
+  'games/tafels/bord.js': '8e89005c703a46a3',
   'games/tafels/meta.js': 'bbbea6fc1bb81173',
   'games/tafels/rules.js': 'b8c77c1272791fcc',
-  'games/tafels/strings.js': 'e37e0e3a40c96f89',
-  'games/tafels/tafels.css': '5492a2bd95e370a4',
-  'games/tafels/tafels.js': 'b95fe7c48f75f8ed',
+  'games/tafels/strings.js': '1df6d50936f1cd8e',
+  'games/tafels/tafels.css': '0c4c1b9d78b88894',
+  'games/tafels/tafels.js': 'd639156587d9ea74',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
   'games/winkel/rules.js': '68c1db51647cf095',

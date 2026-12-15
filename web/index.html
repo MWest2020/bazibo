@@ -1486,6 +1486,32 @@
       </div>
     </section>
 
+    <!-- Tafels › Tafelbord: a board game with the tables for two, against Bol or together (no clock) -->
+    <section id="screen-tafels-bord" class="screen" data-i18n-aria="games.tafels" aria-label="Tafels">
+      <header class="bar dogu-hud klok-hud tf-hud">
+        <button id="tafels-bord-back" class="btn icon" type="button" data-i18n-aria="tafels.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tb-sub" class="hud-level"></div>
+          <div id="tb-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="tb-stage">
+        <div class="tb-top">
+          <div id="tb-players" class="tb-players" role="group" aria-label="Wie is aan de beurt"></div>
+          <p id="tb-sum" class="tb-sum"></p>
+        </div>
+        <div id="tb-board" class="tb-board" role="group" aria-label="Het bord"></div>
+        <div class="tb-strips">
+          <div id="tb-strip-0" class="tb-strip" role="group" aria-label="Eerste getal"></div>
+          <div id="tb-strip-1" class="tb-strip" role="group" aria-label="Tweede getal"></div>
+        </div>
+        <p id="tb-status" class="klok-status tb-status" aria-live="polite"></p>
+      </div>
+    </section>
+
     <!-- Kaartpuzzel: choose a map (the continents, Europe, your country) and a round -->
     <section id="screen-kaart-menu" class="screen" data-i18n-aria="games.kaart" aria-label="Kaartpuzzel">
       <header class="bar">

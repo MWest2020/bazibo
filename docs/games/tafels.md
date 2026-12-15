@@ -31,6 +31,38 @@ Ages 6-10, in Leren, right after Kangoeroe op de getallenlijn.
 - **The end card:** stars, "8 van de 10 sommen in één keer goed.", Nog 10 sommen, Andere tafels; without the
   full version also a line about the other tables and Meer tafels (the offer over the menu).
 
+## Tafelbord (the board game)
+
+Mark's mail of 15 Dec 2026 on the preview: "de tafels... is niet echt een spelletje? kunnen we er wat mee? onderzoek of
+er tafelspelletjes zijn". The research (classroom games and calm apps, concepts only) chose a board of products for two
+players; the rules are ours, nothing is taken from another product (`bord.js`, the screen in `bord-ui.js`). It is a
+part of Tafels behind the same flag `tafels`, no flag of its own: it goes live with Tafels.
+
+- **The menu:** under "Oefen 10 sommen" the heading **Tafelbord** with four cards: Tegen Bol and Samen spelen on the
+  small board (free), and the same on the big board (full version, in the fold). A game left with the back button is
+  kept while the app stays open: **Verder met Tafelbord**.
+- **The boards:** every product of the factors once, from small to big. Small: the free tables 1, 2, 5 and 10, nine
+  squares (1, 2, 4, 5, 10, 20, 25, 50, 100) in 3 × 3, three in a row. Big: all 42 products of 1-10 in 6 columns of
+  7 rows, four in a row (across, down or slanting).
+- **A turn:** under the board two strips of numbers, each with an orange arrow. The child taps a number on one strip
+  (that arrow moves there), the sum of the two arrows shows ("3 × 4 = ?"), and the child taps its answer on the board:
+  the square gets the player's sign (Blokje a square, Bol a circle, each with its own tint, from Kamertje verhuren).
+  Only one arrow moves a turn, so what you leave standing is where the other player starts: that is the game.
+- **Never wrong, never stuck:** a square that is not the answer rests (dashed, quiet ink, `aria-disabled`) and the
+  line says "3 × 4 is 3 groepjes van 4"; after a second miss (`GLOW_AFTER`) the right square glows. The right answer
+  on a square that is taken sends the arrow back ("12 is al bezet. Verzet een pijl naar een ander getal."). When no
+  move of one arrow reaches a free square, the player taps any free square (the arrows jump to two factors of it).
+  A full board without a row is a draw: "Goed gespeeld, allebei!".
+- **Bol** moves after a short pause, one step at a time so a child can follow it (the arrow, then the sign). It is
+  gentle on purpose (`computerMove`): it sees a winning square only half the time, never blocks on purpose, and uses
+  only the board and the arrows. Thresholds in `tests/tafelbord.test.js`: a child who thinks a little (`sensibleMove`,
+  the tests' model) wins 65%+ on the small board (90%+ won or drawn) and 85%+ on the big one; against random taps Bol
+  still wins 10%+.
+- **Calm:** no clock, no stars, no score; the next turn comes only after a move. Saved: only `howSeen.bord` (its
+  how-to card).
+- **Screens:** squares and strip numbers 48 px or more from 320 px up; sideways the board stands left and the strips
+  right. Dark look: the squares and numbers are light paper (style.css).
+
 ## The support
 
 - **The dots:** the sum as a grid, `a` rows of `b` dots ("6 keer 7" is six groups of seven), with a little gap
@@ -93,5 +125,9 @@ four digits (`gate.digits`). Tests: `tests/gate.test.js`; smoke `tafels_vraag` (
 - `tests/tafels.solvable.test.js`: every round for every choice of tables (all 1023) over 40 seeds: one right
   number among four different ones, the helping sum and the dots (turned or not) come to the answer, and tapping
   the numbers in turn reaches the answer or its glow.
+- `tests/tafelbord.test.js`: the boards (every product once, sorted), the lines, a move, a win and a draw, never
+  stuck, Bol's thresholds, Bol sees only the board, the pictures, the screen and its back button.
+  `tests/tafels.solvable.test.js` also plays Tafelbord out on both boards over 250 seeds each against Bol (random and
+  sensible child) and together: every game ends with a whole row or a full board, and no turn is a dead end.
 - Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_vraag` (the gate with `tafels-vraag`), `tafels_layouts` (also alone as
-  `tafels-layouts`); see [run and test](../how-to/run-and-test.md).
+  `tafels-layouts`), `tafelbord_flow` (also alone as `tafelbord`); see [run and test](../how-to/run-and-test.md).
