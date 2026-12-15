@@ -7,6 +7,8 @@ import { KINDS, TIER_IDS, TIERS, ROUND_LEN, COLOURS, SHAPES, makeRound, makeQues
 import { meta } from '../web/games/kralen/meta.js';
 import { birdSvg, BIRD_BEADS, BIRD_MOODS } from '../web/games/kralen/art.js';
 import { sanitizePayload } from '../web/js/transfer.js';
+import { readFileSync } from 'node:fs';
+import { RELEASE } from '../web/js/release.js';
 
 function checkQuestion(tier, q, where) {
   assert.ok(q.gap >= 0 && q.gap < q.seq.length, `${where}: gap in the string`);
@@ -139,4 +141,34 @@ test('Pip (Mark, 1 Dec 2026: "een blij diertje"): a bead for every string of a r
   for (const m of BIRD_MOODS) assert.equal((birdSvg(0, m).match(/scale\(-1 1\)/g) || []).length, 1, m);
   assert.ok(birdSvg(6, 'party').includes('kr-bird-sparkles'));
   assert.ok(!birdSvg(6, 'cheer').includes('kr-bird-sparkles'));
+});
+
+// Willekeurig per age (release flag 'kralen-willekeurig'; Mark, 15 Dec 2026: "Randomizer op kralenketting?")
+test("Willekeurig per age: 'test' until Mark's live; a card per age, 3-5 free like its rounds, the rest the full version's", () => {
+  assert.ok(RELEASE['kralen-willekeurig'] === 'test' || RELEASE['kralen-willekeurig'] === false, "'test' until Mark's live (or false after a kill)");
+  const src = readFileSync(new URL('../web/games/kralen/kralen.js', import.meta.url), 'utf8');
+  assert.match(src, /const WILLEKEURIG = 'kralen-willekeurig';/);
+  assert.match(src, /const perAge = \(\) => isOn\(WILLEKEURIG\);/);
+  assert.match(src, /if \(perAge\(\) \? locked\(tier\) : !owned\(\)\)/, 'per age as open as the rounds of that age; before, full version only');
+  assert.match(src, /if \(!perAge\(\)\) \{\n\s+const rtier = lastTier\(\);/, 'off: the one card of before');
+  assert.match(src, /title: `\$\{t\('kralen\.random'\)\} · \$\{t\(`kralen\.short\.\$\{tier\}`\)\}`,\n\s+locked: locked\(tier\),/);
+  assert.equal(meta.isLocked({ tier: 't1' }, false), false, 'Willekeurig 3-5 free, like its rounds');
+  assert.equal(meta.isLocked({ tier: 't2' }, false), true);
+  assert.equal(meta.isLocked({ tier: 't3' }, false), true);
+  assert.equal(meta.isLocked({ tier: 't3' }, true), false);
+});
+
+test('Willekeurig: every press a new round of new strings for that age; with the toddler rule two beads in 3-5', () => {
+  for (const tier of TIER_IDS) {
+    const rounds = new Set();
+    for (let seed = 1000; seed < 1050; seed++) {
+      const qs = makeRound({ tier, seed, peuter: true });
+      rounds.add(JSON.stringify(qs.map((q) => [q.seq, q.gap])));
+      for (const q of qs) {
+        assert.equal(q.options.length, TIERS[tier].age === '3-5' ? 2 : TIERS[tier].options, `${tier} ${seed}`);
+        assert.equal(q.options.filter((b) => sameBead(b, q.answer)).length, 1, `${tier} ${seed}: one right bead`);
+      }
+    }
+    assert.ok(rounds.size >= 49, `${tier}: new strings for (almost) every seed, ${rounds.size} of 50`);
+  }
 });

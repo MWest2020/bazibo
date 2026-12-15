@@ -2,6 +2,8 @@
 // Free: every round for ages 3-5 (colour patterns). Ages 6-7 (shapes, sizes, a bead missing in the
 // middle) and 8-10 (numbers, growing patterns, two things at once) and random rounds are part of the
 // full version (the one app-wide purchase).
+// With the release flag 'kralen-willekeurig' the random rounds go by age like the rounds: Willekeurig 3-5 is
+// free, 6-7 and 8-10 are the full version's (isLocked({ tier }) for both).
 export const meta = Object.freeze({
   id: 'kralen',
   titleKey: 'games.kralen',

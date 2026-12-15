@@ -338,4 +338,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   by the number of tiles), and the games where the child drags to a place. A shared flag (`SHARED` in
   `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
   `peuterregel`. Off: every round as before. Since it is `true`, `keuken_flow` forces it off (it counts the classic 3-5 fill). In the apps from the
-  first store version built with these twelve `true`.
+  first store version built with these thirteen `true`.
+  `'test'` since 15 Dec 2026 (Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?"): `'kralen-willekeurig'`,
+  Kralenketting's Willekeurig per age: a card at the end of every age's rounds, each press a new round of new strings
+  for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
+  ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the
+  last age, full version only, as before. Smoke part `kralen_willekeurig` (forces it on, and off once).
