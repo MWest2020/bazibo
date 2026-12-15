@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 48 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 49 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French and Spanish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -9,7 +9,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.
 - Works offline: the website after the first visit, the app always.
 - Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
-- Languages: Dutch, English and German (the word games are not in German yet).
+- Languages: Dutch, English, German, French and Spanish (the word games are not in German, French or Spanish yet).
 - Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
 - Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
 - Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.
@@ -30,6 +30,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Kangaroo Hops (Kangoeroe op de getallenlijn)](https://bazibo.nl/en/games/kangaroo-hops/): ages 5-8. Adding and taking away on the number line, up to 10, 20 and 100.
   Adding and taking away as taught in Dutch schools. A kangaroo stands on a number line and your child picks the hops. Up to 10 is free; the full version goes up to 20 (back too, past 10) and up to 100 (hops of 10, counting by 2s and 5s).
   NL: Plussen en minnen zoals op school. Een kangoeroe staat op de getallenlijn en je kind kiest de sprongen. Tot 10 is gratis; de volledige versie gaat tot 20 (ook terug, over de 10) en tot 100 (sprongen van 10, tellen met 2 en 5).
+- [Times Tables (Tafels)](https://bazibo.nl/en/games/times-tables/): ages 6-10. Practising the times tables 1 to 10 without a clock: with dots and a helping sum when it is not there yet.
+  Practising the times tables 1 to 10, without a clock. Your child picks which tables and taps the right answer. Not there yet? The sum appears as dots, with a helping sum (6 × 7 is 5 × 7 and one more 7) and a button that turns the dots: 3 × 8 is just as much as 8 × 3. The 1, 2, 5 and 10 times tables are free; the full version has every table.
+  NL: De tafels van 1 tot en met 10 oefenen, zonder klok. Je kind kiest welke tafels en tikt het goede antwoord aan. Lukt het nog niet, dan verschijnt de som als stippen, met een hulpsom (6 × 7 is 5 × 7 en nog 7 erbij) en een knop die de stippen draait: 3 × 8 is net zoveel als 8 × 3. De tafels van 1, 2, 5 en 10 zijn gratis; de volledige versie heeft alle tafels.
 - [Little Kitchen (Keukentje)](https://bazibo.nl/en/games/little-kitchen/): ages 3-10. What goes into a dish, where it comes from and the steps of a recipe.
   What goes into bread, pancakes or a pizza? Your child cooks in a little kitchen: tap what goes in and each bowl fills up until the dish is ready. Sixteen dishes, with the ingredients the way children know them. Free for ages 3-5; the full version adds more ingredients for ages 6-7 (sugar or salt?) and "which dish can you make with these?", and for ages 8-10 where it comes from, the steps of a recipe and the odd one out.
   NL: Wat zit er in brood, in pannenkoeken of in een pizza? Je kind kookt in een klein keukentje: tik wat erin hoort en elk kommetje vult zich, tot het gerecht klaar is. Zestien gerechten, met de ingrediënten zoals kinderen ze kennen. Voor 3-5 jaar gratis; de volledige versie voegt voor 6-7 jaar meer ingrediënten (suiker of zout?) en "welk gerecht maak je hiermee?" toe, en voor 8-10 jaar waar het vandaan komt, de stappen van een recept en wat er niet bij hoort.
