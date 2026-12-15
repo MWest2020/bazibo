@@ -296,7 +296,7 @@ export function footprints(board, program, face = 'R') {
 export function addCard(program, cursor, card, slots) {
   if (size(program) >= slots) return { program, cursor, why: 'full' };
   const p = copyProgram(program);
-  const inLoop = cursor && cursor.loop >= 0 && isLoop(p[cursor.loop]);
+  const inLoop = cursor && cursor.loop >= 0 && isLoop(p[cursor.loop]) && p[cursor.loop].body.length < BODY_MAX;
   if (card === 'loop') {
     if (size(p) + 1 > slots) return { program, cursor, why: 'full' };
     p.push({ n: LOOP_COUNTS[0], body: [] });

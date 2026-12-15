@@ -50,12 +50,19 @@ export function createCodeer(shell) {
   //   running, stopAt, line: [key, vars, then] | null; help: shown (0, 1 footprints, 2 the way), asked: by the bulb }
   let game = null;
   let timers = [];
-  let drag = null; // { kind, id, x, y, moved, ghost }
+  let drag = null; // { el, id, x, y, moved, ghost }
+  let fingerDone = false; // a finger's tap was handled on pointerup: its click is skipped
 
   shell.unlock.onChange(() => {
     if (onScreen('codeer-menu')) renderMenu();
   });
   shell.onShow((name) => {
+    dropDrag();
+    if (name !== 'codeer' && game?.running) {
+      // left without leave() (a closing card, another screen): Egeltje stops, back on the start
+      stopRun();
+      toStart();
+    }
     if (name === 'codeer-menu') renderMenu();
     if (name === 'codeer') requestAnimationFrame(layout);
   });
@@ -219,7 +226,10 @@ export function createCodeer(shell) {
     const el = $('#cd-board .cd-hog');
     if (!el) return;
     const { r, c, face, side, mood } = game.hog;
-    if (instant) el.classList.add('instant');
+    if (instant) {
+      el.classList.add('instant');
+      el.classList.remove('jump', 'look', 'stop', 'happy');
+    }
     el.style.setProperty('--cd-r', String(r));
     el.style.setProperty('--cd-c', String(c));
     const tilt = face === 'U' ? -24 : face === 'D' ? 24 : 0;
@@ -496,8 +506,12 @@ export function createCodeer(shell) {
   });
 
   $('#cd-box').addEventListener('click', (e) => {
-    // a finger is handled on pointerup (a tap, or the end of a drag); this is the keyboard (Enter or Space)
-    if (e.detail !== 0) return;
+    // a finger is handled on pointerup (a tap, or the end of a drag) and its click is skipped; any other click (the
+    // keyboard, a screen reader, a switch) lays the card here
+    if (fingerDone) {
+      fingerDone = false;
+      return;
+    }
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'cd-erase') erase();
@@ -514,7 +528,8 @@ export function createCodeer(shell) {
   // a finger on a card of the box: a tap adds it where the next card goes, a drag puts it where it is let go
   $('#cd-box').addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
-    if (!b || b.disabled || !game || game.running || game.done) return;
+    fingerDone = false;
+    if (drag || !b || b.disabled || !game || game.running || game.done) return; // one finger at a time
     if (e.button !== undefined && e.button !== 0) return;
     drag = { el: b, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, ghost: null };
     b.setPointerCapture?.(e.pointerId);
@@ -540,11 +555,10 @@ export function createCodeer(shell) {
   const endDrag = (e, cancel) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
-    drag = null;
-    d.el.classList.remove('pressed');
-    d.ghost?.remove();
-    markDrop(null);
+    dropDrag();
     if (cancel) return;
+    fingerDone = true; // its click (if one comes) is this tap; none comes after a drag, so it is forgotten soon
+    setTimeout(() => (fingerDone = false), 600);
     if (!d.moved) {
       // a tap (the finger let go on the card it went down on)
       const under = document.elementFromPoint?.(e.clientX, e.clientY);
@@ -558,6 +572,18 @@ export function createCodeer(shell) {
   };
   $('#cd-box').addEventListener('pointerup', (e) => endDrag(e, false));
   $('#cd-box').addEventListener('pointercancel', (e) => endDrag(e, true));
+  $('#cd-box').addEventListener('lostpointercapture', (e) => {
+    if (drag && e.pointerId === drag.id) endDrag(e, true);
+  });
+
+  /** A drag that is going on stops: no card is laid, the ghost and the marks go. */
+  function dropDrag() {
+    if (!drag) return;
+    drag.el.classList.remove('pressed');
+    drag.ghost?.remove();
+    drag = null;
+    markDrop(null);
+  }
 
   /** Where a card let go at (x, y) goes: { loop, index } inside the row, or null outside it. */
   function dropTarget(x, y) {
@@ -693,6 +719,7 @@ export function createCodeer(shell) {
       toStart();
     }
     game.help++;
+    if (game.help >= 2) $('#cd-run').focus(); // the bulb rests now: the focus goes on, never to nothing
     game.asked = game.help; // help asked for counts for the stars; the footprints that come by themselves do not
     setLine(game.help === 2 ? 'codeer.show' : 'codeer.hint');
     renderBoard();

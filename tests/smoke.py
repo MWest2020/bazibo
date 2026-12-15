@@ -25463,6 +25463,17 @@ def codeer_flow(browser, base, problems):
     page.wait_for_timeout(60)
     if cd_state(page)["program"] != []:
         problems.append(f"{label}: a tap on the laid card left {cd_state(page)['program']}")
+    # the keyboard (and a screen reader's click, no finger): Enter on a card lays it once
+    page.locator("#cd-box .cd-pick[data-kind='D']").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(60)
+    page.locator("#cd-box .cd-pick[data-kind='D']").dispatch_event("click")
+    page.wait_for_timeout(60)
+    if cd_state(page)["program"] != ["D", "D"]:
+        problems.append(f"{label}: Enter and a click without a finger laid {cd_state(page)['program']}")
+    page.locator("#cd-erase").tap()
+    page.locator("#cd-erase").tap()
+    page.wait_for_timeout(60)
     # out of the garden: up, up, up
     cd_lay(page, ["U", "U", "U"])
     page.locator("#cd-run").tap()
@@ -25499,7 +25510,7 @@ def codeer_flow(browser, base, problems):
     a = page.locator("#cd-box .cd-pick[data-kind='R']").bounding_box()
     b = page.locator("#cd-program").bounding_box()
     bz_finger(cdp, page, [(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2), (b["x"] + b["width"] - 30, b["y"] + b["height"] / 2)], steps=10)
-    page.wait_for_timeout(100)
+    page.wait_for_timeout(800)  # the browser's gesture after a drag ends before the next tap counts as a click
     if cd_state(page)["program"] != ["U", "U", "R"]:
         problems.append(f"{label}: a drag into the row laid {cd_state(page)['program']}")
     if page.locator(".cd-ghost").count():

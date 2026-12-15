@@ -219,7 +219,7 @@
   .cd-show { grid-area: show; }
   .cd-program { grid-area: program; min-height: 56px; padding: 5px; gap: 5px; }
   .cd-box { grid-area: box; gap: 6px; }
-  #cd-run { grid-area: run; align-self: start; width: 72px; min-width: 0; height: 104px; min-height: 56px; padding: 0; border-radius: var(--bz-radius-l); }
+  #cd-run { grid-area: run; align-self: stretch; width: 72px; min-width: 0; height: auto; min-height: 56px; max-height: 112px; padding: 0; border-radius: var(--bz-radius-l); }
   #cd-run span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #cd-run svg { width: 32px; height: 32px; }
   .cd-program .cd-card, .cd-slot { width: 44px; height: 44px; }

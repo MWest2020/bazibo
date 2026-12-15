@@ -121,6 +121,9 @@ test('laying cards: a tap adds where the next card goes; Herhaal takes the next 
   s = R.addCard([{ n: 2, body: ['U', 'U'] }], { loop: 0 }, 'R', 9);
   assert.deepEqual(s.program, [{ n: 2, body: ['U', 'U', 'R'] }]);
   assert.deepEqual(s.cursor, { loop: -1 });
+  // a cursor on a full Herhaal: the card goes at the end of the row
+  s = R.addCard([{ n: 2, body: ['U', 'U', 'U'] }], { loop: 0 }, 'R', 9);
+  assert.deepEqual(s.program, [{ n: 2, body: ['U', 'U', 'U'] }, 'R']);
   // the input is never changed
   const keep = [{ n: 2, body: ['U'] }];
   R.addCard(keep, { loop: 0 }, 'R', 9);
