@@ -29889,6 +29889,8 @@ def woorden_meer(browser, base, problems):
 # The parts below turn it on for their page (?test only), so they keep checking German after a kill;
 # deutsch_off forces it off.
 DE_ON = {"taal-de": True}
+# French and Spanish as players have them (live since Mark's "Mag live.", 15 Dec 2026): their buttons stand after Deutsch
+FR_ES_LIVE = [l for l in ("fr", "es") if not flag_off(f"taal-{l}")]
 # step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
 # as a kill leaves them, so every word game still waits here; woorden_de checks them on
 DE_FLAGS = {**DE_ON, "woorden-de": False}
@@ -29974,8 +29976,8 @@ def deutsch_off(browser, base, problems):
     page.click("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     langs = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => b.dataset.lang)")
-    if langs != ["nl", "en"]:
-        problems.append(f"deutsch off: Settings shows the languages {langs}, expected ['nl', 'en']")
+    if langs != ["nl", "en", *FR_ES_LIVE]:
+        problems.append(f"deutsch off: Settings shows the languages {langs}, expected {['nl', 'en', *FR_ES_LIVE]}")
     if errors:
         problems.append(f"deutsch off: page errors {errors[:2]}")
     ctx.close()
@@ -30009,7 +30011,7 @@ def deutsch_layouts(browser, base, problems):
         page.click("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
         pressed = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => [b.dataset.lang, b.getAttribute('aria-pressed')])")
-        if pressed != [["nl", "false"], ["en", "false"], ["de", "true"]]:
+        if pressed != [["nl", "false"], ["en", "false"], ["de", "true"], *[[l, "false"] for l in FR_ES_LIVE]]:
             problems.append(f"{at}: the language buttons are {pressed}")
         de_fit(page, f"{at} settings", problems, shot=f"settings-{w}")
         if w == 390:
