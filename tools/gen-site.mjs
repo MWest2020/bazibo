@@ -672,7 +672,7 @@ function llms(games, full) {
     "- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.",
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
-    `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')} (the word games are not in ${orList(siteLangs().slice(2).map((l) => LANG_NAME.en[l]))} yet).`,
+    `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${siteLangs().length > 2 ? ` (the word games are not in ${orList(siteLangs().slice(2).map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
     `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
     '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',
