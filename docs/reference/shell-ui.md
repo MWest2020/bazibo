@@ -174,7 +174,7 @@ voice" ([hard rules](hard-rules.md)).
   of their own. So every sentence the games can show (each game's `strings.js` but its aria labels and its lines
   about the full version, and the trial sentence) is spoken in advance, offline, with Piper and voices trained only
   on CC0 or public-domain recordings: Dutch `nl_NL-ronnie-medium`, German `de_DE-thorsten-medium`, English
-  `en_GB-cori-high` ([CREDITS](../../CREDITS.md)). They ship as Ogg Opus packs of about a minute, one game's
+  `en_GB-cori-high` ([CREDITS](../../CREDITS.md)). French and Spanish (previews) have no own voice yet: there the device's voice reads. They ship as Ogg Opus packs of about a minute, one game's
   sentences each, in `web/voorlezen/<lang>/`, with an index `web/voorlezen/<lang>.json` (a sentence's key: lower
   case, letters, digits and `× = + −`; German's times sign "3 · 4" counts as ×, any other middle dot is a separator). `web/js/voorlezen-clips.js` fetches the index once Voorlezen is on and a
   pack when a speaker needs it, from the app's own files (the website: its own origin; nothing is sent), and plays
