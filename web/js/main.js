@@ -1002,6 +1002,8 @@ $('#tile-groups').addEventListener('click', (e) => {
 /** What every game gets from the shell, and the extras a few need (sound, the gate, another game). */
 function shellFor(gameId) {
   const shell = { t, show, showOverlay, hideOverlay, offerUnlock: (lead) => offerUnlock(lead), unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
+  // Voorlezen (flag 'voorlezen'): the one line a game reads by itself, Tafels › Blikjes spuiten's (voorlezen-ui.js say)
+  if (gameId === 'tafels') shell.say = (text, screen) => !!voorlezen?.say(text, screen);
   // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
   if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
@@ -1899,6 +1901,7 @@ function onBack() {
   else if (action === 'kangoeroe-menu') games.kangoeroe.leave();
   else if (action === 'tafels-menu') games.tafels.leave();
   else if (action === 'tafels-bord-menu') games.tafels.leaveBord();
+  else if (action === 'tafels-blik-menu') games.tafels.leaveBlik();
   else if (action === 'winkel-menu') games.winkel.leave();
   else if (action === 'kaart-menu') games.kaart.leave();
   else if (action === 'keuken-menu') games.keuken.leave();

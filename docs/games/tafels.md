@@ -63,6 +63,42 @@ part of Tafels behind the same flag `tafels`, no flag of its own: it goes live w
 - **Screens:** squares and strip numbers 48 px or more from 320 px up; sideways the board stands left and the strips
   right. Dark look: the squares and numbers are light paper (style.css).
 
+## Blikjes spuiten (the cans)
+
+Mark's mail of 15 Dec 2026: "Voor tafels... Misschien maken we het leuk om met een waterpistool op blikjes te schieten die
+de juiste cijfers heeft? Verkeerd blikje is uitkomst vertellen en nee... dat is niet het juiste antwoord". A part of
+Tafels behind the same flag `tafels`, no flag of its own (the rules in `blik.js`, the screen in `blik-ui.js`, the
+pictures in `art.js`). English "Can splash", German "Dosen spritzen". Our own idea of a fair game, nothing taken from
+another product.
+
+- **The menu:** under "Oefen 10 sommen" the heading **Blikjes spuiten** with one card ("Met jouw tafels"). It plays the
+  tables chosen above, so it is free with 1, 2, 5 and 10 and has every table in the full version, with no lock of its
+  own. A round left with the back button is kept while the app stays open: **Verder met Blikjes spuiten**.
+- **A round:** ten sums from the chosen tables (`makeRound`, the same sums and near misses as a round of Oefen 10
+  sommen). The sum stands at the top ("3 × 4 = ?"), the line asks "Welk blikje is 3 × 4?", and four tin cans with the
+  numbers stand on a wooden fence; a toy water squirter (round, with a see-through tank, never a real gun's shape)
+  stands below.
+- **The right can:** the squirter turns to it, a jet of water flies, the can tumbles off the fence with a splash, a
+  soft "pssht" and a tin "tonk", "Raak! 3 × 4 = 12." and the sum shows its answer; after a moment new cans stand for the
+  next sum, and a dot fills in the progress row.
+- **Another can:** the jet flies, the can wobbles and stays: it rests (pale, a dashed ring, `aria-disabled`; a tap on
+  it does nothing) with a soft boop, and the line tells the sum kindly, in Mark's words: "Nee, dat is niet het goede
+  antwoord. 3 × 4 is 12." The right can glows orange at once (`GLOW_AFTER` 1), so a sum is never a dead end. No red,
+  no buzzer, no "fout".
+- **Voorlezen:** with it on (Aan or Aan, meteen voorlezen) that kind line is read aloud by itself, in the tap, the one
+  line any game reads without its speaker button (`shell.say`, [Voorlezen](../reference/shell-ui.md#voorlezen)); the
+  header's speaker reads the line at any moment. The other lines are read only on the speaker.
+- **The end card:** "Alle blikjes zijn om!", "Tien sommen, tien natte blikjes. Goed gespoten!", Nog een keer and
+  Andere tafels; without the full version also the line about the other tables and Meer tafels (the offer over the
+  menu).
+- **Calm:** no clock, no timer, no lives, no score, no stars; the next sum comes only after the right can. Saved: only
+  `howSeen.blik` (its how-to card).
+- **Looks:** each can its own colour and pattern (purple stripes, orange dots, green zigzag, blue rings), so they
+  differ by shape as well as colour; the looks move on each sum. The number is HTML on the can's paper label (no text
+  in a drawing). Upright the sum and the line stand above the fence; sideways on a phone they stand left of it. With
+  reduced motion nothing flies, wobbles or tumbles: the jet stands for a moment and the can is gone. Dark look: the
+  scene is light paper (style.css).
+
 ## The support
 
 - **The dots:** the sum as a grid, `a` rows of `b` dots ("6 keer 7" is six groups of seven), with a little gap
@@ -129,5 +165,10 @@ four digits (`gate.digits`). Tests: `tests/gate.test.js`; smoke `tafels_vraag` (
   stuck, Bol's thresholds, Bol sees only the board, the pictures, the screen and its back button.
   `tests/tafels.solvable.test.js` also plays Tafelbord out on both boards over 250 seeds each against Bol (random and
   sensible child) and together: every game ends with a whole row or a full board, and no turn is a dead end.
+- `tests/tafelblik.test.js`: Blikjes spuiten's round (ten sums, four cans, one answer), the looks, a miss (the can rests,
+  the answer glows, a resting can does nothing), the round to its end over 200 seeds by the worst child, the kind line
+  in three languages (no lives, score or speed), the pictures, the screen, its way back and its Voorlezen line.
+  `tests/tafels.solvable.test.js` also plays Blikjes spuiten for every choice of tables over 8 seeds each.
 - Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_vraag` (the gate with `tafels-vraag`), `tafels_layouts` (also alone as
-  `tafels-layouts`), `tafelbord_flow` (also alone as `tafelbord`); see [run and test](../how-to/run-and-test.md).
+  `tafels-layouts`), `tafelbord_flow` (also alone as `tafelbord`), `tafelblik_flow` (also alone as `tafelblik`); see
+  [run and test](../how-to/run-and-test.md).
