@@ -154,3 +154,132 @@
 @media (prefers-reduced-motion: reduce) {
   .tf-grid.tf-turning .tf-grid-svg, .tf-option.glow { animation: none; }
 }
+
+/* ---------- Tafelbord: the board game with the tables ---------- */
+/* Squares and strip numbers are 48 px or more from 320 px up (6 columns on the big board, 3 on the small one).
+   A square that is not the answer only rests (dashed, quiet ink); never red. Blokje's and Bol's squares carry
+   their sign (a square, a circle) as well as their tint. */
+.tb-cards .option-art svg { width: 100%; height: 100%; }
+.tb-ov { display: inline-flex; gap: 10px; justify-content: center; }
+.tb-ov .tb-sign { width: 64px; height: 64px; }
+#tb-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+.tb-top { width: min(100%, 520px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; flex: none; }
+.tb-players { display: flex; gap: 8px; justify-content: center; }
+.tb-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: var(--bz-surface);
+  color: var(--bz-ink-soft);
+  font-weight: 800;
+  border: 3px solid transparent;
+}
+.tb-player.now { border-color: var(--bz-group-acc); color: var(--bz-ink); }
+.tb-sign { width: 26px; height: 26px; display: block; flex: none; }
+.tb-sum {
+  margin: 0;
+  min-height: 1.2em;
+  font: 900 clamp(1.6rem, 8vw, 2.4rem)/1.15 var(--font);
+  color: var(--bz-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-sum.quiet { font-size: 1.1rem; font-weight: 800; color: var(--bz-ink-soft); line-height: 2.1; }
+.tb-board {
+  --tb-cols: 6;
+  width: min(100%, calc(var(--tb-cols) * 64px));
+  display: grid;
+  grid-template-columns: repeat(var(--tb-cols), minmax(48px, 1fr));
+  gap: 5px;
+  flex: none;
+}
+.tb-board[data-board="klein"] { width: min(100%, 300px); gap: 8px; }
+/* the big board: squares 48 px high in portrait, so the board and both strips fit a phone's screen */
+.tb-board[data-board="groot"] .tb-cell { aspect-ratio: auto; height: 48px; }
+.tb-cell {
+  position: relative;
+  min-height: 48px;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: var(--bz-surface);
+  color: var(--bz-brand-dark);
+  font: 900 1.15rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 #d6cff7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tb-board[data-board="klein"] .tb-cell { font-size: 1.7rem; border-radius: 16px; }
+.tb-cell:focus-visible, .tb-factor:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.tb-cell.owned { cursor: default; box-shadow: none; color: var(--bz-ink); }
+.tb-cell.owned[data-owner="blokje"] { background: #ffd6c4; }
+.tb-cell.owned[data-owner="bol"] { background: #cfe9f8; }
+.tb-cell .tb-sign { position: absolute; top: 3px; left: 3px; width: 34%; height: 34%; }
+.tb-cell.tried { background: #f3f1fa; color: var(--bz-ink-quiet); border: 3px dashed #c8c2e6; box-shadow: none; cursor: default; }
+.tb-cell.glow { border-color: #ff8a3d; animation: tf-glow 1.4s ease-in-out infinite; }
+.tb-cell.pickable { border: 3px dashed var(--bz-group-acc); }
+.tb-cell.last { border-color: var(--bz-group-acc); }
+.tb-cell.won { border-color: #ff8a3d; box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.45); }
+.tb-strips { width: min(100%, 420px); display: flex; flex-direction: column; gap: 6px; flex: none; }
+.tb-strip { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--bz-group-tint); }
+.tb-strip[data-count="4"] { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+.tb-factor {
+  position: relative;
+  min-height: 48px;
+  min-width: 0;
+  padding: 10px 0 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: var(--bz-surface);
+  color: var(--bz-brand-dark);
+  font: 900 1.3rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 #d6cff7;
+}
+.tb-factor[aria-pressed="true"] { border-color: #ff8a3d; color: var(--bz-ink); }
+.tb-factor[aria-disabled="true"] { cursor: default; }
+.tb-factor .tb-arrow { position: absolute; top: 2px; left: 50%; width: 22px; height: 13px; transform: translateX(-50%); }
+.tb-status { min-height: 2.6em; margin: 0; text-align: center; max-width: 520px; }
+
+@media (max-height: 640px) {
+  #tb-stage { gap: 6px; }
+  .tb-cell { aspect-ratio: auto; }
+  .tb-factor { min-height: 48px; }
+  .tb-status { min-height: 2.4em; font-size: 0.92rem; }
+}
+
+/* sideways phones and tablets: the board left, the strips and the line right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-tafels-bord { flex-direction: row; }
+  #tb-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board top" "board strips" "board status"; align-content: start; gap: 6px 14px; padding: 8px 12px; }
+  .tb-top { grid-area: top; width: 100%; }
+  .tb-board { grid-area: board; width: auto; grid-template-columns: repeat(var(--tb-cols), 48px); }
+  .tb-board[data-board="klein"] { width: auto; grid-template-columns: repeat(3, 72px); }
+  .tb-cell { aspect-ratio: auto; height: 48px; }
+  .tb-board[data-board="klein"] .tb-cell { height: 72px; }
+  .tb-strips { grid-area: strips; width: 100%; }
+  .tb-status { grid-area: status; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-cell.glow { animation: none; }
+}

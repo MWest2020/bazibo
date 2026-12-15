@@ -64,3 +64,41 @@ test('every choice of tables the menu allows can be played (never empty, free pa
     }
   }
 });
+
+// Tafelbord (bord.js): every game on both boards ends (a row or a full board), and at every turn the player has
+// something to do: a move of one marker to a free square, or (stuck) any free square. Played out over many seeds
+// with Bol against a child who taps any move, a sensible child, and two children together.
+import * as B from '../web/games/tafels/bord.js';
+
+test('Tafelbord: every game ends, and no turn is ever a dead end', () => {
+  const any = (g, r) => {
+    if (B.stuck(g)) {
+      const free = g.owner.map((o, i) => (o === null ? i : -1)).filter((i) => i >= 0);
+      return { free: free[Math.floor(r() * free.length)] };
+    }
+    const m = B.movesOf(g);
+    const x = m[Math.floor(r() * m.length)];
+    return { marker: x.marker, factor: x.factor };
+  };
+  const players = { random: [any, B.computerMove], sensible: [B.sensibleMove, B.computerMove], together: [any, any] };
+  for (const board of B.BOARD_IDS) {
+    for (const [name, [p0, p1]] of Object.entries(players)) {
+      for (let seed = 1; seed <= 250; seed++) {
+        let g = B.newGame(board, seed);
+        const r = B.rng(seed * 13 + 5);
+        let turns = 0;
+        while (g.winner === null) {
+          const can = B.movesOf(g).length > 0 || B.stuck(g);
+          assert.ok(can, `${board} ${name} seed ${seed}: a turn with nothing to do`);
+          const next = B.apply(g, (g.turn === 0 ? p0 : p1)(g, r));
+          assert.ok(next, `${board} ${name} seed ${seed}: a chosen move was refused`);
+          g = next;
+          turns++;
+          assert.ok(turns <= g.cells.length, `${board} ${name} seed ${seed}: more turns than squares`);
+        }
+        if (g.winner === 'draw') assert.ok(g.owner.every((o) => o !== null), 'a draw only on a full board');
+        else assert.ok(g.won && g.won.length === g.line && g.won.every((i) => g.owner[i] === g.winner), 'a win is a whole row');
+      }
+    }
+  }
+});

@@ -9425,6 +9425,160 @@ def tafels_flow(browser, base, problems):
     ctx.close()
 
 
+def tb_state(page):
+    return page.evaluate("window.__bubbels.tafels.bord.state()")
+
+
+def tb_turn(page, label, problems, miss=0):
+    """One turn of the child by real taps: a number on a strip (the hook names a move that reaches a free square),
+    then `miss` squares that are not the answer, then the answer. Stuck: any free square. Returns the move."""
+    st = tb_state(page)
+    if st["stuck"]:
+        i = st["owner"].index(None)
+        page.locator(f"#tb-board .tb-cell[data-i='{i}']").tap()
+        page.wait_for_timeout(150)
+        return {"free": i}
+    mv = st["moves"][0]
+    page.locator(f"#tb-strip-{mv['marker']} .tb-factor[data-factor='{mv['factor']}']").tap()
+    page.wait_for_timeout(120)
+    a, b = (mv["factor"], st["markers"][1]) if mv["marker"] == 0 else (st["markers"][0], mv["factor"])
+    if page.inner_text("#tb-sum").replace(" ", "") != f"{a}×{b}=?":
+        problems.append(f"{label}: the sum reads {page.inner_text('#tb-sum')!r}, want {a} × {b}")
+    wrong = [k for k, n in enumerate(st["cells"]) if n != mv["product"]][:miss]
+    for k in wrong:
+        page.locator(f"#tb-board .tb-cell[data-i='{k}']").tap()
+        page.wait_for_timeout(120)
+        cell = page.locator(f"#tb-board .tb-cell[data-i='{k}']")
+        if cell.get_attribute("aria-disabled") != "true" or "tried" not in (cell.get_attribute("class") or ""):
+            problems.append(f"{label}: a square that is not the answer does not rest")
+        if tb_state(page)["owner"][k] is not None and st["owner"][k] is None:
+            problems.append(f"{label}: a wrong square was taken")
+    if miss >= 2 and "glow" not in (page.locator(f"#tb-board .tb-cell[data-i='{mv['index']}']").get_attribute("class") or ""):
+        problems.append(f"{label}: after two misses the answer does not glow")
+    page.locator(f"#tb-board .tb-cell[data-i='{mv['index']}']").tap()
+    page.wait_for_timeout(150)
+    if tb_state(page)["owner"][mv["index"]] != st["turn"]:
+        problems.append(f"{label}: the answer {mv['product']} was not taken")
+    return mv
+
+
+def tb_play_out(page, label, problems, vs):
+    """Until the end card: the child's turns by real taps; Bol's turns by itself (no clock: it waits for a move)."""
+    for _ in range(60):
+        st = tb_state(page)
+        if st["winner"] is not None:
+            break
+        if vs == "bol" and st["turn"] == 1:
+            if not bz_wait(page, "(() => { const s = window.__bubbels.tafels.bord.state(); return s.winner !== null || s.turn === 0; })()", 8000):
+                problems.append(f"{label}: Bol never moved")
+                return
+            continue
+        tb_turn(page, label, problems)
+    bz_wait(page, "!document.querySelector('#overlay').hidden", 4000)
+
+
+def tafelbord_flow(browser, base, problems):
+    """Tafels › Tafelbord (the board game with the tables) at 390x844 by real taps under the real CSP, the flag on,
+    as a player without the full version: the four cards in the Tafels menu (the small board against Bol and
+    together free, the big board's two in the fold offering only OK on the web); against Bol: the how-to card, a
+    number on a strip moves its arrow and shows the sum, two squares that are not the answer rest (dashed,
+    aria-disabled, never taken) and the answer glows, the answer takes the square, Bol moves by itself; the back
+    button keeps the game ("Verder met Tafelbord"); the game to its end card (Nog een keer, Groot bord with the offer,
+    Naar het menu); together: both children by taps to the end; axe on the menu, the board and the end card;
+    320x568 in German and dark: squares and numbers 48 px, no sideways scroll; no clock, nothing from outside."""
+    label = "tafelbord"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=TAFELS_ON)
+    bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+    cards = page.eval_on_selector_all("#tafels-menu .tb-card", "els => els.map((e) => [e.dataset.board, e.dataset.vs, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["klein", "bol", False, False], ["klein", "samen", False, False], ["groot", "bol", True, True], ["groot", "samen", True, True]]
+    if sorted(cards) != sorted(want):
+        problems.append(f"{label}: the cards are {cards}")
+    page.screenshot(path=str(SHOTS / "tafelbord-menu-390x844.png"), full_page=True)
+    vm_axe(page, "tafelbord-menu", problems)
+    bz_locked_offers_ok(page, "#tafels-menu .tb-groot-bol", "tafels-menu", label, problems)
+    # against Bol on the small board
+    page.locator("#tafels-menu .tb-klein-bol").scroll_into_view_if_needed()
+    page.locator("#tafels-menu .tb-klein-bol").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tafels-bord", True]:
+        problems.append(f"{label}: the card opened {where(page)} (the how-to card first)")
+    else:
+        page.screenshot(path=str(SHOTS / "tafelbord-how-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = tb_state(page)
+    if st["board"] != "klein" or st["cells"] != [1, 2, 4, 5, 10, 20, 25, 50, 100] or st["turn"] != 0:
+        problems.append(f"{label}: the small board {st}")
+    for b in page.eval_on_selector_all("#tb-board .tb-cell, .tb-factor", "els => els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))"):
+        if b < 48:
+            problems.append(f"{label}: a square or number {b} px")
+            break
+    tb_turn(page, label, problems, miss=2)
+    page.screenshot(path=str(SHOTS / "tafelbord-move-390x844.png"))
+    vm_axe(page, "tafelbord-board", problems)
+    if not bz_wait(page, "window.__bubbels.tafels.bord.state().turn === 0 || window.__bubbels.tafels.bord.state().winner !== null", 8000):
+        problems.append(f"{label}: Bol did not move")
+    # the back button keeps the game
+    before = tb_state(page)["owner"]
+    page.locator("#tafels-bord-back").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["tafels-menu", False] or not page.locator("#tb-continue").count():
+        problems.append(f"{label}: back went to {where(page)} without Verder met Tafelbord")
+    else:
+        page.locator("#tb-continue").tap()
+        page.wait_for_timeout(200)
+        if where(page)[0] != "tafels-bord" or tb_state(page)["owner"] != before:
+            problems.append(f"{label}: Verder met Tafelbord did not bring the same board back")
+    tb_play_out(page, label, problems, "bol")
+    if card_buttons(page) != ["Nog een keer", "Groot bord", "Naar het menu"]:
+        problems.append(f"{label}: the end card offers {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "tafelbord-end-390x844.png"))
+    vm_axe(page, "tafelbord-end", problems)
+    page.locator("#ov-buttons button", has_text="Groot bord").click()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Groot bord offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    # together on the small board: both children by taps
+    page.locator("#tafels-menu .tb-klein-samen").scroll_into_view_if_needed()
+    page.locator("#tafels-menu .tb-klein-samen").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        problems.append(f"{label}: the how-to card again ({card_buttons(page)})")
+        page.click("#ov-buttons button")
+    tb_play_out(page, label, problems, "samen")
+    if not where(page)[1] or "Naar het menu" not in card_buttons(page):
+        problems.append(f"{label}: together ends with {card_buttons(page)}")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels")
+    if (saved.get("howSeen") or {}).get("bord") is not True:
+        problems.append(f"{label}: saved {saved}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # 320x568 in German, dark: everything 48 px, nothing sideways
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang="de", csp=True, release={**TAFELS_ON, "taal-de": True})
+    page.locator("#tile-tafels").scroll_into_view_if_needed()
+    page.locator("#tile-tafels").tap()
+    page.wait_for_timeout(200)
+    page.locator("#tafels-menu .tb-klein-samen").scroll_into_view_if_needed()
+    page.locator("#tafels-menu .tb-klein-samen").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    small = page.eval_on_selector_all("#tb-board .tb-cell, .tb-factor", "els => els.filter((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height) < 48).length")
+    if small:
+        problems.append(f"{label} 320x568: {small} squares or numbers under 48 px")
+    if page.evaluate("document.documentElement.scrollWidth") > 320:
+        problems.append(f"{label} 320x568: sideways scroll")
+    if "Pfeil" not in page.inner_text("#tb-status") and "dran" not in page.inner_text("#tb-status"):
+        problems.append(f"{label} 320x568: the German line reads {page.inner_text('#tb-status')!r}")
+    page.screenshot(path=str(SHOTS / "tafelbord-de-dark-320x568.png"))
+    bz_done(f"{label} 320x568", page, errors, foreign, problems)
+    ctx.close()
+
+
 TAFELS_VRAAG_JS = """async (text) => {
   const { numberWords } = await import('./js/parental-gate.js');
   for (let n = 1000; n < 10000; n++) if (text.includes(`: ${numberWords(n, 'nl')}?`)) return n;
@@ -29146,8 +29300,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
-         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag, tafelbord_flow),
          "tafels-layouts": (tafels_layouts,),
+         "tafelbord": (tafelbord_flow,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
@@ -29366,6 +29521,7 @@ FULL_RUN = [
     ("tafels_flow", tafels_flow),
     ("tafels_layouts", tafels_layouts),
     ("tafels_vraag", tafels_vraag),
+    ("tafelbord_flow", tafelbord_flow),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),
