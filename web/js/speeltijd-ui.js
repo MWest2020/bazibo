@@ -138,6 +138,7 @@ export function setupSpeeltijd(deps) {
   // a gate cancelled over the card: the focus back on its button
   new MutationObserver(() => {
     if ($('#overlay').hidden && !card.hidden && !card.contains(document.activeElement)) parents.focus({ preventScroll: true });
+    if (glass) glass.inert = !$('#overlay').hidden; // under a card the hourglass is out of reach (it is under it too)
   }).observe($('#overlay'), { attributes: true, attributeFilter: ['hidden'] });
 
   // the hourglass in a corner, over every screen but under the cards and the closing card
@@ -205,25 +206,32 @@ export function setupSpeeltijd(deps) {
     const vh = innerHeight;
     const boxes = [];
     const words = [];
-    const seen = new Set();
+    const checked = new Set(); // ancestors already looked at for scrolling
+    const counted = new Set(); // elements whose box counts (their insides need no look of their own)
     const add = (r) => {
       if (r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw) boxes.push(r);
     };
     if (scr) {
       for (const el of scr.querySelectorAll('*')) {
-        if (el.closest('[hidden], [inert]')) continue;
-        if (!el.matches(TARGETS)) {
-          if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue; // a drawing's parts: its own box counts
-          const cs = getComputedStyle(el);
-          if (cs.cursor !== 'pointer' && cs.touchAction !== 'none') continue;
+        if (counted.has(el.parentElement)) {
+          counted.add(el); // inside a button or a board: its box already counts
+          continue;
         }
+        if (el.closest('[hidden], [inert]')) continue;
+        if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue; // a drawing's parts: its own box counts
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (!el.matches(TARGETS) && cs.cursor !== 'pointer' && cs.touchAction !== 'none') continue;
+        counted.add(el);
         add(el.getBoundingClientRect());
-        // a list that scrolls: everything in its box can come under the hourglass
-        for (let p = el.parentElement; p && p !== scr; p = p.parentElement) {
-          if (seen.has(p)) break;
-          const o = getComputedStyle(p).overflowY;
-          if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) {
-            seen.add(p);
+        // a list that scrolls (the screen itself too): everything in its box can come under the hourglass
+        for (let p = el.parentElement; p; p = p === scr ? null : p.parentElement) {
+          if (checked.has(p)) break;
+          checked.add(p);
+          const ps = getComputedStyle(p);
+          const down = /auto|scroll/.test(ps.overflowY) && p.scrollHeight > p.clientHeight + 1;
+          const across = /auto|scroll/.test(ps.overflowX) && p.scrollWidth > p.clientWidth + 1;
+          if (down || across) {
             add(p.getBoundingClientRect());
             break;
           }
@@ -231,7 +239,7 @@ export function setupSpeeltijd(deps) {
       }
       const range = document.createRange();
       for (const el of scr.querySelectorAll(':scope > header.bar :is(h2, .hud-level, .dogu-title, .bar-sub)')) {
-        if (!el.textContent.trim()) continue;
+        if (!el.textContent.trim() || getComputedStyle(el).visibility === 'hidden') continue;
         range.selectNodeContents(el);
         words.push(range.getBoundingClientRect());
       }
@@ -246,9 +254,10 @@ export function setupSpeeltijd(deps) {
       glass.dataset.corner = c;
       if (c === 'bar-l' || c === 'bar-r') {
         const size = glass.offsetWidth;
-        const x = c === 'bar-l' ? Math.max(...btns.filter((r) => r.left < vw / 2).map((r) => r.right), 0) + ROOM * 3 : Math.min(...btns.filter((r) => r.left >= vw / 2).map((r) => r.left), vw) - ROOM * 3 - size;
-        glass.style.left = `${Math.round(x)}px`;
-        glass.style.top = `${Math.round(barBox.top + (barBox.height - size) / 2)}px`;
+        const mid = (r) => (r.left + r.right) / 2 < vw / 2;
+        const x = c === 'bar-l' ? Math.max(...btns.filter(mid).map((r) => r.right), 0) + ROOM * 3 : Math.min(...btns.filter((r) => !mid(r)).map((r) => r.left), vw) - ROOM * 3 - size;
+        glass.style.left = `${Math.round(Math.max(ROOM, Math.min(vw - size - ROOM, x)))}px`;
+        glass.style.top = `${Math.round(Math.max(ROOM, barBox.top + (barBox.height - size) / 2))}px`;
       } else {
         glass.style.left = '';
         glass.style.top = '';
@@ -274,23 +283,24 @@ export function setupSpeeltijd(deps) {
   }
 
   /** The hourglass: shown while a time is set, it is on and the closing card is not up; the sand as the clock stands. */
-  function drawGlass() {
+  function drawGlass({ place = true } = {}) {
     clearTimeout(glassTimer);
-    const show = !!choice() && glassOn() && card.hidden;
+    const show = !!choice() && glassOn() && card.hidden && !starting();
     glass.hidden = !show;
     document.documentElement.classList.toggle('speeltijd-glass-on', show);
     if (!show) {
       drawn = -1;
       return;
     }
-    placeGlass();
+    if (place && document.visibilityState !== 'hidden') placeGlass();
     const left = Math.round(sandLeft(clock.used(), choice()) * 200) / 200;
     if (left !== drawn) {
       glass.innerHTML = glassSvg(left);
       glass.dataset.left = String(left);
       drawn = left;
     }
-    if (document.visibilityState !== 'hidden' && left > 0) glassTimer = setTimeout(drawGlass, GLASS_STEP_MS);
+    // the sand only (the spot stays): drawn again slowly while it runs
+    if (document.visibilityState !== 'hidden' && left > 0) glassTimer = setTimeout(() => drawGlass({ place: false }), GLASS_STEP_MS);
   }
 
   function sleep() {
@@ -353,9 +363,13 @@ export function setupSpeeltijd(deps) {
   });
   // a tap on the hourglass: only a grown-up (the gate) sees how many minutes are left
   glass.addEventListener('click', () => {
-    if (starting() || !card.hidden) return;
+    if (starting() || !card.hidden || busy()) return;
     tap();
     askParent(() => {
+      if (!card.hidden || !choice()) {
+        hideOverlay(); // the time ran out or was switched off meanwhile: nothing to tell
+        return;
+      }
       const n = minutesLeft(clock.used(), choice());
       showOverlay({
         title: t('speeltijd.title'),
@@ -406,6 +420,13 @@ export function setupSpeeltijd(deps) {
     placeSoon();
   });
   addEventListener('resize', placeSoon);
+  // a screen that changes without a new screen (a game's card closed, controls shown): placed again once it settled
+  let changeTimer = 0;
+  new MutationObserver((records) => {
+    if (glass.hidden || records.every((r) => glass.contains(r.target))) return; // its own sand or spot: nothing new
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => !glass.hidden && document.visibilityState !== 'hidden' && placeGlass(), 400);
+  }).observe($('#overlay').parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   render();
   schedule();
   drawGlass();
@@ -415,6 +436,8 @@ export function setupSpeeltijd(deps) {
     // after the splash (main.js): the rest after the closing card is not over yet, so the app opens on it again
     start() {
       if (choice() && resting(store.loadPlayEnded(), now())) sleep();
+      drawGlass(); // after the splash: the hourglass (never during the splash)
+      placeSoon();
     },
     sleeping: () => !card.hidden,
   };

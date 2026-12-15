@@ -17373,14 +17373,14 @@ def speeltijd_flow(browser, base, problems):
             problems.append(f"{label}: the tile did not ask the gate first")
         solve_gate(page, "nl")
         page.wait_for_selector("#screen-speeltijd.active")
-        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        labels = page.locator("#screen-speeltijd .seg-btn[data-minutes]").all_inner_texts()
         if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
             problems.append(f"{label}: the choices are {labels}")
         page.locator("#screen-speeltijd [data-minutes='10']").tap()
         page.wait_for_timeout(100)
         if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
             problems.append(f"{label}: 10 minuten is not pressed")
-        for b in page.locator("#screen-speeltijd .seg-btn").all():
+        for b in page.locator("#screen-speeltijd .seg-btn").all():  # the minutes and Zandlopertje's Aan / Uit
             bb = b.bounding_box()
             if not bb or bb["height"] < 48 or bb["width"] < 48:
                 problems.append(f"{label}: a choice is {bb}")
@@ -17538,8 +17538,9 @@ def speeltijd_glas(browser, base, problems):
         start_page(page, base + "/index.html?test", label)
         # the home screen's tile list scrolls under every corner at phone sizes: no hourglass there (never over a tile)
         page.wait_for_timeout(700)
-        if page.evaluate(ZL_FREE_JS).get("hits"):
-            problems.append(f"{label} {theme}: on the home screen over a tile {page.evaluate(ZL_FREE_JS)}")
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"] or g["hits"] or not g["inside"]:
+            problems.append(f"{label} {theme}: on the home screen {g}")
         page.tap("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
         page.wait_for_timeout(700)
@@ -17561,6 +17562,13 @@ def speeltijd_glas(browser, base, problems):
         left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
         if not 0.45 <= left <= 0.55:
             problems.append(f"{label} {theme}: after 5 of 10 minutes the sand is at {left}")
+        # a cancelled gate tells nothing
+        page.locator("#speeltijd-glass").tap()
+        page.wait_for_timeout(250)
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(200)
+        if where(page)[1] or "minuten speeltijd" in page.inner_text("body"):
+            problems.append(f"{label} {theme}: a cancelled gate showed {card_buttons(page)}")
         page.locator("#speeltijd-glass").tap()
         page.wait_for_timeout(250)
         if not page.locator(".gate-input").count():
@@ -17621,10 +17629,17 @@ def speeltijd_glas(browser, base, problems):
         page.wait_for_timeout(3500)
         page.clock.fast_forward("00:05")
         page.wait_for_timeout(300)
-        if page.is_visible("#speeltijd-sleep") and page.is_visible("#speeltijd-glass"):
+        if not bz_wait(page, "!document.querySelector('#speeltijd-sleep').hidden", 6000):
+            problems.append(f"{label} {theme}: no closing card on {where(page)} after the time")
+        elif page.is_visible("#speeltijd-glass"):
             problems.append(f"{label} {theme}: the hourglass over the closing card")
-        if not page.is_visible("#speeltijd-sleep"):
-            print(f"[smoke] {label} {theme}: no closing card on {where(page)} (checked by speeltijd_flow)")
+        else:
+            page.locator("#btn-speeltijd-parents").tap()
+            page.wait_for_timeout(250)
+            solve_gate(page, "nl")
+            page.wait_for_timeout(900)
+            if page.is_visible("#speeltijd-sleep") or not page.evaluate(ZL_FREE_JS)["shown"]:
+                problems.append(f"{label} {theme}: after Voor ouders the hourglass did not come back")
         if errors or page.evaluate("window.__csp || []"):
             problems.append(f"{label} {theme}: page errors {errors[:2]} csp {page.evaluate('window.__csp || []')[:2]}")
         ctx.close()

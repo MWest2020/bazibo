@@ -84,7 +84,7 @@ export function sandLeft(used, minutes) {
 export function minutesLeft(used, minutes) {
   const m = readChoice(minutes);
   if (!m || !Number.isFinite(used)) return 0;
-  return Math.max(0, Math.ceil((m * 60 * 1000 - used) / 60000));
+  return Math.min(m, Math.max(0, Math.ceil((m * 60 * 1000 - used) / 60000)));
 }
 
 /** The stored choice whether the hourglass shows: on unless a parent switched it off. */

@@ -127,10 +127,10 @@ once the screen is drawn, on every new screen and size (`placeGlass`, `GLASS_SPO
 header, where most screens have room), the header beside its last button, the header beside the back button, bottom
 left and bottom right where it covers nothing a child can tap or drag (anything with a pointer cursor or its own touch
 handling; a list that scrolls counts as a whole, since its items pass under a corner) and no words of the header. A
-screen with no such spot gets no hourglass (`away`): never over a control. On 15 Dec 2026 that was, at 320x568, the home
-screen (its tile list scrolls under every corner), Piano, Drumstel, Mijn tuintje, Bubbels' and Slangetje's play
+screen with no such spot gets no hourglass (`away`): never over a control. On 15 Dec 2026 that was the home screen at
+every size (the whole screen scrolls under every corner), and at 320x568 Piano, Drumstel, Mijn tuintje, Bubbels' and Slangetje's play
 screens, Mollentuin, Woordzoeker and the menus of Kleurenkermis and Dierenweetjes; at 390x844 the home screen and Mijn
-tuintje; none at 844x390 and 1920x1080. A tap asks the gate, and only then a card says the minutes left ("Nog ongeveer 12 minuten speeltijd.",
+tuintje; at 844x390 and 1920x1080 only the home screen. A tap asks the gate, and only then a card says the minutes left ("Nog ongeveer 12 minuten speeltijd.",
 `minutesLeft`, rounded up). Under the closing card and with no time set it is gone. A parent can switch it off on the
 Speeltijd screen (Zandlopertje: Aan / Uit; `settings.playGlass`, this device only). The lead there now says "Je kind
 ziet geen klok en geen cijfers." Smoke `speeltijd_glas` (also alone as `zandloper`).

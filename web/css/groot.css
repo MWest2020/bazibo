@@ -124,7 +124,7 @@ html:lang(de):where(.groot-scherm) { -webkit-hyphens: auto; }
 :where(html.groot-scherm) .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); }
 :where(html.groot-scherm) .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; line-height: 1.4; }
 :where(html.groot-scherm) .speeltijd-card .btn { min-height: calc(48px * var(--bz-ui)); padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
-:where(html.groot-scherm) .speeltijd-glass { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)) calc(8px * var(--bz-ui)); border: 0; border-radius: calc(14px * var(--bz-ui)); background: rgba(255, 255, 255, 0.86); box-shadow: 0 calc(2px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(40, 36, 92, 0.18); }
+:where(html.groot-scherm) .speeltijd-glass { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)) calc(8px * var(--bz-ui)); border: 0; border-radius: calc(14px * var(--bz-ui)); background: var(--bz-surface); box-shadow: 0 calc(2px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(40, 36, 92, 0.18); }
 :where(html.groot-scherm) .speeltijd-glass[data-corner="bl"], :where(html.groot-scherm) .speeltijd-glass[data-corner="tl"] { left: calc(calc(6px * var(--bz-ui)) + env(safe-area-inset-left, 0px)); }
 :where(html.groot-scherm) .speeltijd-glass[data-corner="br"], :where(html.groot-scherm) .speeltijd-glass[data-corner="tr"] { right: calc(calc(6px * var(--bz-ui)) + env(safe-area-inset-right, 0px)); }
 :where(html.groot-scherm) .speeltijd-glass[data-corner="tl"], :where(html.groot-scherm) .speeltijd-glass[data-corner="tr"] { top: calc(calc(6px * var(--bz-ui)) + env(safe-area-inset-top, 0px)); }

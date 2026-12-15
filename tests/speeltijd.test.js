@@ -183,3 +183,32 @@ test('zandloper: the drawing (no ids, url(#), <use>, styles or text), sand on to
   const level = (svg) => Number(svg.match(/<path d="M[\d.]+ ([\d.]+)H[\d.]+L20 27Z"/)[1]);
   assert.ok(level(glassSvg(0.9)) < level(glassSvg(0.5)) && level(glassSvg(0.5)) < level(glassSvg(0.1)));
 });
+
+test('zandloper: never more minutes than chosen, and on this device only (never in a transfer)', () => {
+  assert.equal(minutesLeft(-5 * 60000, 20), 20);
+  store.savePlayGlass(false);
+  assert.equal(store.loadPlayGlass(), false);
+  store.savePlayGlass('nee');
+  assert.equal(store.loadPlayGlass(), false, 'only a yes or no');
+  assert.equal('playGlass' in payloadOf(store.snapshot()).settings, false, 'not in Voortgang overzetten');
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'nl' }, purchase: {} };
+  assert.equal(store.mergeSaves(stored, { games: {}, settings: { playGlass: false } }, false).settings.playGlass, false, 'a choice made meanwhile wins');
+  const clean = sanitizePayload({ ...payloadOf(store.snapshot()), settings: { muted: false, lang: 'nl', playGlass: true } });
+  assert.equal('playGlass' in (clean.settings || {}), false);
+  const mine = { version: 1, games: {}, settings: { playGlass: false }, purchase: {} };
+  for (const merged of [mergeTransfer(mine, clean), replaceTransfer(mine, clean)]) assert.equal(merged.settings.playGlass, false);
+  store.savePlayGlass(true);
+});
+
+test('zandloper: the parent card and the setting have their words in every language, German says du', () => {
+  const all = allStrings();
+  for (const lang of ['nl', 'en', 'de']) {
+    for (const k of ['glassTitle', 'glassText', 'glassAria', 'left', 'leftOne', 'leftNone']) assert.ok(all[lang][`speeltijd.${k}`], `${lang} speeltijd.${k}`);
+    assert.doesNotMatch(all[lang]['speeltijd.glassText'], /\d/, 'no number for the child');
+  }
+  assert.match(all.de['speeltijd.glassText'], /\bTippe\b/);
+  assert.doesNotMatch(Object.values(all.de).filter((v) => typeof v === 'string').join(' '), /\bSie\b/);
+  const ui = readFileSync(new URL('../web/js/speeltijd-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /askParent\(\(\) => \{\s*if \(!card\.hidden \|\| !choice\(\)\)/, 'the minutes only behind the gate, and only while a time runs');
+  assert.match(ui, /glass\.inert = !\$\('#overlay'\)\.hidden/, 'out of reach under a card');
+});
