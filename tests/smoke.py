@@ -9577,7 +9577,8 @@ def tafelbord_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "tafelbord-de-dark-320x568.png"))
     bz_done(f"{label} 320x568", page, errors, foreign, problems)
     ctx.close()
-    # both boards (the big one in the full version) at 320x568, 568x320 and 844x390: every square and number 48 px,
+    # both boards (the big one in the full version) at 320x568, 568x320, 740x360, 780x360 (around where the board and
+    # the strips go side by side) and 844x390: every square and number 48 px,
     # nothing sideways, inside the board's own stage either
     fit_js = """() => { const st = document.querySelector('#tb-stage');
       const els = [...document.querySelectorAll('#tb-board .tb-cell, .tb-factor')];
@@ -9585,7 +9586,7 @@ def tafelbord_flow(browser, base, problems):
       return { small: els.filter((e) => Math.min(r(e).width, r(e).height) < 47.5).length,
         out: els.filter((e) => r(e).left < -0.5 || r(e).right > innerWidth + 0.5).length,
         stage: st.scrollWidth - st.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; }"""
-    for w, h in ((320, 568), (568, 320), (844, 390)):
+    for w, h in ((320, 568), (568, 320), (740, 360), (780, 360), (844, 390)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, csp=True, owned=True, release=TAFELS_ON)
         for board in ("groot", "klein"):
             page.evaluate(f"window.__bubbels.tafels.bord.start('{board}', 'samen', 5)")

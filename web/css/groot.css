@@ -1805,14 +1805,14 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (max-width: 359px) { :where(html.groot-scherm) #tb-stage { padding-left: calc(4px * var(--bz-ui)); padding-right: calc(4px * var(--bz-ui)); } }
 @media (max-width: 359px) { :where(html.groot-scherm) .tb-board[data-board="groot"] { gap: calc(4px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-tafels-bord { flex-direction: row; } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) #tb-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board top" "board strips" "board status"; gap: calc(6px * var(--bz-ui)) calc(14px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-top { grid-area: top; width: 100%; } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-board { grid-area: board; width: auto; grid-template-columns: repeat(var(--tb-cols), calc(48px * var(--bz-ui))); } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-board[data-board="klein"] { width: auto; grid-template-columns: repeat(3, calc(72px * var(--bz-ui))); } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-cell { height: calc(48px * var(--bz-ui)); } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-board[data-board="klein"] .tb-cell { height: calc(72px * var(--bz-ui)); } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-strips { grid-area: strips; width: 100%; } }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) { :where(html.groot-scherm) .tb-status { grid-area: status; } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) #tb-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board top" "board strips" "board status"; gap: calc(6px * var(--bz-ui)) calc(14px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-top { grid-area: top; width: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-board { grid-area: board; width: auto; grid-template-columns: repeat(var(--tb-cols), calc(48px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-board[data-board="klein"] { width: auto; grid-template-columns: repeat(3, calc(72px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-cell { height: calc(48px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-board[data-board="klein"] .tb-cell { height: calc(72px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-strips { grid-area: strips; width: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-status { grid-area: status; } }
 /* games/keuken/keuken.css */
 :where(html.groot-scherm) .ke-tile-svg { width: 100%; height: 100%; max-width: calc(108px * var(--bz-ui)); }
 :where(html.groot-scherm) .ke-menu-art { margin: 0 0 calc(8px * var(--bz-ui)); }

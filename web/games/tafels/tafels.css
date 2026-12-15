@@ -275,12 +275,13 @@
   .tb-board[data-board="groot"] { gap: 4px; }
 }
 
-/* sideways phones: the bar on the left (as in Tafels); stacked below 720 px wide, so nothing scrolls sideways */
+/* sideways phones: the bar on the left (as in Tafels); stacked below 780 px wide (the bar, the big board and a
+   strip need about 750 px side by side), so nothing scrolls sideways */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-tafels-bord { flex-direction: row; }
 }
 /* wide enough: the board left, the strips and the line right */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) {
   #tb-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board top" "board strips" "board status"; align-content: start; gap: 6px 14px; padding: 8px 12px; }
   .tb-top { grid-area: top; width: 100%; }
   .tb-board { grid-area: board; width: auto; grid-template-columns: repeat(var(--tb-cols), 48px); }
