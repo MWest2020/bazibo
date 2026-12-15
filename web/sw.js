@@ -489,7 +489,7 @@ const HASHES = {
   'js/main.js': '0bf55eaa3e736b49',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '4580e5395aaf7aff',
+  'js/i18n.js': '9f6c6bc0930cb77a',
   'js/games.js': 'c6e500d252c63b35',
   'js/release.js': '71724756fc3b0ad8',
   'js/endboard.js': '24aaa0f50be71cd0',

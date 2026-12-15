@@ -243,6 +243,17 @@ function renderLanguage() {
   $('#brand-tagline').textContent = BRAND.tagline[lang];
   $('#brand-lore').textContent = BRAND.lore[lang];
   translateDom(document);
+  // "€1 voor alles" under the home tiles, on the website only (#368, flag 'site-een-euro'; never in the apps: no price there)
+  if (isOn('site-een-euro') && !inApp(window)) {
+    let line = $('#home-one-euro');
+    if (!line) {
+      line = document.createElement('p');
+      line.id = 'home-one-euro';
+      line.className = 'site-links one-euro';
+      $('#games-link').closest('.site-links').before(line);
+    }
+    line.textContent = t('home.oneEuro');
+  }
   // the parents' pages are Dutch and English; German gets the English ones until it has its own (step 3)
   const nl = lang === 'nl';
   const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
