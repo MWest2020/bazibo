@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a7509fb289';
+const VERSION = 'bubbels-5d7e4baa58';
 const ASSETS = [
   './',
   'index.html',
@@ -511,7 +511,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '87915da99e04213b',
   'js/games.js': '16a93fe5706b3e48',
-  'js/release.js': '26c8f6533161497f',
+  'js/release.js': '3cf99617e278d0a1',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -866,7 +866,7 @@ const HASHES = {
   'games/tafels/bord.js': '8e89005c703a46a3',
   'games/tafels/meta.js': 'bbbea6fc1bb81173',
   'games/tafels/rules.js': 'b8c77c1272791fcc',
-  'games/tafels/strings.js': 'ad38260befcb4af1',
+  'games/tafels/strings.js': '1fdad6778c7a0d6e',
   'games/tafels/tafels.css': '80d708d80a81c744',
   'games/tafels/tafels.js': 'bb4fa6e9a5321a85',
   'games/winkel/art.js': '3009d3a4ce198fe2',
@@ -969,7 +969,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': 'ce45a5c855f58df5',
+  'sitemap.xml': 'f614ca191f7716ce',
   'css/legal.css': '8ddb3afc820903b1',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': '07e769837c286085',

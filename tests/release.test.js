@@ -106,9 +106,9 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
-// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels is a preview (#367);
-// tekenles (Leren tekenen) is a preview (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!").
-const WAITING = ['tafels', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'tekenles'];
+// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tekenles (Leren tekenen)
+// is a preview (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!").
+const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'tekenles'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -165,8 +165,12 @@ const LIVE_15_DEC = ['home-mijn-spelletjes', 'ouders-secties', 'weetjes', 'lachs
 // map, words and waste (#263, #261, #262), the toddler rule and Tafelstand (#366).
 const LIVE_15_DEC_BATCH2 = ['ouders-speeltijd', 'ouders-gratis', 'tafels-vraag', 'doku-meer', 'site-een-euro', 'site-naast-methode', 'bubbels-stijl', 'groot-breed', 'kaart-de', 'woorden-de', 'afval-de', 'peuterregel', 'tafelstand'];
 
+// Live on 15 Dec 2026 in the evening: Tafels with Tafelbord and Blikjes spuiten (#367) on Mark's "Leuk, maar kan het
+// blikje vallen? Dan live." (the can falls since #450), French and Spanish (#445) on his "Ja, ik spreek het niet. Mag live."
+const LIVE_15_DEC_EVENING = ['tafels', 'taal-fr', 'taal-es'];
+
 test("the parts Mark said live on 11, 12, 13, 14 and 15 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

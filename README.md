@@ -12,8 +12,9 @@ part; one €1 purchase opens every game. More in [About Bazibo](docs/explanatio
   outside the app's own origin (a Content Security Policy enforces it).
 - **Offline:** everything works without internet (service worker).
 - **PEGI 3.**
-- **Dutch, English and German:** it follows the device; Dutch is the fallback. German is live
-  since 8 Dec 2026 without the word games yet, which follow in steps ([Deutsch](docs/reference/i18n-de.md)).
+- **Dutch, English, German, French and Spanish:** it follows the device; Dutch is the fallback. German is live
+  since 8 Dec 2026 without the word games yet, which follow in steps ([Deutsch](docs/reference/i18n-de.md));
+  French and Spanish since 15 Dec 2026, the same way ([Français and Español](docs/reference/i18n-fr-es.md)).
 
 Play it: https://bazibo.nl/.
 
@@ -28,7 +29,7 @@ no age band of its own.
 | [Letters / Letters](docs/games/letters.md) | Learning | 4-7 | Learn the letters by sight: match a letter, find the first or a middle letter, build a word. |
 | [Egeltje / Little Hedgehog](docs/games/doolhof.md) | Learning | 4-8 | A hedgehog in a garden maze picks up the alphabet, a word or numbers in order. |
 | [Kangoeroe op de getallenlijn / Kangaroo Hops](docs/games/kangoeroe.md) | Learning | 5-8 | Adding and taking away by hops on a number line. |
-| [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss; Tafelbord, a board game with the tables against Bol or together; Blikjes spuiten, squirt the can with the answer (on acceptance first). |
+| [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss; Tafelbord, a board game with the tables against Bol or together; Blikjes spuiten, squirt the can with the answer. |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
