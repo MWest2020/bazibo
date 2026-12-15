@@ -25,6 +25,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell, optionCard } from '../../js/menu.js';
+import { tagAges, levelShown } from '../../js/ages.js';
 import { getLang } from '../../js/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -153,18 +154,19 @@ export function createPlaneten(shell) {
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('planeten.tierLine', { age: TIERS[tier].age, what: t(`planeten.tier.${tier}`) })));
+      const line = box.appendChild(menuLine(t('planeten.tierLine', { age: TIERS[tier].age, what: t(`planeten.tier.${tier}`) })));
       const art = document.createElement('div');
       art.className = 'pl-tier-art';
       art.innerHTML = tierArt(tier);
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = tier;
+      tagAges(TIERS[tier].age, line, art, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${tier}-${r}`;
         const isLocked = locked(tier);
         const k = isLocked ? 0 : got[id] || 0;
-        const next = !isLocked && !k && !nextMarked;
+        const next = !isLocked && !k && !nextMarked && levelShown(TIERS[tier].age);
         if (next) nextMarked = true;
         const b = levelCell({ num: r, stars: k, locked: isLocked, next });
         b.dataset.round = id;

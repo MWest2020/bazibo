@@ -24,6 +24,7 @@ import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
 import { PEUTERREGEL } from '../../js/peuter.js';
+import { tagAges, shownOr, levelShown } from '../../js/ages.js';
 
 const WILLEKEURIG = 'kralen-willekeurig';
 
@@ -90,7 +91,7 @@ export function createKralen(shell) {
       box.appendChild(cont);
     }
     if (!perAge()) {
-      const rtier = lastTier();
+      const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
       const rgrid = document.createElement('div');
       rgrid.className = 'level-grid klok-grid';
       rgrid.appendChild(
@@ -118,11 +119,12 @@ export function createKralen(shell) {
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = tier;
+      tagAges(TIERS[tier].age, line, art, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${tier}-${r}`;
         const isLocked = locked(tier);
         const k = isLocked ? 0 : got[id] || 0;
-        const next = !isLocked && !k && !nextMarked;
+        const next = !isLocked && !k && !nextMarked && levelShown(TIERS[tier].age);
         if (next) nextMarked = true;
         const b = levelCell({ num: r, stars: k, locked: isLocked, next });
         b.dataset.round = id;

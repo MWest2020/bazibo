@@ -61,6 +61,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
+import { tagAges, shownOr, applyAges } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -149,6 +150,7 @@ export function createKlok(shell) {
           cls: 'wide',
         });
         b.dataset.mode = mode;
+        tagAges(modeAge(mode), b); // Leeftijden (ages.js): a kind of round outside a parent's ages hides
         b.addEventListener('click', () => {
           tap();
           menuMode = mode;
@@ -157,13 +159,14 @@ export function createKlok(shell) {
         });
         box.appendChild(b);
       }
+      applyAges(box); // this level of the menu has no fold
       return;
     }
     const mode = menuMode;
     const got = stars();
     const done = randomDone();
     const tiers = tiersOf(mode);
-    const rtier = tiers.includes(lastTier()[mode]) ? lastTier()[mode] : tiers[0];
+    const rtier = shownOr(tiers.includes(lastTier()[mode]) ? lastTier()[mode] : tiers[0], tiers, (k) => tierAge(mode, k)); // Leeftijden: never a level outside a parent's ages
     const rgrid = document.createElement('div');
     rgrid.className = 'level-grid klok-grid';
     rgrid.appendChild(
@@ -180,10 +183,11 @@ export function createKlok(shell) {
     );
     box.appendChild(rgrid);
     for (const tier of tiers) {
-      box.appendChild(menuLine(t('klok.tierLine', { age: tierAge(mode, tier), what: tierWhat(mode, tier) })));
+      const line = box.appendChild(menuLine(t('klok.tierLine', { age: tierAge(mode, tier), what: tierWhat(mode, tier) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = `${mode}-${tier}`;
+      tagAges(tierAge(mode, tier), line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${mode}-${tier}-${r}`;
         const n = got[id] || 0;

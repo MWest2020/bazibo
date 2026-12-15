@@ -21,6 +21,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead, menuLine } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges, levelShown } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -118,12 +119,13 @@ export function createSlang(shell) {
       const head = menuHead(t(`slang.mode.${mode}`), { art: modeSvg(mode), sub: t(`slang.mode.${mode}Sub`), cls: 'slang-mode' });
       head.dataset.mode = mode;
       box.appendChild(head);
-      const nextOpen = ofMode.find((l) => !got[l.id] && !locked(l));
+      const nextOpen = ofMode.find((l) => !got[l.id] && !locked(l) && levelShown(TIERS[l.tier].age));
       for (const tier of Object.keys(TIERS)) {
         const group = ofMode.filter((l) => l.tier === tier);
         if (!group.length) continue;
-        box.appendChild(menuLine(t('slang.age', { age: TIERS[tier].age })));
+        const line = box.appendChild(menuLine(t('slang.age', { age: TIERS[tier].age })));
         const grid = document.createElement('div');
+        tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level for older children than a parent's ages hides
         grid.className = 'level-grid slang-grid';
         grid.appendChild(
           randomCard({

@@ -17606,6 +17606,112 @@ def gratis_flow(browser, base, problems):
         ctx.close()
 
 
+def leeftijd_flow(browser, base, problems):
+    """Leeftijden (flag 'ouders-leeftijd', with 'ouders-secties'; EduMilo's wish, Mark's mail of 15 Dec 2026), by real taps
+    at 390x844 under the real CSP: with the flag off a stored choice does nothing and the screen has no block; on, the
+    block has three bands of 48 px or more (axe), only 3-5 hides Tafels and keeps Verstoppertje, the last band is quiet,
+    Kralenketting's menu shows only its 3-5 level (6-7 and 8-10 not in the fold either), kept after a reload, and 8 and up
+    on again brings Tafels and Kralenketting's 8-10 back. Screenshots `shots/leeftijd-*`."""
+    label = "leeftijd"
+    base_flags = {**SECTIES_ON, "instellingen-tegels": True, "tafels": True}
+
+    def open_screen(page):
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='sections']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-sections.active")
+        page.wait_for_timeout(150)
+
+    def tiers_shown(page):
+        page.locator("#tile-kralen").scroll_into_view_if_needed()
+        page.locator("#tile-kralen").tap()
+        page.wait_for_selector("#screen-kralen-menu.active")
+        page.wait_for_timeout(250)
+        return page.evaluate("""[...document.querySelectorAll('#screen-kralen-menu .level-grid[data-tier]')].filter((g) => g.offsetParent && g.querySelector('.level-cell')).map((g) => g.dataset.tier)""")
+
+    # flag off: a stored choice does nothing, no block
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**base_flags, "ouders-leeftijd": False})
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.ages = ['3-5']; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
+    if not page.locator("#tile-tafels").is_visible():
+        problems.append(f"{label}: a stored 3-5 hides Tafels with the flag off")
+    open_screen(page)
+    if page.locator("#sections-ages").count():
+        problems.append(f"{label}: the block is there with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**base_flags, "ouders-leeftijd": True})
+    open_screen(page)
+    if not page.locator("#sections-ages").count():
+        problems.append(f"{label}: no block with the flag on")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    page.locator("#sections-ages").scroll_into_view_if_needed()
+    btns = page.locator("#sections-ages .seg-btn").all()
+    if len(btns) != 3:
+        problems.append(f"{label}: {len(btns)} bands, not three")
+    for b in btns:
+        bb = b.bounding_box()
+        if not bb or bb["width"] < 48 or bb["height"] < 48:
+            problems.append(f"{label}: a band is {bb}")
+        if b.get_attribute("aria-pressed") != "true":
+            problems.append(f"{label}: a band is off before any choice")
+    for band in ("6-7", "8-10"):
+        page.locator(f"#sections-ages [data-band='{band}']").tap()
+        page.wait_for_timeout(150)
+    pressed = page.evaluate("[...document.querySelectorAll('#sections-ages [data-band]')].map((b) => b.dataset.band + ':' + b.getAttribute('aria-pressed') + ':' + (b.getAttribute('aria-disabled') || ''))")
+    if pressed != ["3-5:true:true", "6-7:false:", "8-10:false:"]:
+        problems.append(f"{label}: after 6-7 and 8 off the bands are {pressed}")
+    page.locator("#sections-ages [data-band='3-5']").tap(force=True)  # aria-disabled: a real tap all the same
+    page.wait_for_timeout(150)
+    if page.get_attribute("#sections-ages [data-band='3-5']", "aria-pressed") != "true":
+        problems.append(f"{label}: the last band went off")
+    if "Minstens" not in page.inner_text("#sections-ages"):
+        problems.append(f"{label}: the last band does not say why it stays")
+    page.screenshot(path=str(SHOTS / "leeftijd-screen.png"))
+    found = {}
+    axe_check(page, "leeftijd", axe_source(), found)
+    for v in found["leeftijd"]:
+        if v["impact"] in AXE_FAILS:
+            problems.append(f"a11y leeftijd: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+    page.locator("#screen-sections [data-go='settings']").tap()
+    page.wait_for_selector("#screen-settings.active")
+    start_page(page, base + "/index.html?test", label)
+    if page.locator("#tile-tafels").is_visible():
+        problems.append(f"{label}: 3-5 still shows Tafels (6-10)")
+    if not page.locator("#tile-verstop").is_visible():
+        problems.append(f"{label}: 3-5 hides Verstoppertje (3-7)")
+    page.screenshot(path=str(SHOTS / "leeftijd-home-35.png"))
+    shown = tiers_shown(page)
+    if shown != ["t1"]:
+        problems.append(f"{label}: 3-5: Kralenketting shows the levels {shown}")
+    in_fold = page.locator("#screen-kralen-menu .full-fold .level-cell[data-round^='t2'], #screen-kralen-menu .full-fold .level-cell[data-round^='t3']").count()
+    if in_fold:
+        problems.append(f"{label}: 3-5: {in_fold} cells of 6-7 or 8-10 in the fold")
+    page.screenshot(path=str(SHOTS / "leeftijd-kralen-35.png"))
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.ages")
+    if saved != ["3-5"]:
+        problems.append(f"{label}: the save has ages {saved!r}")
+    start_page(page, base + "/index.html?test", label)
+    open_screen(page)
+    page.locator("#sections-ages [data-band='8-10']").tap()
+    page.wait_for_timeout(150)
+    start_page(page, base + "/index.html?test", label)
+    if not page.locator("#tile-tafels").is_visible():
+        problems.append(f"{label}: 3-5 and 8 and up hide Tafels (6-10)")
+    shown = tiers_shown(page)
+    # without the full version 6-7 and 8-10 are in the Volledige versie fold: there 8-10's rounds, never 6-7's
+    fold = page.evaluate("""[...document.querySelectorAll('#screen-kralen-menu .full-fold .level-cell[data-round]')].map((b) => b.dataset.round.split('-')[0])""")
+    if shown != ["t1"] or "t3" not in fold or "t2" in fold:
+        problems.append(f"{label}: 3-5 and 8 and up: Kralenketting shows the levels {shown}, in the fold {sorted(set(fold))}")
+    page.screenshot(path=str(SHOTS / "leeftijd-kralen-35-8.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
 def speeltijd_flow(browser, base, problems):
     """Rustig stoppen (#417, flag 'ouders-speeltijd'), 390x844 under the real CSP with Settings as tiles and a fake clock:
     flag off: no tile or block; on: the tile Speeltijd asks the gate, then Uit / 10 / 20 / 30 minuten; 10 chosen and
@@ -30570,7 +30676,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
+         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow),
+         "leeftijd": (leeftijd_flow,),
          "speeltijd": (speeltijd_flow, speeltijd_glas),
          "zandloper": (speeltijd_glas,),
          "voorlezen": (voorlezen_flow, voorlezen_headers, voorlezen_own_voice),
@@ -30804,6 +30911,7 @@ FULL_RUN = [
     ("secties_flow", secties_flow),
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
+    ("leeftijd_flow", leeftijd_flow),
     ("speeltijd_flow", speeltijd_flow),
     ("speeltijd_glas", speeltijd_glas),
     ("voorlezen_flow", voorlezen_flow),

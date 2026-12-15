@@ -1348,6 +1348,8 @@ html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5
 .full-fold-body > [hidden] { display: none; }
 /* a section the fold emptied (its heading too); a class, so no display rule of a game can beat it */
 .fold-emptied { display: none !important; }
+/* Leeftijden (ages.js, flag ouders-leeftijd): a level outside a parent's ages */
+.age-off { display: none !important; }
 /* inside the fold the one padlock on the fold says it all: no padlock on every button */
 .full-fold .level-cell.locked:not(.random-btn) > svg,
 .full-fold .locked > .lock,

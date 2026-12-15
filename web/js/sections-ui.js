@@ -9,6 +9,7 @@
 // calm line instead.
 
 import { canHide, readHidden, setSection, shownSections } from './sections.js';
+import { BANDS, bandOn, readAges, setBand } from './ages.js';
 
 /**
  * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (GROUPS of games.js), present() (the ids of
@@ -16,10 +17,12 @@ import { canHide, readHidden, setSection, shownSections } from './sections.js';
  * string), askParent, hideOverlay, show, tap, starting, onShow, onChange(hidden) (the home screen again).
  * onlyFree (optional, only with the flag 'ouders-gratis'): { get(), set(on), hidden() }, Alleen gratis spellen (#407): a
  * block under the sections with Aan / Uit, hidden while hidden() (the full version owned).
+ * ages (optional, only with the flag 'ouders-leeftijd'): { get(), set(list) }, Leeftijden (ages.js): a block under the
+ * sections with one toggle per age band (3-5, 6-7, 8 and up), at least one on.
  * Returns { hidden(): the list now, render }.
  */
 export function setupSections(deps) {
-  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null } = deps;
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null } = deps;
   const known = groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
@@ -75,7 +78,13 @@ export function setupSections(deps) {
     free.className = 'setting sections-free';
     free.id = 'sections-free';
   }
-  scroll.append(lead, list, ...(free ? [free] : []), say);
+  // Leeftijden (flag 'ouders-leeftijd'): one more block, only when main.js passed it
+  const agesBox = ages ? document.createElement('div') : null;
+  if (agesBox) {
+    agesBox.className = 'setting sections-ages';
+    agesBox.id = 'sections-ages';
+  }
+  scroll.append(lead, list, ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -138,8 +147,62 @@ export function setupSections(deps) {
       }
       list.append(row);
     }
+    if (agesBox) renderAges();
     if (free) renderFree();
   }
+
+  /** Leeftijden: its name, what it does, a toggle per band; the last band on is quiet and says why. */
+  function renderAges() {
+    const name = document.createElement('h3');
+    name.id = 'sections-ages-name';
+    name.textContent = t('sections.ages.title');
+    const text = document.createElement('p');
+    text.className = 'setting-text';
+    text.textContent = t('sections.ages.text');
+    const seg = document.createElement('div');
+    seg.className = 'seg sections-ages-seg';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-labelledby', name.id);
+    const chosen = readAges(ages.get());
+    const onCount = BANDS.filter((b) => bandOn(chosen, b.id)).length;
+    const last = document.createElement('p');
+    last.className = 'sections-note';
+    last.id = 'sections-ages-last';
+    for (const band of BANDS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'seg-btn';
+      b.dataset.band = band.id;
+      b.textContent = t(`sections.ages.band.${band.id}`);
+      const on = bandOn(chosen, band.id);
+      b.setAttribute('aria-pressed', String(on));
+      if (on && onCount === 1) {
+        b.setAttribute('aria-disabled', 'true');
+        b.setAttribute('aria-describedby', last.id);
+        last.textContent = t('sections.ages.last');
+      }
+      seg.append(b);
+    }
+    agesBox.replaceChildren(name, text, seg, ...(last.textContent ? [last] : []));
+  }
+  agesBox?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-band]');
+    if (!b || starting()) return;
+    tap();
+    const id = b.dataset.band;
+    if (b.getAttribute('aria-disabled') === 'true') {
+      say.textContent = '';
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(() => (say.textContent = t('sections.ages.last')), 30);
+      return;
+    }
+    const before = readAges(ages.get());
+    const next = setBand(before, id, b.getAttribute('aria-pressed') !== 'true');
+    if (next.join() === before.join()) return;
+    ages.set(next);
+    renderAges();
+    agesBox.querySelector(`[data-band="${id}"]`)?.focus({ preventScroll: true });
+  });
 
   /** Alleen gratis spellen: its name, what it does, Aan / Uit. */
   function renderFree() {

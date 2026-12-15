@@ -27,6 +27,7 @@ import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend ch
 
 export { tileSvg };
 import { uiScale } from '../../js/groot.js';
+import { tagAges, shownOr, levelShown } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -128,7 +129,7 @@ export function createWoordzoeker(shell) {
       });
       box.appendChild(cont);
     }
-    const rtier = lastTier();
+    const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
     const rgrid = document.createElement('div');
     rgrid.className = 'level-grid klok-grid';
     rgrid.appendChild(
@@ -147,15 +148,16 @@ export function createWoordzoeker(shell) {
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('woordzoeker.tierLine', { age: TIERS[tier].age, what: t(`woordzoeker.tier.${tier}`) })));
+      const line = box.appendChild(menuLine(t('woordzoeker.tierLine', { age: TIERS[tier].age, what: t(`woordzoeker.tier.${tier}`) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = tier;
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${tier}-${r}`;
         const isLocked = locked(tier);
         const k = isLocked ? 0 : got[id] || 0;
-        const next = !isLocked && !k && !nextMarked;
+        const next = !isLocked && !k && !nextMarked && levelShown(TIERS[tier].age);
         if (next) nextMarked = true;
         const b = levelCell({ num: r, stars: k, locked: isLocked, next });
         b.dataset.round = id;

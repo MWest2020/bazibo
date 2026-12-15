@@ -4,6 +4,7 @@
 // own click handlers (the offer, or OK on the web) keep working; each keeps the heading of the
 // section it came from. With the full version there is nothing locked and so no fold.
 import { t } from './i18n.js';
+import { applyAges } from './ages.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const CHEVRON = '<path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -58,7 +59,9 @@ export function foldLocked(box, { selector = '.locked', into = box } = {}) {
   // what an earlier call emptied comes back first: a menu kept in the page (Bubbels' grids and its
   // "Willekeurig" heading) is refilled by the game after a purchase or a restore
   for (const el of box.querySelectorAll('.fold-emptied')) el.classList.remove('fold-emptied');
-  const items = [...box.querySelectorAll(selector)].filter((el) => !el.closest('.full-fold'));
+  // Leeftijden (ages.js, flag 'ouders-leeftijd'): the levels outside a parent's ages hide, and stay out of the fold
+  applyAges(box);
+  const items = [...box.querySelectorAll(selector)].filter((el) => !el.closest('.full-fold') && !el.closest('.age-off'));
   if (!items.length) return null;
 
   const fold = document.createElement('details');
