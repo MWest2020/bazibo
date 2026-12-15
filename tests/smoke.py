@@ -9234,12 +9234,14 @@ def tf_next(page, i):
 
 
 def tafels_hidden(browser, base, problems):
-    """Tafels while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
-    under the real CSP: no tile, Leren as before (Kangoeroe in it), no way in by #tafels-menu or ?game=tafels, and
-    without ?test the smoke test's own flags do nothing."""
+    """Tafels while its release flag is off (forced off with ?test now that it is true, as a kill leaves it; while it was
+    'test' also without ?test, where the smoke test's own flags do nothing), at 390x844 under the real CSP: no tile,
+    Leren as before (Kangoeroe in it), no way in by #tafels-menu or ?game=tafels."""
     label = "tafels hidden"
     off = flag_off("tafels")
-    for url in ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu"):
+    # live (true since Mark's "Dan live.", 15 Dec 2026): only ?test can force it off, as a kill leaves it
+    urls = ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu")
+    for url in urls if off else [u for u in urls if "test" in u]:
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"tafels": False}))  # forced off, as a kill leaves it
