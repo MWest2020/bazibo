@@ -161,7 +161,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 
 ### Children first: calm, finishable, accessible
 
-- Calm: no timers, nothing harder by speed, never "wrong" (no red flash, no harsh sound, no "fout").
+- Calm: no timers, nothing harder by speed, never "wrong" (no red flash, no harsh sound, no "fout"). The one clock a
+  child sees is Rustig stoppen's zandlopertje (Mark, 15 Dec 2026: "ik vroeg een zandloper als klok"): sand only, never
+  a number, a ticking or a flash, only while a parent set a play time (flag `'ouders-speeltijd'`).
   Stars count mistakes, extra tries or help, never time. The one exception is Kleurenkermis's Race:
   opt-in in its menu (Rustig stays the default), full version only, a wrong tap only pauses that child
   (`PAUSE_MS`) and never costs points, the end places everyone cheerfully. No other game gets a race or
