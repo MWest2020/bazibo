@@ -281,8 +281,9 @@ jobs:
             node tools/partner-registry.mjs ledger --ledger "$RUNNER_TEMP/ledger.csv" --partners "$RUNNER_TEMP/partners.tsv" --dir "$RUNNER_TEMP/out" \
               --version "$NAME" --code "$CODE" --commit "$SHA" --release "$TAG" --date "$when" > "$RUNNER_TEMP/ledger.new"
             if cmp -s "$RUNNER_TEMP/ledger.csv" "$RUNNER_TEMP/ledger.new"; then echo "the ledger has these APKs already"; exit 0; fi
-            # the body through stdin (a large ledger would not fit in one argument)
-            jq -n --rawfile c <(base64 -w0 "$RUNNER_TEMP/ledger.new") --arg m "ledger: $TAG ($CODE)" --arg s "${blob:-}" \
+            # the body through a file (a large ledger would not fit in one argument; a failed base64 stops here)
+            base64 -w0 "$RUNNER_TEMP/ledger.new" > "$RUNNER_TEMP/ledger.b64"
+            jq -n --rawfile c "$RUNNER_TEMP/ledger.b64" --arg m "ledger: $TAG ($CODE)" --arg s "${blob:-}" \
               '{branch: "main", message: $m, content: $c} + (if $s == "" then {} else {sha: $s} end)' > "$RUNNER_TEMP/ledger.put.json"
             if gh api -X PUT "repos/$RELEASES_REPO/contents/ledger.csv" --input "$RUNNER_TEMP/ledger.put.json" > /dev/null; then
               echo "Recorded in the private repository's ledger.csv." >> "$GITHUB_STEP_SUMMARY"
