@@ -33,7 +33,7 @@ belofte heel:
   zonder Google Play krijgen geen WebView-updates via Play: geef ons de WebView-versie van uw
   image door, dan controleren wij de app daarop. Minimaal WebView 105 (Chromium 105, uit 2022);
   op een oudere WebView kloppen een paar schermen niet.
-- Zet de APK als gewone app op het apparaat (bijvoorbeeld `adb install bazibo-partner.apk` of uw
+- Zet de APK als gewone app op het apparaat (bijvoorbeeld `adb install bazibo-partner-<partner>.apk` of uw
   eigen provisioning), of als systeemapp in het image. De app heeft geen bijzondere of
   systeemrechten nodig.
 - Camera en microfoon hoeven niet vooraf te worden toegekend; een apparaat zonder camera of
@@ -50,7 +50,9 @@ winkels is 1.19.0 voor u). Wanneer u een update op uw apparaten zet, spreken we 
 
 **Licentie.** Volgens het contract. De partnerversie is alleen voor de apparaten van de partner
 en mag daarbuiten niet worden verspreid. Dat gaat over deze ondertekende partnerversie en de naam
-en het merk Bazibo; de broncode zelf is open source (MIT).
+en het merk Bazibo; de broncode zelf is open source (MIT). Elke partner krijgt een eigen APK, met de
+naam van de partner onder Over Bazibo; wij houden bij welke APK aan wie is geleverd. De app leest
+daarvoor niets van het kind en stuurt niets.
 
 ## English
 
@@ -81,7 +83,7 @@ promise whole:
   Google Play get no WebView updates through Play: tell us the WebView version of your image and
   we check the app against it. At least WebView 105 (Chromium 105, from 2022); on an older WebView a
   few screens are not right.
-- Install the APK as a normal app (for example `adb install bazibo-partner.apk` or your own
+- Install the APK as a normal app (for example `adb install bazibo-partner-<partner>.apk` or your own
   provisioning), or as a system app in the image. The app needs no special or system permissions.
 - Camera and microphone need not be granted in advance; a device without a camera or a microphone
   can install the app as usual.
@@ -96,7 +98,9 @@ in the stores is 1.19.0 for you). When you put an update on your devices is by a
 
 **Licence.** As set out in the contract. The partner build is for the partner's own devices only
 and may not be redistributed outside them. That covers this signed partner build and the Bazibo
-name and brand; the source code itself is open source (MIT).
+name and brand; the source code itself is open source (MIT). Each partner gets an APK of its own,
+with the partner's name under About Bazibo; we keep a record of which APK went to whom. For that the
+app reads nothing of the child and sends nothing.
 
 ---
 

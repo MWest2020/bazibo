@@ -48,7 +48,7 @@ How the full version is built in:
   anything else there (npm test, ci.yml, the fastlane build lane, ios.yml), and
   `tests/partner-build.test.js` proves it.
 - `tools/build-partner-apk.sh` writes the partner's own copy,
-  `export const PARTNER_BUILD = { full: true, name: "<partner>" };`, into the partner flavour's
+  `export const PARTNER_BUILD = { full: true, name: "<partner>", … };`, into the partner flavour's
   assets (`android/app/src/partner/assets/public/js/`, gitignored), which override the main assets
   in that flavour only. It is a build-time constant: nothing a user can set turns it on.
 - `unlock.js` honours it only inside the Android app (`partnerFullOn`: the flag and the Capacitor
@@ -56,7 +56,8 @@ How the full version is built in:
   nothing cached, nothing asked of a store), hides the full-version block in Settings and every
   `data-sales` text, and adds one line under Over Bazibo: "Partnerversie voor <naam>: alle spellen
   zijn open." (the name from the build; without one, "Partnerversie: alle spellen zijn open.").
-  That line makes a copy that turns up elsewhere traceable.
+  That line makes a copy that turns up elsewhere traceable (below, [one APK per
+  partner](#one-apk-per-partner)).
 - The smoke part `partner` (`tests/smoke.py partner`) runs a stand-in partner app in Chromium:
   every game's first screen with nothing locked, nothing to buy, the About line, no request outside
   the app, no page error; the same file on the website opens nothing.
@@ -107,6 +108,16 @@ Why at Play's PUBLISHED and not at the submission: "gelijk lopen" means the part
 store gives, when the store gives it; a version still in review can be refused or changed. The App
 Store does not hold it back: the partner's devices are Android.
 
+### One APK per partner
+
+Mark, 15 Dec 2026 (partner-releases#2, the option "naam": "4. Is ok"): every partner gets an APK of
+its own, with its name in Over Bazibo, so a copy that turns up somewhere can be traced to the partner
+it was made for. Nothing is locked: the APK works on any device, reads nothing of the child and sends
+nothing. The list of partners (`partners.json`) and the record of every APK made (`ledger.csv`) are
+in the private repository `MWest2020/bazibo-partner-releases`, never here; its README says how to add a
+partner and how to trace a copy. The workflow reads the list at every run and masks the partners in
+this public repository's logs.
+
 What the workflow does:
 
 1. **Which commit, which version** (`tools/partner-store-version.sh`). The input `version` (x.y.z)
@@ -121,7 +132,8 @@ What the workflow does:
    code that is not above every other published partner release's (drafts are never installed).
 3. **Build.** `tools/build-partner-apk.sh`: a throwaway worktree of the store commit, the partner
    flavour from the workflow's own commit laid over it, `npm ci`, cordova-plugin-purchase taken out,
-   `npx cap sync android`, the partner's `partner-build.js`, `assemblePartnerRelease`.
+   `npx cap sync android`, the partner's `partner-build.js`, `assemblePartnerRelease`; once per
+   active partner of the private list, each with its own name.
 4. **Checks** (`tools/check-partner-apk.py`, all must pass): package, label, version, minSdk, not
    debuggable; only the allowed permissions (no `com.android.vending.BILLING`); no class of Play
    Billing, Google Play services, Firebase, Play Core or the purchase plugin in the dex files, and
@@ -148,12 +160,13 @@ What the workflow does:
    429, and the PR job keeps Gradle's downloads in an Actions cache.
 6. **Private output.** This repository is public, and so are its Actions artifacts: nothing of the
    APK is uploaded here. The release `partner-<version>` (title "Bazibo partner <version>", with
-   `bazibo-partner.apk` and `SHA256SUMS`, the commit, both version codes and the digest in its notes)
-   goes to the **private** repository `MWest2020/bazibo-partner-releases`, with a fine-grained token
-   in the secret `PARTNER_RELEASES_TOKEN` (environment `partner`).
+   one `bazibo-partner-<partner>.apk` per partner and `SHA256SUMS`, the commit, both version codes and
+   the digests in its notes) goes to the **private** repository `MWest2020/bazibo-partner-releases`,
+   with a fine-grained token in the secret `PARTNER_RELEASES_TOKEN` (environment `partner`). Before
+   the draft is made, every APK is recorded in that repository's `ledger.csv`.
 7. **One release per version.** Right before it makes the draft the workflow looks again (the build
    takes minutes), and afterwards it checks that its draft is the only release with that tag and that
-   the uploaded APK has the digest it built. A run for a version that has a draft already does
+   the uploaded APKs have the digests it built. A run for a version that has a draft already does
    nothing (or, with `publish`, publishes it); a published one is never touched.
 8. **Publish.** With `publish`: the draft must carry the version code asked for and an APK whose
    digest is the one in its notes (what was built and checked); then it is published and marked
@@ -193,8 +206,12 @@ the agent host, from a checkout of main with the store tags, the partner key in 
 git fetch -q origin '+refs/tags/store/*:refs/tags/store/*' '+refs/tags/prod/*:refs/tags/prod/*'
 eval "$(tools/partner-store-version.sh 1.19.0 | grep -E '^(sha|code|name)=')"
 tools/build-partner-apk.sh --sha "$sha" --out /tmp/partner-$name --version-code "$code" --version-name "$name" \
+  --partner-name "<name>" --partner-marker "<marker>" \
   --expect-cert 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
 ```
+
+Once per partner, with the name and marker from the private repository's `partners.json`; record each
+APK in its `ledger.csv` (its README) before it goes anywhere.
 
 Then a release with the same tag, title and notes as the workflow's (`gh release create
 partner-<version> --repo MWest2020/bazibo-partner-releases --draft ...`), published only once Play has
@@ -237,13 +254,9 @@ releases themselves follow the store without asking him (his decision of 13 Dec 
 1. A store release: at its submission the partner APK becomes a draft; when Google Play has published
    the version it is published as Latest in
    https://github.com/MWest2020/bazibo-partner-releases/releases.
-2. The partner gets it:
-   - **default: read access to the private repository.** Once: Settings, Collaborators, Add
-     people, the partner's GitHub account, role Read. They see the published releases and
-     download `bazibo-partner.apk` and `SHA256SUMS`. Taking access away is one click. From then on
-     every store release is a new release they can see.
-   - **or Mark sends the APK himself**: from the release, through a file share with an expiry date
-     (for example Nextcloud with a password and an expiry). No GitHub account needed.
+2. The partner gets **only its own APK**, `bazibo-partner-<partner>.apk`, through a link with an
+   expiry date (for example Nextcloud with a password and an expiry); no GitHub account needed.
+   Read access to the private repository would show every partner's APK, so a partner gets none.
 
 **Rolling back**: a partner release that is not right: turn it back into a draft (`gh release edit
 partner-<version> --repo MWest2020/bazibo-partner-releases --draft=true`) or delete it, so it cannot be
@@ -256,8 +269,8 @@ with its partner release; the fix comes with the next store release, as for Play
 
 The details are in [Bazibo for hardware partners](partner-apk-partner.md). In short:
 
-- **Preloading**: install `bazibo-partner.apk` as a normal user app in the factory image or by
-  `adb install`; check it first: `sha256sum -c SHA256SUMS`. It works on Android 7.0 (API 24) and
+- **Preloading**: install its `bazibo-partner-<partner>.apk` as a normal user app in the factory image or by
+  `adb install`; check it first: `sha256sum -c --ignore-missing SHA256SUMS`. It works on Android 7.0 (API 24) and
   later without Google Play or Google Play services. It needs Android System WebView **105 or
   newer** (Chromium 105, 2022: Woordzoeker uses container queries and Planeten `:has()`; DJ-set's
   `color-mix` has a fallback). A device without Google Play gets WebView updates only from its maker,
@@ -279,11 +292,9 @@ The details are in [Bazibo for hardware partners](partner-apk-partner.md). In sh
 
 ## Open
 
-- The leak risk: a fully open APK that leaks gives anyone the full Bazibo for free. Mitigations
-  are Mark's choice (issue with `waiting-on-mark`): none (the contract covers it), a local check of
-  the device brand and model (on the device only, nothing stored or sent), or the partner's name in
-  Over Bazibo (built: set the variable `PARTNER_NAME` in the environment `partner`).
-  Default: the name in About plus the contract.
+- The leak risk: a fully open APK that leaks gives anyone the full Bazibo for free. Mark chose on 15
+  Dec 2026 (partner-releases#2): [one APK per partner](#one-apk-per-partner) with its name in Over
+  Bazibo, plus the contract; no lock on the device.
 - The WebView version in the partner's image (105 or newer, above): ask for it.
 - The licence: the code is MIT, so the contract's "no passing it on" covers our signed partner build
   and the Bazibo name and brand, not the code.

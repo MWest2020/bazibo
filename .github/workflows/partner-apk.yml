@@ -7,6 +7,10 @@
 #   - at the store submission, run with `version`: a DRAFT (built and tested before the store says yes);
 #   - when Google Play has PUBLISHED that version, run with `version` and `publish`: the draft is published
 #     as Latest (made first if there is none). So the partner never has a version the store does not.
+# One APK per partner (partner-releases#2, Mark 15 Dec 2026: "4. Is ok"): each with the partner's name in
+# Over Bazibo and the partner's own build id, from the private repository's partners.json; every APK made
+# is recorded in its ledger.csv, so a copy that turns up can be traced (its README). The partners' names
+# and ids are masked in this public repository's logs.
 # The private repository's access is Mark's: a partner sees a release only when he gives them access.
 #
 # Nothing of the APK is ever uploaded here: this repository is public, and so are its Actions artifacts.
@@ -49,6 +53,7 @@ on:
       - 'tools/partner-emulator.mjs'
       - 'tools/partner-log.mjs'
       - 'tools/partner-store-version.sh'
+      - 'tools/partner-registry.mjs'
       - '.github/workflows/partner-apk.yml'
 permissions:
   contents: read
@@ -148,7 +153,7 @@ jobs:
       - name: build the debuggable twin
         env:
           SHA: ${{ needs.pick.outputs.sha || github.sha }}
-        run: tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/twin" --version-code 1 --version-name 0.0.0-test --partner-name Testpartner --debug
+        run: tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/twin" --version-code 1 --version-name 0.0.0-test --partner-name Testpartner --partner-marker 0123456789abcdef --debug
       - name: KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -170,11 +175,12 @@ jobs:
           script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/twin/bazibo-partner.apk" --partner-name Testpartner --ui --expect "$EXPECT" ${{ github.event_name == 'pull_request' && '--night' || '' }}
 
   release:
-    # the signed APK, its checks, a start on the emulator, then the release (a draft, published at once with publish)
+    # one signed APK per partner, their checks, a start on the emulator, the ledger, then the release (a
+    # draft, published at once with publish)
     if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.action == 'build' && needs.test.result == 'success' }}
     needs: [pick, test]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     environment: partner # its secrets exist for the branch main only
     env:
       SHA: ${{ needs.pick.outputs.sha }}
@@ -183,7 +189,6 @@ jobs:
       NAME: ${{ needs.pick.outputs.name }}
       STORE_CODE: ${{ needs.pick.outputs.store_code }}
       RELEASE: ${{ needs.pick.outputs.release }}
-      PARTNER_NAME: ${{ vars.PARTNER_NAME }}
       EXPECT: ${{ inputs.expect }}
     outputs:
       made: ${{ steps.draft.outputs.made }}
@@ -200,7 +205,16 @@ jobs:
           java-version: 21
       - name: Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
-      - name: build and check the signed APK
+      - name: the partners (partners.json in the private repository; masked in this public log)
+        env:
+          GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::No PARTNER_RELEASES_TOKEN in the environment partner: the partner list is in $RELEASES_REPO (docs/how-to/partner-apk.md)"; exit 1; }
+          umask 077
+          gh api -H 'Accept: application/vnd.github.raw' "repos/$RELEASES_REPO/contents/partners.json?ref=main" > "$RUNNER_TEMP/partners.json"
+          node tools/partner-registry.mjs list "$RUNNER_TEMP/partners.json" "$RUNNER_TEMP/partners.tsv"
+          rm "$RUNNER_TEMP/partners.json"
+      - name: build and check one signed APK per partner
         env:
           KEYSTORE_B64: ${{ secrets.PARTNER_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.PARTNER_KEYSTORE_PASSWORD }}
@@ -214,22 +228,26 @@ jobs:
           # the password is letters and digits only (docs/how-to/partner-apk.md), so Java's Properties reads it as written
           printf 'storeFile=partner-release.jks\nstorePassword=%s\nkeyAlias=partner\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$key/partner-keystore.properties"
           [ "$CODE" -gt "$MIN" ] || { echo "::error::version code $CODE is not above the last published partner release's $MIN"; exit 1; }
-          BAZIBO_PARTNER_KEYSTORE_PROPERTIES="$key/partner-keystore.properties" tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/out" \
-            --version-code "$CODE" --version-name "$NAME" --partner-name "$PARTNER_NAME" --expect-cert "$PARTNER_CERT"
-          rm -rf "$key"
-          {
-            echo "Built and checked: \`bazibo-partner.apk\` $NAME ($CODE), signed with the partner key \`$PARTNER_CERT\`."
-            echo
-            echo '```'
-            cat "$RUNNER_TEMP/out/SHA256SUMS"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/out"
+          n=0
+          # one APK per partner: the same commit and code, its own name and build id in js/partner-build.js
+          while IFS=$'\t' read -r id pname marker; do
+            BAZIBO_PARTNER_KEYSTORE_PROPERTIES="$key/partner-keystore.properties" tools/build-partner-apk.sh --sha "$SHA" --out "$RUNNER_TEMP/build/$id" \
+              --version-code "$CODE" --version-name "$NAME" --partner-name "$pname" --partner-marker "$marker" --expect-cert "$PARTNER_CERT" < /dev/null
+            mv "$RUNNER_TEMP/build/$id/bazibo-partner.apk" "$RUNNER_TEMP/out/bazibo-partner-$id.apk"
+            n=$((n + 1))
+          done < "$RUNNER_TEMP/partners.tsv"
+          rm -rf "$key" "$RUNNER_TEMP/build"
+          [ "$n" -gt 0 ] || { echo "::error::no partner APK built"; exit 1; }
+          # sorted by name, byte order (the job publish rebuilds it from the notes the same way)
+          (cd "$RUNNER_TEMP/out" && printf '%s\n' bazibo-partner-*.apk | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+          echo "Built and checked: $n partner APK(s) $NAME ($CODE), signed with the partner key \`$PARTNER_CERT\` (names, ids and digests: the draft in the private repository)." >> "$GITHUB_STEP_SUMMARY"
       - name: KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: the signed APK on an AOSP emulator (started, everything open, the screen read by taps)
+      - name: each partner's signed APK on an AOSP emulator (started, everything open, the screen read by taps)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -239,7 +257,35 @@ jobs:
           ram-size: 4096M
           # guest-side rendering: with swiftshader_indirect the emulator went offline as soon as the WebView drew (9 Dec 2026)
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
-          script: node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner.apk" --partner-name "$PARTNER_NAME" --ui --expect "$EXPECT"
+          # one line (the runner gives each line its own sh): every partner's APK in turn, its own name in Over Bazibo
+          script: bash -c 'while IFS="$(printf "\t")" read -r id pname marker; do node tools/partner-emulator.mjs --apk "$RUNNER_TEMP/out/bazibo-partner-$id.apk" --partner-name "$pname" --ui --expect "$EXPECT" < /dev/null || exit 1; done < "$RUNNER_TEMP/partners.tsv"'
+      - name: the ledger (ledger.csv in the private repository; every APK made, before it can leave this runner)
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PARTNER_RELEASES_TOKEN }}
+        run: |
+          # append-only, through the contents API; again from the start when someone else wrote it meanwhile
+          when=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for try in 1 2 3; do
+            if gh api "repos/$RELEASES_REPO/contents/ledger.csv?ref=main" > "$RUNNER_TEMP/ledger.json" 2> "$RUNNER_TEMP/ledger.err"; then
+              jq -r .content "$RUNNER_TEMP/ledger.json" | base64 -d > "$RUNNER_TEMP/ledger.csv"
+              blob=(-f "sha=$(jq -r .sha "$RUNNER_TEMP/ledger.json")")
+            elif grep -q 'HTTP 404' "$RUNNER_TEMP/ledger.err"; then
+              : > "$RUNNER_TEMP/ledger.csv"; blob=()
+            else
+              cat "$RUNNER_TEMP/ledger.err" >&2; exit 1
+            fi
+            node tools/partner-registry.mjs ledger --ledger "$RUNNER_TEMP/ledger.csv" --partners "$RUNNER_TEMP/partners.tsv" --dir "$RUNNER_TEMP/out" \
+              --version "$NAME" --code "$CODE" --commit "$SHA" --release "$TAG" --date "$when" > "$RUNNER_TEMP/ledger.new"
+            if cmp -s "$RUNNER_TEMP/ledger.csv" "$RUNNER_TEMP/ledger.new"; then echo "the ledger has these APKs already"; exit 0; fi
+            if gh api -X PUT "repos/$RELEASES_REPO/contents/ledger.csv" -f branch=main -f "message=ledger: $TAG ($CODE)" \
+                -f "content=$(base64 -w0 "$RUNNER_TEMP/ledger.new")" "${blob[@]}" > /dev/null; then
+              echo "Recorded in the private repository's ledger.csv." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep $((try * 5))
+          done
+          echo "::error::could not write ledger.csv in $RELEASES_REPO: no release without its record"; exit 1
       - name: the release, a draft (published by the job publish)
         id: draft
         if: env.RELEASE == 'true'
@@ -255,25 +301,27 @@ jobs:
             echo "::error::$TAG got a release in $RELEASES_REPO while this built: no second one" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          sum=$(cut -d' ' -f1 "$RUNNER_TEMP/out/SHA256SUMS")
           prod=$(git tag -l 'prod/*' --points-at "$SHA" --sort=-refname | sed -n 1p)
-          cat > "$RUNNER_TEMP/notes.md" <<EOF
-          Bazibo partner APK $NAME: the same version and the same content as Bazibo $NAME in the stores, built from \`$SHA\` (store/$NAME, $prod). Everything is open; no Google Play.
-
-          versionName: $NAME
-          versionCode: $CODE
-          the store's version code: $STORE_CODE (the partner's is 1000000 higher)
-          package: work.westerweel.bazibo.partner
-          signing certificate SHA-256: $PARTNER_CERT
-          bazibo-partner.apk SHA-256: $sum
-
-          Checked (tools/check-partner-apk.py) and tried on an Android emulator without Google APIs: started, nothing for sale, the partner line under Over Bazibo.
-          Published when Google Play has published $NAME (docs/how-to/partner-apk.md in MWest2020/bazibo); until then a draft.
-
-          Verify: \`sha256sum -c SHA256SUMS\`
-          EOF
+          {
+            echo "Bazibo partner APKs $NAME, one per partner: the same version and the same content as Bazibo $NAME in the stores, built from \`$SHA\` (store/$NAME, $prod). Everything is open; no Google Play. Each partner gets only its own APK (README: tracing a copy)."
+            echo
+            echo "versionName: $NAME"
+            echo "versionCode: $CODE"
+            echo "the store's version code: $STORE_CODE (the partner's is 1000000 higher)"
+            echo "package: work.westerweel.bazibo.partner"
+            echo "signing certificate SHA-256: $PARTNER_CERT"
+            while IFS=$'\t' read -r id pname marker; do
+              echo "bazibo-partner-$id.apk SHA-256: $(sha256sum < "$RUNNER_TEMP/out/bazibo-partner-$id.apk" | cut -d' ' -f1)"
+              echo "partner $id: $pname (build id $marker)"
+            done < "$RUNNER_TEMP/partners.tsv"
+            echo
+            echo "Checked (tools/check-partner-apk.py) and tried on an Android emulator without Google APIs: started, nothing for sale, the partner's line under Over Bazibo. Recorded in ledger.csv."
+            echo "Published when Google Play has published $NAME (docs/how-to/partner-apk.md in MWest2020/bazibo); until then a draft."
+            echo
+            echo "Verify: \`sha256sum -c --ignore-missing SHA256SUMS\`"
+          } > "$RUNNER_TEMP/notes.md"
           url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/out/bazibo-partner.apk" "$RUNNER_TEMP/out/SHA256SUMS")
+            --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/out/bazibo-partner-*.apk "$RUNNER_TEMP/out/SHA256SUMS")
           mine > "$RUNNER_TEMP/mine.json"
           mine=$(jq -r --arg u "$url" 'map(select(.html_url == $u)) | first | .id // empty' "$RUNNER_TEMP/mine.json")
           [ -n "$mine" ] || { echo "::error::the draft $url is not in $RELEASES_REPO"; exit 1; }
@@ -284,11 +332,12 @@ jobs:
             echo "::error::$TAG got another release while this one was made: this draft ($mine) removed again" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          got=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "bazibo-partner.apk") | .digest')
-          sums=$(gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | select(.name == "SHA256SUMS") | .digest')
-          if [ "$got" != "sha256:$sum" ] || [ "$sums" != "sha256:$(sha256sum < "$RUNNER_TEMP/out/SHA256SUMS" | cut -d' ' -f1)" ]; then
+          # every uploaded file is what was built: name and digest, nothing more, nothing less
+          gh api "repos/$RELEASES_REPO/releases/$mine" --jq '.assets[] | "\(.name) \(.digest)"' | LC_ALL=C sort > "$RUNNER_TEMP/got.txt"
+          (cd "$RUNNER_TEMP/out" && for f in bazibo-partner-*.apk SHA256SUMS; do echo "$f sha256:$(sha256sum < "$f" | cut -d' ' -f1)"; done) | LC_ALL=C sort > "$RUNNER_TEMP/want.txt"
+          if ! cmp -s "$RUNNER_TEMP/got.txt" "$RUNNER_TEMP/want.txt"; then
             gh api -X DELETE "repos/$RELEASES_REPO/releases/$mine" > /dev/null || true
-            echo "::error::the uploaded APK ($got) or SHA256SUMS ($sums) is not what was built: the draft removed again"; exit 1
+            echo "::error::the uploaded files are not what was built: the draft removed again"; exit 1
           fi
           echo "made=true" >> "$GITHUB_OUTPUT"
           echo "Draft release: $url" >> "$GITHUB_STEP_SUMMARY"
@@ -318,18 +367,22 @@ jobs:
           # saved in GitHub's web editor)
           body=$(jq -r '.[0].body // ""' "$RUNNER_TEMP/mine.json" | tr -d '\r')
           grep -qx "versionCode: $CODE" <<< "$body" || { echo "::error::the draft of $TAG is not versionCode $CODE"; exit 1; }
-          sum=$(sed -n 's/^bazibo-partner\.apk SHA-256: \([0-9a-f]\{64\}\)$/\1/p' <<< "$body")
-          got=$(jq -r '.[0].assets[] | select(.name == "bazibo-partner.apk") | .digest' "$RUNNER_TEMP/mine.json")
+          # one line `<apk> SHA-256: <digest>` per APK (one per partner; before 15 Dec 2026 one bazibo-partner.apk)
+          sed -n 's/^\(bazibo-partner\(-[a-z0-9-]*\)\?\.apk\) SHA-256: \([0-9a-f]\{64\}\)$/\3  \1/p' <<< "$body" > "$RUNNER_TEMP/notes.sums"
+          [ -s "$RUNNER_TEMP/notes.sums" ] || { echo "::error::the draft of $TAG names no APK digest"; exit 1; }
+          # SHA256SUMS as the build wrote it (sorted by name), and every APK asset with its digest from the notes
+          want=$(LC_ALL=C sort -b -k2,2 "$RUNNER_TEMP/notes.sums" | sha256sum | cut -d' ' -f1)
+          awk '{ print $2 " sha256:" $1 }' "$RUNNER_TEMP/notes.sums" | LC_ALL=C sort > "$RUNNER_TEMP/want.txt"
+          jq -r '.[0].assets[] | select(.name | endswith(".apk")) | "\(.name) \(.digest)"' "$RUNNER_TEMP/mine.json" | LC_ALL=C sort > "$RUNNER_TEMP/got.txt"
           sums=$(jq -r '.[0].assets[] | select(.name == "SHA256SUMS") | .digest' "$RUNNER_TEMP/mine.json")
-          want=$(printf '%s  bazibo-partner.apk\n' "$sum" | sha256sum | cut -d' ' -f1)
-          if [ -z "$sum" ] || [ "$got" != "sha256:$sum" ] || [ "$sums" != "sha256:$want" ]; then
-            echo "::error::the draft's files (APK $got, SHA256SUMS $sums) are not the ones built and checked ($sum)"; exit 1
+          if ! cmp -s "$RUNNER_TEMP/got.txt" "$RUNNER_TEMP/want.txt" || [ "$sums" != "sha256:$want" ]; then
+            echo "::error::the draft's files are not the ones built and checked (the digests in its notes)"; exit 1
           fi
           gh api -X PATCH "repos/$RELEASES_REPO/releases/$id" -F draft=false -f make_latest=true > /dev/null
           url=$(gh api "repos/$RELEASES_REPO/releases/$id" --jq 'select(.draft == false) | .html_url')
           [ -n "$url" ] || { echo "::error::$TAG did not get published"; exit 1; }
           if [ "$(gh api "repos/$RELEASES_REPO/releases/latest" --jq .id)" = "$id" ]; then
-            echo "Published: $url (Latest; $sum)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Published: $url (Latest)" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::$TAG is published ($url) but not Latest" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
