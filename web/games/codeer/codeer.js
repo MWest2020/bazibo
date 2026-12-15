@@ -51,7 +51,7 @@ export function createCodeer(shell) {
   let game = null;
   let timers = [];
   let drag = null; // { el, id, x, y, moved, ghost }
-  let fingerDone = false; // a finger's tap was handled on pointerup: its click is skipped
+  let fingerUp = null; // { el, at }: the button a finger was handled on at pointerup (its event time), so its own click is skipped
 
   shell.unlock.onChange(() => {
     if (onScreen('codeer-menu')) renderMenu();
@@ -506,14 +506,17 @@ export function createCodeer(shell) {
   });
 
   $('#cd-box').addEventListener('click', (e) => {
-    // a finger is handled on pointerup (a tap, or the end of a drag) and its click is skipped; any other click (the
-    // keyboard, a screen reader, a switch) lays the card here
-    if (fingerDone) {
-      fingerDone = false;
-      return;
-    }
+    // a finger is handled on pointerup (a tap, or the end of a drag): the click that follows on that same button is
+    // skipped, and so is any finger's click while a drag goes on. Every other click (the keyboard, a screen reader,
+    // a switch) lays the card here.
     const b = e.target.closest('button');
     if (!b) return;
+    const finger = e.detail !== 0;
+    if (finger && drag) return;
+    if (finger && fingerUp && fingerUp.el === b && e.timeStamp - fingerUp.at < 1000) {
+      fingerUp = null;
+      return;
+    }
     if (b.id === 'cd-erase') erase();
     else if (b.classList.contains('cd-pick')) addKind(b.dataset.kind);
   });
@@ -528,7 +531,6 @@ export function createCodeer(shell) {
   // a finger on a card of the box: a tap adds it where the next card goes, a drag puts it where it is let go
   $('#cd-box').addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
-    fingerDone = false;
     if (drag || !b || b.disabled || !game || game.running || game.done) return; // one finger at a time
     if (e.button !== undefined && e.button !== 0) return;
     drag = { el: b, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, ghost: null };
@@ -557,8 +559,7 @@ export function createCodeer(shell) {
     const d = drag;
     dropDrag();
     if (cancel) return;
-    fingerDone = true; // its click (if one comes) is this tap; none comes after a drag, so it is forgotten soon
-    setTimeout(() => (fingerDone = false), 600);
+    fingerUp = { el: d.el, at: e.timeStamp };
     if (!d.moved) {
       // a tap (the finger let go on the card it went down on)
       const under = document.elementFromPoint?.(e.clientX, e.clientY);
@@ -573,7 +574,7 @@ export function createCodeer(shell) {
   $('#cd-box').addEventListener('pointerup', (e) => endDrag(e, false));
   $('#cd-box').addEventListener('pointercancel', (e) => endDrag(e, true));
   $('#cd-box').addEventListener('lostpointercapture', (e) => {
-    if (drag && e.pointerId === drag.id) endDrag(e, true);
+    if (drag && e.pointerId === drag.id && e.target === drag.el) endDrag(e, true); // not a child handing its capture over
   });
 
   /** A drag that is going on stops: no card is laid, the ghost and the marks go. */
