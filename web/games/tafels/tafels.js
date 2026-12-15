@@ -235,6 +235,7 @@ export function createTafels(shell) {
       shell.showOverlay({
         art: `<span class="tf-ov">${menuArt()}</span>`,
         title: t('tafels.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t('tafels.how'),
         buttons: [
           [

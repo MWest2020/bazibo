@@ -259,6 +259,7 @@ export function createKlok(shell) {
       shell.showOverlay({
         art: `<span class="klok-ov">${modeSvg(mode)}</span>`,
         title: t('klok.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`klok.how.${mode}`),
         buttons: [
           [

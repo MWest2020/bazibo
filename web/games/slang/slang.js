@@ -226,6 +226,7 @@ export function createSlang(shell) {
       shell.showOverlay({
         art: `<span class="slang-ov">${modeSvg(level.mode)}</span>`,
         title: t('slang.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: howText(level),
         buttons: [
           [

@@ -43,6 +43,7 @@ import { optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { isOn } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
+import { speakerFor } from '../../js/voorlezen.js';
 
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
 const UNDO = '<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
@@ -234,6 +235,9 @@ export function createSchaak(shell) {
     how.className = 'schaak-how';
     how.textContent = t('schaak.how');
     box.appendChild(how);
+    // Voorlezen (flag 'voorlezen'): a speaker button under the explanation, only when a grown-up turned it on
+    const readHow = speakerFor(() => t('schaak.how'));
+    if (readHow) box.appendChild(readHow);
 
     const actions = document.createElement('div');
     actions.className = 'menu-actions';

@@ -169,6 +169,7 @@ export function createKralen(shell) {
       shell.showOverlay({
         art: howSvg(),
         title: t('kralen.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`kralen.how.${tier}`),
         buttons: [
           [

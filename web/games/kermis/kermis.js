@@ -289,6 +289,7 @@ export function createKermis(shell) {
       art: `<span class="kk-ov">${race ? flagSvg() : stallSvg()}</span>`,
       title: t(title),
       text: t(text),
+      speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
       buttons: [
         [
           race ? t('kermis.start') : t('common.ok'),

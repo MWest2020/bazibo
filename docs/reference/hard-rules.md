@@ -109,6 +109,19 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   transferred). The microphone is on only while recording. A refused or missing microphone gives a
   calm card and nothing else changes. No speech synthesis and no recorded voices of others: every
   voice is the child's own recording, changed on the device.
+- **No spoken voice in any game** (Mark, 13 Nov 2026: the children did not like the robot voice; Letters' Piper
+  voice was removed, #28): no speech synthesis, no recorded voices; speech comes back, recorded or generated, only
+  with Mark. The one exception is **Voorlezen** (Mark, 15 Dec 2026, on a request of Ipse de Bruggen's day care,
+  "cliënten willen graag zelfstandig de instructie horen, als ze minder goed kunnen lezen": "Kunnen we dit maken,
+  en afschermen in het ouder / setting portaal?"): `web/js/voorlezen.js` and `voorlezen-ui.js`, release flag
+  `'voorlezen'`. Off by default; only a grown-up turns it on, in Settings › Voor ouders › Voorlezen behind
+  `askParent`. It reads only what a child is told to do: a game's how-to card (`showOverlay`'s `speak`), the
+  play screen's instruction line (`PLAY_LINES`) and a menu's explanation (`speakerFor`), on a tap of the speaker
+  button, or a how-to card as it opens with "Aan, en meteen voorlezen". Never the parental gate, an offer, a
+  price or Settings, and never in Papegaai (a voice from the device would be recorded). The device's own voice
+  through `speechSynthesis`, only a voice with `localService` (never one that sends the text to a server);
+  nothing stored but the choice (this device, never transferred), nothing counted. It stops when the card
+  closes, the screen changes and in the background (`tests/voorlezen.test.js`, smoke part `voorlezen`).
 - Kleurplaten › **Van een foto**'s photo never leaves the device and is never saved (Mark, 4 Dec
   2026; `docs/games/kleuren.md#van-een-foto`): a camera stream only after `askParent` (every visit),
   one frame into a canvas that is never in the page, the camera stopped, the canvas emptied to 0 x 0,

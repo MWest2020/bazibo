@@ -194,6 +194,7 @@ export function createAankleden(shell) {
       shell.showOverlay({
         art: howSvg(),
         title: t('aankleden.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t('aankleden.howText'),
         buttons: [
           [

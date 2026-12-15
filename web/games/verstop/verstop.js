@@ -250,6 +250,7 @@ export function createVerstop(shell) {
       shell.showOverlay({
         art: `<span class="vz-ov">${howSvg()}</span>`,
         title: t('verstop.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`verstop.how.${tier}`),
         buttons: [
           [

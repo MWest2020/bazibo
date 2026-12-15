@@ -218,6 +218,7 @@ export function createKangoeroe(shell) {
       shell.showOverlay({
         art: `<span class="kg-ov">${howSvg()}</span>`,
         title: t('kangoeroe.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`kangoeroe.how.${tier}`),
         buttons: [
           [

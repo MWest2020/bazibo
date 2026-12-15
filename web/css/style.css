@@ -643,6 +643,28 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); color: var(--bz-brand-dark); }
 .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; }
 .speeltijd-card .btn { min-height: 48px; padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
+/* Voorlezen (flag 'voorlezen', js/voorlezen-ui.js): the speaker button, a brand fill with white (7.2:1), big enough for
+   one tap on a classroom display; on a how-to card under its title, in a play screen's header top right (a spacer there
+   gives up its place), under a menu's explanation; while reading it shows Stop */
+.btn.voorlees-btn { font-weight: var(--bz-weight-head); }
+.btn.voorlees-btn .voorlees-ico { width: 32px; height: 32px; }
+.btn.voorlees-card, .btn.voorlees-inline { min-height: 60px; min-width: 60px; padding: 0 var(--bz-space-5) 0 var(--bz-space-4); font-size: 1.3rem; }
+.btn.voorlees-card { display: flex; width: fit-content; margin: 4px auto 16px; }
+.btn.voorlees-inline { align-self: flex-start; margin: 4px 4px 8px; }
+.btn.icon.voorlees-bar { background: var(--bz-brand); color: var(--bz-on-brand); box-shadow: var(--bz-edge-s) var(--bz-brand-press), var(--bz-shadow-s); }
+.btn.icon.voorlees-bar:active { box-shadow: 0 1px 0 var(--bz-brand-press); }
+.btn.voorlees-btn.speaking { background: var(--bz-brand-dark); color: var(--bz-on-brand); }
+.bar.voorlees-hud > .bar-spacer { display: none; }
+.bar.voorlees-hud .dogu-title { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .bar.voorlees-hud4 { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .bar.voorlees-hud4 .btn.icon { width: 48px; height: 48px; }
+  .bar.voorlees-hud4 .btn.icon svg { width: 26px; height: 26px; }
+}
+.voorlezen-seg .seg-btn { min-height: 56px; }
+.voorlezen-note { max-width: 480px; margin: 16px auto 12px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }
+.voorlezen-scroll > .btn.voorlees-inline { align-self: center; display: flex; margin: 0 auto; }
+.voorlezen-scroll > .btn.voorlees-inline[hidden] { display: none; }
 /* Onderdelen op het beginscherm (flag 'ouders-secties', js/sections-ui.js): a block per section with its mark, its
    games and Aan / Uit; the last section that shows has a quiet, dashed Uit (aria-disabled) and a calm line why */
 .sections-lead { max-width: 480px; margin: 4px auto 16px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }

@@ -246,6 +246,7 @@ export function createPlaneten(shell) {
     shell.showOverlay({
       art: howSvg(),
       title: t('planeten.howTitle'),
+      speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
       text: t(`planeten.how.${key}`),
       buttons: [
         [
