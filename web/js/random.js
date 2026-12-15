@@ -144,6 +144,16 @@ const LOCK_SVG =
   '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
 
 /**
+ * Dogudoku and Picturedoku (#269, release flag 'doku-meer'; Mark's "Doe maar", 14 Dec 2026, to "nieuwe puzzels na de
+ * levels, ook gratis?"): once every free puzzle of a size has stars, a child without the full version may play fresh
+ * puzzles of that size too, like the word games after their levels. `puzzles` [{n, free, id}], `stars` {id: n}.
+ */
+export function freeSizeDone(puzzles, stars, n) {
+  const free = puzzles.filter((p) => p.n === n && p.free);
+  return free.length > 0 && free.every((p) => (stars?.[p.id] || 0) > 0);
+}
+
+/**
  * The "random" card for one tier in a level list. Locked (full version only) it shows a lock and
  * calls `onLocked`; otherwise it shows how many random ones were solved and calls `onPlay`.
  */
