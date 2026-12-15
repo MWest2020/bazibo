@@ -6,7 +6,8 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE_ONLY } from './site-only.mjs';
+import { appStrip } from './site-only.mjs';
+import { RELEASE } from '../web/js/release.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = {
@@ -14,9 +15,11 @@ const PUBLIC = {
   ios: 'ios/App/App/public',
 };
 
-export function strip(dir) {
+/** What leaves an app's copy: the website-only files, and the files on demand of a flag that is not true (Voorlezen's
+ *  own voice, about 32 MB, until 'voorlezen' is true: with 'test' or false the apps never read with it). */
+export function strip(dir, release = RELEASE) {
   const gone = [];
-  for (const p of SITE_ONLY) {
+  for (const p of appStrip(release)) {
     const f = join(dir, p);
     if (!existsSync(f)) continue;
     rmSync(f, { recursive: true, force: true });

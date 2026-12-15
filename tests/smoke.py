@@ -17995,9 +17995,11 @@ def speeltijd_glas(browser, base, problems):
 VL_ON = {"instellingen-tegels": True, "voorlezen": True}
 
 
-def vl_synth(voices=True):
+def vl_synth(voices=True, own=False):
     """An init script: a stand-in speechSynthesis with Dutch, German and English voices on the device (and a network
-    Dutch voice listed first), or none (`voices=False`)."""
+    Dutch voice listed first), or none (`voices=False`). Without `own` the page also says it cannot play Ogg Opus (an
+    older Safari), so Bazibo's own voice (js/voorlezen-clips.js) stays out and the device's voice reads; with `own`
+    every clip that starts is kept (window.__clips: its offset and length in its pack)."""
     vs = ("[{name: 'Google Nederlands', lang: 'nl-NL', localService: false, default: true}, {name: 'Xander', lang: 'nl-NL', localService: true},"
           " {name: 'Anna', lang: 'de-DE', localService: true}, {name: 'Daniel', lang: 'en-GB', localService: true}]") if voices else "[]"
     return """(() => {
@@ -18014,7 +18016,15 @@ def vl_synth(voices=True):
   };
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
   window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-})();""" % vs
+  window.__clips = [];
+  if (%s) {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) { window.__clips.push({ when, offset, duration }); return start.call(this, when, offset, duration); };
+  } else {
+    const can = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (t) { return /ogg/.test(t) ? '' : can.call(this, t); };
+  }
+})();""" % (vs, "true" if own else "false")
 
 
 def vl_choose(page, base, choice, label, lang="nl"):
@@ -18260,6 +18270,93 @@ def voorlezen_flow(browser, base, problems):
     if real_errors(page, errors):
         problems.append(f"{label} no voice: page errors {real_errors(page, errors)[:3]}")
     ctx.close()
+
+
+VL_OWN_FILES = re.compile(r"/voorlezen/(nl|en|de)\.json$|/voorlezen/(nl|en|de)/[a-z0-9-]+\.ogg$")
+
+
+def voorlezen_own_voice(browser, base, problems):
+    """Voorlezen with Bazibo's own voice (js/voorlezen-clips.js, web/voorlezen/; Mark, 15 Dec 2026: "Ik hoor de stem
+    niet voor de uitleg. mind you: is dit mogelijk in nederlands?"), on a phone with no voice of its own (a computer's
+    Chrome, most Android WebViews), 390x844 under the real CSP, in Dutch, English and German. Settings names the own
+    voice and Probeer de stem plays its two sentences as clips (Stop while they play, back to Lees voor after); in Dutch
+    Treintje's how-to card plays clips under its speaker and OK stops them, and the header's speaker plays the status
+    line. Nothing goes to speechSynthesis; the only requests for it are the language's index and its packs, on the
+    app's own server."""
+    label = "voorlezen own voice"
+    for lang, locale in (("nl", "nl-NL"), ("en", "en-GB"), ("de", "de-DE")):
+        lab = f"{label} {lang}"
+        ctx = browser.new_context(locale=locale, **PHONE)
+        ctx.add_init_script(release_on({**VL_ON, "taal-de": True}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": lang}, "purchase": {"owned": False}}))
+        ctx.add_init_script(vl_synth(voices=False, own=True))
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page = ctx.new_page()
+        errors, foreign, own = [], [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+        page.on("request", lambda r: "/voorlezen/" in r.url and own.append(r.url))
+        vl_choose(page, base, "aan", lab, lang)
+        note = page.inner_text("#voorlezen-note")
+        if "Bazibo" not in note:
+            problems.append(f"{lab}: the note says {note!r}, not the own voice")
+        trial = page.locator("#btn-voorlezen-try")
+        if not trial.is_visible():
+            problems.append(f"{lab}: no Probeer de stem with the own voice")
+        else:
+            trial.tap()
+            if not bz_wait(page, "window.__clips.length >= 2", 8000):
+                problems.append(f"{lab}: Probeer de stem played {page.evaluate('window.__clips')}")
+            elif "speaking" not in (trial.get_attribute("class") or ""):
+                problems.append(f"{lab}: Probeer de stem plays, but its button does not show Stop")
+            if not bz_wait(page, "!document.querySelector('#btn-voorlezen-try').classList.contains('speaking')", 15000):
+                problems.append(f"{lab}: Probeer de stem never ended")
+        if lang == "nl":
+            start_page(page, base + "/index.html?test", lab)
+            page.locator("#tile-treintje").scroll_into_view_if_needed()
+            page.locator("#tile-treintje").tap()
+            page.wait_for_selector("#screen-treintje-menu.active")
+            page.locator("#treintje-menu .tj-age").first.tap()
+            bz_wait(page, "!!document.querySelector('#ov-voorlees')", 10000)
+            page.wait_for_timeout(200)
+            btn = page.locator("#ov-voorlees")
+            if not btn.is_visible():
+                problems.append(f"{lab}: no speaker on Treintje's how-to card ({where(page)})")
+            else:
+                n = page.evaluate("window.__clips.length")
+                btn.tap()
+                if not bz_wait(page, f"window.__clips.length >= {n + 2}", 8000):
+                    problems.append(f"{lab}: the card's speaker played {page.evaluate('window.__clips.length') - n} clips")
+                elif "Stop" not in btn.inner_text():
+                    problems.append(f"{lab}: the card plays, but its button says {btn.inner_text()!r}")
+                page.locator("#ov-buttons button").first.tap()  # OK: quiet
+                page.wait_for_timeout(200)
+            hb = page.locator("#screen-treintje [data-voorlees='bar']")
+            if not hb.is_visible():
+                problems.append(f"{lab}: no speaker in Treintje's header")
+            else:
+                if "speaking" in (hb.get_attribute("class") or ""):
+                    problems.append(f"{lab}: the header's speaker shows Stop before a tap")
+                n = page.evaluate("window.__clips.length")
+                hb.tap()
+                if not bz_wait(page, f"window.__clips.length > {n}", 8000):
+                    problems.append(f"{lab}: the header's speaker played nothing for {page.inner_text('#tj-status')!r}")
+                page.evaluate("window.__bubbels.back()")
+                page.wait_for_timeout(200)
+                if "speaking" in (hb.get_attribute("class") or ""):
+                    problems.append(f"{lab}: still playing after back")
+        if page.evaluate("window.__said.length"):
+            problems.append(f"{lab}: the device's speech was used: {vl_said(page)!r}")
+        odd = [u for u in own if not VL_OWN_FILES.search(u.split("?")[0])]
+        if odd or not any(u.endswith(f"/voorlezen/{lang}.json") for u in own):
+            problems.append(f"{lab}: requests for the voice {own[:4]}")
+        if real_errors(page, errors):
+            problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+        if foreign:
+            problems.append(f"{lab}: requests outside the app {foreign[:3]}")
+        if page.evaluate("window.__csp || []"):
+            problems.append(f"{lab}: the CSP blocked {page.evaluate('window.__csp')[:3]}")
+        ctx.close()
 
 
 def voorlezen_headers(browser, base, problems):
@@ -30476,7 +30573,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
          "speeltijd": (speeltijd_flow, speeltijd_glas),
          "zandloper": (speeltijd_glas,),
-         "voorlezen": (voorlezen_flow, voorlezen_headers),
+         "voorlezen": (voorlezen_flow, voorlezen_headers, voorlezen_own_voice),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -30711,6 +30808,7 @@ FULL_RUN = [
     ("speeltijd_glas", speeltijd_glas),
     ("voorlezen_flow", voorlezen_flow),
     ("voorlezen_headers", voorlezen_headers),
+    ("voorlezen_own_voice", voorlezen_own_voice),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),

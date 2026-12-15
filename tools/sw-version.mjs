@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { isSiteOnly } from './site-only.mjs';
+import { isOnDemand, isSiteOnly } from './site-only.mjs';
 
 export const WEB = new URL('../web/', import.meta.url).pathname;
 export const SW = join(WEB, 'sw.js');
@@ -23,7 +23,7 @@ export function currentVersion(src = readFileSync(SW, 'utf8')) {
 /** 'bubbels-' + the first 10 hex characters of a sha256 over all cached files, and over the
  *  website-only files (tools/site-only.mjs): never precached, but a page of them that a visit put in
  *  the worker's cache must not outlive a change to it. */
-export function expectedVersion(list = assets(), site = siteFiles()) {
+export function expectedVersion(list = assets(), site = [...siteFiles(), ...onDemandIndexes()]) {
   const h = createHash('sha256');
   for (const a of [...list].sort()) {
     const file = a === './' ? 'index.html' : a;
@@ -73,9 +73,16 @@ function allFiles(dir = WEB) {
   return out;
 }
 
-/** Every file under web/ the game ships (all but sw.js itself and the website-only files), sorted. */
+/** Every file under web/ the game precaches (all but sw.js itself, the website-only files and the files fetched on
+ *  demand), sorted. */
 export function webFiles(dir = WEB) {
-  return allFiles(dir).filter((f) => f !== 'sw.js' && !isSiteOnly(f)).sort();
+  return allFiles(dir).filter((f) => f !== 'sw.js' && !isSiteOnly(f) && !isOnDemand(f)).sort();
+}
+
+/** The indexes of the files fetched on demand (tools/site-only.mjs ON_DEMAND: Voorlezen's web/voorlezen/<lang>.json),
+ *  sorted: they name every pack, whose name is its content, so they alone count in the VERSION. */
+export function onDemandIndexes(dir = WEB) {
+  return allFiles(dir).filter((f) => isOnDemand(f) && f.endsWith('.json')).sort();
 }
 
 /** The website-only files under web/ (tools/site-only.mjs), sorted. */

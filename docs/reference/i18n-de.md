@@ -65,7 +65,9 @@ German, Dutch or English names ([Kaartpuzzel](../games/kaart.md)).
 Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;
 Papegaai plays back only the child's own voice). Songs and sounds have no words. The one exception
 is Voorlezen (flag `'voorlezen'`, a grown-up's choice behind the gate, [shell UI](shell-ui.md#voorlezen)):
-in German it asks the device for a `de-DE` voice (any German one after that), on the device only.
+in German it reads with its own voice, Piper's de_DE-thorsten (CC0, spoken in advance, `web/voorlezen/de/`), and
+asks the device for a `de-DE` voice (any German one after that, on the device only) for a line that voice has not got.
+The German words are spoken as German writes them: "3 · 4" is "3 mal 4", "=" is "ist".
 
 ## Tone
 

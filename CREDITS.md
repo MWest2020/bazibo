@@ -2,7 +2,9 @@
 
 The web game (`web/`) ships no third-party code, images or recorded sound; its only third-party
 data are the Kaartpuzzel maps, from Natural Earth (public domain), and its one font is Nunito
-(SIL Open Font License 1.1). The Android and iOS
+(SIL Open Font License 1.1). Voorlezen's voice (`web/voorlezen/`) is speech we made offline from the
+games' own words with Piper and three voice models trained only on CC0 or public-domain recordings
+(rows below). The Android and iOS
 apps add the native wrapper and the store plugin listed under "Apps only".
 
 | Asset | Author | Licence | Source |
@@ -74,6 +76,9 @@ apps add the native wrapper and the store plugin listed under "Apps only".
 | Nunito, variable weight 400-900, Latin and Latin Extended only (`web/fonts/bazibo-sans.woff2`, served as "Bazibo Sans"; subset from the upstream `Nunito[wght].ttf`, sha256 `bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207`, by `tools/subset_font.py` with fontTools 4.68.0, giving sha256 `6d39736f2c143c297f0b4f890ca0a67a42d4f2ba5bdfe265f5df12cb68837b93`; licence in `web/fonts/OFL.txt`) | The Nunito Project Authors (Vernon Adams, Jacques Le Bailly) | SIL OFL 1.1 | https://github.com/googlefonts/nunito |
 | Fredoka, variable weight 300-700 and width 75-125 (`tools/social/fonts/Fredoka.ttf`, the upstream `Fredoka[wdth,wght].ttf` from google/fonts `ofl/fredoka/`, sha256 `2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8`; licence in `tools/social/fonts/OFL.txt`): the headings of the social posts made by `tools/social/` (docs/how-to/social-post.md) and of the printed flyer and poster made by `tools/flyer/` (docs/how-to/flyer.md), which also use the app's Nunito above. A tool's font only: never served or bundled | The Fredoka Project Authors | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/fredoka |
 | qrcode-generator 1.4.4 (`web/vendor/qrcode-generator/`, draws the QR codes of "Voortgang overzetten"; bundled as an ES module, see `web/vendor/README.md`) | Kazuhiko Arase | MIT | https://github.com/kazuhikoarase/qrcode-generator |
+| Voorlezen's voice, Dutch (`web/voorlezen/nl/`, made by `tools/voorlezen/render.py`): every sentence of the games spoken in advance with the Piper voice nl_NL-ronnie-medium (rhasspy/piper-voices, model MIT; trained on the CC0 "ronnie" recordings of the Nabu Casa / OHF voice datasets, fine-tuned from the nl_BE rdh base model, itself trained from scratch on CC0 recordings) | MWest2020 (with Claude Code); voice: OHF / Nabu Casa voice datasets, rdh (r-dh/dutch-vl-tts) | CC0-1.0 (recordings), MIT (model); the clips: MIT | https://huggingface.co/rhasspy/piper-voices (revision in `tools/voorlezen/voices.json`), https://github.com/OHF-Voice/voice-datasets |
+| Voorlezen's voice, German (`web/voorlezen/de/`): the Piper voice de_DE-thorsten-medium (model MIT; Thorsten Müller's CC0 Thorsten-Voice recordings, fine-tuned from the CC0 rdh base model) | MWest2020 (with Claude Code); voice: Thorsten Müller (Thorsten-Voice) | CC0-1.0 (recordings), MIT (model); the clips: MIT | https://huggingface.co/rhasspy/piper-voices, https://github.com/thorstenMueller/Thorsten-Voice |
+| Voorlezen's voice, English (`web/voorlezen/en/`): the Piper voice en_GB-cori-high (model MIT; trained from scratch by Bryce Beattie on Cori Samuel's public-domain LibriVox recordings) | MWest2020 (with Claude Code); voice: Cori Samuel (LibriVox), Bryce Beattie | public domain (recordings), MIT (model); the clips: MIT | https://huggingface.co/rhasspy/piper-voices, https://brycebeattie.com/files/tts/ |
 | jsQR 1.4.0 (`web/vendor/jsqr/`, reads a QR code from the camera when the browser has no `BarcodeDetector`) | Cosmo Wolfe | Apache-2.0 | https://github.com/cozmo/jsQR |
 | fflate 0.8.2, `unzlibSync` only (`web/vendor/fflate/`, unpacks a progress code when the browser has no `DecompressionStream`) | Arjun Barrett | MIT | https://github.com/101arrowz/fflate |
 
@@ -92,6 +97,9 @@ Development only (not shipped in `web/`):
 
 | Tool | Licence | Source |
 |---|---|---|
+| Piper 1.9 (`piper-tts`, with espeak-ng), for Voorlezen's voice (`tools/voorlezen/render.py`): runs on the build machine only; nothing of it ships, only the sound it made | GPL-3.0-or-later | https://github.com/OHF-Voice/piper1-gpl |
+| faster-whisper with the Whisper "small" model, the speech-to-text check of Voorlezen's voice (`tools/voorlezen/check.py`) | MIT | https://github.com/SYSTRAN/faster-whisper |
+| soundfile (libsndfile with Opus), soxr, NumPy: Voorlezen's packs (`tools/voorlezen/render.py`) | BSD-3-Clause, LGPL-2.1 (libsndfile, soxr), BSD-3-Clause | https://github.com/bastibe/python-soundfile |
 | Playwright (smoke test, icon rendering) | Apache-2.0 | https://github.com/microsoft/playwright-python |
 | Node.js test runner (`node --test`) | MIT | https://nodejs.org |
 | fastlane (release automation, `fastlane/Fastfile`; usage reporting switched off) | MIT | https://github.com/fastlane/fastlane |

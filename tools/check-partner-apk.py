@@ -30,13 +30,19 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# the website-only files of web/ (tools/site-only.mjs, the one list): stripped from every app by the npm
-# hook capacitor:copy:after, so the APK must not carry them
-SITE_ONLY = re.findall(r"'([^']+)'", re.search(r"SITE_ONLY = Object\.freeze\(\[([\s\S]*?)\]\)", (ROOT / "tools" / "site-only.mjs").read_text()).group(1))
+# What the apps leave out of web/ (tools/site-only.mjs, the one source): the website-only files, and the files on
+# demand of every release flag that is not true in that copy's own js/release.js (Voorlezen's voice until 'voorlezen'
+# is true). Asked once from site-only.mjs itself, so the list and its rules are never copied here.
+def app_strip(web):
+    out = subprocess.run(["node", str(ROOT / "tools" / "site-only.mjs"), "--app-strip", str(web)], check=True, capture_output=True, text=True).stdout
+    data = json.loads(out)
+    return data["siteOnly"], data["appStrip"]
 
 
-def site_only(rel):
-    return any(rel.startswith(p) if p.endswith("/") else rel == p for p in SITE_ONLY)
+def listed(rel, paths):
+    """Like site-only.mjs `listed`: an entry ending in / is a folder, any other one file."""
+    return any(rel.startswith(p) if p.endswith("/") else rel == p for p in paths)
+
 
 PACKAGE = "work.westerweel.bazibo.partner"
 MIN_SDK = "24"
@@ -174,12 +180,14 @@ def main():
         # the web bundle
         bundled = {n[len("assets/public/"):]: n for n in names if n.startswith("assets/public/") and not n.endswith("/")}
         ours = {str(p.relative_to(web)): p for p in web.rglob("*") if p.is_file()}
+        site_only, stripped = app_strip(web)
         for rel, p in sorted(ours.items()):
             if rel == "js/partner-build.js":
                 continue
-            if site_only(rel):  # the website's own pages: never in an app (tools/site-only.mjs)
+            if listed(rel, stripped):  # never in this app (tools/site-only.mjs appStrip)
                 if rel in bundled:
-                    problems.append(f"assets/public/{rel} is website only and must not be in the APK (tools/strip-site-only.mjs)")
+                    why = "website only" if listed(rel, site_only) else "fetched on demand, in the apps only once its release flag is true"
+                    problems.append(f"assets/public/{rel} is {why} and must not be in the APK (tools/strip-site-only.mjs)")
                 continue
             if rel not in bundled:
                 problems.append(f"web/{rel} is not in the APK")

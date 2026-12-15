@@ -3,11 +3,15 @@
 // how-to card (showOverlay's `speak`), in a play screen's header (PLAY_LINES) and beside a menu's explanation
 // (speakerFor). Nothing of it is in index.html.
 //
+// The voice: Bazibo's own (voorlezen-clips.js, sentences spoken in advance and shipped in web/voorlezen/), the
+// device's own where that has no line (voorlezen.js createReader).
+//
 // One line is read by itself: Blikjes spuiten's kind answer after a can that is not the answer (`say`, Tafels).
 // Never read: the gate (askParent's card has no `speak`), an offer, a price, Settings. Speech stops whenever the card
 // closes, the screen changes, the language changes or the app goes to the background.
 
 import { CHOICES, PLAY_LINES, createReader, joinText, readChoice, registerSpeaker } from './voorlezen.js';
+import { createClipPlayer } from './voorlezen-clips.js';
 
 // a speaker with its sound waves, and a square for Stop (no ids, url(#), <use>, styles or text)
 const SPEAKER =
@@ -40,7 +44,9 @@ export function setupVoorlezen(deps) {
   } catch {
     /* a WebView without speech: nothing is available */
   }
-  const reader = createReader({ synth, Utterance, lang });
+  // Bazibo's own voice (sentences spoken in advance, in web/voorlezen/), the device's voice where that has no line
+  const clips = createClipPlayer({ win });
+  const reader = createReader({ synth, Utterance, lang, clips });
   const choice = () => readChoice(store.loadReadAloud());
   const on = () => choice() !== 'uit' && reader.available();
   let pressed = null; // the button whose words are being read
@@ -138,15 +144,26 @@ export function setupVoorlezen(deps) {
   scr.append(bar, scroll);
   $('#screen-settings').after(scr);
 
+  /** The own voice's index for the language now (the app's own file, nothing sent); without one after all, Settings
+   *  says which voice reads instead, or why there is none. */
+  function loadIndex() {
+    clips.load(lang()).then(() => {
+      if (!reader.ownVoice()) render();
+    });
+  }
+
   const LABEL = { uit: 'settings.off', aan: 'voorlezen.on', auto: 'voorlezen.auto' };
   let cardBtn = null; // the speaker on the card now
   const barBtns = new Map(); // screen name -> its header button, only while Voorlezen is on
 
   function render() {
     const c = choice();
+    const own = reader.ownVoice();
     const voice = reader.voice();
+    // with Voorlezen on, the index of the own voice comes before the first press (the app's own file, nothing sent)
+    if (own && (c !== 'uit' || scr.classList.contains('active'))) loadIndex();
     head.textContent = t('voorlezen.title');
-    blockText.textContent = !voice ? t('voorlezen.noVoiceShort') : c === 'auto' ? t('voorlezen.textAuto') : c === 'aan' ? t('voorlezen.textOn') : t('voorlezen.text');
+    blockText.textContent = !own && !voice ? t('voorlezen.noVoiceShort') : c === 'auto' ? t('voorlezen.textAuto') : c === 'aan' ? t('voorlezen.textOn') : t('voorlezen.text');
     open.textContent = t('voorlezen.open');
     back.setAttribute('aria-label', t('common.back'));
     title.textContent = t('voorlezen.title');
@@ -162,9 +179,9 @@ export function setupVoorlezen(deps) {
         return b;
       }),
     );
-    // the voice of this device, or why there is no button
-    note.textContent = voice ? t('voorlezen.voice', { voice: voice.name || voice.lang }) : t('voorlezen.noVoice');
-    trial.hidden = !voice;
+    // Bazibo's own voice, else the voice of this device, or why there is no button
+    note.textContent = own ? t('voorlezen.ownVoice') : voice ? t('voorlezen.voice', { voice: voice.name || voice.lang }) : t('voorlezen.noVoice');
+    trial.hidden = !own && !voice;
     // the words of every button in the language now (a language change stopped the reading first)
     for (const b of [trial, cardBtn, ...barBtns.values()]) if (b && b !== pressed) mark(b, false);
     bars();
@@ -238,9 +255,13 @@ export function setupVoorlezen(deps) {
     reader.stop();
     if (name === 'settings' || name === 'voorlezen') render();
     else bars();
+    if (name === 'voorlezen' && reader.ownVoice()) loadIndex(); // Probeer de stem with the own voice, also while Uit
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') reader.stop();
+    if (document.visibilityState === 'hidden') {
+      reader.stop();
+      clips.forget(); // the decoded packs are not kept in the background
+    }
   });
   win.addEventListener?.('pagehide', () => reader.stop());
   reader.onVoices(() => render());
@@ -248,6 +269,7 @@ export function setupVoorlezen(deps) {
   return {
     render() {
       reader.stop();
+      clips.forget(); // a language change: another language's packs
       render();
     },
     card,

@@ -150,9 +150,9 @@ voice" ([hard rules](hard-rules.md)).
 
 - **Settings.** Nothing of it is in `index.html`: `web/js/voorlezen-ui.js` builds the block in Settings (with the
   tiles: Voorlezen in Voor ouders, marked "ouder") and the screen `screen-voorlezen` behind the parental gate: Uit
-  (the default), Aan, and Aan, en meteen voorlezen; the device's voice by name with Probeer de stem, or, without a voice
-  for the app's language, a line why there is no button and where a parent can add a voice (the device's speech or
-  text-to-speech settings). main.js calls it only with the flag on. Kept as `settings.readAloud`
+  (the default), Aan, and Aan, en meteen voorlezen; which voice reads ("De voorleesstem van Bazibo", or the device's
+  voice by name) with Probeer de stem, or, without either voice for the app's language, a line why there is no button
+  and where a parent can add a voice (the device's speech or text-to-speech settings). main.js calls it only with the flag on. Kept as `settings.readAloud`
   ([save data](save-data.md)), this device only, never in a transfer.
 - **Where the button is.** On every game's how-to card (`showOverlay({ …, speak: true })`, under the title: it reads
   title, text and steps), in the header of every play screen with a line that tells the child what to do
@@ -169,20 +169,54 @@ voice" ([hard rules](hard-rules.md)).
   nothing in Papegaai (a voice from the device would end up in the child's recording). Games with no line on their
   play screen (`NO_PLAY_LINE`: Bubbels, Slangetje, Kleurplaten, Tekenen, Egeltje, Disco, Papegaai) have no header
   button; Slangetje and Egeltje still have it on their how-to card.
-- **The voice.** `speechSynthesis` with the app's language (`nl-NL`, `de-DE`, `en-GB`, then any voice of that
-  language), only a voice with `localService` (Chrome's "Google …" voices send the text to a server and are never
-  used), at 0.9 of the device's pace, in pieces of at most `CHUNK` characters (some engines stop a long utterance).
-  No network, nothing counted. It stops when the card closes (any way), on a new screen, on a language change, in the
+- **The voice: Bazibo's own.** Mark tried it on the acceptance site on 15 Dec 2026: "Ik hoor de stem niet voor de
+  uitleg. mind you: is dit mogelijk in nederlands?" A computer's Chrome and most Android WebViews have no Dutch voice
+  of their own. So every sentence the games can show (each game's `strings.js` but its aria labels and its lines
+  about the full version, and the trial sentence) is spoken in advance, offline, with Piper and voices trained only
+  on CC0 or public-domain recordings: Dutch `nl_NL-ronnie-medium`, German `de_DE-thorsten-medium`, English
+  `en_GB-cori-high` ([CREDITS](../../CREDITS.md)). French and Spanish (previews) have no own voice yet: there the device's voice reads. They ship as Ogg Opus packs of about a minute, one game's
+  sentences each, in `web/voorlezen/<lang>/`, with an index `web/voorlezen/<lang>.json` (a sentence's key: lower
+  case, letters, digits and `× = + −`; German's times sign "3 · 4" counts as ×, any other middle dot is a separator). `web/js/voorlezen-clips.js` fetches the index once Voorlezen is on and a
+  pack when a speaker needs it, from the app's own files (the website: its own origin; nothing is sent), and plays
+  the clips with Web Audio, 0.32 s between sentences. A line with numbers in it is put together from pieces: a
+  template per sentence with `{placeholders}` (the words between them are clips of their own, like the numbers 0 to
+  200 and the signs: "3 × 4 is 12" is "3", "keer", "4", "is", "12"); a line made of known phrases only (at most six,
+  "Broek: rood.") too. The files are never precached (`ON_DEMAND` in `tools/site-only.mjs`; the worker keeps what
+  was fetched) and stay out of the apps until the flag is `true`.
+- **The device's voice, where the own voice has no line.** When the own voice covers every sentence it reads; else
+  the device's own voice reads the whole text, if it has one for the app's language; else the own voice reads the
+  sentences it has. When the own voice cannot play after all (a pack not fetched yet while offline, sound the browser
+  cannot decode, an audio context that does not run within 0.6 s) the device's voice reads instead, and a run never
+  stays on Stop (it ends 2 s after its last clip at the latest). A browser without Ogg Opus (an older Safari: Apple's
+  devices have Dutch voices of their own) always uses the device. The index is fetched once Voorlezen is on, or when
+  the Voorlezen screen opens (Probeer de stem); with a device voice and no index yet, the device reads that one press.
+  Decoded packs (the last six) are let go in the background and on a language change. The device's voice: `speechSynthesis` with the app's language (`nl-NL`,
+  `de-DE`, `en-GB`, then any voice of that language), only a voice with `localService` (Chrome's "Google …" voices
+  send the text to a server and are never used), at 0.9 of the device's pace, in pieces of at most `CHUNK`
+  characters (some engines stop a long utterance). No network, nothing counted.
+- **What the own voice does not cover.** A string changed or added after the last render (the device's voice, or
+  nothing), a value that is not a number up to 200 or a known word (a player's name, a long list), and a line whose
+  text on screen differs from its string (a picture's name in a hidden span). `npm test` fails when less than 95 % of
+  the games' sentences have a clip: then make the voice again (below). It stops when the card closes (any way), on a new screen, on a language change, in the
   background and on `pagehide`. "Aan, en meteen voorlezen" reads a how-to card as it opens (in the tap that opened the
   game, so iOS lets it speak).
-- **The apps.** The flag is `'test'`, so the apps do not have it yet. iOS's WKWebView has `speechSynthesis` with the
-  device's voices. Android's WebView often has the object but no voices (the system's text-to-speech is not wired
-  into it): then the button stays away and Settings says why. Speaking there would need a native text-to-speech
-  plugin, which the hard rule on native additions does not allow without Mark.
+- **The apps.** The flag is `'test'`, so the apps do not have it yet, and `web/voorlezen/` (about 35 MB) is left out
+  of them (`tools/strip-site-only.mjs`). With `true` the own voice goes into the next store version: Android's
+  WebView plays Ogg Opus with Web Audio, so it reads there without a native plugin (the system's text-to-speech is
+  not wired into the WebView); iOS uses the own voice where its WebKit plays Ogg Opus, else the device's voices.
+- **Making the voice** (`tools/voorlezen/`, on a build machine; nothing of it ships): `node tools/voorlezen/plan.mjs >
+  /tmp/plan.json` (what to speak), `python3 tools/voorlezen/render.py /tmp/plan.json` (Piper; only packs whose
+  sentences changed are made again, a pack's name is its content; the voices are fetched once at the revision and
+  checksums of `voices.json`), `python3 tools/voorlezen/check.py` (each clip measured, a sample written down by an
+  offline speech-to-text model and compared word by word), then `npm run stamp`. The Python needs are in
+  `render.py`'s and `check.py`'s headers. A full render takes one to three hours on four cores.
 
-Pure part and the reader: `tests/voorlezen.test.js`. Smoke `voorlezen_flow` (a stand-in voice: the gate, the choices,
+Pure part and the reader: `tests/voorlezen.test.js`; the own voice (keys, templates, the player, the index and its
+packs, coverage, size, never precached): `tests/voorlezen-clips.test.js`. Smoke `voorlezen_flow` (a stand-in voice: the gate, the choices,
 Treintje's card and header, Woordzoeker read at once, Schaken's menu in English, no voice) and `voorlezen_headers`
-(the header button on every play screen at 320x568, 390x844, 844x390 and 1920x1080).
+(the header button on every play screen at 320x568, 390x844, 844x390 and 1920x1080); both with the device's voice
+(the page says it has no Ogg Opus). `voorlezen_own_voice`: a phone without voices, in Dutch, English and German:
+the own voice named, Probeer de stem, Treintje's card and header played as clips, only the index and packs fetched.
 
 ## Settings as tiles
 

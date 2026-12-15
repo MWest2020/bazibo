@@ -1,0 +1,24 @@
+{
+  "revision": "58a8b9408e89ae616f72cdef2df05ebce43aa58d",
+  "nl": {
+    "name": "nl_NL-ronnie-medium",
+    "path": "nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium",
+    "onnx": "c6b69203247c9ff9aaadf59ec51147fffb16bb2c2892eb92d5b75d2f9d096622",
+    "json": "bc75a8810d25fe8e12f44b70f5964913ab7ffbc253cf342d82ed8f112cc527b8",
+    "lengthScale": 1.1
+  },
+  "en": {
+    "name": "en_GB-cori-high",
+    "path": "en/en_GB/cori/high/en_GB-cori-high",
+    "onnx": "470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903",
+    "json": "9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec",
+    "lengthScale": 1.15
+  },
+  "de": {
+    "name": "de_DE-thorsten-medium",
+    "path": "de/de_DE/thorsten/medium/de_DE-thorsten-medium",
+    "onnx": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+    "json": "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9",
+    "lengthScale": 1.3
+  }
+}

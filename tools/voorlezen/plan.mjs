@@ -1,0 +1,128 @@
+// Voorlezen's own voice, step 1 of 2: what to speak (docs/reference/shell-ui.md#voorlezen). Reads every game's
+// strings (web/games/<id>/strings.js) and the trial sentence, in Dutch, English and German, splits them into
+// sentences the way the app does (web/js/voorlezen-clips.js), and writes the plan: per language the packs (one game's
+// sentences, about a minute each) and the templates for the lines with {placeholders}, whose words between the
+// placeholders become clips of their own, like the numbers 0 to 200 and the signs × · = + −.
+//   node tools/voorlezen/plan.mjs > /tmp/voorlezen-plan.json
+// Step 2, tools/voorlezen/render.py, speaks what is not there yet. A pack is named after its content (the voice, its
+// pace, its sentences), so a pack whose sentences did not change keeps its file.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { allStrings } from '../../web/js/i18n.js';
+import { BRAND } from '../../web/js/brand.js';
+import { CLIP_LANGS, NUMBERS_UP_TO, SYMBOLS, SYMBOL_WORDS, keyOf, sentences, spokenText, templateOf } from '../../web/js/voorlezen-clips.js';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+export const VOICES = JSON.parse(readFileSync(new URL('./voices.json', import.meta.url), 'utf8'));
+/** Characters of speech per pack: about a minute (a decoded pack is about 6 MB at 24 kHz). Each sentence counts
+ *  ITEM_CHARS more for its pause and margins, so a pack of short numbers is no longer than one of sentences. */
+export const PACK_CHARS = 800;
+export const ITEM_CHARS = 10;
+/** The shell's strings that are read: only the trial sentence in Settings › Voorlezen. */
+export const SHELL_READ = Object.freeze(['voorlezen.sample']);
+/** Keys never read: what only a screen reader gets (aria-label), and the lines about the full version (an offer is
+ *  never read: hard rule). */
+export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock/;
+
+/** Every string table, with the game (folder) each key comes from (read from its strings.js, so it does not matter
+ *  what was imported before), the shell's keys 'app': { T, owner: Map key -> owner }. */
+export async function tables() {
+  const T = allStrings();
+  const games = new Map(); // key -> the game whose strings.js has it
+  for (const g of readdirSync(`${ROOT}web/games`).sort()) {
+    const f = `${ROOT}web/games/${g}/strings.js`;
+    if (!existsSync(f)) continue;
+    await import(pathToFileURL(f).href);
+    for (const m of readFileSync(f, 'utf8').matchAll(/^\s*['"]([\w.-]+)['"]\s*:/gm)) if (!games.has(m[1])) games.set(m[1], g);
+  }
+  const owner = new Map(Object.keys(T.nl).map((k) => [k, games.get(k) || 'app']));
+  return { T, owner };
+}
+
+/** The keys that are read: every game's (not aria), and the shell's SHELL_READ. */
+export function readKeys(owner) {
+  return [...owner.entries()]
+    .filter(([k, o]) => (o === 'app' ? SHELL_READ.includes(k) : !NOT_READ.test(k)))
+    .map(([k, o]) => ({ k, o }))
+    .sort((a, b) => (a.o === b.o ? (a.k < b.k ? -1 : 1) : a.o < b.o ? -1 : 1));
+}
+
+const words = (s) => s.replace(/\{brand\}/g, BRAND.name);
+const stripEdges = (s) => s.replace(/^[\s\p{P}]+/u, '').replace(/[\s,;:]+$/u, '');
+
+/** The plan for one language: { voice, packs: [{ id, owner, items: [{ key, say }] }], t: [pieces...] }. */
+export function planLang(lang, T, keys) {
+  const voice = VOICES[lang];
+  const items = new Map(); // key -> { key, say, owner }
+  const templates = new Map(); // JSON -> pieces
+  const add = (key, say, owner) => {
+    if (!key || items.has(key)) return;
+    items.set(key, { key, say, owner });
+  };
+  // the signs and the numbers, for the lines put together from pieces
+  for (const s of SYMBOLS) add(s, SYMBOL_WORDS[lang][s], 'getallen');
+  for (let n = 0; n <= NUMBERS_UP_TO; n++) add(String(n), String(n), 'getallen');
+  for (const { k, o } of keys) {
+    const text = T[lang][k];
+    if (typeof text !== 'string') continue;
+    for (const s of sentences(words(text))) {
+      if (!/\{\w+\}/.test(s)) {
+        add(keyOf(s), spokenText(s, lang), o);
+        continue;
+      }
+      const pieces = templateOf(s);
+      if (!pieces) continue;
+      templates.set(JSON.stringify(pieces), pieces);
+      // the words between the placeholders, each a clip of its own
+      s.split(/\{\w+\}/).forEach((raw) => {
+        const key = keyOf(raw);
+        if (!key) return;
+        add(key, SYMBOLS.includes(key) ? SYMBOL_WORDS[lang][key] : spokenText(stripEdges(raw), lang), o);
+      });
+    }
+  }
+  // packs: per game, its sentences by key, about PACK_CHARS of speech each
+  const byOwner = new Map();
+  for (const it of items.values()) {
+    if (!byOwner.has(it.owner)) byOwner.set(it.owner, []);
+    byOwner.get(it.owner).push(it);
+  }
+  const packs = [];
+  for (const o of [...byOwner.keys()].sort()) {
+    const list = byOwner.get(o).sort((a, b) => (a.key < b.key ? -1 : 1));
+    let cur = [];
+    let chars = 0;
+    const flush = () => {
+      if (!cur.length) return;
+      const h = createHash('sha1').update(`${voice.name}\0${voice.lengthScale}\0`);
+      for (const it of cur) h.update(`${it.key}\t${it.say}\n`);
+      packs.push({ id: `${o}-${h.digest('hex').slice(0, 10)}`, owner: o, items: cur.map(({ key, say }) => ({ key, say })) });
+      cur = [];
+      chars = 0;
+    };
+    for (const it of list) {
+      const cost = it.say.length + ITEM_CHARS;
+      if (chars + cost > PACK_CHARS && cur.length) flush();
+      cur.push(it);
+      chars += cost;
+    }
+    flush();
+  }
+  // the longest literal words first: the most specific template wins
+  const lit = (p) => p.reduce((n, x) => n + (x ? x.length : 0), 0);
+  const t = [...templates.values()].sort((a, b) => lit(b) - lit(a) || (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+  return { voice, packs, t };
+}
+
+export async function plan() {
+  const { T, owner } = await tables();
+  const keys = readKeys(owner);
+  const langs = {};
+  for (const lang of CLIP_LANGS) langs[lang] = planLang(lang, T, keys);
+  return { revision: VOICES.revision, langs };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.stdout.write(`${JSON.stringify(await plan())}\n`);
+}

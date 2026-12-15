@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9e55e3d2d2';
+const VERSION = 'bubbels-42d728e61c';
 const ASSETS = [
   './',
   'index.html',
@@ -30,6 +30,7 @@ const ASSETS = [
   'js/speeltijd.js',
   'js/speeltijd-ui.js',
   'js/voorlezen.js',
+  'js/voorlezen-clips.js',
   'js/voorlezen-ui.js',
   'js/favorites.js',
   'js/home-favorites.js',
@@ -489,8 +490,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '70fe86778200f26a',
-  'index.html': '70fe86778200f26a',
+  './': 'da03b2aa6d4ee6db',
+  'index.html': 'da03b2aa6d4ee6db',
   'css/style.css': 'dc67d5ff4c6d5715',
   'css/groot.css': '497e448dbad40130',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -500,9 +501,9 @@ const HASHES = {
   'js/main.js': '25f6edc871237b7e',
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '1c6b1da18cfb98a4',
+  'js/i18n.js': '87915da99e04213b',
   'js/games.js': '5ddcc93c531789a8',
-  'js/release.js': '7881aed35013a18c',
+  'js/release.js': '4c34b75a9e84957c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -515,8 +516,9 @@ const HASHES = {
   'js/sections-ui.js': 'fc59151ed7848365',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
-  'js/voorlezen.js': '8d8c021bde1d3e52',
-  'js/voorlezen-ui.js': '5ec84271155f0585',
+  'js/voorlezen.js': '547869169ba5ae08',
+  'js/voorlezen-clips.js': '4fc22724f63b63d4',
+  'js/voorlezen-ui.js': 'b5a1225dd58d9504',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',

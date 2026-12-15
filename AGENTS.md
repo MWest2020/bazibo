@@ -111,7 +111,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   behind `askParent`; it reads only a how-to card, a play screen's instruction line and a menu's
   explanation, when tapped (or a how-to card as it opens, if chosen), and by itself only Blikjes spuiten's kind
   answer after a wrong can (Mark, 15 Dec 2026, `shell.say`, Tafels only); never the gate, an offer or a
-  price, never in Papegaai; the device's own on-device voice only (`localService`), nothing sent or kept
+  price, never in Papegaai; Bazibo's own voice (sentences spoken in advance with Piper from CC0 or public-domain
+  voices, files in `web/voorlezen/` fetched only from the app's own files; Mark, 15 Dec 2026: "is dit mogelijk in
+  nederlands?"), else the device's own on-device voice (`localService`); nothing sent or kept
   ([hard rules in full](docs/reference/hard-rules.md)).
   Sounds follow the sound setting, and music and sound stop on leaving and in the background.
 
