@@ -47,7 +47,7 @@ export function setupVoorlezen(deps) {
   function mark(btn, speaking) {
     if (speaking) pressed = btn;
     else if (pressed === btn) pressed = null;
-    btn.setAttribute('aria-pressed', String(speaking));
+    // an action button, not a toggle: its name says what a tap does now (Lees voor, or Stop while it reads)
     btn.classList.toggle('speaking', speaking);
     const words = btn.querySelector('.voorlees-word');
     btn.querySelector('.voorlees-ico')?.remove();

@@ -178,19 +178,30 @@ export function createReader({ synth, Utterance, lang }) {
     const parts = chunks(text);
     if (!v || !parts.length) return false;
     const id = ++runs;
-    current = { id, onEnd };
-    parts.forEach((part, i) => {
-      const u = new Utterance(part);
-      u.voice = v;
-      u.lang = v.lang || speechLang(lang());
-      u.rate = 0.9; // a little slower than the device's own pace: for children who read less well
-      if (i === parts.length - 1) {
-        u.onend = () => finish(id);
-        u.onerror = () => finish(id);
-      }
-      synth.speak(u);
-    });
-    return true;
+    // the utterances stay referenced until the run ends (Chromium may drop an unreferenced one, and its onend with it)
+    const queue = [];
+    current = { id, onEnd, queue };
+    try {
+      parts.forEach((part, i) => {
+        const u = new Utterance(part);
+        u.voice = v;
+        u.lang = v.lang || speechLang(lang());
+        u.rate = 0.9; // a little slower than the device's own pace: for children who read less well
+        // any piece that fails ends the run (an engine may drop the rest without a word)
+        u.onerror = () => {
+          if (current?.id === id) stop();
+        };
+        if (i === parts.length - 1) u.onend = () => finish(id);
+        queue.push(u);
+        synth.speak(u);
+      });
+    } catch {
+      // a WebView whose speech throws: quiet, and the card it was asked for still opens
+      if (current?.id === id) stop();
+      return false;
+    }
+    // an engine that ended (or failed) at once, inside speak(), already ended the run
+    return current?.id === id;
   }
   return {
     available: () => !!voice(),

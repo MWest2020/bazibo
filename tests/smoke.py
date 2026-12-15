@@ -17414,7 +17414,8 @@ def voorlezen_flow(browser, base, problems):
         page.locator("#tile-treintje").tap()
         page.wait_for_selector("#screen-treintje-menu.active")
         page.locator("#treintje-menu .tj-age").first.tap()
-        page.wait_for_timeout(300)
+        bz_wait(page, "!!document.querySelector('#ov-voorlees')", 10000)  # the game's code may still be loading
+        page.wait_for_timeout(200)
         btn = page.locator("#ov-voorlees")
         if not btn.is_visible():
             problems.append(f"{lab}: no speaker button on Treintje's how-to card ({where(page)})")
@@ -17429,8 +17430,8 @@ def voorlezen_flow(browser, base, problems):
             text = vl_said(page)
             if "Leg het spoor" not in text or "Sleep met je vinger" not in text:
                 problems.append(f"{lab}: the card's speaker said {text!r}")
-            if btn.get_attribute("aria-pressed") != "true" or "Stop" not in btn.inner_text():
-                problems.append(f"{lab}: while reading the button is {btn.get_attribute('aria-pressed')} {btn.inner_text()!r}")
+            if "speaking" not in (btn.get_attribute("class") or "") or "Stop" not in btn.inner_text():
+                problems.append(f"{lab}: while reading the button is {btn.get_attribute('class')} {btn.inner_text()!r}")
             page.screenshot(path=str(SHOTS / f"voorlezen-kaart-{theme}.png"))
             found = {}
             axe_check(page, "voorlezen-kaart", axe_source(), found)
@@ -17480,13 +17481,14 @@ def voorlezen_flow(browser, base, problems):
             page.locator("#tile-woordzoeker").tap()
             page.wait_for_selector("#woordzoeker-menu .level-cell[data-round='t1-1']")
             page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
-            page.wait_for_timeout(400)
+            bz_wait(page, "!!document.querySelector('#ov-voorlees')", 10000)
+            page.wait_for_timeout(200)
             title = page.inner_text("#ov-title").strip() if where(page)[1] else ""
             if not page.locator("#ov-voorlees").is_visible():
                 problems.append(f"{lab}: no speaker on Woordzoeker's how-to card ({where(page)})")
             elif page.evaluate("window.__said.length") <= n or title not in vl_said(page):
                 problems.append(f"{lab}: auto did not read the card {title!r}: {vl_said(page)!r}")
-            elif page.get_attribute("#ov-voorlees", "aria-pressed") != "true":
+            elif "Stop" not in page.inner_text("#ov-voorlees"):
                 problems.append(f"{lab}: auto reads but the button does not show Stop")
         if real_errors(page, errors):
             problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
@@ -17537,6 +17539,7 @@ def voorlezen_flow(browser, base, problems):
     page.locator("#tile-treintje").tap()
     page.wait_for_selector("#screen-treintje-menu.active")
     page.locator("#treintje-menu .tj-age").first.tap()
+    page.wait_for_selector("#screen-treintje.active", timeout=15000)
     page.wait_for_timeout(300)
     if page.locator(".voorlees-btn:not(#btn-voorlezen-try)").count():
         problems.append(f"{label} no voice: a speaker button without a voice")

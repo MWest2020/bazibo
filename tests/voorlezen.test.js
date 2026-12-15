@@ -247,3 +247,37 @@ test('quiet when the card closes, on a new screen and in the background', () => 
   assert.match(ui, /visibilityState === 'hidden'\) reader\.stop\(\)/);
   assert.match(ui, /'pagehide', \(\) => reader\.stop\(\)/);
 });
+
+test('an engine that throws, fails a piece or ends at once never leaves the reader stuck (review of #436)', () => {
+  const voices = [{ name: 'Xander', lang: 'nl-NL', localService: true }];
+  const long = Array.from({ length: 12 }, (_, i) => `Dit is zin nummer ${i + 1} van de uitleg.`).join(' ');
+  // speak() throws: false, nothing speaking, the caller goes on
+  const throwing = { ...fakeSynth(voices), speak() { throw new Error('blocked'); } };
+  const r1 = createReader({ synth: throwing, Utterance: Utt, lang: () => 'nl' });
+  let ended = 0;
+  assert.equal(r1.speak('Hallo.', { onEnd: () => (ended += 1) }), false);
+  assert.equal(r1.speaking(), false);
+  assert.equal(ended, 1);
+  // a piece fails before the last: the run ends, its onEnd once
+  const synth = fakeSynth(voices);
+  const r2 = createReader({ synth, Utterance: Utt, lang: () => 'nl' });
+  ended = 0;
+  assert.equal(r2.speak(long, { onEnd: () => (ended += 1) }), true);
+  assert.ok(synth.said.length > 1);
+  synth.said[0].onerror();
+  assert.equal(r2.speaking(), false);
+  assert.equal(ended, 1);
+  synth.said.at(-1).onerror?.(); // the engine's late events for the cancelled run change nothing
+  assert.equal(ended, 1);
+  // an engine that ends inside speak(): speak() says false, so no button shows Stop
+  const sync = { ...fakeSynth(voices), speak(u) { u.onend?.(); } };
+  const r3 = createReader({ synth: sync, Utterance: Utt, lang: () => 'nl' });
+  assert.equal(r3.speak('Hallo.'), false);
+  assert.equal(r3.speaking(), false);
+});
+
+test('the speaker is an action button: its name says what a tap does, no aria-pressed', () => {
+  const mark = ui.slice(ui.indexOf('function mark('), ui.indexOf('/** Reads `text`'));
+  assert.doesNotMatch(mark, /aria-pressed/);
+  assert.match(mark, /t\('voorlezen\.stop'\) : t\('voorlezen\.read'\)/);
+});
