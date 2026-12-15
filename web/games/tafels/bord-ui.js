@@ -70,6 +70,7 @@ export function createBord(shell, { offer }) {
     if (!seen.bord) {
       shell.showOverlay({
         art: `<span class="tb-ov">${signSvg('blokje')}${signSvg('bol')}</span>`,
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         title: t('tafels.bord.howTitle'),
         text: t('tafels.bord.how', { line: t(`tafels.bord.line${s.g.line}`) }),
         buttons: [
