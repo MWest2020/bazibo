@@ -31,7 +31,7 @@ export function tafelstand({ gameId, header, side, tap = () => {} }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn icon tafel-btn';
-  btn.dataset.game = gameId;
+  btn.dataset.tafel = gameId; // not data-game: that marks a home tile (kamertje_hidden, the tile click)
   btn.innerHTML = ICON;
   btn.hidden = true;
   const last = header.lastElementChild;

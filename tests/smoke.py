@@ -19716,7 +19716,7 @@ TAFEL_SIDE = {"vier": "#screen-vier .vier-side", "dammen": "#screen-dammen .vier
 
 
 def tafel_state(page, gid):
-    return page.evaluate("""([gid, side]) => { const b = document.querySelector(`.tafel-btn[data-game="${gid}"]`); const s = document.querySelector(side);
+    return page.evaluate("""([gid, side]) => { const b = document.querySelector(`.tafel-btn[data-tafel="${gid}"]`); const s = document.querySelector(side);
       return { btn: !!b && !b.hidden && b.offsetParent !== null, pressed: b ? b.getAttribute('aria-pressed') : null, om: s.classList.contains('tafel-om'),
         transform: getComputedStyle(s).transform, box: b && !b.hidden ? [b.getBoundingClientRect().width, b.getBoundingClientRect().height] : null }; }""", [gid, TAFEL_SIDE[gid]])
 
@@ -19784,13 +19784,13 @@ def tafelstand(browser, base, problems):
             ctx.close()
             continue
         tafel_header(page, gid, 390, lab, problems)
-        look = page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-game=\"{gid}\"]')).backgroundColor")
-        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        look = page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-tafel=\"{gid}\"]')).backgroundColor")
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
         page.wait_for_timeout(450)
         st = tafel_state(page, gid)
         if st["pressed"] != "true" or st["om"]:
             problems.append(f"{lab}: pressed with player 1 at the turn: {st}")
-        if page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-game=\"{gid}\"]')).backgroundColor") == look:
+        if page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-tafel=\"{gid}\"]')).backgroundColor") == look:
             problems.append(f"{lab}: the pressed button looks the same")
         tafel_turn2(page, gid)
         st = tafel_state(page, gid)
@@ -19798,11 +19798,11 @@ def tafelstand(browser, base, problems):
             problems.append(f"{lab}: player 2 at the turn, the panel {st}")
         # turning the panel never moves the board: off and on again with player 2 at the turn
         board = page.locator(f"#{gid}-board").bounding_box()
-        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
         page.wait_for_timeout(450)
         if tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
             problems.append(f"{lab}: pressed off, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
-        page.locator(f'.tafel-btn[data-game="{gid}"]').tap()
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
         page.wait_for_timeout(450)
         if not tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
             problems.append(f"{lab}: pressed on again, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
