@@ -259,3 +259,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  14 Dec 2026: "propose en dan test-preview"): `'peuterregel'`, the toddler rule: in a 3-5 question at most one
+  choice does not fit (`web/js/peuter.js`, pure; the trim draws from a stream of its own, so with the flag off every
+  round is exactly as before). Kralenketting 3-5: two beads, the right one and another (one not on the string whenever there is one);
+  Keukentje 3-5 "Wat hoort erbij?": the dish's own things and one more, from another dish. The rest of the lesson was
+  already true everywhere (never "wrong", no cross, the answer glows after a try or two). Left out: Kleurenkermis
+  (already Ja/Nee), Gevoelens (its four faces, oké always right), Letters (harder by what must be told apart, never
+  by the number of tiles), and the games where the child drags to a place. A shared flag (`SHARED` in
+  `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
+  `peuterregel`. Off: every round as before.
