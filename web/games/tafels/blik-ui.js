@@ -1,11 +1,14 @@
 // Tafels › Blikjes spuiten (Can splash), the screen. The rules are pure in blik.js; this file draws the sum, the cans
 // on the fence and the toy water squirter, and plays the squirt.
 //
-// A tap on a can turns the squirter towards it and a jet of water flies there. The right can tumbles off the fence
-// with a splash ("Raak! 3 × 4 = 12."), and after a moment new cans stand for the next sum. Another can wobbles and
+// A tap on a can turns the squirter towards it and a jet of water flies there. The right can is knocked off the fence
+// with a splash ("Raak! 3 × 4 = 12."): it flies up a little, falls down in front of the fence onto the grass with a tin
+// "klonk", bounces once and rolls away out of the scene (Mark's mail of 15 Dec 2026: "kan het blikje vallen?"), and
+// after a moment new cans stand for the next sum. Another can wobbles and
 // stays (it rests: dashed, quiet, aria-disabled), the line says kindly what the sum is ("Nee, dat is niet het goede
 // antwoord. 3 × 4 is 12.", read aloud with Voorlezen on) and the right can glows. Never red, never a buzzer, no
-// clock, no lives, no score. With reduced motion nothing flies or tumbles: the jet stands for a moment, the can lies.
+// clock, no lives, no score. With reduced motion nothing flies or falls: the jet stands for a moment, the can lies on
+// the grass.
 //
 // Nothing is saved but `howSeen.blik` (the how-to card). An unfinished round is kept while the app stays open.
 import { meta } from './meta.js';
@@ -18,7 +21,10 @@ import * as sfx from '../../js/audio.js';
 const $ = (sel) => document.querySelector(sel);
 const SCREEN = 'tafels-blik';
 const JET_MS = 420; // the water's flight (tafels.css .tk-water)
-const HIT_MS = 1500; // the can tumbles and the line stays in sight this long before the new cans
+const FALL_MS = 1500; // the can's fall, bounce and roll (tafels.css .tk-can.down, tk-fall)
+const LAND_AT = 0.46; // where in tk-fall the can first lands on the grass (the "klonk")
+const BOUNCE_AT = 0.66; // where it lands again after its bounce
+const HIT_MS = FALL_MS + 300; // the can falls and the line stays in sight this long before the new cans
 const SPLASH_MS = 900;
 const AIM_MAX = 62; // degrees the squirter turns at most
 
@@ -261,6 +267,31 @@ export function createBlik(shell, { tables, listOf, offer }) {
     setTimeout(() => el.remove(), SPLASH_MS);
   }
 
+  /** The hit can's way down, measured in the scene (tafels.css tk-fall reads it): off the fence onto the grass in front
+   *  of it, lying (turned a quarter), then rolling out past the nearer side of the scene. */
+  function fallPath(can) {
+    const sr = $('#tk-scene').getBoundingClientRect();
+    const fr = $('#tk-fence').getBoundingClientRect();
+    const cr = can.getBoundingClientRect();
+    const w = cr.width;
+    const h = cr.height;
+    const cx = cr.left + w / 2;
+    const dir = cx < sr.left + sr.width / 2 ? -1 : 1; // away from the middle, where the squirter stands
+    // the grass (tafels.css: from 66% of the scene down): well into it, below the fence, never below the scene's bottom
+    const grass = sr.top + sr.height * 0.66;
+    const ground = Math.min(sr.bottom - 6, Math.max(fr.bottom + 8, grass + w * 0.9));
+    const fy = Math.max(h * 0.4, ground - w / 2 - (cr.top + h / 2)); // the centre of the can lying on the grass
+    const fx = dir * w * 0.55; // pushed a bit sideways as it falls
+    const out = dir < 0 ? cx - sr.left : sr.right - cx; // to the scene's edge
+    const ox = dir * (out + h); // and past it, out of sight
+    const set = (k, v) => can.style.setProperty(k, `${Math.round(v)}px`);
+    set('--tk-fx', fx);
+    set('--tk-fy', fy);
+    set('--tk-ox', ox);
+    set('--tk-hop', -Math.max(12, h * 0.22));
+    can.style.setProperty('--tk-dir', String(dir));
+  }
+
   function fire(n, can) {
     if (!s || can.getAttribute('aria-disabled') === 'true') return;
     const result = squirt(s, n);
@@ -276,10 +307,14 @@ export function createBlik(shell, { tables, listOf, offer }) {
       renderSum();
       renderDots();
       later(JET_MS, () => {
+        fallPath(can);
         can.classList.add('down');
         splashAt(at);
         sfx.splash();
         setStatus(whole(t('tafels.blik.hit', vars), q));
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        later(still ? 0 : FALL_MS * LAND_AT, () => sfx.canLand(1));
+        if (!still) later(FALL_MS * BOUNCE_AT, () => sfx.canLand(0.45));
       });
       later(JET_MS + HIT_MS, advance);
       return;
