@@ -53,7 +53,7 @@ export const appStrip = (release) => [
 
 //   node tools/site-only.mjs --app-strip <web dir>   prints { siteOnly, appStrip } as JSON for that copy of web/,
 //                                                    its flags read from its own js/release.js
-if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1])) && process.argv[2] === '--app-strip') {
+if (process.argv[2] === '--app-strip' && process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]))) {
   // the copy's release.js as a module whatever folder it lies in (it imports nothing)
   const src = readFileSync(resolve(process.argv[3] || 'web', 'js', 'release.js'), 'utf8');
   const { RELEASE } = await import(`data:text/javascript;charset=utf-8,${encodeURIComponent(src)}`);
