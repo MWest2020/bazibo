@@ -72,16 +72,16 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
   `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
   `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
-  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #262): `'afval-de'`, Afval sorteren
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #262): `'afval-de'`, Afval sorteren
   the German way while the app speaks German: the Biotonne, Papier, the Gelbe Tonne, the Glascontainer, the Restmüll and
   back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
   Umweltbundesamt (23 Mar 2026) ([Afval sorteren](../games/afval.md)); off: the Dutch rules in every language, exactly as
   before. Smoke part `afval-de`.
-  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
   in German, shared by the word games (`SHARED` in `tests/release.test.js`): for now Woordzoeker with German words while the
   app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
   games hidden in German exactly as before. Smoke part `woorden-de`.
-  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
   exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs
   exactly as before. Smoke part `kaart-de`.
@@ -92,16 +92,16 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   a stored list stays as it is (a kill sets it `false`). Smoke parts `secties_hidden` (forces it off with ?test, as a
   kill leaves it), `secties_flow` (part `secties`); `instellingen_tegels` forces it off, as it counts the tiles. In the
   apps from the first store version built with it `true`.
-  `'test'`, waiting for his "live" (his default "gratis tonen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #407):
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his default "gratis tonen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #407):
   `'ouders-gratis'`, Alleen gratis spellen on the screen of `'ouders-secties'` (shows only with it): a parent hides the
   full version's choices on this device, buying stays possible in Settings ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm));
   off: nothing of it is built, a stored choice does nothing. Smoke part `gratis_flow` (part `secties`).
-  `'test'`, waiting for his "live" (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
   shown on accept through `gen-site.mjs --accept` ([seo](seo.md#game-pages)); off: the texts as before. The store
   listings are not touched (they go with a store release, on Mark's word).
-  `'test'`, waiting for his "live" (the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026, #418):
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026, #418):
   `'site-naast-methode'`, the teachers' pages' paragraph "Naast je rekenmethode" ([seo](seo.md#game-pages)); off: the
   pages as before.
   `'test'`, waiting for his "live" (the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #417):
@@ -228,12 +228,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   schieten") **Blikjes spuiten**: squirt the can with the answer off the fence, a kind line with the answer after
   another can (read aloud with Voorlezen on), with the chosen tables; same flag, no flag of its own
   ([Tafels](../games/tafels.md#blikjes-spuiten-the-cans); smoke part `tafelblik_flow`).
-  `'test'`, waiting for his "live" (his "Doe maar", reply to the digest of 14 Dec 2026, #269): `'doku-meer'`, shared by
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "Doe maar", reply to the digest of 14 Dec 2026, #269): `'doku-meer'`, shared by
   Dogudoku and Picturedoku (`SHARED` in `tests/release.test.js`): fresh puzzles of a size for everyone once every free
   puzzle of that size has stars ([Dogudoku](../games/dogudoku.md), [Picturedoku](../games/picturedoku.md); smoke part
   `doku_meer`); off: fresh puzzles stay the full version's.
-  `'test'`, waiting for his "live" (proposed in the mail of 14 Dec 2026 on the Tafels preview; no answer, so the default
-  "tafels-vraag ja"): `'tafels-vraag'`, Tafels' parental gate asks a written-out number to type in digits instead of a
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (proposed in the mail of 14 Dec 2026 on the Tafels preview; no answer, so the default
+  "tafels-vraag ja"; #424): `'tafels-vraag'`, Tafels' parental gate asks a written-out number to type in digits instead of a
   times sum ([Tafels](../games/tafels.md#a-note-on-the-parental-gate); smoke part `tafels_vraag`); off: the times sum in
   words, as everywhere.
   On since 11 Dec 2026 (his mail of 22:29: "ja lage landen live en esopet live"), `'test'` before (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
@@ -296,7 +296,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the schools' privacy summary name its camera use while it is on. Its line on Plannen / Roadmap shows
   (`data-release`), and the website has its game pages (nl/spellen/lachspiegel, en/games/funny-mirror, the screenshot its
   menu), so a kill rewrites them with the stamp.
-  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before from 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
   14 Dec 2026: "propose en dan test-preview"): `'tafelstand'`, Tafelstand / Table mode, for two children facing each
   other across one tablet on a table. In Paartjes, Vier op een rij, Kamertje verhuren and Dammen, in a game of two
   children together (never against the computer, never Samen op twee telefoons), the header has a button Tafelstand
@@ -307,22 +307,22 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tafel-hud` (the title may wrap; an undo that is off gives up its place) and `tafel-hud3` (three buttons: 48 px on phones). A shared flag (`SHARED` in
   `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`. Off: no button, the panels as before.
   Kleurenkermis has turned corners of its own and is not part of it.
-  `'test'` since 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before from 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
   dat er teveel ruimte aan weerszijden zit."): `'groot-breed'`, classroom displays without the paper on both sides: with
   `'groot-scherm'` on a screen of the large tier, the home tiles grow until the sections fill the width, and in landscape the
   app is drawn larger (`--bz-ui` 1.75 / 2.33 / 3.5) with menus 820 instead of 560 px wide
   ([large screens](large-screens.md#wider-no-paper-on-both-sides-groot-breed)). A flag of the whole app (`APP` in
   `tests/release.test.js`). Off: the tier exactly as before; phones and tablets never get it either way. Smoke parts
   `groot-breed`.
-  `'test'` since 14 Dec 2026 (#278; Mark's "Als het kan, graag", reply to the digest of 14 Dec 2026): `'bubbels-stijl'`,
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before from 14 Dec 2026 (#278; Mark's "Als het kan, graag", reply to the digest of 14 Dec 2026): `'bubbels-stijl'`,
   Bubbels in the house style: flat bubbles with one soft inner edge, an outline and their symbols (`FLAT_COLORS`,
   `drawFlatBubble` in `web/js/bubble-art.js`) on cream paper with three cut-paper scraps, the shooter, aim and dots in
   ink (the dark look: its own paper and light ink, `FLAT_DARK` in `game.js`), the warning still red; the same game,
   levels, sounds and saves ([Bubbels](../games/bubbels.md#house-style-bubbels-stijl)). The board reads the flag and the
   theme as it is drawn. Off: `GLOSS`, every colour and drawing as before (a kill sets it `false`); Slangetje and the
   home screen keep the glossy bubbles either way, and the home tile is not part of it. Smoke part `bubbels-stijl`
-  (on and off, light and dark, 390x844 and 320x568); every other Bubbels part runs with it off.
-  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  (on and off, light and dark, 390x844 and 320x568); the other Bubbels parts run with it as `release.js` ships it.
+  On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before from 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
   14 Dec 2026: "propose en dan test-preview"): `'peuterregel'`, the toddler rule: in a 3-5 question at most one
   choice does not fit (`web/js/peuter.js`, pure; the trim draws from a stream of its own, so with the flag off every
   round is exactly as before). Kralenketting 3-5: two beads, the right one and another (one not on the string whenever there is one);
@@ -331,4 +331,4 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (already Ja/Nee), Gevoelens (its four faces, oké always right), Letters (harder by what must be told apart, never
   by the number of tiles), and the games where the child drags to a place. A shared flag (`SHARED` in
   `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
-  `peuterregel`. Off: every round as before.
+  `peuterregel`. Off: every round as before. In the apps from the first store version built with these twelve `true`.

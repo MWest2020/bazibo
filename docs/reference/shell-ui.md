@@ -92,7 +92,7 @@ that is there (one left on whose games are gone now) shows them all (`shownSecti
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
 
-Alleen gratis spellen (#407, flag `'ouders-gratis'`, `'test'` until Mark's "live"; it shows with `'ouders-secties'`):
+Alleen gratis spellen (#407, flag `'ouders-gratis'`, live since Mark's "alles mag live" (15 Dec 2026); it shows with `'ouders-secties'`):
 one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything
 of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
 padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not

@@ -326,7 +326,8 @@ test('kaart: the own country follows the device language exactly (nl-NL or nl, e
   assert.equal(defaultCountry('en-US'), 'us');
   assert.equal(defaultCountry('en_US'), 'us');
   assert.equal(defaultCountry('en-GB'), 'uk');
-  for (const tag of ['nl-BE', 'nl-SR', 'en', 'en-AU', 'en-IE', 'de-DE', 'fr', 'fa-IR', '', undefined, null]) assert.equal(defaultCountry(tag), null, String(tag));
+  for (const tag of ['nl-BE', 'nl-SR', 'en', 'en-AU', 'en-IE', 'fr', 'fa-IR', '', undefined, null]) assert.equal(defaultCountry(tag), null, String(tag));
+  assert.equal(defaultCountry('de-DE', () => false), null, 'de-DE without kaart-de (a kill)');
   assert.deepEqual(menuPacks('nl'), ['continents', 'europe', 'nl']);
   assert.deepEqual(menuPacks(null), ['continents', 'europe']);
   assert.deepEqual(menuPacks('xx'), ['continents', 'europe']);
@@ -337,15 +338,14 @@ test('kaart: the own country follows the device language exactly (nl-NL or nl, e
 });
 
 test('kaart: Germany (flag kaart-de) only while its flag is on, by an exact tag (de-DE or de), never Austria or Switzerland', () => {
-  assert.ok(RELEASE['kaart-de'] === 'test' || RELEASE['kaart-de'] === false, "'test' until Mark's live (or false after a kill)");
+  assert.ok(RELEASE['kaart-de'] === true || RELEASE['kaart-de'] === false, "live since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill");
   const on = () => true;
   const off = () => false;
-  // with its flag off (as for players now) nothing of it: no own country, no menu, not in Ander land…
-  for (const tag of ['de-DE', 'de', 'de-de']) assert.equal(defaultCountry(tag), null, tag);
-  assert.equal(defaultCountry('de-DE', off), null);
-  assert.equal(packOn('de'), false);
-  assert.ok(!countryIds().includes('de'));
-  assert.deepEqual(menuPacks('de'), ['continents', 'europe']);
+  // with its flag off (as a kill leaves it) nothing of it: no own country, no menu, not in Ander land…
+  for (const tag of ['de-DE', 'de', 'de-de']) assert.equal(defaultCountry(tag, off), null, tag);
+  assert.equal(packOn('de', off), false);
+  assert.ok(!countryIds(off).includes('de'));
+  assert.deepEqual(menuPacks('de', [], off), ['continents', 'europe']);
   // with it on
   assert.equal(defaultCountry('de-DE', on), 'de');
   assert.equal(defaultCountry('de_DE', on), 'de');

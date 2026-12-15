@@ -62,7 +62,7 @@ it). What a tap or a drop means is pure in `map.js`, the rounds in `rounds.js` (
     they fit beside the map on a small phone sideways. The last province's fact is also on the end card, which
     would cover it.
 - **Germany** (#263; Mark's answer to the digest of 14 Dec 2026), behind the release flag `kaart-de`
-  (`'test'`: the acceptance site and PR previews only): the sixteen Länder with their capitals (`packs/de.js`,
+  (live since Mark's "alles mag live" (15 Dec 2026), `'test'` before): the sixteen Länder with their capitals (`packs/de.js`,
   made by `tools/gen-kaart.mjs` from Natural Earth's admin-1 states and provinces, 10m, the same pinned
   version as the other packs; public domain, credited in CREDITS.md), drawn on our own map with the
   neighbours as land around. Like the United States and the United Kingdom it is the own country by an

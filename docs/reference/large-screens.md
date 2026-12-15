@@ -109,7 +109,7 @@ Mark's answer to #310 (reply to the digest of 14 Dec 2026): "Ja, stuur maar prev
 teveel ruimte aan weerszijden zit." The tier draws the app as on a 1280x720 laptop, and a laptop's app is a
 column in the middle: at 1920x1080 the home's sections were about 1035 px wide and a menu 840, the rest paper.
 
-Behind the release flag `'groot-breed'` (`'test'`: the acceptance site and the PR previews only), which acts only
+Behind the release flag `'groot-breed'` (live since Mark's "alles mag live" (15 Dec 2026); `'test'` before), which acts only
 together with `'groot-scherm'` on a screen of the tier (`web/js/groot.js` sets `html.groot-breed` with
 `html.groot-scherm`; phones, tablets and laptops never get either):
 

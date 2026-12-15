@@ -91,6 +91,7 @@ test("with the flag off the look is Bubbels' old one, colour for colour", () => 
   assert.doesNotMatch(src, /(fillStyle|strokeStyle) = '#(5B4BDB|3B2FA8)'/, 'no old purple drawn outside GLOSS');
 });
 
-test("'bubbels-stijl' is 'test' (or false after a kill): on acceptance, never for players yet", () => {
-  assert.ok(RELEASE['bubbels-stijl'] === TEST || RELEASE['bubbels-stijl'] === false);
+test("'bubbels-stijl' is live (true since Mark's \"alles mag live\", 15 Dec 2026), or false after a kill", () => {
+  assert.ok(RELEASE['bubbels-stijl'] === true || RELEASE['bubbels-stijl'] === false);
+  assert.notEqual(RELEASE['bubbels-stijl'], TEST, 'never back to test');
 });

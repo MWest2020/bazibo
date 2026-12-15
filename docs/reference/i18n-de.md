@@ -48,7 +48,7 @@ The rubbish game sorts the Dutch way in every language until the release flag `a
 the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
 back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md)).
 ## The word games in step 2
-With the shared release flag `woorden-de` on (`'test'` for now), the word games that have German words come
+With the shared release flag `woorden-de` on (live since Mark's "alles mag live" (15 Dec 2026)), the word games that have German words come
 back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
 written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). Letters,
 Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Egeltje's word rounds wait: they

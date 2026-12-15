@@ -80,7 +80,7 @@ and in the list a tick, that colour and a line through it.
   fresh one: with both on, the bigger tiles stay and replays follow this rule. Smoke part
   `woorden-meer`; `woordzoeker-groter`'s smoke part checks its own replay with `woordzoeker-meer` off.
 - **In German** (#261, step 2 of German; Mark's answer to the digest of 14 Dec 2026), behind the shared
-  release flag `woorden-de` (`'test'`: the acceptance site and PR previews only): while the app speaks German
+  release flag `woorden-de` (live since Mark's "alles mag live" (15 Dec 2026)): while the app speaks German
   the game has a tile again and plays German words: the bank's pictures by `DE_BANK` / `DE_BANK_MORE`
   (`web/games/letters/bank.js`), the 4-5 words in `BUILD_WORDS.de` (three or four letters: Hund, Haus, Igel,
   ...), the written words for 8-10 in `OLDER_DE` (`older.js`). German nouns are written with a capital, so the
