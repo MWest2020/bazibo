@@ -36,8 +36,10 @@ export function shortRowStarts(n, cols) {
  *  included), `tileMin`/`tileMax` px (tileMax Infinity: the tiles fill the row, as on phones),
  *  `gap` between tiles and `pad` inside a section. Every section gets the same width: as wide as
  *  the section with the most columns. At 2 columns (320 px) an odd count still ends in one tile,
- *  centred: 3 columns would be under tileMin. */
-export function homeLayout(counts, { width, tileMin, tileMax, gap, pad }) {
+ *  centred: 3 columns would be under tileMin. `grow` (a classroom display with 'groot-breed', #310):
+ *  the widest section's tiles grow up to tileMax until the sections fill `width`, instead of
+ *  standing at tileMin in the middle with paper on both sides. */
+export function homeLayout(counts, { width, tileMin, tileMax, gap, pad, grow = false }) {
   const inner = width - 2 * pad;
   const most = maxColumns(inner, tileMin, gap);
   const fill = !Number.isFinite(tileMax); // phones: a short section keeps the full row's columns, left-aligned as before
@@ -46,7 +48,8 @@ export function homeLayout(counts, { width, tileMin, tileMax, gap, pad }) {
     return { cols, shortStarts: shortRowStarts(n, cols) };
   });
   const widest = Math.max(1, ...sections.map((s) => s.cols));
-  const tile = Math.floor(Math.min(tileMax, (inner - (most - 1) * gap) / most));
+  const across = grow ? widest : most;
+  const tile = Math.floor(Math.min(tileMax, (inner - (across - 1) * gap) / across));
   const groupsWidth = Math.min(width, widest * tile + (widest - 1) * gap + 2 * pad);
   return { most, tile, groupsWidth, sections };
 }

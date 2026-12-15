@@ -55,6 +55,11 @@ Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Eg
 need German build lists by sound, German look-alike pairs (`pairs.js` from a German word list with a licence we
 may use) and, for Zweedse puzzel, clues.
 
+## Kaartpuzzel's Germany
+With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen
+Länder as its own map in Kaartpuzzel (never `de-AT` or `de-CH`: nobody is pushed another country's map), in
+German, Dutch or English names ([Kaartpuzzel](../games/kaart.md)).
+
 ## Speech and sound
 
 Bazibo has no speech synthesis and no recorded speech (Mark, 13 Nov 2026: no computer voice;

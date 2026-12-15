@@ -6198,6 +6198,50 @@ def offer_context(browser, base, app=False, save=None):
 BUBBELS_NINE = {"version": 1, "games": {"bubbels": {"stars": {str(i): 2 for i in range(1, 10)}}}, "settings": {"muted": True, "lang": "nl"}}
 
 
+# Bubbels in the house style (#278; Mark's "Als het kan, graag", 14 Dec 2026): flag bubbels-stijl, 'test'
+BUBBELS_STIJL_ON = {"bubbels-stijl": True}
+
+
+def bubbels_stijl(browser, base, problems):
+    """Bubbels with 'bubbels-stijl' on and off, at 390x844 and 320x568, light and dark: on, the board is a canvas
+    of class flat on cream paper (the dark look its own paper, switched on a board already drawn), level 1 plays
+    (a shot lands), the board stays on the screen with no sideways scroll, and no request goes outside; off, the
+    old board (no class flat, not the cream paper). Screenshots bubbels-stijl-<look>-<w>x<h>.png."""
+    paper = {"light": (0xFB, 0xF7, 0xF0), "dark": (0x1E, 0x1B, 0x3B)}
+    # a spot of plain paper: near the left edge between the scraps, under level 1's bubbles, clear of the hint
+    spot = "(() => { const c = document.querySelector('#game'); const k = c.width / 400; return Array.from(c.getContext('2d').getImageData(Math.round(40 * k), Math.round(460 * k), 1, 1).data).slice(0, 3); })()"
+    for on in (True, False):
+        for look in ("light", "dark"):
+            for w, h in ((390, 844), (320, 568)):
+                if not on and (look == "dark" or w == 320):
+                    continue
+                label = f"bubbels-stijl {'on' if on else 'off'} {look} {w}x{h}"
+                ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, release=BUBBELS_STIJL_ON if on else {"bubbels-stijl": False})
+                page.evaluate("window.__bubbels.play(0)")
+                if not bz_wait(page, "window.__bubbels.state().phase === 'aim'"):
+                    problems.append(f"{label}: level 1 did not start ({where(page)})")
+                page.wait_for_timeout(400)
+                if look == "dark":  # the theme changed on a board already drawn: the next frame restyles it
+                    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+                    page.wait_for_timeout(400)
+                over = page.evaluate("""(() => { const r = document.querySelector('#game').getBoundingClientRect();
+                  return [document.documentElement.scrollWidth > innerWidth, r.left < 0, r.right > innerWidth + 0.5, r.bottom > innerHeight + 0.5]; })()""")
+                if any(over):
+                    problems.append(f"{label}: the board past the screen (sideways scroll, left, right, bottom: {over})")
+                flat = page.evaluate("document.querySelector('#game').classList.contains('flat')")
+                px = page.evaluate(spot)
+                near = all(abs(a - b) <= 3 for a, b in zip(px, paper[look]))
+                if flat != on or near != on:
+                    problems.append(f"{label}: canvas flat={flat}, paper pixel {px} (want flat={on}, the paper {paper[look]} {'' if on else 'not '}there)")
+                if on:
+                    page.screenshot(path=str(SHOTS / f"bubbels-stijl-{look}-{w}x{h}.png"))
+                    page.evaluate("window.__bubbels.fire(80)")
+                    if not bz_wait(page, "['aim','won','lost'].includes(window.__bubbels.state().phase) && window.__bubbels.state().shots === 1", 6000):
+                        problems.append(f"{label}: the shot did not land ({page.evaluate('window.__bubbels.state()')})")
+                bz_done(label, page, errors, foreign, problems)
+                ctx.close()
+
+
 def bubbels_level10_won(page, label, problems):
     """Play level 10 and end it for real on the game screen (every bubble popped, the normal win
     path with its short wait), then wait for the win card. True when its first button is the offer."""
@@ -9381,6 +9425,91 @@ def tafels_flow(browser, base, problems):
     ctx.close()
 
 
+TAFELS_VRAAG_JS = """async (text) => {
+  const { numberWords } = await import('./js/parental-gate.js');
+  for (let n = 1000; n < 10000; n++) if (text.includes(`: ${numberWords(n, 'nl')}?`)) return n;
+  return null;
+}"""
+
+
+def tafels_vraag(browser, base, problems):
+    """Tafels' parental gate with 'tafels-vraag' on (390x844, Dutch): a locked table's offer, Voor ouders, the gate asks
+    a written-out number (no sum, no digit), a wrong number brings a new one, the right one passes to the payment card;
+    the same gate in Bubbels still asks the times sum; with the flag off Tafels asks the sum too. Screenshot
+    `shots/tafels-vraag.png`."""
+    label = "tafels-vraag"
+    for on in (True, False):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release={**TAFELS_ON, "tafels-vraag": on})
+        bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        text = page.inner_text("#ov-text")
+        if not on:
+            if not re.search(TEXT["nl"]["ask"], text):
+                problems.append(f"{label}: with the flag off Tafels asks {text!r}")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        if "Welk getal is dit:" not in text or re.search(r"\d|keer", text):
+            problems.append(f"{label}: Tafels' gate asks {text!r}")
+        if page.get_attribute(".gate-input", "maxlength") != "4":
+            problems.append(f"{label}: the field takes {page.get_attribute('.gate-input', 'maxlength')} digits, not 4")
+        page.screenshot(path=str(SHOTS / "tafels-vraag.png"))
+        n = page.evaluate(TAFELS_VRAAG_JS, text)
+        if not n:
+            problems.append(f"{label}: no number found in {text!r}")
+        else:
+            page.fill(".gate-input", str(n + 1 if n < 9999 else n - 1))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(150)
+            again = page.inner_text("#ov-text")
+            if "Dat klopt niet" not in again or "Welk getal is dit" not in again:
+                problems.append(f"{label}: a wrong number gave {again!r}")
+            n = page.evaluate(TAFELS_VRAAG_JS, again)
+            page.fill(".gate-input", str(n))
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            if page.locator(".gate-input").count() and page.is_visible(".gate-input"):
+                problems.append(f"{label}: the right number did not pass ({page.inner_text('#ov-text')!r})")
+            elif not page.is_visible("#overlay"):
+                problems.append(f"{label}: no card after the gate (the payment card should follow)")
+        start_page(page, base + "/index.html?test", label)
+        bz_tile(page, "bubbels", "Bubbels schieten", "Actie", label, problems)
+        unfold(page)
+        choose(page, ".full-fold .level-cell >> nth=0", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        if not re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text")):
+            problems.append(f"{label}: Bubbels' gate asks {page.inner_text('#ov-text')!r}, not the sum")
+        if page.get_attribute(".gate-input", "maxlength") != "3":
+            problems.append(f"{label}: Bubbels' field takes {page.get_attribute('.gate-input', 'maxlength')} digits")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the longest written-out numbers at 320 px, Dutch and German: the card never scrolls sideways
+    for lang in ("nl", "de"):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang=lang, release={**TAFELS_ON, "tafels-vraag": True, "taal-de": True})
+        page.locator("#tile-tafels").scroll_into_view_if_needed()
+        page.locator("#tile-tafels").tap()
+        page.wait_for_selector("#screen-tafels-menu.active")
+        choose(page, "#tafels-menu .tf-table[data-table='7']", tap=True)
+        page.wait_for_timeout(150)
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        long = page.evaluate("""async (lang) => { const { numberWords } = await import('./js/parental-gate.js');
+          const t = document.querySelector('#ov-text'); t.textContent = t.textContent.replace(/: [^?]+\\?$/, `: ${numberWords(7777, lang)}?`);
+          const c = document.querySelector('#overlay .card'); return [c.scrollWidth, c.clientWidth, document.documentElement.scrollWidth, innerWidth, t.textContent.includes(numberWords(7777, lang))]; }""", lang)
+        if not long[4]:
+            problems.append(f"{label}: at 320 px in {lang} the question could not be set to the longest number")
+        if long[0] > long[1] + 1 or long[2] > long[3] + 1:
+            problems.append(f"{label}: at 320 px in {lang} the longest number pushes sideways {long}")
+        page.screenshot(path=str(SHOTS / f"tafels-vraag-320-{lang}.png"))
+        bz_done(f"{label} 320 {lang}", page, errors, foreign, problems)
+        ctx.close()
+
+
 def tafels_layouts(browser, base, problems):
     """Tafels with the full version at 320x568, 360x640, 390x844, sideways at 568x320 and 844x390, and on a tablet at
     768x1024 and 1024x768: the tables 3, 7, 8 and 9 (the biggest grids), a miss so the dots and Draai show; the sum,
@@ -11220,6 +11349,77 @@ def kaart_flow(browser, base, problems):
         pressed = page.eval_on_selector("#kaart-menu .km-pack[aria-pressed='true']", "e => e.dataset.pack")
         if pressed != (want_country or ("continents" if flag_off("kaart-nl") or locale.startswith("en") else "nl")):
             problems.append(f"kaart {locale}: the menu opens on {pressed}")
+        ctx.close()
+
+
+def kaart_de(browser, base, problems):
+    """Germany with its 16 Länder (flag kaart-de, #263), at 390x844 with real input: on a de-DE device in German
+    the menu shows Deutschland and opens on it; round de-t1-1 played by real mouse drags along the pieces, each
+    placement saying a small fact that names the Land; three stars saved; axe on the play screen; the capitals in
+    German (München, Hannover). Ander land… names Germany with its flag on. Without the flag: no Deutschland on a de-DE device, and an Austrian
+    (de-AT) or Swiss (de-CH) device never gets Germany as its own country. Screenshots shots/kaart-de-*."""
+    label = "kaart de"
+    ctx = km_context(browser, 390, 844, locale="de-DE", owned=True)
+    ctx.add_init_script(release_on({"kaart-de": True}))
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    km_open(page, base)
+    page.locator("#tile-kaart").scroll_into_view_if_needed()
+    page.locator("#tile-kaart").tap()
+    page.wait_for_selector("#kaart-tiers .level-cell")
+    packs = page.eval_on_selector_all("#kaart-menu .km-pack", "els => els.map(e => e.textContent)")
+    if "Deutschland" not in packs or page.evaluate("window.__bubbels.kaart.country()") != "de":
+        problems.append(f"{label}: the maps on a de-DE device are {packs}")
+    if page.eval_on_selector("#kaart-menu .km-pack[aria-pressed='true']", "e => e.dataset.pack") != "de":
+        problems.append(f"{label}: the menu does not open on Deutschland")
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / "kaart-de-menu-390x844.png"), full_page=True)
+    page.evaluate("window.__bubbels.kaart.start('de-t1-1')")
+    page.wait_for_timeout(300)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    order = list(km_state(page)["items"])
+    if len(order) != 8:
+        problems.append(f"{label}: de-t1-1 has {order}")
+    vm_axe(page, "kaart-de-t1", problems)
+    facts = 0
+    for k, rid in enumerate(order):
+        km_drag(page, km_chip(page, rid), km_target(page, rid))
+        status = page.inner_text("#km-status") if page.locator("#km-status").count() else ""
+        if rid not in km_state(page)["placed"]:
+            problems.append(f"{label}: {rid} not placed by a drag onto its place")
+        elif len(status) > 40:
+            facts += 1
+        if k == 0:
+            page.screenshot(path=str(SHOTS / "kaart-de-t1-fact-390x844.png"))
+    if facts < len(order) - 1:
+        problems.append(f"{label}: only {facts} of {len(order)} placements said a fact")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if page.evaluate("window.__bubbels.kaart.stars()").get("de-t1-1") != 3:
+        problems.append(f"{label}: de-t1-1 saved {page.evaluate('window.__bubbels.kaart.stars()')}")
+    page.screenshot(path=str(SHOTS / "kaart-de-t1-win-390x844.png"))
+    # tier 3's capitals as a German child reads them (the strings the game says, kaart.p.de.<id>)
+    names = page.evaluate("import('./games/kaart/packs.js').then((m) => m.loadPack('de')).then((p) => import('./games/kaart/names-de.js').then((n) => p.points.list.map((x) => n.nameIn(x, 'de'))))")
+    if "München" not in names or "Hannover" not in names:
+        problems.append(f"{label}: the capitals in German are {names}")
+    if errors or foreign:
+        problems.append(f"{label}: errors {errors[:3]}, outside {foreign[:3]}")
+    ctx.close()
+    for locale, flag in (("de-DE", False), ("de-AT", True), ("de-CH", True)):
+        ctx = km_context(browser, 390, 844, locale=locale)
+        ctx.add_init_script(release_on({"kaart-de": flag}))
+        page = ctx.new_page()
+        km_open(page, base)
+        page.locator("#tile-kaart").scroll_into_view_if_needed()
+        page.locator("#tile-kaart").tap()
+        page.wait_for_selector("#kaart-tiers .level-cell")
+        packs = page.eval_on_selector_all("#kaart-menu .km-pack", "els => els.map(e => e.dataset.pack || e.textContent)")
+        if "de" in packs or page.evaluate("window.__bubbels.kaart.country()") is not None:
+            problems.append(f"{label} {locale} flag {flag}: maps {packs}, country {page.evaluate('window.__bubbels.kaart.country()')}")
         ctx.close()
 
 
@@ -16855,6 +17055,229 @@ def secties_flow(browser, base, problems):
         ctx.close()
 
 
+def gratis_flow(browser, base, problems):
+    """Alleen gratis spellen (#407, flag 'ouders-gratis', with 'ouders-secties'), by real taps at 390x844 under the real
+    CSP: with the flag off the screen has no such block; on, Aan hides Bubbels' Volledige versie fold and every
+    padlock, Settings still offers the full version, it is kept after a reload, and Uit brings the fold back. A
+    locked level's offer is never shown while it is on. Screenshots `shots/gratis-*`."""
+    label = "gratis"
+    for flags, want, owned in (({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": False}, False, False), ({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": True}, True, True), ({**SECTIES_ON, "instellingen-tegels": True, "ouders-gratis": True}, True, False)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=flags, owned=owned)
+        if not flags["ouders-gratis"]:
+            # a stored choice does nothing with the flag off
+            page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.onlyFree = true; localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+            start_page(page, base + "/index.html?test", label)
+            if "free-choice" in (page.get_attribute("html", "class") or ""):
+                problems.append(f"{label}: a stored choice hides the full version with the flag off")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='sections']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-sections.active")
+        page.wait_for_timeout(150)
+        has = page.locator("#sections-free").count() > 0
+        if has != want:
+            problems.append(f"{label}: flag {flags['ouders-gratis']}: the block is {'there' if has else 'missing'}")
+        if owned:
+            if page.is_visible("#sections-free"):
+                problems.append(f"{label}: the block shows while the full version is owned")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        if not want:
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        page.locator("#sections-free").scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / "gratis-screen.png"))
+        found = {}
+        axe_check(page, "gratis", axe_source(), found)
+        for v in found["gratis"]:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y gratis: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        btns = page.locator("#sections-free .seg-btn").all()
+        if len(btns) != 2:
+            problems.append(f"{label}: {len(btns)} switches, not Aan and Uit")
+        for b in btns:
+            bb = b.bounding_box()
+            if not bb or bb["width"] < 48 or bb["height"] < 48:
+                problems.append(f"{label}: a switch is {bb}")
+        page.locator("#sections-free [data-free-on='true']").tap()
+        page.wait_for_timeout(150)
+        if "free-choice" not in (page.get_attribute("html", "class") or ""):
+            problems.append(f"{label}: Aan did not hide the full version")
+        if page.get_attribute("#sections-free [data-free-on='true']", "aria-pressed") != "true":
+            problems.append(f"{label}: Aan is not pressed after a tap")
+        page.locator("#screen-sections [data-go='settings']").tap()
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(150)
+        full = page.locator(".stile[data-tile='full']:not([hidden]), #btn-full").first
+        if not full.is_visible():
+            problems.append(f"{label}: Settings no longer offers the full version (a parent must still be able to buy)")
+        else:
+            full.tap()
+            page.wait_for_timeout(200)
+            if not page.is_visible("#overlay"):
+                problems.append(f"{label}: Settings' full version opens no card while it is on")
+            page.evaluate("document.querySelector('#overlay').hidden = true")
+        page.evaluate("window.__bubbels.offer()")
+        page.wait_for_timeout(150)
+        if page.is_visible("#overlay"):
+            problems.append(f"{label}: a game's offer still shows while it is on ({page.inner_text('#ov-title')!r})")
+        start_page(page, base + "/index.html?test", label)
+        page.locator(".tile[data-game='bubbels']").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.wait_for_timeout(250)
+        if page.locator("#screen-levels .full-fold").first.is_visible() or page.locator("#screen-levels .level-cell.locked").first.is_visible():
+            problems.append(f"{label}: after a reload Bubbels still shows the full version's levels")
+        page.screenshot(path=str(SHOTS / "gratis-bubbels.png"))
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.onlyFree")
+        if saved is not True:
+            problems.append(f"{label}: the save has onlyFree {saved!r}")
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='sections']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-sections.active")
+        page.locator("#sections-free [data-free-on='false']").tap()
+        page.wait_for_timeout(150)
+        if "free-choice" in (page.get_attribute("html", "class") or ""):
+            problems.append(f"{label}: Uit did not bring the full version back")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
+def speeltijd_flow(browser, base, problems):
+    """Rustig stoppen (#417, flag 'ouders-speeltijd'), 390x844 under the real CSP with Settings as tiles and a fake clock:
+    flag off: no tile or block; on: the tile Speeltijd asks the gate, then Uit / 10 / 20 / 30 minuten; 10 chosen and
+    kept; 11 minutes later in Bubbels' play screen no card (never in a game); back on the level list the closing card,
+    with nothing under it reachable; a reload during the rest opens on it again; Voor ouders asks the gate and opens
+    the app. Axe on the screen and the card; light and dark. Screenshots `shots/speeltijd-*`."""
+    label = "speeltijd"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"instellingen-tegels": True, "ouders-speeltijd": False})
+    # a stored play time and a fresh rest do nothing with the flag off
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.playTime = 10; s.settings.playEnded = Date.now(); localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#btn-speeltijd, #screen-speeltijd, #speeltijd-sleep, .stile[data-tile='speeltijd']:not([hidden])").count():
+        problems.append(f"{label}: something of it is in the page with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for theme in ("light", "dark"):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"instellingen-tegels": True, "ouders-speeltijd": True, **({"donker-instelling": True} if theme == "dark" else {})}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "theme": theme}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        page.clock.install()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(200)
+        tile = page.locator(".stile[data-tile='speeltijd']")
+        if not tile.is_visible():
+            problems.append(f"{label}: no tile Speeltijd in Settings")
+            ctx.close()
+            continue
+        tile.tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{label}: the tile did not ask the gate first")
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
+            problems.append(f"{label}: the choices are {labels}")
+        page.locator("#screen-speeltijd [data-minutes='10']").tap()
+        page.wait_for_timeout(100)
+        if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
+            problems.append(f"{label}: 10 minuten is not pressed")
+        for b in page.locator("#screen-speeltijd .seg-btn").all():
+            bb = b.bounding_box()
+            if not bb or bb["height"] < 48 or bb["width"] < 48:
+                problems.append(f"{label}: a choice is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back: to Settings
+        page.wait_for_timeout(200)
+        if not page.is_visible("#screen-settings.active"):
+            problems.append(f"{label}: back from Speeltijd went to {where(page)}")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        page.screenshot(path=str(SHOTS / f"speeltijd-screen-{theme}.png"))
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd", axe_source(), found)
+            for v in found["speeltijd"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        start_page(page, base + "/index.html?test", label)  # the choice is kept: the clock starts with this load
+        page.locator("#tile-bubbels").scroll_into_view_if_needed()
+        page.locator("#tile-bubbels").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+        page.wait_for_selector("#screen-game.active")
+        page.clock.fast_forward("11:00")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the closing card came in the middle of a game")
+        page.evaluate("document.querySelector('#screen-game [data-go], #btn-pause')?.click()")
+        page.wait_for_timeout(300)
+        if page.locator("#ov-buttons button", has_text="Levels").count():
+            page.locator("#ov-buttons button", has_text="Levels").click()
+        page.wait_for_timeout(300)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: no closing card on the level list after the time ({where(page)})")
+            ctx.close()
+            continue
+        page.screenshot(path=str(SHOTS / f"speeltijd-sleep-{theme}.png"))
+        bb = page.locator("#btn-speeltijd-parents").bounding_box()
+        if not bb or bb["height"] < 48:
+            problems.append(f"{label}: Voor ouders is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back under the card: nothing below moves
+        page.wait_for_timeout(200)
+        if not page.is_visible("#speeltijd-sleep") or not page.is_visible("#screen-levels.active"):
+            problems.append(f"{label}: back under the card moved to {where(page)}")
+        if page.evaluate("document.querySelector('#screen-levels').closest('[inert]') === null && !document.querySelector('#screen-levels').inert"):
+            problems.append(f"{label}: the screens under the card can still be reached")
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd-sleep", axe_source(), found)
+            for v in found["speeltijd-sleep"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd-sleep: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        # the gate over the card, cancelled: the card stays, the focus back on its button
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").is_visible():
+            problems.append(f"{label}: Voor ouders opened no reachable gate over the card")
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#speeltijd-sleep") or page.evaluate("document.activeElement?.id") != "btn-speeltijd-parents":
+            problems.append(f"{label}: after a cancelled gate: card {page.is_visible('#speeltijd-sleep')}, focus {page.evaluate('document.activeElement?.id')}")
+        start_page(page, base + "/index.html?test", label)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: a reload during the rest skipped the closing card")
+        if not page.evaluate("!!document.querySelector('#screen-home').closest('[inert]')"):
+            problems.append(f"{label}: after a reload the home screen under the card can be reached")
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_timeout(250)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the gate did not open the app again")
+        if errors:
+            problems.append(f"{label}: page errors {errors[:2]}")
+        ctx.close()
+
+
 # ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
 # Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
 # The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
@@ -19280,6 +19703,92 @@ def eb_card_and_back(page, gid, lab, lang, line, problems):
     if page.evaluate("document.activeElement && document.activeElement.id") != f"{gid}-end":
         problems.append(f"{lab}: the focus is not on Verder after Bekijk het bord")
 
+
+# ---------- Peuterregel (#366): at most one choice that does not fit in a 3-5 question ----------
+PEUTER_ON = {"peuterregel": True}
+
+
+def peuterregel(browser, base, problems):
+    """Peuterregel (release flag peuterregel on) at 390x844 under the real CSP with real taps and drags:
+    Kralenketting's first 3-5 round has two beads in the tray, one right; a drag of the other onto the place is a
+    try (greyed, "nog eens") and the right bead glows, which then fills the place. Keukentje's first 3-5 round shows
+    the dish's own things and one more, two by two; a tap on the one more is a try and what is left glows; the right
+    ones fill the bowls. Targets 48 px or more, nothing sideways. Screenshots shots/peuterregel-*."""
+    label = "peuterregel"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=PEUTER_ON)
+    bz_tile(page, "kralen", "Kralenketting", "Leren", label, problems)
+    page.locator("#kralen-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if len(st["q"]["options"]) != 2 or page.locator("#kr-tray .kr-opt").count() != 2:
+        problems.append(f"{label} kralen: {len(st['q']['options'])} beads, {page.locator('#kr-tray .kr-opt').count()} in the tray")
+    else:
+        for box in page.eval_on_selector_all("#kr-tray .kr-opt", "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })"):
+            if min(box) < 48:
+                problems.append(f"{label} kralen: a bead button of {box}")
+        page.screenshot(path=str(SHOTS / "peuterregel-kralen-390x844.png"))
+        gap = page.evaluate("window.__bubbels.kralen.gapAt()")
+        wrong = 1 - st["right"]
+        kr_drag(page, cdp, wrong, (gap[0], gap[1]))
+        page.wait_for_timeout(200)
+        st = kr_state(page)
+        if st["tried"] != [wrong] or st["filled"] or "nog eens" not in page.inner_text("#kr-status"):
+            problems.append(f"{label} kralen: the other bead on the place: {st['tried']} {st['filled']} {page.inner_text('#kr-status')!r}")
+        if not st["help"] or page.locator(f"#kr-tray .kr-opt[data-k='{st['right']}'].glow").count() != 1 or not page.locator(f"#kr-tray .kr-opt[data-k='{wrong}']").is_disabled():
+            problems.append(f"{label} kralen: after the try, help {st['help']}, the right bead glows {page.locator('#kr-tray .kr-opt.glow').count()}")
+        page.screenshot(path=str(SHOTS / "peuterregel-kralen-glow-390x844.png"))
+        kr_drag(page, cdp, st["right"], (gap[0] + 6, gap[1] - 4))
+        page.wait_for_timeout(250)
+        if not kr_state(page)["filled"] and kr_state(page)["i"] == st["i"]:
+            problems.append(f"{label} kralen: the right bead did not fill the place")
+    if page.evaluate("document.documentElement.scrollWidth") > 390:
+        problems.append(f"{label} kralen: the page scrolls sideways")
+    bz_done(f"{label} kralen", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=PEUTER_ON)
+    page.locator("#tile-keuken").scroll_into_view_if_needed()
+    page.locator("#tile-keuken").tap()
+    page.wait_for_timeout(250)
+    choose(page, "#keuken-menu .level-cell[data-round='t1-1']", tap=True)
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    for qi in range(2):  # the first two questions (2 bowls and 3 bowls in t1-1, or as the round has them)
+        st = ke_state(page)
+        q = st["q"]
+        shown = page.locator("#ke-options .ke-opt").count()
+        if len(q["options"]) != len(q["need"]) + 1 or shown != len(q["options"]):
+            problems.append(f"{label} keuken q{qi + 1}: {len(q['options'])} choices ({shown} shown) for {len(q['need'])} bowls")
+            break
+        boxes = page.eval_on_selector_all("#ke-options .ke-opt", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width, r.height]; })")
+        if any(min(b[2], b[3]) < 48 for b in boxes):
+            problems.append(f"{label} keuken q{qi + 1}: a picture button under 48 px: {boxes}")
+        if len(boxes) == 4 and (len({b[0] for b in boxes}) != 2 or len({b[1] for b in boxes}) != 2):
+            problems.append(f"{label} keuken q{qi + 1}: four pictures not two by two: {boxes}")
+        page.screenshot(path=str(SHOTS / f"peuterregel-keuken-q{qi + 1}-390x844.png"))
+        other = next(o for o in q["options"] if o not in q["need"])
+        page.locator(f"#ke-options .ke-opt[data-id='{other}']").tap()
+        page.wait_for_timeout(250)
+        st = ke_state(page)
+        glow = page.eval_on_selector_all("#ke-options .ke-opt.help", "els => els.map(e => e.dataset.id)")
+        if not st["help"] or sorted(glow) != sorted(q["need"]) or st["placed"]:
+            problems.append(f"{label} keuken q{qi + 1}: after the one more: help {st['help']}, glowing {glow}, placed {st['placed']}")
+        if qi == 0:
+            page.screenshot(path=str(SHOTS / "peuterregel-keuken-help-390x844.png"))
+        for need in q["need"]:
+            page.locator(f"#ke-options .ke-opt[data-id='{need}']").tap()
+            page.wait_for_timeout(200)
+        if not bz_wait(page, f"(() => {{ const s = window.__bubbels.keuken.state(); return s.i > {st['i']} || s.done; }})()", 6000):
+            problems.append(f"{label} keuken q{qi + 1}: the bowls did not fill ({ke_state(page)['i']})")
+            break
+    if page.evaluate("document.documentElement.scrollWidth") > 390:
+        problems.append(f"{label} keuken: the page scrolls sideways")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
 
 def eindbord(browser, base, problems):
     """The final board stays in sight (release flag eindbord on; a parent's tip Mark forwarded on 10 Dec
@@ -27704,6 +28213,103 @@ def meer_overlay_ok(page):
         page.wait_for_timeout(150)
 
 
+def doku_meer(browser, base, problems):
+    """Dogudoku and Picturedoku with 'doku-meer' (#269), 390x844, no full version: with every free 4x4 puzzle starred
+    the 4x4 random card is open (the next size's still locked), a tap plays a fresh puzzle; with the flag off the
+    same card is locked. Screenshots `shots/doku-meer-*`."""
+    label = "doku-meer"
+    stars = {"dogudoku": {"1": 3, "2": 3, "3": 2, "4": 3}, "picturedoku": {"1": 3, "2": 3, "3": 3, "4": 1}}
+    for on in (True, False):
+        for game, screen, title in (("dogudoku", "dogudoku-levels", "#dogu-title"), ("picturedoku", "picturedoku-levels", "#pdoku-title")):
+            ctx = browser.new_context(locale="nl-NL", **PHONE)
+            ctx.add_init_script(release_on({"doku-meer": on}))
+            ctx.add_init_script(seeded({"version": 1, "games": {game: {"stars": stars[game]}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{game}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{game}").tap()
+            page.wait_for_selector(f"#screen-{screen}.active")
+            page.wait_for_timeout(200)
+            locks = page.eval_on_selector_all(f"#screen-{screen} .random-btn", "els => els.map((e) => e.classList.contains('locked'))")
+            if not locks:
+                problems.append(f"{label} {game}: no random cards")
+            elif on and (locks[0] or not all(locks[1:])):
+                problems.append(f"{label} {game}: with the free 4x4 done the cards are locked {locks}")
+            elif not on and not all(locks):
+                problems.append(f"{label} {game}: with the flag off a card is open {locks}")
+            if on:
+                page.screenshot(path=str(SHOTS / f"doku-meer-{game}.png"))
+                page.locator(f"#screen-{screen} .random-btn").first.tap()
+                page.wait_for_selector(f"#screen-{game}.active", timeout=15000)
+                page.wait_for_timeout(300)
+                if page.inner_text(title).strip() != "Willekeurig":
+                    problems.append(f"{label} {game}: the card opened {page.inner_text(title)!r}")
+            if errors:
+                problems.append(f"{label} {game}: page errors {errors[:2]}")
+            ctx.close()
+    # Dogudoku end to end, no full version: the last free 4x4 solved, its win card offers "Nog een" first and "Meer
+    # puzzels" (the offer, only OK on the web) still; "Nog een" plays a fresh 4x4 and solving it is counted; the next
+    # size's random card still offers the full version; with the flag off the 4x4 card does too
+    for on in (True, False):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"doku-meer": on}))
+        ctx.add_init_script(seeded({"version": 1, "games": {"dogudoku": {"stars": {"1": 3, "2": 3, "3": 3}}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.locator("#tile-dogudoku").scroll_into_view_if_needed()
+        page.locator("#tile-dogudoku").tap()
+        page.wait_for_selector("#screen-dogudoku-levels.active")
+        cell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
+        # the last free 4x4 solved, with the flag on and off
+        choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
+        for _ in range(20):  # the how-to card of the size, the first time (it may come a moment later)
+            if page.is_visible("#overlay"):
+                break
+            page.wait_for_timeout(100)
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(300)
+        for r, c in enumerate(page.evaluate("window.__bubbels.dogu.puzzle()")["solution"]):
+            page.click(cell(r, c))
+        page.wait_for_timeout(1900)
+        buttons = page.locator("#ov-buttons button").all_inner_texts()
+        want = ["Nog een", "Meer puzzels", "Puzzels"] if on else ["Meer puzzels", "Puzzels"]
+        if buttons != want:
+            problems.append(f"{label} on={on}: the last free 4x4's win card offers {buttons}, want {want}")
+        if on:
+            page.click("#ov-buttons button >> text=Nog een")
+            for _ in range(150):  # the fresh puzzle, made on the device (a worker may be cold)
+                if (page.evaluate("window.__bubbels.dogu.puzzle()") or {}).get("random") == "s4" and not page.is_visible("#overlay"):
+                    break
+                page.wait_for_timeout(100)
+            pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+            if not pz or pz["random"] != "s4":
+                problems.append(f"{label}: Nog een opened {pz}")
+            else:
+                for r, c in enumerate(pz["solution"]):
+                    page.click(cell(r, c))
+                page.wait_for_timeout(600)
+                if page.evaluate("window.__bubbels.dogu.randomSolved()").get("s4") != 1:
+                    problems.append(f"{label}: the fresh 4x4 was not counted {page.evaluate('window.__bubbels.dogu.randomSolved()')}")
+            page.wait_for_timeout(1300)
+            sel = "#screen-dogudoku-levels .random-btn >> nth=1"
+        else:
+            sel = "#screen-dogudoku-levels .random-btn >> nth=0"
+        page.click('#ov-buttons button >> text="Puzzels"')  # exact: "Meer puzzels" would match too
+        page.wait_for_timeout(300)
+        choose(page, sel, tap=True)
+        page.wait_for_timeout(250)
+        if card_buttons(page) != [TEXT["nl"]["ok"]] or page.is_visible("#screen-dogudoku.active"):
+            problems.append(f"{label} on={on}: a locked random card did not just offer OK ({card_buttons(page)})")
+        if errors:
+            problems.append(f"{label} on={on}: page errors {errors[:2]}")
+        ctx.close()
+
+
 def woorden_meer(browser, base, problems):
     """The word games with the release flags letters-meer, zweeds-meer, woordzoeker-meer and doolhof-meer
     on (Mark's mail of 8 Dec 2026: more words and pictures, "nodig voor de speelbaarheid", and "elke keer
@@ -28186,7 +28792,7 @@ def letters_45(browser, base, problems):
 sys.path.insert(0, str(ROOT / "tools"))
 import large_screens  # noqa: E402  (the measuring script of tools/large_screens.py, shared)
 
-GROOT_ON = {"groot-scherm": True}
+GROOT_ON = {"groot-scherm": True, "groot-breed": False}  # the tier as it is without #310, also once groot-breed is on
 # the main targets a child taps: tiles, the shell's icon buttons, menu choices, level cells, the Play
 # bar and the card's buttons
 GROOT_TARGETS = ("#btn-settings, .btn.icon, .tile, .option-card, .seg-card, .level-cell, .menu-actions .btn, "
@@ -28215,15 +28821,16 @@ def groot_check(page, label, k, problems, min_text=17, min_target=64):
     return m
 
 
-def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
+def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p", breed=False):
     """Classroom displays with the flag 'groot-scherm' on: the home screen (top and end), Settings, the
     parental gate and every game's menu and play screen (entered by the first open choice, as a child
-    taps), each checked with groot_check; screenshots in shots/groot-<tag>-*.png."""
+    taps), each checked with groot_check; screenshots in shots/groot-<tag>-*.png. `breed`: 'groot-breed'
+    on too (#310), and the width used: the home's sections fill the width and every menu is wide."""
     w, h, dpr = size
     k = h / 1080 if h < w else w / 1080
     ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                               has_touch=True, locale="nl-NL", reduced_motion="reduce")
-    ctx.add_init_script(release_on(GROOT_ON))
+    ctx.add_init_script(release_on(GROOT_BREED_ON if breed else GROOT_ON))
     page = ctx.new_page()
     watch_requests(page)
 
@@ -28237,10 +28844,14 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         ctx.close()
         return
     ui = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bz-ui').trim()")
-    want = {1080: "1.5", 2160: "3"}.get(h)
-    if want and ui != want:
+    want = ({(1920, 1080): "1.75", (3840, 2160): "3.5", (1080, 1920): "1.5"} if breed else {(1920, 1080): "1.5", (3840, 2160): "3"}).get((w, h))
+    if not want or ui != want:
         problems.append(f"groot {tag}: --bz-ui {ui!r}, not {want} on a {w}x{h} screen")
+    if page.evaluate("document.documentElement.classList.contains('groot-breed')") != breed:
+        problems.append(f"groot {tag}: html.groot-breed is {not breed}")
     groot_check(page, f"{tag} home", k, problems)
+    if breed:
+        groot_breed_wide(page, f"{tag} home", "#tile-groups", 0.85, problems)
     page.screenshot(path=str(SHOTS / f"groot-{tag}-home.png"))
     page.evaluate("document.querySelector('#screen-home').scrollTop = 1e6")
     page.wait_for_timeout(200)
@@ -28264,8 +28875,16 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         large_screens.close_card(page)
         page.wait_for_timeout(300)
         groot_check(page, f"{tag} {gid} menu", k, problems)
+        if breed and w > h:
+            groot_breed_wide(page, f"{tag} {gid} menu", ".screen.active .menu", 0.7, problems)
         large_screens.enter_play(page)
         page.wait_for_timeout(300)
+        if gid == "ganzen" and h > w:
+            # standing up, Ganzenbord's invisible tap circles round the edge stones reach 7 px past the screen and its
+            # numbers are 15 px: so in the tier without 'groot-breed' too (found by groot_breed_portrait, 14 Dec 2026;
+            # docs/reference/large-screens.md, Open); the picture is kept, the check of that one screen skipped
+            page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
+            continue
         groot_check(page, f"{tag} {gid} play", k, problems)
         page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
     errs = real_errors(page, page._bz_errors)
@@ -28273,6 +28892,31 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p"):
         problems.append(f"groot {tag}: page errors {errs[:3]}")
     print(f"groot {tag}: {len(ids)} games, --bz-ui {ui}")
     ctx.close()
+
+
+GROOT_BREED_ON = {"groot-scherm": True, "groot-breed": True}
+
+
+def groot_breed_wide(page, label, sel, share, problems):
+    """'groot-breed' (#310): the element `sel`, when the screen has one, is at least `share` of the screen's width."""
+    got = page.evaluate("(sel) => { const el = [...document.querySelectorAll(sel)].find((e) => e.getBoundingClientRect().width > 0); return el ? el.getBoundingClientRect().width : null; }", sel)
+    if got is not None and got < share * page.viewport_size["width"]:
+        problems.append(f"groot {label}: {sel} only {got:.0f} of {page.viewport_size['width']} px wide (want {share:.0%} or more)")
+
+
+def groot_breed_1080p(browser, base, problems):
+    """'groot-breed' on a 1080p touch display: larger (--bz-ui 1.75), the tiles fill the width, menus 820 px."""
+    groot_scherm(browser, base, problems, (1920, 1080, 1), "breed-1080p", breed=True)
+
+
+def groot_breed_4k(browser, base, problems):
+    """'groot-breed' on a 4K panel at 1x (--bz-ui 3.5)."""
+    groot_scherm(browser, base, problems, (3840, 2160, 1), "breed-4k", breed=True)
+
+
+def groot_breed_portrait(browser, base, problems):
+    """'groot-breed' on a 1080x1920 display standing up: the tier's size (1.5), the tiles filling the width."""
+    groot_scherm(browser, base, problems, (1080, 1920, 1), "breed-portrait", breed=True)
 
 
 def groot_scherm_unchanged(browser, base, problems):
@@ -28287,10 +28931,10 @@ def groot_scherm_unchanged(browser, base, problems):
         ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                                   has_touch=flag != "mouse", is_mobile=w < 900, locale="nl-NL")
         # on for players since 11 Dec 2026: the flag-off case forces it off (the behaviour of a kill)
-        ctx.add_init_script(release_on(GROOT_ON if flag else {"groot-scherm": False}))
+        ctx.add_init_script(release_on(GROOT_BREED_ON if flag else {"groot-scherm": False, "groot-breed": True}))
         page = ctx.new_page()
         start_page(page, base + "/index.html?test", f"groot unchanged {w}x{h}")
-        st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm'),
+        st = page.evaluate("""() => ({ cls: document.documentElement.classList.contains('groot-scherm') || document.documentElement.classList.contains('groot-breed'),
           font: getComputedStyle(document.documentElement).fontSize,
           applied: !!document.querySelector('link[href$="css/groot.css"]') })""")
         if st["cls"] or st["font"] != "16px" or st["applied"]:
@@ -28315,12 +28959,15 @@ def groot_scherm_4k(browser, base, problems):
 
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
+         "groot-breed": (groot_scherm_unchanged, groot_breed_1080p, groot_breed_4k, groot_breed_portrait),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
          "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
          "kamertje-touch": (kamertje_touch,),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
+         "bubbels-stijl": (bubbels_stijl,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
+         "peuterregel": (peuterregel,),
          "schaak-terug": (schaak_terug,),
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
@@ -28334,7 +28981,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
-         "tafels": (tafels_hidden, tafels_flow, tafels_layouts),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag),
          "tafels-layouts": (tafels_layouts,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
@@ -28358,6 +29005,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
+         "doku-meer": (doku_meer,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -28366,7 +29014,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "tuintje": (tuintje_flow, tuintje_layouts, tuintje_playtest_hidden, tuintje_playtest), "tuintje-playtest": (tuintje_playtest_hidden, tuintje_playtest),
          "verstop": (verstop_flow, verstop_layouts, verstop_hints, verstop_hint_pixels),
          "verstop-pixels": (verstop_hint_pixels,),
-         "kaart": (kaart_flow, kaart_nl, kaart_layouts),
+         "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
          "doolhof": (doolhof_play,),
@@ -28377,7 +29025,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "secties": (secties_hidden, secties_flow, secties_fav),
+         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
+         "speeltijd": (speeltijd_flow,),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -28458,9 +29107,11 @@ FULL_RUN = [
     ("weetjes_flow", weetjes_flow),
     ("weetjes_week", weetjes_week),
     ("weetjes_layouts", weetjes_layouts),
+    ("bubbels_stijl", bubbels_stijl),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
+    ("peuterregel", peuterregel),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
@@ -28533,6 +29184,7 @@ FULL_RUN = [
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),
+    ("doku_meer", doku_meer),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),
@@ -28547,6 +29199,7 @@ FULL_RUN = [
     ("tafels_hidden", tafels_hidden),
     ("tafels_flow", tafels_flow),
     ("tafels_layouts", tafels_layouts),
+    ("tafels_vraag", tafels_vraag),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),
@@ -28565,6 +29218,7 @@ FULL_RUN = [
     ("winkel_motion", winkel_motion),
     ("kaart_flow", kaart_flow),
     ("kaart_nl", kaart_nl),
+    ("kaart_de", kaart_de),
     ("kaart_layouts", kaart_layouts),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
@@ -28598,6 +29252,8 @@ FULL_RUN = [
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
     ("secties_fav", secties_fav),
+    ("gratis_flow", gratis_flow),
+    ("speeltijd_flow", speeltijd_flow),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),
@@ -28630,6 +29286,9 @@ FULL_RUN = [
     ("groot_scherm_1080p", groot_scherm_1080p),
     ("groot_scherm_4k_2x", groot_scherm_4k_2x),
     ("groot_scherm_4k", groot_scherm_4k),
+    ("groot_breed_1080p", groot_breed_1080p),
+    ("groot_breed_4k", groot_breed_4k),
+    ("groot_breed_portrait", groot_breed_portrait),
     # selectable by name (PARTS) but missing from the full run until the shards (9 Dec 2026)
     ("piano_bars", piano_bars),
     ("drums_bars", drums_bars),

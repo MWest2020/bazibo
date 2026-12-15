@@ -88,3 +88,7 @@ shapes `sanitizePayload` already knows; tested through a transfer).
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the hen's legs, the wheat's stalks and the leek's root reach what they belong to, the whisk stirs inside the bowl, the yeast's crumbs and the loose peanuts lie clear of the outlines, and in the dark look the dish name keeps its dark ink.
+
+## Peuterregel ('peuterregel')
+
+Behind the release flag `'peuterregel'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in 3-5 "Wat hoort erbij?" shows the dish's own things and one more, plainly from another dish (three or four pictures instead of six; `makeRound({ peuter })`, trimmed by `web/js/peuter.js` from a stream of its own, so the dish and its bowls stay the same). The one more bounces back with the cook's line, as before, and once it was tried what is left glows (only one thing could not fit). Four pictures sit two by two (four in a row on wide screens). 6-7 and 8-10 never change.

@@ -103,6 +103,33 @@ touch screen (a touch PC or an all-in-one too), not only on the partner's displa
 (`kill=groot-scherm`) turns it off; the partner APK follows the store releases (the store build's production commit), so
 it has the tier since 1.19.0, the first store release after that "live".
 
+## Wider: no paper on both sides (`groot-breed`)
+
+Mark's answer to #310 (reply to the digest of 14 Dec 2026): "Ja, stuur maar previews. Ook zie ik soms dat er
+teveel ruimte aan weerszijden zit." The tier draws the app as on a 1280x720 laptop, and a laptop's app is a
+column in the middle: at 1920x1080 the home's sections were about 1035 px wide and a menu 840, the rest paper.
+
+Behind the release flag `'groot-breed'` (`'test'`: the acceptance site and the PR previews only), which acts only
+together with `'groot-scherm'` on a screen of the tier (`web/js/groot.js` sets `html.groot-breed` with
+`html.groot-scherm`; phones, tablets and laptops never get either):
+
+- **Larger in landscape.** `--bz-ui` is 1.75 on 1080p, 2.33 on 1440p and 3.5 on 4K at 1x (TIERS' `breed`,
+  the landscape half of each query, `wide`): as if the screen were about 1100x620 instead of 1280x720.
+  `uiScale()` says the same, so the caps games set from JavaScript follow. Portrait (1080x1920) keeps 1.5:
+  it is already a tall phone's width.
+- **The home fills the width.** The tiles grow from `--tile-min` up to 210 px (scaled) until the sections fill
+  the screen (`homeLayout`'s `grow`), the same columns and rows as before; main.js sets `--art-k` (how much
+  larger than `--tile-min`) and the drawing and the name grow with it. In portrait too.
+- **Wider menus.** In landscape `.menu`, the level grid (6 a row), the fold, Over Bazibo's sheet, Bubbels'
+  random heading and Dierenweetjes' grid are 820 px (scaled) instead of 560.
+- **Off**: the tier exactly as before (the rules sit behind `html.groot-breed`, its `--bz-ui` lines behind
+  `:root.groot-breed`). The kill switch (`kill=groot-breed`) turns it off.
+
+Smoke parts `groot-breed`: `groot_breed_1080p` (1920x1080), `groot_breed_4k` (3840x2160 at 1x) and
+`groot_breed_portrait` (1080x1920), every check of the tier on every screen plus the home's sections at 85% of
+the width or more and, in landscape, every `.menu` at 70% or more; `groot_scherm_unchanged` with both flags on
+for phones, tablets and laptops. Previews for Mark: `shots/groot-breed-*.png`.
+
 ## Tests
 
 `tests/smoke.py groot` (in the full run):
@@ -151,3 +178,7 @@ one browser at a time under a 3000 MB memory cap, 4K pages are heavy).
   and portrait).
 - Several children at one screen: the board games already have two-player modes; nothing here
   changes how many can play.
+- Ganzenbord on a display standing up (1080x1920): the invisible tap circles round the stones at the board's
+  edge reach 7 px past the screen, and the square numbers are 15 px (under the 17 the checks ask). It is so
+  with or without `groot-breed` (found by `groot_breed_portrait`, 14 Dec 2026, the first portrait run of every
+  game); that one screen's check is skipped there until it is fixed.
