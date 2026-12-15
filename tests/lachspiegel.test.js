@@ -233,11 +233,13 @@ test('website only: the tile and the way in never show inside the apps, whatever
   assert.ok(LOADERS.lachspiegel);
 });
 
-test('Lachspiegel is on the acceptance site only (\'test\'), off for players until Mark says "live"; the back button', () => {
-  assert.equal(RELEASE.lachspiegel, 'test');
-  assert.equal(released('lachspiegel'), false, 'off for players');
-  assert.equal(released('lachspiegel', resolveFlags(RELEASE, true)), true, 'on in a test build');
-  assert.equal(released('lachspiegel', resolveFlags(RELEASE, false)), false);
+test('Lachspiegel is live on the website on Mark\'s word (true, or false after a kill); the back button', () => {
+  // live on Mark's "Super, mag allemaal live" (mail of 15 Dec 2026, 10:06); never back to 'test'; in the apps
+  // meta.webOnly keeps it out whatever the flag says (above)
+  assert.ok(RELEASE.lachspiegel === true || RELEASE.lachspiegel === false, 'true, or false after a kill');
+  assert.equal(released('lachspiegel'), RELEASE.lachspiegel, 'what the flag says, for players too');
+  assert.equal(released('lachspiegel', resolveFlags(RELEASE, true)), RELEASE.lachspiegel, 'the same in a test build');
+  assert.equal(released('lachspiegel', resolveFlags(RELEASE, false)), RELEASE.lachspiegel);
   assert.equal(backAction({ screen: 'lachspiegel' }), 'lachspiegel-menu', 'the mirror: back to the effects (the camera stops)');
   assert.equal(backAction({ screen: 'lachspiegel-menu' }), 'home');
   assert.equal(backAction({ screen: 'lachspiegel', overlay: 'card' }), 'close');

@@ -5,7 +5,7 @@ in `rules.js` (pure), the texts in `strings.js`, the pictures in `art.js`, the s
 the research on Mark's mail of 12 Dec 2026 ("Kinderen vinden leren leuk. Interessante info over dieren, hoe de wereld
 werkt, hoe spullen worden gemaakt. Ipv doomscrollen ..."); Mark's reply to the digest of 14 Dec 2026: "ja, laat maar een
 preview zien, op boekenplank". A trial with one theme (animals), 30 cards, three age bands. Behind the release flag
-`weetjes`: `'test'` (the acceptance site only) until Mark's "weetjes live"; the kill switch can turn it off again
+`weetjes`: `true` since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live" (`'test'`, the acceptance site only, before); the kill switch can turn it off again
 ([release flags](../reference/release-flags.md)).
 
 ## What the child sees

@@ -85,10 +85,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
   exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs
   exactly as before. Smoke part `kaart-de`.
-  `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "in instellignen de mogelijkheid hele secties aan / uit te
-  zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
+  On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
+  "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` before (his mail of 14 Dec 2026: "in
+  instellignen de mogelijkheid hele secties aan / uit te zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
-  a stored list stays as it is. Smoke parts `secties_hidden`, `secties_flow` (part `secties`).
+  a stored list stays as it is (a kill sets it `false`). Smoke parts `secties_hidden` (forces it off with ?test, as a
+  kill leaves it), `secties_flow` (part `secties`); `instellingen_tegels` forces it off, as it counts the tiles. In the
+  apps from the first store version built with it `true`.
   `'test'`, waiting for his "live" (his default "gratis tonen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #407):
   `'ouders-gratis'`, Alleen gratis spellen on the screen of `'ouders-secties'` (shows only with it): a parent hides the
   full version's choices on this device, buying stays possible in Settings ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm));
@@ -112,11 +115,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   explanation, read by the device's own on-device voice ([shell UI](shell-ui.md#voorlezen)); off: nothing of it is
   built, a stored choice does nothing. Before `true` the apps need a look: the Android WebView may have no voices
   (then the button stays away, Settings says why). Smoke parts `voorlezen_flow`, `voorlezen_headers` (part `voorlezen`).
-  `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
+  On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
+  "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` before (his mail of 14 Dec 2026: "de mijn spelletjes
+  feature"): `'home-mijn-spelletjes'`,
   Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
   off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save
   stays as it is. The first version (4 Dec 2026, flag `home-favorieten`) was switched off on 6 Dec (#216) and taken
-  out on 7 Dec (#227). Smoke parts `fav_hidden`, `fav_flow`, `fav_grid` (part `favorites`).
+  out on 7 Dec (#227). Smoke parts `fav_hidden` (forces it off with ?test, as a kill leaves it), `fav_flow`, `fav_grid`
+  (part `favorites`). In the apps from the first store version built with it `true`.
   On since 11 Dec 2026 (above), `'test'` before (his mail of 9 Dec 2026, 08:58, and his reply of 13:01: "Ik bedoelde een
   vierde optie bij de spelletjes zelf"): `'gevoelens-ok'`, Gevoelens' oké ("gewoon oké", EN okay, DE ganz
   okay) as a seventh face to pick in Hoe voel jij je vandaag? and Teken een gevoel, and as the fourth face in
@@ -181,15 +187,19 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   gentle story of its own right after it ([Verhalen](../games/verhalen.md#de-rollende-rijstbal-the-song-and-part-2); smoke
   part `verhalen_omusubi`). Off (after a kill): the first part without the song, five stories on the shelf. In the apps
   from the first store version built with it `true`, the one after 1.19.2 (1.20.0).
-  `'test'`, waiting for his "live" (his reply to the digest of 14 Dec 2026 on #370: "ja, laat maar een preview zien, op
-  boekenplank"): the game `weetjes` (Weetjeskaarten / Dierenweetjes / Animal facts / Tierwissen, on the Boekenplank
+  On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
+  "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` before (his reply to the digest of 14 Dec 2026 on #370: "ja,
+  laat maar een preview zien, op boekenplank"): the game `weetjes` (Weetjeskaarten / Dierenweetjes / Animal facts / Tierwissen, on the Boekenplank
   after Verhalen's books): a finite stack of animal fact cards a day, chosen by the date on the device (3 for 3-5, 5 for
   6-7 and 8-10), "Klaar voor vandaag" with a small thing to do and no button for more; 30 cards with texts per age
   band, every fact with its source in `cards.js`; free today's stack, the full version adds this week's cards
   ([Dierenweetjes](../games/weetjes.md); smoke part `weetjes`: `weetjes_hidden` forces the flag off with ?test, as a
-  kill leaves it, and checks there is no tile and no way in; the other parts force it on). No other smoke part needs it
-  off: no game or screen of before changes with it; on, the Boekenplank has one tile more. Its line on Plannen /
-  Roadmap shows (`data-release`); the website gets its game pages only once it is `true`.
+  kill leaves it, and checks there is no tile and no way in; the other parts force it on). On, the Boekenplank has one
+  tile more, so the Verhalen parts that count the shelf's books force it off (`VERHALEN_ON`, `BOOKS_ON`, `LL_ON`,
+  `ESOPET_ON`), and the home's section order counts the Boekenplank while it or Verhalen is on. Its line on Plannen /
+  Roadmap shows (`data-release`); the website has its game pages (nl/spellen/dierenweetjes, en/games/animal-facts, with
+  their screenshots from `tools/site_shots.py`), so a kill rewrites them with the stamp. In the apps from the first
+  store version built with it `true`.
   On since 12 Dec 2026 (his mail of 12:59, after trying the boards per age and the dot-to-dot lines of #359: "Top zo
   goed, mag live"), `'test'` before (his chat of 12 Dec 2026, around 00:00: "bazibo. dots en boxes als spel. zet aub
   klaar"): the game `kamertje` (Kamertje verhuren / Dots and Boxes / Käsekästchen, in Bordspellen after Tijgers en
@@ -265,15 +275,20 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   sets while the flag is on. A shared flag (`SHARED` in `tests/release.test.js`, with the games it touches). Off: every
   picture byte for byte as before (a kill sets it `false`). The home tiles (generated) are not part of it. In the apps
   from the first store version built with it `true`, the one after 1.19.2 (1.20.0).
-  `'test'` since 14 Dec 2026 (Mark's mail of 12 Dec 2026: "Een speleltjes in Bazibo met een lachspeigel. Dus gebruik van
-  camrea, geen foto's opslaan nog."; his answer to #371: "ja, laat maar een preview zien"): the game `lachspiegel`
+  On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
+  "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` from 14 Dec 2026 before (Mark's mail of 12 Dec 2026: "Een
+  speleltjes in Bazibo met een lachspeigel. Dus gebruik van camrea, geen foto's opslaan nog."; his answer to #371: "ja,
+  laat maar een preview zien"): the game `lachspiegel`
   (Lachspiegel / Funny Mirror / Lachspiegel, in Creatief after Papegaai): the front camera bent by funny effects, three free
   (Pudding, Ballonhoofd, Golven), four in the full version; the camera only after the parental gate, nothing kept or sent
   ([Lachspiegel](../games/lachspiegel.md); smoke part `lachspiegel`: `lsp_hidden` checks no tile and no way in while it
   is off, the other parts force it on). **Website only**: `meta.js` `webOnly`, so in the apps it has no tile whatever the
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
-  No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
-  hidden while it is `'test'` (`data-release`).
+  On, Creatief has one tile more on the website; `lsp_hidden` forces it off with ?test, as a kill leaves it, and the
+  large-screen parts check its menu only (its first choice asks the parent before the camera). The privacy pages and
+  the schools' privacy summary name its camera use while it is on. Its line on Plannen / Roadmap shows
+  (`data-release`), and the website has its game pages (nl/spellen/lachspiegel, en/games/funny-mirror, the screenshot its
+  menu), so a kill rewrites them with the stamp.
   `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
   14 Dec 2026: "propose en dan test-preview"): `'tafelstand'`, Tafelstand / Table mode, for two children facing each
   other across one tablet on a table. In Paartjes, Vier op een rij, Kamertje verhuren and Dammen, in a game of two

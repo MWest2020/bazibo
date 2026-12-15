@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-565f5770a5';
+const VERSION = 'bubbels-9c9b432c29';
 const ASSETS = [
   './',
   'index.html',
@@ -491,12 +491,12 @@ const HASHES = {
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '74841076e768970a',
+  'js/main.js': '006f422dc33e1206',
   'js/brand.js': 'a98b791d10bf2bbe',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '561c18252a5ce647',
-  'js/games.js': 'eaa6b4192abd70f5',
-  'js/release.js': '3b09fb795289d2d7',
+  'js/games.js': '530495feeb4509a0',
+  'js/release.js': 'd906eb68be9199d3',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -939,12 +939,12 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': 'aa7ca95ae29c1827',
+  'sitemap.xml': 'ce45a5c855f58df5',
   'css/legal.css': '8ddb3afc820903b1',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': '07e769837c286085',
-  'nl/privacy/index.html': '28251f1ff72168b4',
-  'en/privacy/index.html': 'df1b2d571e7980fd',
+  'nl/privacy/index.html': 'b7d0c43ff845cb68',
+  'en/privacy/index.html': '388f4a31e910d575',
   'nl/voorwaarden/index.html': 'e63ddad70a4e3c31',
   'en/terms/index.html': '54114e73ec04ee8d',
   'nl/vragen/index.html': '2f9525ee6124e9c3',
@@ -953,8 +953,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '17ab431e47b30dd8',
-  'en/roadmap/index.html': '5a8c48b56b9f88fc',
+  'nl/plannen/index.html': '2aedab4d4e744412',
+  'en/roadmap/index.html': '3821f7a20baef615',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

@@ -91,8 +91,9 @@ test('tile keys: a game is its id, a book of the Boekenplank <game>-<book>, the 
   assert.deepEqual(shownFavorites(list, ['treintje', 'verhalen-wereld']), ['verhalen-wereld', 'treintje'], 'a book whose flag is off is kept, not shown');
 });
 
-test('the release flag: test only, and with it off nothing of Mijn spelletjes is in the page or built', () => {
-  assert.equal(RELEASE['home-mijn-spelletjes'], 'test', "on the acceptance site only until Mark's live");
+test('the release flag: live (true, or false after a kill), and with it off nothing of Mijn spelletjes is in the page or built', () => {
+  // live on Mark's "Super, mag allemaal live" (mail of 15 Dec 2026, 10:06); never back to 'test'
+  assert.ok(RELEASE['home-mijn-spelletjes'] === true || RELEASE['home-mijn-spelletjes'] === false, 'true, or false after a kill');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /fav-|Mijn spelletjes|My games/, 'nothing of it ships in the HTML (no flash before the script)');
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
