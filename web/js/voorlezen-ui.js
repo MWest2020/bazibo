@@ -3,6 +3,7 @@
 // how-to card (showOverlay's `speak`), in a play screen's header (PLAY_LINES) and beside a menu's explanation
 // (speakerFor). Nothing of it is in index.html.
 //
+// One line is read by itself: Blikjes spuiten's kind answer after a can that is not the answer (`say`, Tafels).
 // Never read: the gate (askParent's card has no `speak`), an offer, a price, Settings. Speech stops whenever the card
 // closes, the screen changes, the language changes or the app goes to the background.
 
@@ -250,6 +251,22 @@ export function setupVoorlezen(deps) {
       render();
     },
     card,
+    /** One line a game reads by itself as it appears (Tafels › Blikjes spuiten: the kind answer after a can that is not
+     *  the answer, Mark's "uitkomst vertellen"), only with Voorlezen on and only on a play screen with a header speaker,
+     *  which shows Stop while it reads; an empty text stops it. Returns whether it reads. */
+    say(text, screen) {
+      if (!text) {
+        // empty: what it was reading by itself stops (the child went on)
+        if (pressed === barBtns.get(screen)) reader.stop();
+        return false;
+      }
+      const b = barBtns.get(screen);
+      if (!on() || !b || !$(`#screen-${screen}`)?.classList.contains('active')) return false;
+      reader.stop();
+      if (!reader.speak(joinText([text]), { onEnd: () => mark(b, false) })) return false;
+      mark(b, true);
+      return true;
+    },
     stop: () => reader.stop(),
     reader,
   };

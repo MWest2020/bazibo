@@ -227,7 +227,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Since 15 Dec 2026 (Mark's mail of 10:06 on the preview: "de tafels... is niet echt een spelletje? kunnen we er wat
   mee?") Tafels also holds **Tafelbord**, a board game with the tables against Bol or together, behind the same flag
   (no flag of its own: it goes live with Tafels; [Tafels](../games/tafels.md#tafelbord-the-board-game); smoke part
-  `tafelbord_flow`).
+  `tafelbord_flow`). Also since 15 Dec 2026 (Mark: "Misschien maken we het leuk om met een waterpistool op blikjes te
+  schieten") **Blikjes spuiten**: squirt the can with the answer off the fence, a kind line with the answer after
+  another can (read aloud with Voorlezen on), with the chosen tables; same flag, no flag of its own
+  ([Tafels](../games/tafels.md#blikjes-spuiten-the-cans); smoke part `tafelblik_flow`).
   `'test'`, waiting for his "live" (his "Doe maar", reply to the digest of 14 Dec 2026, #269): `'doku-meer'`, shared by
   Dogudoku and Picturedoku (`SHARED` in `tests/release.test.js`): fresh puzzles of a size for everyone once every free
   puzzle of that size has stars ([Dogudoku](../games/dogudoku.md), [Picturedoku](../games/picturedoku.md); smoke part

@@ -103,6 +103,7 @@ export const PLAY_LINES = Object.freeze({
   kangoeroe: ['#kg-status'],
   tafels: ['#tf-status'],
   'tafels-bord': ['#tb-status'], // Tafelbord, a part of Tafels
+  'tafels-blik': ['#tk-status'], // Blikjes spuiten, a part of Tafels
   kaart: ['#km-ask', '#km-status'],
   treintje: ['#tj-status'],
   blokken: ['#bk-status'],

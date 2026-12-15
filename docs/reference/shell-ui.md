@@ -155,6 +155,10 @@ voice" ([hard rules](hard-rules.md)).
   under the explanation in the menus of Schaken, Tijgers en geitjes and Ludo (`speakerFor`). A brand fill with white
   (7.2:1), 60 px on a card and in a menu, the header's icon size elsewhere; one tap reads, a second tap (Stop) stops.
   The large-screen tier scales it like everything else (`groot.css`).
+- **The one line read by itself.** Tafels › Blikjes spuiten's kind line after a can that is not the answer ("Nee, dat
+  is niet het goede antwoord. 3 × 4 is 12.", Mark: "Verkeerd blikje is uitkomst vertellen"): with Voorlezen on (Aan or
+  Aan, meteen voorlezen) the game reads it in the tap (`say` in `voorlezen-ui.js`, `shell.say`, given to Tafels only),
+  and the header's speaker shows Stop while it reads. Nothing else in a game is read without a tap on a speaker.
 - **What is never read.** The parental gate, an offer, a price, Settings' own texts (only the trial sentence), and
   nothing in Papegaai (a voice from the device would end up in the child's recording). Games with no line on their
   play screen (`NO_PLAY_LINE`: Bubbels, Slangetje, Kleurplaten, Tekenen, Egeltje, Disco, Papegaai) have no header

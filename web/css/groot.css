@@ -1836,6 +1836,36 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-board[data-board="klein"] .tb-cell { height: calc(72px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-strips { grid-area: strips; width: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 780px) { :where(html.groot-scherm) .tb-status { grid-area: status; } }
+:where(html.groot-scherm) .tk-cards .option-art svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .tk-ov { width: calc(180px * var(--bz-ui)); height: calc(96px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-ov svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) #tk-stage { --tk-can-h: min(24vh, calc(150px * var(--bz-ui))); flex: 1; min-height: 0; flex-direction: column; gap: calc(8px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(14px * var(--bz-ui)) calc(12px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-top { width: min(100%, calc(560px * var(--bz-ui))); flex: none; flex-direction: column; gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-prompt { width: 100%; }
+:where(html.groot-scherm) .tk-status { min-height: 2.6em; margin: 0; }
+:where(html.groot-scherm) .tk-scene { width: min(100%, calc(640px * var(--bz-ui))); flex: 1 1 auto; min-height: 0; max-height: calc(620px * var(--bz-ui)); flex-direction: column; padding: clamp(calc(8px * var(--bz-ui)), 2.4vh, calc(22px * var(--bz-ui))) clamp(calc(6px * var(--bz-ui)), 3%, calc(24px * var(--bz-ui))) calc(6px * var(--bz-ui)); border-radius: calc(24px * var(--bz-ui)); background: linear-gradient(#d9f0ff, #f2faff 66%, #e2f3d2 66%, #d3ecbd); box-shadow: 0 calc(4px * var(--bz-ui)) 0 #b9d8a0; }
+:where(html.groot-scherm) .tk-cans { width: 100%; flex: none; grid-template-columns: repeat(4, minmax(0, calc(var(--tk-can-h) * 60 / 86))); gap: clamp(calc(6px * var(--bz-ui)), 3%, calc(22px * var(--bz-ui))); margin-top: auto; margin-bottom: calc(clamp(calc(30px * var(--bz-ui)), 8vh, calc(60px * var(--bz-ui))) * -0.1); }
+:where(html.groot-scherm) .tk-can { width: 100%; min-width: calc(48px * var(--bz-ui)); padding: 0; border: 0; border-radius: calc(14px * var(--bz-ui)); background: none; transform-origin: 50% 100%; }
+:where(html.groot-scherm) .tk-can .tk-can-svg { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) .tk-num { left: 10%; right: 10%; top: 32.5%; height: 35%; font: 900 clamp(1.15rem, 5.6vw, 2.1rem)/1 var(--font); font-size: clamp(0.85rem, 28cqi, 2.1rem); font-variant-numeric: tabular-nums; }
+:where(html.groot-scherm) .tk-can:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-can.tried::after { inset: calc(-4px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) dashed #8b84c4; border-radius: calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-can.glow { box-shadow: 0 0 0 calc(5px * var(--bz-ui)) #ff8a3d, 0 0 calc(18px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(255, 138, 61, 0.55); }
+:where(html.groot-scherm) .tk-fence { width: 100%; height: clamp(calc(30px * var(--bz-ui)), 8vh, calc(60px * var(--bz-ui))); flex: none; }
+:where(html.groot-scherm) .tk-fence-svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .tk-squirter { width: clamp(calc(52px * var(--bz-ui)), 13vh, calc(104px * var(--bz-ui))); flex: none; margin-top: auto; transform-origin: 50% 83.3%; }
+:where(html.groot-scherm) .tk-squirter-svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .tk-jet { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) .tk-water { stroke: #6cc3ff; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+:where(html.groot-scherm) .tk-drops { stroke: #2f7fd6; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0.001 0.06; }
+:where(html.groot-scherm) .tk-splash { width: calc(80px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); margin: calc(-40px * var(--bz-ui)) 0 0 calc(-40px * var(--bz-ui)); }
+:where(html.groot-scherm) .tk-splash-svg { width: 100%; height: 100%; }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) #tk-stage { --tk-can-h: min(28vh, calc(150px * var(--bz-ui))); flex-direction: row; gap: calc(12px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(10px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-top { width: auto; flex: 0 1 38%; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-top .tf-sum { font-size: clamp(1.7rem, 7.4vh, 2.6rem); } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-scene { flex: 1 1 62%; width: auto; } }
+@media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-squirter { width: clamp(calc(44px * var(--bz-ui)), 15vh, calc(84px * var(--bz-ui))); } }
+@media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .tk-water { stroke-dashoffset: 0; } }
 /* games/keuken/keuken.css */
 :where(html.groot-scherm) .ke-tile-svg { width: 100%; height: 100%; max-width: calc(108px * var(--bz-ui)); }
 :where(html.groot-scherm) .ke-menu-art { margin: 0 0 calc(8px * var(--bz-ui)); }
