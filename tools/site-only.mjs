@@ -21,3 +21,14 @@ export const SITE_ONLY = Object.freeze([
 
 /** Whether `path` (relative to web/, with forward slashes) is a website-only file. */
 export const isSiteOnly = (path) => SITE_ONLY.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p));
+
+// The files fetched only when asked for, never precached: Voorlezen's own voice (web/voorlezen/: an index per
+// language and packs of sentences, about 35 MB in all; docs/reference/shell-ui.md#voorlezen). They are
+//   - not in the service worker's ASSETS (a visitor fetches a language's index once Voorlezen is on, and a pack when
+//     a speaker button needs it; the worker keeps what was fetched), but the indexes count in its VERSION (a pack's
+//     name is its content, and the index names every pack), so a new voice reaches a visitor;
+//   - in the apps only once the flag 'voorlezen' is true (tools/strip-site-only.mjs removes them before).
+export const ON_DEMAND = Object.freeze(['voorlezen/']);
+
+/** Whether `path` (relative to web/) is fetched only on demand. */
+export const isOnDemand = (path) => ON_DEMAND.some((p) => path.startsWith(p));

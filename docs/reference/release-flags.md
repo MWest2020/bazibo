@@ -112,9 +112,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   willen graag zelfstandig de instructie horen", and his "Kunnen we dit maken, en afschermen in het ouder / setting
   portaal?"): `'voorlezen'`, Settings › Voor ouders › Voorlezen behind the parental gate: Uit (the default), Aan, or Aan,
   en meteen voorlezen; a big speaker button on every game's how-to card, in a play screen's header and beside a menu's
-  explanation, read by the device's own on-device voice ([shell UI](shell-ui.md#voorlezen)); off: nothing of it is
-  built, a stored choice does nothing. Before `true` the apps need a look: the Android WebView may have no voices
-  (then the button stays away, Settings says why). Smoke parts `voorlezen_flow`, `voorlezen_headers` (part `voorlezen`).
+  explanation, read by Bazibo's own voice (spoken in advance with Piper, `web/voorlezen/`), else the device's own
+  on-device voice ([shell UI](shell-ui.md#voorlezen)); off: nothing of it is built, a stored choice does nothing.
+  While it is not `true` the apps leave `web/voorlezen/` out (about 35 MB, `tools/strip-site-only.mjs`); its `true`
+  puts it in the next store version. Smoke parts `voorlezen_flow`, `voorlezen_headers`, `voorlezen_own_voice` (part
+  `voorlezen`).
   On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
   "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` before (his mail of 14 Dec 2026: "de mijn spelletjes
   feature"): `'home-mijn-spelletjes'`,

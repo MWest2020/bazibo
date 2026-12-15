@@ -120,9 +120,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   button, or a how-to card as it opens with "Aan, en meteen voorlezen", and one line by itself: Tafels › Blikjes
   spuiten's kind answer after a can that is not the answer (Mark, 15 Dec 2026: "Verkeerd blikje is uitkomst vertellen
   en nee... dat is niet het juiste antwoord"; `say`, given to Tafels only). Never the parental gate, an offer, a
-  price or Settings, and never in Papegaai (a voice from the device would be recorded). The device's own voice
-  through `speechSynthesis`, only a voice with `localService` (never one that sends the text to a server);
-  nothing stored but the choice (this device, never transferred), nothing counted. It stops when the card
+  price or Settings, and never in Papegaai (a voice from the device would be recorded). The voice is Bazibo's own
+  (Mark, 15 Dec 2026, after trying it: "Ik hoor de stem niet voor de uitleg. mind you: is dit mogelijk in
+  nederlands?"): the games' sentences spoken in advance, offline, with Piper and voices trained only on CC0 or
+  public-domain recordings (`CREDITS.md`), shipped as files in `web/voorlezen/` and fetched only from the app's own
+  files when needed (`web/js/voorlezen-clips.js`); where it has no line, the device's own voice through
+  `speechSynthesis`, only a voice with `localService` (never one that sends the text to a server). Nothing made or
+  sent at run time, nothing stored but the choice (this device, never transferred), nothing counted. It stops when the card
   closes, the screen changes and in the background (`tests/voorlezen.test.js`, smoke part `voorlezen`).
 - Kleurplaten › **Van een foto**'s photo never leaves the device and is never saved (Mark, 4 Dec
   2026; `docs/games/kleuren.md#van-een-foto`): a camera stream only after `askParent` (every visit),

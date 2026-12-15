@@ -8,10 +8,13 @@
 // what to do now) and beside the few explanations in a game's menu. With "Aan, meteen voorlezen" a how-to card is
 // read as soon as it opens. Nothing else is ever read: no gate question, no offer, no price.
 //
-// The voice is the device's own (the Web Speech API's speechSynthesis), only a voice that runs on the device
-// (`localService`): a voice that sends the text to a server (Chrome's "Google …" voices on a computer) is never
-// used. No network, nothing stored but the choice (this device only, never transferred), nothing counted. Without a
-// voice for the app's language the buttons are not there, and Settings says why.
+// The voice is Bazibo's own: every sentence spoken in advance, offline, and shipped as small sound files with the app
+// (voorlezen-clips.js; Mark, 15 Dec 2026: "Ik hoor de stem niet voor de uitleg. mind you: is dit mogelijk in
+// nederlands?"). Where those do not cover a line, or cannot play (an older Safari has no Ogg Opus), the device's own
+// voice reads (the Web Speech API's speechSynthesis), only a voice that runs on the device (`localService`): a voice
+// that sends the text to a server (Chrome's "Google …" voices on a computer) is never used. Nothing is sent, nothing
+// stored but the choice (this device only, never transferred), nothing counted. Without either voice for the app's
+// language the buttons are not there, and Settings says why.
 
 export const READ_ALOUD = 'voorlezen'; // the release flag
 export const CHOICES = Object.freeze(['uit', 'aan', 'auto']); // off (the default), on, on and read a how-to card at once
@@ -139,12 +142,16 @@ export const NO_PLAY_LINE = Object.freeze(['bubbels', 'slang', 'kleuren', 'teken
 export const joinText = (parts) => cleanText((parts || []).map((p) => cleanText(p)).filter(Boolean).join('. ').replace(/([.!?:])\.\s/g, '$1 '));
 
 /**
- * The device's speech. `synth` and `Utterance` are window.speechSynthesis and window.SpeechSynthesisUtterance (absent
- * in some WebViews: then nothing is available), `lang()` the app's language now. Returns { available, voice, speak,
- * stop, speaking, onVoices }.
+ * The reader: Bazibo's own voice (`clips`, voorlezen-clips.js: sentences spoken in advance, in the app's files) where
+ * it covers the text, else the device's speech. `synth` and `Utterance` are window.speechSynthesis and
+ * window.SpeechSynthesisUtterance (absent in some WebViews), `lang()` the app's language now, `clips` the clip player
+ * (or null). Returns { available, voice, ownVoice, speak, stop, speaking, onVoices }.
+ *
+ * Which voice: the own voice when it covers every sentence; else the device's voice, if it has one for the language
+ * (one voice for the whole text); else the own voice for the sentences it has.
  */
-export function createReader({ synth, Utterance, lang }) {
-  let current = null; // the run of utterances now: { id, onEnd }
+export function createReader({ synth, Utterance, lang, clips = null }) {
+  let current = null; // the run now: { id, onEnd, cancel }
   let runs = 0;
   const ok = !!(synth && typeof synth.speak === 'function' && typeof synth.getVoices === 'function' && typeof Utterance === 'function');
   const voice = () => {
@@ -155,6 +162,8 @@ export function createReader({ synth, Utterance, lang }) {
       return null;
     }
   };
+  /** Bazibo's own voice can read in the app's language here (Web Audio and Ogg Opus, an index for it). */
+  const ownVoice = () => !!clips?.usable(lang());
   const finish = (id) => {
     if (!current || current.id !== id) return;
     const { onEnd } = current;
@@ -164,6 +173,11 @@ export function createReader({ synth, Utterance, lang }) {
   function stop() {
     const was = current;
     current = null;
+    try {
+      was?.cancel?.();
+    } catch {
+      /* already ended */
+    }
     if (ok) {
       try {
         synth.cancel();
@@ -173,16 +187,12 @@ export function createReader({ synth, Utterance, lang }) {
     }
     was?.onEnd?.();
   }
-  /** Reads `text` with the device's voice; a run already going stops first. False when there is no voice or no words. */
-  function speak(text, { onEnd } = {}) {
-    stop();
-    const v = voice();
+  /** The device's speech for the run `id`. */
+  function device(text, v, id) {
     const parts = chunks(text);
-    if (!v || !parts.length) return false;
-    const id = ++runs;
     // the utterances stay referenced until the run ends (Chromium may drop an unreferenced one, and its onend with it)
     const queue = [];
-    current = { id, onEnd, queue };
+    current.queue = queue;
     try {
       parts.forEach((part, i) => {
         const u = new Utterance(part);
@@ -205,9 +215,49 @@ export function createReader({ synth, Utterance, lang }) {
     // an engine that ended (or failed) at once, inside speak(), already ended the run
     return current?.id === id;
   }
+  /** Bazibo's own voice for the run `id`: false when there is nothing to play. */
+  function own(plan, id) {
+    if (!plan?.count) return false;
+    const cancel = clips.play(plan, () => finish(id));
+    if (!cancel) return false;
+    if (current?.id === id) current.cancel = cancel;
+    return current?.id === id;
+  }
+  /** Reads `text`; a run already going stops first. False when there is no voice or no words. */
+  function speak(text, { onEnd } = {}) {
+    stop();
+    if (!cleanText(text)) return false;
+    const L = lang();
+    const v = voice();
+    const id = ++runs;
+    if (ownVoice()) {
+      clips.prime?.(); // the audio starts in the tap (browsers allow sound only after one)
+      if (clips.ready(L)) {
+        const plan = clips.plan(L, text);
+        if (plan?.count && (!plan.missing || !v)) {
+          current = { id, onEnd, cancel: null };
+          if (own(plan, id)) return true;
+          current = null;
+          if (!v) return false;
+        }
+      } else if (!v) {
+        // the first press, its index still on the way: it reads as soon as that is there, unless stopped meanwhile
+        current = { id, onEnd, cancel: null };
+        clips.load(L).then(() => {
+          if (current?.id !== id) return;
+          if (!own(clips.ready(L) ? clips.plan(L, text) : null, id)) finish(id);
+        });
+        return true;
+      }
+    }
+    if (!v || !chunks(text).length) return false;
+    current = { id, onEnd, cancel: null };
+    return device(text, v, id);
+  }
   return {
-    available: () => !!voice(),
+    available: () => ownVoice() || !!voice(),
     voice,
+    ownVoice,
     speak,
     stop,
     speaking: () => !!current,
