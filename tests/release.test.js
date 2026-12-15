@@ -14,6 +14,7 @@ const WEB = new URL('../web/', import.meta.url);
 // Flags for one change shared by several games, each named here with the games it touches.
 const SHARED = Object.freeze({
   eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'], // the final board stays in sight (web/js/endboard.js)
+  'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
   'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',
     'kermis', 'afval', 'ganzen', 'blokken', 'beweeg', 'dogudoku', 'pachisi', 'verf', 'schenken', 'tuintje'],

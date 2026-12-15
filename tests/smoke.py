@@ -27861,6 +27861,103 @@ def meer_overlay_ok(page):
         page.wait_for_timeout(150)
 
 
+def doku_meer(browser, base, problems):
+    """Dogudoku and Picturedoku with 'doku-meer' (#269), 390x844, no full version: with every free 4x4 puzzle starred
+    the 4x4 random card is open (the next size's still locked), a tap plays a fresh puzzle; with the flag off the
+    same card is locked. Screenshots `shots/doku-meer-*`."""
+    label = "doku-meer"
+    stars = {"dogudoku": {"1": 3, "2": 3, "3": 2, "4": 3}, "picturedoku": {"1": 3, "2": 3, "3": 3, "4": 1}}
+    for on in (True, False):
+        for game, screen, title in (("dogudoku", "dogudoku-levels", "#dogu-title"), ("picturedoku", "picturedoku-levels", "#pdoku-title")):
+            ctx = browser.new_context(locale="nl-NL", **PHONE)
+            ctx.add_init_script(release_on({"doku-meer": on}))
+            ctx.add_init_script(seeded({"version": 1, "games": {game: {"stars": stars[game]}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{game}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{game}").tap()
+            page.wait_for_selector(f"#screen-{screen}.active")
+            page.wait_for_timeout(200)
+            locks = page.eval_on_selector_all(f"#screen-{screen} .random-btn", "els => els.map((e) => e.classList.contains('locked'))")
+            if not locks:
+                problems.append(f"{label} {game}: no random cards")
+            elif on and (locks[0] or not all(locks[1:])):
+                problems.append(f"{label} {game}: with the free 4x4 done the cards are locked {locks}")
+            elif not on and not all(locks):
+                problems.append(f"{label} {game}: with the flag off a card is open {locks}")
+            if on:
+                page.screenshot(path=str(SHOTS / f"doku-meer-{game}.png"))
+                page.locator(f"#screen-{screen} .random-btn").first.tap()
+                page.wait_for_selector(f"#screen-{game}.active", timeout=15000)
+                page.wait_for_timeout(300)
+                if page.inner_text(title).strip() != "Willekeurig":
+                    problems.append(f"{label} {game}: the card opened {page.inner_text(title)!r}")
+            if errors:
+                problems.append(f"{label} {game}: page errors {errors[:2]}")
+            ctx.close()
+    # Dogudoku end to end, no full version: the last free 4x4 solved, its win card offers "Nog een" first and "Meer
+    # puzzels" (the offer, only OK on the web) still; "Nog een" plays a fresh 4x4 and solving it is counted; the next
+    # size's random card still offers the full version; with the flag off the 4x4 card does too
+    for on in (True, False):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"doku-meer": on}))
+        ctx.add_init_script(seeded({"version": 1, "games": {"dogudoku": {"stars": {"1": 3, "2": 3, "3": 3}}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.locator("#tile-dogudoku").scroll_into_view_if_needed()
+        page.locator("#tile-dogudoku").tap()
+        page.wait_for_selector("#screen-dogudoku-levels.active")
+        cell = lambda r, c: f"#dogu-board .dcell[data-r='{r}'][data-c='{c}']"
+        # the last free 4x4 solved, with the flag on and off
+        choose(page, "#dogu-levels .level-cell[data-puzzle='4']")
+        for _ in range(20):  # the how-to card of the size, the first time (it may come a moment later)
+            if page.is_visible("#overlay"):
+                break
+            page.wait_for_timeout(100)
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(300)
+        for r, c in enumerate(page.evaluate("window.__bubbels.dogu.puzzle()")["solution"]):
+            page.click(cell(r, c))
+        page.wait_for_timeout(1900)
+        buttons = page.locator("#ov-buttons button").all_inner_texts()
+        want = ["Nog een", "Meer puzzels", "Puzzels"] if on else ["Meer puzzels", "Puzzels"]
+        if buttons != want:
+            problems.append(f"{label} on={on}: the last free 4x4's win card offers {buttons}, want {want}")
+        if on:
+            page.click("#ov-buttons button >> text=Nog een")
+            for _ in range(150):  # the fresh puzzle, made on the device (a worker may be cold)
+                if (page.evaluate("window.__bubbels.dogu.puzzle()") or {}).get("random") == "s4" and not page.is_visible("#overlay"):
+                    break
+                page.wait_for_timeout(100)
+            pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+            if not pz or pz["random"] != "s4":
+                problems.append(f"{label}: Nog een opened {pz}")
+            else:
+                for r, c in enumerate(pz["solution"]):
+                    page.click(cell(r, c))
+                page.wait_for_timeout(600)
+                if page.evaluate("window.__bubbels.dogu.randomSolved()").get("s4") != 1:
+                    problems.append(f"{label}: the fresh 4x4 was not counted {page.evaluate('window.__bubbels.dogu.randomSolved()')}")
+            page.wait_for_timeout(1300)
+            sel = "#screen-dogudoku-levels .random-btn >> nth=1"
+        else:
+            sel = "#screen-dogudoku-levels .random-btn >> nth=0"
+        page.click('#ov-buttons button >> text="Puzzels"')  # exact: "Meer puzzels" would match too
+        page.wait_for_timeout(300)
+        choose(page, sel, tap=True)
+        page.wait_for_timeout(250)
+        if card_buttons(page) != [TEXT["nl"]["ok"]] or page.is_visible("#screen-dogudoku.active"):
+            problems.append(f"{label} on={on}: a locked random card did not just offer OK ({card_buttons(page)})")
+        if errors:
+            problems.append(f"{label} on={on}: page errors {errors[:2]}")
+        ctx.close()
+
+
 def woorden_meer(browser, base, problems):
     """The word games with the release flags letters-meer, zweeds-meer, woordzoeker-meer and doolhof-meer
     on (Mark's mail of 8 Dec 2026: more words and pictures, "nodig voor de speelbaarheid", and "elke keer
@@ -28515,6 +28612,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
+         "doku-meer": (doku_meer,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -28690,6 +28788,7 @@ FULL_RUN = [
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),
+    ("doku_meer", doku_meer),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),

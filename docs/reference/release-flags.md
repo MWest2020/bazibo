@@ -192,6 +192,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   it on). Off: no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim).
+  `'test'`, waiting for his "live" (his "Doe maar", reply to the digest of 14 Dec 2026, #269): `'doku-meer'`, shared by
+  Dogudoku and Picturedoku (`SHARED` in `tests/release.test.js`): fresh puzzles of a size for everyone once every free
+  puzzle of that size has stars ([Dogudoku](../games/dogudoku.md), [Picturedoku](../games/picturedoku.md); smoke part
+  `doku_meer`); off: fresh puzzles stay the full version's.
   `'test'`, waiting for his "live" (proposed in the mail of 14 Dec 2026 on the Tafels preview; no answer, so the default
   "tafels-vraag ja"): `'tafels-vraag'`, Tafels' parental gate asks a written-out number to type in digits instead of a
   times sum ([Tafels](../games/tafels.md#a-note-on-the-parental-gate); smoke part `tafels_vraag`); off: the times sum in

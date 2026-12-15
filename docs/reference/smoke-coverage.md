@@ -66,4 +66,6 @@ right. The test hook `window.__bubbels` only exists with `?test` in the address;
 code's test key (`window.__baziboUnlockTestKey`, `__baziboUnlockTestRevoked`, set by the smoke
 test's init script, never by a link).
 
+Dogudoku and Picturedoku after their free puzzles (`tests/smoke.py doku-meer`; flag `doku-meer`, forced on and off there): `doku_meer` (with the free 4x4 puzzles starred and no full version the 4x4 random card is open and plays a fresh puzzle, the next size's stays locked; off: every card locked); then Dogudoku end to end: the last free 4x4 solved, its win card "Nog een" first and "Meer puzzels" still, a fresh 4x4 played and counted, the next size's card and (flag off) the 4x4 card still offering only OK.
+
 Rustig stoppen (`tests/smoke.py speeltijd`; flag `ouders-speeltijd`, forced on there with a fake clock): `speeltijd_flow` (off: nothing in the page; on: the tile asks the gate, the four choices, 10 minuten kept; 11 minutes on in Bubbels' play screen no card, on the level list the closing card with everything under it inert; a reload during the rest opens on it; Voor ouders asks the gate and opens the app; axe; light and dark).
