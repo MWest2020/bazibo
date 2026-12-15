@@ -369,6 +369,27 @@
       ],
       "ig_media_id": null,
       "posted_at": null
+    },
+    {
+      "id": "dec-15-batch1",
+      "title": "Nieuw: Dierenweetjes en de Lachspiegel",
+      "kind": "release",
+      "not_before": "2026-12-16",
+      "status": "draft",
+      "note": "Batch 1 staat sinds 15 december live op bazibo.nl (productie 1043010, promote 49533086415, gecontroleerd): Dierenweetjes, Lachspiegel (alleen op de website), Mijn spelletjes en Onderdelen op het beginscherm voor ouders. In de apps komen Dierenweetjes, Mijn spelletjes en Onderdelen met de volgende versie; de Lachspiegel blijft voorlopig alleen op de website. Carrousel van 2 beelden, donkerblauw (Kerstsfeer was crème); schermafbeeldingen van bazibo-prod.pages.dev als gratis versie (de Lachspiegel staat niet in de apps, dus niet als volledige versie te fotograferen); geen camerabeeld, alleen het menu. Een carrousel, dus ik plaats hem zelf na je akkoord.",
+      "caption": "Nieuw op bazibo.nl: Dierenweetjes en de Lachspiegel.\n\nDierenweetjes: elke dag een klein stapeltje kaarten met echte weetjes over dieren, voor 3 tot 10 jaar. Na het stapeltje is het klaar voor vandaag, dus geen eindeloos scrollen. Bij elk weetje staat waar het vandaan komt.\n\nLachspiegel (op de website): je kind ziet zichzelf gek vervormd, als pudding, met een ballonhoofd of in golven. De camera gaat pas aan na een vraag voor ouders, en er wordt niets bewaard of verstuurd.\n\nVoor ouders: zet de spelletjes van je kind bovenaan met een sterretje (Mijn spelletjes), en kies bij Instellingen welke onderdelen op het beginscherm staan.\n\nSpeel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #leerspelletjes #dieren #weetjes #spelenderwijsleren #kinderspelletjes #zonderreclame #kleuters",
+      "images": [
+        {
+          "file": "dec-15-batch1/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Nieuw: weetjes en een lachspiegel. Daaronder: Elke dag een klein stapeltje echte weetjes over dieren, en op de website een lachspiegel: de camera blijft op het toestel, er wordt niets bewaard. De speltegels van Dierenweetjes en Lachspiegel. Rechts een telefoon met het menu van Dierenweetjes: Hoe oud ben je? met 3-5, 6-7 en 8-10 jaar, en Kaarten van vandaag met een schildpad. Onderaan: Swipe voor beide, bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-15-batch1/2.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Lachspiegel. Je kind ziet zichzelf gek vervormd, als pudding of met een ballonhoofd. De camera gaat pas aan na een vraag voor ouders; er wordt niets bewaard of verstuurd. Rechts een telefoon met het menu van de Lachspiegel: De camera blijft op dit toestel. Er wordt niets bewaard of verstuurd. Kies een gekke spiegel: Pudding, Ballonhoofd en Golven, met lachende gezichtjes. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
     }
   ]
 }
