@@ -293,6 +293,7 @@ export function createKaart(shell) {
       shell.showOverlay({
         art: `<span class="km-ov">${howSvg()}</span>`,
         title: t('kaart.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`kaart.how.${game.kind === 'point' ? `point.${game.pack.points.kind}` : howKey}`),
         buttons: [
           [

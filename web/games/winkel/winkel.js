@@ -284,6 +284,7 @@ export function createWinkel(shell) {
       shell.showOverlay({
         art: `<span class="wk-ov">${howSvg(c)}</span>`,
         title: t('winkel.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: tc(`winkel.how.${tier}`),
         buttons: [
           [

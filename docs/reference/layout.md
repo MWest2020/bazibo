@@ -16,6 +16,8 @@
 | `web/js/sections-ui.js` | Onderdelen op het beginscherm (flag `'ouders-secties'`): the block in Settings, the gate, the screen with Aan / Uit per section, built only with the flag on |
 | `web/js/speeltijd.js` | Rustig stoppen (pure): the choices, the play clock that counts only while visible, the rest after the closing card, the calm screens |
 | `web/js/speeltijd-ui.js` | Rustig stoppen (flag `'ouders-speeltijd'`): the block in Settings, the gate, the screen with the choices, the closing card, built only with the flag on |
+| `web/js/voorlezen.js` | Voorlezen (pure, and the device's speech): the choices, the on-device voice for the app's language, the text in pieces, the play screens' lines (`PLAY_LINES`), `speakerFor` for a menu |
+| `web/js/voorlezen-ui.js` | Voorlezen (flag `'voorlezen'`): the block in Settings, the gate, the screen with the choices, the speaker buttons on how-to cards, headers and menus, built only with the flag on |
 | `web/js/favorites.js` | Mijn spelletjes (pure): the starred tile keys, read, toggle, merge, which to show |
 | `web/js/home-favorites.js` | Mijn spelletjes on the home screen (flag `'home-mijn-spelletjes'`): the bar, the choosing mode, the section on top, built by script only with the flag on |
 | `web/js/i18n.js` | Dutch and English strings, language choice |

@@ -105,6 +105,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'ouders-speeltijd'`, Settings › Voor ouders › Speeltijd (Rustig stoppen), behind the parental gate
   ([shell UI](shell-ui.md#rustig-stoppen)); off: nothing of it is built, a stored play time does nothing. Smoke part
   `speeltijd_flow` (part `speeltijd`).
+  `'test'`, waiting for his "live" (a request of Ipse de Bruggen's day care Mark forwarded on 15 Dec 2026, "cliënten
+  willen graag zelfstandig de instructie horen", and his "Kunnen we dit maken, en afschermen in het ouder / setting
+  portaal?"): `'voorlezen'`, Settings › Voor ouders › Voorlezen behind the parental gate: Uit (the default), Aan, or Aan,
+  en meteen voorlezen; a big speaker button on every game's how-to card, in a play screen's header and beside a menu's
+  explanation, read by the device's own on-device voice ([shell UI](shell-ui.md#voorlezen)); off: nothing of it is
+  built, a stored choice does nothing. Before `true` the apps need a look: the Android WebView may have no voices
+  (then the button stays away, Settings says why). Smoke parts `voorlezen_flow`, `voorlezen_headers` (part `voorlezen`).
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
   Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
   off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save

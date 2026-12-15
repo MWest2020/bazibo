@@ -140,6 +140,7 @@ export function createGevoelens(shell) {
       shell.showOverlay({
         art: howSvg(),
         title: t('gevoelens.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`gevoelens.how.${tier}`),
         buttons: [
           [

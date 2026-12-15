@@ -221,7 +221,7 @@ export function createDogudoku(shell) {
   function showHow() {
     store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [current.tier]: true });
     const text = current.tier === 'tiny' ? t('dogudoku.howTiny') : t('dogudoku.how');
-    shell.showOverlay({ art: dogSvg(3, { cls: 'ov-dog' }), title: t('dogudoku.howTitle'), text, buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
+    shell.showOverlay({ art: dogSvg(3, { cls: 'ov-dog' }), title: t('dogudoku.howTitle'), speak: true, text, buttons: [[t('common.ok'), 'big primary', shell.hideOverlay]] });
   }
 
   function buildBoard() {

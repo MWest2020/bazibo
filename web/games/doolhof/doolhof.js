@@ -249,6 +249,7 @@ export function createDoolhof(shell) {
       shell.showOverlay({
         art: `<span class="doolhof-ov">${hogSvg()}${crowSvg()}</span>`,
         title: t('doolhof.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: `${t(`doolhof.how.${mode}`, { seq: s.seq.slice(0, 3).join(', ') })} ${t('doolhof.how.crow')}`,
         buttons: [
           [

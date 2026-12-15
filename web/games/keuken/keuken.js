@@ -198,6 +198,7 @@ export function createKeuken(shell) {
       shell.showOverlay({
         art: `<span class="ke-ov">${howSvg()}</span>`,
         title: t('keuken.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`keuken.how.${tier}`),
         buttons: [
           [

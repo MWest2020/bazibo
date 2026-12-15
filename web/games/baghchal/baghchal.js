@@ -19,6 +19,7 @@ import { meta } from './meta.js';
 import { GOAT, TIGER, POINTS, WIN_CAPTURES, legalMoves, newGame, play, sameMove, other } from './rules.js';
 import { chooseMove, mulberry32, PAGE_NODES } from './ai.js';
 import { createThinker } from '../dammen/think.js';
+import { speakerFor } from '../../js/voorlezen.js';
 import { pieceSvg, sleepyGoatSvg, grassSvg, boardSvg, miniBoardSvg } from './art.js';
 import { robotSvg, duoSvg, TROPHY } from '../vier/art.js';
 import * as store from '../../js/storage.js';
@@ -143,6 +144,9 @@ export function createBaghchal(shell) {
     intro.innerHTML = `<span class="bagh-intro-art">${miniBoardSvg()}</span><p></p>`;
     intro.querySelector('p').textContent = t('bagh.how');
     box.appendChild(intro);
+    // Voorlezen (flag 'voorlezen'): a speaker button under the explanation, only when a grown-up turned it on
+    const readHow = speakerFor(() => t('bagh.how'));
+    if (readHow) box.appendChild(readHow);
 
     // the opponent: together, or the computer at a level
     head('bagh.opponentHead');

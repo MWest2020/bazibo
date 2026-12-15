@@ -173,6 +173,7 @@ export function createTreintje(shell) {
       shell.showOverlay({
         art: `<span class="tj-ov">${trainSvg()}</span>`,
         title: t('treintje.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`treintje.how.${age}`),
         buttons: [
           [
