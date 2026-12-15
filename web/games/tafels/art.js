@@ -128,3 +128,94 @@ export function boardArt(cols, rows, vs) {
   const side = vs === 'bol' ? bol(w + 22, h / 2, 34) : `${markSvg('blokje', w + 14, h / 2, 13)}${markSvg('bol', w + 32, h / 2, 13)}`;
   return `<svg viewBox="-2 -2 ${w + 46} ${Math.max(h, 34) + 4}" aria-hidden="true" focusable="false">${s}${side}</svg>`;
 }
+
+// ---------- Blikjes spuiten ----------
+// Our own drawings: tin cans with a paper label (the number is HTML on the label, never text in the drawing), each
+// can its own colour and pattern; a round toy water squirter with a see-through tank (never a real gun's shape); the
+// wooden fence the cans stand on; water drops for the splash.
+
+const WATER = '#6cc3ff';
+const WATER_EDGE = '#2f7fd6';
+/** Each look: the can's colour, its darker edge and the pattern on the tin above and below the label. */
+const CAN = Object.freeze({
+  streep: { fill: PURPLE, edge: PURPLE_EDGE },
+  stip: { fill: ORANGE, edge: ORANGE_EDGE },
+  zigzag: { fill: '#1e9e8a', edge: '#13695c' },
+  ring: { fill: '#2f7fd6', edge: '#1d5598' },
+});
+
+function canPattern(look, y0, y1) {
+  const mid = (y0 + y1) / 2;
+  const ink = '#ffffff';
+  if (look === 'streep') return `<path d="M8 ${y0 + 3}H52M8 ${y1 - 3}H52" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>`;
+  if (look === 'stip') return [14, 24, 36, 46].map((x, k) => `<circle cx="${x}" cy="${k % 2 ? mid - 2 : mid + 2}" r="2.6" fill="${ink}" opacity="0.9"/>`).join('');
+  if (look === 'zigzag') return `<path d="M8 ${mid + 3}L15 ${mid - 3}L22 ${mid + 3}L30 ${mid - 3}L38 ${mid + 3}L45 ${mid - 3}L52 ${mid + 3}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>`;
+  return [17, 30, 43].map((x) => `<circle cx="${x}" cy="${mid}" r="3.4" fill="none" stroke="${ink}" stroke-width="2" opacity="0.9"/>`).join('');
+}
+
+/** A can standing (viewBox 60 × 86); its label is the band from y 28 to 58, where blik-ui.js puts the number. */
+export function canSvg(look) {
+  const c = CAN[look] || CAN.streep;
+  return `<svg class="tk-can-svg" viewBox="0 0 60 86" aria-hidden="true" focusable="false">
+<path d="M6 9V77A24 6 0 0 0 54 77V9Z" fill="${c.fill}" stroke="${c.edge}" stroke-width="2"/>
+${canPattern(look, 14, 27)}${canPattern(look, 59, 72)}
+<rect x="6" y="28" width="48" height="30" fill="#fffaf0" stroke="${c.edge}" stroke-width="1.6"/>
+<rect x="11" y="14" width="4" height="60" rx="2" fill="#ffffff" opacity="0.3"/>
+<ellipse cx="30" cy="9" rx="24" ry="6" fill="#e4e8f0" stroke="#8d97ab" stroke-width="2"/>
+<ellipse cx="30" cy="9" rx="17" ry="3.6" fill="#c9cfdb"/>
+<path d="M27 8.4h6" stroke="#8d97ab" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+}
+
+/** The toy water squirter seen from behind, its spout up at (50, 2) of its viewBox (100 × 120); it turns round (50, 100). */
+export function squirterSvg() {
+  return `<svg class="tk-squirter-svg" viewBox="0 0 100 120" aria-hidden="true" focusable="false">
+<rect x="41" y="10" width="18" height="40" rx="7" fill="${ORANGE}" stroke="${ORANGE_EDGE}" stroke-width="2.4"/>
+<rect x="44" y="2" width="12" height="12" rx="4" fill="${WATER_EDGE}" stroke="#1d5598" stroke-width="2"/>
+<rect x="24" y="40" width="52" height="42" rx="18" fill="${PURPLE}" stroke="${PURPLE_EDGE}" stroke-width="2.4"/>
+<circle cx="50" cy="60" r="15" fill="#dff3ff" stroke="${WATER_EDGE}" stroke-width="2.4"/>
+<path d="M36 63Q43 58 50 63T64 63A15 15 0 0 1 36 63Z" fill="${WATER}"/>
+<circle cx="45" cy="54" r="3" fill="#ffffff"/>
+<rect x="38" y="78" width="24" height="38" rx="10" fill="${ORANGE}" stroke="${ORANGE_EDGE}" stroke-width="2.4"/>
+<path d="M44 92h12M44 101h12" stroke="${ORANGE_EDGE}" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+}
+
+/** The fence with its top plank (the shelf the cans stand on), stretched to the scene's width. */
+export function fenceSvg() {
+  let posts = '';
+  for (let x = 6; x < 400; x += 28) posts += `<path d="M${x} 22V96L${x + 9} 90L${x + 18} 96V22Z" fill="#e7c48f" stroke="#b98a4c" stroke-width="2" stroke-linejoin="round"/>`;
+  return `<svg class="tk-fence-svg" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+${posts}
+<rect x="0" y="56" width="400" height="10" rx="3" fill="#d8ad6e" stroke="#b98a4c" stroke-width="2"/>
+<rect x="0" y="4" width="400" height="18" rx="4" fill="#c99556" stroke="#a0713a" stroke-width="2.4"/>
+</svg>`;
+}
+
+/** Water drops for the splash where a can was hit (they fly out by CSS; stand still with reduced motion). */
+export function splashSvg() {
+  const drops = [
+    [-26, -10, 5], [-14, -26, 4], [0, -32, 5.5], [15, -25, 4], [27, -9, 5], [-20, 8, 3.4], [21, 9, 3.6],
+  ].map(([x, y, r]) => `<circle cx="${40 + x}" cy="${40 + y}" r="${r}" fill="${WATER}" stroke="${WATER_EDGE}" stroke-width="1.4"/>`).join('');
+  return `<svg class="tk-splash-svg" viewBox="0 0 80 60" aria-hidden="true" focusable="false">${drops}</svg>`;
+}
+
+/** The menu card's picture: three cans on the plank (one tumbling off, with drops) and the squirter's arc of water. */
+export function blikMenuArt() {
+  const can = (x, y, look, turn = 0) => {
+    const c = CAN[look];
+    return `<g transform="translate(${x} ${y}) rotate(${turn} 12 17)">
+<path d="M2 3.6V30.8A10 2.4 0 0 0 22 30.8V3.6Z" fill="${c.fill}" stroke="${c.edge}" stroke-width="1.4"/>
+<rect x="2" y="11" width="20" height="12" fill="#fffaf0" stroke="${c.edge}" stroke-width="1"/>
+<ellipse cx="12" cy="3.6" rx="10" ry="2.4" fill="#e4e8f0" stroke="#8d97ab" stroke-width="1.2"/></g>`;
+  };
+  return `<svg viewBox="0 0 150 80" aria-hidden="true" focusable="false">
+<rect x="4" y="44" width="116" height="7" rx="2" fill="#c99556" stroke="#a0713a" stroke-width="1.4"/>
+<path d="M14 51V72M44 51V72M74 51V72M104 51V72" stroke="#b98a4c" stroke-width="5" stroke-linecap="round"/>
+${can(12, 10, 'streep')}${can(44, 10, 'zigzag')}${can(84, 2, 'stip', 38)}
+<path d="M134 74Q130 26 104 18" fill="none" stroke="${WATER}" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 5"/>
+<circle cx="100" cy="10" r="3" fill="${WATER}"/><circle cx="110" cy="8" r="2.4" fill="${WATER}"/><circle cx="96" cy="20" r="2.2" fill="${WATER}"/>
+<rect x="128" y="62" width="14" height="16" rx="5" fill="${PURPLE}" stroke="${PURPLE_EDGE}" stroke-width="1.4"/>
+<rect x="131" y="50" width="8" height="16" rx="3" fill="${ORANGE}" stroke="${ORANGE_EDGE}" stroke-width="1.4"/>
+</svg>`;
+}

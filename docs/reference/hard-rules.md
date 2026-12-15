@@ -117,7 +117,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'voorlezen'`. Off by default; only a grown-up turns it on, in Settings › Voor ouders › Voorlezen behind
   `askParent`. It reads only what a child is told to do: a game's how-to card (`showOverlay`'s `speak`), the
   play screen's instruction line (`PLAY_LINES`) and a menu's explanation (`speakerFor`), on a tap of the speaker
-  button, or a how-to card as it opens with "Aan, en meteen voorlezen". Never the parental gate, an offer, a
+  button, or a how-to card as it opens with "Aan, en meteen voorlezen", and one line by itself: Tafels › Blikjes
+  spuiten's kind answer after a can that is not the answer (Mark, 15 Dec 2026: "Verkeerd blikje is uitkomst vertellen
+  en nee... dat is niet het juiste antwoord"; `say`, given to Tafels only). Never the parental gate, an offer, a
   price or Settings, and never in Papegaai (a voice from the device would be recorded). The device's own voice
   through `speechSynthesis`, only a voice with `localService` (never one that sends the text to a server);
   nothing stored but the choice (this device, never transferred), nothing counted. It stops when the card

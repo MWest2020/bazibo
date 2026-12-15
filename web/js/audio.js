@@ -248,6 +248,24 @@ export function munch() {
   }
 }
 
+// Tafels › Blikjes spuiten: the toy squirter's soft "pssht" of water, and the splash with the tin can's light "tonk"
+// as it tumbles (our own synthesised sounds; never a bang).
+export function squirt() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  hiss(t, 0.32, 0.32, 'lowpass', 2600, 900, 0.8);
+  hiss(t, 0.18, 0.14, 'bandpass', 3400, 2200, 1.4);
+}
+
+export function splash() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  hiss(t, 0.22, 0.3, 'bandpass', 1500, 600, 0.9); // the water
+  tone('triangle', 880, 700, t + 0.02, 0.16, 0.16, 0.002); // the tin
+  tone('sine', 1320, 1180, t + 0.02, 0.12, 0.06, 0.002);
+  tone('triangle', 640, 520, t + 0.2, 0.12, 0.1, 0.002); // it lands softly
+}
+
 export function boop() {
   if (!on()) return;
   const t = ac.currentTime + 0.005;

@@ -12,9 +12,10 @@
 // (web/js/main.js) owns the card, the sound setting and the purchase, passed in as `shell`.
 import { meta } from './meta.js';
 import { TABLES, ROUND_LEN, GLOW_AFTER, cleanChoice, toggleChoice, makeRound, isRight, starsFor, tableStars, support, supportValue, gridOf, hashSeed } from './rules.js';
-import { gridSvg, menuArt, boardArt } from './art.js';
+import { gridSvg, menuArt, boardArt, blikMenuArt } from './art.js';
 import { BOARDS, cellsOf } from './bord.js';
 import { createBord } from './bord-ui.js';
+import { createBlik } from './blik-ui.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -40,6 +41,8 @@ export function createTafels(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   // Tafelbord, the board game with the tables (a part of Tafels, behind its flag 'tafels')
   const bord = createBord(shell, { offer: () => shell.offerUnlock(t('tafels.bord.lockedLead')) });
+  // Blikjes spuiten, the cans on the fence with the chosen tables (a part of Tafels, behind its flag 'tafels')
+  const blik = createBlik(shell, { tables: () => chosen(), listOf: (list) => listOf(list), offer: () => offer() });
   const q = () => game.qs[game.i];
   const x = () => t('tafels.times');
 
@@ -52,17 +55,20 @@ export function createTafels(shell) {
       if (onScreen('tafels')) shell.show('tafels-menu');
     }
     bord.onUnlockChange();
+    blik.onUnlockChange();
     if (onScreen('tafels-menu')) renderMenu();
   });
   shell.onShow((name) => {
     if (name === 'tafels-menu') renderMenu();
     if (name !== 'tafels') clearTimer();
     bord.onShow(name);
+    blik.onShow(name);
   });
   shell.onLangChange(() => {
     if (onScreen('tafels-menu')) renderMenu();
     if (game && !game.done && onScreen('tafels')) renderAll();
     bord.onLangChange();
+    blik.onLangChange();
   });
 
   function clearTimer() {
@@ -153,8 +159,37 @@ export function createTafels(shell) {
     });
     box.appendChild(start);
     syncChoice();
+    renderBlikMenu(box);
     renderBordMenu(box);
     foldLocked(box);
+  }
+
+  /** Blikjes spuiten in the menu: one card, with the tables chosen above (free: 1, 2, 5 and 10). */
+  function renderBlikMenu(box) {
+    box.appendChild(menuHead(t('tafels.blik.head'), { cls: 'tk-head' }));
+    box.appendChild(menuLine(t('tafels.blik.line')));
+    if (blik.running()) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'tk-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('tafels.blik.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        blik.resume();
+      });
+      box.appendChild(cont);
+    }
+    const row = document.createElement('div');
+    row.className = 'option-row tk-cards';
+    const b = optionCard({ art: blikMenuArt(), title: t('tafels.blik.card'), sub: t('tafels.blik.cardSub'), cls: 'tk-card wide' });
+    b.id = 'tk-start';
+    b.addEventListener('click', () => {
+      tap();
+      blik.begin();
+    });
+    row.appendChild(b);
+    box.appendChild(row);
   }
 
   /** Tafelbord in the menu: a game against Bol or together, on the small board (free) or the big one. */
@@ -487,6 +522,7 @@ export function createTafels(shell) {
     },
     leave,
     leaveBord: () => bord.leave(),
+    leaveBlik: () => blik.leave(),
     testHook() {
       return {
         state: () =>
@@ -506,6 +542,7 @@ export function createTafels(shell) {
         start: (tables, seed = hashSeed('tafels:smoke')) => begin({ tables, seed }),
         support: () => game && supportValue(support(q().a, q().b)),
         bord: bord.testHook,
+        blik: blik.testHook,
       };
     },
   };

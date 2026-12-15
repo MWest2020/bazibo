@@ -9606,6 +9606,220 @@ def tafelbord_flow(browser, base, problems):
         ctx.close()
 
 
+def tk_state(page):
+    return page.evaluate("window.__bubbels.tafels.blik.state()")
+
+
+def tk_can(page, n):
+    return page.locator(f"#tk-cans .tk-can[data-n='{n}']")
+
+
+TK_FIT_JS = """() => {
+  const r = (e) => e.getBoundingClientRect();
+  const cans = [...document.querySelectorAll('#tk-cans .tk-can')].map(r);
+  const sq = r(document.querySelector('#tk-squirter'));
+  const sum = r(document.querySelector('#tk-sum'));
+  const status = r(document.querySelector('#tk-status'));
+  const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  const out = (b) => b.left < -0.5 || b.top < -0.5 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5;
+  return { cans: cans.length, small: cans.filter((b) => Math.min(b.width, b.height) < 48).length,
+    out: [...cans, sq, sum, status].filter(out).length, overlap: cans.some((a, i) => cans.some((b, j) => i < j && over(a, b))) || cans.some((a) => over(a, sq)),
+    sideways: document.documentElement.scrollWidth - innerWidth, stage: (() => { const st = document.querySelector('#tk-stage'); return st.scrollHeight - st.clientHeight; })(),
+    canH: Math.round(cans[0] ? cans[0].height : 0) };
+}"""
+
+
+def tafelblik_flow(browser, base, problems):
+    """Tafels › Blikjes spuiten (the cans on the fence and the toy water squirter, Mark's mail of 15 Dec 2026) at 390x844
+    by real taps under the real CSP, the flag on, as a player without the full version: the card in the Tafels menu,
+    the how-to card, a can that is not the answer (it rests, aria-disabled; the line "Nee, dat is niet het goede
+    antwoord. a × b is n."; the answer glows; a second tap on the resting can does nothing), the answer (the squirter
+    turns, the jet, the can tumbles, "Raak!"), the back button keeps the round ("Verder met Blikjes spuiten"), the
+    round played to its end card (Nog een keer, Meer tafels with the offer, Andere tafels), only howSeen.blik saved;
+    axe on the menu, the cans and the end card. With Voorlezen on the kind line is read aloud by itself. Then the screen
+    at 320x568, 390x844, 844x390 and 1920x1080, 320x568 in German and dark, and with reduced motion: four cans of 48 px
+    or more on screen, apart and clear of the squirter, nothing sideways; `shots/tafelblik-*`."""
+    label = "tafelblik"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=TAFELS_ON)
+    bz_tile(page, "tafels", "Tafels", "Leren", label, problems)
+    start = page.locator("#tafels-menu #tk-start")
+    if not start.count() or "locked" in (start.get_attribute("class") or "") or start.evaluate("(e) => !!e.closest('details.full-fold')"):
+        problems.append(f"{label}: no free card Blikjes spuiten in the menu")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if "Blikjes spuiten" not in page.inner_text("#tafels-menu"):
+        problems.append(f"{label}: the menu has no heading Blikjes spuiten")
+    start.scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "tafelblik-menu-390x844.png"))
+    vm_axe(page, "tafelblik-menu", problems)
+    start.tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tafels-blik", True] or "Blikjes spuiten" not in page.inner_text("#ov-title"):
+        problems.append(f"{label}: the card opened {where(page)} (the how-to card first)")
+    else:
+        page.screenshot(path=str(SHOTS / "tafelblik-how-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = tk_state(page)
+    if st["tables"] != [2, 5, 10] or st["i"] != 0 or len(st["q"]["options"]) != 4:
+        problems.append(f"{label}: the round starts as {st}")
+    if page.locator("#tk-cans .tk-can").count() != 4:
+        problems.append(f"{label}: {page.locator('#tk-cans .tk-can').count()} cans")
+    if page.locator("#tk-cans .tk-can .tk-num").all_inner_texts() != [str(n) for n in st["q"]["options"]]:
+        problems.append(f"{label}: the cans read {page.locator('#tk-cans .tk-can .tk-num').all_inner_texts()}")
+    q = st["q"]
+    x = "×"
+    if page.inner_text("#tk-sum").strip() != f"{q['a']} {x} {q['b']} = ?":
+        problems.append(f"{label}: the sum reads {page.inner_text('#tk-sum')!r}")
+    # a can that is not the answer
+    other = next(n for n in q["options"] if n != q["answer"])
+    tk_can(page, other).tap()
+    page.wait_for_timeout(650)
+    want = f"Nee, dat is niet het goede antwoord. {q['a']} {x} {q['b']} is {q['answer']}."
+    if page.inner_text("#tk-status").replace("\xa0", " ").strip() != want:
+        problems.append(f"{label}: after a miss the line reads {page.inner_text('#tk-status')!r}, not {want!r}")
+    if f"{q['a']}\xa0{x}\xa0{q['b']}" not in page.inner_text("#tk-status"):
+        problems.append(f"{label}: the sum in the line can break across lines")
+    if tk_can(page, other).get_attribute("aria-disabled") != "true" or "tried" not in tk_can(page, other).get_attribute("class"):
+        problems.append(f"{label}: the can missed does not rest")
+    if "glow" not in tk_can(page, q["answer"]).get_attribute("class"):
+        problems.append(f"{label}: the answer does not glow after a miss")
+    colour = page.evaluate("getComputedStyle(document.querySelector('#tk-cans .tk-can.tried .tk-num')).color")
+    if colour.startswith("rgb(2") and colour.split(",")[1].strip() in ("0", "1", "2"):
+        problems.append(f"{label}: the resting can's number is {colour} (red?)")
+    page.screenshot(path=str(SHOTS / "tafelblik-miss-390x844.png"))
+    vm_axe(page, "tafelblik-cans", problems)
+    tk_can(page, other).tap(force=True)  # a real tap on the resting can (aria-disabled: Playwright would wait)
+    page.wait_for_timeout(300)
+    if tk_state(page)["misses"] != 1:
+        problems.append(f"{label}: a tap on the resting can counted again {tk_state(page)}")
+    # the answer: the squirter turns, the jet flies, the can tumbles
+    tk_can(page, q["answer"]).tap()
+    page.wait_for_timeout(120)
+    turned = page.evaluate("getComputedStyle(document.querySelector('#tk-squirter')).transform")
+    jet = page.locator("#tk-jet .tk-water").count()
+    page.wait_for_timeout(450)
+    if turned in ("none", "") or not jet:
+        problems.append(f"{label}: no aim or no jet ({turned}, {jet})")
+    if not page.inner_text("#tk-status").startswith("Raak!") or "down" not in tk_can(page, q["answer"]).get_attribute("class"):
+        problems.append(f"{label}: after the answer: {page.inner_text('#tk-status')!r}, can {tk_can(page, q['answer']).get_attribute('class')}")
+    if page.inner_text("#tk-sum").strip() != f"{q['a']} {x} {q['b']} = {q['answer']}":
+        problems.append(f"{label}: the sum after the hit reads {page.inner_text('#tk-sum')!r}")
+    page.screenshot(path=str(SHOTS / "tafelblik-hit-390x844.png"))
+    if not bz_wait(page, "window.__bubbels.tafels.blik.state().i === 1", 4000):
+        problems.append(f"{label}: no next sum after the hit")
+    # the back button keeps the round
+    page.locator("#tafels-blik-back").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["tafels-menu", False] or not page.locator("#tk-continue").count():
+        problems.append(f"{label}: back went to {where(page)} without Verder met Blikjes spuiten")
+    else:
+        page.locator("#tk-continue").scroll_into_view_if_needed()
+        page.locator("#tk-continue").tap()
+        page.wait_for_timeout(200)
+        if where(page)[0] != "tafels-blik" or tk_state(page)["i"] != 1:
+            problems.append(f"{label}: Verder met Blikjes spuiten did not bring the same round back ({where(page)}, {tk_state(page)})")
+    # the rest of the round by real taps
+    for k in range(1, 10):
+        st = tk_state(page)
+        if st["done"] or st["i"] != k:
+            problems.append(f"{label}: sum {k + 1} is {st}")
+            break
+        tk_can(page, st["q"]["answer"]).tap()
+        if k < 9 and not bz_wait(page, f"window.__bubbels.tafels.blik.state().i === {k + 1}", 4000):
+            problems.append(f"{label}: sum {k + 1} did not go on")
+            break
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000):
+        problems.append(f"{label}: no end card")
+    if card_buttons(page) != ["Nog een keer", "Meer tafels", "Andere tafels"]:
+        problems.append(f"{label}: the end card offers {card_buttons(page)}")
+    if "Alle blikjes zijn om!" not in page.inner_text("#ov-title"):
+        problems.append(f"{label}: the end card is titled {page.inner_text('#ov-title')!r}")
+    if page.locator("#overlay .star").count():
+        problems.append(f"{label}: the end card shows stars (no score)")
+    page.screenshot(path=str(SHOTS / "tafelblik-end-390x844.png"))
+    vm_axe(page, "tafelblik-end", problems)
+    page.locator("#ov-buttons button", has_text="Meer tafels").click()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer tafels offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels || {}")
+    if (saved.get("howSeen") or {}).get("blik") is not True or any(v for v in (saved.get("stars") or {}).values()):
+        problems.append(f"{label}: saved {saved}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    # Voorlezen on: the kind line after a miss is read aloud by itself, in the language of the app
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({**VL_ON, **TAFELS_ON}))
+    ctx.add_init_script(vl_synth())
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    vl_choose(page, base, "aan", label)
+    page.evaluate("window.__bubbels.tafels.blik.start(11)")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.evaluate("window.__said = []")
+    q = tk_state(page)["q"]
+    other = next(n for n in q["options"] if n != q["answer"])
+    tk_can(page, other).tap()
+    page.wait_for_timeout(700)
+    said = vl_said(page).replace("\xa0", " ")
+    if f"Nee, dat is niet het goede antwoord. {q['a']} × {q['b']} is {q['answer']}." not in said:
+        problems.append(f"{label}: with Voorlezen on the kind line was not read ({said!r})")
+    if not page.locator("#screen-tafels-blik header .voorlees-bar").count():
+        problems.append(f"{label}: no speaker in the header with Voorlezen on")
+    page.evaluate("window.__said = []")
+    tk_can(page, q["answer"]).tap()
+    page.wait_for_timeout(700)
+    if "Raak" in vl_said(page):
+        problems.append(f"{label}: the hit line was read by itself ({vl_said(page)!r}); only the kind line is")
+    if errors:
+        problems.append(f"{label} voorlezen: page errors {errors[:2]}")
+    ctx.close()
+
+    # the screen at every size (full version), German and dark at 320x568, reduced motion at 844x390
+    for w, h, lang, dark, still in ((320, 568, "nl", False, False), (390, 844, "nl", False, False), (844, 390, "nl", False, True),
+                                    (1920, 1080, "nl", False, False), (320, 568, "de", True, False)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang=lang, csp=True, owned=True,
+                                                  release={**TAFELS_ON, **({"taal-de": True} if lang == "de" else {}), **({"donker-instelling": True} if dark else {})})
+        if still:
+            page.emulate_media(reduced_motion="reduce")
+        if dark:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.evaluate("window.__bubbels.tafels.blik.start(3)")
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        tag = f"{w}x{h}" + ("-de-dark" if dark else "") + ("-still" if still else "")
+        fit = page.evaluate(TK_FIT_JS)
+        if fit["cans"] != 4 or fit["small"] or fit["out"] or fit["overlap"] or fit["sideways"] > 0 or fit["stage"] > 1:
+            problems.append(f"{label} {tag}: {fit}")
+        q = tk_state(page)["q"]
+        other = next(n for n in q["options"] if n != q["answer"])
+        tk_can(page, other).tap()
+        page.wait_for_timeout(600)
+        if lang == "de" and not page.inner_text("#tk-status").replace("\xa0", " ").startswith("Nein, das ist nicht das richtige Ergebnis."):
+            problems.append(f"{label} {tag}: the German line reads {page.inner_text('#tk-status')!r}")
+        if page.locator("#tk-status").evaluate("(e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().bottom > innerHeight"):
+            problems.append(f"{label} {tag}: the line does not fit")
+        page.screenshot(path=str(SHOTS / f"tafelblik-{tag}.png"))
+        if still:
+            tk_can(page, q["answer"]).tap()
+            page.wait_for_timeout(500)
+            anim = page.evaluate("getComputedStyle(document.querySelector('#tk-cans .tk-can.down')).animationName")
+            if anim != "none":
+                problems.append(f"{label} {tag}: with reduced motion the can still tumbles ({anim})")
+        bz_done(f"{label} {tag}", page, errors, foreign, problems)
+        ctx.close()
+
 TAFELS_VRAAG_JS = """async (text) => {
   const { numberWords } = await import('./js/parental-gate.js');
   for (let n = 1000; n < 10000; n++) if (text.includes(`: ${numberWords(n, 'nl')}?`)) return n;
@@ -29662,9 +29876,10 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
-         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag, tafelbord_flow),
+         "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag, tafelbord_flow, tafelblik_flow),
          "tafels-layouts": (tafels_layouts,),
          "tafelbord": (tafelbord_flow,),
+         "tafelblik": (tafelblik_flow,),
          "keuken": (keuken_flow, keuken_layouts, keuken_csp, keuken_motion),
          "kermis": (kermis_flow, kermis_full, kermis_race, kermis_players, kermis_layouts, kermis_csp, kermis_eigen),
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
@@ -29885,6 +30100,7 @@ FULL_RUN = [
     ("tafels_layouts", tafels_layouts),
     ("tafels_vraag", tafels_vraag),
     ("tafelbord_flow", tafelbord_flow),
+    ("tafelblik_flow", tafelblik_flow),
     ("keuken_flow", keuken_flow),
     ("keuken_layouts", keuken_layouts),
     ("keuken_csp", keuken_csp),

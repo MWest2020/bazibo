@@ -102,3 +102,38 @@ test('Tafelbord: every game ends, and no turn is ever a dead end', () => {
     }
   }
 });
+
+// Blikjes spuiten (blik.js): every round for every choice of tables, played by a child who squirts the cans in turn
+// (the answer glows after GLOW_AFTER misses), ends after ROUND_LEN sums; no sum is ever a dead end.
+import * as BK from '../web/games/tafels/blik.js';
+
+test('Blikjes spuiten: every round for every choice of tables can be played to its end', () => {
+  let rounds = 0;
+  for (let mask = 1; mask < 1 << R.TABLES.length; mask++) {
+    const tables = R.TABLES.filter((_, k) => mask & (1 << k));
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = BK.newBlik({ tables, seed: R.hashSeed(`blik:${mask}:${seed}`) });
+      let sums = 0;
+      do {
+        const q = BK.sumOf(s);
+        assert.equal(q.options.filter((n) => n === q.answer).length, 1, `${tables} ${q.a}x${q.b}`);
+        let hit = false;
+        for (const n of q.options) {
+          const r = BK.squirt(s, n);
+          if (r === 'hit') {
+            hit = true;
+            break;
+          }
+          assert.equal(r, 'miss');
+          assert.ok(BK.glowing(s), 'the answer glows after a miss');
+        }
+        assert.ok(hit, `${tables} ${q.a}x${q.b}: the answer was not reached`);
+        sums += 1;
+      } while (BK.nextSum(s));
+      assert.equal(sums, BK.ROUND_LEN);
+      assert.ok(s.done);
+      rounds += 1;
+    }
+  }
+  assert.equal(rounds, 1023 * 8);
+});
