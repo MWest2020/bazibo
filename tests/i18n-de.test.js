@@ -144,6 +144,11 @@ test('the word games wait for German words (step 2): no tile, no word rounds, on
     assert.equal(hiddenForLang(id, 'en'), false, id);
   }
   for (const part of ['slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(part, 'de'), true, part);
+  // step 2 (#261): with the release flag woorden-de on, the games that have German words come back in German, the rest wait
+  const on = (f) => f === 'woorden-de';
+  assert.equal(hiddenForLang('woordzoeker', 'de', on), false);
+  for (const id of ['letters', 'zweeds', 'slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(id, 'de', on), true, id);
+  assert.equal(hiddenForLang('woordzoeker', 'de', () => false), true);
   for (const g of GAMES.filter((x) => !WORD_GAMES.includes(x.id))) assert.equal(hiddenForLang(g.id, 'de'), false, g.id);
   // main.js hides the tile and refuses to open it; Slangetje and Egeltje hide their word parts
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');

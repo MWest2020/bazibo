@@ -5,7 +5,7 @@
 // pools per language, the colours of found words under ink letters, the free part and the save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, blockedAt, starsFor, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, DIRS, dirsFor, isHard, LANGS, ROUNDS_PER_TIER, GRID_BLOCK, GRID_BLOCK_DE, blockedAt, starsFor, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, snapLine, lineCells, nextHint, wordPool, usable, holdsBlocked, cellsOf, problems } from '../web/games/woordzoeker/rules.js';
 import { meta } from '../web/games/woordzoeker/meta.js';
 import { FOUND_COLOURS, LETTER_INK, tileSvg, howSvg } from '../web/games/woordzoeker/art.js';
 import { PICTURE_IDS } from '../web/games/letters/pictures.js';
@@ -116,7 +116,7 @@ test('words: the youngest only pictures from the build lists, 6-7 pictures with 
       assert.ok(pool.length >= T.count * 6, `${tier} ${lang}: ${pool.length} words, enough for many puzzles`);
       for (const { word, pic } of pool) {
         assert.ok(word.length >= T.minLen && word.length <= T.maxLen && word.length <= T.size, `${tier} ${lang} ${word}: length`);
-        assert.ok(usable(word), `${tier} ${lang} ${word}`);
+        assert.ok(usable(word, lang), `${tier} ${lang} ${word}`);
         if (T.clue !== 'word') assert.ok(PICTURE_IDS.includes(pic), `${tier} ${lang} ${word}: a picture`);
       }
       if (tier === 't3' || tier === 't4') assert.ok(pool.some((x) => !x.pic), `${tier} ${lang}: older words too`);
@@ -220,4 +220,30 @@ test('the grid blocklist: the words agy found in filler are on it, and a placed 
   for (const w of ['grapes', 'cucumber', 'schelp']) assert.ok(usable(w), `${w}: may be hidden (its blocked part is read only its own way)`);
   const p = makePuzzle({ tier: 't4', lang: 'en', seed: 11 });
   assert.deepEqual(problems(p), []);
+});
+
+// German (#261, the shared release flag woorden-de): its own words, its own blocked words, and the Dutch and
+// English puzzles exactly as before (the German blocklist only checks German puzzles).
+test('German: picture words for 4-5 and 6-7, written words for 8-10, nothing with an umlaut, no rude word in any line', async () => {
+  const { DE_BANK, DE_BANK_MORE, BANK, BANK_MORE } = await import('../web/games/letters/bank.js');
+  const { OLDER_DE, OLDER_WORDS } = await import('../web/games/letters/older.js');
+  const pics = new Set([...BANK, ...BANK_MORE].map(([p]) => p));
+  for (const [pic, w] of [...Object.entries(DE_BANK), ...Object.entries(DE_BANK_MORE)]) {
+    assert.ok(pics.has(pic), `${pic}: a picture of the bank`);
+    assert.match(w, /^[a-z]+$/, `${pic}: ${w} a-z only (no ä, ö, ü or ß)`);
+  }
+  const olderIds = new Set(OLDER_WORDS.map(([id]) => id));
+  for (const [id, w] of Object.entries(OLDER_DE)) {
+    assert.ok(olderIds.has(id), id);
+    assert.match(w, /^[a-z]{4,9}$/, `${id}: ${w}`);
+  }
+  const all = [...Object.values(DE_BANK), ...Object.values(DE_BANK_MORE), ...Object.values(OLDER_DE)];
+  assert.equal(new Set(all).size, all.length, 'no German word twice');
+  for (const tier of TIER_IDS) for (const more of [false, true]) {
+    assert.ok(wordPool(tier, 'de', more).length >= TIERS[tier].count * 6, `${tier}${more ? ' more' : ''}: enough German words`);
+    for (let k = 1; k <= ROUNDS_PER_TIER; k++) assert.deepEqual(problems(menuPuzzle(tier, k, 'de', more)), [], `${tier}-${k} de`);
+  }
+  assert.ok(blockedAt('xxarschxx', 'de').length && !blockedAt('xxarschxx', 'nl').length, 'the German blocklist checks German puzzles only');
+  for (const w of GRID_BLOCK_DE) assert.match(w, /^[a-z]+$/, w);
+  for (const w of all) assert.ok(!GRID_BLOCK_DE.some((b) => w === b), `${w} is not itself blocked`);
 });

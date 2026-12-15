@@ -96,3 +96,20 @@ test('an extra section on top (1 tile to every game): balanced rows, the other s
     }
   }
 });
+
+test("grow ('groot-breed', #310): the widest section's tiles grow up to tileMax and the sections fill the width; without it nothing changes", () => {
+  const counts = [12, 8, 8, 9, 10, 7, 4];
+  const size = { width: 1041, tileMin: 140, tileMax: 210, gap: 12, pad: 12 };
+  const before = homeLayout(counts, { ...size, tileMax: 140 });
+  assert.deepEqual(homeLayout(counts, { ...size, tileMax: 140, grow: true }), before, 'tileMax = tileMin: the same as before');
+  const grown = homeLayout(counts, { ...size, grow: true });
+  assert.deepEqual(grown.sections, before.sections, 'the same columns and rows');
+  assert.ok(grown.tile > before.tile && grown.tile <= 210, `tile ${grown.tile}`);
+  assert.ok(grown.groupsWidth >= size.width - grown.tile / 2, `the sections ${grown.groupsWidth} of ${size.width} px`);
+  assert.ok(grown.groupsWidth <= size.width);
+  const capped = homeLayout([3], { ...size, grow: true });
+  assert.equal(capped.tile, 210, 'a short section stops at tileMax');
+  // phones (tileMax Infinity) never pass grow: their layout is the one of before
+  const phone = { width: 358, tileMin: 96, tileMax: Infinity, gap: 10, pad: 10 };
+  assert.deepEqual(homeLayout(counts, phone), homeLayout(counts, { ...phone, grow: false }));
+});

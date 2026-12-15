@@ -74,8 +74,14 @@ card). Nothing else: no answers, no times.
 ## A note on the parental gate
 
 The parental gate (`web/js/parental-gate.js`) asks a times sum in words ("Hoeveel is zeven keer acht?", 6-12
-times 3-9). A child who practises the tables here and reads well gets closer to answering it. The gate was not
-changed in this PR; whether it needs a harder question is a decision of its own (see the PR).
+times 3-9). A child who practises the tables here and reads well gets closer to answering it. So in Tafels, with the flag
+`'tafels-vraag'` (`'test'` until Mark's "live"; proposed in the mail of 14 Dec 2026 on the Tafels preview, default
+"tafels-vraag ja"), the gate asks a written-out number of four digits to type in digits instead: "Welk getal is
+dit: achtduizend vierhonderdzevenenvijftig?" (`makeNumberQuestion`, `numberWords`: 2111-9999 without a zero,
+so every part is said; Dutch with a space after "duizend" and the diaeresis of tweeëntwintig, English with "and",
+German as one word). Nothing to calculate or guess, and a long written-out number is hard to read before groep 6.
+`askParent` asks it only while a Tafels screen is active; everywhere else the times sum stays. The field then takes
+four digits (`gate.digits`). Tests: `tests/gate.test.js`; smoke `tafels_vraag` (part `tafels`).
 
 ## Tests
 
@@ -87,5 +93,5 @@ changed in this PR; whether it needs a harder question is a decision of its own 
 - `tests/tafels.solvable.test.js`: every round for every choice of tables (all 1023) over 40 seeds: one right
   number among four different ones, the helping sum and the dots (turned or not) come to the answer, and tapping
   the numbers in turn reaches the answer or its glow.
-- Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_layouts` (also alone as
+- Smoke (`tests/smoke.py tafels`): `tafels_hidden`, `tafels_flow`, `tafels_vraag` (the gate with `tafels-vraag`), `tafels_layouts` (also alone as
   `tafels-layouts`); see [run and test](../how-to/run-and-test.md).

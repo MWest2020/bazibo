@@ -37,6 +37,8 @@
   box-shadow: 0 10px 30px rgba(59, 47, 168, 0.18);
   cursor: crosshair;
 }
+/* the house style ('bubbels-stijl', #278): a soft ink shadow under the paper instead of the old purple glow */
+#game.flat { box-shadow: 0 6px 18px rgba(40, 36, 92, 0.14); }
 
 /* phone held sideways (browser only; the installed app is portrait): HUD becomes a side column
    so the board gets the full height */

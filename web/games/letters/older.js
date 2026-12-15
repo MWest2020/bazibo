@@ -117,5 +117,25 @@ export const OLDER_WORDS = Object.freeze([
   ['treasure', 'schat', 'treasure'],
 ]);
 
-/** Every older word of a language, in the list's order. */
-export const olderWordsOf = (lang) => OLDER_WORDS.map(([, nl, en]) => (lang === 'en' ? en : nl));
+/**
+ * German older words (#261, release flag woorden-de), by id: the same rules, and only words without ä, ö,
+ * ü or ß (Frühling, Höhle, Küche, Fußball, König ... have none here), shown in capitals like every German
+ * word of the games.
+ */
+export const OLDER_DE = Object.freeze({
+  school: 'schule', diary: 'tagebuch', chair: 'stuhl', ruler: 'lineal', scissors: 'schere', puzzle: 'puzzle', backpack: 'rucksack',
+  notebook: 'heft', rain: 'regen', wind: 'wind', storm: 'sturm', snow: 'schnee', hail: 'hagel', thunder: 'donner', winter: 'winter',
+  summer: 'sommer', autumn: 'herbst', mountain: 'berg', river: 'fluss', island: 'insel', beach: 'strand', volcano: 'vulkan',
+  jungle: 'dschungel', planet: 'planet', comet: 'komet', astronaut: 'astronaut', universe: 'weltall', tennis: 'tennis', hockey: 'hockey',
+  bicycle: 'fahrrad', swing: 'schaukel', doctor: 'arzt', pilot: 'pilot', farmer: 'bauer', painter: 'maler', guitar: 'gitarre',
+  drum: 'trommel', violin: 'geige', trumpet: 'trompete', music: 'musik', song: 'lied', attic: 'dachboden', stairs: 'treppe',
+  window: 'fenster', lamp: 'lampe', pillow: 'kissen', blanket: 'decke', mirror: 'spiegel', garden: 'garten', towel: 'handtuch',
+  aeroplane: 'flugzeug', tractor: 'traktor', ship: 'schiff', taxi: 'taxi', harbour: 'hafen', otter: 'otter', zebra: 'zebra',
+  camel: 'kamel', wolf: 'wolf', deer: 'hirsch', swan: 'schwan', duck: 'ente', spider: 'spinne', snake: 'schlange', pelican: 'pelikan',
+  crocodile: 'krokodil', panda: 'panda', koala: 'koala', gorilla: 'gorilla', dragon: 'drache', knight: 'ritter', crown: 'krone',
+  pirate: 'pirat', treasure: 'schatz',
+});
+
+/** Every older word of a language, in the list's order (German: only the ids OLDER_DE has). */
+export const olderWordsOf = (lang) =>
+  lang === 'de' ? OLDER_WORDS.filter(([id]) => OLDER_DE[id]).map(([id]) => OLDER_DE[id]) : OLDER_WORDS.map(([, nl, en]) => (lang === 'en' ? en : nl));

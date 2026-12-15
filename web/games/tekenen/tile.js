@@ -1,6 +1,7 @@
 // The home tile: a little mirrored drawing (six mirror lines) with a star in the middle, drawn by
 // the game's own renderer.
 import { thumbCanvas } from './render.js';
+import { uiScale, tileScale } from '../../js/groot.js';
 
 const ITEMS = [
   { k: 's', c: 9, z: 2, a: 6, pts: [[2048, 1250], [2300, 900], [2048, 560]] },
@@ -11,5 +12,6 @@ const ITEMS = [
 ];
 
 export function tileCanvas() {
-  return thumbCanvas(ITEMS, 92, 'mini-drawing');
+  // thumbCanvas draws 92 CSS px times uiScale(); with 'groot-breed' the tile grows more (tileScale), so more pixels
+  return thumbCanvas(ITEMS, (92 * tileScale()) / uiScale(), 'mini-drawing');
 }
