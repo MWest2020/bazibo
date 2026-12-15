@@ -16855,6 +16855,134 @@ def secties_flow(browser, base, problems):
         ctx.close()
 
 
+def speeltijd_flow(browser, base, problems):
+    """Rustig stoppen (#417, flag 'ouders-speeltijd'), 390x844 under the real CSP with Settings as tiles and a fake clock:
+    flag off: no tile or block; on: the tile Speeltijd asks the gate, then Uit / 10 / 20 / 30 minuten; 10 chosen and
+    kept; 11 minutes later in Bubbels' play screen no card (never in a game); back on the level list the closing card,
+    with nothing under it reachable; a reload during the rest opens on it again; Voor ouders asks the gate and opens
+    the app. Axe on the screen and the card; light and dark. Screenshots `shots/speeltijd-*`."""
+    label = "speeltijd"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"instellingen-tegels": True, "ouders-speeltijd": False})
+    # a stored play time and a fresh rest do nothing with the flag off
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('bubbels.save') || 'null') || { version: 1, games: {}, settings: {}, purchase: {} }; s.settings = { ...s.settings }; s.settings.playTime = 10; s.settings.playEnded = Date.now(); localStorage.setItem('bubbels.save', JSON.stringify(s)); })()")
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#btn-speeltijd, #screen-speeltijd, #speeltijd-sleep, .stile[data-tile='speeltijd']:not([hidden])").count():
+        problems.append(f"{label}: something of it is in the page with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for theme in ("light", "dark"):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"instellingen-tegels": True, "ouders-speeltijd": True, **({"donker-instelling": True} if theme == "dark" else {})}))
+        ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": "nl", "theme": theme}, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        page.clock.install()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(200)
+        tile = page.locator(".stile[data-tile='speeltijd']")
+        if not tile.is_visible():
+            problems.append(f"{label}: no tile Speeltijd in Settings")
+            ctx.close()
+            continue
+        tile.tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{label}: the tile did not ask the gate first")
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
+            problems.append(f"{label}: the choices are {labels}")
+        page.locator("#screen-speeltijd [data-minutes='10']").tap()
+        page.wait_for_timeout(100)
+        if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
+            problems.append(f"{label}: 10 minuten is not pressed")
+        for b in page.locator("#screen-speeltijd .seg-btn").all():
+            bb = b.bounding_box()
+            if not bb or bb["height"] < 48 or bb["width"] < 48:
+                problems.append(f"{label}: a choice is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back: to Settings
+        page.wait_for_timeout(200)
+        if not page.is_visible("#screen-settings.active"):
+            problems.append(f"{label}: back from Speeltijd went to {where(page)}")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        page.screenshot(path=str(SHOTS / f"speeltijd-screen-{theme}.png"))
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd", axe_source(), found)
+            for v in found["speeltijd"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        start_page(page, base + "/index.html?test", label)  # the choice is kept: the clock starts with this load
+        page.locator("#tile-bubbels").scroll_into_view_if_needed()
+        page.locator("#tile-bubbels").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+        page.wait_for_selector("#screen-game.active")
+        page.clock.fast_forward("11:00")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the closing card came in the middle of a game")
+        page.evaluate("document.querySelector('#screen-game [data-go], #btn-pause')?.click()")
+        page.wait_for_timeout(300)
+        if page.locator("#ov-buttons button", has_text="Levels").count():
+            page.locator("#ov-buttons button", has_text="Levels").click()
+        page.wait_for_timeout(300)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: no closing card on the level list after the time ({where(page)})")
+            ctx.close()
+            continue
+        page.screenshot(path=str(SHOTS / f"speeltijd-sleep-{theme}.png"))
+        bb = page.locator("#btn-speeltijd-parents").bounding_box()
+        if not bb or bb["height"] < 48:
+            problems.append(f"{label}: Voor ouders is {bb}")
+        page.evaluate("window.__bubbels.back()")  # Android back under the card: nothing below moves
+        page.wait_for_timeout(200)
+        if not page.is_visible("#speeltijd-sleep") or not page.is_visible("#screen-levels.active"):
+            problems.append(f"{label}: back under the card moved to {where(page)}")
+        if page.evaluate("document.querySelector('#screen-levels').closest('[inert]') === null && !document.querySelector('#screen-levels').inert"):
+            problems.append(f"{label}: the screens under the card can still be reached")
+        if True:  # light and dark
+            found = {}
+            axe_check(page, "speeltijd-sleep", axe_source(), found)
+            for v in found["speeltijd-sleep"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y speeltijd-sleep: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        # the gate over the card, cancelled: the card stays, the focus back on its button
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").is_visible():
+            problems.append(f"{label}: Voor ouders opened no reachable gate over the card")
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(250)
+        if not page.is_visible("#speeltijd-sleep") or page.evaluate("document.activeElement?.id") != "btn-speeltijd-parents":
+            problems.append(f"{label}: after a cancelled gate: card {page.is_visible('#speeltijd-sleep')}, focus {page.evaluate('document.activeElement?.id')}")
+        start_page(page, base + "/index.html?test", label)
+        page.wait_for_timeout(300)
+        if not page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: a reload during the rest skipped the closing card")
+        if not page.evaluate("!!document.querySelector('#screen-home').closest('[inert]')"):
+            problems.append(f"{label}: after a reload the home screen under the card can be reached")
+        page.locator("#btn-speeltijd-parents").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_timeout(250)
+        if page.is_visible("#speeltijd-sleep"):
+            problems.append(f"{label}: the gate did not open the app again")
+        if errors:
+            problems.append(f"{label}: page errors {errors[:2]}")
+        ctx.close()
+
+
 # ---------- Mijn spelletjes (js/favorites.js, js/home-favorites.js; flag 'home-mijn-spelletjes') ----------
 # Back on acceptance on Mark's mail of 14 Dec 2026 ("de mijn spelletjes feature"), 'test' until his "live".
 # The first version (4 Dec 2026) was taken out after a flash on an incognito page; so fav_hidden checks that
@@ -23085,6 +23213,58 @@ def afval_meer(browser, base, problems):
         ctx.close()
 
 
+def afval_de(browser, base, problems):
+    """Afval sorteren the German way (#262, flag afval-de; the Umweltbundesamt's poster of 23 Mar 2026), at
+    390x844 under the real CSP: in German with the flag on, 8-10's rounds name the Biotonne and the Gelbe
+    Tonne, styrofoam and the orange net go into the Gelbe Tonne (a real tap, no mistake counted) and every
+    round plays to its card; with the flag off, or in Dutch, styrofoam stays with the rest as before.
+    Screenshots shots/afval-de-*."""
+    for on, lang in ((True, "de"), (False, "de"), (True, "nl")):
+        label = f"afval-de {'on' if on else 'off'} {lang}"
+        ctx = browser.new_context(locale={"de": "de-DE", "nl": "nl-NL"}[lang], viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(OWNED_APP)  # 8-10 is in the full version
+        ctx.add_init_script(release_on({"afval-de": on}))
+        page, errors, foreign = b2_open(ctx, base)
+        if page.evaluate("document.documentElement.lang") != lang:
+            problems.append(f"{label}: the app speaks {page.evaluate('document.documentElement.lang')}, not {lang}")
+        german = on and lang == "de"
+        met = set()
+        for n in range(1, 7):
+            page.evaluate(f"window.__bubbels.afval.start('t3-{n}')")
+            af_skip_how(page)
+            names = page.locator("#af-bins .af-bin-name").all_inner_texts()
+            if german and not {"Biotonne", "Gelbe Tonne"} <= set(names):
+                problems.append(f"{label}: t3-{n} bins named {names}")
+            if not german and "Gelbe Tonne" in names:
+                problems.append(f"{label}: t3-{n} shows the German bins {names}")
+            for i in range(6):
+                st = page.evaluate("window.__bubbels.afval.state()")
+                if st["item"] in ("piepschuim", "netje"):
+                    met.add(st["item"])
+                    want = "pmd" if german else "rest"
+                    if st["bin"] != want:
+                        problems.append(f"{label}: {st['item']} goes into {st['bin']}, not {want}")
+                    if german and n <= 6 and not (SHOTS / f"afval-de-{st['item']}.png").exists():
+                        page.screenshot(path=str(SHOTS / f"afval-de-{st['item']}.png"))
+                page.locator(f"#af-bins .af-bin[data-bin='{st['bin']}']").tap()
+                page.wait_for_timeout(150)
+                if page.evaluate("window.__bubbels.afval.state().mistakes"):
+                    problems.append(f"{label}: the right bin for {st['item']} counted a mistake")
+                if german and st["item"] in ("piepschuim", "netje") and "Gelbe Tonne" not in page.inner_text("#af-say"):
+                    problems.append(f"{label}: the why for {st['item']} does not name the Gelbe Tonne: {page.inner_text('#af-say')}")
+                page.evaluate("window.__bubbels.afval.next()")
+                page.wait_for_timeout(150)
+            page.wait_for_timeout(500)
+            if not page.evaluate("window.__bubbels.afval.state().done") or not where(page)[1]:
+                problems.append(f"{label}: t3-{n} did not end with its card")
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        if met != {"piepschuim", "netje"}:
+            problems.append(f"{label}: the rounds of 8-10 did not ask styrofoam and the net ({sorted(met)})")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 def afval_flow(browser, base, problems):
     """Afval sorteren under the real CSP (390x844, the web build): the tile in Leren, 6-7 and 8-10 in
     the fold offering only OK on the web; round t1-1 (after the how-to card): a wrong bin first by a
@@ -28270,6 +28450,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "secties": (secties_hidden, secties_flow, secties_fav),
+         "speeltijd": (speeltijd_flow,),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -28281,7 +28462,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "kleuren-achtergrond": (kleuren_achtergrond,),
          "kleuren-meer": (kleuren_meer,),
          "kfoto": (kfoto_hidden, kfoto_flow, kfoto_more),
-         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
+         "disco": (disco_flow,), "dj": (dj_flow,), "afval": (afval_flow, afval_meer, afval_de), "afval-de": (afval_de,), "schenken": (schenken_flow, schenken_lost), "doku": (doku_stuck,), "beweeg": (beweeg_flow,),
          "batch2": (disco_flow, dj_flow, afval_flow, afval_meer, schenken_flow),
          "about": (about_flow,),
          "maker": (maker_and_help,),
@@ -28489,6 +28670,7 @@ FULL_RUN = [
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
     ("secties_fav", secties_fav),
+    ("speeltijd_flow", speeltijd_flow),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),
@@ -28501,6 +28683,7 @@ FULL_RUN = [
     ("dj_flow", dj_flow),
     ("afval_flow", afval_flow),
     ("afval_meer", afval_meer),
+    ("afval_de", afval_de),
     ("schenken_flow", schenken_flow),
     ("schenken_lost", schenken_lost),
     ("doku_stuck", doku_stuck),
