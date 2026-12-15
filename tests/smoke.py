@@ -25335,6 +25335,346 @@ def doku_stuck(browser, base, problems):
     ctx.close()
 
 
+# ---------- Code (id codeer, flag 'codeer') ----------
+
+CODEER_ON = {"codeer": True}
+CD_STATE = "window.__bubbels.codeer.state()"
+
+
+def cd_state(page):
+    return page.evaluate(CD_STATE)
+
+
+def cd_cards_ok(page):
+    """Close how-to cards until none is open (the first time ever, then Herhaal or the jump card)."""
+    for _ in range(3):
+        if not where(page)[1]:
+            return
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def cd_lay(page, way):
+    """Lay a way by real taps on the box: a Herhaal, its count by taps on its number, its cards; then the row's own
+    empty place for the next card of the row."""
+    for it in way:
+        if isinstance(it, dict):
+            page.locator("#cd-box .cd-pick[data-kind='loop']").tap()
+            page.wait_for_timeout(40)
+            i = len(cd_state(page)["program"]) - 1
+            while cd_state(page)["program"][i]["n"] != it["n"]:
+                page.locator(f"#cd-program .cd-count[data-i='{i}']").tap()
+                page.wait_for_timeout(30)
+            for c in it["body"]:
+                page.locator(f"#cd-box .cd-pick[data-kind='{c}']").tap()
+                page.wait_for_timeout(30)
+            if page.locator("#cd-program > .cd-slot").count():
+                page.locator("#cd-program > .cd-slot").tap()
+                page.wait_for_timeout(30)
+        else:
+            page.locator(f"#cd-box .cd-pick[data-kind='{it}']").tap()
+            page.wait_for_timeout(30)
+
+
+def cd_walk(page, timeout=20000):
+    """Tap Lopen and wait until Egeltje stopped."""
+    page.locator("#cd-run").tap()
+    page.wait_for_timeout(100)
+    return bz_wait(page, "(() => { const s = window.__bubbels.codeer.state(); return !s.running; })()", timeout)
+
+
+def codeer_hidden(browser, base, problems):
+    """Code while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
+    under the real CSP: no tile, Puzzels as before (Treintje in it), no way in by #codeer-menu or ?game=codeer, and
+    without ?test the smoke test's own flags do nothing."""
+    label = "codeer hidden"
+    off = flag_off("codeer")
+    for url in ("/index.html?test", "/index.html#codeer-menu", "/index.html?game=codeer#codeer", "/index.html?test#codeer-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"codeer": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(CODEER_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='codeer']").count():
+            problems.append(f"{label} {url}: a Code tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+        if "codeer" in puzzles or "treintje" not in puzzles:
+            problems.append(f"{label} {url}: Puzzels shows {puzzles}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def codeer_flow(browser, base, problems):
+    """Code at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels next to Treintje; the menu
+    (Volgorde's twelve free, the other three sets in the fold offering only OK on the web; axe); Volgorde 4 after the
+    how-to card: a card laid and taken away by taps; a row that walks out of the garden: Egeltje walks it card by
+    card (the card at work lifted), stops calmly, the orange ring on the card it stopped on, the line says why, the
+    footprints of the way show (one miss in Volgorde; axe); the wis button; the last card dragged into the row by a
+    real finger; walked to the apple: the win card (3 stars: one miss, no bulb), stars saved, Volgende puzzel; the
+    light bulb (footprints, then the whole way as cards: axe); Menu and Verder spelen keep the puzzle; the last free
+    puzzle's win card offers Meer puzzels, which offers only OK; no clock, no voice, nothing from outside."""
+    label = "codeer"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=CODEER_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+    if "codeer" not in tiles or tiles.index("codeer") != tiles.index("treintje") + 1:
+        problems.append(f"{label}: Puzzels is {tiles}, Code not right after Treintje")
+    bz_tile(page, "codeer", "Code", "Puzzels", label, problems)
+    if where(page) != ["codeer-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#codeer-menu .level-cell[data-puzzle]", "els => els.map((e) => [e.dataset.puzzle, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if len(cells) != 48 or any((pid.startswith("t1-")) == lock for pid, lock, _ in cells) or any(lock != fold for _, lock, fold in cells):
+        problems.append(f"{label}: the menu cells {cells[:14]}")
+    page.screenshot(path=str(SHOTS / "codeer-menu-390x844.png"), full_page=True)
+    vm_axe(page, "codeer-menu", problems)
+    bz_locked_offers_ok(page, "#codeer-menu .level-cell[data-puzzle='t3-1']", "codeer-menu", label, problems)
+    page.locator("#codeer-menu .level-cell[data-puzzle='t1-4']").scroll_into_view_if_needed()
+    page.locator("#codeer-menu .level-cell[data-puzzle='t1-4']").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["codeer", True] or page.inner_text("#ov-title").strip() != "Code met Egeltje":
+        problems.append(f"{label}: no how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "codeer-how-390x844.png"))
+    cd_cards_ok(page)
+    st = cd_state(page)
+    if st["id"] != "t1-4" or st["way"] != ["U", "U", "R"] or st["slots"] != 5:
+        problems.append(f"{label}: Volgorde 4 is {st}")
+    if "Tik op de pijltjes" not in page.inner_text("#cd-status"):
+        problems.append(f"{label}: the line says {page.inner_text('#cd-status')!r}")
+    for sel in ("#cd-box .cd-pick", "#cd-program .cd-slot", "#cd-run", "#cd-help", "#codeer-back"):
+        for b in page.eval_on_selector_all(sel, "els => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })"):
+            if min(b) < 48:
+                problems.append(f"{label}: {sel} is {b} px")
+    page.screenshot(path=str(SHOTS / "codeer-start-390x844.png"))
+    vm_axe(page, "codeer-play", problems)
+    # a card laid and taken away by taps
+    page.locator("#cd-box .cd-pick[data-kind='L']").tap()
+    page.wait_for_timeout(60)
+    if cd_state(page)["program"] != ["L"]:
+        problems.append(f"{label}: a tap on the left arrow laid {cd_state(page)['program']}")
+    page.locator("#cd-program .cd-card[data-i='0']").tap()
+    page.wait_for_timeout(60)
+    if cd_state(page)["program"] != []:
+        problems.append(f"{label}: a tap on the laid card left {cd_state(page)['program']}")
+    # out of the garden: up, up, up
+    cd_lay(page, ["U", "U", "U"])
+    page.locator("#cd-run").tap()
+    page.wait_for_timeout(700)
+    st = cd_state(page)
+    if not st["running"] or page.locator("#cd-program .cd-card.now").count() != 1 or "Stop" not in page.inner_text("#cd-run"):
+        problems.append(f"{label}: while walking running={st['running']}, lifted {page.locator('#cd-program .cd-card.now').count()}, the button {page.inner_text('#cd-run')!r}")
+    if page.locator("#cd-box .cd-pick:not([disabled])").count():
+        problems.append(f"{label}: cards can be laid while Egeltje walks")
+    page.screenshot(path=str(SHOTS / "codeer-walking-390x844.png"))
+    bz_wait(page, "!window.__bubbels.codeer.state().running", 6000)
+    st = cd_state(page)
+    ring = page.eval_on_selector_all("#cd-program .cd-card.stop", "els => els.map((e) => e.dataset.i)")
+    if st["end"] != "edge" or st["stopAt"] != [2] or ring != ["2"] or [st["hog"]["r"], st["hog"]["c"]] != [0, 0]:
+        problems.append(f"{label}: out of the garden: end {st['end']}, stopAt {st['stopAt']}, ring {ring}, Egeltje at {st['hog']}")
+    line = page.inner_text("#cd-status")
+    if "Daar houdt de tuin op" not in line or "pootjes" not in line:
+        problems.append(f"{label}: after the miss the line says {line!r}")
+    if st["misses"] != 1 or st["help"] != 1 or st["asked"] != 0 or page.locator("#cd-board .cd-paw").count() != 3:
+        problems.append(f"{label}: after one miss misses {st['misses']}, help {st['help']}, paws {page.locator('#cd-board .cd-paw').count()}")
+    ring_colour = page.eval_on_selector("#cd-program .cd-card.stop", "e => getComputedStyle(e).boxShadow")
+    rgb = [int(x) for x in re.findall(r"\d+", (ring_colour or "").split(")")[0])[:3]]
+    if len(rgb) != 3 or (rgb[0] > 200 and rgb[1] < 100 and rgb[2] < 100) or not (rgb[0] > 200 and 100 <= rgb[1] <= 180):
+        problems.append(f"{label}: the ring is not the calm orange: {ring_colour}")
+    page.screenshot(path=str(SHOTS / "codeer-miss-390x844.png"))
+    vm_axe(page, "codeer-miss", problems)
+    # the wis button takes the last card away and Egeltje goes back to the start
+    page.locator("#cd-erase").tap()
+    page.wait_for_timeout(80)
+    st = cd_state(page)
+    if st["program"] != ["U", "U"] or st["stopAt"] is not None or [st["hog"]["r"], st["hog"]["c"]] != [2, 0]:
+        problems.append(f"{label}: after the wis button {st['program']}, Egeltje at {st['hog']}")
+    # the last card by a real finger: from the box into the row
+    a = page.locator("#cd-box .cd-pick[data-kind='R']").bounding_box()
+    b = page.locator("#cd-program").bounding_box()
+    bz_finger(cdp, page, [(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2), (b["x"] + b["width"] - 30, b["y"] + b["height"] / 2)], steps=10)
+    page.wait_for_timeout(100)
+    if cd_state(page)["program"] != ["U", "U", "R"]:
+        problems.append(f"{label}: a drag into the row laid {cd_state(page)['program']}")
+    if page.locator(".cd-ghost").count():
+        problems.append(f"{label}: the dragged card stays on screen")
+    cd_walk(page)
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000):
+        problems.append(f"{label}: no win card ({cd_state(page)})")
+    st = cd_state(page)
+    if not st["done"] or st["end"] != "win" or st["picked"] != 1:
+        problems.append(f"{label}: walked to the apple: {st}")
+    if page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: the win card shows {page.locator('#ov-art .star.on').count()} stars (one miss, no bulb: 3)")
+    if card_buttons(page) != ["Volgende puzzel", "Nog een keer", "Puzzels"]:
+        problems.append(f"{label}: the win card offers {card_buttons(page)}")
+    if page.evaluate("window.__bubbels.codeer.stars()").get("t1-4") != 3:
+        problems.append(f"{label}: saved {page.evaluate('window.__bubbels.codeer.stars()')}")
+    page.screenshot(path=str(SHOTS / "codeer-win-390x844.png"))
+    vm_axe(page, "codeer-win", problems)
+    page.locator("#ov-buttons button", has_text="Volgende puzzel").click()
+    page.wait_for_timeout(200)
+    st = cd_state(page)
+    if st["id"] != "t1-5" or where(page) != ["codeer", False]:
+        problems.append(f"{label}: Volgende puzzel opened {st['id']} {where(page)} (no how-to card the second time)")
+    # the light bulb: the footprints, then the whole way as cards
+    page.locator("#cd-help").tap()
+    page.wait_for_timeout(80)
+    st = cd_state(page)
+    if st["help"] != 1 or st["asked"] != 1 or page.locator("#cd-board .cd-paw").count() != st["min"]:
+        problems.append(f"{label}: the bulb once: help {st['help']}, paws {page.locator('#cd-board .cd-paw').count()}")
+    page.locator("#cd-help").tap()
+    page.wait_for_timeout(80)
+    if not page.locator("#cd-show").is_visible() or page.locator("#cd-show .cd-mini").count() != st["min"] or "Zo kan het" not in page.inner_text("#cd-status"):
+        problems.append(f"{label}: the bulb twice: the way {page.locator('#cd-show .cd-mini').count()} cards, line {page.inner_text('#cd-status')!r}")
+    page.screenshot(path=str(SHOTS / "codeer-show-390x844.png"))
+    vm_axe(page, "codeer-show", problems)
+    page.locator("#cd-box .cd-pick[data-kind='L']").tap()
+    # Menu and Verder spelen keep the puzzle and its row
+    page.locator("#codeer-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["codeer-menu", False] or not page.locator("#codeer-continue").is_visible():
+        problems.append(f"{label}: Menu during a puzzle: {where(page)}")
+    page.locator("#codeer-continue").tap()
+    page.wait_for_timeout(150)
+    st = cd_state(page)
+    if where(page) != ["codeer", False] or st["id"] != "t1-5" or st["program"] != ["L"] or st["help"] != 2:
+        problems.append(f"{label}: Verder spelen: {where(page)} {st['id']} {st['program']} help {st['help']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(120)
+    if where(page) != ["codeer-menu", False]:
+        problems.append(f"{label}: the back button went to {where(page)}")
+    # the last free puzzle: Meer puzzels offers only OK on the web
+    page.evaluate("window.__bubbels.codeer.start('t1-12')")
+    page.wait_for_timeout(150)
+    cd_lay(page, cd_state(page)["way"])
+    cd_walk(page)
+    bz_wait(page, "!document.querySelector('#overlay').hidden", 4000)
+    if card_buttons(page)[:1] != ["Meer puzzels"] or "laatste gratis" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the last free puzzle's card offers {card_buttons(page)}")
+    page.locator("#ov-buttons button", has_text="Meer puzzels").click()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer puzzels offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["codeer-menu", False]:
+        problems.append(f"{label}: after the offer {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def codeer_sets(browser, base, problems):
+    """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; a Herhaal laid,
+    its count set by taps on its number, its two cards; walked with the round dots to the win card) and Als-dan 4 (the
+    jump card's how-to card; a Herhaal with the jump card that jumps once and looks twice; the win card). Then the
+    biggest puzzle (Als-dan 12, 6x6, eight places) laid at 320x568, 390x844, 768x1024 in English and 844x390 sideways,
+    and in the dark look: no sideways scroll, the garden, every card of the box and the row 48 px or more and on screen
+    (sideways: the cards' column scrolls), Lopen on screen."""
+    label = "codeer sets"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=CODEER_ON)
+    page.evaluate("window.__bubbels.codeer.start('t3-3')")
+    page.wait_for_timeout(200)
+    titles = []
+    for _ in range(3):
+        if not where(page)[1]:
+            break
+        titles.append(page.inner_text("#ov-title").strip())
+        if len(titles) == 2:
+            page.screenshot(path=str(SHOTS / "codeer-how-herhaal-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if titles != ["Code met Egeltje", "Herhaal"]:
+        problems.append(f"{label}: Herhalen's how-to cards {titles}")
+    st = cd_state(page)
+    if st["way"] != [{"n": 3, "body": ["U", "L"]}]:
+        problems.append(f"{label}: Herhalen 3 is {st['way']}")
+    cd_lay(page, st["way"])
+    st = cd_state(page)
+    if st["program"] != st["way"] or page.locator("#cd-program .cd-loop").count() != 1:
+        problems.append(f"{label}: laid {st['text']}")
+    page.locator("#cd-run").tap()
+    page.wait_for_timeout(int(520 * 3.6))
+    pips = page.locator("#cd-program .cd-pip.on").count()
+    if pips != 2:
+        problems.append(f"{label}: in the second round {pips} round dots are filled")
+    page.screenshot(path=str(SHOTS / "codeer-herhaal-390x844.png"))
+    bz_wait(page, "!window.__bubbels.codeer.state().running", 8000)
+    if cd_state(page)["end"] != "win" or not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000):
+        problems.append(f"{label}: Herhalen 3 ends {cd_state(page)['end']}")
+    page.click("#ov-buttons button >> nth=1")  # Nog een keer: no how-to card again
+    page.wait_for_timeout(150)
+    if where(page) != ["codeer", False]:
+        problems.append(f"{label}: Nog een keer shows a card")
+    # Als-dan 4: the jump card in a Herhaal
+    page.evaluate("window.__bubbels.codeer.start('t4-4')")
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title").strip() != "Het springkaartje":
+        problems.append(f"{label}: no jump card how-to card ({where(page)})")
+    cd_cards_ok(page)
+    st = cd_state(page)
+    if st["way"] != [{"n": 3, "body": ["D", "R", "H"]}]:
+        problems.append(f"{label}: Als-dan 4 is {st['way']}")
+    if page.locator("#cd-box .cd-pick").count() != 6:
+        problems.append(f"{label}: Als-dan's box has {page.locator('#cd-box .cd-pick').count()} cards")
+    cd_lay(page, st["way"])
+    page.locator("#cd-run").tap()
+    moods = set()
+    for _ in range(80):
+        s = cd_state(page)
+        moods.add(s["hog"]["mood"])
+        if not s["running"]:
+            break
+        if s["hog"]["mood"] == "jump" and not (SHOTS / "codeer-jump-390x844.png").exists():
+            page.screenshot(path=str(SHOTS / "codeer-jump-390x844.png"))
+        page.wait_for_timeout(120)
+    st = cd_state(page)
+    if st["end"] != "win" or not {"jump", "look"} <= moods:
+        problems.append(f"{label}: Als-dan 4 ends {st['end']}, Egeltje {sorted(moods)}")
+    bz_wait(page, "!document.querySelector('#overlay').hidden", 4000)
+    page.screenshot(path=str(SHOTS / "codeer-alsdan-win-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for w, h, lang, dark in ((320, 568, "nl", False), (390, 844, "nl", True), (768, 1024, "en", False), (844, 390, "nl", False)):
+        lab = f"{label} {w}x{h}{' ' + lang if lang != 'nl' else ''}{' dark' if dark else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang=lang, owned=True, release=CODEER_ON)
+        if dark:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.evaluate("window.__bubbels.codeer.start('t4-12')")
+        page.wait_for_timeout(200)
+        cd_cards_ok(page)
+        cd_lay(page, cd_state(page)["way"])
+        page.wait_for_timeout(150)
+        if page.evaluate("document.documentElement.scrollWidth") > w + 1:
+            problems.append(f"{lab}: sideways scroll ({page.evaluate('document.documentElement.scrollWidth')} px)")
+        board = page.locator("#cd-board").bounding_box()
+        if not bz_on_screen(board, w, h) or board["width"] < 6 * 25:
+            problems.append(f"{lab}: the garden {board}")
+        for sel in ("#cd-box .cd-pick", "#cd-program .cd-card", "#cd-program .cd-count", "#cd-run"):
+            for k in range(page.locator(sel).count()):
+                el = page.locator(sel).nth(k)
+                el.scroll_into_view_if_needed()
+                bb = el.bounding_box()
+                least = 43.5 if sel.startswith("#cd-program") else 47.5  # the row's cards are 44 px on short screens (docs/games/codeer.md)
+                if min(bb["width"], bb["height"]) < least or not bz_on_screen(bb, w, h):
+                    problems.append(f"{lab}: {sel} #{k} {bb}")
+        if lang == "en" and page.inner_text("#cd-run").strip() != "Go":
+            problems.append(f"{lab}: Lopen in English says {page.inner_text('#cd-run')!r}")
+        page.screenshot(path=str(SHOTS / f"codeer-{w}x{h}{'-' + lang if lang != 'nl' else ''}{'-dark' if dark else ''}.png"))
+        cd_walk(page)
+        if cd_state(page)["end"] != "win":
+            problems.append(f"{lab}: Als-dan 12 ends {cd_state(page)['end']}")
+        if real_errors(page, errors):
+            problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+        ctx.close()
+
+
 def schenken_lost(browser, base, problems):
     """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
     in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
@@ -30532,6 +30872,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
+         "codeer": (codeer_hidden, codeer_flow, codeer_sets),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
@@ -30693,6 +31034,9 @@ FULL_RUN = [
     ("treintje_layouts", treintje_layouts),
     ("treintje_csp", treintje_csp),
     ("treintje_walls", treintje_walls),
+    ("codeer_hidden", codeer_hidden),
+    ("codeer_flow", codeer_flow),
+    ("codeer_sets", codeer_sets),
     ("blokken_flow", blokken_flow),
     ("blokken_layouts", blokken_layouts),
     ("mollen_flow", mollen_flow),

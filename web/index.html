@@ -95,6 +95,7 @@
   <link rel="modulepreload" href="games/dogudoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/codeer/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/meta.js" fetchpriority="low">
@@ -202,6 +203,7 @@
   <link rel="modulepreload" href="games/letters/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verstop/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/codeer/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
@@ -261,6 +263,7 @@
   <link rel="stylesheet" href="games/kaart/kaart.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/doolhof/doolhof.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/treintje/treintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/codeer/codeer.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
@@ -1615,6 +1618,42 @@
         </div>
         <div id="tj-boardbox">
           <svg id="tj-board" role="img" aria-label="Het spoor"><g id="tj-base"></g><g id="tj-track"></g><g id="tj-headmark"></g><g id="tj-stations"></g><g id="tj-train"></g></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code: the four sets of puzzles -->
+    <section id="screen-codeer-menu" class="screen" data-i18n-aria="games.codeer" aria-label="Code">
+      <header class="bar">
+        <button id="codeer-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="codeer.menu">Code</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="codeer-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Code: lay the cards, tap Lopen, Egeltje walks them one by one (no voice, no timer) -->
+    <section id="screen-codeer" class="screen" data-i18n-aria="games.codeer" aria-label="Code">
+      <header class="bar dogu-hud cd-hud">
+        <button id="codeer-back" class="btn icon" type="button" data-i18n-aria="codeer.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="cd-sub" class="hud-level"></div>
+          <div id="cd-title" class="dogu-title"></div>
+        </div>
+        <button id="cd-help" class="btn icon" type="button" aria-pressed="false" data-i18n-aria="codeer.aria.help" aria-label="Hulp"></button>
+      </header>
+      <div id="cd-stage">
+        <p id="cd-status" class="cd-status" aria-live="polite"></p>
+        <div id="cd-board-wrap"><div id="cd-board" class="cd-board" role="img" aria-label="De tuin"></div></div>
+        <div class="cd-controls">
+          <div id="cd-show" class="cd-show" role="group" hidden></div>
+          <div id="cd-program" class="cd-program" role="group"></div>
+          <div id="cd-box" class="cd-box" role="group"></div>
+          <button id="cd-run" class="btn big primary cd-run" type="button"></button>
         </div>
       </div>
     </section>

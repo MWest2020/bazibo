@@ -49,6 +49,7 @@ import { TIER_IDS as KERMIS_TIERS, LINE_KEYS as KERMIS_LINES, PLAYER_COUNTS as K
 import { TIER_IDS as KEUKEN_TIERS, LINE_KEYS as KEUKEN_LINES } from '../web/games/keuken/rules.js';
 import { INGREDIENT_IDS as KEUKEN_INGS, DISH_IDS as KEUKEN_DISHES, SOURCE_IDS as KEUKEN_SOURCES, ORIGIN_IDS as KEUKEN_ORIGINS, GROUP_IDS as KEUKEN_GROUPS, RECIPES as KEUKEN_RECIPES } from '../web/games/keuken/dishes.js';
 import '../web/games/treintje/strings.js';
+import '../web/games/codeer/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
 import '../web/games/blokken/strings.js';
 import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
@@ -198,6 +199,11 @@ test('every key used in index.html and in the code exists', () => {
   for (const a of ['breakfast', 'school', 'lunch', 'play', 'dinner', 'bath', 'bed']) used.add(`klok.act.${a}`);
   for (const id of TREINTJE_AGES) used.add(`treintje.age.${id}`).add(`treintje.sub.${id}`).add(`treintje.how.${id}`);
   for (const w of ['order', 'early', 'wall', 'used']) used.add(`treintje.why.${w}`); // built as t(`treintje.why.${why}`)
+  // Code: built as t(`codeer.set.${set}`), t(`codeer.lead.${set}`), t(`codeer.why.${end}`), t(`codeer.win${n}`), the cards' names
+  for (const set of ['t1', 't2', 't3', 't4']) used.add(`codeer.set.${set}`).add(`codeer.lead.${set}`);
+  for (const w of ['hedge', 'edge', 'puddle', 'short', 'shortMany', 'empty']) used.add(`codeer.why.${w}`);
+  for (const n of [1, 2, 3]) used.add(`codeer.win${n}`);
+  for (const c of ['U', 'D', 'L', 'R', 'H', 'loop']) used.add(`codeer.aria.card.${c}`);
   for (const id of BLOKKEN_AGES) used.add(`blokken.age.${id}`).add(`blokken.sub.${id}`);
   for (const n of [1, 2, 3]) used.add(`blokken.win${n}`);
   for (const k of ['left', 'right', 'turn', 'drop']) used.add(`blokken.${k}`); // the buttons, built as t(`blokken.${act}`)

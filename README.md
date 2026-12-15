@@ -45,6 +45,7 @@ no age band of its own.
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
+| [Code / Code](docs/games/codeer.md) | Puzzles | 3-10 | Lay arrow cards, tap Lopen and watch Egeltje walk them to the apple; later Herhaal and a jump card (on acceptance first). |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
 | [Woordzoeker / Word Search](docs/games/woordzoeker.md) | Puzzles | 4-10 | Find the words in a letter grid: pictures for the youngest, written words later. |

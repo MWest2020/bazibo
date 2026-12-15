@@ -135,6 +135,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | tafels | Tafels | Tables de multiplication | Tablas de multiplicar |
 | tekenen | Tekenen | Dessin | Dibujar |
 | treintje | Treintje | Petit train | Trenecito |
+| codeer | Code | Code | Código |
 | tuintje | Mijn tuintje | Mon jardin | Mi jardín |
 | verf | Verf mengen | Mélanger les couleurs | Mezclar colores |
 | verhalen | Verhalen | Histoires | Cuentos |
