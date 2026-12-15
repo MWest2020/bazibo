@@ -390,6 +390,31 @@
       ],
       "ig_media_id": null,
       "posted_at": null
+    },
+    {
+      "id": "dec-15-batch2",
+      "title": "Rustiger spelen: Bubbels, Kralenketting en Paartjes",
+      "kind": "release",
+      "not_before": "2026-12-17",
+      "status": "draft",
+      "note": "Batch 2 staat sinds 15 december live op bazibo.nl (productie 13aeedd, promote 49612398608, gecontroleerd met één browser): Bubbels in de huisstijl, de peuterregel (Kralenketting en Keukentje), Tafelstand, Rustig stoppen met het zandlopertje, Alleen gratis spellen, nieuwe Dogudoku- en Picturedoku-puzzels, Duitse kaart/woorden/afval, grote schermen breder en '€1 voor alles' op de site. In de apps komen ze met de volgende versie. Carrousel van 3, crème (de vorige was donkerblauw); schermafbeeldingen van bazibo-prod.pages.dev als gratis versie. Een carrousel, dus ik plaats hem zelf na je akkoord. Achteraan in de rij, na de batch-1-post.",
+      "caption": "Rustiger spelen op bazibo.nl.\n\nBubbels schieten heeft een nieuwe, rustige stijl: platte bubbels op crèmekleurig papier, met een teken op elke bubbel.\n\nKralenketting en Keukentje: voor 3 tot 5 jaar nu minder keuzes, zodat de kleinsten niet verdwalen.\n\nSamen aan één tablet? In Paartjes, Vier op een rij, Kamertje verhuren en Dammen draait Tafelstand het beurtvak naar het kind dat aan de beurt is.\n\nVoor ouders: bij Instellingen kies je een speeltijd. Een klein zandlopertje laat je kind zien hoeveel tijd er nog is, zonder klok of cijfers. Is de tijd om, dan zegt een rustig kaartje dat iedereen slaapt.\n\nNu op bazibo.nl. In de apps komt het met de volgende versie.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #leerspelletjes #spelenderwijsleren #kleuters #samenspelen #schermtijd #kinderspelletjes #zonderreclame",
+      "images": [
+        {
+          "file": "dec-15-batch2/1.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Rustiger spelen. Bubbels in een rustige nieuwe stijl. Voor de kleinsten minder keuzes, en twee kinderen aan één tablet zien allebei wie er aan de beurt is. Daaronder de speltegels van Bubbels schieten, Kralenketting en Paartjes. Rechts een telefoon met een schermafbeelding van Bubbels schieten in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-15-batch2/2.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Kralenketting. Kijk naar het patroon en zoek de kraal die hierna komt. Voor 3 tot 5 jaar nu met twee kralen om uit te kiezen. Rechts een telefoon met een schermafbeelding van Kralenketting in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-15-batch2/3.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Paartjes. Zoek de paartjes. Samen aan één tablet? Met Tafelstand draait het beurtvak naar het kind dat aan de beurt is. Rechts een telefoon met een schermafbeelding van Paartjes in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
     }
   ]
 }
