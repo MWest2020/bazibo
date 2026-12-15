@@ -19257,9 +19257,11 @@ def kralen_willekeurig(browser, base, problems):
     page.click("#ov-buttons button")
     page.wait_for_timeout(200)
     st = kr_state(page)
-    if where(page) != ["kralen", False] or st["tier"] != "t1" or st["i"] != 0 or st["done"]:
+    if where(page) != ["kralen", False] or not st or st["tier"] != "t1" or st["i"] != 0 or st["done"]:
         problems.append(f"{label}: Nog een opened {where(page)} {st and (st['tier'], st['i'], st['done'])}")
-    elif st["q"]["seq"] == first[0] and len(st["q"]["options"]) == 2:
+    elif len(st["q"]["options"]) != 2:
+        problems.append(f"{label}: Nog een has {len(st['q']['options'])} beads (want two: the toddler rule)")
+    elif st["q"]["seq"] == first[0]:
         # a new seed: the first string of the new round differs from the last round's (a tie would need the same seed)
         again = [st["q"]["seq"]]
         for i in range(1, 3):
