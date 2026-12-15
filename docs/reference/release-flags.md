@@ -80,11 +80,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
   in German, shared by the word games (`SHARED` in `tests/release.test.js`): for now Woordzoeker with German words while the
   app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
-  games hidden in German exactly as before. Smoke part `woorden-de`.
+  games hidden in German exactly as before. Smoke part `woorden-de`; the `deutsch` parts force it off (`DE_FLAGS`: every
+  word game still waits there).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
   exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs
-  exactly as before. Smoke part `kaart-de`.
+  exactly as before. Smoke part `kaart-de`; `kaart_flow` forces it off (`KAART_DE_OFF`: a de-DE device gets no country there).
   On since 15 Dec 2026 (his mail of 15 Dec 2026, 10:06, to "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)":
   "Super, mag allemaal live, maar de tafels..."; on bazibo.nl with the promote after it), `'test'` before (his mail of 14 Dec 2026: "in
   instellignen de mogelijkheid hele secties aan / uit te zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
@@ -99,11 +100,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
-  shown on accept through `gen-site.mjs --accept` ([seo](seo.md#game-pages)); off: the texts as before. The store
+  written into the pages by `gen-site.mjs` (`npm run stamp`; while `'test'` only into the acceptance copy, `--accept`)
+  ([seo](seo.md#game-pages)); off: the texts as before (a kill rewrites the pages with the stamp). The store
   listings are not touched (they go with a store release, on Mark's word).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026, #418):
   `'site-naast-methode'`, the teachers' pages' paragraph "Naast je rekenmethode" ([seo](seo.md#game-pages)); off: the
-  pages as before.
+  pages as before (a kill rewrites them with the stamp).
   `'test'`, waiting for his "live" (the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #417):
   `'ouders-speeltijd'`, Settings › Voor ouders › Speeltijd (Rustig stoppen), behind the parental gate
   ([shell UI](shell-ui.md#rustig-stoppen)); off: nothing of it is built, a stored play time does nothing. Smoke part
@@ -305,7 +307,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   turn, and back for player 1; at the end it faces player 1, as before. The board never turns. `web/js/tafelstand.js`,
   in style.css `.tafel-om` (no animation with reduced motion), the pressed look of `.tafel-btn` and the header's
   `tafel-hud` (the title may wrap; an undo that is off gives up its place) and `tafel-hud3` (three buttons: 48 px on phones). A shared flag (`SHARED` in
-  `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`. Off: no button, the panels as before.
+  `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`; `dammen_flow` forces it off (it checks the
+  together game's undo in its place). Off: no button, the panels as before.
   Kleurenkermis has turned corners of its own and is not part of it.
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before from 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
   dat er teveel ruimte aan weerszijden zit."): `'groot-breed'`, classroom displays without the paper on both sides: with
@@ -331,4 +334,5 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (already Ja/Nee), Gevoelens (its four faces, oké always right), Letters (harder by what must be told apart, never
   by the number of tiles), and the games where the child drags to a place. A shared flag (`SHARED` in
   `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
-  `peuterregel`. Off: every round as before. In the apps from the first store version built with these twelve `true`.
+  `peuterregel`. Off: every round as before. Since it is `true`, `keuken_flow` forces it off (it counts the classic 3-5 fill). In the apps from the
+  first store version built with these twelve `true`.
