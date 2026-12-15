@@ -256,7 +256,7 @@ function renderLanguage() {
     }
     line.textContent = t('home.oneEuro');
   }
-  // the parents' pages are Dutch and English; German gets the English ones until it has its own (step 3)
+  // the parents' pages are Dutch and English; German, French and Spanish get the English ones until they have their own
   const nl = lang === 'nl';
   const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
   $('#privacy-link').href = privacy;
@@ -268,7 +268,7 @@ function renderLanguage() {
   $('#games-link').href = nl ? 'nl/spellen/' : 'en/games/'; // the website's own pages (website only, data-web-only)
   $('#teachers-link').href = nl ? 'nl/leerkrachten/' : 'en/teachers/';
   for (const b of document.querySelectorAll('[data-lang]')) {
-    b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch only while German is on (release.js 'taal-de')
+    b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch, Français, Español only while their flag is on (release.js 'taal-de', 'taal-fr', 'taal-es')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   }
   showTilesForLang();
@@ -380,8 +380,8 @@ try {
   /* an older WebView: the count of the start stays (CSS still stops the snow with reduced motion) */
 }
 
-/** The website's price as the language writes it: "€1", in German "1 €". */
-const webPrice = () => (getLang() === 'de' ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
+/** The website's price as the language writes it: "€1", in German, French and Spanish "1 €". */
+const webPrice = () => (['de', 'fr', 'es'].includes(getLang()) ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
 // ---------- the partner build (partner-build.js; docs/how-to/partner-apk.md) ----------
 

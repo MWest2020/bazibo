@@ -1,6 +1,6 @@
 // Parental gate: an adult question before buying, restoring or leaving the app. Google's
 // Families policy and Apple's Kids category both ask for one. The sum is written out in words
-// ("zeven keer acht", "seven times eight", "sieben mal acht"), so a child who cannot read yet cannot even see what is asked, and the
+// ("zeven keer acht", "seven times eight", "sieben mal acht", "sept fois huit", "siete por ocho"), so a child who cannot read yet cannot even see what is asked, and the
 // answer is typed, so tapping around never gets through. Every wrong answer brings a new
 // question; after MAX_TRIES wrong answers the gate closes.
 
@@ -9,11 +9,15 @@ const WORDS = {
   nl: ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf'],
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
   de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
+  fr: ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'],
+  es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'],
 };
 const ASK = {
   nl: (a, b) => `Hoeveel is ${a} keer ${b}?`,
   en: (a, b) => `What is ${a} times ${b}?`,
   de: (a, b) => `Wie viel ist ${a} mal ${b}?`,
+  fr: (a, b) => `Combien font ${a} fois ${b}\u00a0?`,
+  es: (a, b) => `¿Cuánto es ${a} por ${b}?`,
 };
 
 /** A random number in [0, 1), from the crypto source when there is one. */
@@ -39,20 +43,30 @@ const UNITS = {
   nl: ['', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen'],
   en: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
   de: ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'],
+  fr: ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'],
+  es: ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
 };
 const TEENS = {
   nl: ['tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'],
   en: ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'],
   de: ['zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'],
+  fr: ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'],
+  es: ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'],
 };
 const TENS = {
   nl: ['', '', 'twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'],
   en: ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'],
   de: ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'],
+  fr: ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'], // 70 and 90 count on from 60 and 80
+  es: ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'],
 };
+// Spanish writes 21..29 as one word
+const ES_VEINTI = ['veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+const ES_HUNDREDS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
 
 /** 1..99 in words: "zevenenvijftig" (tweeëntwintig, drieëntwintig), "fifty-seven", "siebenundfünfzig". */
 function under100(n, l) {
+  if (l === 'fr') return frUnder100(n);
   if (n < 10) return l === 'de' && n === 1 ? 'eins' : UNITS[l][n];
   if (n < 20) return TEENS[l][n - 10];
   const t = Math.floor(n / 10);
@@ -60,7 +74,22 @@ function under100(n, l) {
   if (!u) return TENS[l][t];
   if (l === 'en') return `${TENS.en[t]}-${UNITS.en[u]}`;
   if (l === 'de') return `${UNITS.de[u]}und${TENS.de[t]}`;
+  if (l === 'es') return t === 2 ? ES_VEINTI[u] : `${TENS.es[t]} y ${UNITS.es[u]}`; // veintitrés, cincuenta y siete
   return `${UNITS.nl[u]}${UNITS.nl[u].endsWith('e') ? 'ën' : 'en'}${TENS.nl[t]}`; // tweeëntwintig, drieëntwintig
+}
+
+/** 1..99 in French, the traditional spelling (hyphens under 100, "et un", "quatre-vingts"): "cinquante-sept",
+ *  "vingt et un", "soixante et onze", "quatre-vingt-dix-neuf". */
+function frUnder100(n) {
+  if (n < 10) return UNITS.fr[n];
+  if (n < 20) return TEENS.fr[n - 10];
+  const t = Math.floor(n / 10);
+  const u = t === 7 || t === 9 ? n - (t - 1) * 10 : n % 10; // 70..79 = 60 + 10..19, 90..99 = 80 + 10..19
+  const tens = TENS.fr[t];
+  if (u === 0) return t === 8 ? 'quatre-vingts' : tens;
+  if (u === 1 && t !== 8 && t !== 9) return `${tens} et un`; // vingt et un .. soixante et un
+  if (u === 11 && t === 7) return 'soixante et onze';
+  return `${tens}-${u < 10 ? UNITS.fr[u] : TEENS.fr[u - 10]}`;
 }
 
 /** 1000..9999 in words, the way each language writes it (Taalunie: a space after "duizend"; German one word). */
@@ -75,6 +104,18 @@ export function numberWords(n, lang = 'nl') {
     if (rest) parts.push(`and ${under100(rest, 'en')}`);
     return parts.join(' ');
   }
+  if (l === 'fr') {
+    const parts = [th === 1 ? 'mille' : `${UNITS.fr[th]} mille`]; // mille never takes an s
+    if (h) parts.push(h === 1 ? 'cent' : `${UNITS.fr[h]} cent${rest ? '' : 's'}`); // deux cents, deux cent trois
+    if (rest) parts.push(frUnder100(rest));
+    return parts.join(' ');
+  }
+  if (l === 'es') {
+    const parts = [th === 1 ? 'mil' : `${UNITS.es[th]} mil`];
+    if (h) parts.push(h === 1 && !rest ? 'cien' : ES_HUNDREDS[h]); // cien, ciento tres
+    if (rest) parts.push(under100(rest, 'es'));
+    return parts.join(' ');
+  }
   if (l === 'de') return `${UNITS.de[th]}tausend${h ? `${UNITS.de[h]}hundert` : ''}${rest ? under100(rest, 'de') : ''}`;
   const head = `${th === 1 ? '' : UNITS.nl[th]}duizend`;
   const tail = `${h ? `${h === 1 ? '' : UNITS.nl[h]}honderd` : ''}${rest ? under100(rest, 'nl') : ''}`;
@@ -85,6 +126,8 @@ const ASK_NUMBER = {
   nl: (w) => `Welk getal is dit: ${w}?`,
   en: (w) => `Which number is this: ${w}?`,
   de: (w) => `Welche Zahl ist das: ${w}?`,
+  fr: (w) => `Quel est ce nombre\u00a0: ${w}\u00a0?`,
+  es: (w) => `¿Qué número es este: ${w}?`,
 };
 
 /** A number 2000..9999 with no zero digit (every part of it is said), written out in words. */

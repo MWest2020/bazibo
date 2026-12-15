@@ -2,6 +2,9 @@
 // packs (tools/gen-kaart.mjs) carry Dutch and English names; German takes its own name from here,
 // by the English one, and the English name where German says it the same (Paris, Texas, Utrecht).
 // The names as German schools and the Auswärtiges Amt write them.
+import { FR_NAMES } from './names-fr.js';
+import { ES_NAMES } from './names-es.js';
+
 export const DE_NAMES = Object.freeze({
   // continents and oceans
   Europe: 'Europa',
@@ -91,5 +94,7 @@ export const DE_NAMES = Object.freeze({
   California: 'Kalifornien',
 });
 
-/** A region's or a point's name in `lang`: its own field for Dutch and English, German from DE_NAMES. */
-export const nameIn = (x, lang) => (lang === 'de' ? DE_NAMES[x.en] ?? x.en : x[lang] ?? x.nl);
+const BY_EN = { de: DE_NAMES, fr: FR_NAMES, es: ES_NAMES };
+/** A region's or a point's name in `lang`: its own field for Dutch and English; German, French and Spanish from
+ *  their table by the English name, else the English name. */
+export const nameIn = (x, lang) => (BY_EN[lang] ? BY_EN[lang][x.en] ?? x.en : x[lang] ?? x.nl);

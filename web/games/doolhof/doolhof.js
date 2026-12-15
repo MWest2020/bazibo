@@ -71,10 +71,10 @@ export function createDoolhof(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const locked = (mode, tier) => meta.isLocked({ mode, tier }, shell.unlock.owned);
-  // German (step 1, docs/reference/i18n-de.md) has no word rounds yet, and its alphabet and counting
-  // gardens are the Dutch ones, which the completability test walks (tests/doolhof.solvable.test.js)
+  // German (step 1, docs/reference/i18n-de.md), French and Spanish have no word rounds yet, and their alphabet and
+  // counting gardens are the Dutch ones, which the completability test walks (tests/doolhof.solvable.test.js)
   const modes = () => MODES.filter((m) => !hiddenForLang(`doolhof-${m}`, getLang()));
-  const gardenLang = () => (getLang() === 'de' ? 'nl' : getLang());
+  const gardenLang = () => (getLang() === 'en' ? 'en' : 'nl'); // German, French and Spanish walk the Dutch gardens
 
   shell.unlock.onChange(() => {
     if (onScreen('doolhof-menu')) renderMenu();

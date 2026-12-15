@@ -122,7 +122,7 @@ export function createKaart(shell) {
   function addNames(pack) {
     if (named.has(pack.id)) return;
     named.add(pack.id);
-    const table = { nl: {}, en: {}, de: {} };
+    const table = Object.fromEntries(LANGS.map((l) => [l, {}]));
     for (const g of pack.regions) for (const l of LANGS) table[l][`kaart.r.${pack.id}.${g.id}`] = nameIn(g, l);
     for (const p of pack.points?.list || []) for (const l of LANGS) table[l][`kaart.p.${pack.id}.${p.id}`] = nameIn(p, l);
     addStrings(table);

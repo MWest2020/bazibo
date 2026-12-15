@@ -89,6 +89,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - Every visible string goes through `t()` (`web/js/i18n.js`, a game's own `strings.js`) in Dutch,
   English and German (`de` table at the end of each strings file); `npm test` fails on a missing key.
   German shows only while `'taal-de'` is on, always "du", never "Sie" ([Deutsch](docs/reference/i18n-de.md)).
+  French and Spanish (an `fr`/`es` block in every strings file) show only while `'taal-fr'` / `'taal-es'` is on, always
+  "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)); a new string needs all five.
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
   behind `'woorden-de'`, `DE_WORDS_READY`; only words without ä, ö, ü or ß, shown in capitals). The one
   exception to `t()`: the three lines of the "Opnieuw proberen" card of `herstart.js`.

@@ -32,7 +32,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
 - Relative URLs only. Every visible string goes through `t()` (`web/js/i18n.js`, a game's own in
   `web/games/<id>/strings.js`) in Dutch, English and German (the `de` table at the end of each
   strings file; German is shown only while the flag `'taal-de'` is on (live since 8 Dec 2026), always "du", never "Sie";
-  glossary and steps in [Deutsch](i18n-de.md), `tests/i18n-de.test.js`); `npm test` fails on a missing key.
+  glossary and steps in [Deutsch](i18n-de.md), `tests/i18n-de.test.js`); French and Spanish likewise (the `fr`/`es` block at the
+  end of each strings file, shown only while `'taal-fr'` / `'taal-es'` is on, always "tu" / "tú", [Français and Español](i18n-fr-es.md),
+  `tests/i18n-fr-es.test.js`); `npm test` fails on a missing key.
   The word games (Letters, Woordzoeker, Zweedse puzzel, Slangetje's letter levels, Egeltje's word
   rounds) have no German words yet and are hidden while the app speaks German (`hiddenForLang` in
   `web/js/games.js`). Short and
