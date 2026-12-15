@@ -47,6 +47,14 @@ in step 1: they are ten colour names, part of the UI table, not a word bank.
 The rubbish game sorts the Dutch way in every language until the release flag `afval-de` is on; then, while
 the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
 back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md)).
+## The word games in step 2
+With the shared release flag `woorden-de` on (`'test'` for now), the word games that have German words come
+back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
+written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). Letters,
+Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Egeltje's word rounds wait: they
+need German build lists by sound, German look-alike pairs (`pairs.js` from a German word list with a licence we
+may use) and, for Zweedse puzzel, clues.
+
 ## Kaartpuzzel's Germany
 With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen
 Länder as its own map in Kaartpuzzel (never `de-AT` or `de-CH`: nobody is pushed another country's map), in

@@ -77,6 +77,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
   Umweltbundesamt (23 Mar 2026) ([Afval sorteren](../games/afval.md)); off: the Dutch rules in every language, exactly as
   before. Smoke part `afval-de`.
+  `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #261): `'woorden-de'`, the word games
+  in German, shared by the word games (`SHARED` in `tests/release.test.js`): for now Woordzoeker with German words while the
+  app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
+  games hidden in German exactly as before. Smoke part `woorden-de`.
   `'test'`, waiting for his "live" (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
   exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs

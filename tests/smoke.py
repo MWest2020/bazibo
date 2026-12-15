@@ -24770,6 +24770,62 @@ def wz_end_card(page):
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
 
 
+def woorden_de(browser, base, problems):
+    """The word games in German (#261, shared flag woorden-de): on a de-DE device in German with the flag on,
+    Woordzoeker has its tile (Wortsuche) and Letters and Zweedse puzzel still none; puzzle t1-1 of 4-5 and t3-1
+    of 8-10 played to their end cards by real finger drags, every word a German one from the lists, the grid
+    and the word list in capitals; with the flag off the tile is gone in German as before. Screenshots
+    shots/woorden-de-*."""
+    label = "woorden-de"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", owned=True, release={"woorden-de": True, **MEER_OFF})
+    if page.evaluate("document.documentElement.lang") != "de":
+        problems.append(f"{label}: the app speaks {page.evaluate('document.documentElement.lang')}")
+    shown = page.evaluate(DE_TILES)
+    if "woordzoeker" not in shown or "letters" in shown or "zweeds" in shown:
+        problems.append(f"{label}: the tiles in German with the flag on: {shown}")
+    german = set(page.evaluate("import('./games/letters/bank.js').then((b) => import('./games/letters/older.js').then((o) => [...Object.values(b.DE_BANK), ...Object.values(b.DE_BANK_MORE), ...Object.values(o.OLDER_DE)]))"))
+    page.locator("#tile-woordzoeker").scroll_into_view_if_needed()
+    page.locator("#tile-woordzoeker").tap()
+    page.wait_for_selector("#woordzoeker-menu .level-cell[data-round='t1-1']")
+    for rid in ("t1-1", "t3-1"):
+        page.locator(f"#woordzoeker-menu .level-cell[data-round='{rid}']").scroll_into_view_if_needed()
+        page.locator(f"#woordzoeker-menu .level-cell[data-round='{rid}']").tap()
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        st = wz_state(page)
+        words = [w["word"] for w in st["words"]]
+        if st.get("lang", "de") != "de" or not words or any(w not in german for w in words):
+            problems.append(f"{label} {rid}: the words are {words}")
+        cells = page.eval_on_selector_all("#wz-board .wz-cell", "els => els.map((e) => e.textContent)")
+        if not cells or any(c != c.upper() for c in cells):
+            problems.append(f"{label} {rid}: the grid is not in capitals: {cells[:10]}")
+        page.screenshot(path=str(SHOTS / f"woorden-de-{rid}-390x844.png"))
+        for k in range(len(words)):
+            wz_find(page, cdp, k)
+        st = wz_state(page)
+        if len(st["found"]) != len(words) or st["hints"]:
+            problems.append(f"{label} {rid}: found {st['found']} of {words}")
+        if rid == "t3-1":
+            shown_words = page.eval_on_selector_all("#wz-clues .wz-word", "els => els.map((e) => e.textContent)")
+            if any(w != w.upper() for w in shown_words):
+                problems.append(f"{label} {rid}: the word list is not in capitals: {shown_words}")
+        wz_end_card(page)
+        page.screenshot(path=str(SHOTS / f"woorden-de-{rid}-end-390x844.png"))
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(200)
+        if where(page)[0] != "woordzoeker-menu":
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(200)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", release={"woorden-de": False})
+    if "woordzoeker" in page.evaluate(DE_TILES):
+        problems.append(f"{label}: with the flag off Woordzoeker is in the German app")
+    ctx.close()
+
+
 def woordzoeker_flow(browser, base, problems):
     """Woordzoeker at 390x844 by real touch: the tile in Puzzels, 6-7 and older and the random card in
     the fold offering only OK on the web; t1-1 after the how-to card: a drag that finds nothing (only
@@ -28946,7 +29002,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "verhalen-esopet": (verhalen_esopet,),
          "verhalen-omusubi2": (verhalen_omusubi,),
          "verhalen-turns": (verhalen_turns,),
-         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter),
+         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
          "doku-meer": (doku_meer,),
@@ -29124,6 +29180,7 @@ FULL_RUN = [
     ("woordzoeker_flow", woordzoeker_flow),
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),
+    ("woorden_de", woorden_de),
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),

@@ -4,7 +4,7 @@
 //     of its own here (not the rules module's), and no other copy can be read in any direction;
 //   - no BLOCKLIST word or BLOCKED_PART can be read anywhere, in any of the eight directions, and no
 //     GRID_BLOCK word (rude words and slurs filler could spell) except inside a placed word read its
-//     own way ("rape" in "grapes");
+//     own way ("rape" in "grapes"); a German puzzle (woorden-de) no GRID_BLOCK_DE word either;
 //   - the puzzle's newest direction is in it (down 4-5 and 6-7, diagonal in 4-5's last two puzzles
 //     and at 8-10, backwards 9-10), and 4-5 always has a word across and one diagonal at most;
 //   - for 4-5 the filler holds no first letter of a word;
@@ -13,7 +13,7 @@
 //     so nobody is ever stuck. A drag that finds nothing changes nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LANGS, dirsFor, ROUNDS_PER_TIER, GRID_BLOCK, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
+import { TIERS, TIER_IDS, LANGS, dirsFor, ROUNDS_PER_TIER, GRID_BLOCK, GRID_BLOCK_DE, makePuzzle, menuPuzzle, rememberWords, roundSeed, judge, nextHint, snapLine, rng } from '../web/games/woordzoeker/rules.js';
 import { BLOCKLIST, BLOCKED_PARTS } from '../web/games/letters/bank.js';
 
 const SOLVABLE_SEEDS = 200;
@@ -57,7 +57,7 @@ function check(p, where) {
   for (const x of reads) {
     for (const b of BLOCKLIST) assert.ok(!x.s.startsWith(b), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`);
     for (const b of BLOCKED_PARTS) assert.ok(!x.s.includes(b), `${where}: "${b}"`);
-    for (const b of GRID_BLOCK) assert.ok(!x.s.startsWith(b) || own(x, b.length), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`);
+    for (const b of p.lang === 'de' ? [...GRID_BLOCK, ...GRID_BLOCK_DE] : GRID_BLOCK) assert.ok(!x.s.startsWith(b) || own(x, b.length), `${where}: "${b}" can be read at ${x.r},${x.c} ${x.dir}`); // German puzzles: German words too (woorden-de)
   }
   const NEW = { t1: p.round >= 5 ? ['SE'] : ['S'], t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[p.tier];
   assert.ok(p.words.some((w) => NEW.includes(w.dir)), `${where}: no word ${NEW.join('/')}`);

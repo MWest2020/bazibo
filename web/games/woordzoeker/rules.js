@@ -18,7 +18,7 @@
 // "mag ook verticaal en moeilijkste level voor 3-5 diagonaal"): `dirsFor`. Help shows a word's first letter, then the whole word: a child is
 // never stuck, and stars count only the help asked.
 import { wordsOf, buildWords, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
-import { OLDER_WORDS } from '../letters/older.js';
+import { olderWordsOf } from '../letters/older.js';
 
 /** The eight directions as [row step, column step]. */
 export const DIRS = Object.freeze({
@@ -58,7 +58,7 @@ export function dirsFor(tier, round = null) {
   const fresh = { t1: ['S'], t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[tier];
   return { dirs: T.dirs, fresh };
 }
-export const LANGS = Object.freeze(['nl', 'en']);
+export const LANGS = Object.freeze(['nl', 'en', 'de']); // German only with the release flag woorden-de (woordzoeker.js)
 
 /** Stars by the help asked (never time, never a drag that found nothing). */
 export const starsFor = (hints) => (hints === 0 ? 3 : hints === 1 ? 2 : 1);
@@ -121,12 +121,24 @@ export const GRID_BLOCK = Object.freeze([
   'hoe', 'thot', 'milf', 'kys', 'chink', 'gook', 'paki', 'coon', 'wop', 'jap', 'devil', 'xxx', 'kkk', 'isis', 'sex', 'nude',
   'arse', 'piss', 'poo', 'crap', 'tit', 'cock', 'dick', 'fag', 'gay', 'die', 'kill', 'gun', 'war',
 ]);
+/**
+ * On top of GRID_BLOCK in a German puzzle only (release flag woorden-de, #261), so the Dutch and English
+ * puzzles stay exactly as they were: German swearing, rude and teasing words, slurs, and scary words a run of
+ * letters could spell (without ä, ö, ü or ß, as the grid has none: "blod" for blöd, "scheis" for scheiß).
+ */
+export const GRID_BLOCK_DE = Object.freeze([
+  'arsch', 'fick', 'fotze', 'hure', 'nutte', 'sau', 'kacke', 'scheis', 'pisse', 'titte', 'muschi', 'schwanz', 'pimmel', 'furz', 'kotz',
+  'idiot', 'depp', 'doof', 'dumm', 'blod', 'spast', 'schwul', 'neger', 'porno', 'geil', 'nackt', 'hitler', 'teufel', 'holle', 'tod',
+  'tot', 'mord', 'blut', 'leiche', 'grab', 'gift', 'waffe', 'bombe', 'krieg', 'messer', 'fett',
+  'kot', 'kack', 'pipi', 'popo', 'pups', 'wichs', 'mongo', 'hoden', 'sarg',
+]);
 const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
+const GRID_BLOCKED_DE = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_DE])];
 
-/** Every place in `s` where a GRID_BLOCK word (or a bank-blocked word) starts, as [index, length]. */
-export function blockedAt(s) {
+/** Every place in `s` where a GRID_BLOCK word (in German GRID_BLOCK_DE too, or a bank-blocked word) starts, as [index, length]. */
+export function blockedAt(s, lang = 'nl') {
   const out = [];
-  for (const b of GRID_BLOCKED) for (let i = s.indexOf(b); i >= 0; i = s.indexOf(b, i + 1)) out.push([i, b.length]);
+  for (const b of lang === 'de' ? GRID_BLOCKED_DE : GRID_BLOCKED) for (let i = s.indexOf(b); i >= 0; i = s.indexOf(b, i + 1)) out.push([i, b.length]);
   for (const p of BLOCKED_PARTS) for (let i = s.indexOf(p); i >= 0; i = s.indexOf(p, i + 1)) out.push([i, p.length]);
   for (let i = 0; i < s.length; i++) {
     for (let n = 3; n <= BLOCK_MAX && i + n <= s.length; n++) if (BLOCKED.has(s.slice(i, i + n))) out.push([i, n]);
@@ -134,9 +146,9 @@ export function blockedAt(s) {
   return out;
 }
 
-/** May this word be hidden at all? a-z, no lange ij, not the same backwards, nothing blocked either way. */
-export const usable = (w) =>
-  /^[a-z]+$/.test(w) && !w.includes('ij') && w !== reverse(w) && !holdsBlocked(w) && !holdsBlocked(reverse(w)) && !blockedAt(reverse(w)).length;
+/** May this word be hidden at all (in a puzzle of `lang`)? a-z, no lange ij, not the same backwards, nothing blocked either way. */
+export const usable = (w, lang = 'nl') =>
+  /^[a-z]+$/.test(w) && !w.includes('ij') && w !== reverse(w) && !holdsBlocked(w) && !holdsBlocked(reverse(w)) && !blockedAt(reverse(w), lang).length;
 
 /**
  * The words of a tier in a language, as { word, pic } (pic: the bank's picture id, or null for an
@@ -147,7 +159,7 @@ export const usable = (w) =>
  */
 export function wordPool(tier, lang, more = false) {
   const T = TIERS[tier];
-  const fits = (w) => w.length >= T.minLen && w.length <= T.maxLen && w.length <= T.size && usable(w);
+  const fits = (w) => w.length >= T.minLen && w.length <= T.maxLen && w.length <= T.size && usable(w, lang);
   const bank = wordsOf(lang, more); // [word, pic]
   const picOf = new Map(bank.map(([w, p]) => [w, p]));
   let out;
@@ -155,10 +167,7 @@ export function wordPool(tier, lang, more = false) {
   else out = bank.map(([w, p]) => ({ word: w, pic: p }));
   if (T.clue === 'word') {
     const known = new Set(out.map((x) => x.word));
-    for (const [, nl, en] of OLDER_WORDS) {
-      const w = lang === 'en' ? en : nl;
-      if (!known.has(w)) out.push({ word: w, pic: null });
-    }
+    for (const w of olderWordsOf(lang)) if (!known.has(w)) out.push({ word: w, pic: null });
   }
   return out.filter((x) => fits(x.word) && (T.clue === 'word' || x.pic));
 }
@@ -264,7 +273,7 @@ export function problems(p) {
   const words = p.words.map((w) => w.word);
   if (new Set(words).size !== words.length) out.push('a word twice');
   for (const w of p.words) {
-    if (!usable(w.word)) out.push(`${w.word}: not a word to hide`);
+    if (!usable(w.word, p.lang)) out.push(`${w.word}: not a word to hide`);
     if (!dirs.includes(w.dir)) out.push(`${w.word}: direction ${w.dir} is not for ${T.age}${p.round ? ` puzzle ${p.round}` : ''}`);
     const want = cellsOf(n, w.cells[0][0], w.cells[0][1], w.dir, w.word.length);
     if (!want || !sameCells(want, w.cells)) out.push(`${w.word}: its cells are not a line in ${w.dir}`);
@@ -290,7 +299,7 @@ export function problems(p) {
   });
   for (const line of lines(p.grid)) {
     const s = line.map(([r, c]) => p.grid[r][c]).join('');
-    for (const [i, len] of blockedAt(s)) {
+    for (const [i, len] of blockedAt(s, p.lang)) {
       const cells = line.slice(i, i + len);
       if (!inside(cells) || holdsBlocked(s.slice(i, i + len))) out.push(`"${s.slice(i, i + len)}" can be read in "${s}"`);
     }
@@ -313,10 +322,11 @@ export function problems(p) {
 const inWord = (p, r, c) => p.words.some((w) => w.cells.some(([rr, cc]) => rr === r && cc === c));
 
 // Filler letters: everyday letters of the language, weighted a little like real text (no q, x or y
-// in Dutch, no q, x or z in English), so the grid looks like words without forming them.
+// in Dutch, no q, x or z in English, no q, x, y, j or v in German), so the grid looks like words without forming them.
 const FILL = {
   nl: 'aaaabbcddeeeeeffgghhiiijkkllmmnnnooopprrrsssttttuuvwz',
   en: 'aaaabbccddeeeeeffgghhiiijkllmmnnnooopprrrsssttttuuvwy',
+  de: 'aaaabbcddeeeeeeffgghhhiiiikllmmnnnnooprrrsssstttuuuwz', // no q, x, y, j or v
 };
 
 /**

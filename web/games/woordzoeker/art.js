@@ -55,6 +55,13 @@ export function tileSvg() {
 
 /** The how-to picture: the sun, and a finger's way from the first letter to the last of its word. */
 export function howSvg(lang = 'nl') {
+  // German (woorden-de): SONNE in capitals, across the whole first row
+  if (lang === 'de') {
+    return `<svg class="wz-how-svg" viewBox="0 0 300 130" aria-hidden="true">${sun(40, 62, 20)}` +
+      `${letterGrid(['SONNE', 'AEMTI'], 90, 24, 36, [0, 0, 4])}` +
+      `<path d="M100 118H250" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6"/>` +
+      `<path d="M244 111l9 7-9 7" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
   const rows = lang === 'en' ? ['ksunp', 'aemti'] : ['kzonp', 'aemti'];
   return `<svg class="wz-how-svg" viewBox="0 0 300 130" aria-hidden="true">${sun(40, 62, 20)}` +
     `${letterGrid(rows, 90, 24, 36, [0, 1, 3])}` +

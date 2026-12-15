@@ -14,6 +14,8 @@ const WEB = new URL('../web/', import.meta.url);
 // Flags for one change shared by several games, each named here with the games it touches.
 const SHARED = Object.freeze({
   eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'], // the final board stays in sight (web/js/endboard.js)
+  // the word games in German (#261; games.js DE_WORDS_READY: Woordzoeker first, the others as their German words come)
+  'woorden-de': ['woordzoeker', 'letters', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
@@ -107,7 +109,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // groot-breed: classroom displays without the paper on both sides, waiting for Mark's "groot-breed live" (#310).
 // bubbels-stijl: Bubbels in the house style, waiting for Mark's "bubbels-stijl live" (#278).
 // peuterregel: a preview, waiting for Mark's "peuterregel live" (#366).
-const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
+const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'woorden-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

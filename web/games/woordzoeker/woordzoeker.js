@@ -95,7 +95,11 @@ export function createWoordzoeker(shell) {
     if (game && onScreen('woordzoeker')) fitBoard();
   });
 
-  const lang = () => (getLang() === 'en' ? 'en' : 'nl');
+  // German words with the release flag woorden-de (#261); without it a German app never shows this game
+  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de') ? 'de' : 'nl');
+  // German nouns are written with a capital: the grid and the words in capitals (HUND), said with one (Hund)
+  const big = (x) => (game?.lang === 'de' ? x.toUpperCase() : x);
+  const named = (w) => (game?.lang === 'de' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
   const roundNo = (roundId) => (roundId ? Number(roundId.split('-')[1]) : null);
   /**
    * The puzzle of a menu round (its number sets its directions: 4-5's last ones have a diagonal; it
@@ -299,7 +303,7 @@ export function createWoordzoeker(shell) {
         b.className = 'wz-cell';
         b.dataset.r = String(r);
         b.dataset.c = String(c);
-        const ch = game.p.grid[r][c];
+        const ch = big(game.p.grid[r][c]);
         b.textContent = ch;
         const f = foundAt(r, c);
         b.classList.toggle('found', f);
@@ -349,14 +353,14 @@ export function createWoordzoeker(shell) {
       li.classList.toggle('got', got);
       li.dataset.k = String(k);
       li.style.setProperty('--wz-c', FOUND_COLOURS[k % FOUND_COLOURS.length]);
-      const label = t(got ? 'woordzoeker.clueWordFound' : 'woordzoeker.clueWord', { word: w.word });
+      const label = t(got ? 'woordzoeker.clueWordFound' : 'woordzoeker.clueWord', { word: named(w.word) });
       const showWord = kind !== 'pic' || got || game.peek === k;
       const check = `<span class="wz-check" aria-hidden="true">${got ? TICK_SVG : ''}</span>`;
       const pic = w.pic && kind !== 'word' ? `<span class="wz-pic" aria-hidden="true">${wordPictureSvg(w.pic)}</span>` : '';
       // 4-5: one box per letter, so the child sees how long the word is before it shows
       const word = kind === 'pic'
-        ? `<span class="wz-word wz-slots${showWord ? '' : ' hidden-word'}" aria-hidden="true">${[...w.word].map((ch) => `<span class="wz-slot"><span class="wz-ch">${ch}</span></span>`).join('')}</span>`
-        : `<span class="wz-word" aria-hidden="true">${w.word}</span>`;
+        ? `<span class="wz-word wz-slots${showWord ? '' : ' hidden-word'}" aria-hidden="true">${[...big(w.word)].map((ch) => `<span class="wz-slot"><span class="wz-ch">${ch}</span></span>`).join('')}</span>`
+        : `<span class="wz-word" aria-hidden="true">${big(w.word)}</span>`;
       const inner = `${check}${pic}${word}`;
       if (kind === 'pic') {
         const b = document.createElement('button');
@@ -458,11 +462,11 @@ export function createWoordzoeker(shell) {
       if (game.hint && game.hint.word === k) game.hint = null;
       const left = game.p.words.length - game.found.length;
       game.said = 'woordzoeker.found';
-      game.sayArgs = { word: game.p.words[k].word };
+      game.sayArgs = { word: named(game.p.words[k].word) };
       sfx.chime();
       render();
       const extra = left === 0 ? '' : left === 1 ? t('woordzoeker.leftOne') : t('woordzoeker.left', { n: left });
-      say(`${t('woordzoeker.found', { word: game.p.words[k].word })}${extra ? ` ${extra}` : ''}`);
+      say(`${t('woordzoeker.found', { word: named(game.p.words[k].word) })}${extra ? ` ${extra}` : ''}`);
       if (left === 0) {
         game.done = true;
         record(game); // saved at once: leaving during the moment before the card keeps the stars
@@ -524,7 +528,7 @@ export function createWoordzoeker(shell) {
       const b = cellBtn(r, c);
       b?.classList.add('start');
       b?.setAttribute('aria-pressed', 'true');
-      say(t('woordzoeker.start', { ch: game.p.grid[r][c] }));
+      say(t('woordzoeker.start', { ch: big(game.p.grid[r][c]) }));
       return;
     }
     const a = game.pending;
