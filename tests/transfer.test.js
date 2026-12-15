@@ -184,7 +184,7 @@ test('sanitizing drops anything of the wrong shape and never throws', () => {
       vier: { setup: { board: 'big', deep: { no: 1 } }, tokens: Array(40).fill('a'), fn: () => 1 },
       klok: 'not an object',
     },
-    settings: { muted: 'yes', lang: 'fr' },
+    settings: { muted: 'yes', lang: 'xx' },
   };
   const clean = sanitizePayload(evil);
   assert.deepEqual(clean.games.bubbels.stars, { 1: 3, 4: 1e6 });

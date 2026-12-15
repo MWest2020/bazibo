@@ -44,6 +44,7 @@ import {
   digital12,
   phrase24,
   partWord,
+  partAlone,
   dayPart,
   stepDigit,
   ALARM_TIERS,
@@ -634,7 +635,7 @@ export function createKlok(shell) {
       const day = (((target % 1440) + 1440) % 1440);
       const am = day % 720;
       const pm = am + 720;
-      why = `${why} ${t('klok.why24', { a: digital(am, { h24: true }), aPart: dayPartWord(am), b: digital(pm, { h24: true }), bPart: dayPartWord(pm) })}`;
+      why = `${why} ${t('klok.why24', { a: digital(am, { h24: true }), aPart: partAlone(am, getLang()), b: digital(pm, { h24: true }), bPart: partAlone(pm, getLang()) })}`;
     }
     return why;
   }
@@ -712,7 +713,7 @@ export function createKlok(shell) {
     const k = it.kind;
     if (k === 'setP') box.append(span('klok-lead', t('klok.dig.setP')), span('klok-target', capital(phrase(it.target, lang))));
     else if (k === 'write24') box.append(span('klok-lead', t('klok.dig.write24')), span('klok-target', capital(phrase24(it.target, lang))));
-    else if (k === 'clock24') box.append(span('klok-lead', t('klok.dig.clock24')), span('klok-target', t('klok.dig.partIs', { part: partWord(it.target, lang) })));
+    else if (k === 'clock24') box.append(span('klok-lead', t('klok.dig.clock24')), span('klok-target', t('klok.dig.partIs', { part: partAlone(it.target, lang) })));
     else box.append(span('klok-target small', t(`klok.dig.${k === 'say24' ? 'say' : k}`)));
   }
 
@@ -840,7 +841,7 @@ export function createKlok(shell) {
     if (k === 'alarm' ? alarm24() : digIs24(k)) {
       const am = it.target % 720;
       const pm = am + 720;
-      const why = t('klok.why24', { a: d24(am), aPart: dayPartWord(am), b: d24(pm), bPart: dayPartWord(pm) });
+      const why = t('klok.why24', { a: d24(am), aPart: partAlone(am, lang), b: d24(pm), bPart: partAlone(pm, lang) });
       return { text: `${t('klok.dig.is', { dig: d24(it.target), say: phrase24(it.target, lang) })} ${why}`, art: pair(d24(it.target)) };
     }
     return { text: `${t('klok.dig.is', { dig: digital12(it.target), say: phrase(it.target, lang) })} ${explain(it.target)}`, art: pair(digital12(it.target)) };

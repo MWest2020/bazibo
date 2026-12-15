@@ -202,8 +202,8 @@ export function money(cents, lang = 'nl', { decimals = false, currency = 'eur' }
   const r = c % 100;
   const usd = cleanCurrency(currency) === 'usd';
   const num = r === 0 && !decimals ? `${e}` : `${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
-  // German writes the sign after the number, for dollars too ("2,50 $")
-  if (lang === 'de') return `${num}\u00a0${usd ? '$' : '€'}`;
+  // German, French and Spanish write the sign after the number, for dollars too ("2,50 $")
+  if (lang === 'de' || lang === 'fr' || lang === 'es') return `${num}\u00a0${usd ? '$' : '€'}`;
   // dollars: "$2.50" in English, "$\u00a02,50" in Dutch (as a Dutch shop writes a foreign price)
   const sign = usd ? (lang === 'en' ? '$' : '$\u00a0') : '€\u00a0';
   return `${sign}${num}`;

@@ -146,10 +146,14 @@ WORDS = {
     "nl": ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"],
     "en": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
     "de": ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"],
+    "fr": ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"],
+    "es": ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"],
 }
 # what the page must say, per language (German: only what its smoke parts use, deutsch_*)
 TEXT = {
     "de": {"ask": r"Wie viel ist (\w+) mal (\w+)\?"},
+    "fr": {"ask": r"Combien font (\w+) fois (\w+)\s\?"},
+    "es": {"ask": r"¿Cuánto es (\w+) por (\w+)\?"},
     "nl": {"ok": "Oké", "promise": "Geen reclame. Nooit.", "tile": "Bubbels schieten", "soon": "Komt eraan!",
            "more": "Meer levels", "wrong": "Dat klopt niet", "ask": r"Hoeveel is (\w+) keer (\w+)\?",
            "settings": "Instellingen", "puzzles": "Puzzels", "stars3": "3 van 3", "dogWin": "Super!",
@@ -29922,19 +29926,19 @@ def de_context(browser, w, h, flags=DE_FLAGS, locale="de-DE", csp=True):
     return ctx
 
 
-def de_fit(page, label, problems, root=None, shot=None):
+def de_fit(page, label, problems, root=None, shot=None, lang="de"):
     got = page.evaluate(DE_FIT, root)
     if got.get("none"):
         problems.append(f"{label}: nothing to check ({got['none']} not in view)")
         return
-    if got["lang"] != "de":
-        problems.append(f"{label}: html lang is {got['lang']!r}, not 'de'")
+    if got["lang"] != lang:
+        problems.append(f"{label}: html lang is {got['lang']!r}, not {lang!r}")
     if got["over"]:
-        problems.append(f"{label}: German text sticks out: {got['over'][:4]}")
+        problems.append(f"{label}: {lang} text sticks out: {got['over'][:4]}")
     if got["page"] > 1:
         problems.append(f"{label}: the page scrolls sideways by {got['page']}px")
     if shot:
-        page.screenshot(path=str(SHOTS / f"de-{shot}.png"))
+        page.screenshot(path=str(SHOTS / f"{lang}-{shot}.png"))
 
 
 def de_close_card(page):
@@ -30060,6 +30064,129 @@ def deutsch_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Français and Español (release flags taal-fr, taal-es; docs/reference/i18n-fr-es.md) ----------
+# A preview ('test'): the app in French and in Spanish, the word games hidden. The parts turn the flags on for their
+# page (?test only); talen_off forces them off. The same checks as German's (de_fit), per language.
+FR_ES = (("fr", "fr-FR"), ("es", "es-ES"))
+FR_ES_ON = {"taal-fr": True, "taal-es": True}
+WORD_GAMES_ALL = ("letters", "woordzoeker", "zweeds")  # all three: German's own words (woorden-de) never show one in French or Spanish
+
+
+def talen_off(browser, base, problems):
+    """While 'taal-fr' and 'taal-es' are off (what players get while they are 'test'): a French or Spanish
+    device gets the old fallback, ?lang=fr and ?lang=es do nothing, Settings shows no Français or Español,
+    and the word games keep their tiles."""
+    for lang, locale in FR_ES:
+        ctx = browser.new_context(locale=locale, viewport={"width": 390, "height": 844})
+        ctx.add_init_script(release_on({"taal-fr": False, "taal-es": False}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for url in ("/index.html?test", f"/index.html?test&lang={lang}"):
+            start_page(page, base + url, f"{lang} off")
+            got = page.evaluate("document.documentElement.lang")
+            if got not in ("nl", "en"):
+                problems.append(f"{lang} off {url}: the app speaks {got!r} while the flag is off")
+        shown = page.evaluate(DE_TILES)
+        for gid in WORD_GAMES_ALL:
+            if gid not in shown:
+                problems.append(f"{lang} off: {gid} has no tile while the flag is off")
+        page.click("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        langs = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => b.dataset.lang)")
+        if "fr" in langs or "es" in langs:
+            problems.append(f"{lang} off: Settings shows the languages {langs}")
+        if errors:
+            problems.append(f"{lang} off: page errors {errors[:2]}")
+        ctx.close()
+
+
+def talen_layouts(browser, base, problems):
+    """The app in French and in Spanish (flags on) on a French or Spanish device, under the real CSP: the html
+    lang; Settings shows Français and Español, the device's one pressed, and (at 390) switches to Dutch and back
+    (the word games' tiles come back, then leave again); no word game has a tile; at 320x568 the home screen,
+    Settings, Over Bazibo, every game's first card and menu (the fold opened), the parental gate (answered in
+    words), the offer and Bubbels' win card: no word sticks out of its box or past the screen, nothing scrolls
+    sideways; no CSP complaint. Screenshots shots/fr-*.png, shots/es-*.png."""
+    for lang, locale in FR_ES:
+        for w, h in ((320, 568), (390, 844)):
+            ctx = de_context(browser, w, h, flags=FR_ES_ON, locale=locale)
+            ctx.add_init_script(DE_CSP)
+            page = ctx.new_page()
+            errors = []
+            csp = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: csp.append(m.text) if m.text.startswith("CSP ") else None)
+            at = f"{lang} {w}x{h}"
+            start_page(page, base + "/index.html?test", at)
+            de_fit(page, f"{at} home", problems, root="#screen-home", shot=f"home-{w}", lang=lang)
+            games = page.evaluate(DE_TILES)
+            if len(games) < 30:
+                problems.append(f"{at}: only {len(games)} game tiles in view: {games}")
+            for gid in WORD_GAMES_ALL:
+                if gid in games:
+                    problems.append(f"{at}: the word game {gid} has a tile in {lang}")
+            page.click("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+            pressed = dict(page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => [b.dataset.lang, b.getAttribute('aria-pressed')])"))
+            if pressed.get(lang) != "true" or "fr" not in pressed or "es" not in pressed:
+                problems.append(f"{at}: the language buttons are {pressed}")
+            de_fit(page, f"{at} settings", problems, shot=f"settings-{w}", lang=lang)
+            if w == 390:
+                page.click("[data-lang='nl']")
+                page.wait_for_function("document.documentElement.lang === 'nl'")
+                back = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
+                for gid in WORD_GAMES_ALL:
+                    if gid not in back:
+                        problems.append(f"{at}: back in Dutch, {gid} has no tile")
+                page.click(f"[data-lang='{lang}']")
+                page.wait_for_function(f"document.documentElement.lang === '{lang}'")
+                again = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
+                for gid in WORD_GAMES_ALL:
+                    if gid in again:
+                        problems.append(f"{at}: in {lang} again, {gid} still has a tile")
+            page.click("#btn-about")
+            page.wait_for_selector("#screen-about.active")
+            de_fit(page, f"{at} about", problems, shot=f"about-{w}", lang=lang)
+            if w == 320:
+                for gid in games:
+                    start_page(page, base + "/index.html?test", f"{at} {gid}")
+                    page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+                    page.click(f"#tile-{gid}")
+                    page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=8000)
+                    page.wait_for_timeout(250)
+                    if page.is_visible("#overlay"):
+                        de_fit(page, f"{at} {gid} card", problems, root="#overlay", shot=f"{gid}-card-{w}", lang=lang)
+                        de_close_card(page)
+                    de_fit(page, f"{at} {gid}", problems, root=".screen.active", shot=f"{gid}-{w}", lang=lang)
+                    if unfold(page):
+                        de_fit(page, f"{at} {gid} fold", problems, root=".screen.active", lang=lang)
+            start_page(page, base + "/index.html?test", f"{at} gate")
+            page.click("#btn-settings")
+            page.click("#btn-transfer")
+            page.wait_for_selector(".gate-input")
+            de_fit(page, f"{at} gate", problems, root="#overlay", shot=f"gate-{w}", lang=lang)
+            solve_gate(page, lang)
+            page.wait_for_selector("#screen-transfer.active", timeout=5000)
+            de_fit(page, f"{at} transfer", problems, root="#screen-transfer", lang=lang)
+            start_page(page, base + "/index.html?test", f"{at} offer")
+            page.evaluate("window.__bubbels.offer()")
+            page.wait_for_selector("#overlay:not([hidden])")
+            de_fit(page, f"{at} offer", problems, root="#overlay", shot=f"offer-{w}", lang=lang)
+            de_close_card(page)
+            page.evaluate("window.__bubbels.play(0)")
+            page.wait_for_function("window.__bubbels.state().phase === 'aim'", timeout=4000)
+            page.evaluate("window.__bubbels.clear()")
+            page.wait_for_selector("#overlay:not([hidden])", timeout=6000)
+            page.wait_for_timeout(300)
+            de_fit(page, f"{at} bubbels win", problems, root="#overlay", shot=f"bubbels-win-{w}", lang=lang)
+            if csp:
+                problems.append(f"{at}: the CSP blocked {sorted(set(csp))[:3]}")
+            if errors:
+                problems.append(f"{at}: page errors {errors[:2]}")
+            ctx.close()
+
+
 def deutsch_a11y(browser, base, problems):
     """axe-core on the app in German: the home screen, Settings, Over Bazibo, the gate, the offer and
     every game's first screen, each with the html lang "de" (and every lang attribute a real
@@ -30084,7 +30211,7 @@ def deutsch_a11y(browser, base, problems):
 
     def check(name):
         langs = page.evaluate("[document.documentElement.lang, ...[...document.querySelectorAll('[lang]')].map((e) => e.lang)]")
-        if langs[0] != "de" or any(l not in ("nl", "en", "de") for l in langs):
+        if langs[0] != "de" or any(l not in ("nl", "en", "de", "fr", "es") for l in langs):
             problems.append(f"deutsch a11y {name}: lang attributes {sorted(set(langs))}, the page's {langs[0]!r}")
         axe_check(page, name, src, found)
 
@@ -30371,7 +30498,7 @@ def groot_scherm_4k(browser, base, problems):
     groot_scherm(browser, base, problems, (3840, 2160, 1), "4k")
 
 
-PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
+PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (talen_off, talen_layouts),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "groot-breed": (groot_scherm_unchanged, groot_breed_1080p, groot_breed_4k, groot_breed_portrait),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
@@ -30710,6 +30837,8 @@ FULL_RUN = [
     ("deutsch_off", deutsch_off),
     ("deutsch_layouts", deutsch_layouts),
     ("deutsch_a11y", deutsch_a11y),
+    ("talen_off", talen_off),
+    ("talen_layouts", talen_layouts),
     ("groot_scherm_unchanged", groot_scherm_unchanged),
     ("groot_scherm_1080p", groot_scherm_1080p),
     ("groot_scherm_4k_2x", groot_scherm_4k_2x),

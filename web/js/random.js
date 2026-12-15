@@ -242,3 +242,39 @@ addStrings({
     'random.lead': 'In der Vollversion gibt es endlos viele neue Rätsel.',
   },
 });
+
+// ---- French and Spanish (release flags 'taal-fr', 'taal-es'; the glossary is docs/reference/i18n-fr-es.md) ----
+addStrings({
+  fr: {
+    'random.play': 'Hasard',
+    'random.solved': '{n} résolus',
+    'random.done': '{n} réussis',
+    'random.ariaDone': 'Au hasard, {n} réussis',
+    'random.jump': 'Hasard',
+    'random.full': 'Version complète',
+    'random.aria': 'Casse-tête au hasard, {n} résolus',
+    'random.lockedAria': 'Casse-têtes au hasard, version complète',
+    'random.title': 'Au hasard',
+    'random.busy': 'Je prépare un nouveau casse-tête…',
+    'random.new': 'Un autre',
+    'random.same': 'Encore le même',
+    'random.error': 'Je n’ai pas réussi à préparer un casse-tête. Essaie encore.',
+    'random.lead': 'Dans la version complète, tu as de nouveaux casse-têtes à l’infini.',
+  },
+  es: {
+    'random.play': 'Al azar',
+    'random.solved': '{n} resueltos',
+    'random.done': '{n} superados',
+    'random.ariaDone': 'Al azar, {n} superados',
+    'random.jump': 'Al azar',
+    'random.full': 'Versión completa',
+    'random.aria': 'Puzle al azar, {n} resueltos',
+    'random.lockedAria': 'Puzles al azar, versión completa',
+    'random.title': 'Al azar',
+    'random.busy': 'Preparando un puzle nuevo…',
+    'random.new': 'Otro',
+    'random.same': 'El mismo otra vez',
+    'random.error': 'Algo no ha funcionado al preparar un puzle. Prueba otra vez.',
+    'random.lead': 'En la versión completa tienes puzles nuevos sin fin.',
+  },
+});

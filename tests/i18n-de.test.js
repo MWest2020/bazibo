@@ -123,7 +123,7 @@ test('a missing German key falls back to English, then Dutch', () => {
 test('setLang takes any language with a table; which one a player gets is pickLang and Settings, both through the flag', () => {
   setLang('de');
   assert.equal(getLang(), 'de');
-  setLang('fr');
+  setLang('xx');
   assert.equal(getLang(), 'de', 'no table, no switch');
   setLang('nl');
 });

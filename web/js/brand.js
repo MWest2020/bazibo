@@ -5,6 +5,6 @@
 // gazebo: the little roof in the logo's b (web/js/logo.js). `lore` is the one quiet line about the name.
 export const BRAND = Object.freeze({
   name: 'Bazibo',
-  tagline: Object.freeze({ nl: 'Spelen en leren, zonder reclame', en: 'Play and learn, no ads', de: 'Spielen und lernen, ohne Werbung' }),
-  lore: Object.freeze({ nl: 'Bazibo: “bāzi” betekent spel', en: 'Bazibo: “bāzi” means play', de: 'Bazibo: „bāzi“ heißt Spiel' }),
+  tagline: Object.freeze({ nl: 'Spelen en leren, zonder reclame', en: 'Play and learn, no ads', de: 'Spielen und lernen, ohne Werbung', fr: 'Jouer et apprendre, sans pub', es: 'Jugar y aprender, sin anuncios' }),
+  lore: Object.freeze({ nl: 'Bazibo: “bāzi” betekent spel', en: 'Bazibo: “bāzi” means play', de: 'Bazibo: „bāzi“ heißt Spiel', fr: 'Bazibo\u00a0: «\u00a0bāzi\u00a0» veut dire jeu', es: 'Bazibo: «bāzi» significa juego' }),
 });
