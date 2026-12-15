@@ -130,6 +130,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'about') return 'settings';
   if (screen === 'sections') return 'settings'; // Onderdelen op het beginscherm (flag 'ouders-secties')
   if (screen === 'speeltijd') return 'settings'; // Rustig stoppen (flag 'ouders-speeltijd')
+  if (screen === 'voorlezen') return 'settings'; // Voorlezen (flag 'voorlezen')
   if (screen === 'home') return 'exit';
   return 'home';
 }

@@ -29,7 +29,8 @@
 //                 onlyFree: true,         // Alleen gratis spellen: a parent hid the full version's choices (free-only.js
 //                                         // setFreeChoice, flag 'ouders-gratis'; none = off); this device only, never transferred
 //                 playTime: 20,           // Rustig stoppen: minutes a parent chose (speeltijd.js, flag 'ouders-speeltijd'; 0/none = off)
-//                 playEnded: 1797… },     // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
+//                 playEnded: 1797…,       // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
+//                 readAloud: 'aan' | 'auto' },  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
@@ -287,6 +288,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   // Rustig stoppen chosen or ended meanwhile (only a parent's choice and the card's time are in the session)
   if (typeof session.settings?.playTime === 'number') out.settings = { ...out.settings, playTime: session.settings.playTime };
   if (typeof session.settings?.playEnded === 'number') out.settings = { ...out.settings, playEnded: session.settings.playEnded };
+  // Voorlezen chosen meanwhile (only a parent's choice is in the session)
+  if (typeof session.settings?.readAloud === 'string') out.settings = { ...out.settings, readAloud: session.settings.readAloud };
   // sections switched on or off meanwhile (only a parent's choice is in the session)
   // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
   if (Array.isArray(session.settings?.hiddenSections)) {
@@ -494,6 +497,18 @@ export function savePlayEnded(ms) {
   if (!Number.isFinite(ms) || ms < 0) return;
   save.settings = { ...save.settings, playEnded: ms };
   persist();
+}
+
+/** Voorlezen (voorlezen.js, flag 'voorlezen'): a parent's choice, 'uit', 'aan' or 'auto' (voorlezen.js readChoice
+ *  cleans it). This device only, never in a transfer, like the theme. */
+export function loadReadAloud() {
+  return save.settings.readAloud;
+}
+
+export function saveReadAloud(choice) {
+  if (!['uit', 'aan', 'auto'].includes(choice)) return;
+  save.settings = { ...save.settings, readAloud: choice };
+  persist(); // not settingsTouched, like the theme
 }
 
 /** Onderdelen op het beginscherm (sections.js, flag 'ouders-secties'): the sections a parent switched off on this

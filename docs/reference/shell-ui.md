@@ -117,6 +117,45 @@ everything under it is `inert`, the gate's card shows over it. For `REST_MS` (30
 on it again. Kept as `settings.playTime` and `settings.playEnded` ([save data](save-data.md)), this device only, never
 in a transfer or sent; with the flag off nothing is built and a stored choice does nothing. Smoke `speeltijd_flow`.
 
+## Voorlezen
+
+Read aloud for children who do not read well (yet): a request of Ipse de Bruggen (day care for clients with a mild to
+moderate intellectual disability), forwarded by Mark on 15 Dec 2026 with "Kunnen we dit maken, en afschermen in het
+ouder / setting portaal?"; flag `'voorlezen'`, `'test'` until Mark's "live". It is the one exception to "no spoken
+voice" ([hard rules](hard-rules.md)).
+
+- **Settings.** Nothing of it is in `index.html`: `web/js/voorlezen-ui.js` builds the block in Settings (with the
+  tiles: Voorlezen in Voor ouders, marked "ouder") and the screen `screen-voorlezen` behind the parental gate: Uit
+  (the default), Aan, and Aan, en meteen voorlezen; the device's voice by name with Probeer de stem, or, without a voice
+  for the app's language, a line why there is no button and where a parent can add a voice (the device's speech or
+  text-to-speech settings). main.js calls it only with the flag on. Kept as `settings.readAloud`
+  ([save data](save-data.md)), this device only, never in a transfer.
+- **Where the button is.** On every game's how-to card (`showOverlay({ …, speak: true })`, under the title: it reads
+  title, text and steps), in the header of every play screen with a line that tells the child what to do
+  (`PLAY_LINES` in `web/js/voorlezen.js`: the status line, Kaartpuzzel's question, Planeten's question, a Verhalen
+  page, a Dierenweetjes card; top right, a spacer there gives up its place, four buttons are compact on phones), and
+  under the explanation in the menus of Schaken, Tijgers en geitjes and Ludo (`speakerFor`). A brand fill with white
+  (7.2:1), 60 px on a card and in a menu, the header's icon size elsewhere; one tap reads, a second tap (Stop) stops.
+  The large-screen tier scales it like everything else (`groot.css`).
+- **What is never read.** The parental gate, an offer, a price, Settings' own texts (only the trial sentence), and
+  nothing in Papegaai (a voice from the device would end up in the child's recording). Games with no line on their
+  play screen (`NO_PLAY_LINE`: Bubbels, Slangetje, Kleurplaten, Tekenen, Egeltje, Disco, Papegaai) have no header
+  button; Slangetje and Egeltje still have it on their how-to card.
+- **The voice.** `speechSynthesis` with the app's language (`nl-NL`, `de-DE`, `en-GB`, then any voice of that
+  language), only a voice with `localService` (Chrome's "Google …" voices send the text to a server and are never
+  used), at 0.9 of the device's pace, in pieces of at most `CHUNK` characters (some engines stop a long utterance).
+  No network, nothing counted. It stops when the card closes (any way), on a new screen, on a language change, in the
+  background and on `pagehide`. "Aan, en meteen voorlezen" reads a how-to card as it opens (in the tap that opened the
+  game, so iOS lets it speak).
+- **The apps.** The flag is `'test'`, so the apps do not have it yet. iOS's WKWebView has `speechSynthesis` with the
+  device's voices. Android's WebView often has the object but no voices (the system's text-to-speech is not wired
+  into it): then the button stays away and Settings says why. Speaking there would need a native text-to-speech
+  plugin, which the hard rule on native additions does not allow without Mark.
+
+Pure part and the reader: `tests/voorlezen.test.js`. Smoke `voorlezen_flow` (a stand-in voice: the gate, the choices,
+Treintje's card and header, Woordzoeker read at once, Schaken's menu in English, no voice) and `voorlezen_headers`
+(the header button on every play screen at 320x568, 390x844, 844x390 and 1920x1080).
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings

@@ -195,6 +195,7 @@ export function createSps(shell) {
       shell.showOverlay({
         art: rulesSvg(),
         title: t('sps.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t('sps.how'),
         buttons: [
           [

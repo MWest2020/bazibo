@@ -104,6 +104,12 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - No spoken voice in any game: no speech synthesis, no recorded voices (children did not like the
   robot voice); do not add speech back, recorded or generated, without Mark. (Papegaai plays back the
   child's own recording; DJ-set's synthesised pads and on-device scratch sample are sounds, not speech.)
+  The one exception, Mark's of 15 Dec 2026 for a day care's clients who read less well: Voorlezen
+  (`web/js/voorlezen.js`, flag `'voorlezen'`), off by default, turned on only by a grown-up in Settings
+  behind `askParent`; it reads only a how-to card, a play screen's instruction line and a menu's
+  explanation, when tapped (or a how-to card as it opens, if chosen); never the gate, an offer or a
+  price, never in Papegaai; the device's own on-device voice only (`localService`), nothing sent or kept
+  ([hard rules in full](docs/reference/hard-rules.md)).
   Sounds follow the sound setting, and music and sound stop on leaving and in the background.
 
 ### Purchase, codes, partner APK
