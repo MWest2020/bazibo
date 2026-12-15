@@ -4418,6 +4418,9 @@ def dammen_flow(browser, base, problems):
     by taps; a near tap goes to the nearest movable piece; the Android back button."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
+    # Tafelstand off, as a kill leaves it (live since Mark's "alles mag live", 15 Dec 2026): this part checks the together
+    # game's undo in its place; the part tafelstand plays the button (an undo that is off then gives up its place)
+    ctx.add_init_script(release_on({"tafelstand": False}))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -11569,6 +11572,9 @@ def km_open(page, base):
     start_page(page, base + "/index.html?test", "start")
 
 
+KAART_DE_OFF = {"kaart-de": False}  # Germany off, as a kill leaves it (kaart_de has it on)
+
+
 def kaart_flow(browser, base, problems):
     """Kaartpuzzel at 390x844 in Dutch with real input: the tile in Leren opens the menu on the
     child's own country (Nederland on an nl-NL device), the other rounds of that map offer only OK
@@ -11578,8 +11584,10 @@ def kaart_flow(browser, base, problems):
     free part offers only OK; "Waar ligt...?" on the free continents with two wrong taps (the right
     one glows, no more mistakes after that); "Ander land" picks the United States (kept after a
     reload); an en-US device starts on the United States, en-GB on the United Kingdom, nl-BE and
-    de-DE on no country at all. Nothing from outside, nothing spoken."""
+    de-DE on no country at all. Nothing from outside, nothing spoken. Germany (kaart-de, live since Mark's "alles mag
+    live", 15 Dec 2026) is forced off here, as a kill leaves it; kaart_de checks it on."""
     ctx = km_context(browser, 390, 844)
+    ctx.add_init_script(release_on(KAART_DE_OFF))
     page = ctx.new_page()
     cdp = ctx.new_cdp_session(page)
     errors, foreign = [], []
@@ -11774,6 +11782,7 @@ def kaart_flow(browser, base, problems):
                                             ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"]),
                                             ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"])):
         ctx = km_context(browser, 390, 844, locale=locale)
+        ctx.add_init_script(release_on(KAART_DE_OFF))
         if locale == "de-DE":
             ctx.add_init_script(release_on({"taal-de": False}))  # the app in Dutch on a German device (German is live since 8 Dec 2026; deutsch covers it)
         page = ctx.new_page()
@@ -12871,7 +12880,7 @@ def donker_a11y(browser, base, problems):
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
-TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False}  # Beginscherm off: this part counts the tiles (secties_flow has it on)
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False, "ouders-speeltijd": False}  # Beginscherm and Speeltijd off: this part counts the tiles (secties_flow and speeltijd_flow have them on)
 TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
           "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 
@@ -14228,7 +14237,9 @@ def keuken_flow(browser, base, problems):
     ("Klaar! Eet smakelijk!") with a stir. Then the full version: a 6-7 "which dish?" round and an 8-10
     round (steps in order, where from, the odd one out) by real taps, each kind greeted with its own
     question and with one tap that does not fit first."""
-    ctx, page, errors, foreign = ke_context(browser, base)
+    # the toddler rule forced off, as a kill leaves it (live since Mark's "alles mag live", 15 Dec 2026): this part counts the
+    # pictures of the classic 3-5 fill; the part `peuterregel` plays the rule
+    ctx, page, errors, foreign = ke_context(browser, base, flags={"peuterregel": False})
     name = page.inner_text("#tile-keuken .tile-name").replace("­", "").strip()
     if name != "Keukentje":
         problems.append(f"keuken: the tile says {name!r}")
@@ -29659,7 +29670,9 @@ def woorden_meer(browser, base, problems):
 # The parts below turn it on for their page (?test only), so they keep checking German after a kill;
 # deutsch_off forces it off.
 DE_ON = {"taal-de": True}
-DE_FLAGS = {**DE_ON}
+# step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
+# as a kill leaves them, so every word game still waits here; woorden_de checks them on
+DE_FLAGS = {**DE_ON, "woorden-de": False}
 DE_WORD_GAMES = ("letters", "woordzoeker", "zweeds")
 # what sticks out: a box with text whose content is wider than the box (the innermost one), anything
 # with text past the screen's edge (not inside a sideways scroller), and sideways scroll of the page

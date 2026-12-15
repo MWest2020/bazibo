@@ -19,7 +19,7 @@
 ## House style (`bubbels-stijl`)
 
 Issue #278, Mark's "Als het kan, graag" (reply to the digest of 14 Dec 2026); behind the release flag
-`'bubbels-stijl'`, `'test'` (the acceptance site and previews only) until he says `bubbels-stijl live`.
+`'bubbels-stijl'`, `'test'` (the acceptance site and previews only) until Mark's "alles mag live" (15 Dec 2026), `true` since.
 
 - **Bubbles**: flat circles with one soft inner edge and an outline (`drawFlatBubble`, `FLAT_COLORS` in
   `web/js/bubble-art.js`): no gradient, gloss, rainbow or sparkles; the same six colours by name and order,

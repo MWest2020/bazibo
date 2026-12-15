@@ -25,7 +25,7 @@ in `art.js`, the screen in `picturedoku.js`).
 **A fresh puzzle once the levels are done?** (Mark's mail of 8 Dec 2026: "als elke keer een andere
 puzzel zou als je de levels hebt uitgespeeld de default moeten zijn", built first for the word games, see
 [Woordzoeker](woordzoeker.md)). Asked in issue #269 whether Picturedoku should do it too, also for free, Mark answered
-"Doe maar" (reply to the digest, 14 Dec 2026). With the release flag `'doku-meer'` (`'test'` until his "live";
+"Doe maar" (reply to the digest, 14 Dec 2026). With the release flag `'doku-meer'` (live since Mark's "alles mag live" (15 Dec 2026);
 shared with Dogudoku): once every free puzzle of a size has stars, that
 size's random card opens without the full version (`freeSizeDone` in `web/js/random.js`), and the win card of a free
 puzzle of that size offers "Nog een" (`random.new`) first. Every size has free puzzles, so each can open this way; the
