@@ -109,7 +109,8 @@ def dancers() -> str:
 
 
 def qr_svg() -> str:
-    """The QR code as one path, no quiet zone of its own (the white card around it is wider than 4 modules)."""
+    """The QR code as one path, no quiet zone of its own: the white card's padding (1.9 rem round 11.2 rem,
+    a 25-module code) is the quiet zone, over 4 modules as ISO/IEC 18004 asks."""
     import segno
     qr = segno.make(URL, error="q", micro=False)
     return qr.svg_inline(scale=1, border=0, dark="#1d1a47", light=None, omitsize=True)
@@ -278,19 +279,17 @@ def check(pdf: Path, fmt: str, slug: float, gs: str, work: Path) -> dict:
                 walk(x.get("/Resources"), seen)
     walk(page.get("/Resources"), set())
 
-    # images: their effective resolution where placed (pypdf's image list with the page's CTM is
-    # not exposed, so pdfimages -list from poppler when it is there; else the pixel size only)
+    # images: their effective resolution where placed, from poppler's pdfimages -list
     images = []
     pdfimages = shutil.which("pdfimages")
     if not pdfimages:
         raise SystemExit("pdfimages (poppler-utils) is needed to check the image resolution")
-    if pdfimages:
-        lines = subprocess.run([pdfimages, "-list", str(pdf)], capture_output=True, text=True, check=True).stdout.splitlines()[2:]
-        for ln in lines:
-            c = ln.split()
-            if c[2] == "smask":
-                continue
-            images.append({"px": f"{c[3]}x{c[4]}", "color": c[5], "dpi": min(int(c[12]), int(c[13]))})
+    lines = subprocess.run([pdfimages, "-list", str(pdf)], capture_output=True, text=True, check=True).stdout.splitlines()[2:]
+    for ln in lines:
+        c = ln.split()
+        if c[2] == "smask":
+            continue
+        images.append({"px": f"{c[3]}x{c[4]}", "color": c[5], "dpi": min(int(c[12]), int(c[13]))})
 
     png = work / f"{pdf.stem}-600.png"
     render_png(gs, pdf, png, 600)
@@ -298,12 +297,15 @@ def check(pdf: Path, fmt: str, slug: float, gs: str, work: Path) -> dict:
     found = [b.text for b in zxingcpp.read_barcodes(img) if b.format == zxingcpp.BarcodeFormat.QRCode]
     # also a small render, as a phone held at a distance would see it
     small = img.resize((img.width // 8, img.height // 8), Image.LANCZOS)
-    found_small = [b.text for b in zxingcpp.read_barcodes(small)]
+    found_small = [b.text for b in zxingcpp.read_barcodes(small) if b.format == zxingcpp.BarcodeFormat.QRCode]
     png.unlink()
     return {"file": pdf.name, "page_mm": size, "want_mm": want, "trim_mm": trim,
             "size_ok": abs(size[0] - want[0]) < 0.3 and abs(size[1] - want[1]) < 0.3,
-            "fonts": sorted(fonts), "fonts_unembedded": sorted(unembedded),
-            "images": images, "images_ok": all(i["dpi"] >= 300 for i in images),
+            # the three faces (Fredoka 600, Nunito 700 and 900) must be there: a Ghostscript without
+            # its CMaps drops all text and would otherwise pass with no fonts at all
+            "fonts": sorted(fonts), "fonts_unembedded": sorted(unembedded), "fonts_ok": len(fonts) == 3 and not unembedded,
+            # the screenshot must be in it (a missing --shot would leave the tablet blank)
+            "images": images, "images_ok": bool(images) and all(i["dpi"] >= 300 for i in images),
             "qr": found, "qr_75dpi": found_small, "qr_ok": found == [URL] and found_small == [URL]}
 
 
@@ -318,13 +320,17 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     if not args.gs:
         raise SystemExit("Ghostscript is needed for the previews and the QR check (--gs)")
+    if args.shot and not args.shot.expanduser().is_file():
+        raise SystemExit(f"--shot: no such file: {args.shot}")
+    if args.icc and not args.icc.expanduser().is_file():
+        raise SystemExit(f"--icc: no such file: {args.icc}")
     with tempfile.TemporaryDirectory(prefix="flyer-") as tmp:
         work = Path(tmp)
-        shot = args.shot or out / "bazibo-nl-tablet-home.png"
+        shot = args.shot.expanduser() if args.shot else out / "bazibo-nl-tablet-home.png"
         if not args.shot:
             shoot(shot)
         pdfs = print_pdfs(work, shot)
-        cmyk = bool(args.icc and args.icc.exists())
+        cmyk = bool(args.icc)
         if not cmyk:
             print("No CMYK profile (--icc): the PDFs stay sRGB; the printer converts them.", file=sys.stderr)
         report = []
@@ -335,7 +341,7 @@ def main() -> None:
             finals = [final_rgb]
             if cmyk:
                 final_cmyk = out / f"{name}-cmyk.pdf"
-                to_cmyk(args.gs, args.icc, rgb, final_cmyk)
+                to_cmyk(args.gs, args.icc.expanduser(), rgb, final_cmyk)
                 set_boxes(final_cmyk, fmt, slug)
                 finals.append(final_cmyk)
             if not slug:
@@ -343,7 +349,7 @@ def main() -> None:
             for f in finals:
                 report.append(check(f, fmt, slug, args.gs, work))
         (out / "checks.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
-        bad = [r["file"] for r in report if not (r["size_ok"] and not r["fonts_unembedded"] and r["images_ok"] and r["qr_ok"])]
+        bad = [r["file"] for r in report if not (r["size_ok"] and r["fonts_ok"] and r["images_ok"] and r["qr_ok"])]
         for r in report:
             print(f"{r['file']}: {r['page_mm'][0]}x{r['page_mm'][1]} mm, fonts {len(r['fonts'])} "
                   f"(not embedded: {r['fonts_unembedded'] or 'none'}), images {[i['dpi'] for i in r['images']]} dpi, qr {r['qr']}")
