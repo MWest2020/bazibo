@@ -779,7 +779,7 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   animation: pop-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .card h2 { margin: 6px 0 6px; font-size: 2.2rem; font-weight: var(--bz-weight-brand); color: var(--bz-brand); }
-.card p { margin: 0 0 20px; font-size: 1.15rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; }
+.card p { margin: 0 0 20px; font-size: 1.15rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; overflow-wrap: break-word; } /* a long written-out number (Tafels' gate) never pushes the card sideways */
 .card p:empty { display: none; }
 /* numbered steps under a card's text (the website's "how it works" before the payment page) */
 .ov-steps { margin: -8px 0 20px; padding: 0 0 0 1.6em; text-align: left; font-size: 1.05rem; font-weight: var(--bz-weight-text); color: var(--bz-ink-soft); line-height: 1.4; }
