@@ -120,16 +120,19 @@ test('the word checks catch what they should', () => {
 });
 
 test('French writes a non-breaking space before ? ! : ; and inside « », and the curly apostrophe', () => {
-  const loose = Object.entries(T.fr).filter(([, v]) => / [?!:;»]|« /.test(v));
+  const loose = Object.entries(T.fr).filter(
+    ([k, v]) => k !== 'verhalen.rijstbal.song' && (/ [?!:;»]|« /.test(v) || /[^\s\u00a0\u202f?!=]([?!;»])/u.test(v) || /«[^\u00a0\u202f]/.test(v)),
+  );
   assert.deepEqual(loose.map(([k, v]) => `${k}: ${v}`), []);
-  const straight = Object.entries(T.fr).filter(([, v]) => /[\p{L}]'[\p{L}]/u.test(v));
+  const straight = Object.entries(T.fr).filter(([, v]) => v.includes("'"));
   assert.deepEqual(straight.map(([k, v]) => `${k}: ${v}`), []);
 });
 
 test('Spanish opens every question and exclamation with ¿ and ¡', () => {
   // a sentence that ends in ? or ! has its opening mark somewhere before it
   // (a sum with an open answer, "{a} × {b} = ?", is no question)
-  const open = Object.entries(T.es).filter(([, v]) => !/= \?$/.test(v)).filter(([, v]) => (v.includes('?') && !v.includes('¿')) || (v.includes('!') && !v.includes('¡')));
+  const open = Object.entries(T.es).filter(([k, v]) => !/= \?$/.test(v) && k !== 'verhalen.rijstbal.song') // the Japanese refrain stays as it is
+    .filter(([, v]) => (v.includes('?') && !v.includes('¿')) || (v.includes('!') && !v.includes('¡')));
   assert.deepEqual(open.map(([k, v]) => `${k}: ${v}`), []);
 });
 
@@ -223,11 +226,17 @@ test('numbers in words, French and Spanish (the gate in Tafels)', () => {
   };
   for (const [n, w] of Object.entries(fr)) assert.equal(numberWords(Number(n), 'fr'), w, n);
   for (const [n, w] of Object.entries(es)) assert.equal(numberWords(Number(n), 'es'), w, n);
-  for (let k = 0; k < 50; k += 1) {
-    const r = ((k * 7919) % 1000) / 1000;
-    const q = makeNumberQuestion(() => r, 'fr');
-    assert.match(q.text, /^Quel est ce nombre : [a-zé -]+ \?$/);
-    assert.match(makeNumberQuestion(() => r, 'es').text, /^¿Qué número es este: [a-záéíóú ]+\?$/);
+  // every digit drawn on its own (a generator that moves on with every call)
+  const gen = (seed) => {
+    let x = seed;
+    return () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  };
+  for (let k = 1; k <= 300; k += 1) {
+    const fq = makeNumberQuestion(gen(k), 'fr');
+    assert.match(fq.text, /^Quel est ce nombre\u00a0: [a-zé -]+\u00a0\?$/);
+    const eq = makeNumberQuestion(gen(k), 'es');
+    assert.match(eq.text, /^¿Qué número es este: [a-záéíóú ]+\?$/);
+    assert.equal(fq.answer, eq.answer);
   }
 });
 
@@ -256,6 +265,10 @@ test('Klok kijken tells the time the French and the Spanish way', () => {
     [at(3, 45), 'quatre heures moins le quart'],
     [at(12, 50), 'une heure moins dix'],
     [at(3, 55), 'quatre heures moins cinq'],
+    [at(12, 0), 'midi'],
+    [at(12, 30), 'midi et demi'],
+    [at(11, 45), 'midi moins le quart'],
+    [at(12, 7), 'midi sept'],
   ];
   const es = [
     [at(3, 0), 'las tres en punto'],
@@ -278,6 +291,7 @@ test('Klok kijken tells the time the French and the Spanish way', () => {
   assert.equal(phrase24(at(23, 50), 'fr'), 'minuit moins dix');
   assert.equal(phrase24(at(15, 15), 'fr'), 'trois heures et quart de l’après-midi');
   assert.equal(phrase24(at(12, 0), 'es'), 'las doce del mediodía');
+  assert.equal(phrase24(at(0, 0), 'es'), 'las doce de la noche');
   assert.equal(phrase24(at(15, 0), 'es'), 'las tres de la tarde');
   assert.equal(phrase24(at(9, 30), 'es'), 'las nueve y media de la mañana');
   // every minute of the day: words only, no number left as digits, never empty
@@ -316,4 +330,12 @@ test('Kaartpuzzel names places in French and Spanish, the English name where it 
 test('Voorlezen asks the device for a French or Spanish voice', () => {
   assert.equal(speechLang('fr'), 'fr-FR');
   assert.equal(speechLang('es'), 'es-ES');
+});
+
+test('Klok kijken says a part of the day on its own the French and the Spanish way', async () => {
+  const { partAlone, partWord } = await import('../web/games/klok/time.js');
+  assert.equal(partAlone(14 * 60, 'fr'), 'l’après-midi');
+  assert.equal(partAlone(14 * 60, 'es'), 'por la tarde');
+  assert.equal(partWord(14 * 60, 'fr'), 'de l’après-midi');
+  for (const l of ['nl', 'en', 'de']) for (let h = 0; h < 24; h += 1) assert.equal(partAlone(h * 60, l), partWord(h * 60, l));
 });

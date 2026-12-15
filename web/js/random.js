@@ -246,20 +246,20 @@ addStrings({
 // ---- French and Spanish (release flags 'taal-fr', 'taal-es'; the glossary is docs/reference/i18n-fr-es.md) ----
 addStrings({
   fr: {
-    'random.play': 'Au hasard',
+    'random.play': 'Hasard',
     'random.solved': '{n} résolus',
     'random.done': '{n} réussis',
     'random.ariaDone': 'Au hasard, {n} réussis',
-    'random.jump': 'Au hasard',
+    'random.jump': 'Hasard',
     'random.full': 'Version complète',
     'random.aria': 'Casse-tête au hasard, {n} résolus',
     'random.lockedAria': 'Casse-têtes au hasard, version complète',
     'random.title': 'Au hasard',
     'random.busy': 'Je prépare un nouveau casse-tête…',
     'random.new': 'Un autre',
-    'random.same': 'Le même encore',
-    'random.error': 'Quelque chose n’a pas marché en préparant un casse-tête. Essaie encore.',
-    'random.lead': 'Dans la version complète, tu as des casse-têtes nouveaux à l’infini.',
+    'random.same': 'Encore le même',
+    'random.error': 'Je n’ai pas réussi à préparer un casse-tête. Essaie encore.',
+    'random.lead': 'Dans la version complète, tu as de nouveaux casse-têtes à l’infini.',
   },
   es: {
     'random.play': 'Al azar',

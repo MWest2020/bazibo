@@ -313,7 +313,7 @@ addStrings({
     'schaak.level2': 'Medio',
     'schaak.level3': 'Difícil',
     'schaak.levelLocked': '{level}, versión completa',
-    'schaak.wins': 'ganado {n} veces',
+    'schaak.wins': 'Victorias: {n}',
     'schaak.howHead': 'Cómo se juega',
     'schaak.how': 'Toca una pieza: se iluminan las casillas a las que puede ir. Toca una, o arrastra la pieza. Un anillo quiere decir: aquí capturas una pieza. ¡Dale jaque mate al rey del otro jugador!',
     'schaak.play': 'Jugar',

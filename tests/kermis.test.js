@@ -493,7 +493,7 @@ test('every line of 200 rounds per tier, every answer tapped, reads well in both
           for (const line of lines) {
             const s = say(lang, line);
             assert.ok(s && !/[{}]|kermis\./.test(s), `${lang} ${tier} ${seed}: ${s}`);
-            assert.match(s, /^\p{Lu}/u, `${lang}: ${s}`);
+            assert.match(s, /^[¡¿]?\p{Lu}/u, `${lang}: ${s}`); // Spanish opens with ¡ or ¿
             assert.ok(!/\bfout\b|\bwrong\b/i.test(s), `${lang}: ${s}`);
           }
         });

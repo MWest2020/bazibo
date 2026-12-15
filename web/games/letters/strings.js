@@ -224,7 +224,7 @@ addStrings({
   fr: {
     'games.letters': 'Lettres',
     'letters.menu': 'Lettres',
-    'letters.mode.tap': 'Touche la lettre',
+    'letters.mode.tap': 'Toucher la lettre',
     'letters.mode.tapSub': 'regarde bien et touche la même lettre',
     'letters.mode.first': 'Première lettre',
     'letters.mode.firstSub': 'par quelle lettre commence le mot\u00a0?',
@@ -350,7 +350,7 @@ addStrings({
     'letters.how.tap': 'Mira la letra grande y toca la misma letra aquí abajo. Mira bien: algunas letras se parecen. Una mayúscula y su minúscula van juntas.',
     'letters.how.first': 'Debajo del dibujo está su palabra, pero falta la primera letra. Toca la letra que va en la casilla vacía.',
     'letters.how.middle': 'Debajo del dibujo está su palabra, pero falta una letra en el medio. Toca la letra que va en la casilla vacía.',
-    'letters.how.build': 'Forma la palabra del dibujo: toca sus letras en el orden correcto. Cuidado, hay letras que no van en ella. ¿Ya no ves la palabra? Toca el dibujo y la verás un momento.',
+    'letters.how.build': 'Forma la palabra del dibujo: toca sus letras en el orden correcto. Cuidado, hay letras que sobran. ¿Ya no ves la palabra? Toca el dibujo y la verás un momento.',
     'letters.win3': '¡Genial!',
     'letters.win2': '¡Muy bien!',
     'letters.win1': '¡Lo has logrado!',

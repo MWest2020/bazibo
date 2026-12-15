@@ -178,15 +178,15 @@ addStrings({
 // ---- French and Spanish (release flags 'taal-fr', 'taal-es'; the glossary is docs/reference/i18n-fr-es.md) ----
 addStrings({
   fr: {
-    'games.kangoeroe': 'Kangourou sur la droite des nombres',
-    'kangoeroe.menu': 'Kangourou',
+    'games.kangoeroe': 'Sauts de kangourou',
+    'kangoeroe.menu': 'Sauts de kangourou',
     'kangoeroe.tier.t1': 'jusqu’à 10, en avant',
     'kangoeroe.tier.t2': 'jusqu’à 20, aussi en arrière, en passant par 10',
     'kangoeroe.tier.t3': 'jusqu’à 100, par bonds de 10',
     'kangoeroe.tierLine': '{age} ans · {what}',
-    'kangoeroe.short.t1': 'jusqu’à 10',
-    'kangoeroe.short.t2': 'jusqu’à 20',
-    'kangoeroe.short.t3': 'jusqu’à 100',
+    'kangoeroe.short.t1': '0 à 10',
+    'kangoeroe.short.t2': '0 à 20',
+    'kangoeroe.short.t3': '0 à 100',
     'kangoeroe.hopsGroup': 'Sauts',
     'kangoeroe.round': 'Manche {n}',
     'kangoeroe.roundOpen': 'Manche {n}',
@@ -233,8 +233,8 @@ addStrings({
     'kangoeroe.lastFree': 'C’était la dernière manche gratuite.',
   },
   es: {
-    'games.kangoeroe': 'Canguro en la recta numérica',
-    'kangoeroe.menu': 'Canguro',
+    'games.kangoeroe': 'Saltos de canguro',
+    'kangoeroe.menu': 'Saltos de canguro',
     'kangoeroe.tier.t1': 'hasta 10, hacia delante',
     'kangoeroe.tier.t2': 'hasta 20, también hacia atrás, pasando el 10',
     'kangoeroe.tier.t3': 'hasta 100, con saltos de 10',

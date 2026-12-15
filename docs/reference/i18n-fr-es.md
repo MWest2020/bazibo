@@ -110,13 +110,13 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | blokken | Blokkenregen | Pluie de blocs | Lluvia de bloques |
 | dammen | Dammen | Dames | Damas |
 | dj | DJ-set | Platines DJ | Mesa de DJ |
-| doolhof | Egeltje | Petit hérisson | Erizito |
+| doolhof | Egeltje | Petit hérisson | Ericito |
 | drums | Drumstel | Batterie | Batería |
 | ganzen | Ganzenbord | Jeu de l'oie | Juego de la oca |
 | gevoelens | Gevoelens | Émotions | Emociones |
 | kaart | Kaartpuzzel | Carte en puzzle* | Puzle de mapas |
 | kamertje | Kamertje verhuren | Jeu des petits carrés | Puntos y cajas |
-| kangoeroe | Kangoeroe op de getallenlijn | Kangourou sur la droite des nombres | Canguro en la recta numérica |
+| kangoeroe | Kangoeroe op de getallenlijn | Sauts de kangourou | Saltos de canguro |
 | kermis | Kleurenkermis | Fête des couleurs | Feria de colores |
 | keuken | Keukentje | Petite cuisine | Cocinita |
 | klok | Klok kijken | Lire l'heure | Leer la hora |

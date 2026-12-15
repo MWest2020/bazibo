@@ -249,7 +249,7 @@ addStrings({
     'kamertje.level2': 'Medio',
     'kamertje.level3': 'Difícil',
     'kamertje.levelLocked': 'Difícil, versión completa',
-    'kamertje.wins': 'ganado {n} veces',
+    'kamertje.wins': 'Victorias: {n}',
     'kamertje.friendsHead': '¿Quién es quién?',
     'kamertje.player1': 'Jugador 1',
     'kamertje.player2': 'Jugador 2',

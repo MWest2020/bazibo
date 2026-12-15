@@ -136,7 +136,7 @@ addStrings({
     'papegaai.voice.koor': 'Chorale',
     'papegaai.voice.ballon': 'Ballon',
     'papegaai.voiceLocked': '{voice}, version complète',
-    'papegaai.lockedLead': 'Enregistrer et les voix Souris et Ours sont gratuits. À l’envers, Écho, Chorale et Ballon sont dans la version complète.',
+    'papegaai.lockedLead': 'L’enregistrement et les voix Souris et Ours sont gratuits. À l’envers, Écho, Chorale et Ballon sont dans la version complète.',
     'papegaai.why.title': 'Le perroquet peut écouter\u00a0?',
     'papegaai.why.text': 'Un adulte allume le micro\u00a0; ta voix reste sur cet appareil et n’est jamais gardée ni envoyée.',
     'papegaai.why.parent': 'Pour les parents',

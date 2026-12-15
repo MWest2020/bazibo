@@ -64,6 +64,8 @@ test('kind words only: nothing hunted, eaten, hurt or dying, no "fout", no press
     nl: /\b(prooi|jaag\w*|jagen|dood|doodt|sterft|sterven|bloedt|pijn|fout|gevangen|eet (?:andere )?(?:dieren|muizen|insecten))\b/i,
     en: /\b(prey|hunt\w*|kill\w*|dies?|dead|death|hurts?|pain|wrong|eats? (?:other|animals|mice|insects))\b/i,
     de: /\b(Beute|jag\w*|tötet|stirbt|tot|Schmerz\w*|falsch|frisst (?:andere|Tiere|Mäuse|Insekten))\b/i,
+    fr: /(?<!\p{L})(proies?|chass\p{L}*|tue|meurt|mort|morte|douleur|faux|mange (?:d’autres|les animaux|des souris|des insectes))(?!\p{L})/iu,
+    es: /(?<!\p{L})(presas?|caza\p{L}*|mata|muere|muerto|dolor|incorrecto|come (?:otros|animales|ratones|insectos))(?!\p{L})/iu,
   };
   for (const lang of LANGS) {
     setLang(lang);

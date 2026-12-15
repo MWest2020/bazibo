@@ -42,7 +42,7 @@ test('nineteen stories (six from around the world, one of them the second part o
 });
 
 test('every page has its text in every language, short: at most MAX_WORDS words, 1 to 4 short sentences', () => {
-  assert.deepEqual([...LANGS].sort(), ['de', 'en', 'nl']);
+  assert.deepEqual([...LANGS].sort(), ['de', 'en', 'es', 'fr', 'nl']);
   for (const s of STORIES) {
     for (const l of LANGS) {
       for (const k of ['title', 'place', 'from']) assert.ok(T[l][`verhalen.${s.id}.${k}`]?.trim(), `${l}: verhalen.${s.id}.${k}`);
@@ -72,6 +72,8 @@ test('calm and kind: no scary or violent words in any story, and no "boys" or "g
     nl: /\b(dood|doden|sterft|gestorven|bloed|monster|wapen|jager|jagers|vergif|opeten|opgegeten|jongens|meisjes)\b/i,
     en: /\b(dead|dies|died|kill|killed|blood|monster|hunter|hunters|weapon|poison|boys|girls)\b/i,
     de: /\b(tot|stirbt|gestorben|Blut|Monster|Jäger|Waffe|Gift|fressen|gefressen|Jungen|Mädchen)\b/i,
+    fr: /(?<!\p{L})(mort|morte|meurt|mourir|sang|monstre|chasseurs?|arme|poison|dévore|dévoré|garçons|filles)(?!\p{L})/iu,
+    es: /(?<!\p{L})(muerto|muerta|muere|morir|sangre|monstruo|cazador|cazadores|arma|veneno|devora|devorado|chicos|chicas)(?!\p{L})/iu,
   };
   for (const s of STORIES) {
     for (const l of LANGS) {
@@ -449,6 +451,8 @@ test("Rijstbal's second part is gentle: the neighbour wants the treasure, plays 
     nl: /\b(slaan|slaat|bijt|bijten|straf|gestraft|vast|klem|pijn|dom|stom|uitlachen|lachen hem uit|mol)\b/i,
     en: /\b(hit|hits|bite|bites|punish|punished|stuck|trapped|hurt|pain|stupid|silly|laugh at|mole)\b/i,
     de: /\b(schlägt|beißt|Strafe|bestraft|stecken|feststeckt|Schmerz|dumm|blöd|auslachen|Maulwurf)\b/i,
+    fr: /(?<!\p{L})(frappe|frapper|mord|mordre|punition|puni|coincé|coincée|douleur|idiot|stupide|se moque\w*|taupe)(?!\p{L})/iu,
+    es: /(?<!\p{L})(pega|golpea|muerde|morder|castigo|castigado|atascado|atrapado|dolor|tonto|estúpido|burla\w*|se ríen de|topo)(?!\p{L})/iu,
   };
   for (const l of LANGS) for (let n = 1; n <= 10; n++) assert.doesNotMatch(T[l][pageKey('rijstbal2', n)], NOPE[l], `${l}: rijstbal2 page ${n}`);
   // the neighbour is drawn kind: no cross face; the burrow with its lamps out is dim, not black, and the mice peep out
@@ -510,6 +514,8 @@ test('every fable ends on its moral and where it comes from, in every language; 
     nl: /\b(eet .* op|opeten|opgegeten|bijt|gebeten|pijn|slang|doodt|gedood|vangt|verslindt)\b/i,
     en: /\b(eats? (him|her|them|it) up|eaten|bites?|bitten|hurt|snake|serpent|kills?|devour)/i,
     de: /\b(frisst|gefressen|beißt|gebissen|Schmerz|Schlange|tötet|verschlingt)\b/i,
+    fr: /(?<!\p{L})((?:le|la|les) mange|dévore|dévoré|mord|mordu|douleur|serpent|tue|tué)(?!\p{L})/iu,
+    es: /(?<!\p{L})((?:se lo|se la|se los) come|devora|muerde|mordido|dolor|serpiente|mata|matado)(?!\p{L})/iu,
   };
   for (const l of LANGS) for (const id of ESOPET_IDS) for (let n = 1; n <= storyById(id).pages; n++) assert.doesNotMatch(T[l][pageKey(id, n)], NOPE[l], `${l}: ${id} page ${n}`);
   assert.match(T.nl[pageKey('kikkers', 6)], /vliegt weg/, 'the bossy heron flies off');

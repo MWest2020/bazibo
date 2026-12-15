@@ -364,8 +364,8 @@ test('the cook says every line in Dutch and English, through t(), short, with a 
     for (const lang of LANGS) {
       const text = say(lang, line);
       assert.doesNotMatch(text, /[{}]|undefined|null|NaN|\s{2}|^\s|\s$/, `${label} ${lang}: ${text}`);
-      assert.match(text, /^\p{Lu}/u, `${label} ${lang}: no capital: ${text}`);
-      assert.doesNotMatch(text, /[.!?] \p{Ll}/u, `${label} ${lang}: a sentence without a capital: ${text}`);
+      assert.match(text, /^[¡¿]?\p{Lu}/u, `${label} ${lang}: no capital: ${text}`); // Spanish opens with ¡ or ¿
+      assert.doesNotMatch(text, /[.!?][ \u00a0][¡¿]?\p{Ll}/u, `${label} ${lang}: a sentence without a capital: ${text}`);
       // the facts may be longer; every other line fits a small bubble
       const max = line.key.startsWith('keuken.fact.') ? 120 : line.help ? 100 : 75;
       assert.ok(text.length <= max, `${label} ${lang}: too long for the bubble (${text.length}): ${text}`);

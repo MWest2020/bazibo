@@ -700,7 +700,7 @@ addStrings({
     'kwartet.ask': '{name}, ¿tienes {card}?',
     'kwartet.askYou': '¿Tienes {card}?',
     'kwartet.yes': '¡Sí! Toma.',
-    'kwartet.no': '¡No, no la tengo!',
+    'kwartet.no': '¡No, no tengo esa carta!',
     'kwartet.gets': '{name} recibe {card}.',
     'kwartet.getsYou': 'Recibes {card}.',
     'kwartet.pile': 'Montón',

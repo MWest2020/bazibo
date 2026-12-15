@@ -76,7 +76,7 @@ test('the English gate asks the same kind of sum in English words', () => {
 });
 
 test('an unknown language falls back to Dutch; German asks in German', () => {
-  assert.match(makeQuestion(undefined, 'fr').text, /^Hoeveel is /);
+  assert.match(makeQuestion(undefined, 'xx').text, /^Hoeveel is /);
   assert.match(makeQuestion(undefined, 'de').text, /^Wie viel ist [a-zäöüß]+ mal [a-zäöüß]+\?$/);
 });
 
@@ -153,7 +153,7 @@ test('the number question in every language, an unknown one in Dutch, and the ha
   const r = () => seq(0.75, 0.4, 0.5, 0.7);
   assert.equal(makeNumberQuestion(r(), 'en').text, 'Which number is this: eight thousand four hundred and fifty-seven?');
   assert.equal(makeNumberQuestion(r(), 'de').text, 'Welche Zahl ist das: achttausendvierhundertsiebenundfünfzig?');
-  assert.equal(makeNumberQuestion(r(), 'fr').text, 'Welk getal is dit: achtduizend vierhonderdzevenenvijftig?');
+  assert.equal(makeNumberQuestion(r(), 'xx').text, 'Welk getal is dit: achtduizend vierhonderdzevenenvijftig?');
   assert.equal(numberWords(2111, 'nl'), 'tweeduizend honderdelf');
   assert.equal(numberWords(2111, 'de'), 'zweitausendeinhundertelf');
   assert.equal(numberWords(9999, 'en'), 'nine thousand nine hundred and ninety-nine');

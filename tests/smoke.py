@@ -29846,6 +29846,7 @@ def deutsch_layouts(browser, base, problems):
 # page (?test only); talen_off forces them off. The same checks as German's (de_fit), per language.
 FR_ES = (("fr", "fr-FR"), ("es", "es-ES"))
 FR_ES_ON = {"taal-fr": True, "taal-es": True}
+WORD_GAMES_ALL = ("letters", "woordzoeker", "zweeds")  # all three: German's own words (woorden-de) never show one in French or Spanish
 
 
 def talen_off(browser, base, problems):
@@ -29864,7 +29865,7 @@ def talen_off(browser, base, problems):
             if got not in ("nl", "en"):
                 problems.append(f"{lang} off {url}: the app speaks {got!r} while the flag is off")
         shown = page.evaluate(DE_TILES)
-        for gid in DE_WORD_GAMES:
+        for gid in WORD_GAMES_ALL:
             if gid not in shown:
                 problems.append(f"{lang} off: {gid} has no tile while the flag is off")
         page.click("#btn-settings")
@@ -29899,7 +29900,7 @@ def talen_layouts(browser, base, problems):
             games = page.evaluate(DE_TILES)
             if len(games) < 30:
                 problems.append(f"{at}: only {len(games)} game tiles in view: {games}")
-            for gid in DE_WORD_GAMES:
+            for gid in WORD_GAMES_ALL:
                 if gid in games:
                     problems.append(f"{at}: the word game {gid} has a tile in {lang}")
             page.click("#btn-settings")
@@ -29912,13 +29913,13 @@ def talen_layouts(browser, base, problems):
                 page.click("[data-lang='nl']")
                 page.wait_for_function("document.documentElement.lang === 'nl'")
                 back = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
-                for gid in DE_WORD_GAMES:
+                for gid in WORD_GAMES_ALL:
                     if gid not in back:
                         problems.append(f"{at}: back in Dutch, {gid} has no tile")
                 page.click(f"[data-lang='{lang}']")
                 page.wait_for_function(f"document.documentElement.lang === '{lang}'")
                 again = page.evaluate("[...document.querySelectorAll('#tile-groups .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
-                for gid in DE_WORD_GAMES:
+                for gid in WORD_GAMES_ALL:
                     if gid in again:
                         problems.append(f"{at}: in {lang} again, {gid} still has a tile")
             page.click("#btn-about")

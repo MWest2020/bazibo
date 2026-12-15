@@ -54,7 +54,7 @@ export function minuteOf(t) {
 export function phrase(t, lang = 'nl') {
   const h = hour12(t);
   const m = minuteOf(t);
-  if (lang === 'fr') return phraseFr(frHour(h), frHour(next12(h)), m);
+  if (lang === 'fr') return phraseFr(frHour(h === 12 ? 'midi' : h), frHour(next12(h) === 12 ? 'midi' : next12(h)), m); // 12 is midi on the face too
   if (lang === 'es') return phraseEs(h, m);
   return lang === 'en' ? phraseEn(h, m) : lang === 'de' ? phraseDe(h, m) : phraseNl(h, m);
 }
@@ -169,6 +169,19 @@ export function partWord(t, lang = 'nl') {
   return (PART_WORDS[lang] || PART_WORDS.nl)[dayPart(t)];
 }
 
+// The part of the day said on its own ("It is in the afternoon.", "14:00 is in the afternoon"): the same words, but
+// French and Spanish use another form there than after a time ("trois heures de l'après-midi", but "c'est
+// l'après-midi"; "las tres de la tarde", but "es por la tarde").
+const PART_ALONE = Object.freeze({
+  fr: Object.freeze({ night: 'la nuit', morning: 'le matin', afternoon: 'l’après-midi', evening: 'le soir' }),
+  es: Object.freeze({ night: 'de madrugada', morning: 'por la mañana', afternoon: 'por la tarde', evening: 'por la noche' }),
+});
+
+/** The part of the day said on its own: partWord, but for French and Spanish ("l’après-midi", "por la tarde"). */
+export function partAlone(t, lang = 'nl') {
+  return PART_ALONE[lang] ? PART_ALONE[lang][dayPart(t)] : partWord(t, lang);
+}
+
 /** A 24-hour time in words: "vijf voor half drie ’s middags" (14:25), "twenty-five past two in the afternoon". */
 export function phrase24(t, lang = 'nl') {
   if (lang === 'en' && mod(t, DAY) === 12 * 60) return 'twelve o’clock, midday'; // not "in the afternoon"
@@ -186,6 +199,7 @@ export function phrase24(t, lang = 'nl') {
     return named === 'midi' || named === 'minuit' ? out : `${out} ${partWord(t, lang)}`;
   }
   if (lang === 'es' && mod(t, DAY) === 12 * 60) return 'las doce del mediodía';
+  if (lang === 'es' && mod(t, DAY) === 0) return 'las doce de la noche'; // not "de la madrugada"
   if (lang === 'es' && minuteOf(t) === 0) return `${esHour(hour12(t))} ${partWord(t, lang)}`; // "las tres de la tarde", no "en punto"
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
