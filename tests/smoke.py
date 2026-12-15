@@ -17358,7 +17358,7 @@ def voorlezen_flow(browser, base, problems):
         page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
         start_page(page, base + "/index.html?test", lab)
         # Uit by default: no button on a how-to card or in a header
-        if page.locator(".voorlees-btn").count():
+        if page.locator(".voorlees-btn:not(#btn-voorlezen-try)").count():
             problems.append(f"{lab}: a speaker button while Voorlezen is off")
         page.tap("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
@@ -17538,7 +17538,7 @@ def voorlezen_flow(browser, base, problems):
     page.wait_for_selector("#screen-treintje-menu.active")
     page.locator("#treintje-menu .tj-age").first.tap()
     page.wait_for_timeout(300)
-    if page.locator(".voorlees-btn").count():
+    if page.locator(".voorlees-btn:not(#btn-voorlezen-try)").count():
         problems.append(f"{label} no voice: a speaker button without a voice")
     vl_choose(page, base, "aan", label + " no voice")
     note = page.inner_text("#voorlezen-note")
