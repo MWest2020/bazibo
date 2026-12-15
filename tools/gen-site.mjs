@@ -42,7 +42,7 @@ let FLAGS = RELEASE;
 export const textOn = (f, flags = FLAGS, accept = ACCEPT) => released(f, flags) || (accept && flags[f] === TEST);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
-export const UPDATED = { nl: '12 december 2026', en: '12 December 2026' };
+export const UPDATED = { nl: '15 december 2026', en: '15 December 2026' };
 const LANGS = ['nl', 'en'];
 const OTHER = { nl: 'en', en: 'nl' };
 const DIRS = {
@@ -139,6 +139,27 @@ function booksOf(g) {
   });
 }
 
+/** The app's languages a player can choose now: Dutch and English, and German, French and Spanish while their release
+ *  flag is on (textOn: a killed 'taal-fr' leaves French out of every page again). */
+export const siteLangs = () => ['nl', 'en', ...['de', 'fr', 'es'].filter((l) => textOn(`taal-${l}`))];
+const LANG_NAME = {
+  nl: { nl: 'Nederlands', en: 'Engels', de: 'Duits', fr: 'Frans', es: 'Spaans' },
+  en: { nl: 'Dutch', en: 'English', de: 'German', fr: 'French', es: 'Spanish' },
+};
+const COUNT = { nl: ['', '', 'Twee', 'Drie', 'Vier', 'Vijf'], en: ['', '', 'Two', 'Three', 'Four', 'Five'] };
+/** "A, B or C" in English. */
+const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
+/** The teachers' pages' line on the languages ("Vijf talen. Nederlands, Engels, ... (in het Duits, ... nog zonder de
+ *  woordspellen)."): the word games wait for their own words in every language but Dutch and English (NO_WORDS_LANGS). */
+function langsLine(lang) {
+  const langs = siteLangs();
+  const names = langs.map((l) => LANG_NAME[lang][l]);
+  const waits = langs.filter((l) => l !== 'nl' && l !== 'en').map((l) => LANG_NAME[lang][l]);
+  const head = `<strong>${COUNT[lang][langs.length]} ${lang === 'nl' ? 'talen' : 'languages'}.</strong> ${listOf(names, lang)}`;
+  if (!waits.length) return `${head}.`;
+  return lang === 'nl' ? `${head} (in het ${listOf(waits, 'nl')} nog zonder de woordspellen).` : `${head} (in ${listOf(waits, 'en')} still without the word games).`;
+}
+
 /** "A, B and C" in this language. */
 const listOf = (items, lang) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${lang === 'nl' ? 'en' : 'and'} ${items.at(-1)}`);
 
@@ -163,7 +184,7 @@ export function siteGames() {
       agesEn: learn.agesEn ?? null, // where an English reader's country has no young tier (Kaartpuzzel)
       learn,
       does,
-      langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : ['nl', 'en', 'de'],
+      langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : siteLangs(), // the word games wait for their words in the others
       books: booksOf(g),
       webOnly: !!g.webOnly, // on the website only, never in the apps (Lachspiegel: meta.webOnly)
     };
@@ -492,7 +513,7 @@ function teachersPage(lang, games) {
     <li><strong>Werkt zonder internet.</strong> Na het eerste bezoek werkt de website ook als de wifi wegvalt; de app werkt altijd offline.</li>
     <li><strong>Rustig.</strong> Geen timers en nooit "fout". De enige race (in Kleurenkermis) moet je zelf kiezen.</li>
     <li><strong>Toegankelijk.</strong> Echte knoppen met namen voor een schermlezer, minder beweging als het apparaat daarom vraagt, en een vorm of teken naast de kleur waar kleur ertoe doet.</li>
-    <li><strong>Drie talen.</strong> Nederlands, Engels en Duits (in het Duits nog zonder de woordspellen).</li>
+    <li>${langsLine('nl')}</li>
     <li><strong>Open source.</strong> De code is openbaar (MIT), dus iedereen kan nakijken wat de app doet.</li>
   </ul>
   <p>${privacyLink}: wat Bazibo wel en niet doet met gegevens, om te printen voor de school of de privacyfunctionaris.</p>
@@ -534,7 +555,7 @@ ${areas}
     <li><strong>Works offline.</strong> After the first visit the website works when the wifi drops; the app always works offline.</li>
     <li><strong>Calm.</strong> No timers and never "wrong". The one race (in Colour Fair) has to be chosen.</li>
     <li><strong>Accessible.</strong> Real buttons with names for a screen reader, less motion when the device asks for it, and a shape or sign beside the colour where colour matters.</li>
-    <li><strong>Three languages.</strong> Dutch, English and German (in German still without the word games).</li>
+    <li>${langsLine('en')}</li>
     <li><strong>Open source.</strong> The code is public (MIT), so anyone can check what the app does.</li>
   </ul>
   <p>${privacyLink}: what Bazibo does and does not do with data, to print for the school or its data protection officer.</p>
@@ -642,7 +663,7 @@ function llms(games, full) {
   const lines = [
     `# ${BRAND.name}`,
     '',
-    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).`,
+    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}. Open source (MIT).`,
     '',
     'Facts, each checkable on the pages linked below and in the public source code:',
     '',
@@ -651,7 +672,7 @@ function llms(games, full) {
     "- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.",
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
-    '- Languages: Dutch, English and German (the word games are not in German yet).',
+    `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${siteLangs().length > 2 ? ` (the word games are not in ${orList(siteLangs().slice(2).map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
     `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
     '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',

@@ -1,4 +1,4 @@
-# Français and Español: the app in French and Spanish (a preview)
+# Français and Español: the app in French and Spanish
 
 Mark, 15 Dec 2026: requests came in for French, Czech, Swedish and Spanish, maybe also Polish, Slovak and
 Ukrainian; "laaghangend fruit eerst. proeflezers hebben we al (wel in januari pas)". The plan: French and
@@ -7,14 +7,15 @@ Spanish first, as previews on the acceptance site, built the way German step 1 w
 
 ## The flags
 
-`'taal-fr': 'test'` and `'taal-es': 'test'` in `web/js/release.js`, one per language: on the acceptance site and
-the PR previews only. While a flag is off (and everywhere players are while it is `'test'`) nothing changes:
+`'taal-fr'` and `'taal-es'` in `web/js/release.js`, one per language: `'test'` (previews) from 15 Dec 2026, `true` since
+Mark's "Ja, ik spreek het niet. Mag live." (mail of 15 Dec 2026, evening, on #445); on bazibo.nl with the promote after
+it. While a flag is off (and everywhere players are while it is `'test'`) nothing changes:
 Settings shows no Français or Español button, a French or Spanish device gets the old fallback (English if the
 device lists it, else Dutch), a saved or transferred `lang: 'fr'` / `'es'` is ignored and `?lang=fr` does nothing.
 `availableLangs()` in `web/js/i18n.js` asks the flags (`LANG_FLAGS`), and Settings, `pickLang` and `?lang=` all
 go through it. The kill switch works on them like on any flag.
 
-On the acceptance site: Settings › Taal › Français or Español; or a French or Spanish browser; or `?lang=fr` /
+To try it: Settings › Taal › Français or Español; or a French or Spanish browser; or `?lang=fr` /
 `?lang=es` after the address.
 
 ## What is translated
@@ -42,8 +43,9 @@ word sticks out of its box on the home screen, Settings, Over Bazibo, every game
   `web/js/games.js`, `NO_WORDS_LANGS`). Egeltje's alphabet and counting gardens are the Dutch ones (the same 26
   letters). Their UI and clue strings are translated already, for when word lists come.
 - **The parents' pages** (privacy, terms, questions, roadmap, the website's game pages) are Dutch and English;
-  French and Spanish link the English ones, like German. No search-engine address (`SEO_LANGS` stays nl, en) and
-  the website's game pages do not list French or Spanish yet.
+  French and Spanish link the English ones, like German. No search-engine address (`SEO_LANGS` stays nl, en). The
+  website names the languages that are on (`siteLangs` in `tools/gen-site.mjs`, by the `taal-*` flags): every game
+  page's `inLanguage` (the word games only nl, en), the teachers' pages ("Vijf talen") and `llms.txt`.
 - **Kaartpuzzel**: the place names in French and Spanish (`web/games/kaart/names-fr.js`, `names-es.js`, by the
   English name; the English one where it is the same). A French or Spanish device gets no country pack of its
   own (there is no France or Spain map): the menu starts on the world; the Netherlands, the UK, the US and

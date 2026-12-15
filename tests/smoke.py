@@ -9234,12 +9234,14 @@ def tf_next(page, i):
 
 
 def tafels_hidden(browser, base, problems):
-    """Tafels while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
-    under the real CSP: no tile, Leren as before (Kangoeroe in it), no way in by #tafels-menu or ?game=tafels, and
-    without ?test the smoke test's own flags do nothing."""
+    """Tafels while its release flag is off (forced off with ?test now that it is true, as a kill leaves it; while it was
+    'test' also without ?test, where the smoke test's own flags do nothing), at 390x844 under the real CSP: no tile,
+    Leren as before (Kangoeroe in it), no way in by #tafels-menu or ?game=tafels."""
     label = "tafels hidden"
     off = flag_off("tafels")
-    for url in ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu"):
+    # live (true since Mark's "Dan live.", 15 Dec 2026): only ?test can force it off, as a kill leaves it
+    urls = ("/index.html?test", "/index.html#tafels-menu", "/index.html?game=tafels#tafels", "/index.html?test#tafels-menu")
+    for url in urls if off else ("/index.html?test", "/index.html?test#tafels-menu", "/index.html?test&game=tafels#tafels"):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"tafels": False}))  # forced off, as a kill leaves it
@@ -13549,14 +13551,17 @@ def kerst_on(browser, base, problems):
     if kerst_state(page)["saved"] is not True:
         problems.append(f"{label}: Aan is not saved: {kerst_state(page)}")
     # a window made wider with the home screen open: once main.js has sized the sections again, the garland is as
-    # wide as the home screen and the tree stands beside the tiles, clear of them (the layer lays out after layoutTiles)
+    # wide as the home screen and the tree stands beside the tiles, clear of them, or at the foot when there is no room
+    # (the layer lays out after layoutTiles)
     page.tap("#screen-settings [data-go='home']")
     page.wait_for_selector("#screen-home.active")
     page.set_viewport_size({"width": 1280, "height": 800})
     page.wait_for_timeout(500)
     wide = page.evaluate("""() => { const t = document.querySelector('#kerst-tree'); const r = t.getBoundingClientRect(); const g = document.querySelector('#tile-groups').getBoundingClientRect();
-      return { place: t.dataset.place, clear: r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
-    if wide["place"] != "side" or not wide["clear"] or abs(wide["svg"] - wide["home"]) > 1:
+      return { place: t.dataset.place, clear: t.dataset.place === 'foot' ? r.top >= g.bottom - 1 : r.right <= g.left, svg: Number(document.querySelector('.kerst-garland svg').getAttribute('width')), home: document.querySelector('#screen-home').clientWidth }; }""")
+    # beside the tiles when there is room (kerst-layer.js), else at the foot (Leren has Tafels since 15 Dec 2026: at
+    # 1280x800 the sections take the room); never over the tiles
+    if wide["place"] not in ("side", "foot") or not wide["clear"] or abs(wide["svg"] - wide["home"]) > 1:
         problems.append(f"{label}: after the window grew to 1280x800: {wide}")
     st = kerst_state(page)
     if errors or st["csp"]:
@@ -29884,6 +29889,8 @@ def woorden_meer(browser, base, problems):
 # The parts below turn it on for their page (?test only), so they keep checking German after a kill;
 # deutsch_off forces it off.
 DE_ON = {"taal-de": True}
+# French and Spanish as players have them (live since Mark's "Mag live.", 15 Dec 2026): their buttons stand after Deutsch
+FR_ES_LIVE = [l for l in ("fr", "es") if not flag_off(f"taal-{l}")]
 # step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
 # as a kill leaves them, so every word game still waits here; woorden_de checks them on
 DE_FLAGS = {**DE_ON, "woorden-de": False}
@@ -29969,8 +29976,8 @@ def deutsch_off(browser, base, problems):
     page.click("#btn-settings")
     page.wait_for_selector("#screen-settings.active")
     langs = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => b.dataset.lang)")
-    if langs != ["nl", "en"]:
-        problems.append(f"deutsch off: Settings shows the languages {langs}, expected ['nl', 'en']")
+    if langs != ["nl", "en", *FR_ES_LIVE]:
+        problems.append(f"deutsch off: Settings shows the languages {langs}, expected {['nl', 'en', *FR_ES_LIVE]}")
     if errors:
         problems.append(f"deutsch off: page errors {errors[:2]}")
     ctx.close()
@@ -30004,7 +30011,7 @@ def deutsch_layouts(browser, base, problems):
         page.click("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
         pressed = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => [b.dataset.lang, b.getAttribute('aria-pressed')])")
-        if pressed != [["nl", "false"], ["en", "false"], ["de", "true"]]:
+        if pressed != [["nl", "false"], ["en", "false"], ["de", "true"], *[[l, "false"] for l in FR_ES_LIVE]]:
             problems.append(f"{at}: the language buttons are {pressed}")
         de_fit(page, f"{at} settings", problems, shot=f"settings-{w}")
         if w == 390:
