@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-caf90bab50';
+const VERSION = 'bubbels-7375435c8e';
 const ASSETS = [
   './',
   'index.html',
@@ -482,7 +482,7 @@ const HASHES = {
   './': '8db34a526cbed98a',
   'index.html': '8db34a526cbed98a',
   'css/style.css': '6970817f179a6fba',
-  'css/groot.css': 'e6db0d432e09fea2',
+  'css/groot.css': '88ed9765f39c2a4b',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -492,7 +492,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '79ea75ee93bec7db',
   'js/games.js': 'c6e500d252c63b35',
-  'js/release.js': 'e923fd918f2a7664',
+  'js/release.js': '4937ecd2478729cc',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/peuter.js': '862843ca8ba29e48',
   'js/settings-tiles.js': '8dbc67c7d2258b12',
@@ -506,7 +506,7 @@ const HASHES = {
   'js/speeltijd-ui.js': 'f8c3c9dbd9375187',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
-  'js/bubble-art.js': '2204e26e82cef543',
+  'js/bubble-art.js': 'eb1756141644c5fb',
   'js/audio.js': '5a2a10f29c4764c5',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
@@ -539,9 +539,9 @@ const HASHES = {
   'vendor/fflate/fflate.min.js': 'dd2d0432de966297',
   'vendor/fflate/LICENSE': '805f6cb28bb8b6d3',
   'js/gen-worker.js': 'd2c4cb97927e7e7a',
-  'games/bubbels/bubbels.css': '5d1df261b7e12d26',
+  'games/bubbels/bubbels.css': '6fa3677714e395ea',
   'games/bubbels/bubbels.js': 'f17297c06fc0e2c4',
-  'games/bubbels/game.js': 'e3ea5dd657327e65',
+  'games/bubbels/game.js': '47f2b98ada48bbbf',
   'games/bubbels/grid.js': 'be01e6f7409ac7be',
   'games/bubbels/levels.js': 'e3bd780e40b9d927',
   'games/bubbels/levels.json': '78cdd87288295489',

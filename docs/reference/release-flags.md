@@ -259,6 +259,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#278; Mark's "Als het kan, graag", reply to the digest of 14 Dec 2026): `'bubbels-stijl'`,
+  Bubbels in the house style: flat bubbles with one soft inner edge, an outline and their symbols (`FLAT_COLORS`,
+  `drawFlatBubble` in `web/js/bubble-art.js`) on cream paper with three cut-paper scraps, the shooter, aim and dots in
+  ink (the dark look: its own paper and light ink, `FLAT_DARK` in `game.js`), the warning still red; the same game,
+  levels, sounds and saves ([Bubbels](../games/bubbels.md#house-style-bubbels-stijl)). The board reads the flag and the
+  theme as it is drawn. Off: `GLOSS`, every colour and drawing as before (a kill sets it `false`); Slangetje and the
+  home screen keep the glossy bubbles either way, and the home tile is not part of it. Smoke part `bubbels-stijl`
+  (on and off, light and dark, 390x844 and 320x568); every other Bubbels part runs with it off.
   `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
   14 Dec 2026: "propose en dan test-preview"): `'peuterregel'`, the toddler rule: in a 3-5 question at most one
   choice does not fit (`web/js/peuter.js`, pure; the trim draws from a stream of its own, so with the flag off every
