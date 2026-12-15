@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b2c4068f91';
+const VERSION = 'bubbels-1b4253fcce';
 const ASSETS = [
   './',
   'index.html',
@@ -854,7 +854,7 @@ const HASHES = {
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
   'games/winkel/rules.js': '5e0538513146d5cb',
-  'games/winkel/strings.js': 'b0fffac324642331',
+  'games/winkel/strings.js': 'a22066335c815e3c',
   'games/winkel/winkel.css': '35fee98a2da5d815',
   'games/winkel/winkel.js': '479241d87ccb053a',
   'games/kaart/art.js': '6d3ff79d5229b08a',

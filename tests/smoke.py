@@ -29988,7 +29988,7 @@ def deutsch_a11y(browser, base, problems):
 
     def check(name):
         langs = page.evaluate("[document.documentElement.lang, ...[...document.querySelectorAll('[lang]')].map((e) => e.lang)]")
-        if langs[0] != "de" or any(l not in ("nl", "en", "de") for l in langs):
+        if langs[0] != "de" or any(l not in ("nl", "en", "de", "fr", "es") for l in langs):
             problems.append(f"deutsch a11y {name}: lang attributes {sorted(set(langs))}, the page's {langs[0]!r}")
         axe_check(page, name, src, found)
 
