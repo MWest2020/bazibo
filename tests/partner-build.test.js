@@ -186,7 +186,7 @@ test('the partner APK is built per store release, never after a promote, and pub
   assert.doesNotMatch(release, /draft=false|make_latest/);
   assert.match(publish, /needs\.pick\.outputs\.publish == 'true'/);
   assert.match(publish, /-F draft=false -f make_latest=true/);
-  assert.match(publish, /"sha256:\$sum"/, 'the published APK is the one built and checked');
+  assert.match(publish, /cmp -s "\$RUNNER_TEMP\/got\.txt" "\$RUNNER_TEMP\/want\.txt" \|\| \[ "\$sums" != "sha256:\$want" \]/, 'the published APKs are the ones built and checked');
   // no question to Mark any more: he decided
   assert.doesNotMatch(wf, /waiting-on-mark/);
   // the by-hand host builder from production is gone

@@ -4,7 +4,7 @@
 # (Mark, 9 Dec 2026: "die partner versie heeft alles").
 #
 #   tools/build-partner-apk.sh --sha <commit> --out <dir> --version-code <n> --version-name <x> \
-#       [--partner-name <name>] [--debug]
+#       [--partner-name <name>] [--partner-marker <16 hex>] [--debug]
 #
 # What it does, in a throwaway git worktree of <commit> (the store release's commit), so this checkout is
 # never touched:
@@ -15,7 +15,8 @@
 #      not in the partner APK at all, not just unused), then `npx cap sync android`;
 #   3. the guard that no test build ships (tools/check-no-test-build.mjs) on what cap sync copied;
 #   4. js/partner-build.js for the partner flavour only (android/app/src/partner/assets, gitignored):
-#      the full version built in, and the partner's name for Over Bazibo (--partner-name, may be empty);
+#      the full version built in, the partner's name for Over Bazibo (--partner-name, may be empty) and
+#      the partner's build id (--partner-marker; the private repository's partners.json);
 #   5. Gradle assemblePartnerRelease (signed with the partner key from
 #      $BAZIBO_PARTNER_KEYSTORE_PROPERTIES or ~/.config/bubbels/partner-keystore.properties), or
 #      assemblePartnerDebug with --debug (the debug key, debuggable: for the emulator test only);
@@ -24,7 +25,7 @@
 set -euo pipefail
 
 TOOLS=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SHA="" OUT="" CODE="" NAME="" PARTNER="" DEBUG=false CERT=""
+SHA="" OUT="" CODE="" NAME="" PARTNER="" MARKER="" DEBUG=false CERT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --sha) SHA=$2; shift 2;;
@@ -32,16 +33,18 @@ while [ $# -gt 0 ]; do
     --version-code) CODE=$2; shift 2;;
     --version-name) NAME=$2; shift 2;;
     --partner-name) PARTNER=$2; shift 2;;
+    --partner-marker) MARKER=$2; shift 2;;
     --expect-cert) CERT=$2; shift 2;;
     --debug) DEBUG=true; shift;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
-[ -n "$SHA" ] && [ -n "$OUT" ] && [ -n "$CODE" ] && [ -n "$NAME" ] || { echo "usage: $0 --sha <commit> --out <dir> --version-code <n> --version-name <x> [--partner-name <name>] [--expect-cert <sha256>] [--debug]" >&2; exit 2; }
+[ -n "$SHA" ] && [ -n "$OUT" ] && [ -n "$CODE" ] && [ -n "$NAME" ] || { echo "usage: $0 --sha <commit> --out <dir> --version-code <n> --version-name <x> [--partner-name <name>] [--partner-marker <16 hex>] [--expect-cert <sha256>] [--debug]" >&2; exit 2; }
 [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]] && [ "$CODE" -le 2100000000 ] || { echo "version code must be 1..2100000000: $CODE" >&2; exit 2; }
 [[ "$NAME" =~ ^[0-9A-Za-z.+-]{1,40}$ ]] || { echo "version name: letters, digits, . + - only: $NAME" >&2; exit 2; }
 # the name is shown in Over Bazibo; unlock.js accepts the same characters
 [[ -z "$PARTNER" || "$PARTNER" =~ ^[[:alnum:]\ .\&\'-]{1,40}$ ]] || { echo "partner name: up to 40 letters, digits, spaces and . & ' - only" >&2; exit 2; }
+[[ -z "$MARKER" || "$MARKER" =~ ^[0-9a-f]{16}$ ]] || { echo "partner marker: 16 hex digits" >&2; exit 2; }
 
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
@@ -74,11 +77,11 @@ node "$TOOLS/tools/check-no-test-build.mjs" "$SRC/android/app/src/main/assets/pu
 # 4. the partner's js/partner-build.js, in the partner flavour's own assets (overrides main's copy)
 mkdir -p "$SRC/android/app/src/partner/assets/public/js"
 node -e '
-  const [file, name] = process.argv.slice(1);
+  const [file, name, build] = process.argv.slice(1);
   const body = "// Written by tools/build-partner-apk.sh for the partner flavour only (docs/how-to/partner-apk.md).\n" +
-    `export const PARTNER_BUILD = { full: true, name: ${JSON.stringify(name)} };\n`;
+    `export const PARTNER_BUILD = { full: true, name: ${JSON.stringify(name)}${build ? `, build: ${JSON.stringify(build)}` : ""} };\n`;
   require("node:fs").writeFileSync(file, body);
-' "$SRC/android/app/src/partner/assets/public/js/partner-build.js" "$PARTNER"
+' "$SRC/android/app/src/partner/assets/public/js/partner-build.js" "$PARTNER" "$MARKER"
 
 # 5. Gradle
 task=assemblePartnerRelease variant=release
@@ -103,7 +106,7 @@ case "$apk" in *unsigned*) [ "$DEBUG" = true ] || { echo "::error::the partner A
 # 6. the APK, its checksum, and the checks
 cp "$apk" "$OUT/bazibo-partner.apk"
 (cd "$OUT" && sha256sum bazibo-partner.apk > SHA256SUMS)
-args=(--apk "$OUT/bazibo-partner.apk" --web "$SRC/web" --version-code "$CODE" --partner-name "$PARTNER")
+args=(--apk "$OUT/bazibo-partner.apk" --web "$SRC/web" --version-code "$CODE" --partner-name "$PARTNER" --partner-marker "$MARKER")
 [ "$DEBUG" = true ] && args+=(--debug)
 [ -n "$CERT" ] && args+=(--expect-cert "$CERT")
 python3 -I "$TOOLS/tools/check-partner-apk.py" "${args[@]}"
