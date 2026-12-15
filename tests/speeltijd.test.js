@@ -134,3 +134,52 @@ test('due, then a long time away: a new session, nothing due any more', () => {
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /function offerUnlock\([^\n]*\) \{\n\s+if \(speeltijd\?\.sleeping\(\)\) return;/, 'no offer over the card');
 });
+
+// ---------- het zandlopertje ----------
+import { sandLeft, minutesLeft, readGlass, glassSvg, GLASS_STEP_MS } from '../web/js/speeltijd.js';
+
+test('zandloper: the sand runs from full to empty with the play clock, and off means full', () => {
+  assert.equal(sandLeft(0, 10), 1);
+  assert.equal(sandLeft(5 * 60000, 10), 0.5);
+  assert.equal(sandLeft(10 * 60000, 10), 0);
+  assert.equal(sandLeft(99 * 60000, 10), 0, 'never below empty');
+  assert.equal(sandLeft(-5, 10), 1, 'never above full');
+  assert.equal(sandLeft(5 * 60000, 0), 1);
+  assert.equal(sandLeft(5 * 60000, 7), 1, 'a stored choice that is not one of the choices is off');
+  assert.equal(sandLeft(NaN, 20), 1);
+  assert.ok(GLASS_STEP_MS >= 10000, 'redrawn slowly, never a ticking counter');
+});
+
+test('zandloper: the minutes for the parent round up, and are 0 when the time is up', () => {
+  assert.equal(minutesLeft(0, 20), 20);
+  assert.equal(minutesLeft(1, 20), 20);
+  assert.equal(minutesLeft(60000, 20), 19);
+  assert.equal(minutesLeft(19 * 60000 + 1, 20), 1);
+  assert.equal(minutesLeft(20 * 60000, 20), 0);
+  assert.equal(minutesLeft(25 * 60000, 20), 0);
+  assert.equal(minutesLeft(0, 0), 0);
+});
+
+test('zandloper: on unless a parent switched it off', () => {
+  assert.equal(readGlass(undefined), true);
+  assert.equal(readGlass(true), true);
+  assert.equal(readGlass(false), false);
+  assert.equal(readGlass('nee'), true);
+});
+
+test('zandloper: the drawing (no ids, url(#), <use>, styles or text), sand on top only while some is left', () => {
+  for (const f of [1, 0.75, 0.5, 0.1, 0]) {
+    const svg = glassSvg(f);
+    assert.doesNotMatch(svg, /\sid=|url\(#|<use|\sstyle=|<text|NaN|undefined/);
+    assert.match(svg, /aria-hidden="true"/);
+  }
+  const sand = (svg) => (svg.match(/fill="#f2b33d"/g) || []).length;
+  assert.equal(sand(glassSvg(1)), 1, 'full: only the sand on top');
+  assert.equal(sand(glassSvg(0.5)), 2, 'half: on top and below');
+  assert.equal(sand(glassSvg(0)), 1, 'empty: only the heap');
+  assert.doesNotMatch(glassSvg(1), /stroke="#e0a02e"/, 'no stream before it starts');
+  assert.match(glassSvg(0.5), /stroke="#e0a02e"/, 'a thin stream while it runs');
+  // the top's level goes down as the sand runs out
+  const level = (svg) => Number(svg.match(/<path d="M[\d.]+ ([\d.]+)H[\d.]+L20 27Z"/)[1]);
+  assert.ok(level(glassSvg(0.9)) < level(glassSvg(0.5)) && level(glassSvg(0.5)) < level(glassSvg(0.1)));
+});

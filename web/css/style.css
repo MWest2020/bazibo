@@ -643,6 +643,18 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .speeltijd-card h2 { margin: 0 0 var(--bz-space-2); color: var(--bz-brand-dark); }
 .speeltijd-card p { margin: 0 0 var(--bz-space-5); font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; }
 .speeltijd-card .btn { min-height: 48px; padding: var(--bz-space-2) var(--bz-space-5); font-weight: var(--bz-weight-head); }
+/* the zandlopertje: a small hourglass in a free corner of every screen while a play time is set (speeltijd-ui.js
+   placeGlass picks the corner: data-corner), over the screens and the snow (5), under the closing card (8) and every card
+   (.overlay is 10); its sand runs down without any motion of its own */
+.speeltijd-glass { position: fixed; z-index: 6; width: 48px; height: 48px; padding: 3px 8px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.86); box-shadow: 0 2px 6px rgba(40, 36, 92, 0.18); cursor: pointer; touch-action: manipulation; }
+.speeltijd-glass[hidden], .speeltijd-glass.away { display: none; }
+.speeltijd-glass[data-corner="bl"], .speeltijd-glass[data-corner="tl"] { left: calc(6px + env(safe-area-inset-left, 0px)); }
+.speeltijd-glass[data-corner="br"], .speeltijd-glass[data-corner="tr"] { right: calc(6px + env(safe-area-inset-right, 0px)); }
+.speeltijd-glass[data-corner="tl"], .speeltijd-glass[data-corner="tr"] { top: calc(6px + env(safe-area-inset-top, 0px)); }
+.speeltijd-glass[data-corner="bl"], .speeltijd-glass[data-corner="br"] { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.speeltijd-glass-svg { width: 100%; height: 100%; display: block; }
+.speeltijd-glass:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
+.speeltijd-glass-setting { margin-top: var(--bz-space-4); }
 /* Voorlezen (flag 'voorlezen', js/voorlezen-ui.js): the speaker button, a brand fill with white (7.2:1), big enough for
    one tap on a classroom display; on a how-to card under its title, in a play screen's header top right (a spacer there
    gives up its place), under a menu's explanation; while reading it shows Stop */
