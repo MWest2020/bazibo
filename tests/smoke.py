@@ -9412,6 +9412,20 @@ def tafels_flow(browser, base, problems):
         problems.append(f"{label}: Meer tafels offers {card_buttons(page)}")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
+    # Andere tafels from the end card: the menu, no card left
+    page.evaluate("window.__bubbels.tafels.blik.start(4)")
+    page.wait_for_timeout(200)
+    for _ in range(10):
+        st = tk_state(page)
+        if st["done"]:
+            break
+        tk_can(page, st["q"]["answer"]).tap()
+        bz_wait(page, f"window.__bubbels.tafels.blik.state().i !== {st['i']} || !document.querySelector('#overlay').hidden", 4000)
+    if "Andere tafels" in card_buttons(page):
+        page.locator("#ov-buttons button", has_text="Andere tafels").click()
+        page.wait_for_timeout(200)
+    if where(page) != ["tafels-menu", False]:
+        problems.append(f"{label}: Andere tafels went to {where(page)}")
     if where(page) != ["tafels-menu", False]:
         problems.append(f"{label}: after the offer {where(page)}")
     saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).games.tafels")
@@ -9625,7 +9639,10 @@ TK_FIT_JS = """() => {
   return { cans: cans.length, small: cans.filter((b) => Math.min(b.width, b.height) < 48).length,
     out: [...cans, sq, sum, status].filter(out).length, overlap: cans.some((a, i) => cans.some((b, j) => i < j && over(a, b))) || cans.some((a) => over(a, sq)),
     sideways: document.documentElement.scrollWidth - innerWidth, stage: (() => { const st = document.querySelector('#tk-stage'); return st.scrollHeight - st.clientHeight; })(),
-    canH: Math.round(cans[0] ? cans[0].height : 0) };
+    canH: Math.round(cans[0] ? cans[0].height : 0),
+    // the biggest number (100, 10 × 10) stays on a can's paper label
+    label100: (() => { const n = document.querySelector('#tk-cans .tk-num'); if (!n) return false; const was = n.textContent; n.textContent = '100';
+      const fits = n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1; n.textContent = was; return fits; })() };
 }"""
 
 
@@ -9720,14 +9737,37 @@ def tafelblik_flow(browser, base, problems):
         page.wait_for_timeout(200)
         if where(page)[0] != "tafels-blik" or tk_state(page)["i"] != 1:
             problems.append(f"{label}: Verder met Blikjes spuiten did not bring the same round back ({where(page)}, {tk_state(page)})")
-    # the rest of the round by real taps
-    for k in range(1, 10):
+    # a can that is not the answer and the answer right after it (within the jet's flight): the hit wins
+    st = tk_state(page)
+    other = next(n for n in st["q"]["options"] if n != st["q"]["answer"])
+    tk_can(page, other).tap()
+    tk_can(page, st["q"]["answer"]).tap()
+    page.wait_for_timeout(700)
+    if not page.inner_text("#tk-status").startswith("Raak!") or page.locator("#tk-cans .tk-can.down.glow").count():
+        problems.append(f"{label}: a quick miss then hit ends on {page.inner_text('#tk-status')!r} (glow on the fallen can: {page.locator('#tk-cans .tk-can.down.glow').count()})")
+    if not bz_wait(page, "window.__bubbels.tafels.blik.state().i === 2", 4000):
+        problems.append(f"{label}: no next sum after the quick taps")
+    # the rest of the round by real taps; on the last sum back during the tumble, then Verder: the end card
+    for k in range(2, 10):
         st = tk_state(page)
         if st["done"] or st["i"] != k:
             problems.append(f"{label}: sum {k + 1} is {st}")
             break
         tk_can(page, st["q"]["answer"]).tap()
-        if k < 9 and not bz_wait(page, f"window.__bubbels.tafels.blik.state().i === {k + 1}", 4000):
+        if k == 9:
+            page.wait_for_timeout(200)
+            page.locator("#tafels-blik-back").tap()
+            page.wait_for_timeout(200)
+            if where(page) != ["tafels-menu", False] or not page.locator("#tk-continue").count():
+                problems.append(f"{label}: back during the last tumble went to {where(page)}")
+                break
+            page.locator("#tk-continue").scroll_into_view_if_needed()
+            page.locator("#tk-continue").tap()
+            page.wait_for_timeout(250)
+            behind = page.evaluate("[document.querySelectorAll('#tk-dots .tf-dot.done').length, document.querySelectorAll('#tk-jet *').length]")
+            if behind != [10, 0]:
+                problems.append(f"{label}: behind the end card after Verder: {behind} (10 dots, no jet)")
+        elif not bz_wait(page, f"window.__bubbels.tafels.blik.state().i === {k + 1}", 4000):
             problems.append(f"{label}: sum {k + 1} did not go on")
             break
     if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000):
@@ -9771,21 +9811,24 @@ def tafelblik_flow(browser, base, problems):
     tk_can(page, other).tap()
     page.wait_for_timeout(700)
     said = vl_said(page).replace("\xa0", " ")
-    if f"Nee, dat is niet het goede antwoord. {q['a']} × {q['b']} is {q['answer']}." not in said:
+    if f"Nee, dat is niet het goede antwoord. {q['a']} keer {q['b']} is {q['answer']}." not in said:
         problems.append(f"{label}: with Voorlezen on the kind line was not read ({said!r})")
     if not page.locator("#screen-tafels-blik header .voorlees-bar").count():
         problems.append(f"{label}: no speaker in the header with Voorlezen on")
     page.evaluate("window.__said = []")
+    cancels = page.evaluate("window.__cancels")
     tk_can(page, q["answer"]).tap()
     page.wait_for_timeout(700)
     if "Raak" in vl_said(page):
         problems.append(f"{label}: the hit line was read by itself ({vl_said(page)!r}); only the kind line is")
+    if page.evaluate("window.__cancels") <= cancels:
+        problems.append(f"{label}: the kind line was not stopped by the hit")
     if errors:
         problems.append(f"{label} voorlezen: page errors {errors[:2]}")
     ctx.close()
 
     # the screen at every size (full version), German and dark at 320x568, reduced motion at 844x390
-    for w, h, lang, dark, still in ((320, 568, "nl", False, False), (390, 844, "nl", False, False), (844, 390, "nl", False, True),
+    for w, h, lang, dark, still in ((320, 568, "nl", False, False), (390, 844, "nl", False, False), (844, 390, "nl", False, True), (568, 320, "nl", False, False),
                                     (1920, 1080, "nl", False, False), (320, 568, "de", True, False)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang=lang, csp=True, owned=True,
                                                   release={**TAFELS_ON, **({"taal-de": True} if lang == "de" else {}), **({"donker-instelling": True} if dark else {})})
@@ -9800,7 +9843,7 @@ def tafelblik_flow(browser, base, problems):
             page.wait_for_timeout(150)
         tag = f"{w}x{h}" + ("-de-dark" if dark else "") + ("-still" if still else "")
         fit = page.evaluate(TK_FIT_JS)
-        if fit["cans"] != 4 or fit["small"] or fit["out"] or fit["overlap"] or fit["sideways"] > 0 or fit["stage"] > 1:
+        if fit["cans"] != 4 or fit["small"] or fit["out"] or fit["overlap"] or fit["sideways"] > 0 or fit["stage"] > 1 or not fit["label100"]:
             problems.append(f"{label} {tag}: {fit}")
         q = tk_state(page)["q"]
         other = next(n for n in q["options"] if n != q["answer"])

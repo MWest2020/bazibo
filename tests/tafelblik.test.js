@@ -114,7 +114,8 @@ test('the screen: its elements, the way back to the Tafels menu, its line for Vo
   const ui = read('blik-ui.js');
   assert.match(ui, /b\.type = 'button'/);
   assert.match(ui, /aria-disabled/, 'a can tried rests, it is not red');
-  assert.match(ui, /shell\.say\?\.\(line, SCREEN\)/, 'the kind line is read aloud with Voorlezen on');
+  assert.match(ui, /shell\.say\?\.\(t\('tafels\.blik\.miss', \{ \.\.\.vars, x: t\('tafels\.timesWord'\) \}\), SCREEN\)/, 'the kind line is read aloud with Voorlezen on, the sign as a word');
+  assert.match(ui, /shell\.say\?\.\('', SCREEN\)/, 'a hit stops the kind line');
   assert.doesNotMatch(ui, /innerHTML = [^;]*\$\{t\(/, 'words go in as text, never as HTML');
   assert.doesNotMatch(ui, /saveGameOption\(meta\.id, '(?!howSeen)/, 'nothing saved but the how-to card');
   assert.doesNotMatch(ui, /recordStars|stars/, 'no score');

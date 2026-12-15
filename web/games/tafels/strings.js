@@ -109,6 +109,7 @@ addStrings({
     'tafelbord.lastFree': 'In de volledige versie speel je ook op het grote bord, met alle tafels.',
     'tafelbord.more': 'Groot bord',
     // Blikjes spuiten (blik.js, blik-ui.js)
+    'tafels.timesWord': 'keer', // the times sign as Voorlezen says it
     'tafels.blik.head': 'Blikjes spuiten',
     'tafels.blik.line': 'Op het hek staan blikjes met getallen. Spuit met je waterpistool het blikje met het goede antwoord om.',
     'tafels.blik.card': 'Blikjes spuiten',
@@ -228,6 +229,7 @@ addStrings({
     'tafelbord.lastFree': 'In the full version you also play on the big board, with all the tables.',
     'tafelbord.more': 'Big board',
     // Can splash (blik.js, blik-ui.js)
+    'tafels.timesWord': 'times', // the times sign as Voorlezen says it
     'tafels.blik.head': 'Can splash',
     'tafels.blik.line': 'Cans with numbers stand on the fence. Squirt the can with the right answer off with your water pistol.',
     'tafels.blik.card': 'Can splash',
@@ -347,6 +349,7 @@ addStrings({
     'tafelbord.lastFree': 'In der Vollversion spielst du auch auf dem großen Brett, mit allen Reihen.',
     'tafelbord.more': 'Großes Brett',
     // Dosen spritzen (blik.js, blik-ui.js)
+    'tafels.timesWord': 'mal', // the times sign as Voorlezen says it
     'tafels.blik.head': 'Dosen spritzen',
     'tafels.blik.line': 'Auf dem Zaun stehen Dosen mit Zahlen. Spritz mit deiner Wasserpistole die Dose mit dem richtigen Ergebnis herunter.',
     'tafels.blik.card': 'Dosen spritzen',

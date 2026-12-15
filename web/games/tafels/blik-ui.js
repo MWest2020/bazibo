@@ -32,6 +32,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
   let s = null; // blik.js state
   let plays = 0;
   let timers = [];
+  let jetTimer = 0; // the one timeout that clears the jet (a new squirt replaces it)
 
   function clearTimers() {
     for (const id of timers) clearTimeout(id);
@@ -190,8 +191,18 @@ export function createBlik(shell, { tables, listOf, offer }) {
     box.setAttribute('aria-label', t('tafels.progress', { done, total: ROUND_LEN }));
   }
 
+  /** The line (aria-live): the same words again (a second can that is not the answer) are emptied first, so a screen
+   *  reader says them again. */
   function setStatus(text) {
-    $('#tk-status').textContent = text;
+    const el = $('#tk-status');
+    if (el.textContent === text && text) {
+      el.textContent = '';
+      setTimeout(() => {
+        if (!el.textContent) el.textContent = text;
+      }, 60);
+      return;
+    }
+    el.textContent = text;
   }
 
   function rest(b) {
@@ -235,7 +246,8 @@ export function createBlik(shell, { tables, listOf, offer }) {
     const drops = water.cloneNode();
     drops.setAttribute('class', 'tk-drops');
     jet.replaceChildren(water, drops);
-    later(JET_MS + 260, () => jet.replaceChildren());
+    clearTimeout(jetTimer); // an earlier squirt's clearing never wipes this jet
+    jetTimer = setTimeout(() => jet.replaceChildren(), JET_MS + 260);
     return { x: tx, y: ty };
   }
 
@@ -258,6 +270,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
     const q = sumOf(s);
     const vars = { a: q.a, b: q.b, x: x(), n: q.answer };
     if (result === 'hit') {
+      shell.say?.('', SCREEN); // a kind line still being read stops: the can is hit
       for (const b of document.querySelectorAll('#tk-cans .tk-can')) b.classList.remove('glow');
       can.setAttribute('aria-disabled', 'true');
       renderSum();
@@ -274,11 +287,13 @@ export function createBlik(shell, { tables, listOf, offer }) {
     // another can: it wobbles and rests (never red, never a buzzer); the line tells the sum kindly, the right can glows
     rest(can);
     const line = whole(t('tafels.blik.miss', vars), q);
-    // Voorlezen on: read aloud by itself (Mark: "uitkomst vertellen"), in the tap itself so iOS lets it speak
-    shell.say?.(line, SCREEN);
+    // Voorlezen on: read aloud by itself (Mark: "uitkomst vertellen"), in the tap itself so iOS lets it speak; with the
+    // times sign as a word (a voice skips German's "·" or says "Punkt")
+    shell.say?.(t('tafels.blik.miss', { ...vars, x: t('tafels.timesWord') }), SCREEN);
     later(JET_MS, () => {
       can.classList.add('wobble');
       sfx.boop();
+      if (s.hit !== null) return; // the answer was squirted meanwhile: its line and its tumble win
       setStatus(line);
       document.querySelector(`#tk-cans .tk-can[data-n="${q.answer}"]`)?.classList.add('glow');
     });
@@ -298,6 +313,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
   }
 
   function finish() {
+    renderAll(); // left during the last tumble and back: the screen behind the card as the round ended
     renderDots();
     sfx.chime();
     let text = t('tafels.blik.winText');

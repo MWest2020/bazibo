@@ -1839,7 +1839,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .tk-cans { width: 100%; flex: none; grid-template-columns: repeat(4, minmax(0, calc(var(--tk-can-h) * 60 / 86))); gap: clamp(calc(6px * var(--bz-ui)), 3%, calc(22px * var(--bz-ui))); margin-top: auto; margin-bottom: calc(clamp(calc(30px * var(--bz-ui)), 8vh, calc(60px * var(--bz-ui))) * -0.1); }
 :where(html.groot-scherm) .tk-can { width: 100%; min-width: calc(48px * var(--bz-ui)); padding: 0; border: 0; border-radius: calc(14px * var(--bz-ui)); background: none; transform-origin: 50% 100%; }
 :where(html.groot-scherm) .tk-can .tk-can-svg { inset: 0; width: 100%; height: 100%; }
-:where(html.groot-scherm) .tk-num { left: 10%; right: 10%; top: 32.5%; height: 35%; font: 900 clamp(1.15rem, 5.6vw, 2.1rem)/1 var(--font); font-variant-numeric: tabular-nums; }
+:where(html.groot-scherm) .tk-num { left: 10%; right: 10%; top: 32.5%; height: 35%; font: 900 clamp(1.15rem, 5.6vw, 2.1rem)/1 var(--font); font-size: clamp(0.85rem, 28cqi, 2.1rem); font-variant-numeric: tabular-nums; }
 :where(html.groot-scherm) .tk-can:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .tk-can.tried::after { inset: calc(-4px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) dashed #8b84c4; border-radius: calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .tk-can.glow { box-shadow: 0 0 0 calc(5px * var(--bz-ui)) #ff8a3d, 0 0 calc(18px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(255, 138, 61, 0.55); }

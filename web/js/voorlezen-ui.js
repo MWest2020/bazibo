@@ -253,8 +253,13 @@ export function setupVoorlezen(deps) {
     card,
     /** One line a game reads by itself as it appears (Tafels › Blikjes spuiten: the kind answer after a can that is not
      *  the answer, Mark's "uitkomst vertellen"), only with Voorlezen on and only on a play screen with a header speaker,
-     *  which shows Stop while it reads. Returns whether it reads. */
+     *  which shows Stop while it reads; an empty text stops it. Returns whether it reads. */
     say(text, screen) {
+      if (!text) {
+        // empty: what it was reading by itself stops (the child went on)
+        if (pressed === barBtns.get(screen)) reader.stop();
+        return false;
+      }
       const b = barBtns.get(screen);
       if (!on() || !b || !$(`#screen-${screen}`)?.classList.contains('active')) return false;
       reader.stop();
