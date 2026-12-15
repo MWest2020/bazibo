@@ -10,7 +10,8 @@ visit after a card for the grown-up and the parental gate). In the mirror a tap 
 effect, the row of effect buttons picks one, and **Klaar** goes back to the menu. Nothing to win, no timer, no
 score: free play in Creatief, like Papegaai and Tekenen. Ages 3-10 (#371).
 
-Release flag `lachspiegel` (`'test'`: on the acceptance site and the PR previews only). Website only, see below.
+Release flag `lachspiegel`: `true` since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live" (`'test'`, the acceptance site and the PR previews only,
+before). Website only, see below: the apps still show no tile.
 
 ## The effects
 

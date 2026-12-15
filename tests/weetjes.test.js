@@ -174,15 +174,16 @@ test('free: today\'s stack at every age; the full version adds this week\'s card
   assert.equal(meta.isLocked({ part: 'week' }, true), false);
 });
 
-test('a game on the Boekenplank, hidden for players until Mark says live (release flag \'test\')', () => {
+test('a game on the Boekenplank, live on Mark\'s word (release flag true, or false after a kill)', () => {
   const g = GAMES.find((x) => x.id === 'weetjes');
   assert.ok(g, 'in GAMES');
   assert.equal(g.group, 'books');
   assert.ok(GROUPS.some((x) => x.id === 'books'));
-  assert.equal(RELEASE.weetjes, 'test');
-  assert.equal(released('weetjes'), false, 'off for players');
-  assert.equal(resolveFlags(RELEASE, false).weetjes, false, 'off on bazibo.nl and in the apps');
-  assert.equal(resolveFlags(RELEASE, true).weetjes, true, 'on on the acceptance site');
+  // live on Mark's "Super, mag allemaal live" (mail of 15 Dec 2026, 10:06); never back to 'test'
+  assert.ok(RELEASE.weetjes === true || RELEASE.weetjes === false, 'true, or false after a kill');
+  assert.equal(released('weetjes'), RELEASE.weetjes, 'what the flag says, for players too');
+  assert.equal(resolveFlags(RELEASE, false).weetjes, RELEASE.weetjes, 'bazibo.nl and the apps as the flag says');
+  assert.equal(resolveFlags(RELEASE, true).weetjes, RELEASE.weetjes, 'the acceptance site the same');
 });
 
 test('back: a card goes to the menu (a card of the week to the week, weetjes.js leave), the menu home', () => {

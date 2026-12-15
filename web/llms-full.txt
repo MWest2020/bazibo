@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 46 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 48 play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English and German. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -60,6 +60,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Stories (Verhalen)](https://bazibo.nl/en/games/stories/): ages 3-8. Being read to and reading: short stories from around the world, page by page.
   Short stories from around the world, page by page, with a picture on every page. Swipe to turn the page, or tap the arrows. Fables and folk tales from Greece, Ghana, Japan, India and Brazil, in our own words. Two stories are free; the full version has them all.
   NL: Korte verhaaltjes van over de hele wereld, bladzijde voor bladzijde, met een tekening op elke bladzijde. Veeg om te bladeren, of tik op de pijlen. Fabels en volksverhalen uit Griekenland, Ghana, Japan, India en Brazilië, in onze eigen woorden. Twee verhalen zijn gratis; in de volledige versie lees je ze allemaal.
+- [Animal facts (Dierenweetjes)](https://bazibo.nl/en/games/animal-facts/): ages 3-10. Reading about animals: a few cards a day, each with a real fact and a picture.
+  A small stack of cards with real animal facts every day, on the Bookshelf. Pick your age: a picture and one line for 3-5, short sentences for 6-7, more to read for 8-10. After the last card you are done for today, with a small thing to do; tomorrow there are new ones. No endless scrolling. Today's cards are free; the full version also lets you look back at the whole week's cards.
+  NL: Elke dag een klein stapeltje kaarten met echte weetjes over dieren, op de Boekenplank. Kies je leeftijd: voor 3-5 een plaatje en één zinnetje, voor 6-7 korte zinnen, voor 8-10 meer uitleg. Na de laatste kaart is het klaar voor vandaag, met iets kleins om te doen; morgen liggen er nieuwe. Geen eindeloos scrollen. De kaarten van vandaag zijn gratis; in de volledige versie kijk je ook de kaarten van de hele week terug.
 
 ## Games: Puzzles (Puzzels)
 
@@ -150,6 +153,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Parrot (Papegaai)](https://bazibo.nl/en/games/parrot/): no age levels of its own. Playing with your own voice: the parrot says it back.
   Record something with the big button and the parrot says it back, its beak moving along. Then the same recording as a mouse or a bear; in the full version also backwards, with an echo, as a choir of three parrots and as a helium balloon. The microphone is on only while recording (after a question for parents), and the sound stays on the device and is never stored or sent.
   NL: Neem iets op met de grote knop en de papegaai zegt het na, met een snavel die meebeweegt. Daarna dezelfde opname als muis of beer; in de volledige versie ook achteruit, met echo, als koor van drie papegaaien en als heliumballon. De microfoon staat alleen aan tijdens het opnemen (eerst een vraag voor ouders), het geluid blijft op het toestel en wordt nooit bewaard of verstuurd.
+- [Funny Mirror (Lachspiegel)](https://bazibo.nl/en/games/funny-mirror/): ages 3-10. Playing with your own mirror image: seeing yourself bent in funny ways, and finding out what each effect does.
+  See yourself in the camera, bent like in a fairground mirror: as jelly, with a balloon head, in waves; in the full version also with a dent, stretchy, as a twin and in a whirlpool. Tap the mirror for the next one. The camera only starts after a question for parents, stays on the device and turns off as soon as you stop; nothing is kept or sent. On the website first.
+  NL: Zie jezelf in de camera, gek vervormd zoals in een lachspiegel op de kermis: als pudding, met een ballonhoofd, in golven; in de volledige versie ook met een deuk, als elastiek, als tweeling en in een draaikolk. Tik op de spiegel voor de volgende. De camera gaat pas aan na een vraag voor ouders, blijft op het toestel en gaat uit zodra je stopt; er wordt niets bewaard of verstuurd. Eerst alleen op de website.
 - [Disco](https://bazibo.nl/en/games/disco/): no age levels of its own. Choosing music and moves: songs, dances and lights.
   A little disco with a disco ball, lights and three dancers. Pick a song, tap a dancer or have them jump, spin and wave together, and throw confetti. Two songs are free; the full version adds two more.
   NL: Een kleine disco met een discobal, lichtjes en drie dansertjes. Kies een liedje, tik op een danser of laat ze samen springen, draaien en zwaaien, en strooi confetti. Twee liedjes zijn gratis; de volledige versie voegt er twee toe.

@@ -105,13 +105,12 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
-// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels and weetjes are previews (#367, #370).
-// lachspiegel: a new game, waiting for Mark's "lachspiegel live" (#371; website only even then).
+// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels is a preview (#367).
 // tafelstand: a preview, waiting for Mark's "tafelstand live" (#366).
 // groot-breed: classroom displays without the paper on both sides, waiting for Mark's "groot-breed live" (#310).
 // bubbels-stijl: Bubbels in the house style, waiting for Mark's "bubbels-stijl live" (#278).
 // peuterregel: a preview, waiting for Mark's "peuterregel live" (#366).
-const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'tafelstand', 'woorden-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
+const WAITING = ['tafels', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'afval-de', 'tafelstand', 'woorden-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -156,8 +155,14 @@ const LIVE_13_DEC_KERST = ['kerst'];
 // (reply to the digest of 14 Dec 2026; #342).
 const LIVE_14_DEC = ['kunst-polish', 'verhalen-omusubi2'];
 
-test("the parts Mark said live on 11, 12, 13 and 14 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+// Live on 15 Dec 2026, on Mark's "Super, mag allemaal live, maar de tafels..." (mail of 15 Dec 2026, 10:06, his reply to
+// "Bazibo: 5 previews klaar op de acceptatiesite (batch 1)"): four of the five; Tafels stays 'test' (WAITING) for a game
+// of its own. Mijn spelletjes (#406), Onderdelen op het beginscherm (#407), Dierenweetjes (#370), Lachspiegel (#371;
+// website only, meta.webOnly, whatever the flag says).
+const LIVE_15_DEC = ['home-mijn-spelletjes', 'ouders-secties', 'weetjes', 'lachspiegel'];
+
+test("the parts Mark said live on 11, 12, 13, 14 and 15 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

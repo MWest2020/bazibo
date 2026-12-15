@@ -62,7 +62,7 @@ mark of three books, `SHELF_MARK` in main.js, as it is no scrap of the logo's ri
 puts a small second line under the name (Ludo); a section's name stands beside its group mark.
 **Mijn spelletjes** (starred games on top; first #194, taken out completely on 7 Dec 2026 after a flash on an
 incognito page, Mark: "niet commented out, maar tijdelijk volledig weg"; back on acceptance on his mail of 14 Dec
-2026, "de mijn spelletjes feature", behind `'home-mijn-spelletjes'`, `'test'`). Nothing of it is in `index.html`:
+2026, "de mijn spelletjes feature", behind `'home-mijn-spelletjes'`; live since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live"). Nothing of it is in `index.html`:
 `web/js/home-favorites.js` builds it from script, and main.js calls it only with the flag on, so with the flag off
 not a pixel of it shows, not even before the script runs (smoke `fav_hidden` looks every frame). With it on, a
 button "Mijn spelletjes kiezen" above the tiles turns every tile into a star toggle (`aria-pressed`, one name in
@@ -79,7 +79,8 @@ under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`)
 ## Onderdelen op het beginscherm
 
 A parent switches whole sections of the home screen on or off (Mark's mail of 14 Dec 2026: "in instellignen de
-mogelijkheid hele secties aan / uit te zetten voor ouders"; flag `'ouders-secties'`, `'test'` until his "live").
+mogelijkheid hele secties aan / uit te zetten voor ouders"; flag `'ouders-secties'`, live since his mail of 15 Dec 2026:
+"Super, mag allemaal live").
 Nothing of it is in `index.html`: `web/js/sections-ui.js` builds the block in Settings (with the tiles of
 `'instellingen-tegels'`: the tile Beginscherm in Voor ouders, marked "ouder") and the screen `screen-sections`,
 and main.js calls it only with the flag on. The button asks the parental gate first; the screen has a block per

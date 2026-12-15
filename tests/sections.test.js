@@ -85,8 +85,9 @@ test('mergeSaves: a choice made in a session that could not read the save is kep
   assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { hiddenSections: ['board'] } }, false).settings, { muted: true, lang: 'en', hiddenSections: ['board'] });
 });
 
-test('the release flag: test only; with it off nothing is built and no section is switched off', () => {
-  assert.equal(RELEASE['ouders-secties'], 'test', "on the acceptance site only until Mark's live");
+test('the release flag: live (true, or false after a kill); with it off nothing is built and no section is switched off', () => {
+  // live on Mark's "Super, mag allemaal live" (mail of 15 Dec 2026, 10:06); never back to 'test'
+  assert.ok(RELEASE['ouders-secties'] === true || RELEASE['ouders-secties'] === false, 'true, or false after a kill');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /id="(setting-sections|btn-sections|screen-sections)"|Onderdelen/, 'nothing of it ships in the HTML');
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
