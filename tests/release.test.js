@@ -24,6 +24,7 @@ const SHARED = Object.freeze({
 const APP = Object.freeze({
   'herstart-vangnet': 'the safety net when code does not come (js/herstart.js, main.js loadGame; #221)',
   'groot-scherm': 'classroom displays: the whole app larger (js/groot.js, docs/reference/large-screens.md)',
+  'groot-breed': 'classroom displays without paper on both sides: tiles filling the width, larger in landscape, wider menus (js/groot.js; #310)',
   'instellingen-tegels': 'Settings as tiles, Variant A (js/settings-tiles.js; issue #326)',
   'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
@@ -103,9 +104,10 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels and weetjes are previews (#367, #370).
 // lachspiegel: a new game, waiting for Mark's "lachspiegel live" (#371; website only even then).
+// groot-breed: classroom displays without the paper on both sides, waiting for Mark's "groot-breed live" (#310).
 // bubbels-stijl: Bubbels in the house style, waiting for Mark's "bubbels-stijl live" (#278).
 // peuterregel: a preview, waiting for Mark's "peuterregel live" (#366).
-const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'bubbels-stijl', 'peuterregel'];
+const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

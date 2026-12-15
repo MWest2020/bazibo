@@ -932,6 +932,20 @@ html:lang(de) .bar > h2 { font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
   .tile-name { font-size: 1.15rem; }
 }
 
+/* Classroom displays, wider ('groot-breed', #310; Mark, 14 Dec 2026: "Ook zie ik soms dat er teveel ruimte aan
+   weerszijden zit"): js/groot.js sets html.groot-breed only together with html.groot-scherm. The home tiles grow
+   until the sections fill the width (home-grid.js `grow`, main.js sets --art-k: how much larger than --tile-min),
+   their drawing and name with them; in landscape the menus, level grids and sheets widen from 560 to 820 px.
+   tools/gen-groot-css.mjs scales these px like every other. Phones and tablets never get the class. */
+html.groot-breed .tile-groups { --tile-max: 210px; }
+html.groot-breed .tile-art { zoom: calc(var(--art) * var(--art-k, 1)); }
+html.groot-breed .tile-name { font-size: min(calc(1.15rem * var(--art-k, 1)), 14.6cqi); }
+html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5cqi); }
+@media (orientation: landscape) {
+  html.groot-breed :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid, .ak-friends) { max-width: 820px; }
+  html.groot-breed .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
 /* ---------- components: menus (js/menu.js; v2-proposal.md, section 1) ----------
    Every game menu is built from these: a heading, option cards (a picture, a title, one line), a
    card with segmented choices (the computer's levels), level cells, and the Play bar. Selected is
