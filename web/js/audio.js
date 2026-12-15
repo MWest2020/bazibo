@@ -249,7 +249,7 @@ export function munch() {
 }
 
 // Tafels › Blikjes spuiten: the toy squirter's soft "pssht" of water, and the splash with the tin can's light "tonk"
-// as it tumbles (our own synthesised sounds; never a bang).
+// as it is hit, and its "klonk" as it lands on the grass (our own synthesised sounds; never a bang).
 export function squirt() {
   if (!on()) return;
   const t = ac.currentTime + 0.005;
@@ -263,7 +263,15 @@ export function splash() {
   hiss(t, 0.22, 0.3, 'bandpass', 1500, 600, 0.9); // the water
   tone('triangle', 880, 700, t + 0.02, 0.16, 0.16, 0.002); // the tin
   tone('sine', 1320, 1180, t + 0.02, 0.12, 0.06, 0.002);
-  tone('triangle', 640, 520, t + 0.2, 0.12, 0.1, 0.002); // it lands softly
+}
+
+/** The tin can landing on the grass, a hollow "klonk" (`v` 0..1: softer for the bounce after it). */
+export function canLand(v = 1) {
+  if (!on()) return;
+  const t = ac.currentTime + 0.004;
+  tone('triangle', 520, 360, t, 0.16, 0.34 * v, 0.002); // the tin
+  tone('sine', 1180, 940, t, 0.1, 0.1 * v, 0.002); // its ring
+  tone('sine', 190, 120, t, 0.12, 0.3 * v, 0.003); // the thump on the ground
 }
 
 export function boop() {
