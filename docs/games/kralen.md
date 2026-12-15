@@ -51,3 +51,17 @@ face and pose still changing. Free: tier 1 (`meta.freeTiers`). Saved: stars per 
 ## Peuterregel ('peuterregel')
 
 Behind the release flag `'peuterregel'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in 3-5 the tray has two beads instead of three, the right one and another, one that is not on the string whenever the question had one (an ABC string's choices are all on it; `makeRound({ peuter })`, trimmed by `web/js/peuter.js` from a stream of its own, so the string and the right bead stay the same). The rest is as before: the other bead rolls back greyed and the right one glows. 6-7 and 8-10 never change.
+
+## Willekeurig per age ('kralen-willekeurig')
+
+Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?". Behind the release flag `'kralen-willekeurig'`
+(`'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): instead of the one
+Willekeurig card for the last age above the rounds, every age has its own card at the end of its rounds
+(Willekeurig · 3-5, · 6-7, · 8-10, a whole row like the random cards of the other games). Each press, and Nog een on
+the end card, is a new round of six new strings for that age from a new seed (`makeRound` with `newSeed()`), so the
+kinds, colours and the place of the gap change every time; the toddler rule (`'peuterregel'`) holds as in the rounds
+(two beads in 3-5). Willekeurig 3-5 is free like the 3-5 rounds; 6-7 and 8-10 are the full version's and sit in the
+fold with their rounds (`meta.isLocked({ tier })`). Random rounds count per age as before (`random` in the save), and
+the card says how many. Off: the one card of before, full version only. Tests: `tests/kralen.test.js` (the flag, the
+lock per age, new strings for every seed with two beads in 3-5); smoke part `kralen_willekeurig` (part
+`kralen-willekeurig`).
