@@ -38,6 +38,19 @@ SITE_ONLY = re.findall(r"'([^']+)'", re.search(r"SITE_ONLY = Object\.freeze\(\[(
 def site_only(rel):
     return any(rel.startswith(p) if p.endswith("/") else rel == p for p in SITE_ONLY)
 
+
+# Voorlezen's own voice (tools/site-only.mjs ON_DEMAND, web/voorlezen/): stripped from the apps too until the flag
+# 'voorlezen' is true in the build's own release.js (tools/strip-site-only.mjs)
+ON_DEMAND = re.findall(r"'([^']+)'", re.search(r"ON_DEMAND = Object\.freeze\(\[([\s\S]*?)\]\)", (ROOT / "tools" / "site-only.mjs").read_text()).group(1))
+
+
+def on_demand(rel):
+    return any(rel.startswith(p) for p in ON_DEMAND)
+
+
+def voice_in_apps(web):
+    return re.search(r"^\s*voorlezen: true,", (web / "js" / "release.js").read_text(), re.M) is not None
+
 PACKAGE = "work.westerweel.bazibo.partner"
 MIN_SDK = "24"
 PERMISSIONS = {
@@ -176,6 +189,10 @@ def main():
         ours = {str(p.relative_to(web)): p for p in web.rglob("*") if p.is_file()}
         for rel, p in sorted(ours.items()):
             if rel == "js/partner-build.js":
+                continue
+            if on_demand(rel) and not voice_in_apps(web):  # Voorlezen's voice: in the apps only with its flag true
+                if rel in bundled:
+                    problems.append(f"assets/public/{rel} is Voorlezen's voice and must not be in the APK while its flag is not true (tools/strip-site-only.mjs)")
                 continue
             if site_only(rel):  # the website's own pages: never in an app (tools/site-only.mjs)
                 if rel in bundled:
