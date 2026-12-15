@@ -29,6 +29,7 @@ import { optionCard, optionBox } from '../../js/menu.js';
 import { endBoardOn, endButton, boardButton, endLine } from '../../js/endboard.js';
 import { parseMessage, routeNet, starterFor, moveMessage, againMessage, createGuard } from './coop-proto.js';
 import { uiScale } from '../../js/groot.js';
+import { tafelstand } from '../../js/tafelstand.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -415,6 +416,7 @@ export function createVier(shell) {
     // a take-back also works while the computer is still thinking (it cancels that move)
     const canUndo = isCpu() && !dropping && game.history.some((h) => h.player === 1) && (!game.over || game.over.winner === 2);
     $('#vier-undo').disabled = !canUndo;
+    tafel({ duo: game.setup.mode === 'duo', across: game.turn === 2, over: !!game.over });
   }
 
   function updateBoard() {
@@ -635,6 +637,8 @@ export function createVier(shell) {
     tap();
     undoMove();
   });
+  // Tafelstand (#366): the turn panel faces whose turn it is, two children together only
+  const tafel = tafelstand({ gameId: meta.id, header: $('#screen-vier header'), side: $('#screen-vier .vier-side'), tap });
   const syncEnd = endButton($('#vier-end'), { tap, open: () => game?.over && (cancelCard(), showEndCard()) });
   $('#vier-back').addEventListener('click', () => {
     tap();

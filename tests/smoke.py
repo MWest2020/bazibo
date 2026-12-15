@@ -19704,6 +19704,170 @@ def eb_card_and_back(page, gid, lab, lang, line, problems):
         problems.append(f"{lab}: the focus is not on Verder after Bekijk het bord")
 
 
+TAFEL_ON = {"tafelstand": True}
+TAFEL_OFF = {"tafelstand": False}
+TAFEL_OPEN = {
+    "vier": ("#vier-menu .option-card.board-small", "#vier-menu .option-card.mode-duo"),
+    "dammen": ("#dammen-menu .option-card.board-small", "#dammen-menu .option-card.mode-duo"),
+    "kamertje": ("#kamertje-menu .option-card.mode-duo",),
+    "memory": (".memory-opt.mode-duo",),
+}
+TAFEL_SIDE = {"vier": "#screen-vier .vier-side", "dammen": "#screen-dammen .vier-side", "kamertje": "#screen-kamertje .vier-side", "memory": "#screen-memory .memory-side"}
+
+
+def tafel_state(page, gid):
+    return page.evaluate("""([gid, side]) => { const b = document.querySelector(`.tafel-btn[data-tafel="${gid}"]`); const s = document.querySelector(side);
+      return { btn: !!b && !b.hidden && b.offsetParent !== null, pressed: b ? b.getAttribute('aria-pressed') : null, om: s.classList.contains('tafel-om'),
+        transform: getComputedStyle(s).transform, box: b && !b.hidden ? [b.getBoundingClientRect().width, b.getBoundingClientRect().height] : null }; }""", [gid, TAFEL_SIDE[gid]])
+
+
+def tafel_turn2(page, gid):
+    """Play one move of player 1 so player 2 (the child across) is at the turn: Vier and Dammen by real taps,
+    Kamertje a line and Paartjes two cards that differ through the test hooks."""
+    if gid == "vier":
+        page.locator(".vcol[data-col='0']").tap()
+        bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
+    elif gid == "dammen":
+        mv = page.evaluate("window.__bubbels.dam.state()")["moves"][0]
+        for sq in (mv["from"], *mv["path"]):
+            page.locator(f".dsq[data-i='{sq}']").tap()
+            page.wait_for_timeout(80)
+        bz_wait(page, "(() => { const s = window.__bubbels.dam.state(); return s.history > 0 && !s.busy; })()", 5000)
+    elif gid == "kamertje":
+        page.evaluate("window.__bubbels.kamertje.tap(0)")
+        bz_wait(page, "!window.__bubbels.kamertje.state().busy", 4000)
+    else:
+        page.evaluate("window.__bubbels.memory.fast(true)")
+        st = page.evaluate("window.__bubbels.memory.state()")
+        a = 0
+        b = next(i for i, f in enumerate(st["faces"]) if f != st["faces"][0])
+        for i in (a, b):
+            page.evaluate(f"window.__bubbels.memory.tap({i})")
+            page.wait_for_timeout(120)
+        bz_wait(page, "(() => { const s = window.__bubbels.memory.state(); return s.turn === 1 && !s.busy; })()", 5000)
+    page.wait_for_timeout(450)
+
+
+def tafel_header(page, gid, w, label, problems):
+    """The header with the button: every button 48 px or more and on screen, the title not under a button."""
+    boxes = page.evaluate("""(gid) => { const h = document.querySelector(`#screen-${gid} header`);
+      return [...h.children].filter((e) => !e.hidden && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: r.left, r: r.right, w: r.width, h: r.height, title: e.classList.contains('hud-mid') ? [...e.querySelectorAll('div')].map((d) => { const rg = document.createRange(); rg.selectNodeContents(d); const q = rg.getBoundingClientRect(); return [q.left, q.right, d.scrollWidth > d.clientWidth + 1]; }) : null }; }); }""", gid)
+    for bx in boxes:
+        if bx["cls"].startswith("btn") and (bx["w"] < 48 or bx["h"] < 48 or bx["x"] < 0 or bx["r"] > w):
+            problems.append(f"{label}: a header button {bx}")
+    btns = [bx for bx in boxes if bx["cls"].startswith("btn")]
+    for bx in boxes:
+        for l, r, over in bx["title"] or []:
+            if over:
+                problems.append(f"{label}: the title overflows its place")
+            if any(l < o["r"] - 1 and r > o["x"] + 1 for o in btns):
+                problems.append(f"{label}: the title ({l:.0f}-{r:.0f}) runs under a button: {btns}")
+
+
+def tafelstand(browser, base, problems):
+    """Tafelstand (#366, release flag tafelstand on) under the real CSP: in Paartjes, Vier op een rij, Kamertje
+    verhuren and Dammen together at 390x844 the header has a 48 px Tafelstand button (aria-pressed false; the
+    header whole, the title under no button); pressed (aria-pressed true, its look changes), the panel stays
+    for player 1 and, after player 1's move, turns 180 degrees (a real CSS transform) for player 2; the board does
+    not move. Vier: the undo that is off gives up its place, back for player 1, played to player 2's win, the panel
+    facing player 1 again; remembered when the game
+    opens again; axe on the screen; no button against the computer. At 320x568 in German Kamertje's header holds
+    back, title, Tafelstand and undo. With the flag off no button. Screenshots shots/tafelstand-*."""
+    label = "tafelstand"
+    for gid, sel in TAFEL_OPEN.items():
+        lab = f"{label} {gid}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=TAFEL_ON)
+        eb_open(page, gid, sel)
+        st = tafel_state(page, gid)
+        if not st["btn"] or st["pressed"] != "false" or st["om"]:
+            problems.append(f"{lab}: together the button shows {st}")
+            ctx.close()
+            continue
+        tafel_header(page, gid, 390, lab, problems)
+        look = page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-tafel=\"{gid}\"]')).backgroundColor")
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        st = tafel_state(page, gid)
+        if st["pressed"] != "true" or st["om"]:
+            problems.append(f"{lab}: pressed with player 1 at the turn: {st}")
+        if page.evaluate(f"getComputedStyle(document.querySelector('.tafel-btn[data-tafel=\"{gid}\"]')).backgroundColor") == look:
+            problems.append(f"{lab}: the pressed button looks the same")
+        tafel_turn2(page, gid)
+        st = tafel_state(page, gid)
+        if not st["om"] or st["transform"] in ("none", ""):
+            problems.append(f"{lab}: player 2 at the turn, the panel {st}")
+        # turning the panel never moves the board: off and on again with player 2 at the turn
+        board = page.locator(f"#{gid}-board").bounding_box()
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        if tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
+            problems.append(f"{lab}: pressed off, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
+        page.locator(f'.tafel-btn[data-tafel="{gid}"]').tap()
+        page.wait_for_timeout(450)
+        if not tafel_state(page, gid)["om"] or page.locator(f"#{gid}-board").bounding_box() != board:
+            problems.append(f"{lab}: pressed on again, the panel {tafel_state(page, gid)['om']}, the board moved {page.locator(f'#{gid}-board').bounding_box() != board}")
+        page.screenshot(path=str(SHOTS / f"tafelstand-{gid}-390x844.png"))
+        if gid == "vier":
+            found = {}
+            axe_check(page, "tafelstand-vier", axe_source(), found)
+            for v in found["tafelstand-vier"]:
+                if v["impact"] in AXE_FAILS:
+                    problems.append(f"a11y tafelstand-vier: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+            if not page.evaluate("document.querySelector('#vier-undo').hidden"):
+                problems.append(f"{lab}: the undo that is off together still takes its place")
+            for col in (1, 0, 1, 2, 1):  # player 2 gets three up column 1 and wins: at the end the panel faces player 1
+                page.locator(f".vcol[data-col='{col}']").tap()
+                bz_wait(page, "!window.__bubbels.vier.state().busy", 4000)
+                page.wait_for_timeout(450)
+                turn = page.evaluate("window.__bubbels.vier.state().turn")
+                over = page.evaluate("!!window.__bubbels.vier.state().over")
+                st = tafel_state(page, gid)
+                if st["om"] != (turn == 2 and not over):
+                    problems.append(f"{lab}: player {turn} at the turn (over {over}), the panel turned {st['om']}")
+            if page.evaluate("window.__bubbels.vier.state().over?.winner") != 2:
+                problems.append(f"{lab}: the game did not end: {page.evaluate('window.__bubbels.vier.state().over')}")
+            # remembered: back to the menu, together again; against the computer no button
+            page.locator("#vier-back").tap()
+            page.wait_for_timeout(250)
+            for s2 in ("#vier-menu .option-card.mode-duo", "#vier-play"):
+                page.locator(s2).first.scroll_into_view_if_needed()
+                page.locator(s2).first.tap()
+                page.wait_for_timeout(250)
+            if tafel_state(page, "vier")["pressed"] != "true":
+                problems.append(f"{label}: Vier did not remember Tafelstand: {tafel_state(page, 'vier')}")
+            page.locator("#vier-back").tap()
+            page.wait_for_timeout(250)
+            for s2 in ("#vier-menu .seg-card[data-level='1']", "#vier-play"):
+                page.locator(s2).first.scroll_into_view_if_needed()
+                page.locator(s2).first.tap()
+                page.wait_for_timeout(250)
+            st = tafel_state(page, "vier")
+            if st["btn"] or st["om"]:
+                problems.append(f"{label}: against the computer {st}")
+            if page.evaluate("(() => { const u = document.querySelector('#vier-undo'); return u.hidden || u.offsetParent === null; })()"):
+                problems.append(f"{label}: against the computer the undo did not come back")
+        if page.evaluate("document.documentElement.scrollWidth") > 390:
+            problems.append(f"{lab}: the page scrolls sideways")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+    # a small phone in German: Kamertje's header holds back, title, Tafelstand and its undo
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 320, 568, lang="de", csp=True, release={**TAFEL_ON, "taal-de": True})
+    eb_open(page, "kamertje", TAFEL_OPEN["kamertje"])
+    if not tafel_state(page, "kamertje")["btn"]:
+        problems.append(f"{label} kamertje 320x568 de: no button")
+    tafel_header(page, "kamertje", 320, f"{label} kamertje 320x568 de", problems)
+    if page.evaluate("document.documentElement.scrollWidth") > 320:
+        problems.append(f"{label} kamertje 320x568 de: the page scrolls sideways")
+    page.screenshot(path=str(SHOTS / "tafelstand-kamertje-320x568-de.png"))
+    bz_done(f"{label} 320 de", page, errors, foreign, problems)
+    ctx.close()
+    # the flag off: nothing of it
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=TAFEL_OFF)
+    eb_open(page, "vier", TAFEL_OPEN["vier"])
+    st = tafel_state(page, "vier")
+    if st["btn"] or st["om"]:
+        problems.append(f"{label}: with the flag off {st}")
+    bz_done(f"{label} off", page, errors, foreign, problems)
 # ---------- Peuterregel (#366): at most one choice that does not fit in a 3-5 question ----------
 PEUTER_ON = {"peuterregel": True}
 
@@ -28967,6 +29131,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "bubbels-stijl": (bubbels_stijl,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
+         "tafelstand": (tafelstand,),
          "peuterregel": (peuterregel,),
          "schaak-terug": (schaak_terug,),
          "ganzen": (ganzen_flow, ganzen_layouts),
@@ -29111,6 +29276,7 @@ FULL_RUN = [
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),
     ("eindbord", eindbord),
+    ("tafelstand", tafelstand),
     ("peuterregel", peuterregel),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),

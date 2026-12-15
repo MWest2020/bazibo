@@ -44,3 +44,7 @@ the full version adds 4×4, 4×5 and the picture-book and shapes cards.
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish and the bird (Kleurplaten's) and the watermelon's top outline.
+
+## Tafelstand ('tafelstand')
+
+Behind the release flag `'tafelstand'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in a game of two children together the header has a button **Tafelstand**. Pressed, the turn panel (who is at the turn and the status line) turns 180 degrees to face the child across the table while the second player is at the turn, and back for the other child; at the end it faces player 1. The board never turns. Remembered per game on this device (`games.memory.tafel`). Not against the computer. Shared with the other two-player games in `web/js/tafelstand.js`.

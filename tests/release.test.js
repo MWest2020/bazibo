@@ -14,6 +14,7 @@ const WEB = new URL('../web/', import.meta.url);
 // Flags for one change shared by several games, each named here with the games it touches.
 const SHARED = Object.freeze({
   eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'], // the final board stays in sight (web/js/endboard.js)
+  tafelstand: ['memory', 'vier', 'kamertje', 'dammen'], // the turn panel faces whose turn it is, two children on one tablet (web/js/tafelstand.js; #366)
   // the word games in German (#261; games.js DE_WORDS_READY: Woordzoeker first, the others as their German words come)
   'woorden-de': ['woordzoeker', 'letters', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
@@ -106,10 +107,11 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tafels and weetjes are previews (#367, #370).
 // lachspiegel: a new game, waiting for Mark's "lachspiegel live" (#371; website only even then).
+// tafelstand: a preview, waiting for Mark's "tafelstand live" (#366).
 // groot-breed: classroom displays without the paper on both sides, waiting for Mark's "groot-breed live" (#310).
 // bubbels-stijl: Bubbels in the house style, waiting for Mark's "bubbels-stijl live" (#278).
 // peuterregel: a preview, waiting for Mark's "peuterregel live" (#366).
-const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'woorden-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
+const WAITING = ['tafels', 'weetjes', 'kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'lachspiegel', 'afval-de', 'tafelstand', 'woorden-de', 'kaart-de', 'groot-breed', 'bubbels-stijl', 'peuterregel'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

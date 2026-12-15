@@ -267,6 +267,17 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  14 Dec 2026: "propose en dan test-preview"): `'tafelstand'`, Tafelstand / Table mode, for two children facing each
+  other across one tablet on a table. In Paartjes, Vier op een rij, Kamertje verhuren and Dammen, in a game of two
+  children together (never against the computer, never Samen op twee telefoons), the header has a button Tafelstand
+  (`aria-pressed`, 48 px, remembered per game as `games.<id>.tafel`, a boolean the transfer already knows); pressed,
+  the turn panel (who is at the turn, the status line) turns 180 degrees while player 2, the child across, is at the
+  turn, and back for player 1; at the end it faces player 1, as before. The board never turns. `web/js/tafelstand.js`,
+  in style.css `.tafel-om` (no animation with reduced motion), the pressed look of `.tafel-btn` and the header's
+  `tafel-hud` (the title may wrap; an undo that is off gives up its place) and `tafel-hud3` (three buttons: 48 px on phones). A shared flag (`SHARED` in
+  `tests/release.test.js`); `tests/tafelstand.test.js`; smoke part `tafelstand`. Off: no button, the panels as before.
+  Kleurenkermis has turned corners of its own and is not part of it.
   `'test'` since 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
   dat er teveel ruimte aan weerszijden zit."): `'groot-breed'`, classroom displays without the paper on both sides: with
   `'groot-scherm'` on a screen of the large tier, the home tiles grow until the sections fill the width, and in landscape the

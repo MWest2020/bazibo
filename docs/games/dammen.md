@@ -42,3 +42,7 @@ never give a piece away for nothing); medium and hard search with a node budget 
 freezes. A tap goes to the nearest square that can be tapped right now (the 10×10 squares are
 under 44 px on a phone). Free: 8×8, together or against easy; the full version adds medium, hard
 and 10×10. Puppies keep floppy ears, kittens pointy ones.
+
+## Tafelstand ('tafelstand')
+
+Behind the release flag `'tafelstand'` (#366, `'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): in a game of two children together the header has a button **Tafelstand**. Pressed, the turn panel (who is at the turn and the status line) turns 180 degrees to face the child across the table while player 2 is at the turn, and back for the other child; at the end it faces player 1. The board never turns. Remembered per game on this device (`games.dammen.tafel`). Not against the computer. Shared with the other two-player games in `web/js/tafelstand.js`.

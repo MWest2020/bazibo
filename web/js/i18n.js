@@ -81,6 +81,7 @@ addStrings({
     // eindbord (js/endboard.js): the final board of a board game stays in sight
     'end.look': 'Bekijk hoe het afliep.',
     'end.open': 'Verder',
+    'tafel.button': 'Tafelstand',
     'end.board': 'Bekijk het bord',
     // the page title and the description search engines show (index.html has the Dutch copy)
     'meta.title': '{brand} – kinderspelletjes zonder reclame, 3 tot 10 jaar',
@@ -320,6 +321,7 @@ addStrings({
     'common.no': 'No',
     'end.look': 'See how it ended.',
     'end.open': 'Next',
+    'tafel.button': 'Table mode',
     'end.board': 'See the board',
     'meta.title': "{brand} – kids' games with no ads, ages 3 to 10",
     'meta.description': "Kids' games with no ads and no tracking, for ages 3 to 10: puzzles, letters, maths, telling time and board games. Everything unlocked for €1.",
@@ -557,6 +559,7 @@ addStrings({
     'common.no': 'Nein',
     'end.look': 'Schau dir an, wie es ausgegangen ist.',
     'end.open': 'Weiter',
+    'tafel.button': 'Tischmodus',
     'end.board': 'Brett ansehen',
     'meta.title': '{brand} – Kinderspiele ohne Werbung, 3 bis 10 Jahre',
     'meta.description': 'Kinderspiele ohne Werbung und ohne Tracking, für Kinder von 3 bis 10: Rätsel, Buchstaben, Rechnen, Uhr lesen und Brettspiele. Alles freigeschaltet für 1 €.',

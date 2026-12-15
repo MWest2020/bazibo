@@ -1448,3 +1448,20 @@ html.kerst .tile-group::before {
 @media (prefers-reduced-motion: reduce) {
   #kerst-floor { animation: none; transform: none; }
 }
+
+/* Tafelstand (#366, release flag 'tafelstand', js/tafelstand.js): in Paartjes, Vier op een rij, Kamertje verhuren
+   and Dammen with two children together, the turn panel turns to face the child across the table while it is their
+   turn; the board never turns. With reduced motion it turns without the animation. */
+.tafel-om { transform: rotate(180deg); }
+.btn.icon.tafel-btn[aria-pressed="true"] { background: var(--bz-brand); color: var(--bz-on-brand); box-shadow: 0 5px 0 var(--bz-brand-press); }
+.btn.icon.tafel-btn[aria-pressed="true"]:active { box-shadow: 0 1px 0 var(--bz-brand-press); }
+/* with the button the title may take two lines (it stays on one when it fits) */
+.bar.tafel-hud .dogu-title { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
+/* three buttons (Kamertje keeps its undo): compact on phones */
+@media (max-width: 480px) {
+  .bar.tafel-hud3 { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .bar.tafel-hud3 .btn.icon { width: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vier-side, .memory-side { transition: transform 0.35s ease; }
+}
