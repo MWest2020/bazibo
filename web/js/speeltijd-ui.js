@@ -13,7 +13,7 @@
 // no numbers, no ticking, no flashing, still with reduced motion. A tap asks the gate, and only then a card says the
 // minutes left. A parent can switch it off on the Speeltijd screen (settings.playGlass).
 
-import { CHOICES, GLASS_STEP_MS, calmScreen, createClock, glassSvg, minutesLeft, readChoice, readGlass, resting, sandLeft } from './speeltijd.js';
+import { CHOICES, GLASS_STEP_MS, almostOut, calmScreen, createClock, glassSvg, minutesLeft, readChoice, readGlass, resting, sandLeft, yawnSvg } from './speeltijd.js';
 import { GROUP_COLOURS } from './logo.js';
 
 const WAIT_MS = 3000; // the time is up: how often a calm moment is looked for (only then)
@@ -149,6 +149,20 @@ export function setupSpeeltijd(deps) {
   glass.hidden = true;
   $('#overlay').before(glass);
   let glassTimer = 0; // the next redraw of the sand (only while it shows and the app is visible)
+  // "bijna slapen": the friends yawn once when the sand is almost out (a quiet note, never in the way: taps go through)
+  const almost = document.createElement('div');
+  almost.id = 'speeltijd-bijna';
+  almost.className = 'speeltijd-bijna';
+  almost.hidden = true;
+  almost.setAttribute('role', 'status');
+  const almostArt = document.createElement('div');
+  almostArt.innerHTML = yawnSvg([GROUP_COLOURS.action, GROUP_COLOURS.creative, GROUP_COLOURS.learning]);
+  const almostText = document.createElement('p');
+  almost.append(almostArt.firstElementChild, almostText);
+  $('#overlay').before(almost);
+  let almostSaid = false; // once per play time (a new choice, a parent's "verder spelen" or a new session: again)
+  let almostTimer = 0;
+  const ALMOST_SHOWN_MS = 8000;
   let drawn = -1; // the share of sand drawn last (a redraw only when it moved)
 
   const label = (m) => (m ? t('speeltijd.minutes', { n: m }) : t('settings.off'));
@@ -185,6 +199,7 @@ export function setupSpeeltijd(deps) {
       }),
     );
     glass.setAttribute('aria-label', t('speeltijd.glassAria'));
+    almostText.textContent = t('speeltijd.almost');
     sleepTitle.textContent = t('speeltijd.sleepTitle');
     sleepText.textContent = t('speeltijd.sleepText');
     parents.textContent = t('speeltijd.parents');
@@ -290,10 +305,21 @@ export function setupSpeeltijd(deps) {
     document.documentElement.classList.toggle('speeltijd-glass-on', show);
     if (!show) {
       drawn = -1;
+      almost.hidden = true;
       return;
     }
     if (place && document.visibilityState !== 'hidden') placeGlass();
     const left = Math.round(sandLeft(clock.used(), choice()) * 200) / 200;
+    // almost out: the friends yawn, once (shown for a moment, then gone; a new session or a reset may say it again)
+    if (!almostOut(clock.used(), choice()) && left > 0) almostSaid = false;
+    else if (!almostSaid && almostOut(clock.used(), choice()) && document.visibilityState !== 'hidden') {
+      almostSaid = true;
+      almost.hidden = false;
+      clearTimeout(almostTimer);
+      almostTimer = setTimeout(() => {
+        almost.hidden = true;
+      }, ALMOST_SHOWN_MS);
+    }
     if (left !== drawn) {
       glass.innerHTML = glassSvg(left);
       glass.dataset.left = String(left);

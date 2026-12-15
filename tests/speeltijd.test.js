@@ -212,3 +212,39 @@ test('zandloper: the parent card and the setting have their words in every langu
   assert.match(ui, /askParent\(\(\) => \{\s*if \(!card\.hidden \|\| !choice\(\)\)/, 'the minutes only behind the gate, and only while a time runs');
   assert.match(ui, /glass\.inert = !\$\('#overlay'\)\.hidden/, 'out of reach under a card');
 });
+
+// Mark, 15 Dec 2026, 15:47: "ik vroeg een zandloper als klok. Bijna op: je vriendjes gaan slapen. zandloper leeg.
+// spelletje afmaken en daarna: iedereen slaapt."
+import { almostOut, yawnSvg, ALMOST_MS } from '../web/js/speeltijd.js';
+
+test('zandloper: almost out only in the last minutes with sand left, never when off', () => {
+  assert.equal(ALMOST_MS, 2 * MIN);
+  assert.equal(almostOut(0, 10), false);
+  assert.equal(almostOut(7.9 * MIN, 10), false);
+  assert.equal(almostOut(8 * MIN, 10), true);
+  assert.equal(almostOut(9.9 * MIN, 10), true);
+  assert.equal(almostOut(10 * MIN, 10), false, 'empty is not almost');
+  assert.equal(almostOut(9 * MIN, 0), false);
+  assert.equal(almostOut(NaN, 10), false);
+});
+
+test('zandloper: the friends yawn (a square, a circle, a triangle), and everyone sleeps on the card, in every language', () => {
+  const svg = yawnSvg(['#111111', '#222222', '#333333']);
+  assert.doesNotMatch(svg, /\sid=|url\(#|<use|\sstyle=|<text/);
+  assert.match(svg, /aria-hidden="true"/);
+  assert.match(svg, /<rect[^>]*fill="#111111"/);
+  assert.match(svg, /<circle[^>]*fill="#222222"/);
+  assert.match(svg, /<path d="M108 6L128 42H88Z" fill="#333333"/);
+  assert.equal((svg.match(/<ellipse/g) || []).length, 3, 'three yawning mouths');
+  const all = allStrings();
+  assert.equal(all.nl['speeltijd.almost'], 'Je vriendjes gaan bijna slapen.');
+  assert.equal(all.nl['speeltijd.sleepTitle'], 'Iedereen slaapt');
+  for (const lang of ['nl', 'en', 'de']) {
+    for (const k of ['almost', 'sleepTitle', 'sleepText']) assert.ok(all[lang][`speeltijd.${k}`], `${lang} ${k}`);
+    assert.doesNotMatch(all[lang]['speeltijd.almost'] + all[lang]['speeltijd.sleepTitle'], /\d/, 'no number for the child');
+  }
+  const ui = readFileSync(new URL('../web/js/speeltijd-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /almost\.setAttribute\('role', 'status'\)/);
+  const css = readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.speeltijd-bijna \{[^}]*pointer-events: none/, 'never in the way of a tap');
+});

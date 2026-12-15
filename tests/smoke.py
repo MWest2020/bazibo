@@ -17843,6 +17843,25 @@ def speeltijd_glas(browser, base, problems):
             problems.append(f"{label} {theme}: after OK on {where(page)}")
         page.evaluate("window.__bubbels.back()")
         page.wait_for_timeout(200)
+        # almost out (2 of 10 minutes left): the friends yawn once, a quiet note, gone after a moment
+        for _ in range(60):  # in steps of the sand's redraw, until the note shows (it stays 8 s)
+            page.clock.fast_forward("00:05")
+            page.wait_for_timeout(80)
+            if page.is_visible("#speeltijd-bijna"):
+                break
+        left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
+        if not 0.05 < left <= 0.25:
+            problems.append(f"{label} {theme}: the note came with {left} of the sand left")
+        if not page.is_visible("#speeltijd-bijna") or "Je vriendjes gaan bijna slapen." not in page.inner_text("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: no 'bijna slapen' near the end ({page.is_visible('#speeltijd-bijna')})")
+        else:
+            page.screenshot(path=str(SHOTS / f"zandloper-bijna-{theme}.png"))
+            if page.evaluate("getComputedStyle(document.querySelector('#speeltijd-bijna')).pointerEvents") != "none":
+                problems.append(f"{label} {theme}: the note catches taps")
+        page.clock.fast_forward("00:10")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: the note stays")
         # a game's play screen with it, then Uit on the Speeltijd screen
         page.locator("#tile-bubbels").scroll_into_view_if_needed()
         page.locator("#tile-bubbels").tap()
@@ -17891,6 +17910,8 @@ def speeltijd_glas(browser, base, problems):
             problems.append(f"{label} {theme}: no closing card on {where(page)} after the time")
         elif page.is_visible("#speeltijd-glass"):
             problems.append(f"{label} {theme}: the hourglass over the closing card")
+        elif "Iedereen slaapt" not in page.inner_text("#speeltijd-sleep"):
+            problems.append(f"{label} {theme}: the closing card says {page.inner_text('#speeltijd-sleep')!r}")
         else:
             page.locator("#btn-speeltijd-parents").tap()
             page.wait_for_timeout(250)

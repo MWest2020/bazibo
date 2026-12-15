@@ -655,6 +655,13 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 .speeltijd-glass-svg { width: 100%; height: 100%; display: block; }
 .speeltijd-glass:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
 .speeltijd-glass-setting { margin-top: var(--bz-space-4); }
+/* "bijna slapen": a quiet note at the top for a moment, never in the way (taps go through), no flashing */
+.speeltijd-bijna { position: fixed; z-index: 6; top: calc(80px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: var(--bz-space-3); padding: var(--bz-space-2) var(--bz-space-4); border-radius: 18px; background: var(--bz-surface); box-shadow: 0 3px 10px rgba(40, 36, 92, 0.2); pointer-events: none; animation: speeltijd-in 700ms ease-out; }
+.speeltijd-bijna[hidden] { display: none; }
+.speeltijd-bijna .speeltijd-yawn { width: 88px; height: 32px; flex: none; }
+.speeltijd-bijna p { margin: 0; font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.3; }
+@keyframes speeltijd-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .speeltijd-bijna { animation: none; } }
 /* Voorlezen (flag 'voorlezen', js/voorlezen-ui.js): the speaker button, a brand fill with white (7.2:1), big enough for
    one tap on a classroom display; on a how-to card under its title, in a play screen's header top right (a spacer there
    gives up its place), under a menu's explanation; while reading it shows Stop */

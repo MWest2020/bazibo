@@ -110,10 +110,10 @@ flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `i
 builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
 `screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
 with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is
-visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown: no timer,
+visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown as a number: no timer,
 nothing counts down. When the time is up the card waits for a calm moment (`calmScreen`: the home screen, Settings, a
 game's menu or level list, with no card open), never in a game, so nothing in progress is lost. The card: three
-paper shapes asleep under a moon, "Tijd om te rusten", and a small "Voor ouders: verder spelen" that asks the gate;
+paper shapes asleep under a moon, "Iedereen slaapt" ("Blokje, Bol en Punt slapen. Tot de volgende keer!"), and a small "Voor ouders: verder spelen" that asks the gate;
 everything under it is `inert`, the gate's card shows over it. For `REST_MS` (30 minutes) after the card the app opens
 on it again. Kept as `settings.playTime` and `settings.playEnded` ([save data](save-data.md)), this device only, never
 in a transfer or sent; with the flag off nothing is built and a stored choice does nothing. Smoke `speeltijd_flow`.
@@ -133,7 +133,13 @@ screens, Mollentuin, Woordzoeker and the menus of Kleurenkermis and Dierenweetje
 tuintje; at 844x390 and 1920x1080 only the home screen. A tap asks the gate, and only then a card says the minutes left ("Nog ongeveer 12 minuten speeltijd.",
 `minutesLeft`, rounded up). Under the closing card and with no time set it is gone. A parent can switch it off on the
 Speeltijd screen (Zandlopertje: Aan / Uit; `settings.playGlass`, this device only). The lead there now says "Je kind
-ziet geen klok en geen cijfers." Smoke `speeltijd_glas` (also alone as `zandloper`).
+ziet de tijd als een zandloper, zonder cijfers." Mark's mail of 15 Dec 2026, 15:47, made it the child's clock: "ik vroeg
+een zandloper als klok. Bijna op: je vriendjes gaan slapen. zandloper leeg. spelletje afmaken en daarna: iedereen
+slaapt." So when `ALMOST_MS` (2 minutes) or less is left, once, a quiet note shows at the top for 8 s
+(`#speeltijd-bijna`, `role="status"`, taps go through it): Blokje, Bol and Punt yawning (`yawnSvg`, a square, a circle and
+a triangle) and "Je vriendjes gaan bijna slapen."; a fade in, none with reduced motion, never a flash. Empty, the game in
+progress is finished first, and at the next calm moment the closing card says "Iedereen slaapt". With the
+hourglass switched off there is no note either. Smoke `speeltijd_glas` (also alone as `zandloper`).
 
 ## Voorlezen
 
