@@ -18,6 +18,9 @@ as it is. It travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`
 read a star of the session is merged after the stored ones (`mergeSaves`), never with the session's sound or
 language.
 
+`settings.onlyFree` is `true` only while a parent chose Alleen gratis spellen (flag `'ouders-gratis'`, `free-only.js`
+`setFreeChoice`): on this device only, never in a transfer, like the theme; a choice made after a failed read wins in
+the merge.
 `settings.playTime` (minutes, 0 or none = off) and `settings.playEnded` (when the closing card came, ms; 0 = a grown-up
 opened the app again) are Rustig stoppen's (flag `'ouders-speeltijd'`, `speeltijd.js`): this device only, never in a
 transfer, like the theme; a choice made after a failed read wins in the merge.

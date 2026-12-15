@@ -15,6 +15,7 @@ const WEB = new URL('../web/', import.meta.url);
 const SHARED = Object.freeze({
   eindbord: ['schaak', 'dammen', 'baghchal', 'vier', 'kamertje'], // the final board stays in sight (web/js/endboard.js)
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
+  'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
   'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',
     'kermis', 'afval', 'ganzen', 'blokken', 'beweeg', 'dogudoku', 'pachisi', 'verf', 'schenken', 'tuintje'],
@@ -28,11 +29,11 @@ const APP = Object.freeze({
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
 });
 
-test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
+test('every flag names a game in GAMES (or <game>-<part>, home-<part> for the home screen, ouders-<part> for Settings › Voor ouders, app-<part> for the full version in the apps (#174), site-<part> for a text of the website, taal-<lang> for a language, a shared flag of several games, or a flag of the whole app), and every game without a flag is released', () => {
   const ids = new Set(GAMES.map((g) => g.id));
   const lang = (id) => /^taal-[a-z]{2}$/.test(id) && LANGS.includes(id.slice(5));
   const shared = (id) => Object.hasOwn(SHARED, id) && SHARED[id].length > 1 && SHARED[id].every((g) => ids.has(g)) && !ids.has(id);
-  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || id.startsWith('app-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, of the apps' full version, a language, a shared flag or one of the whole app`);
+  for (const id of Object.keys(RELEASE)) assert.ok(ids.has(id) || ids.has(id.split('-')[0]) || id.startsWith('home-') || id.startsWith('ouders-') || id.startsWith('app-') || id.startsWith('site-') || lang(id) || shared(id) || Object.hasOwn(APP, id), `RELEASE.${id} is not a game, a part of one, a part of the home screen, of Voor ouders, of the apps' full version, of the website, a language, a shared flag or one of the whole app`);
   for (const g of GAMES) if (!(g.id in RELEASE)) assert.equal(released(g.id), true, g.id);
 });
 

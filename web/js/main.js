@@ -19,7 +19,7 @@ import * as store from './storage.js';
 import * as sfx from './audio.js';
 import { createUnlock, noBilling, withCodeEntry, partnerFullOn, partnerName, fullBuiltIn } from './unlock.js';
 import { isNativeApp, isIosApp, storePurchaseAllowed, createNativeBilling, appCodeAllowed } from './billing-native.js';
-import { enterFreeOnly } from './free-only.js';
+import { enterFreeOnly, isFreeOnly, setFreeChoice } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
@@ -243,6 +243,17 @@ function renderLanguage() {
   $('#brand-tagline').textContent = BRAND.tagline[lang];
   $('#brand-lore').textContent = BRAND.lore[lang];
   translateDom(document);
+  // "€1 voor alles" under the home tiles, on the website only (#368, flag 'site-een-euro'; never in the apps: no price there)
+  if (isOn('site-een-euro') && !inApp(window)) {
+    let line = $('#home-one-euro');
+    if (!line) {
+      line = document.createElement('p');
+      line.id = 'home-one-euro';
+      line.className = 'site-links one-euro';
+      $('#games-link').closest('.site-links').before(line);
+    }
+    line.textContent = t('home.oneEuro');
+  }
   // the parents' pages are Dutch and English; German gets the English ones until it has its own (step 3)
   const nl = lang === 'nl';
   const privacy = nl ? 'nl/privacy/index.html' : 'en/privacy/index.html';
@@ -500,7 +511,7 @@ function codeButton() {
 }
 $('#btn-full').addEventListener('click', () => {
   tap();
-  offerUnlock();
+  offerUnlock('', { fromSettings: true }); // a parent in Settings may buy also with Alleen gratis spellen on
 });
 // Voortgang overzetten changes the save, so a parent opens it (the same gate as buying)
 $('#btn-transfer').addEventListener('click', () => {
@@ -981,7 +992,7 @@ $('#tile-groups').addEventListener('click', (e) => {
 
 /** What every game gets from the shell, and the extras a few need (sound, the gate, another game). */
 function shellFor(gameId) {
-  const shell = { t, show, showOverlay, hideOverlay, offerUnlock, unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
+  const shell = { t, show, showOverlay, hideOverlay, offerUnlock: (lead) => offerUnlock(lead), unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
   // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
   if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
@@ -1141,12 +1152,26 @@ function prefetchGames() {
 // ---------- the full version ----------
 
 /** The offer card: shown at the end of a game's free part, or from the settings. `lead` says why. */
-function offerUnlock(lead = '') {
+// Alleen gratis spellen (#407, flag 'ouders-gratis'): on when a parent chose it and the full version is not owned
+let freeChosen = false;
+function applyFreeChoice() {
+  freeChosen = store.loadOnlyFree() && !unlock.owned;
+  setFreeChoice(freeChosen);
+  if ($('#screen-sections')?.classList.contains('active')) sectionsUi?.render(); // owned now: the block goes
+}
+
+function offerUnlock(lead = '', { fromSettings = false } = {}) {
   if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
   if (unlock.owned) {
     showOverlay({ art, title: t('offer.title'), text: t('offer.owned'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    return;
+  }
+  if (freeChosen && !fromSettings) {
+    // Alleen gratis spellen (#407): a parent chose to see no offer in the games; a "more" button just lands on the
+    // menu (Settings' own full-version button still offers it)
+    hideOverlay();
     return;
   }
   if (unlock.kind === 'code') {
@@ -1407,7 +1432,10 @@ async function restoreFullVersion() {
 
 // Parental gate (parental-gate.js): an adult question before buying or restoring.
 function askParent(onPass) {
-  const gate = createGate({ lang: getLang() });
+  // in Tafels a child practises the very sums the gate asks: there it asks a written-out number instead
+  // (release flag 'tafels-vraag', 'test' until Mark's "live"; parental-gate.js makeNumberQuestion)
+  const inTafels = !!document.querySelector('.screen.active[id^="screen-tafels"]');
+  const gate = createGate({ lang: getLang(), kind: inTafels && isOn('tafels-vraag') ? 'number' : 'sum' });
   let input = null;
   const submit = () => {
     const result = gate.check(input.value);
@@ -1419,7 +1447,7 @@ function askParent(onPass) {
     input = showOverlay({
       title: t('gate.title'),
       text: `${lead} ${gate.question}`,
-      field: { label: t('gate.label'), onEnter: submit },
+      field: { label: t('gate.label'), onEnter: submit, digits: gate.digits },
       buttons: [
         [t('gate.ok'), 'big primary', submit],
         [t('common.cancel'), 'big secondary', hideOverlay],
@@ -1476,7 +1504,7 @@ function showOverlay({ art = '', title = '', text = '', steps = null, note = '',
       input.className = 'code-input';
     } else {
       input.inputMode = 'numeric';
-      input.maxLength = 3;
+      input.maxLength = field.digits || 3; // Tafels' written-out number has four ('tafels-vraag')
       input.className = 'gate-input';
     }
     input.setAttribute('aria-label', field.label);
@@ -1604,8 +1632,15 @@ async function boot() {
       starting,
       onShow: (fn) => showHooks.push(fn),
       onChange: () => showTilesForLang(),
+      // Alleen gratis spellen (#407, flag 'ouders-gratis', 'test' until Mark's "live"); not in an app that sells nothing
+      onlyFree: isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()), hidden: () => unlock.owned } : null,
     });
     onLangChange(() => sectionsUi.render());
+  }
+  // Alleen gratis spellen: a parent's choice, only while the full version is not owned (owned, nothing is locked)
+  if (isOn('ouders-secties') && isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn) {
+    applyFreeChoice();
+    unlock.onChange(applyFreeChoice);
   }
   // Rustig stoppen (release flag 'ouders-speeltijd', 'test' until Mark's "live", #417): only with the flag on is any of
   // it built (the block in Settings, its screen, the closing card), and only then does a stored play time count
