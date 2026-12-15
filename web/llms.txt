@@ -71,7 +71,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Piano](https://bazibo.nl/en/games/piano/): ages 4-10. Playing songs: the next key lights up.
 - [Drums (Drumstel)](https://bazibo.nl/en/games/drums/): ages 4-10. Rhythm: play along with a rhythm, first at your own pace, later on the beat.
 - [Parrot (Papegaai)](https://bazibo.nl/en/games/parrot/): no age levels of its own. Playing with your own voice: the parrot says it back.
-- [Funny Mirror (Lachspiegel)](https://bazibo.nl/en/games/funny-mirror/): ages 3-10. Playing with your own mirror image: seeing yourself bent in funny ways, and finding out what each effect does.
+- [Funny Mirror (Lachspiegel)](https://bazibo.nl/en/games/funny-mirror/): ages 3-10, on the website only. Playing with your own mirror image: seeing yourself bent in funny ways, and finding out what each effect does.
 - [Disco](https://bazibo.nl/en/games/disco/): no age levels of its own. Choosing music and moves: songs, dances and lights.
 - [DJ Set (DJ-set)](https://bazibo.nl/en/games/dj-set/): no age levels of its own. Building music in layers: beat, bass and melody that stay in time.
 

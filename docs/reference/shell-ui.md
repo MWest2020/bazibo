@@ -54,7 +54,7 @@ again after a purchase or a restore; the smoke test buys in the session and chec
 
 The home screen builds one tile per game in `GAMES` (`web/js/games.js`), in the section its
 `meta.js` names with `group` (the sections and their order are `GROUPS` in the same file, ordered by
-audience: Leren first for teachers, then Boekenplank (reading, only Verhalen; Mark's mail of 10 Dec
+audience: Leren first for teachers, then Boekenplank (reading: Verhalen's books and Dierenweetjes; Mark's mail of 10 Dec
 2026: "aparte sectie? Boekenplank? Bibliotheek?"), Puzzels, Bordspellen, Creatief, Actie; a new game picks
 one; a section with no game a player can see is not built); each section sits on its group's tint with its
 name in the group's ink (Boekenplank: the brand's purple, `--bz-brand-tint` and `--bz-brand-dark`, with a

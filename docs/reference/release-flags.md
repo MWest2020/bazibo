@@ -90,7 +90,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   instellignen de mogelijkheid hele secties aan / uit te zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
   a stored list stays as it is (a kill sets it `false`). Smoke parts `secties_hidden` (forces it off with ?test, as a
-  kill leaves it), `secties_flow` (part `secties`). In the apps from the first store version built with it `true`.
+  kill leaves it), `secties_flow` (part `secties`); `instellingen_tegels` forces it off, as it counts the tiles. In the
+  apps from the first store version built with it `true`.
   `'test'`, waiting for his "live" (his default "gratis tonen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #407):
   `'ouders-gratis'`, Alleen gratis spellen on the screen of `'ouders-secties'` (shows only with it): a parent hides the
   full version's choices on this device, buying stays possible in Settings ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm));
@@ -186,8 +187,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   6-7 and 8-10), "Klaar voor vandaag" with a small thing to do and no button for more; 30 cards with texts per age
   band, every fact with its source in `cards.js`; free today's stack, the full version adds this week's cards
   ([Dierenweetjes](../games/weetjes.md); smoke part `weetjes`: `weetjes_hidden` forces the flag off with ?test, as a
-  kill leaves it, and checks there is no tile and no way in; the other parts force it on). No other smoke part needs it
-  off: no game or screen of before changes with it; on, the Boekenplank has one tile more. Its line on Plannen /
+  kill leaves it, and checks there is no tile and no way in; the other parts force it on). On, the Boekenplank has one
+  tile more, so the Verhalen parts that count the shelf's books force it off (`VERHALEN_ON`, `BOOKS_ON`, `LL_ON`,
+  `ESOPET_ON`), and the home's section order counts the Boekenplank while it or Verhalen is on. Its line on Plannen /
   Roadmap shows (`data-release`); the website has its game pages (nl/spellen/dierenweetjes, en/games/animal-facts, with
   their screenshots from `tools/site_shots.py`), so a kill rewrites them with the stamp. In the apps from the first
   store version built with it `true`.
@@ -275,7 +277,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   ([Lachspiegel](../games/lachspiegel.md); smoke part `lachspiegel`: `lsp_hidden` checks no tile and no way in while it
   is off, the other parts force it on). **Website only**: `meta.js` `webOnly`, so in the apps it has no tile whatever the
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
-  No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap shows
+  On, Creatief has one tile more on the website; `lsp_hidden` forces it off with ?test, as a kill leaves it, and the
+  large-screen parts check its menu only (its first choice asks the parent before the camera). The privacy pages and
+  the schools' privacy summary name its camera use while it is on. Its line on Plannen / Roadmap shows
   (`data-release`), and the website has its game pages (nl/spellen/lachspiegel, en/games/funny-mirror, the screenshot its
   menu), so a kill rewrites them with the stamp.
   `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of

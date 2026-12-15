@@ -12432,7 +12432,7 @@ def donker_a11y(browser, base, problems):
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
-TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True}
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False}  # Beginscherm off: this part counts the tiles (secties_flow has it on)
 TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
           "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 
@@ -12816,7 +12816,7 @@ MENU_CHECK = r"""
 """
 # Boekenplank (books) right after Leren while 'verhalen' is on (true since 11 Dec 2026); no section at all while it is off
 def home_order():
-    return ["learning", "puzzles", "board", "creative", "action"] if flag_off("verhalen") else ["learning", "books", "puzzles", "board", "creative", "action"]
+    return ["learning", "puzzles", "board", "creative", "action"] if flag_off("verhalen") and flag_off("weetjes") else ["learning", "books", "puzzles", "board", "creative", "action"]
 
 
 def home_calm(browser, base, problems):
@@ -16883,15 +16883,17 @@ def secties_hidden(browser, base, problems):
     section shows, Settings has no block or tile for it (also with Settings as tiles), there is no screen for it,
     the list stays in the save; without ?test the flag cannot be turned on."""
     label = "secties hidden"
-    if not flag_off("ouders-secties"):
-        print("secties hidden: RELEASE['ouders-secties'] is on in web/js/release.js; nothing to check")
-        return
-    for url, tiles in (("/index.html?test", False), ("/index.html?test", True), ("/index.html", False)):
+    off = flag_off("ouders-secties")
+    # live (true since 15 Dec 2026): forced off with ?test, as a kill leaves it; the url without ?test only while it is off
+    runs = (("/index.html?test", False), ("/index.html?test", True), ("/index.html", False)) if off else (("/index.html?test", False), ("/index.html?test", True))
+    for url, tiles in runs:
         ctx = browser.new_context(locale="nl-NL", **PHONE)
         ctx.add_init_script(secties_seed(["action", "puzzles"]))
         if tiles:
             ctx.add_init_script(release_on({"instellingen-tegels": True}))
-        if "test" not in url:
+        if not off:
+            ctx.add_init_script(release_on({"ouders-secties": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
             ctx.add_init_script(release_on(SECTIES_ON))  # without ?test this must do nothing
         page = ctx.new_page()
         errors = []
@@ -17316,13 +17318,14 @@ def fav_hidden(browser, base, problems):
     section, no star and no decorated tile, and the starred list is still in the save (nothing lost); without
     ?test the flag cannot be turned on."""
     label = "favorites hidden"
-    if not flag_off("home-mijn-spelletjes"):
-        print("favorites hidden: RELEASE['home-mijn-spelletjes'] is on in web/js/release.js; nothing to check")
-        return
-    for url in ("/index.html?test", "/index.html"):
+    off = flag_off("home-mijn-spelletjes")
+    # live (true since 15 Dec 2026): forced off with ?test, as a kill leaves it; the url without ?test only while it is off
+    for url in ("/index.html?test", "/index.html") if off else ("/index.html?test",):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(fav_seed(["treintje", "piano", "verhalen-wereld"], on=False))
-        if "test" not in url:
+        if not off:
+            ctx.add_init_script(release_on({"home-mijn-spelletjes": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
             ctx.add_init_script(release_on(FAV_ON))  # without ?test this must do nothing
         # every frame from the start: was anything of Mijn spelletjes ever in the page?
         ctx.add_init_script("""(() => { window.__favSeen = false; const look = () => { if (document.querySelector('#fav-bar, #btn-fav-edit, #fav-group, .fav-star, [data-fav]')) window.__favSeen = true; if (!document.documentElement.dataset.ready) requestAnimationFrame(look); }; requestAnimationFrame(look); })();""")
@@ -21966,7 +21969,7 @@ def planeten_layouts(browser, base, problems):
 
 # the world's book alone: the other books' flags forced off (both true since Mark's "ja lage landen live en esopet
 # live", 11 Dec 2026), so this part keeps checking the one book Van over de wereld
-VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False, "verhalen-omusubi2": False}  # Rijstbal part 2 off: this part counts the five world covers (verhalen_omusubi has it on)
+VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False}  # Rijstbal part 2 off: this part counts the five world covers (verhalen_omusubi has it on); Dierenweetjes off: it counts the Boekenplank
 VH_STORIES = ["schildpad", "anansi", "rijstbal", "olifanten", "feest"]
 
 
@@ -22702,7 +22705,7 @@ def verhalen_layouts(browser, base, problems):
 
 # The books of the Boekenplank (Mark's mail of 11 Dec 2026: "er moeten dus meerdere boeken komen. From the world is een
 # boek, from the low lands is een boek. Esopet is een boek, snap je?"): a tile per collection, drawn as a book.
-BOOKS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True}
+BOOKS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True, "weetjes": False}  # Dierenweetjes off: this part counts the books on the shelf
 BOOK_NAMES = {"nl": ["Van over de wereld", "Uit de Lage Landen", "Esopet: fabels van Esopus"],
               "en": ["From around the world", "From the Low Countries", "Esopet: fables of Aesop"],
               "de": ["Aus aller Welt", "Aus den Niederlanden und Flandern", "Esopet: Fabeln von Äsop"]}
@@ -22789,7 +22792,7 @@ def verhalen_books(browser, base, problems):
 
 # Uit de Lage Landen (flag verhalen-lage-landen, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
-LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False, "verhalen-omusubi2": False}  # Esopet off: this part counts the books; Rijstbal part 2 off: and the five world covers
+LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False}  # Esopet and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
 LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
 LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "kinderdijk": "Kinderdijk", "aardmannetjes": "Limburg", "beiaard": "Dendermonde"}
 
@@ -23219,7 +23222,7 @@ def verhalen_turns(browser, base, problems):
 
 # Esopet (flag verhalen-esopet, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
 # fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
-ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False, "verhalen-omusubi2": False}  # Lage Landen off: this part counts the books; Rijstbal part 2 off: and the five world covers
+ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False, "verhalen-omusubi2": False, "weetjes": False}  # Lage Landen and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
 ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
 
 
@@ -27933,10 +27936,13 @@ def lsp_hidden(browser, base, problems):
     iOS app have no tile and Creatief as without it; the website with the flag on has the tile."""
     label = "lachspiegel hidden"
     off = flag_off("lachspiegel")
-    urls = ("/index.html?test", "/index.html?test#lachspiegel-menu", "/index.html?game=lachspiegel#lachspiegel", "/index.html#lachspiegel-menu") if off else ()
+    # live (true since 15 Dec 2026): forced off with ?test, as a kill leaves it
+    urls = ("/index.html?test", "/index.html?test#lachspiegel-menu", "/index.html?game=lachspiegel#lachspiegel", "/index.html#lachspiegel-menu") if off else ("/index.html?test", "/index.html?test#lachspiegel-menu", "/index.html?test&game=lachspiegel#lachspiegel")
     for url in urls:
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        if "test" not in url:
+        if not off:
+            ctx.add_init_script(release_on({"lachspiegel": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
             ctx.add_init_script(release_on(LSP_ON))  # without ?test this must do nothing
         page = ctx.new_page()
         errors = []
@@ -27961,7 +27967,7 @@ def lsp_hidden(browser, base, problems):
                 problems.append(f"{label}: {path} shows {name}")
         ctx.close()
     else:
-        print("lachspiegel hidden: RELEASE.lachspiegel is on in web/js/release.js; the apps are checked below")
+        print("lachspiegel hidden: RELEASE.lachspiegel is on in web/js/release.js; the home screen checked with it forced off, the apps below")
     # website only: never in the apps, whatever the flag
     for app_name, app in (("android", APP_ONLY), ("ios", IOS_APP), ("website", None)):
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -29041,6 +29047,11 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p", bre
         groot_check(page, f"{tag} {gid} menu", k, problems)
         if breed and w > h:
             groot_breed_wide(page, f"{tag} {gid} menu", ".screen.active .menu", 0.7, problems)
+        if gid == "lachspiegel":
+            # its first choice asks the parent (card, gate) before the camera: the menu is its screen here; the mirror
+            # at every size is lsp_flow's (live since 15 Dec 2026)
+            page.screenshot(path=str(SHOTS / f"groot-{tag}-{gid}.png"))
+            continue
         large_screens.enter_play(page)
         page.wait_for_timeout(300)
         if gid == "ganzen" and h > w:

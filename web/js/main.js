@@ -1620,7 +1620,7 @@ async function boot() {
     // (not the iOS app: there a code is only typed or pasted in Settings, so a transfer never carries one in)
     onCode: unlock.kind === 'code' || playCode() ? (text) => redeemCode(text, { again: () => games.transfer.resume(), after: () => show('settings') }) : null,
   });
-  // Onderdelen op het beginscherm (release flag 'ouders-secties', 'test' until Mark's "live"): only with the flag on
+  // Onderdelen op het beginscherm (release flag 'ouders-secties', live since Mark's mail of 15 Dec 2026): only with the flag on
   // is any of it built (the block in Settings, its screen), and only then are sections switched off
   if (isOn('ouders-secties')) {
     sectionsUi = setupSections({
@@ -1704,7 +1704,7 @@ async function boot() {
   drawDrumsTile();
   drawPapegaaiTile();
   drawBatch2Tiles();
-  // Mijn spelletjes (release flag 'home-mijn-spelletjes', 'test' until Mark's "live"): only with the flag on is
+  // Mijn spelletjes (release flag 'home-mijn-spelletjes', live since Mark's mail of 15 Dec 2026): only with the flag on is
   // any of it built (the bar, the section, the stars); after the drawings, which its section copies
   if (isOn('home-mijn-spelletjes')) {
     favorites = setupFavorites({
