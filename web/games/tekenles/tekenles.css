@@ -1,0 +1,101 @@
+/* Leren tekenen: the menu of drawings and the lesson page. The page, palette and tools reuse Kleurplaten's
+   classes (kleuren.css) and Tekenen's layout (tekenen.css); only this screen's own parts are here. */
+
+/* ---------- home tile ---------- */
+#tile-tekenles .tile-art { display: flex; align-items: center; justify-content: center; }
+.tl-tile-svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- the menu ---------- */
+.tl-list { margin-top: var(--bz-space-3); }
+.option-card.tl-card .option-art { background: #fff; border-radius: var(--bz-radius-m); box-shadow: inset 0 0 0 2px #ece8fb; }
+.option-card.tl-card .option-art > svg { padding: 6%; box-sizing: border-box; }
+.option-card.tl-continue .option-art { background: #fff; border-radius: 12px; }
+.tl-stars { display: flex; justify-content: center; gap: 1px; }
+.tl-stars svg { width: 16px; height: 16px; fill: none; stroke: var(--bz-star-empty); stroke-width: 2; stroke-linejoin: round; }
+.tl-stars svg.on { fill: var(--bz-star); stroke: var(--bz-star-edge); stroke-width: 1.2; }
+.tl-ov { display: block; width: 120px; height: 120px; margin: 0 auto; padding: 8px; border-radius: 16px; background: #fff; box-sizing: border-box; }
+.tl-ov svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- a lesson ---------- */
+.bar.tl-hud .dogu-title { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
+#tl-stage {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 12px 14px;
+}
+#tl-stage.side { flex-direction: row; gap: 16px; }
+.tl-page { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#tl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#tl-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+.tl-side { width: min(100%, 460px); gap: 8px; }
+#tl-stage.side .tl-side { width: 248px; flex: none; }
+#tl-stage.side .kleur-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tl-status { margin: 0; min-height: 2.5em; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.25; color: var(--bz-ink); text-align: center; }
+.tl-cheer { margin: 0; min-height: 1.25em; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.25; color: var(--bz-group-ink, #3b2fa8); text-align: center; }
+.tl-row { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+.tl-example {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #e4e0fb, 0 3px 0 #c9c1ff;
+}
+.tl-example[hidden], .tl-palette[hidden], .tl-tools .tool[hidden] { display: none; }
+/* Kijk nog eens while colouring: out of sight but keeping its place, so the title stays in the middle */
+.tl-hud .btn.icon.tl-gone { visibility: hidden; }
+.tl-tools { flex-direction: row; flex-wrap: wrap; }
+.tl-tools { align-items: center; }
+.tl-tools .tool[aria-pressed="true"] { background: var(--bz-group-tint, #ede9ff); color: var(--bz-group-ink, #3b2fa8); box-shadow: inset 0 0 0 3px var(--bz-group-acc, #5b4bdb), 0 5px 0 var(--bz-brand-edge, #c9c1ff); }
+#tl-fill .paint { fill: var(--c, #e5484d); }
+/* Verder / Klaar: a wide button with its word, always there */
+.btn.tl-next { min-width: 132px; min-height: var(--bz-target-icon); padding: 0 22px; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); }
+.btn.tl-next.done { background: #1f7d40; color: #fff; box-shadow: 0 5px 0 #145229; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn.tl-next.glow { animation: tl-glow 1.4s ease-in-out 3; }
+}
+.btn.tl-next.glow { outline: 4px solid var(--bz-accent, #ff8a3d); outline-offset: 3px; }
+.btn.tl-next.glow:focus-visible { outline-color: var(--bz-focus); }
+@keyframes tl-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+/* short sideways phones: the HUD is a column on the left; the panel beside the page */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-tekenles { flex-direction: row; }
+  #tl-stage { padding: 6px 8px; gap: 12px; }
+  #tl-stage.side .tl-side { width: 268px; gap: 6px; }
+  .tl-status { min-height: 0; font-size: var(--bz-text-s); }
+  .tl-example { width: 64px; height: 64px; }
+  #tl-stage.side .kleur-palette { grid-template-columns: repeat(4, 44px); gap: 6px; justify-content: center; }
+  #tl-stage.side .swatch { width: 44px; height: 44px; }
+  .tl-tools { gap: 8px; }
+  .tl-tools .tool { width: 46px; height: 46px; border-radius: 16px; }
+  .tl-tools .tool svg { width: 24px; height: 24px; }
+  .btn.tl-next { min-width: 96px; min-height: 46px; padding: 0 14px; font-size: var(--bz-text-m); }
+}
+/* very short sideways phones (about 320 px tall): no title, the words small, four colours a row */
+@media (orientation: landscape) and (max-height: 360px) {
+  #screen-tekenles .hud-mid { display: none; }
+  .tl-cheer { display: none; }
+  .tl-side { gap: 5px; }
+  .tl-status { font-size: var(--bz-text-s); line-height: 1.15; }
+  #tl-stage.side .kleur-palette { gap: 4px; }
+  #tl-stage.side .swatch { border-width: 2px; }
+  .tl-example { width: 52px; height: 52px; }
+  .tl-tools { gap: 6px; }
+  .tl-tools .tool { width: 44px; height: 44px; }
+  .btn.tl-next { min-height: 44px; }
+}
+/* upright phones: Verder a little narrower so the row stays one row */
+@media (max-width: 424px) {
+  .tl-tools { gap: 8px; }
+  .tl-tools .tool { width: 48px; height: 48px; }
+  .btn.tl-next { min-width: 110px; padding: 0 16px; }
+  .tl-example { width: 72px; height: 72px; }
+}
