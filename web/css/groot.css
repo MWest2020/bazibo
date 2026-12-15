@@ -1467,6 +1467,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tl-tools .tool { width: calc(46px * var(--bz-ui)); height: calc(46px * var(--bz-ui)); border-radius: calc(16px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tl-tools .tool svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .btn.tl-next { min-width: calc(96px * var(--bz-ui)); min-height: calc(46px * var(--bz-ui)); padding: 0 calc(14px * var(--bz-ui)); font-size: var(--bz-text-m); } }
+@media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) .tl-cheer { min-height: 0; line-height: 1.1; } }
 @media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) .tl-side { gap: calc(5px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) .tl-status { font-size: var(--bz-text-s); line-height: 1.15; } }
 @media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) #tl-stage.side .kleur-palette { gap: calc(4px * var(--bz-ui)); } }

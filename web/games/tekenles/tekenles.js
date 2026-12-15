@@ -59,6 +59,12 @@ const ICON = {
   undo: ICONS.undo,
 };
 
+const FLAT = new Map();
+/** A path's lines, worked out once (the lessons never change). */
+const flat = (d) => {
+  if (!FLAT.has(d)) FLAT.set(d, flatten(d));
+  return FLAT.get(d);
+};
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toUnits = (pts) => pts.map(([x, y]) => [(x / GRID) * SIZE, (y / GRID) * SIZE]);
 
@@ -95,7 +101,7 @@ export function createTekenles(shell) {
 
   const def = () => (lesson ? lessonById(lesson.id) : null);
   const stepDef = () => def()?.steps[lesson.step] || null;
-  const guidePolys = (s = stepDef()) => (s ? flatten(s.d) : []);
+  const guidePolys = (s = stepDef()) => (s ? flat(s.d) : []);
   /** The child's strokes of this step, in page units. */
   const stepStrokes = () => lesson.items.slice(lesson.marks[lesson.step] ?? lesson.items.length).filter((it) => it.k === 's').map((it) => toUnits(it.pts));
   const floor = () => (lesson.phase === 'colour' ? lesson.colourFrom : lesson.marks[lesson.step]);
@@ -104,8 +110,13 @@ export function createTekenles(shell) {
     // the full version gone (a refund) with a locked drawing open or waiting: back to the menu, the drawing let go
     if (lesson && locked(lesson.id)) {
       lesson = null;
+      current = null;
+      active = null;
       stopAnim();
-      if (onScreen('tekenles')) shell.show('tekenles-menu');
+      if (onScreen('tekenles')) {
+        shell.hideOverlay();
+        shell.show('tekenles-menu');
+      }
     }
     if (onScreen('tekenles-menu')) renderMenu();
   });
@@ -127,7 +138,7 @@ export function createTekenles(shell) {
     box.textContent = '';
     box.appendChild(menuLine(t('tekenles.lead'), { cls: 'tl-lead' }));
     if (lesson && !locked(lesson.id)) {
-      const cont = optionCard({ art: lessonSvg(lesson.id, { upto: lesson.phase === 'colour' ? Infinity : lesson.step }), title: t('tekenles.continue'), sub: t(`tekenles.l.${lesson.id}`), cls: 'wide lead tl-continue' });
+      const cont = optionCard({ art: lessonSvg(lesson.id, { upto: lesson.phase === 'colour' ? Infinity : lesson.step + 1 }), title: t('tekenles.continue'), sub: t(`tekenles.l.${lesson.id}`), cls: 'wide lead tl-continue' });
       cont.addEventListener('click', () => {
         tap();
         resume();
@@ -174,9 +185,13 @@ export function createTekenles(shell) {
     current = null;
     active = null;
     shell.show('tekenles');
+    renderPanel();
     fit();
-    enterStep();
-    if (!seenHow()) {
+    lesson.say = 'none';
+    hint = null;
+    renderAll();
+    if (seenHow()) playExample();
+    else {
       shell.showOverlay({
         art: `<span class="tl-ov">${lessonSvg(id)}</span>`,
         title: t('tekenles.howTitle'),
@@ -200,9 +215,12 @@ export function createTekenles(shell) {
   function resume() {
     if (!lesson || locked(lesson.id)) return;
     shell.show('tekenles');
+    renderPanel();
     fit();
     renderAll();
+    if (hint) hint = { ...hint, t0: performance.now(), still: false };
     if (lesson.phase === 'draw' && lesson.say === 'none') playExample();
+    else loop();
   }
 
   /** Android back and the menu button: to the menu; the lesson waits under "Verder tekenen". */
@@ -280,6 +298,7 @@ export function createTekenles(shell) {
   /** Keep the drawing in Tekenen's album (Tekenen's own limits); keeping again updates the same drawing. */
   function keep() {
     if (!lesson) return;
+    if (lesson.savedId && !store.loadDrawing(TEKENEN, lesson.savedId)) lesson.savedId = null; // thrown away in Tekenen since
     if (!lesson.savedId && !mayKeep({ owned: owned(), count: store.countDrawings(TEKENEN), saved: false })) {
       // owned, the app that sells nothing or a parent's Alleen gratis spellen: no offer, the album is just full
       if (owned() || isFreeOnly()) {
@@ -361,6 +380,7 @@ export function createTekenles(shell) {
 
   function renderPanel() {
     const d = def();
+    const focused = document.activeElement;
     const colouring = lesson.phase === 'colour';
     $('#tl-title').textContent = t(`tekenles.l.${lesson.id}`);
     $('#tl-sub').textContent = colouring ? t('tekenles.colourStep') : t('tekenles.stepOf', { n: lesson.step + 1, total: d.steps.length });
@@ -381,7 +401,6 @@ export function createTekenles(shell) {
     $('#tl-pen').setAttribute('aria-pressed', String(tool === 'pen'));
     $('#tl-fill').setAttribute('aria-pressed', String(tool === 'fill'));
     $('#tl-fill').style.setProperty('--c', PALETTE[colour]);
-    const focused = document.activeElement;
     $('#tl-undo').disabled = lesson.items.length <= floor();
     const nextBtn = $('#tl-next');
     nextBtn.querySelector('span').textContent = colouring ? t('tekenles.finish') : t('tekenles.next');
@@ -389,7 +408,9 @@ export function createTekenles(shell) {
     nextBtn.classList.toggle('done', colouring);
     for (const b of document.querySelectorAll('#tl-palette .swatch')) b.setAttribute('aria-pressed', String(Number(b.dataset.c) === colour));
     canvas.setAttribute('aria-label', visible(lesson.items).length ? t('tekenles.pageInk') : t('tekenles.page'));
-    if (focused?.disabled || focused?.hidden) nextBtn.focus({ preventScroll: true });
+    // a button that went away (hidden, disabled, the palette closed) never takes the focus with it
+    const gone = (el) => el && el !== document.body && $('#screen-tekenles').contains(el) && (el.disabled || !!el.closest('[hidden]') || el.classList.contains('tl-gone'));
+    if (gone(focused)) nextBtn.focus({ preventScroll: true });
   }
 
   /** The overlay: the grid, the earlier steps faintly, this step's dotted line and start dot, the example, a hint. */
@@ -412,7 +433,7 @@ export function createTekenles(shell) {
       octx.strokeStyle = GHOST;
       octx.lineWidth = 1.1;
       octx.setLineDash([]);
-      for (const st of d.steps.slice(0, lesson.step)) strokePolys(octx, flatten(st.d));
+      for (const st of d.steps.slice(0, lesson.step)) strokePolys(octx, flat(st.d));
     }
     const polys = guidePolys();
     const a = animState(now);
@@ -505,7 +526,7 @@ export function createTekenles(shell) {
     ectx.lineWidth = 2.6;
     ectx.strokeStyle = PALETTE[INK];
     const d = def();
-    for (const st of d.steps.slice(0, lesson.step)) strokePolys(ectx, flatten(st.d));
+    for (const st of d.steps.slice(0, lesson.step)) strokePolys(ectx, flat(st.d));
     const a = animState(now);
     ectx.strokeStyle = ACCENT;
     ectx.lineWidth = 3.2;
@@ -709,8 +730,14 @@ export function createTekenles(shell) {
   // ---------- the buttons ----------
 
   function undo() {
+    if (current) {
+      // a finger still drawing: that line goes, nothing kept
+      current = null;
+      active = null;
+      renderAll();
+      return;
+    }
     if (!lesson || lesson.items.length <= floor()) return;
-    finishStrokeNow();
     lesson.items.pop();
     if (lesson.phase === 'draw') {
       if (stepStrokes().length) look();

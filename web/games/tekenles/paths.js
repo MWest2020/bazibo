@@ -98,6 +98,7 @@ export const PATH_RE = /^[MLHVCQZ0-9 .,-]+$/;
  */
 export function parsePath(d) {
   if (typeof d !== 'string' || !d || !PATH_RE.test(d)) return null;
+  if (d.replace(TOKEN, '').replace(/[ ,]/g, '')) return null; // something between the commands and numbers ('--', '..')
   const tokens = d.match(TOKEN) || [];
   const pieces = [];
   let cur = null;

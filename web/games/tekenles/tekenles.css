@@ -82,7 +82,7 @@
 /* very short sideways phones (about 320 px tall): no title, the words small, four colours a row */
 @media (orientation: landscape) and (max-height: 360px) {
   #screen-tekenles .hud-mid { display: none; }
-  .tl-cheer { display: none; }
+  .tl-cheer { min-height: 0; line-height: 1.1; }
   .tl-side { gap: 5px; }
   .tl-status { font-size: var(--bz-text-s); line-height: 1.15; }
   #tl-stage.side .kleur-palette { gap: 4px; }

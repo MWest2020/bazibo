@@ -23,18 +23,41 @@ export const GOOD_ON = 0.5;
 /** A tap is a dot: a line shorter than this still counts where it is (an eye). */
 const DOT = 0.5;
 
-const near = (p, pts, tol) => {
-  const t2 = tol * tol;
-  for (const q of pts) {
-    const dx = p[0] - q[0];
-    const dy = p[1] - q[1];
-    if (dx * dx + dy * dy <= t2) return true;
+/** The most points of a child's line looked at: a long scribble is thinned, so the check stays quick. */
+export const MAX_INK = 1500;
+
+/** Points in cells of `tol` units, so "is any point near" looks at nine cells, not every point. */
+function index(pts, tol) {
+  const cells = new Map();
+  for (const p of pts) {
+    const k = `${Math.floor(p[0] / tol)},${Math.floor(p[1] / tol)}`;
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(p);
   }
-  return false;
-};
+  const t2 = tol * tol;
+  return (p) => {
+    const cx = Math.floor(p[0] / tol);
+    const cy = Math.floor(p[1] / tol);
+    for (let x = cx - 1; x <= cx + 1; x++) {
+      for (let y = cy - 1; y <= cy + 1; y++) {
+        for (const q of cells.get(`${x},${y}`) || []) {
+          const dx = p[0] - q[0];
+          const dy = p[1] - q[1];
+          if (dx * dx + dy * dy <= t2) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
 
 /** The child's lines as points every unit (a dot stays one point). */
-const inkPoints = (strokes) => strokes.flatMap((s) => (polyLength(s) < DOT ? [s[0]] : resample(s, 1)));
+function inkPoints(strokes) {
+  const pts = strokes.flatMap((s) => (polyLength(s) < DOT ? [s[0]] : resample(s, 1)));
+  if (pts.length <= MAX_INK) return pts;
+  const step = pts.length / MAX_INK;
+  return Array.from({ length: MAX_INK }, (_, i) => pts[Math.floor(i * step)]);
+}
 
 /**
  * How the child's `strokes` (polylines) go along the example `guide` (polylines): `cover`, the share of the
@@ -43,26 +66,33 @@ const inkPoints = (strokes) => strokes.flatMap((s) => (polyLength(s) < DOT ? [s[
  */
 export function compare(guide, strokes, tol = NEAR) {
   const ink = inkPoints(strokes.filter((s) => s.length));
+  const nearInk = index(ink, tol);
   const pieces = guide.map((g) => resample(g, 1.5));
   let total = 0;
   let covered = 0;
   const gaps = [];
   for (const pts of pieces) {
     let gap = null;
+    let here = 0;
     for (const p of pts) {
       total++;
-      if (near(p, ink, tol)) covered++;
+      if (nearInk(p)) here++;
       else if (!gap) gap = p;
     }
-    // a small piece (an eye, a spot) with a dot in it counts as done: a dot at its middle is near only part of its ring
-    if (gap && pts.length && pts.some((p) => near(p, ink, tol)) && polyLength(pts) < 30) {
-      covered += pts.filter((p) => !near(p, ink, tol)).length;
+    // a small closed piece (an eye, a spot) with a dot in it counts as done: a dot at its middle may be near only part
+    // of its ring. Never an open line: a tap near one end of a short line is not the line.
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    const closed = pts.length > 2 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.5;
+    if (gap && here && closed && polyLength(pts) < 30) {
+      here = pts.length;
       gap = null;
     }
+    covered += here;
     gaps.push(gap);
   }
-  const guidePts = pieces.flat();
-  const on = ink.length ? ink.filter((p) => near(p, guidePts, tol * 1.5)).length / ink.length : 0;
+  const nearGuide = index(pieces.flat(), tol * 1.5);
+  const on = ink.length ? ink.filter(nearGuide).length / ink.length : 0;
   return { cover: total ? covered / total : 0, on, gaps };
 }
 

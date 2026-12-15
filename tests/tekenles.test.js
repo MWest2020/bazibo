@@ -110,7 +110,7 @@ test('paths.js: the helpers write paths the reader reads, at the right places', 
 });
 
 test('paths.js: anything else is not read', () => {
-  for (const bad of ['', null, 'm0 0l10 10', 'M0 0A5 5 0 0 1 10 10', 'L10 10', 'M0', 'M0 0L10', 'M0 0 <script>', 'M0 0L1e3 4']) assert.equal(parsePath(bad), null, String(bad));
+  for (const bad of ['M0 0--L10 10', 'M0 0..L10 10', 'M0 0L10 10.5.5', '', null, 'm0 0l10 10', 'M0 0A5 5 0 0 1 10 10', 'L10 10', 'M0', 'M0 0L10', 'M0 0 <script>', 'M0 0L1e3 4']) assert.equal(parsePath(bad), null, String(bad));
   assert.deepEqual(flatten('nonsense'), []);
 });
 
@@ -141,6 +141,21 @@ test('check: along the line is good, half of it is "more", elsewhere is "again";
   for (let y = 5; y <= 95; y += 6) scribble.push([[5, y], [95, y]]);
   assert.equal(compare(guide, scribble).cover > 0.6, true);
   assert.notEqual(judge(guide, scribble).say, 'again', 'never sent back when the line is there');
+});
+
+test('check: a tap near one end of a short open line is not the line (the dot rule is for small closed pieces)', () => {
+  for (const d of [line([40, 40], [60, 40]), line([63, 39], [63, 25], [70, 25], [70, 33]), line([38, 42], [24, 56])]) {
+    const g = flatten(d);
+    const tap = [[[g[0][0][0] + 1, g[0][0][1] + 1]]];
+    assert.notEqual(judge(g, tap).say, 'good', d);
+  }
+  // a long scribble is thinned, never slow, and still judged
+  const guide = flatten(circle(50, 50, 20));
+  const huge = [];
+  for (let k = 0; k < 400; k++) huge.push([[5 + (k % 90), 5], [5 + (k % 90), 95]]);
+  const t0 = performance.now();
+  judge(guide, huge);
+  assert.ok(performance.now() - t0 < 500, 'a page of scribble is judged quickly');
 });
 
 test('check: with the dotted line off every line is good (nothing is compared), and a dot is an eye', () => {
