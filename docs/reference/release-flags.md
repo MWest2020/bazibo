@@ -85,6 +85,22 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   zetten voor ouders"): `'ouders-secties'`, Settings › Voor ouders › Onderdelen op het beginscherm, behind the parental
   gate ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built and every section shows,
   a stored list stays as it is. Smoke parts `secties_hidden`, `secties_flow` (part `secties`).
+  `'test'`, waiting for his "live" (his default "gratis tonen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #407):
+  `'ouders-gratis'`, Alleen gratis spellen on the screen of `'ouders-secties'` (shows only with it): a parent hides the
+  full version's choices on this device, buying stays possible in Settings ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm));
+  off: nothing of it is built, a stored choice does nothing. Smoke part `gratis_flow` (part `secties`).
+  `'test'`, waiting for his "live" (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
+  `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
+  je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
+  shown on accept through `gen-site.mjs --accept` ([seo](seo.md#game-pages)); off: the texts as before. The store
+  listings are not touched (they go with a store release, on Mark's word).
+  `'test'`, waiting for his "live" (the default "naast methode ja", mail 1a27545f3edad678, 14 Dec 2026, #418):
+  `'site-naast-methode'`, the teachers' pages' paragraph "Naast je rekenmethode" ([seo](seo.md#game-pages)); off: the
+  pages as before.
+  `'test'`, waiting for his "live" (the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026, #417):
+  `'ouders-speeltijd'`, Settings › Voor ouders › Speeltijd (Rustig stoppen), behind the parental gate
+  ([shell UI](shell-ui.md#rustig-stoppen)); off: nothing of it is built, a stored play time does nothing. Smoke part
+  `speeltijd_flow` (part `speeltijd`).
   `'test'`, waiting for his "live" (his mail of 14 Dec 2026: "de mijn spelletjes feature"): `'home-mijn-spelletjes'`,
   Mijn spelletjes on the home screen, starred games in a section of their own at the top ([shell UI](shell-ui.md));
   off: nothing of it is built (no bar, section or star; nothing of it in `index.html`), a starred list in a save
@@ -184,6 +200,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   it on). Off: no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim).
+  `'test'`, waiting for his "live" (his "Doe maar", reply to the digest of 14 Dec 2026, #269): `'doku-meer'`, shared by
+  Dogudoku and Picturedoku (`SHARED` in `tests/release.test.js`): fresh puzzles of a size for everyone once every free
+  puzzle of that size has stars ([Dogudoku](../games/dogudoku.md), [Picturedoku](../games/picturedoku.md); smoke part
+  `doku_meer`); off: fresh puzzles stay the full version's.
+  `'test'`, waiting for his "live" (proposed in the mail of 14 Dec 2026 on the Tafels preview; no answer, so the default
+  "tafels-vraag ja"): `'tafels-vraag'`, Tafels' parental gate asks a written-out number to type in digits instead of a
+  times sum ([Tafels](../games/tafels.md#a-note-on-the-parental-gate); smoke part `tafels_vraag`); off: the times sum in
+  words, as everywhere.
   On since 11 Dec 2026 (his mail of 22:29: "ja lage landen live en esopet live"), `'test'` before (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
   fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
   book (about 1250) in our own words, two free, each ending on its moral and the old booklet
@@ -239,3 +263,28 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   flag says, until a store release brings the new iOS camera text ([website only](../games/lachspiegel.md#website-only)).
   No other smoke part needs it off: on, Creatief has one tile more on the website. Its line on Plannen / Roadmap is
   hidden while it is `'test'` (`data-release`).
+  `'test'` since 14 Dec 2026 (#310; Mark's reply to the digest of 14 Dec 2026: "Ja, stuur maar previews. Ook zie ik soms
+  dat er teveel ruimte aan weerszijden zit."): `'groot-breed'`, classroom displays without the paper on both sides: with
+  `'groot-scherm'` on a screen of the large tier, the home tiles grow until the sections fill the width, and in landscape the
+  app is drawn larger (`--bz-ui` 1.75 / 2.33 / 3.5) with menus 820 instead of 560 px wide
+  ([large screens](large-screens.md#wider-no-paper-on-both-sides-groot-breed)). A flag of the whole app (`APP` in
+  `tests/release.test.js`). Off: the tier exactly as before; phones and tablets never get it either way. Smoke parts
+  `groot-breed`.
+  `'test'` since 14 Dec 2026 (#278; Mark's "Als het kan, graag", reply to the digest of 14 Dec 2026): `'bubbels-stijl'`,
+  Bubbels in the house style: flat bubbles with one soft inner edge, an outline and their symbols (`FLAT_COLORS`,
+  `drawFlatBubble` in `web/js/bubble-art.js`) on cream paper with three cut-paper scraps, the shooter, aim and dots in
+  ink (the dark look: its own paper and light ink, `FLAT_DARK` in `game.js`), the warning still red; the same game,
+  levels, sounds and saves ([Bubbels](../games/bubbels.md#house-style-bubbels-stijl)). The board reads the flag and the
+  theme as it is drawn. Off: `GLOSS`, every colour and drawing as before (a kill sets it `false`); Slangetje and the
+  home screen keep the glossy bubbles either way, and the home tile is not part of it. Smoke part `bubbels-stijl`
+  (on and off, light and dark, 390x844 and 320x568); every other Bubbels part runs with it off.
+  `'test'` since 14 Dec 2026 (#366; the speel123 lesson of the research of 12 Dec 2026, Mark's answer to the digest of
+  14 Dec 2026: "propose en dan test-preview"): `'peuterregel'`, the toddler rule: in a 3-5 question at most one
+  choice does not fit (`web/js/peuter.js`, pure; the trim draws from a stream of its own, so with the flag off every
+  round is exactly as before). Kralenketting 3-5: two beads, the right one and another (one not on the string whenever there is one);
+  Keukentje 3-5 "Wat hoort erbij?": the dish's own things and one more, from another dish. The rest of the lesson was
+  already true everywhere (never "wrong", no cross, the answer glows after a try or two). Left out: Kleurenkermis
+  (already Ja/Nee), Gevoelens (its four faces, oké always right), Letters (harder by what must be told apart, never
+  by the number of tiles), and the games where the child drags to a place. A shared flag (`SHARED` in
+  `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
+  `peuterregel`. Off: every round as before.

@@ -91,6 +91,32 @@ that is there (one left on whose games are gone now) shows them all (`shownSecti
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
 
+Alleen gratis spellen (#407, flag `'ouders-gratis'`, `'test'` until Mark's "live"; it shows with `'ouders-secties'`):
+one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything
+of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
+padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not
+`free-only`, so `[data-sales]` and Settings' own full-version block stay: a parent can still buy there. Uit puts every
+renamed word back (`setFreeChoice`; Tekenen's "Meer kleuren" keeps its name; Gevoelens' full album says it is full
+instead of an offer). Not offered in an app that sells nothing or in the partner build, and hidden once the full version is
+owned. Kept as `settings.onlyFree`
+([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
+nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
+
+## Rustig stoppen
+
+A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;
+flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
+builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
+`screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
+with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is
+visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown: no timer,
+nothing counts down. When the time is up the card waits for a calm moment (`calmScreen`: the home screen, Settings, a
+game's menu or level list, with no card open), never in a game, so nothing in progress is lost. The card: three
+paper shapes asleep under a moon, "Tijd om te rusten", and a small "Voor ouders: verder spelen" that asks the gate;
+everything under it is `inert`, the gate's card shows over it. For `REST_MS` (30 minutes) after the card the app opens
+on it again. Kept as `settings.playTime` and `settings.playEnded` ([save data](save-data.md)), this device only, never
+in a transfer or sent; with the flag off nothing is built and a stored choice does nothing. Smoke `speeltijd_flow`.
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings
