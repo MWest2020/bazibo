@@ -92,7 +92,7 @@ that is there (one left on whose games are gone now) shows them all (`shownSecti
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
 
-Alleen gratis spellen (#407, flag `'ouders-gratis'`, `'test'` until Mark's "live"; it shows with `'ouders-secties'`):
+Alleen gratis spellen (#407, flag `'ouders-gratis'`, live since Mark's "alles mag live" (15 Dec 2026); it shows with `'ouders-secties'`):
 one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything
 of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
 padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not
@@ -106,7 +106,7 @@ nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 ## Rustig stoppen
 
 A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;
-flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
+flag `'ouders-speeltijd'`, live since Mark's "alles mag live", 15 Dec 2026, with the zandlopertje of #443). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
 builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
 `screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
 with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is

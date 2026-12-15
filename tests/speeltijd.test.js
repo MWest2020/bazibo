@@ -20,8 +20,8 @@ function fakeNow(start = 1_000_000) {
   return now;
 }
 
-test("the release flag: test only; set up in one place, only with the flag on; nothing in the HTML", () => {
-  assert.ok(RELEASE['ouders-speeltijd'] === 'test' || RELEASE['ouders-speeltijd'] === false, "'test' (or false after a kill)");
+test("the release flag: live; set up in one place, only with the flag on; nothing in the HTML", () => {
+  assert.ok(RELEASE['ouders-speeltijd'] === true || RELEASE['ouders-speeltijd'] === false, "live since Mark's \"alles mag live\" (15 Dec 2026, with its hourglass #443), or false after a kill");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.equal((main.match(/setupSpeeltijd\(/g) || []).length, 1);
   const at = main.indexOf('speeltijd = setupSpeeltijd(');

@@ -24,7 +24,8 @@ export const GLASS_SPOTS = Object.freeze(['tr', 'bar-r', 'bar-l', 'bl', 'br']);
 const TARGETS = 'button, a[href], summary, [role="button"], [role="slider"], input, select, textarea, canvas, [tabindex]:not([tabindex="-1"]), .tile, .level-cell, [draggable="true"]'; // and anything with a pointer cursor or its own touch handling
 const ROOM = 2; // px kept free round the hourglass
 
-// the closing card's picture: a moon, a blanket and three shapes with closed eyes (no ids, url(#), <use>, styles or text)
+// the closing card's picture: a moon, a blanket and three shapes with closed eyes, Blokje, Bol and Punt (a triangle, as in
+// Disco) (no ids, url(#), <use>, styles or text)
 function sleepSvg() {
   const c = GROUP_COLOURS;
   const eyes = (x, y) => `<path d="M${x - 9} ${y}q4 4 8 0M${x + 1} ${y}q4 4 8 0" fill="none" stroke="#28245c" stroke-width="2.5" stroke-linecap="round"/>`;
@@ -34,7 +35,7 @@ function sleepSvg() {
 <circle cx="40" cy="30" r="2.5" fill="#fbf7f0"/><circle cx="150" cy="24" r="2" fill="#fbf7f0"/><circle cx="100" cy="40" r="1.8" fill="#fbf7f0"/>
 <path d="M44 74L84 70L88 112L46 114Z" fill="${c.action}"/>${eyes(66, 90)}
 <circle cx="128" cy="92" r="24" fill="${c.creative}"/>${eyes(128, 92)}
-<circle cx="182" cy="104" r="13" fill="${c.learning}"/><path d="M176 104q3 3 5 0M184 104q3 3 5 0" fill="none" stroke="#28245c" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M182 68L212 122H152Z" fill="${c.learning}" stroke="${c.learning}" stroke-width="6" stroke-linejoin="round"/>${eyes(182, 100)}
 <path d="M18 112Q120 98 222 112L222 132Q120 122 18 132Z" fill="#fbf7f0"/>
 <path d="M18 112Q120 98 222 112" fill="none" stroke="${c.puzzles}" stroke-width="5" stroke-linecap="round"/>
 </svg>`;

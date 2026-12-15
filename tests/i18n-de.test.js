@@ -137,13 +137,15 @@ test('the parental gate asks in German words', () => {
 });
 
 test('the word games wait for German words (step 2): no tile, no word rounds, only in German', () => {
+  // with woorden-de off (as a kill leaves it; live since Mark's "alles mag live", 15 Dec 2026): every word game waits
+  const off = () => false;
   for (const id of WORD_GAMES) {
     assert.ok(GAMES.some((g) => g.id === id), id);
-    assert.equal(hiddenForLang(id, 'de'), true, id);
+    assert.equal(hiddenForLang(id, 'de', off), true, id);
     assert.equal(hiddenForLang(id, 'nl'), false, id);
     assert.equal(hiddenForLang(id, 'en'), false, id);
   }
-  for (const part of ['slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(part, 'de'), true, part);
+  for (const part of ['slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(part, 'de', off), true, part);
   // step 2 (#261): with the release flag woorden-de on, the games that have German words come back in German, the rest wait
   const on = (f) => f === 'woorden-de';
   assert.equal(hiddenForLang('woordzoeker', 'de', on), false);

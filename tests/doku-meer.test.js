@@ -12,8 +12,8 @@ const load = (g) => {
   return Array.isArray(p) ? p : p.puzzles;
 };
 
-test("the release flag: test only until Mark's live", () => {
-  assert.ok(RELEASE['doku-meer'] === 'test' || RELEASE['doku-meer'] === false, "'test' until Mark's live, or false after a kill");
+test("the release flag: live since Mark's \"alles mag live\" (15 Dec 2026)", () => {
+  assert.ok(RELEASE['doku-meer'] === true || RELEASE['doku-meer'] === false, "true, or false after a kill; never back to 'test'");
 });
 
 test('a size opens only when every free puzzle of it has stars', () => {

@@ -1444,7 +1444,7 @@ async function restoreFullVersion() {
 // Parental gate (parental-gate.js): an adult question before buying or restoring.
 function askParent(onPass) {
   // in Tafels a child practises the very sums the gate asks: there it asks a written-out number instead
-  // (release flag 'tafels-vraag', 'test' until Mark's "live"; parental-gate.js makeNumberQuestion)
+  // (release flag 'tafels-vraag', live since Mark's "alles mag live" of 15 Dec 2026; parental-gate.js makeNumberQuestion)
   const inTafels = !!document.querySelector('.screen.active[id^="screen-tafels"]');
   const gate = createGate({ lang: getLang(), kind: inTafels && isOn('tafels-vraag') ? 'number' : 'sum' });
   let input = null;
@@ -1646,7 +1646,7 @@ async function boot() {
       starting,
       onShow: (fn) => showHooks.push(fn),
       onChange: () => showTilesForLang(),
-      // Alleen gratis spellen (#407, flag 'ouders-gratis', 'test' until Mark's "live"); not in an app that sells nothing
+      // Alleen gratis spellen (#407, flag 'ouders-gratis', live since Mark's "alles mag live" of 15 Dec 2026); not in an app that sells nothing
       onlyFree: isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()), hidden: () => unlock.owned } : null,
     });
     onLangChange(() => sectionsUi.render());
@@ -1656,7 +1656,7 @@ async function boot() {
     applyFreeChoice();
     unlock.onChange(applyFreeChoice);
   }
-  // Rustig stoppen (release flag 'ouders-speeltijd', 'test' until Mark's "live", #417): only with the flag on is any of
+  // Rustig stoppen (release flag 'ouders-speeltijd', live since Mark's "alles mag live" of 15 Dec 2026, #417): only with the flag on is any of
   // it built (the block in Settings, its screen, the closing card), and only then does a stored play time count
   if (isOn('ouders-speeltijd')) {
     speeltijd = setupSpeeltijd({

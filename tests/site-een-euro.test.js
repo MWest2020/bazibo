@@ -14,8 +14,8 @@ import { allStrings } from '../web/js/i18n.js';
 const F = 'site-een-euro';
 const as = (v) => ({ ...RELEASE, [F]: v });
 
-test("the flag: 'test' until Mark's live (or false after a kill); textOn in every state", () => {
-  assert.ok(RELEASE[F] === 'test' || RELEASE[F] === false);
+test("the flag: live since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill; textOn in every state", () => {
+  assert.ok(RELEASE[F] === true || RELEASE[F] === false);
   assert.equal(textOn(F, as(true), false), true);
   assert.equal(textOn(F, as('test'), false), false, 'test: not for players');
   assert.equal(textOn(F, as('test'), true), true, 'test: in the acceptance copy');

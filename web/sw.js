@@ -514,7 +514,7 @@ const HASHES = {
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': 'fc59151ed7848365',
   'js/speeltijd.js': '7d332c235edd86a9',
-  'js/speeltijd-ui.js': '587d34aa0f7bba17',
+  'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/voorlezen.js': '8d8c021bde1d3e52',
   'js/voorlezen-ui.js': '5ec84271155f0585',
   'js/favorites.js': 'c5bef6ac2df0a813',

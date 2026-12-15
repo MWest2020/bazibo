@@ -11,8 +11,8 @@ const as = (v) => ({ ...RELEASE, [F]: v });
 const NL = 'nl/leerkrachten/index.html';
 const EN = 'en/teachers/index.html';
 
-test("'test' (or false after a kill): not for players, on the acceptance copy in both languages, off when killed", () => {
-  assert.ok(RELEASE[F] === 'test' || RELEASE[F] === false);
+test("live (true since Mark's \"alles mag live\", 15 Dec 2026, or false after a kill); as 'test' not for players, on the acceptance copy in both languages, off when killed", () => {
+  assert.ok(RELEASE[F] === true || RELEASE[F] === false);
   const plain = siteFiles({ flags: as('test') });
   const acc = siteFiles({ accept: true, flags: as('test') });
   const killed = siteFiles({ accept: true, flags: as(false) });

@@ -126,8 +126,8 @@ test('the number gate takes four digits and passes only the number', () => {
   assert.equal(createGate().digits, 3, 'the sum: three, as before');
 });
 
-test("only in Tafels and only with its flag ('test' until Mark's live); elsewhere the times sum", () => {
-  assert.ok(RELEASE['tafels-vraag'] === 'test' || RELEASE['tafels-vraag'] === false, "'test' (or false after a kill)");
+test("only in Tafels and only with its flag (live since 15 Dec 2026); elsewhere the times sum", () => {
+  assert.ok(RELEASE['tafels-vraag'] === true || RELEASE['tafels-vraag'] === false, "true since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /const inTafels = !!document\.querySelector\('\.screen\.active\[id\^="screen-tafels"\]'\);/);
   assert.match(main, /kind: inTafels && isOn\('tafels-vraag'\) \? 'number' : 'sum'/);
