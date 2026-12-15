@@ -1856,6 +1856,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .tk-can:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .tk-can.tried::after { inset: calc(-4px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) dashed #8b84c4; border-radius: calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .tk-can.glow { box-shadow: 0 0 0 calc(5px * var(--bz-ui)) #ff8a3d, 0 0 calc(18px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(255, 138, 61, 0.55); }
+:where(html.groot-scherm) .tk-can.down { transform-origin: 50% 50%; }
 :where(html.groot-scherm) .tk-fence { width: 100%; height: clamp(calc(30px * var(--bz-ui)), 8vh, calc(60px * var(--bz-ui))); flex: none; }
 :where(html.groot-scherm) .tk-fence-svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .tk-squirter { width: clamp(calc(52px * var(--bz-ui)), 13vh, calc(104px * var(--bz-ui))); flex: none; margin-top: auto; transform-origin: 50% 83.3%; }
@@ -1870,6 +1871,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-top .tf-sum { font-size: clamp(1.7rem, 7.4vh, 2.6rem); } }
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-scene { flex: 1 1 62%; width: auto; } }
 @media (orientation: landscape) and (max-height: 560px) { :where(html.groot-scherm) .tk-squirter { width: clamp(calc(44px * var(--bz-ui)), 15vh, calc(84px * var(--bz-ui))); } }
+@media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .tk-can.down { transform: translate(var(--tk-fx, 0px), var(--tk-fy, 120%)) rotate(calc(var(--tk-dir, 1) * 90deg)); } }
 @media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .tk-water { stroke-dashoffset: 0; } }
 /* games/keuken/keuken.css */
 :where(html.groot-scherm) .ke-tile-svg { width: 100%; height: 100%; max-width: calc(108px * var(--bz-ui)); }
