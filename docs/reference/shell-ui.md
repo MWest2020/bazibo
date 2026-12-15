@@ -92,7 +92,7 @@ that is there (one left on whose games are gone now) shows them all (`shownSecti
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
 
-Alleen gratis spellen (#407, flag `'ouders-gratis'`, `'test'` until Mark's "live"; it shows with `'ouders-secties'`):
+Alleen gratis spellen (#407, flag `'ouders-gratis'`, live since Mark's "alles mag live" (15 Dec 2026); it shows with `'ouders-secties'`):
 one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything
 of the full version on this device, like the app that sells nothing (`free-only.js`): no Volledige versie fold, no
 padlocks, no "more" button that leads to the offer, `offerUnlock` does nothing. The class is `free-choice`, not
@@ -106,17 +106,40 @@ nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 ## Rustig stoppen
 
 A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;
-flag `'ouders-speeltijd'`, `'test'` until Mark's "live"). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
+flag `'ouders-speeltijd'`, live since Mark's "alles mag live", 15 Dec 2026, with the zandlopertje of #443). Nothing of it is in `index.html`: `web/js/speeltijd-ui.js`
 builds the block in Settings (with the tiles: Speeltijd in Voor ouders, marked "ouder"), the screen
 `screen-speeltijd` (Uit, 10, 20, 30 minuten, behind the parental gate) and the closing card, and main.js calls it only
 with the flag on. The clock (`web/js/speeltijd.js`, pure, `tests/speeltijd.test.js`) runs only while the app is
-visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown: no timer,
+visible; away for `NEW_SESSION_MS` (10 minutes) or more, a new session starts at zero. It is never shown as a number: no timer,
 nothing counts down. When the time is up the card waits for a calm moment (`calmScreen`: the home screen, Settings, a
 game's menu or level list, with no card open), never in a game, so nothing in progress is lost. The card: three
-paper shapes asleep under a moon, "Tijd om te rusten", and a small "Voor ouders: verder spelen" that asks the gate;
+paper shapes asleep under a moon, "Iedereen slaapt" ("Blokje, Bol en Punt slapen. Tot de volgende keer!"), and a small "Voor ouders: verder spelen" that asks the gate;
 everything under it is `inert`, the gate's card shows over it. For `REST_MS` (30 minutes) after the card the app opens
 on it again. Kept as `settings.playTime` and `settings.playEnded` ([save data](save-data.md)), this device only, never
 in a transfer or sent; with the flag off nothing is built and a stored choice does nothing. Smoke `speeltijd_flow`.
+
+**Het zandlopertje** (Mark's mail of 15 Dec 2026: "instellen schermtijd misschien als setting toevoegen. In de vorm van
+een zandlopertje dat op de voorgrond?"; same flag). While a play time is set, a small hourglass (`#speeltijd-glass`, a
+48 px button) stands in a corner of every screen, over the screens and the snow but under every card and the closing
+card. Its sand runs down with the play clock (`sandLeft`, `glassSvg` in `speeltijd.js`; drawn again every
+`GLASS_STEP_MS`, 15 s): no numbers, no ticking, no flashing, nothing that moves by itself. Where it stands is measured
+once the screen is drawn, on every new screen and size (`placeGlass`, `GLASS_SPOTS`): the first of top right (the
+header, where most screens have room), the header beside its last button, the header beside the back button, bottom
+left and bottom right where it covers nothing a child can tap or drag (anything with a pointer cursor or its own touch
+handling; a list that scrolls counts as a whole, since its items pass under a corner) and no words of the header. A
+screen with no such spot gets no hourglass (`away`): never over a control. On 15 Dec 2026 that was the home screen at
+every size (the whole screen scrolls under every corner), and at 320x568 Piano, Drumstel, Mijn tuintje, Bubbels' and Slangetje's play
+screens, Mollentuin, Woordzoeker and the menus of Kleurenkermis and Dierenweetjes; at 390x844 the home screen and Mijn
+tuintje; at 844x390 and 1920x1080 only the home screen. A tap asks the gate, and only then a card says the minutes left ("Nog ongeveer 12 minuten speeltijd.",
+`minutesLeft`, rounded up). Under the closing card and with no time set it is gone. A parent can switch it off on the
+Speeltijd screen (Zandlopertje: Aan / Uit; `settings.playGlass`, this device only). The lead there now says "Je kind
+ziet de tijd als een zandloper, zonder cijfers." Mark's mail of 15 Dec 2026, 15:47, made it the child's clock: "ik vroeg
+een zandloper als klok. Bijna op: je vriendjes gaan slapen. zandloper leeg. spelletje afmaken en daarna: iedereen
+slaapt." So when `ALMOST_MS` (2 minutes) or less is left, once, a quiet note shows at the top for 8 s
+(`#speeltijd-bijna`, `role="status"`, taps go through it): Blokje, Bol and Punt yawning (`yawnSvg`, a square, a circle and
+a triangle) and "Je vriendjes gaan bijna slapen."; a fade in, none with reduced motion, never a flash. Empty, the game in
+progress is finished first, and at the next calm moment the closing card says "Iedereen slaapt". With the
+hourglass switched off there is no note either. Smoke `speeltijd_glas` (also alone as `zandloper`).
 
 ## Voorlezen
 

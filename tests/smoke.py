@@ -4418,6 +4418,9 @@ def dammen_flow(browser, base, problems):
     by taps; a near tap goes to the nearest movable piece; the Android back button."""
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(release_on(EINDBORD_OFF))  # the end card over the board, as before (eindbord off)
+    # Tafelstand off, as a kill leaves it (live since Mark's "alles mag live", 15 Dec 2026): this part checks the together
+    # game's undo in its place; the part tafelstand plays the button (an undo that is off then gives up its place)
+    ctx.add_init_script(release_on({"tafelstand": False}))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -11569,6 +11572,9 @@ def km_open(page, base):
     start_page(page, base + "/index.html?test", "start")
 
 
+KAART_DE_OFF = {"kaart-de": False}  # Germany off, as a kill leaves it (kaart_de has it on)
+
+
 def kaart_flow(browser, base, problems):
     """Kaartpuzzel at 390x844 in Dutch with real input: the tile in Leren opens the menu on the
     child's own country (Nederland on an nl-NL device), the other rounds of that map offer only OK
@@ -11578,8 +11584,10 @@ def kaart_flow(browser, base, problems):
     free part offers only OK; "Waar ligt...?" on the free continents with two wrong taps (the right
     one glows, no more mistakes after that); "Ander land" picks the United States (kept after a
     reload); an en-US device starts on the United States, en-GB on the United Kingdom, nl-BE and
-    de-DE on no country at all. Nothing from outside, nothing spoken."""
+    de-DE on no country at all. Nothing from outside, nothing spoken. Germany (kaart-de, live since Mark's "alles mag
+    live", 15 Dec 2026) is forced off here, as a kill leaves it; kaart_de checks it on."""
     ctx = km_context(browser, 390, 844)
+    ctx.add_init_script(release_on(KAART_DE_OFF))
     page = ctx.new_page()
     cdp = ctx.new_cdp_session(page)
     errors, foreign = [], []
@@ -11774,6 +11782,7 @@ def kaart_flow(browser, base, problems):
                                             ("nl-BE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"]),
                                             ("de-DE", None, ["Werelddelen", "Europa", "Ander land…"] if flag_off("kaart-nl") else ["Werelddelen", "Europa", "Nederland", "Ander land…"])):
         ctx = km_context(browser, 390, 844, locale=locale)
+        ctx.add_init_script(release_on(KAART_DE_OFF))
         if locale == "de-DE":
             ctx.add_init_script(release_on({"taal-de": False}))  # the app in Dutch on a German device (German is live since 8 Dec 2026; deutsch covers it)
         page = ctx.new_page()
@@ -12871,7 +12880,7 @@ def donker_a11y(browser, base, problems):
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
-TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False}  # Beginscherm off: this part counts the tiles (secties_flow has it on)
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False, "ouders-speeltijd": False}  # Beginscherm and Speeltijd off: this part counts the tiles (secties_flow and speeltijd_flow have them on)
 TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
           "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 
@@ -14228,7 +14237,9 @@ def keuken_flow(browser, base, problems):
     ("Klaar! Eet smakelijk!") with a stir. Then the full version: a 6-7 "which dish?" round and an 8-10
     round (steps in order, where from, the odd one out) by real taps, each kind greeted with its own
     question and with one tap that does not fit first."""
-    ctx, page, errors, foreign = ke_context(browser, base)
+    # the toddler rule forced off, as a kill leaves it (live since Mark's "alles mag live", 15 Dec 2026): this part counts the
+    # pictures of the classic 3-5 fill; the part `peuterregel` plays the rule
+    ctx, page, errors, foreign = ke_context(browser, base, flags={"peuterregel": False})
     name = page.inner_text("#tile-keuken .tile-name").replace("­", "").strip()
     if name != "Keukentje":
         problems.append(f"keuken: the tile says {name!r}")
@@ -17631,14 +17642,14 @@ def speeltijd_flow(browser, base, problems):
             problems.append(f"{label}: the tile did not ask the gate first")
         solve_gate(page, "nl")
         page.wait_for_selector("#screen-speeltijd.active")
-        labels = page.locator("#screen-speeltijd .seg-btn").all_inner_texts()
+        labels = page.locator("#screen-speeltijd .seg-btn[data-minutes]").all_inner_texts()
         if labels != ["Uit", "10 minuten", "20 minuten", "30 minuten"]:
             problems.append(f"{label}: the choices are {labels}")
         page.locator("#screen-speeltijd [data-minutes='10']").tap()
         page.wait_for_timeout(100)
         if page.get_attribute("#screen-speeltijd [data-minutes='10']", "aria-pressed") != "true":
             problems.append(f"{label}: 10 minuten is not pressed")
-        for b in page.locator("#screen-speeltijd .seg-btn").all():
+        for b in page.locator("#screen-speeltijd .seg-btn").all():  # the minutes and Zandlopertje's Aan / Uit
             bb = b.bounding_box()
             if not bb or bb["height"] < 48 or bb["width"] < 48:
                 problems.append(f"{label}: a choice is {bb}")
@@ -17718,6 +17729,259 @@ def speeltijd_flow(browser, base, problems):
             problems.append(f"{label}: page errors {errors[:2]}")
         ctx.close()
 
+
+ZL_ON = {"instellingen-tegels": True, "ouders-speeltijd": True}
+ZL_SIZES = ((320, 568), (390, 844), (844, 390), (1920, 1080))
+# What a child can tap or drag on a screen, found independently of speeltijd-ui.js: real controls, and anything with
+# a pointer cursor or its own touch handling (boards, canvases, cards)
+ZL_FREE_JS = """() => {
+  const g = document.querySelector('#speeltijd-glass');
+  if (!g || g.hidden) return { shown: false };
+  if (g.classList.contains('away')) return { shown: true, away: true, hits: [], inside: true, size: [48, 48], corner: 'away', screen: document.querySelector('.screen.active').id };
+  const b = g.getBoundingClientRect();
+  const scr = document.querySelector('.screen.active');
+  const hits = [];
+  for (const el of scr.querySelectorAll('*')) {
+    if (el.closest('[hidden], [inert]')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const tappable = el.matches('button, a[href], summary, [role=button], [role=slider], input, select, textarea, canvas, [tabindex]:not([tabindex="-1"]), .tile, .level-cell') ||
+      cs.cursor === 'pointer' || cs.touchAction === 'none';
+    if (!tappable) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const w = Math.min(b.right, r.right) - Math.max(b.left, r.left);
+    const h = Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top);
+    if (w > 0.5 && h > 0.5) hits.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + String(el.className.baseVal ?? el.className).trim().split(/\\s+/)[0]) + ` ${Math.round(w)}x${Math.round(h)}`);
+  }
+  return { shown: true, corner: g.dataset.corner, size: [Math.round(b.width), Math.round(b.height)],
+    inside: b.left >= -0.5 && b.top >= -0.5 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5,
+    hits: [...new Set(hits)].slice(0, 4), screen: scr.id };
+}"""
+
+
+def zl_context(browser, w, h, minutes=10, extra=None, lang="nl", theme="light"):
+    ctx = browser.new_context(locale={"nl": "nl-NL", "de": "de-DE"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+                              device_scale_factor=1 if w > 1000 else 2, is_mobile=w < 1000, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on({**ZL_ON, **(extra or {})}))
+    ctx.add_init_script(seeded({"version": 1, "games": {}, "settings": {"muted": True, "lang": lang, "theme": theme, "playTime": minutes}, "purchase": {"owned": False}}))
+    page = ctx.new_page()
+    return ctx, page
+
+
+def speeltijd_glas(browser, base, problems):
+    """Rustig stoppen's zandlopertje (flag 'ouders-speeltijd', Mark's mail of 15 Dec 2026: "In de vorm van een zandlopertje
+    dat op de voorgrond?"). With no play time: no hourglass on the home screen, in Settings or in a game. With 10
+    minutes, under the real CSP at 390x844 with a fake clock: the hourglass on the home screen, full; 5 minutes later half
+    the sand has run; a tap asks the gate and then says "Nog ongeveer 5 minuten speeltijd.", OK back to the same screen;
+    the Speeltijd screen's Zandlopertje Uit hides it everywhere and Aan brings it back; under the closing card it is gone;
+    axe with it, light and dark. Then at 320x568, 390x844, 844x390 and 1920x1080 every game's menu and play screen (and
+    the home screen and Settings): the hourglass shows, 48 px, whole on the screen, over nothing a child can tap.
+    `shots/zandloper-*`."""
+    label = "zandloper"
+    # no time set: nothing
+    ctx, page = zl_context(browser, 390, 844, minutes=0)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label)
+    for step in ("home", "settings", "game"):
+        if step == "settings":
+            page.tap("#btn-settings")
+            page.wait_for_selector("#screen-settings.active")
+        if step == "game":
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(150)
+            page.locator("#tile-bubbels").tap()
+            page.wait_for_selector("#screen-levels.active")
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label}: an hourglass with no play time set ({step})")
+    ctx.close()
+
+    # 10 minutes: the flow, light and dark
+    for theme in ("light", "dark"):
+        ctx, page = zl_context(browser, 390, 844, extra={"donker-instelling": True} if theme == "dark" else None, theme=theme)
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page.clock.install()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", label)
+        # the home screen's tile list scrolls under every corner at phone sizes: no hourglass there (never over a tile)
+        page.wait_for_timeout(700)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"] or g["hits"] or not g["inside"]:
+            problems.append(f"{label} {theme}: on the home screen {g}")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(700)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"] or g.get("away") or g["hits"] or not g["inside"] or min(g["size"]) < 48:
+            problems.append(f"{label} {theme}: in Settings {g}")
+        if float(page.get_attribute("#speeltijd-glass", "data-left") or 0) < 0.98:
+            problems.append(f"{label} {theme}: the hourglass starts at {page.get_attribute('#speeltijd-glass', 'data-left')}")
+        if re.search(r"\d", page.inner_text("#speeltijd-glass")):
+            problems.append(f"{label} {theme}: a number on the hourglass")
+        page.screenshot(path=str(SHOTS / f"zandloper-instellingen-{theme}.png"))
+        found = {}
+        axe_check(page, "zandloper", axe_source(), found)
+        for v in found["zandloper"]:
+            if v["impact"] in AXE_FAILS:
+                problems.append(f"a11y zandloper {theme}: {v['id']} ({v['impact']}, {v['help']}) on {v['nodes'][:3]}")
+        page.clock.fast_forward("05:00")
+        page.wait_for_timeout(300)
+        left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
+        if not 0.45 <= left <= 0.55:
+            problems.append(f"{label} {theme}: after 5 of 10 minutes the sand is at {left}")
+        # a cancelled gate tells nothing
+        page.locator("#speeltijd-glass").tap()
+        page.wait_for_timeout(250)
+        page.locator("#overlay button", has_text="Annuleren").tap()
+        page.wait_for_timeout(200)
+        if where(page)[1] or "minuten speeltijd" in page.inner_text("body"):
+            problems.append(f"{label} {theme}: a cancelled gate showed {card_buttons(page)}")
+        page.locator("#speeltijd-glass").tap()
+        page.wait_for_timeout(250)
+        if not page.locator(".gate-input").count():
+            problems.append(f"{label} {theme}: a tap did not ask the gate first ({card_buttons(page)})")
+        solve_gate(page, "nl")
+        page.wait_for_timeout(250)
+        text = page.inner_text("#overlay") if where(page)[1] else ""
+        if "Nog ongeveer 5 minuten speeltijd." not in text:
+            problems.append(f"{label} {theme}: the parent's card says {text!r}")
+        page.screenshot(path=str(SHOTS / f"zandloper-minuten-{theme}.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+        if where(page) != ["settings", False]:
+            problems.append(f"{label} {theme}: after OK on {where(page)}")
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(200)
+        # almost out (2 of 10 minutes left): the friends yawn once, a quiet note, gone after a moment
+        for _ in range(60):  # in steps of the sand's redraw, until the note shows (it stays 8 s)
+            page.clock.fast_forward("00:05")
+            page.wait_for_timeout(80)
+            if page.is_visible("#speeltijd-bijna"):
+                break
+        left = float(page.get_attribute("#speeltijd-glass", "data-left") or 1)
+        if not 0.05 < left <= 0.25:
+            problems.append(f"{label} {theme}: the note came with {left} of the sand left")
+        if not page.is_visible("#speeltijd-bijna") or "Je vriendjes gaan bijna slapen." not in page.inner_text("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: no 'bijna slapen' near the end ({page.is_visible('#speeltijd-bijna')})")
+        else:
+            page.screenshot(path=str(SHOTS / f"zandloper-bijna-{theme}.png"))
+            if page.evaluate("getComputedStyle(document.querySelector('#speeltijd-bijna')).pointerEvents") != "none":
+                problems.append(f"{label} {theme}: the note catches taps")
+        page.clock.fast_forward("00:10")
+        page.wait_for_timeout(300)
+        if page.is_visible("#speeltijd-bijna"):
+            problems.append(f"{label} {theme}: the note stays")
+        # a game's play screen with it, then Uit on the Speeltijd screen
+        page.locator("#tile-bubbels").scroll_into_view_if_needed()
+        page.locator("#tile-bubbels").tap()
+        page.wait_for_selector("#screen-levels.active")
+        page.locator("#screen-levels .level-cell:not(.locked)").first.tap()
+        page.wait_for_selector("#screen-game.active")
+        page.wait_for_timeout(300)
+        g = page.evaluate(ZL_FREE_JS)
+        if not g["shown"]:
+            problems.append(f"{label} {theme}: no hourglass in Bubbels' play screen")
+        page.screenshot(path=str(SHOTS / f"zandloper-bubbels-{theme}.png"))
+        start_page(page, base + "/index.html?test", label)
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        if page.locator("#screen-speeltijd [data-glass]").all_inner_texts() != ["Aan", "Uit"] or page.get_attribute("#screen-speeltijd [data-glass='aan']", "aria-pressed") != "true":
+            problems.append(f"{label} {theme}: the Zandlopertje choice is {page.locator('#screen-speeltijd [data-glass]').all_inner_texts()}")
+        page.screenshot(path=str(SHOTS / f"zandloper-instelling-{theme}.png"), full_page=True)
+        page.locator("#screen-speeltijd [data-glass='uit']").tap()
+        page.wait_for_timeout(150)
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Uit kept the hourglass")
+        start_page(page, base + "/index.html?test", label)
+        if page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Uit was not kept")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.locator(".stile[data-tile='speeltijd']").tap()
+        page.wait_for_timeout(250)
+        solve_gate(page, "nl")
+        page.wait_for_selector("#screen-speeltijd.active")
+        page.locator("#screen-speeltijd [data-glass='aan']").tap()
+        page.wait_for_timeout(150)
+        if not page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: Aan did not bring it back")
+        # the time up: under the closing card it is gone
+        page.clock.fast_forward("11:00")
+        page.evaluate("window.__bubbels.back()")
+        page.wait_for_timeout(3500)
+        page.clock.fast_forward("00:05")
+        page.wait_for_timeout(300)
+        if not bz_wait(page, "!document.querySelector('#speeltijd-sleep').hidden", 6000):
+            problems.append(f"{label} {theme}: no closing card on {where(page)} after the time")
+        elif page.is_visible("#speeltijd-glass"):
+            problems.append(f"{label} {theme}: the hourglass over the closing card")
+        elif "Iedereen slaapt" not in page.inner_text("#speeltijd-sleep"):
+            problems.append(f"{label} {theme}: the closing card says {page.inner_text('#speeltijd-sleep')!r}")
+        else:
+            page.locator("#btn-speeltijd-parents").tap()
+            page.wait_for_timeout(250)
+            solve_gate(page, "nl")
+            page.wait_for_timeout(900)
+            if page.is_visible("#speeltijd-sleep") or not page.evaluate(ZL_FREE_JS)["shown"]:
+                problems.append(f"{label} {theme}: after Voor ouders the hourglass did not come back")
+        if errors or page.evaluate("window.__csp || []"):
+            problems.append(f"{label} {theme}: page errors {errors[:2]} csp {page.evaluate('window.__csp || []')[:2]}")
+        ctx.close()
+
+    # every game's menu and play screen at four sizes
+    for w, h in ZL_SIZES:
+        ctx, page = zl_context(browser, w, h)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        tag = f"{w}x{h}"
+        corners = {}
+
+        away = []
+
+        def check(where_, shot=None):
+            page.wait_for_timeout(650)  # placed once the screen is drawn (speeltijd-ui.js placeSoon)
+            g = page.evaluate(ZL_FREE_JS)
+            if g.get("away"):
+                away.append(where_)
+            if not g["shown"] or g["hits"] or not g["inside"] or min(g["size"]) < 48:
+                problems.append(f"{label} {tag} {where_}: {g}")
+            corners[g.get("corner")] = corners.get(g.get("corner"), 0) + 1
+            if shot:
+                page.screenshot(path=str(SHOTS / f"zandloper-{shot}-{tag}.png"))
+
+        start_page(page, base + "/index.html?test", label)
+        page.wait_for_timeout(200)
+        check("home", "home")
+        page.tap("#btn-settings")
+        page.wait_for_selector("#screen-settings.active")
+        page.wait_for_timeout(150)
+        check("settings")
+        ids = page.eval_on_selector_all("#tile-groups .tile[data-game]:not([hidden])", "els => els.map((e) => e.id.slice(5))")
+        for gid in ids:
+            start_page(page, base + "/index.html?test", label)
+            page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+            page.locator(f"#tile-{gid}").click()
+            page.wait_for_selector("#overlay:not([hidden]), .screen.active:not(#screen-home)", timeout=10000)
+            large_screens.close_card(page)
+            page.wait_for_timeout(250)
+            check(f"{gid} menu")
+            if gid in ("lachspiegel", "papegaai"):
+                continue  # the camera's and the microphone's first choice asks a parent first: the menu is their screen here
+            large_screens.enter_play(page)
+            page.wait_for_timeout(300)
+            check(f"{gid} play", f"{gid}" if gid in ("bubbels", "tafels", "schaak", "tekenen", "vier", "woordzoeker", "piano", "kleuren") else None)
+        if real_errors(page, errors):
+            problems.append(f"{label} {tag}: page errors {real_errors(page, errors)[:3]}")
+        print(f"[smoke] {label} {tag}: {len(ids)} games, spots {corners}, away (no free spot) on {away}")
+        if len(away) > 15:  # a few screens with no room at all (Piano's keys, Bubbels' board on a small phone), never most
+            problems.append(f"{label} {tag}: no hourglass on {len(away)} screens: {away}")
+        ctx.close()
 
 # ---------- Voorlezen (js/voorlezen.js, js/voorlezen-ui.js; flag 'voorlezen') ----------
 # A day care's request Mark forwarded on 15 Dec 2026 ("cliënten willen graag zelfstandig de instructie horen"); 'test'
@@ -19294,6 +19558,119 @@ def kralen_flow(browser, base, problems):
     if where(page) != ["kralen-menu", False] or page.evaluate("window.__bubbels.kralen.saved().stars['t1-6']") != 3:
         problems.append(f"{label}: after the offer {where(page)}, saved {page.evaluate('window.__bubbels.kralen.saved()')}")
     bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+# Willekeurig per age in Kralenketting (release flag kralen-willekeurig, 'test'; Mark, 15 Dec 2026: "Randomizer op
+# kralenketting?"): a Willekeurig card under every age's rounds, a new round of new strings every press
+KR_WILLEKEURIG_ON = {"kralen-willekeurig": True, "peuterregel": True}
+
+
+def kralen_willekeurig(browser, base, problems):
+    """Kralenketting with 'kralen-willekeurig' at 390x844 by real taps: without the full version a Willekeurig card in
+    each age's grid, 3-5 open in place and 6-7 and 8-10 locked in the fold (offering only OK on the web), no card of the
+    last age above the rounds; 3-5's card plays a random round of age 3-5 with the toddler rule (two beads), played to
+    the end; Nog een starts another round with new strings; the random rounds are counted for 3-5 and the card says so.
+    With the full version 8-10's card plays age 8-10 (four beads). With the flag off: the one card of before. Screenshots
+    shots/kralen-willekeurig-*."""
+    label = "kralen willekeurig"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release=KR_WILLEKEURIG_ON)
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    cards = page.eval_on_selector_all("#kralen-menu .random-btn", "els => els.map(e => [e.dataset.tier || '', e.classList.contains('locked'), !!e.closest('details.full-fold'), e.querySelector('.random-label').textContent])")
+    want = [["t1", False, False, "Willekeurig · 3-5"], ["t2", True, True, "Willekeurig · 6-7"], ["t3", True, True, "Willekeurig · 8-10"]]
+    if cards != want:
+        problems.append(f"{label}: the Willekeurig cards are {cards}, want {want}")
+    if page.evaluate("!!document.querySelector('#kralen-menu .random-btn:not([data-tier])')"):
+        problems.append(f"{label}: the one card of before is still above the rounds")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-menu-390x844.png"), full_page=True)
+    bz_locked_offers_ok(page, "#kralen-menu .random-btn[data-tier='t3']", "kralen-menu", label, problems)
+    card = page.locator("#kralen-menu .random-btn[data-tier='t1']")
+    card.scroll_into_view_if_needed()
+    box = card.bounding_box()
+    if not box or box["height"] < 48:
+        problems.append(f"{label}: the 3-5 card is {box}")
+    card.tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")  # the how-to card of 3-5
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if where(page) != ["kralen", False] or not st or st["tier"] != "t1" or st["roundId"] is not None:
+        problems.append(f"{label}: the 3-5 card opened {where(page)} {st and (st['tier'], st['roundId'])}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if page.inner_text("#kr-title") != "Willekeurig" or len(st["q"]["options"]) != 2 or page.locator("#kr-tray .kr-opt").count() != 2:
+        problems.append(f"{label}: title {page.inner_text('#kr-title')!r}, {len(st['q']['options'])} beads (want two: the toddler rule)")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-t1-390x844.png"))
+    first = [kr_state(page)["q"]["seq"]]
+    for i in range(6):
+        kr_next(page, i)
+        if i:
+            first.append(kr_state(page)["q"]["seq"])
+        kr_answer_by_tap(page, cdp)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=5000)
+    if card_buttons(page) != ["Nog een", "Rondes"] or "1 gehaald" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the end card {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-end-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = kr_state(page)
+    if where(page) != ["kralen", False] or not st or st["tier"] != "t1" or st["i"] != 0 or st["done"]:
+        problems.append(f"{label}: Nog een opened {where(page)} {st and (st['tier'], st['i'], st['done'])}")
+    elif len(st["q"]["options"]) != 2:
+        problems.append(f"{label}: Nog een has {len(st['q']['options'])} beads (want two: the toddler rule)")
+    elif st["q"]["seq"] == first[0]:
+        # a new seed: the first string of the new round differs from the last round's (a tie would need the same seed)
+        again = [st["q"]["seq"]]
+        for i in range(1, 3):
+            kr_answer_by_tap(page, cdp)
+            kr_next(page, i)
+            again.append(kr_state(page)["q"]["seq"])
+        if again == first[:3]:
+            problems.append(f"{label}: Nog een played the same strings again")
+    saved = page.evaluate("window.__bubbels.kralen.saved()")
+    if saved["random"] != {"t1": 1} or saved["stars"]:
+        problems.append(f"{label}: saved {saved}")
+    page.locator("#kralen-back").tap()
+    page.wait_for_timeout(200)
+    sub = page.inner_text("#kralen-menu .random-btn[data-tier='t1'] .random-sub")
+    if "1 gehaald" not in sub:
+        problems.append(f"{label}: the 3-5 card says {sub!r} after one random round")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the full version: 8-10's card plays age 8-10, four beads; nothing locked
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=KR_WILLEKEURIG_ON)
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    if page.locator("#kralen-menu .locked").count() or page.locator("#kralen-menu .random-btn").count() != 3:
+        problems.append(f"{label} full: {page.locator('#kralen-menu .random-btn').count()} cards, {page.locator('#kralen-menu .locked').count()} locked")
+    card = page.locator("#kralen-menu .random-btn[data-tier='t3']")
+    card.scroll_into_view_if_needed()
+    card.tap()
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = kr_state(page)
+    if not st or st["tier"] != "t3" or st["roundId"] is not None or len(st["q"]["options"]) != 4:
+        problems.append(f"{label} full: the 8-10 card opened {st and (st['tier'], st['roundId'], len(st['q']['options']))}")
+    page.screenshot(path=str(SHOTS / "kralen-willekeurig-t3-390x844.png"))
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    # off: the one card of before, above the rounds
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"kralen-willekeurig": False})
+    page.locator("#tile-kralen").scroll_into_view_if_needed()
+    page.locator("#tile-kralen").tap()
+    page.wait_for_timeout(200)
+    n = page.locator("#kralen-menu .random-btn").count()
+    tiers = page.eval_on_selector_all("#kralen-menu .random-btn[data-tier]", "els => els.length")
+    if n != 1 or tiers:
+        problems.append(f"{label} off: {n} random cards ({tiers} per age), want the one of before")
+    bz_done(label + " off", page, errors, foreign, problems)
     ctx.close()
 
 
@@ -29503,7 +29880,9 @@ def woorden_meer(browser, base, problems):
 # The parts below turn it on for their page (?test only), so they keep checking German after a kill;
 # deutsch_off forces it off.
 DE_ON = {"taal-de": True}
-DE_FLAGS = {**DE_ON}
+# step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
+# as a kill leaves them, so every word game still waits here; woorden_de checks them on
+DE_FLAGS = {**DE_ON, "woorden-de": False}
 DE_WORD_GAMES = ("letters", "woordzoeker", "zweeds")
 # what sticks out: a box with text whose content is wider than the box (the innermost one), anything
 # with text past the screen's edge (not inside a sideways scroller), and sideways scroll of the page
@@ -30029,7 +30408,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
-         "kralen": (kralen_flow, kralen_layouts),
+         "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
+         "kralen-willekeurig": (kralen_willekeurig,),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds, gevoelens_meer),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
@@ -30064,7 +30444,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
          "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow),
-         "speeltijd": (speeltijd_flow,),
+         "speeltijd": (speeltijd_flow, speeltijd_glas),
+         "zandloper": (speeltijd_glas,),
          "voorlezen": (voorlezen_flow, voorlezen_headers, voorlezen_own_voice),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
@@ -30152,6 +30533,7 @@ FULL_RUN = [
     ("eindbord", eindbord),
     ("tafelstand", tafelstand),
     ("peuterregel", peuterregel),
+    ("kralen_willekeurig", kralen_willekeurig),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
@@ -30296,6 +30678,7 @@ FULL_RUN = [
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
     ("speeltijd_flow", speeltijd_flow),
+    ("speeltijd_glas", speeltijd_glas),
     ("voorlezen_flow", voorlezen_flow),
     ("voorlezen_headers", voorlezen_headers),
     ("voorlezen_own_voice", voorlezen_own_voice),

@@ -10,6 +10,10 @@
 //
 // Saved (games.kralen): stars per round (only ever raised), random rounds done per tier, the how-to
 // cards seen and the last tier (`lastTier`). The round in hand is kept while the app stays open.
+// Willekeurig per age (release flag 'kralen-willekeurig'; Mark, 15 Dec 2026: "Randomizer op kralenketting?"):
+// a Willekeurig card under every age's rounds instead of the one card for the last age; each press is a new
+// round of new strings for that age (a new seed), the toddler rule included (makeRound's `peuter`). 3-5 free like
+// its rounds, 6-7 and 8-10 with the full version. Off: the one card of before, full version only.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, hashSeed, judge } from './rules.js';
 import { stringSvg, trayBeadSvg, tierArt, howSvg, birdSvg } from './art.js';
@@ -20,6 +24,8 @@ import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
 import { PEUTERREGEL } from '../../js/peuter.js';
+
+const WILLEKEURIG = 'kralen-willekeurig';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -37,6 +43,7 @@ export function createKralen(shell) {
     return TIER_IDS.includes(v) ? v : 't1';
   };
   const locked = (tier) => meta.isLocked({ tier }, owned());
+  const perAge = () => isOn(WILLEKEURIG); // a Willekeurig card per age, 3-5 free
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
 
@@ -82,22 +89,24 @@ export function createKralen(shell) {
       });
       box.appendChild(cont);
     }
-    const rtier = lastTier();
-    const rgrid = document.createElement('div');
-    rgrid.className = 'level-grid klok-grid';
-    rgrid.appendChild(
-      randomCard({
-        t,
-        tap,
-        title: `${t('kralen.random')} · ${t(`kralen.short.${rtier}`)}`,
-        locked: !owned(),
-        solved: randomDone()[rtier] || 0,
-        done: true,
-        onPlay: () => playRandom(rtier),
-        onLocked: () => shell.offerUnlock(t('kralen.randomLead')),
-      }),
-    );
-    box.appendChild(rgrid);
+    if (!perAge()) {
+      const rtier = lastTier();
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid';
+      rgrid.appendChild(
+        randomCard({
+          t,
+          tap,
+          title: `${t('kralen.random')} · ${t(`kralen.short.${rtier}`)}`,
+          locked: !owned(),
+          solved: randomDone()[rtier] || 0,
+          done: true,
+          onPlay: () => playRandom(rtier),
+          onLocked: () => shell.offerUnlock(t('kralen.randomLead')),
+        }),
+      );
+      box.appendChild(rgrid);
+    }
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
@@ -125,6 +134,21 @@ export function createKralen(shell) {
         });
         grid.appendChild(b);
       }
+      if (perAge()) {
+        // Willekeurig for this age: a new round of new strings every press, a whole row under its rounds
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('kralen.random')} · ${t(`kralen.short.${tier}`)}`,
+          locked: locked(tier),
+          solved: randomDone()[tier] || 0,
+          done: true,
+          onPlay: () => playRandom(tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = tier;
+        grid.appendChild(card);
+      }
       if (!locked(tier)) box.appendChild(art);
       box.appendChild(grid);
     }
@@ -137,7 +161,7 @@ export function createKralen(shell) {
   });
 
   function offer() {
-    shell.offerUnlock(t('kralen.lockedLead'));
+    shell.offerUnlock(t(perAge() ? 'kralen.lockedLeadAge' : 'kralen.lockedLead'));
   }
 
   // ---------- rounds ----------
@@ -150,8 +174,9 @@ export function createKralen(shell) {
   }
 
   function playRandom(tier, seed = null) {
-    if (!owned()) return shell.offerUnlock(t('kralen.randomLead'));
     if (!TIER_IDS.includes(tier)) return;
+    // per age (kralen-willekeurig): as open as that age's rounds; before, the full version's only
+    if (perAge() ? locked(tier) : !owned()) return perAge() ? offer() : shell.offerUnlock(t('kralen.randomLead'));
     begin({ tier, roundId: null, seed: seed ?? newSeed() });
   }
 

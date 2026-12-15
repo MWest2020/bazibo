@@ -45,7 +45,7 @@ nothing spoken.
   stay out: plastic bags, used tissues, a greasy pizza box, bottles and cans with a deposit (those go
   back to the shop), textiles. The list is data in `items.js`; Mark checks it.
 - **The German rule set** (#262; Mark's answer to the digest of 14 Dec 2026, "German" in the batch of
-  previews): behind the release flag `afval-de` (`'test'`: the acceptance site and PR previews only), and
+  previews): behind the release flag `afval-de` (live since Mark's "alles mag live" (15 Dec 2026)), and
   only while the app speaks German, the game sorts the way Germany does. The bins keep their ids and signs,
   with Germany's names and colours: the **Biotonne** (brown), **Papier** (blue), the **Gelbe Tonne** (yellow,
   its sign in dark ink so it stands out on yellow), the **Glascontainer**, the **Restmüll** (grey) and, for

@@ -30,6 +30,7 @@
 //                                         // setFreeChoice, flag 'ouders-gratis'; none = off); this device only, never transferred
 //                 playTime: 20,           // Rustig stoppen: minutes a parent chose (speeltijd.js, flag 'ouders-speeltijd'; 0/none = off)
 //                 playEnded: 1797…,       // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
+//                 playGlass: false,       // Rustig stoppen's hourglass switched off by a parent (none/true = it shows); this device only
 //                 readAloud: 'aan' | 'auto' },  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
 //     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
@@ -288,6 +289,7 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   // Rustig stoppen chosen or ended meanwhile (only a parent's choice and the card's time are in the session)
   if (typeof session.settings?.playTime === 'number') out.settings = { ...out.settings, playTime: session.settings.playTime };
   if (typeof session.settings?.playEnded === 'number') out.settings = { ...out.settings, playEnded: session.settings.playEnded };
+  if (typeof session.settings?.playGlass === 'boolean') out.settings = { ...out.settings, playGlass: session.settings.playGlass };
   // Voorlezen chosen meanwhile (only a parent's choice is in the session)
   if (typeof session.settings?.readAloud === 'string') out.settings = { ...out.settings, readAloud: session.settings.readAloud };
   // sections switched on or off meanwhile (only a parent's choice is in the session)
@@ -487,6 +489,17 @@ export function savePlayTime(minutes) {
   if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) return;
   save.settings = { ...save.settings, playTime: minutes };
   persist(); // not settingsTouched, like the theme
+}
+
+/** Rustig stoppen's zandlopertje: false only when a parent switched it off (speeltijd.js readGlass). This device only. */
+export function loadPlayGlass() {
+  return save.settings.playGlass;
+}
+
+export function savePlayGlass(on) {
+  if (typeof on !== 'boolean') return;
+  save.settings = { ...save.settings, playGlass: on };
+  persist();
 }
 
 export function loadPlayEnded() {

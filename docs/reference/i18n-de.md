@@ -44,11 +44,11 @@ in step 1: they are ten colour names, part of the UI table, not a word bank.
 
 ## Afval sorteren the German way
 
-The rubbish game sorts the Dutch way in every language until the release flag `afval-de` is on; then, while
-the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
+The rubbish game sorts the Dutch way in Dutch and English; with the release flag `afval-de` (live since Mark's
+"alles mag live", 15 Dec 2026; off after a kill: the Dutch way everywhere), while the app speaks German, it sorts the way Germany does (Biotonne, Papier, Gelbe Tonne, Glascontainer, Restmüll,
 back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md)).
 ## The word games in step 2
-With the shared release flag `woorden-de` on (`'test'` for now), the word games that have German words come
+With the shared release flag `woorden-de` on (live since Mark's "alles mag live" (15 Dec 2026)), the word games that have German words come
 back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
 written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). Letters,
 Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Egeltje's word rounds wait: they
