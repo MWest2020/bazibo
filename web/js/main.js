@@ -1418,7 +1418,10 @@ async function restoreFullVersion() {
 
 // Parental gate (parental-gate.js): an adult question before buying or restoring.
 function askParent(onPass) {
-  const gate = createGate({ lang: getLang() });
+  // in Tafels a child practises the very sums the gate asks: there it asks a written-out number instead
+  // (release flag 'tafels-vraag', 'test' until Mark's "live"; parental-gate.js makeNumberQuestion)
+  const inTafels = !!document.querySelector('.screen.active[id^="screen-tafels"]');
+  const gate = createGate({ lang: getLang(), kind: inTafels && isOn('tafels-vraag') ? 'number' : 'sum' });
   let input = null;
   const submit = () => {
     const result = gate.check(input.value);
@@ -1430,7 +1433,7 @@ function askParent(onPass) {
     input = showOverlay({
       title: t('gate.title'),
       text: `${lead} ${gate.question}`,
-      field: { label: t('gate.label'), onEnter: submit },
+      field: { label: t('gate.label'), onEnter: submit, digits: gate.digits },
       buttons: [
         [t('gate.ok'), 'big primary', submit],
         [t('common.cancel'), 'big secondary', hideOverlay],
@@ -1487,7 +1490,7 @@ function showOverlay({ art = '', title = '', text = '', steps = null, note = '',
       input.className = 'code-input';
     } else {
       input.inputMode = 'numeric';
-      input.maxLength = 3;
+      input.maxLength = field.digits || 3; // Tafels' written-out number has four ('tafels-vraag')
       input.className = 'gate-input';
     }
     input.setAttribute('aria-label', field.label);

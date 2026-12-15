@@ -192,6 +192,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   it on). Off: no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim).
+  `'test'`, waiting for his "live" (proposed in the mail of 14 Dec 2026 on the Tafels preview; no answer, so the default
+  "tafels-vraag ja"): `'tafels-vraag'`, Tafels' parental gate asks a written-out number to type in digits instead of a
+  times sum ([Tafels](../games/tafels.md#a-note-on-the-parental-gate); smoke part `tafels_vraag`); off: the times sum in
+  words, as everywhere.
   On since 11 Dec 2026 (his mail of 22:29: "ja lage landen live en esopet live"), `'test'` before (his mail of 11 Dec 2026, 15:44: "Esopet mag een eigen boekje hebben: Esopets
   fabelbundel"): `'verhalen-esopet'`, Verhalen's third shelf, the booklet Esopet: seven fables of the Middle Dutch fable
   book (about 1250) in our own words, two free, each ending on its moral and the old booklet
