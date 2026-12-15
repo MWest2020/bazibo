@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 export const LEDGER_HEADER = 'date,version,version_code,partner,marker,apk_sha256,commit,release,note';
 const ID = /^[a-z][a-z0-9-]{3,31}$/;
 // the name in Over Bazibo: what web/js/unlock.js partnerName() shows and tools/build-partner-apk.sh accepts
-const NAME = /^[\p{L}\p{N} .&'-]{1,40}$/u;
+// at least 3 characters: every value is masked in the public logs, and a mask of 1 or 2 would blank half a log
+const NAME = /^[\p{L}\p{N} .&'-]{3,40}$/u;
 const MARKER = /^[0-9a-f]{16}$/;
 
 /** Every string in the file, for ::add-mask:: (each line of it, and never an empty one). */
@@ -44,7 +45,7 @@ export function parsePartners(json) {
     const where = `partners.json, partner ${i + 1}`;
     if (!p || typeof p !== 'object') throw new Error(`${where}: not an object`);
     if (typeof p.id !== 'string' || !ID.test(p.id)) throw new Error(`${where}: id must be 4 to 32 of a-z, 0-9, - (starting with a letter)`);
-    if (typeof p.name !== 'string' || !NAME.test(p.name) || p.name !== p.name.trim()) throw new Error(`${where}: name must be 1 to 40 of letters, digits, spaces and . & ' -`);
+    if (typeof p.name !== 'string' || !NAME.test(p.name) || p.name !== p.name.trim()) throw new Error(`${where}: name must be 3 to 40 of letters, digits, spaces and . & ' -`);
     if (typeof p.marker !== 'string' || !MARKER.test(p.marker)) throw new Error(`${where}: marker must be 16 hex digits (openssl rand -hex 8)`);
     if (typeof p.active !== 'boolean') throw new Error(`${where}: active must be true or false`);
     if (ids.has(p.id)) throw new Error(`${where}: the id is used twice`);

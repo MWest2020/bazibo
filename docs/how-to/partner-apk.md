@@ -205,13 +205,16 @@ the agent host, from a checkout of main with the store tags, the partner key in 
 ```sh
 git fetch -q origin '+refs/tags/store/*:refs/tags/store/*' '+refs/tags/prod/*:refs/tags/prod/*'
 eval "$(tools/partner-store-version.sh 1.19.0 | grep -E '^(sha|code|name)=')"
-tools/build-partner-apk.sh --sha "$sha" --out /tmp/partner-$name --version-code "$code" --version-name "$name" \
+tools/build-partner-apk.sh --sha "$sha" --out "/tmp/partner-$name/<id>" --version-code "$code" --version-name "$name" \
   --partner-name "<name>" --partner-marker "<marker>" \
   --expect-cert 60:B3:4C:98:DA:47:AC:4E:4C:6A:47:5F:4E:33:75:42:DC:29:78:45:24:D2:59:56:B5:8F:30:67:40:CB:ED:00
 ```
 
-Once per partner, with the name and marker from the private repository's `partners.json`; record each
-APK in its `ledger.csv` (its README) before it goes anywhere.
+Once per partner, with the id, name and marker from the private repository's `partners.json`, each in
+its own directory. Then rename each `bazibo-partner.apk` to `bazibo-partner-<id>.apk` in one directory,
+write `SHA256SUMS` over them sorted by name (`printf '%s\n' bazibo-partner-*.apk | LC_ALL=C sort | xargs
+sha256sum > SHA256SUMS`), put one `bazibo-partner-<id>.apk SHA-256: <digest>` line per APK in the notes
+(the job publish checks them), and record each APK in `ledger.csv` (its README) before it goes anywhere.
 
 Then a release with the same tag, title and notes as the workflow's (`gh release create
 partner-<version> --repo MWest2020/bazibo-partner-releases --draft ...`), published only once Play has
@@ -254,9 +257,11 @@ releases themselves follow the store without asking him (his decision of 13 Dec 
 1. A store release: at its submission the partner APK becomes a draft; when Google Play has published
    the version it is published as Latest in
    https://github.com/MWest2020/bazibo-partner-releases/releases.
-2. The partner gets **only its own APK**, `bazibo-partner-<partner>.apk`, through a link with an
-   expiry date (for example Nextcloud with a password and an expiry); no GitHub account needed.
-   Read access to the private repository would show every partner's APK, so a partner gets none.
+2. The partner gets **only its own APK**, `bazibo-partner-<partner>.apk`, and its own checksum line
+   (`grep ' bazibo-partner-<partner>.apk$' SHA256SUMS > bazibo-partner-<partner>.apk.sha256`), through a
+   link with an expiry date (for example Nextcloud with a password and an expiry); no GitHub account
+   needed. Never the whole `SHA256SUMS`, and no read access to the private repository: both would name
+   every partner.
 
 **Rolling back**: a partner release that is not right: turn it back into a draft (`gh release edit
 partner-<version> --repo MWest2020/bazibo-partner-releases --draft=true`) or delete it, so it cannot be
@@ -270,7 +275,7 @@ with its partner release; the fix comes with the next store release, as for Play
 The details are in [Bazibo for hardware partners](partner-apk-partner.md). In short:
 
 - **Preloading**: install its `bazibo-partner-<partner>.apk` as a normal user app in the factory image or by
-  `adb install`; check it first: `sha256sum -c --ignore-missing SHA256SUMS`. It works on Android 7.0 (API 24) and
+  `adb install`; check it first: `sha256sum -c bazibo-partner-<partner>.apk.sha256`. It works on Android 7.0 (API 24) and
   later without Google Play or Google Play services. It needs Android System WebView **105 or
   newer** (Chromium 105, 2022: Woordzoeker uses container queries and Planeten `:has()`; DJ-set's
   `color-mix` has a fallback). A device without Google Play gets WebView updates only from its maker,

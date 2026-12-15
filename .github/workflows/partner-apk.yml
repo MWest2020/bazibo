@@ -11,7 +11,8 @@
 # Over Bazibo and the partner's own build id, from the private repository's partners.json; every APK made
 # is recorded in its ledger.csv, so a copy that turns up can be traced (its README). The partners' names
 # and ids are masked in this public repository's logs.
-# The private repository's access is Mark's: a partner sees a release only when he gives them access.
+# The private repository is Mark's alone: a partner never gets access to it (it would see every partner's
+# APK); Mark sends each partner only its own APK.
 #
 # Nothing of the APK is ever uploaded here: this repository is public, and so are its Actions artifacts.
 #
@@ -268,18 +269,22 @@ jobs:
           when=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for try in 1 2 3; do
             if gh api "repos/$RELEASES_REPO/contents/ledger.csv?ref=main" > "$RUNNER_TEMP/ledger.json" 2> "$RUNNER_TEMP/ledger.err"; then
+              # above 1 MB the API leaves the content out: never write a ledger built from an empty one
+              [ "$(jq -r .encoding "$RUNNER_TEMP/ledger.json")" = base64 ] || { echo "::error::ledger.csv is too large for the contents API: split it (README)"; exit 1; }
               jq -r .content "$RUNNER_TEMP/ledger.json" | base64 -d > "$RUNNER_TEMP/ledger.csv"
-              blob=(-f "sha=$(jq -r .sha "$RUNNER_TEMP/ledger.json")")
+              blob=$(jq -r .sha "$RUNNER_TEMP/ledger.json")
             elif grep -q 'HTTP 404' "$RUNNER_TEMP/ledger.err"; then
-              : > "$RUNNER_TEMP/ledger.csv"; blob=()
+              : > "$RUNNER_TEMP/ledger.csv"; blob=
             else
               cat "$RUNNER_TEMP/ledger.err" >&2; exit 1
             fi
             node tools/partner-registry.mjs ledger --ledger "$RUNNER_TEMP/ledger.csv" --partners "$RUNNER_TEMP/partners.tsv" --dir "$RUNNER_TEMP/out" \
               --version "$NAME" --code "$CODE" --commit "$SHA" --release "$TAG" --date "$when" > "$RUNNER_TEMP/ledger.new"
             if cmp -s "$RUNNER_TEMP/ledger.csv" "$RUNNER_TEMP/ledger.new"; then echo "the ledger has these APKs already"; exit 0; fi
-            if gh api -X PUT "repos/$RELEASES_REPO/contents/ledger.csv" -f branch=main -f "message=ledger: $TAG ($CODE)" \
-                -f "content=$(base64 -w0 "$RUNNER_TEMP/ledger.new")" "${blob[@]}" > /dev/null; then
+            # the body through stdin (a large ledger would not fit in one argument)
+            jq -n --rawfile c <(base64 -w0 "$RUNNER_TEMP/ledger.new") --arg m "ledger: $TAG ($CODE)" --arg s "${blob:-}" \
+              '{branch: "main", message: $m, content: $c} + (if $s == "" then {} else {sha: $s} end)' > "$RUNNER_TEMP/ledger.put.json"
+            if gh api -X PUT "repos/$RELEASES_REPO/contents/ledger.csv" --input "$RUNNER_TEMP/ledger.put.json" > /dev/null; then
               echo "Recorded in the private repository's ledger.csv." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
@@ -318,7 +323,7 @@ jobs:
             echo "Checked (tools/check-partner-apk.py) and tried on an Android emulator without Google APIs: started, nothing for sale, the partner's line under Over Bazibo. Recorded in ledger.csv."
             echo "Published when Google Play has published $NAME (docs/how-to/partner-apk.md in MWest2020/bazibo); until then a draft."
             echo
-            echo "Verify: \`sha256sum -c --ignore-missing SHA256SUMS\`"
+            echo "Verify: \`sha256sum -c --ignore-missing SHA256SUMS\`. SHA256SUMS names every partner: never send it on; a partner gets only its own line (docs/how-to/partner-apk.md)."
           } > "$RUNNER_TEMP/notes.md"
           url=$(gh release create "$TAG" --repo "$RELEASES_REPO" --draft --target main --title "Bazibo partner $NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/out/bazibo-partner-*.apk "$RUNNER_TEMP/out/SHA256SUMS")

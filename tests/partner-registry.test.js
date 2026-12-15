@@ -29,12 +29,13 @@ test('partners.json: the active partners, sorted by id; every field checked', ()
     { id: 'acme', name: 'Acme & Co.', marker: 'aabbccddeeff0011' },
     { id: 'zeta-displays', name: "Zéta's", marker: '00112233445566ff' },
   ]);
-  const bad = (p, re) => assert.throws(() => parsePartners({ partners: [A, p] }), re);
+  const bad = (p, re, msg) => assert.throws(() => parsePartners({ partners: [A, p] }), re, msg);
   bad({ ...B, id: 'Zeta' }, /id must be/);
   bad({ ...B, id: 'abc' }, /id must be/);
   bad({ ...B, name: '<b>x</b>' }, /name must be/);
   bad({ ...B, name: ' padded' }, /name must be/);
   bad({ ...B, name: 'x'.repeat(41) }, /name must be/);
+  bad({ ...B, name: 'HP' }, /name must be 3 to 40/, 'too short to mask in the public log');
   bad({ ...B, marker: 'AABBCCDDEEFF0011' }, /marker must be 16 hex/);
   bad({ ...B, marker: 'aabbcc' }, /marker must be 16 hex/);
   bad({ ...B, active: 'yes' }, /active must be/);
@@ -126,6 +127,10 @@ test('the workflow: one APK per partner from the private list, its build id chec
   const release = wf.slice(wf.indexOf('\n  release:\n'), wf.indexOf('\n  publish:\n'));
   // the list comes from the private repository and is masked by the tool before it is used
   assert.match(release, /contents\/partners\.json\?ref=main/);
+  // the ledger: never rebuilt from a content the API left out, and the body through a file
+  assert.match(release, /jq -r \.encoding "\$RUNNER_TEMP\/ledger\.json"\)" = base64 \]/);
+  assert.match(release, /contents\/ledger\.csv" --input "\$RUNNER_TEMP\/ledger\.put\.json"/);
+  assert.doesNotMatch(release, /-f "content=/);
   assert.match(release, /node tools\/partner-registry\.mjs list "\$RUNNER_TEMP\/partners\.json" "\$RUNNER_TEMP\/partners\.tsv"/);
   assert.ok(release.indexOf('partner-registry.mjs list') < release.indexOf('tools/build-partner-apk.sh'));
   // each partner: its name and build id into the build, its own file name, its own emulator run
