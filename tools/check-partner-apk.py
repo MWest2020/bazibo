@@ -44,6 +44,28 @@ def listed(rel, paths):
     return any(rel.startswith(p) if p.endswith("/") else rel == p for p in paths)
 
 
+PACKAGE = "work.westerweel.bazibo.partner"
+MIN_SDK = "24"
+PERMISSIONS = {
+    "android.permission.INTERNET",  # the WebView loads the bundled pages through https://localhost
+    "android.permission.CAMERA",  # Voortgang overzetten: reading a progress QR code
+    "android.permission.RECORD_AUDIO",  # Papegaai, only while recording
+    "android.permission.MODIFY_AUDIO_SETTINGS",  # Papegaai (Capacitor wants both)
+    f"{PACKAGE}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # androidx.core's own, never granted to others
+}
+# class name prefixes that must not be in the APK (dex descriptors)
+FORBIDDEN_CLASSES = (
+    "Lcom/android/billingclient/",
+    "Lcom/android/vending/",
+    "Lcom/google/android/gms/",
+    "Lcom/google/firebase/",
+    "Lcom/google/android/play/",
+    "Lcc/fovea/",
+)
+FORBIDDEN_WORDS = ("com.android.vending", "billingclient", "com.google.android.gms", "firebase", "InAppBillingPlugin", "cc.fovea")
+EXTRA_WEB = {"cordova.js", "cordova_plugins.js"}  # what cap sync adds to the web bundle
+
+
 def tool(name):
     home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
     bt = Path(home, "build-tools")

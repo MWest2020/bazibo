@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   CLIP_LANGS,
   NUMBERS_UP_TO,
@@ -314,8 +315,20 @@ test('never precached; in the apps only once the flag is true', () => {
   assert.deepEqual(appStrip({ voorlezen: 'test' }), [...SITE_ONLY, 'voorlezen/']);
   assert.deepEqual(appStrip({}), [...SITE_ONLY, 'voorlezen/'], 'a flag that is not there is not true');
   // the partner APK check asks this file itself (tools/check-partner-apk.py), with a copy's own release.js
-  const out = JSON.parse(execFileSync(process.execPath, [new URL('../tools/site-only.mjs', import.meta.url).pathname, '--app-strip', new URL('../web/', import.meta.url).pathname], { encoding: 'utf8' }));
-  assert.deepEqual(out, { siteOnly: [...SITE_ONLY], appStrip: appStrip(RELEASE) });
+  const cli = (web) => JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('../tools/site-only.mjs', import.meta.url)), '--app-strip', web], { encoding: 'utf8' }));
+  assert.deepEqual(cli(fileURLToPath(new URL('../web/', import.meta.url))), { siteOnly: [...SITE_ONLY], appStrip: appStrip(RELEASE) });
+  // a copy of web/ anywhere (no package.json above it), with its own flags
+  const copy = mkdtempSync(join(tmpdir(), 'appstrip-'));
+  try {
+    mkdirSync(join(copy, 'js'));
+    const rel = read('web/js/release.js');
+    writeFileSync(join(copy, 'js', 'release.js'), rel.replace(/^(\s*)voorlezen: [^,]+,/m, '$1voorlezen: true,'));
+    assert.deepEqual(cli(copy).appStrip, [...SITE_ONLY], 'voorlezen true: the voice goes into the app');
+    writeFileSync(join(copy, 'js', 'release.js'), rel.replace(/^(\s*)voorlezen: [^,]+,/m, '$1voorlezen: false,'));
+    assert.deepEqual(cli(copy).appStrip, [...SITE_ONLY, 'voorlezen/']);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
   assert.match(read('tools/check-partner-apk.py'), /"--app-strip"/);
   assert.doesNotMatch(read('tools/check-partner-apk.py'), /SITE_ONLY = re\.|ON_DEMAND = re\./, 'no copy of the lists');
   const dir = mkdtempSync(join(tmpdir(), 'strip-'));

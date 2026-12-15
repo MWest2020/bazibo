@@ -8,8 +8,9 @@
 //     so the apps never carry them (their own files changed only by the hidden
 //     data-web-only links and the stamp; nothing a player sees in the app changes).
 // No page inside the app links to them, except through `data-web-only` (hidden in the app).
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const SITE_ONLY = Object.freeze([
   'nl/spellen/',
@@ -52,7 +53,9 @@ export const appStrip = (release) => [
 
 //   node tools/site-only.mjs --app-strip <web dir>   prints { siteOnly, appStrip } as JSON for that copy of web/,
 //                                                    its flags read from its own js/release.js
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]) && process.argv[2] === '--app-strip') {
-  const { RELEASE } = await import(pathToFileURL(resolve(process.argv[3] || 'web', 'js', 'release.js')).href);
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1])) && process.argv[2] === '--app-strip') {
+  // the copy's release.js as a module whatever folder it lies in (it imports nothing)
+  const src = readFileSync(resolve(process.argv[3] || 'web', 'js', 'release.js'), 'utf8');
+  const { RELEASE } = await import(`data:text/javascript;charset=utf-8,${encodeURIComponent(src)}`);
   process.stdout.write(`${JSON.stringify({ siteOnly: SITE_ONLY, appStrip: appStrip(RELEASE) })}\n`);
 }
