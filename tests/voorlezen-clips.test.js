@@ -19,7 +19,9 @@ import {
 import { createReader } from '../web/js/voorlezen.js';
 import { plan as makePlan, VOICES } from '../tools/voorlezen/plan.mjs';
 import { assets, webFiles } from '../tools/sw-version.mjs';
-import { isOnDemand } from '../tools/site-only.mjs';
+import { ON_DEMAND, SITE_ONLY, appStrip, isOnDemand, listed as listedIn } from '../tools/site-only.mjs';
+import { execFileSync } from 'node:child_process';
+import { RELEASE } from '../web/js/release.js';
 import { strip } from '../tools/strip-site-only.mjs';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/tafels/strings.js';
@@ -302,6 +304,20 @@ test('never precached; in the apps only once the flag is true', () => {
   assert.ok(!listed.some((a) => a.startsWith('voorlezen/')), 'not in the worker ASSETS');
   assert.ok(!webFiles().some(isOnDemand));
   assert.ok(isOnDemand('voorlezen/nl.json') && isOnDemand('voorlezen/nl/x.ogg') && !isOnDemand('js/voorlezen.js'));
+  // one list per release flag, each a real flag; a folder entry ends in /, a file entry matches that file only
+  for (const [flag, paths] of Object.entries(ON_DEMAND)) {
+    assert.ok(flag in RELEASE, `${flag} is a release flag`);
+    assert.ok(paths.length && paths.every((p) => typeof p === 'string' && p && !p.startsWith('/')), flag);
+  }
+  assert.ok(listedIn('a/b.js', ['a/']) && listedIn('x.txt', ['x.txt']) && !listedIn('x.txt.bak', ['x.txt']));
+  assert.deepEqual(appStrip({ voorlezen: true }), [...SITE_ONLY]);
+  assert.deepEqual(appStrip({ voorlezen: 'test' }), [...SITE_ONLY, 'voorlezen/']);
+  assert.deepEqual(appStrip({}), [...SITE_ONLY, 'voorlezen/'], 'a flag that is not there is not true');
+  // the partner APK check asks this file itself (tools/check-partner-apk.py), with a copy's own release.js
+  const out = JSON.parse(execFileSync(process.execPath, [new URL('../tools/site-only.mjs', import.meta.url).pathname, '--app-strip', new URL('../web/', import.meta.url).pathname], { encoding: 'utf8' }));
+  assert.deepEqual(out, { siteOnly: [...SITE_ONLY], appStrip: appStrip(RELEASE) });
+  assert.match(read('tools/check-partner-apk.py'), /"--app-strip"/);
+  assert.doesNotMatch(read('tools/check-partner-apk.py'), /SITE_ONLY = re\.|ON_DEMAND = re\./, 'no copy of the lists');
   const dir = mkdtempSync(join(tmpdir(), 'strip-'));
   try {
     const make = () => {
