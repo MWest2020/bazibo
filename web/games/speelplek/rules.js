@@ -389,12 +389,12 @@ const SPOT_RE = /^(\d{1,3}):(\d{1,3})(?::([a-z0-9]{1,16}):(\d))?$/;
 /** A place as the save keeps it: { id: 'x:y' or 'x:y:holder:slot', ... } (one option of at most 32 small values). */
 export function encode(scene, st, keep = {}) {
   const out = {};
-  for (const [k, v] of Object.entries(keep)) if (Object.keys(out).length < 32) out[k] = v;
   for (const t of scene.things) {
     const s = st.things[t.id];
-    if (!s) continue;
-    out[t.id] = s.on ? `${s.x}:${s.y}:${s.on}:${s.slot}` : `${s.x}:${s.y}`;
+    if (s) out[t.id] = s.on ? `${s.x}:${s.y}:${s.on}:${s.slot}` : `${s.x}:${s.y}`;
   }
+  // then what a newer version kept, while there is room (this version's own things are never pushed out)
+  for (const [k, v] of Object.entries(keep)) if (Object.keys(out).length < 32 && !Object.hasOwn(out, k)) out[k] = v;
   return out;
 }
 
@@ -446,8 +446,9 @@ export function decode(scene, raw, open = {}) {
 
 /** The open (and on) fixed things of a place, as the save keeps them: { id: true }. */
 export function encodeOpen(scene, st, keep = {}) {
-  const out = { ...keep };
+  const out = {};
   for (const f of scene.fixed) if (st.open[f.id]) out[f.id] = true;
+  for (const [k, v] of Object.entries(keep)) if (Object.keys(out).length < 32 && !Object.hasOwn(out, k)) out[k] = v;
   return out;
 }
 

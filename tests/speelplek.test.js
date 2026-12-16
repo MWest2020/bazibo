@@ -313,6 +313,14 @@ test('the save: one small option per place, its shape, what a newer version kept
   assert.equal(again.raket, '100:230');
   assert.equal(again.kat, '12:420:mand:0');
   assert.deepEqual(unknownOpen(sc, { koelkast: true, oven: true, bad: 'x' }), { oven: true });
+  // never more than 32 values, and this version's own things always in (agy's review)
+  const many = Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`nieuw${n}`, '10:420']));
+  const full = encode(sc, st, unknownEntries(sc, many));
+  assert.ok(Object.keys(full).length <= 32);
+  for (const t of sc.things) assert.ok(full[t.id], `${t.id} kept`);
+  const manyOpen = Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`deur${n}`, true]));
+  const fullOpen = encodeOpen(sc, st, unknownOpen(sc, manyOpen));
+  assert.ok(Object.keys(fullOpen).length <= 32 && fullOpen.koelkast === true);
 });
 
 test('a broken or strange save still opens the place sound', () => {

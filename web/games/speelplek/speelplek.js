@@ -171,6 +171,7 @@ export function createSpeelplek(shell) {
 
   function renderPlaces() {
     const box = $('#sp-places');
+    const focused = document.activeElement?.closest?.('#sp-places .sp-place')?.dataset.place;
     box.textContent = '';
     box.setAttribute('aria-label', t('speelplek.places'));
     for (const id of SCENE_IDS) {
@@ -190,6 +191,7 @@ export function createSpeelplek(shell) {
       });
       box.appendChild(b);
     }
+    if (focused) box.querySelector(`.sp-place[data-place="${CSS.escape(focused)}"]`)?.focus();
   }
 
   function goTo(id) {
@@ -274,7 +276,7 @@ export function createSpeelplek(shell) {
         tap();
         tapFixed(f.id);
       };
-      b.addEventListener('click', act); // the keyboard (a finger's or mouse's tap is done on its pointerup, startPress)
+      b.addEventListener('click', onClick(act)); // the keyboard (a finger's or mouse's tap is done on its pointerup, startPress)
       b.addEventListener('pointerdown', (e) => startPress(e, null, act));
       b.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && picked) {
@@ -330,7 +332,7 @@ export function createSpeelplek(shell) {
         tap();
         tapThing(id);
       };
-      b.addEventListener('click', act);
+      b.addEventListener('click', onClick(act));
       b.addEventListener('keydown', (e) => thingKey(e, id));
       b.addEventListener('pointerdown', (e) => startPress(e, id, act));
       box.appendChild(b);
@@ -422,7 +424,6 @@ export function createSpeelplek(shell) {
     const focusIt = document.activeElement?.dataset?.id === id;
     renderScene();
     say(t(`speelplek.${st.open[id] ? 'on' : 'off'}.${id}`));
-    if (picked) pick(picked);
     if (focusIt) $(`#sp-fixed .sp-fix[data-id="${CSS.escape(id)}"]`)?.focus();
   }
 
@@ -525,6 +526,30 @@ export function createSpeelplek(shell) {
    * is done on its pointerup (`act`; Chrome sends no click for the first touch after a drag, as in Mijn tuintje) and
    * the click that may follow is eaten; a click with no press before it (the keyboard) does it by itself.
    */
+  /** A click while a finger is down elsewhere (a second finger) does nothing: the first finger's drag goes on. */
+  const onClick = (act) => (e) => {
+    if (!press) act(e);
+  };
+
+  /** After a finger slid off a tap (no tap), the click it may still bring is eaten wherever it lands. */
+  function eatSlideClick() {
+    const block = (e) => {
+      if (!e.isTrusted || !e.detail) return;
+      e.stopPropagation();
+      e.preventDefault();
+      stop();
+    };
+    const stop = () => {
+      document.removeEventListener('click', block, true);
+      document.removeEventListener('pointerdown', later, true);
+      clearTimeout(timer);
+    };
+    const later = () => setTimeout(stop, 0); // a new touch: its own click is its own
+    const timer = setTimeout(stop, 1500);
+    document.addEventListener('click', block, true);
+    document.addEventListener('pointerdown', later, true);
+  }
+
   function startPress(e, id, act) {
     if (e.button > 0 || press) return;
     const r = resolve(scene, st);
@@ -548,7 +573,8 @@ export function createSpeelplek(shell) {
     if (!press.active) {
       if (Math.hypot(dx, dy) < MOVE_START) return;
       if (!press.id) {
-        endPress(false); // a finger sliding over a fixed thing or the place: no tap
+        endPress(false); // a finger sliding over a fixed thing or the place: no tap, and no click after it
+        eatSlideClick();
         return;
       }
       press.active = true;
@@ -608,7 +634,7 @@ export function createSpeelplek(shell) {
 
   /** A button outside the place: its tap on pointerup too (the first touch after a drag gets no click in Chrome). */
   function onTap(b, act) {
-    b.addEventListener('click', act);
+    b.addEventListener('click', onClick(act));
     b.addEventListener('pointerdown', (e) => startPress(e, null, act));
   }
   onTap($('#sp-back'), () => {
@@ -624,7 +650,7 @@ export function createSpeelplek(shell) {
     reset();
   });
   $('#sp-reset').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${RESET_ICON}</svg>`;
-  $('#sp-scene').addEventListener('click', tapPlace); // a click with no press before it
+  $('#sp-scene').addEventListener('click', onClick(tapPlace)); // a click with no press before it
   $('#sp-scene').addEventListener('pointerdown', (e) => {
     if (!e.target.closest('.sp-thing, .sp-fix')) startPress(e, null, () => tapPlaceAt(e.clientX, e.clientY));
   });
