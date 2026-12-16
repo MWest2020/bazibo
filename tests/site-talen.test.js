@@ -41,15 +41,16 @@ test('the word games in German (woorden-de, woorden-de-2): German leaves the wai
   assert.match(f[NL], /<strong>Vijf talen\.<\/strong> Nederlands, Engels, Duits, Frans en Spaans \(in het Frans en Spaans nog zonder de woordspellen\)\./);
   assert.match(f[EN], /<strong>Five languages\.<\/strong> Dutch, English, German, French and Spanish \(in French and Spanish still without the word games\)\./);
   assert.match(f['llms.txt'], /- Languages: Dutch, English, German, French and Spanish \(the word games are not in French or Spanish yet\)\./);
-  for (const g of ['woordzoeker', 'letters', 'zweedse-puzzel']) {
-    const page = f[`nl/spellen/${g}/index.html`];
-    if (page) assert.deepEqual(inLanguage(page), ['nl', 'en', 'de'], g);
-  }
-  assert.deepEqual(inLanguage(f['nl/spellen/woordzoeker/index.html']), ['nl', 'en', 'de']);
+  for (const g of ['woordzoeker', 'letters', 'zweedse-puzzel']) assert.deepEqual(inLanguage(f[`nl/spellen/${g}/index.html`]), ['nl', 'en', 'de'], g);
   // Woordzoeker alone (woorden-de): German still waits for Letters and Zweedse puzzel
   const one = siteFiles({ flags: as(['de'], ['woorden-de']) });
   assert.match(one[NL], /\(in het Duits nog zonder de woordspellen\)\./);
   assert.deepEqual(inLanguage(one['nl/spellen/woordzoeker/index.html']), ['nl', 'en', 'de']);
+  for (const g of ['letters', 'zweedse-puzzel']) assert.deepEqual(inLanguage(one[`nl/spellen/${g}/index.html`]), ['nl', 'en'], g);
+  // German killed (taal-de false): no German anywhere, whatever the word flags say
+  const noDe = siteFiles({ flags: as(['fr', 'es'], ['woorden-de', 'woorden-de-2']) });
+  for (const g of ['woordzoeker', 'letters', 'zweedse-puzzel']) assert.deepEqual(inLanguage(noDe[`nl/spellen/${g}/index.html`]), ['nl', 'en'], g);
+  assert.doesNotMatch(noDe['llms.txt'], /German/);
   // the live flags as they are: German is played in every word game (a kill would put it back on the list)
   const live = siteFiles({ flags: { ...RELEASE } });
   if (RELEASE['woorden-de'] === true && RELEASE['woorden-de-2'] === true && RELEASE['taal-de'] === true) {
