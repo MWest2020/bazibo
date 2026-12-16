@@ -115,6 +115,9 @@ row in the README's games table.
   random play.
 - [One code, all apps](reference/one-code-all-apps.md): the store purchase's code and forgetting devices (flags
   `app-code-ophalen`, `apparaten-vergeten`, both `'test'`).
+- [Store compliance](reference/store-compliance.md): one code for all our apps (10 devices in the
+  app it was bought for, 3 in each other app) against Google Play's and Apple's rules, with the
+  policy texts.
 - [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
   the word games in step 1.
 - [German words](reference/words-de.md): our own German lexicon (CC0) for the word games, its tiers, the

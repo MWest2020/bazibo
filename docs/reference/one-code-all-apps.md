@@ -7,8 +7,7 @@ we duidelijk over zijn."
 One Bazibo code (the existing `BZB1.` code, the same format whether it came from the website, Google Play or the App
 Store) opens all our apps (Bazibo, Zirabo, later more). This page is Bazibo's side. The issuer (`api.westerweel.work`,
 MWest2020/internetnl-cli) keeps the counts and decides; why this fits the stores' rules is in
-the compliance note `docs/reference/store-compliance.md` (PR #466; a plain path here until it has landed, so the link
-check stays green). Its rule here: inside the apps the other apps and the website are named only once a code is there
+the [store compliance note](store-compliance.md). Its rule here: inside the apps the other apps and the website are named only once a code is there
 (the code card, the limit message, the claimed code), never on the paywall or the empty "Al een code?" card, which say
 only "Je kunt oude apparaten zelf weghalen."; the device limits are for codes only, never for the store purchase or
 "Aankoop herstellen".

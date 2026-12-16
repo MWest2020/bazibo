@@ -146,6 +146,14 @@ the reels go to him by mail and he posts them himself, so behind them the carous
 the reels and its approval mail would not be asked; in front, the round posts it and the reels
 follow when Mark has posted them (`mark-posted`).
 
+On 16 Dec Bazibo 1.19.2 was in the App Store in the Netherlands and Belgium (after Apple's DSA trader
+check), and Mark wrote "doe de insta post. ik zie bazibo in de store". So `dec-16-appstore` (a carousel
+of 2 on ink, Mark's caption word for word, the price allowed as in `03-ouders`) goes right behind
+`dec-14-kerstsfeer` and out at once with `post-now`. Its slides are our own drawn iPhone and iPad
+outlines (no Apple photos, logos or badge) around screenshots of a copy of production served locally,
+as the free iOS app (a Capacitor `ios` stand-in that owns nothing, so the padlocks show what € 1 opens;
+the caption has no "volledige versie" line); the Christmas snow stays, as 1.19.2 has it too.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.

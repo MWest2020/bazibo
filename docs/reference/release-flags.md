@@ -401,3 +401,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the garden and the street in the full version ([Speelplek](../games/speelplek.md)). Off: no tile, Creatief as before,
   its Plannen / Roadmap line hidden (`data-release`), no website page. Smoke part `speelplek`: `speelplek_hidden`
   checks there is no tile and no way in while it is off, the other parts force it on.
+  `'test'` since 16 Dec 2026, waiting for Mark's "live" (his chat of 16 Dec 2026: "Dogudoku is nu vet verwarrend. Age 3+.
+  Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker niet weghalen."):
+  `'dogudoku-6plus'`, Dogudoku from 6: the game for 6-10 (`FLAG_AGES` in `web/js/ages.js`: hidden for a parent's 3-5),
+  the 4×4 with bushes no longer offered (no 4×4 puzzle or random card in the list, none opens), the list from 5×5
+  ("vanaf 6 jaar"), the 5×5 to 8×8 boards exactly as they were, and still 10 free puzzles from 5×5 up (five 5×5, three
+  6×6, one 7×7, one 8×8: `free6plus` in `puzzles.json`, from `npm run puzzles`); stars earned on a 4×4 stay in the save
+  ([Dogudoku](../games/dogudoku.md#from-6-dogudoku-6plus)). Off: everything as before (3-10, the 4×4, the old free
+  ten). Tests `tests/dogudoku-6plus.test.js`; smoke part `dogudoku-6plus` (on and off); the other Dogudoku parts run
+  with it off (`DEFAULTS_OFF` in `tests/smoke.py`). Going live also needs README.md's ages 6-10 with `GAME_AGES`, the
+  store texts' "60 puzzels" as 48 and the website's 4×4 screenshot (the list on the game's page).
