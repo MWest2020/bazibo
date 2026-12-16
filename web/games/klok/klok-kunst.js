@@ -100,14 +100,15 @@ function bells2() {
     const [x, y] = polar(d, deg);
     return `<g transform="translate(${x} ${y}) rotate(${deg})">${shape}</g>`;
   };
-  // a gold dome on a short stem; its foot hides behind the rim
+  // in each part's own frame -y points away from the centre: a gold dome on a short stem that goes in behind the rim,
+  // feet with their round end outward
   const bell =
     `<path d="M-3.5 4 h7 v18 h-7 z" fill="${INK}"/>` +
     `<path d="M-22 6 a22 20 0 0 1 44 0 q0 3 -3 3 h-38 q-3 0 -3 -3 z" fill="${GOLD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
     `<path d="M-12 -5 a13 12 0 0 1 9 -6" fill="none" stroke="#fff6d6" stroke-width="3.4" stroke-linecap="round"/>` +
     `<circle cx="0" cy="-15.5" r="3.6" fill="${GOLD}" stroke="${INK}" stroke-width="2.4"/>`;
-  const foot = `<path d="M-11 -8 h22 l-3 17 a4.5 4.5 0 0 1 -4.5 3.5 h-7 a4.5 4.5 0 0 1 -4.5 -3.5 z" fill="${RIM}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
-  return part(-40, 106, bell) + part(40, 106, bell) + part(-148, 100, foot) + part(148, 100, foot);
+  const foot = `<path d="M-11 8 h22 l-3 -17 a4.5 4.5 0 0 0 -4.5 -3.5 h-7 a4.5 4.5 0 0 0 -4.5 3.5 z" fill="${RIM}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  return part(-40, 112, bell) + part(40, 112, bell) + part(-148, 100, foot) + part(148, 100, foot);
 }
 
 function badge(day, cx, cy, r) {

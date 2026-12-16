@@ -1664,8 +1664,9 @@ def klok_kunst(browser, base, problems):
     page.screenshot(path=str(SHOTS / "klok-kunst-set.png"))
     start("day-t1-1")
     scene = page.locator("#klok-face .klok-activity circle[r='33']").count()
-    small = page.eval_on_selector_all(".klok-option.clock svg", "els => els.map((e) => [e.querySelectorAll('.klok-bell, text').length, !!e.querySelector('.klok-daypart')])")
-    if not scene or len(small) != 3 or any(n < 12 or not d for n, d in small):
+    # the small clock of klok-kunst: its rim is the circle of r 104 (art.js's has bells and a rim of r 97), twelve numbers
+    small = page.eval_on_selector_all(".klok-option.clock svg", "els => els.map((e) => [e.querySelectorAll('circle[r=\"104\"]').length, e.querySelectorAll('circle[r=\"97\"]').length, e.querySelectorAll('text').length, !!e.querySelector('.klok-daypart')])")
+    if not scene or len(small) != 3 or any(new != 1 or old or n != 12 or not d for new, old, n, d in small):
         problems.append(f"{label}: Dagritme scene {scene}, small clocks {small}")
     st = page.evaluate("window.__bubbels.klok.state()")
     page.locator(".klok-option.clock").nth(st["correctOption"]).tap()
