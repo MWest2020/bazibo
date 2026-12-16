@@ -30817,11 +30817,12 @@ def meer_overlay_ok(page):
 
 
 def dogudoku_6plus(browser, base, problems):
-    """Dogudoku from 6 (flag 'dogudoku-6plus', Mark's chat of 16 Dec 2026: "Age 3+. Geen enkel kind snapt dat."), 390x844
-    under the real CSP, a save with stars on two 4x4 puzzles. No full version, flag on: the list starts at 5x5 "vanaf 6
-    jaar", no 4x4 puzzle and four random cards (5x5-8x8), 10 free puzzles (five 5x5), the first 5x5 is marked next and
-    plays, and the 4x4 stars stay in the save; the full version: the first random card plays a 5x5. Leeftijden at 3-5:
-    no tile with the flag on, the tile with it off. Flag off: the list starts at 4x4 "vanaf 3 jaar" as before.
+    """Dogudoku from 5 (flag 'dogudoku-6plus', Mark's chat of 16 Dec 2026: "Age 3+. Geen enkel kind snapt dat."; live on
+    his "Goed maar 5x5 mag vanaf 5. Mag live"), 390x844 under the real CSP, a save with stars on two 4x4 puzzles. No full
+    version, flag on: the list starts at 5x5 "vanaf 5 jaar", no 4x4 puzzle and four random cards (5x5-8x8), 10 free
+    puzzles (five 5x5), the first 5x5 is marked next and plays, and the 4x4 stars stay in the save; the full version: the
+    first random card plays a 5x5. Leeftijden at 3-5: the tile with the flag on and its list only the 5x5 (no 4x4); with
+    it off the tile and the list from the 4x4. Flag off: the list starts at 4x4 "vanaf 3 jaar" as before.
     Screenshots `shots/dogudoku-6plus-*`."""
     label = "dogudoku-6plus"
 
@@ -30862,7 +30863,7 @@ def dogudoku_6plus(browser, base, problems):
         cards = page.locator("#dogu-levels .random-btn").count()
         if flag:
             page.screenshot(path=str(SHOTS / "dogudoku-6plus-list.png"))
-            if heads[:1] != ["5 bij 5 | vanaf 6 jaar"] or len(heads) != 4:
+            if heads[:1] != ["5 bij 5 | vanaf 5 jaar"] or len(heads) != 4:
                 problems.append(f"{label}: the list's sizes are {heads}")
             if min(ids or [0]) != 13 or len(ids) != 48:
                 problems.append(f"{label}: puzzles {min(ids or [0])}.. ({len(ids)}) in the list, not 13.. (48)")
@@ -30920,14 +30921,21 @@ def dogudoku_6plus(browser, base, problems):
     bz_done(f"{label} owned", page, errors, foreign, problems)
     ctx.close()
 
-    # Leeftijden at 3-5: no tile with the flag on; with it off the tile is there as before
+    # Leeftijden at 3-5: the tile either way (5 is in 3-5); the list shows only what is for 5 and younger: with the flag
+    # on the 5x5 alone, with it off the 4x4 and the 5x5
     for flag in (True, False):
         ctx, page, errors, foreign = open_page(flag, ages=["3-5"])
         shown = page.locator("#tile-dogudoku").is_visible()
         if flag:
             page.screenshot(path=str(SHOTS / "dogudoku-6plus-ages-3-5.png"), full_page=True)
-        if shown == flag:
-            problems.append(f"{label}: ages 3-5, flag {flag}: the tile is {'there' if shown else 'gone'}")
+        if not shown:
+            problems.append(f"{label}: ages 3-5, flag {flag}: the tile is gone")
+        else:
+            open_list(page)
+            vis = page.evaluate("[...document.querySelectorAll('#dogu-levels > .menu-head')].filter((h) => h.offsetParent !== null).map((h) => h.querySelector('.menu-head-name').textContent)")
+            want = ["5 bij 5"] if flag else ["4 bij 4", "5 bij 5"]
+            if vis != want:
+                problems.append(f"{label}: ages 3-5, flag {flag}: the list shows {vis}, not {want}")
         if not page.locator("#tile-picturedoku").is_visible():
             problems.append(f"{label}: ages 3-5, flag {flag}: Picturedoku's tile is gone")
         bz_done(f"{label} 3-5 {flag}", page, errors, foreign, problems)

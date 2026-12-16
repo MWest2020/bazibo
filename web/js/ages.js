@@ -24,7 +24,7 @@ const IDS = BANDS.map((b) => b.id);
 export const GAME_AGES = Object.freeze({
   klok: [5, 10], letters: [4, 7], doolhof: [4, 8], kangoeroe: [5, 8], tafels: [6, 10], keuken: [3, 10], afval: [3, 10],
   winkel: [3, 10], kermis: [3, 10], kaart: [3, 12], kralen: [3, 10], gevoelens: [3, 10], planeten: [3, 10], verhalen: [3, 8],
-  weetjes: [3, 10], dogudoku: [3, 10], picturedoku: [3, 10], memory: [3, 10], legpuzzel: [3, 10], verstop: [3, 7],
+  weetjes: [3, 10], dogudoku: [5, 10], picturedoku: [3, 10], memory: [3, 10], legpuzzel: [3, 10], verstop: [3, 7],
   treintje: [3, 10], codeer: [3, 10], mollen: [3, 10], schenken: [3, 10], woordzoeker: [4, 10], zweeds: [4, 10], vier: [3, 10], dammen: null,
   baghchal: null, kamertje: [3, 10], schaak: null, ganzen: null, pachisi: null, kwartet: null, sps: null, kleuren: [3, 10],
   tekenen: null, verf: [3, 10], tuintje: [3, 10], speelplek: [3, 8], aankleden: [3, 10], piano: [4, 10], drums: [4, 10], papegaai: null,
@@ -33,15 +33,19 @@ export const GAME_AGES = Object.freeze({
 
 /** Ages that change with a release flag: with the flag on, the game's ages are these instead of GAME_AGES's (which stay
  *  README.md's, what players have now). Dogudoku from 6 ('dogudoku-6plus', Mark's chat of 16 Dec 2026: "Dogudoku is nu
- *  vet verwarrend. Age 3+. Geen enkel kind snapt dat."): no 4×4 board, the game for 6-10. */
+ *  vet verwarrend. Age 3+. Geen enkel kind snapt dat."; live on his "Goed maar 5x5 mag vanaf 5. Mag live", 16 Dec 2026): no 4×4
+ *  board, the game for 5-10 (GAME_AGES says the same, README.md's since the flag is true). `off`: the ages while the flag is
+ *  off (a kill brings back the 4×4, so 3-10 again). */
 export const FLAG_AGES = Object.freeze({
-  dogudoku: Object.freeze({ flag: 'dogudoku-6plus', ages: Object.freeze([6, 10]) }),
+  dogudoku: Object.freeze({ flag: 'dogudoku-6plus', ages: Object.freeze([5, 10]), off: Object.freeze([3, 10]) }),
 });
 
-/** Game `id`'s ages now: FLAG_AGES's while its flag is on, else GAME_AGES's (null: for all; not listed: null). */
+/** Game `id`'s ages now: FLAG_AGES's while its flag is on (its `off` while it is off), else GAME_AGES's (null: for all;
+ *  not listed: null). */
 export function gameAges(id, on = isOn) {
   const f = Object.hasOwn(FLAG_AGES, id) ? FLAG_AGES[id] : null;
   if (f && on(f.flag)) return f.ages;
+  if (f?.off) return f.off;
   return GAME_AGES[id] ?? null;
 }
 

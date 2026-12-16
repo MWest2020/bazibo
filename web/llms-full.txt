@@ -69,7 +69,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 
 ## Games: Puzzles (Puzzels)
 
-- [Dogudoku](https://bazibo.nl/en/games/dogudoku/): ages 3-10. Logical reasoning: one puppy in every row and column, never side by side.
+- [Dogudoku](https://bazibo.nl/en/games/dogudoku/): ages 5-10. Logical reasoning: one puppy in every row and column, never side by side.
   A logic puzzle with puppies, from 4 by 4 to 8 by 8.
   NL: Een logische puzzel met hondjes, van 4 bij 4 tot 8 bij 8.
 - [Picturedoku](https://bazibo.nl/en/games/picturedoku/): ages 3-10. Logical reasoning with pictures, for children who cannot read or count yet too.
