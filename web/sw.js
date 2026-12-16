@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ae7b46f0cd';
+const VERSION = 'bubbels-6de2a331dc';
 const ASSETS = [
   './',
   'index.html',
@@ -212,6 +212,8 @@ const ASSETS = [
   'games/tekenen/tile.js',
   'games/tekenles/art.js',
   'games/tekenles/check.js',
+  'games/tekenles/drawings.js',
+  'games/tekenles/ids.js',
   'games/tekenles/lessons.js',
   'games/tekenles/meta.js',
   'games/tekenles/paths.js',
@@ -515,8 +517,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'ed809cf265ecd5c1',
-  'index.html': 'ed809cf265ecd5c1',
+  './': '0b7f1531069c4099',
+  'index.html': '0b7f1531069c4099',
   'css/style.css': '753b0efa84ad649e',
   'css/groot.css': '2f2ad99695e71aa2',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -570,7 +572,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': 'c06bdbec53dc9879',
-  'js/tile-art.js': '2992fde4be96132b',
+  'js/tile-art.js': '4700678221c76fde',
   'js/game-loaders.js': '99b54d8066f5f180',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -722,12 +724,14 @@ const HASHES = {
   'games/tekenen/tekenen.css': '13a93847adf83e2f',
   'games/tekenen/tekenen.js': '12c533d394d9ad58',
   'games/tekenen/tile.js': '67bb4d7fdabf704f',
-  'games/tekenles/art.js': 'ffe2671ac594a6b8',
+  'games/tekenles/art.js': '2f552491cd88f789',
   'games/tekenles/check.js': '84d8d6a83ebd385e',
-  'games/tekenles/lessons.js': 'c8da1a2d2a127286',
-  'games/tekenles/meta.js': '750fd02702ec8fcd',
-  'games/tekenles/paths.js': '78890302c91ee28e',
-  'games/tekenles/strings.js': 'fe04166d77ee432c',
+  'games/tekenles/drawings.js': 'd56d0b99d3802be7',
+  'games/tekenles/ids.js': '58d66ae80e6beff8',
+  'games/tekenles/lessons.js': '0a59922303bb9c7d',
+  'games/tekenles/meta.js': '7ae1fd453d939500',
+  'games/tekenles/paths.js': '018715165510c64b',
+  'games/tekenles/strings.js': '6156b3d8084378a9',
   'games/tekenles/tekenles.css': '845a5bba7314625d',
   'games/tekenles/tekenles.js': '851d01a48f548c9c',
   'games/klok/art.js': '5e36b465e3a115bf',
