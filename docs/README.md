@@ -113,6 +113,9 @@ row in the README's games table.
   idle, the service worker after; the numbers before and after.
 - [Full version](reference/full-version.md): the free parts, the one purchase, the parental gate,
   random play.
+- [Store compliance](reference/store-compliance.md): one code for all our apps (10 devices in the
+  app it was bought for, 3 in each other app) against Google Play's and Apple's rules, with the
+  policy texts.
 - [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
   the word games in step 1.
 - [German words](reference/words-de.md): our own German lexicon (CC0) for the word games, its tiers, the
