@@ -25,6 +25,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const MIN_CELL = 44; // px: every square stays a big enough target
@@ -107,6 +108,7 @@ export function createTreintje(shell) {
         label: isLocked ? t('treintje.lockedAria', { age: t(`treintje.age.${age}`) }) : t('treintje.cardAria', { age: t(`treintje.age.${age}`), sub: t(`treintje.sub.${age}`), n }),
       });
       card.dataset.age = age;
+      tagAges({ a3: '3-5', a6: '6-7', a8: '8-10' }[age], card); // Leeftijden (ages.js): an age outside a parent's ages hides
       card.addEventListener('click', () => {
         tap();
         if (locked(age)) shell.offerUnlock(t('treintje.lockedLead'));

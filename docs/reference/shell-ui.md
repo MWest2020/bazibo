@@ -103,6 +103,26 @@ owned. Kept as `settings.onlyFree`
 ([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
 nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 
+Leeftijden (flag `'ouders-leeftijd'`, `'test'`; EduMilo's wish for after-school groups, Mark's mail of 15 Dec 2026: "in de
+ouder/gezag-setting van Bazibo een filter toepassen op leeftijd, zodat ze bij een BSO-groep de juiste content kunnen
+serveren"; it shows with `'ouders-secties'`): one more block on that screen, between the sections and Alleen gratis spellen,
+with a toggle per age band, Bazibo's own levels: **3-5 jaar**, **6-7 jaar**, **8 jaar en ouder** (several at once). A
+game or a level shows when its ages overlap a chosen band (Kangoeroe's 5-6 shows for 3-5 and 6-7; Kaartpuzzel's 9-12 for 8
+and up). The home screen hides the games outside the ages at once (`showTilesForLang`, `gameShown`, each game's ages from
+README.md's table, `GAME_AGES`, checked by `tests/ages.test.js`; a game with no age levels of its own always shows) and no
+other game opens them (`openGame`); inside a game, the menu hides its age levels outside the ages at its next render:
+each game tags a level's line, picture, grid and random card with `tagAges` (`data-ages`), and `foldLocked` (every menu's
+last step) calls `applyAges` (class `age-off`; a hidden locked level stays out of the Volledige versie fold); a random
+card that plays the last-played level plays the first level that shows (`shownOr`), and a Verder card of a round
+outside the ages hides. A menu where every tagged level would hide, or every one a child can play now (without the
+full version the levels for the chosen ages may all be locked, and with Alleen gratis spellen the fold is gone too),
+shows them all: never an empty menu or a dead end. At least one band stays on: the last one is quiet and says why
+("Minstens één leeftijd blijft aan."); all three on is no filter. Works with the sections (a section whose games are all
+outside the ages hides) and with Alleen gratis spellen (both apply). Kept as `settings.ages` ([save data](save-data.md)),
+never in a transfer; with the flag off nothing of it is built and a stored choice does nothing. Pure rules in
+`web/js/ages.js`. Not yet filtered: the games whose sizes or boards are one choice that stays pressed (Paartjes,
+Legpuzzel, Kamertje verhuren, Dammen, Vier op een rij, Kwartet, Dierenweetjes' age, Piano and Drumstel's levels).
+
 ## Rustig stoppen
 
 A parent picks a play time (#417; the default "stoppen ja" to the question in mail 1a27545f3edad678, 14 Dec 2026;

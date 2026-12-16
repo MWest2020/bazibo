@@ -13,6 +13,7 @@ import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections } from './sections.js';
+import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
@@ -754,8 +755,9 @@ new ResizeObserver(layoutTiles).observe($('#screen-home'));
 function showTilesForLang() {
   const lang = getLang();
   let changed = false;
+  if (agesOn()) useAges(store.loadAges()); // read from the save every time (a save read late is the truth at once)
   for (const tile of document.querySelectorAll('#tile-groups .tile')) {
-    const hide = hiddenForLang(tile.dataset.game, lang);
+    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game);
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
   }
@@ -783,11 +785,24 @@ function presentSections() {
   return GROUPS.map((g) => g.id).filter((id) => tilesOfSection(id).length);
 }
 function tilesOfSection(id) {
-  return [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .tile[data-game]`)].filter((tile) => !hiddenForLang(tile.dataset.game, getLang()));
+  return [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .tile[data-game]`)].filter((tile) => !tileOff(tile.dataset.game, getLang()));
+}
+/** Leeftijden (ages.js, release flag 'ouders-leeftijd'): only with the flag on and the parents' screen built (ouders-secties) */
+function agesOn() {
+  return !!sectionsUi && isOn('ouders-leeftijd');
+}
+/** Whether game `id` is outside the ages a parent chose (then it has no tile and no other game opens it). */
+function ageOff(id) {
+  return agesOn() && !gameShown(id, agesNow());
+}
+/** A tile the home screen does not show: a word game in a language without its words, or a game outside the ages. */
+function tileOff(id, lang) {
+  return hiddenForLang(id, lang) || ageOff(id);
 }
 /** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
 function inSectionOff(id) {
   if (!sectionsUi) return false;
+  if (ageOff(id)) return true;
   const group = GAMES.find((g) => g.id === id)?.group;
   return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
 }
@@ -1650,7 +1665,11 @@ async function boot() {
       onChange: () => showTilesForLang(),
       // Alleen gratis spellen (#407, flag 'ouders-gratis', live since Mark's "alles mag live" of 15 Dec 2026); not in an app that sells nothing
       onlyFree: isOn('ouders-gratis') && !isFreeOnly() && !unlock.builtIn ? { get: () => store.loadOnlyFree(), set: (on) => (store.saveOnlyFree(on), applyFreeChoice()), hidden: () => unlock.owned } : null,
+      // Leeftijden (flag 'ouders-leeftijd', 'test'; EduMilo's wish, Mark's mail of 15 Dec 2026): the tiles at once, a game's
+      // menu at its next render (fold.js applyAges)
+      ages: isOn('ouders-leeftijd') ? { get: () => store.loadAges(), set: (list) => (store.saveAges(list), showTilesForLang()) } : null,
     });
+    if (isOn('ouders-leeftijd')) showTilesForLang();
     onLangChange(() => sectionsUi.render());
   }
   // Alleen gratis spellen: a parent's choice, only while the full version is not owned (owned, nothing is locked)

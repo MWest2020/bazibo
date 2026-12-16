@@ -101,6 +101,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'ouders-gratis'`, Alleen gratis spellen on the screen of `'ouders-secties'` (shows only with it): a parent hides the
   full version's choices on this device, buying stays possible in Settings ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm));
   off: nothing of it is built, a stored choice does nothing. Smoke part `gratis_flow` (part `secties`).
+  `'test'` since 15 Dec 2026 (EduMilo's wish, Mark's mail of 15 Dec 2026: "in de ouder/gezag-setting van Bazibo een filter
+  toepassen op leeftijd, zodat ze bij een BSO-groep de juiste content kunnen serveren"): `'ouders-leeftijd'`, Leeftijden on
+  the screen of `'ouders-secties'` (shows only with it): a parent picks 3-5, 6-7 and/or 8 and up, and the home screen and
+  the games' menus show only the games and age levels for those ages, on this device only
+  ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, a stored choice does nothing. Smoke
+  part `leeftijd` (part `secties`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,

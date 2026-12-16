@@ -26,6 +26,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges, levelShown } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -93,16 +94,17 @@ export function createSchenken(shell) {
     let nextFound = false;
     for (const tier of TIER_IDS) {
       const what = t('schenken.tierLine', { age: TIERS[tier].age, what: t(`schenken.tier.${tier}`) });
-      box.appendChild(menuLine(what));
+      const line = box.appendChild(menuLine(what));
       const grid = document.createElement('div');
       grid.className = 'level-grid sk-grid';
       grid.dataset.tier = tier;
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       grid.dataset.foldHead = what;
       for (let n = 1; n <= LEVELS_PER_TIER; n++) {
         const id = `${tier}-${n}`;
         const isLocked = locked(tier);
         const s = isLocked ? 0 : got[id] || 0;
-        const next = !isLocked && !s && !nextFound;
+        const next = !isLocked && !s && !nextFound && levelShown(TIERS[tier].age);
         if (next) nextFound = true;
         const b = levelCell({ num: n, stars: s, locked: isLocked, next });
         b.dataset.level = id;

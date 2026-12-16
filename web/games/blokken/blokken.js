@@ -17,6 +17,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -108,6 +109,7 @@ export function createBlokken(shell) {
         label: isLocked ? t('blokken.lockedAria', { age: t(`blokken.age.${age}`) }) : t('blokken.cardAria', { age: t(`blokken.age.${age}`), sub: t(`blokken.sub.${age}`), n }),
       });
       card.dataset.age = age;
+      tagAges({ a3: '3-5', a6: '6-7', a8: '8-10' }[age], card); // Leeftijden (ages.js): an age outside a parent's ages hides
       card.addEventListener('click', () => {
         tap();
         sfx.unlock();
