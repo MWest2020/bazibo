@@ -149,6 +149,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | verf | Verf mengen | Farben mischen |
 | aankleden | Aankleden | Anziehen |
 | tuintje | Mijn tuintje | Mein Garten |
+| speelplek | Speelplek | Spielecke (a play corner; "Spielplatz" is a playground outside) |
 | piano | Piano | Klavier |
 | drums | Drumstel | Schlagzeug |
 | papegaai | Papegaai | Papagei |

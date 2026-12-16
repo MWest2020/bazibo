@@ -89,6 +89,8 @@ import { TIER_IDS as WZ_TIERS } from '../web/games/woordzoeker/rules.js';
 import '../web/games/zweeds/strings.js';
 import '../web/games/aankleden/strings.js';
 import '../web/games/tuintje/strings.js';
+import '../web/games/speelplek/strings.js';
+import { SCENES as SP_SCENES } from '../web/games/speelplek/rules.js';
 import '../web/games/gevoelens/strings.js';
 import { TIER_IDS as GV_TIERS, FEELINGS as GV_FEELINGS, FRIENDS as GV_FRIENDS, STORY_IDS as GV_STORIES, HELPER_IDS as GV_HELPERS, MIXED_IDS as GV_MIXED, STEP_IDS as GV_STEPS, LEVELS as GV_LEVELS, METERS as GV_METERS } from '../web/games/gevoelens/rules.js';
 import { ITEM_IDS as TJ_ITEMS, TABS as TJ_TABS, OWN_KINDS as TJ_KINDS } from '../web/games/tuintje/garden.js';
@@ -321,6 +323,14 @@ test('every key used in index.html and in the code exists', () => {
   for (const tb of TJ_TABS) used.add(`tuintje.tab.${tb.id}`);
   for (const k of TJ_KINDS) for (const r of tjRegions(k)) used.add(`tuintje.part.${r}`).add(`tuintje.kind.${k}`);
   for (const k of ['garden', 'gardenEmpty', 'cleared1', 'painted']) used.add(`tuintje.${k}`); // built as t(cond ? a : b)
+  // Speelplek: names, holders, open and closed, built as t(`speelplek.<kind>.${id}`)
+  for (const sc of SP_SCENES) {
+    used.add(`speelplek.place.${sc.id}`);
+    for (const x of [...sc.things, ...sc.fixed]) used.add(`speelplek.n.${x.id}`);
+    for (const f of sc.fixed) used.add(`speelplek.on.${f.id}`).add(`speelplek.off.${f.id}`);
+    for (const x of [...sc.things, ...sc.fixed]) if (x.holds || ['friend', 'plate', 'pot', 'basket'].includes(x.kind)) used.add(`speelplek.at.${x.id}`);
+  }
+  for (const k of ['nightOn', 'dayOn']) used.add(`speelplek.${k}`);
   for (const s of VH_STORIES) for (const k of ['title', 'place', 'from', ...Array.from({ length: s.pages }, (_, n) => n + 1)]) used.add(`verhalen.${s.id}.${k}`); // Verhalen: built as t(`verhalen.${id}.${k}`)
   for (const sh of VH_SHELVES) used.add(`verhalen.shelf.${sh.id}`); // the Boekenplank's shelves
   for (const id of GV_TIERS) used.add(`gevoelens.tier.${id}`).add(`gevoelens.how.${id}`);

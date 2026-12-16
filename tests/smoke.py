@@ -29928,6 +29928,333 @@ def run_parts(browser, base, todo, problems):
 # kerst_on and kerst_reduced turn it on, kerst_off checks it absent.
 # The apps' code flags (on from the store version 1.19.2, #163, #174) likewise: the unlock parts from before check
 # the apps with each flag off and turn it on themselves; web_unlock_as_shipped checks them as release.js has them.
+# ---------- Speelplek (Play Spot; release flag speelplek; docs/games/speelplek.md) ----------
+# #369, lesson 4 of the competitor analysis of 12 Dec 2026; Mark's "ja, laat maar een preview zien" (14 Dec 2026).
+
+SP_ON = {"speelplek": True}
+
+
+def sp_state(page):
+    return page.evaluate("window.__bubbels.speelplek.state()")
+
+
+def sp_xy(page, x, y):
+    """Client coordinates of a point of the place, in its own units."""
+    return page.evaluate(f"window.__bubbels.speelplek.unitToClient({x}, {y})")
+
+
+def sp_center(page, sel):
+    b = page.locator(sel).bounding_box()
+    return (b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+
+
+def sp_thing(tid):
+    return f"#sp-things .sp-thing[data-id='{tid}']"
+
+
+def sp_fix(fid):
+    return f"#sp-fixed .sp-fix[data-id='{fid}']"
+
+
+def sp_tap_free(page, sel, label, problems):
+    """A real tap on a part of this button no thing covers (every fixed thing must have one)."""
+    pt = page.evaluate("""(sel) => { const b = document.querySelector(sel); const r = b.getBoundingClientRect();
+      for (let fy = 0.5; fy < 1; fy += 0.08) for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+        for (const yy of [fy, 1 - fy]) { const x = r.left + r.width * fx, y = r.top + r.height * yy;
+          if (document.elementFromPoint(x, y)?.closest('button') === b) return [x, y]; } }
+      return null; }""", sel)
+    if not pt:
+        problems.append(f"{label}: no free spot to tap on {sel}")
+        return False
+    page.touchscreen.tap(pt[0], pt[1])
+    page.wait_for_timeout(100)
+    return True
+
+
+def speelplek_hidden(browser, base, problems):
+    """Speelplek while its release flag is off (as shipped: 'test'), at 390x844: no tile and Creatief as before
+    (Mijn tuintje in it), no way in by #speelplek or ?game=speelplek, the flag cannot be turned on without ?test,
+    and its line on Plannen and Roadmap stays hidden."""
+    label = "speelplek hidden"
+    off = flag_off("speelplek")
+    urls = (("/index.html?test", "/index.html?test#speelplek", "/index.html?game=speelplek#speelplek", "/index.html#speelplek") if off
+            else ("/index.html?test", "/index.html?test#speelplek", "/index.html?test&game=speelplek#speelplek"))
+    for url in urls:
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"speelplek": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(SP_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='speelplek']").count() or "Speelplek" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: a Speelplek tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        creative = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        if "speelplek" in creative or "tuintje" not in creative:
+            problems.append(f"{label} {url}: Creatief shows {creative}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    if not off:
+        print("speelplek hidden: RELEASE.speelplek is on in web/js/release.js; the home screen checked with it forced off")
+        return
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name in (("nl/plannen/index.html", "Speelplek"), ("en/roadmap/index.html", "Play Spot")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        if f"{name}:" in page.inner_text("main"):
+            problems.append(f"{label}: {path} shows {name}")
+    ctx.close()
+
+
+def speelplek_flow(browser, base, problems):
+    """Speelplek at 390x844 under the real CSP by real touch, without the full version: the tile in Creatief, the
+    how-to card; the bread dragged onto the plate by a finger (it goes into the plate, the live line says so) and Bol
+    dragged upstairs (landing on the floor there); the fridge opened by a tap, then the apple taken off the plate
+    with a tap and put in the fridge with a tap; the crown put on Blokje by tap-tap, moving with Blokje, and pulled
+    off again by a finger; night; everything kept after a reload (no how-to card again); the garden and the street
+    locked, offering only OK; Alles terugzetten after its question; axe; the Android back button; nothing spoken,
+    nothing from outside."""
+    label = "speelplek"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=SP_ON)
+    bz_tile(page, "speelplek", "Speelplek", "Creatief", label, problems)
+    if where(page) != ["speelplek", True] or page.inner_text("#ov-title") != "Speelplek":
+        problems.append(f"{label}: the tile opens {where(page)} without the how-to card")
+    page.screenshot(path=str(SHOTS / "speelplek-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = sp_state(page)
+    if st["scene"] != "huis" or st["things"]["appel"]["on"] != "bord" or not st["at"]["banaan"]["hidden"]:
+        problems.append(f"{label}: the house does not start as it should: {st['things']}")
+    page.screenshot(path=str(SHOTS / "speelplek-huis-390x844.png"))
+    vm_axe(page, "speelplek-start", problems)
+    # the fridge opens by a tap: the banana, the bread and the cheese in it
+    sp_tap_free(page, sp_fix("koelkast"), label, problems)
+    page.wait_for_timeout(50)
+    st = sp_state(page)
+    if not st["open"]["koelkast"] or st["at"]["banaan"]["hidden"] or page.get_attribute(sp_fix("koelkast"), "aria-pressed") != "true":
+        problems.append(f"{label}: a tap on the fridge: {st['open']}")
+    if page.inner_text("#sp-say").strip() != "De koelkast is open." or page.get_attribute("#sp-say", "aria-live") != "polite":
+        problems.append(f"{label}: the fridge's line {page.inner_text('#sp-say')!r}")
+    # the banana out of the fridge onto the plate by a finger
+    plate = st["at"]["bord"]
+    tx, ty = sp_xy(page, plate["x"] + 8, plate["y"] - 4)
+    b = page.locator(sp_thing("banaan")).bounding_box()
+    sx, sy = b["x"] + b["width"] / 2, b["y"] + b["height"] - 6  # near the banana's foot: the grab keeps that offset
+    bz_finger(cdp, page, [(sx, sy), (sx + 30, sy), (tx, ty)], steps=8)
+    page.wait_for_timeout(250)
+    st = sp_state(page)
+    if st["things"]["banaan"]["on"] != "bord":
+        problems.append(f"{label}: the banana dragged to the plate: {st['things']['banaan']}")
+    if page.inner_text("#sp-say").strip() != "Banaan op het bord.":
+        problems.append(f"{label}: the live line says {page.inner_text('#sp-say')!r}")
+    # Bol from the bed downstairs by a finger: lands on the floor under the table
+    b = page.locator(sp_thing("bol")).bounding_box()
+    tx, ty = sp_xy(page, 250, 380)
+    bz_finger(cdp, page, [(b["x"] + b["width"] / 2, b["y"] + b["height"] * 0.6), (tx, ty)], steps=10)
+    page.wait_for_timeout(250)
+    bol = sp_state(page)["things"]["bol"]
+    if bol["y"] != 420 or abs(bol["x"] - 250) > 30 or bol["on"]:
+        problems.append(f"{label}: Bol dragged downstairs stands at {bol}")
+    # the apple off the plate into the fridge by tap-tap (the first tap after a drag counts too)
+    sp_tap_free(page, sp_thing("appel"), label, problems)  # the banana beside it on the plate covers a part
+    page.wait_for_timeout(100)
+    if sp_state(page)["picked"] != "appel" or page.get_attribute(sp_thing("appel"), "aria-pressed") != "true":
+        problems.append(f"{label}: a tap on the apple does not pick it: {sp_state(page)['picked']}")
+    sp_tap_free(page, sp_fix("koelkast"), label, problems)
+    page.wait_for_timeout(50)
+    st = sp_state(page)
+    if st["things"]["appel"]["on"] != "koelkast" or st["picked"] or not st["open"]["koelkast"]:
+        problems.append(f"{label}: tap-tap into the fridge: {st['things']['appel']} picked {st['picked']}")
+    page.screenshot(path=str(SHOTS / "speelplek-fridge-390x844.png"))
+    # the crown on Blokje by tap-tap, then Blokje moves and the crown goes with it
+    page.locator(sp_thing("kroon")).tap()
+    page.wait_for_timeout(100)
+    page.locator(sp_thing("blokje")).tap(position={"x": 20, "y": 50})
+    page.wait_for_timeout(150)
+    st = sp_state(page)
+    if st["things"]["kroon"]["on"] != "blokje" or not page.locator(f"{sp_thing('kroon')}.worn").count():
+        problems.append(f"{label}: the crown on Blokje: {st['things']['kroon']}")
+    page.evaluate("window.__bubbels.speelplek.drop('blokje', 120, 400)")
+    page.wait_for_timeout(150)
+    st = sp_state(page)
+    if st["at"]["kroon"]["x"] != st["at"]["blokje"]["x"]:
+        problems.append(f"{label}: the crown stayed behind: {st['at']['kroon']} {st['at']['blokje']}")
+    kb = page.locator(sp_thing("kroon")).bounding_box()
+    fb = page.locator(sp_thing("blokje")).bounding_box()
+    if kb["y"] > fb["y"] + fb["height"] * 0.4 or kb["width"] < 44 or kb["height"] < 44:
+        problems.append(f"{label}: the worn crown's button {kb}, Blokje {fb}")
+    page.screenshot(path=str(SHOTS / "speelplek-crown-390x844.png"))
+    tx, ty = sp_xy(page, 150, 300)
+    bz_finger(cdp, page, [(kb["x"] + kb["width"] / 2, kb["y"] + kb["height"] - 8), (tx, ty)], steps=8)
+    page.wait_for_timeout(250)
+    st = sp_state(page)
+    if st["things"]["kroon"]["on"] or st["things"]["kroon"]["y"] != 352 or st["things"]["blokje"]["x"] != 120:
+        problems.append(f"{label}: the crown pulled off: {st['things']['kroon']}, Blokje {st['things']['blokje']}")
+    # night
+    page.locator("#sp-night").tap()
+    page.wait_for_timeout(150)
+    if not sp_state(page)["night"] or page.get_attribute("#sp-night", "aria-pressed") != "true" or "night" not in page.get_attribute("#sp-scene", "class"):
+        problems.append(f"{label}: night does not come")
+    page.screenshot(path=str(SHOTS / "speelplek-night-390x844.png"))
+    before = sp_state(page)
+    # kept after a reload
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.locator("#tile-speelplek").scroll_into_view_if_needed()
+    page.locator("#tile-speelplek").tap()
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        problems.append(f"{label}: the how-to card again after a reload")
+        page.click("#ov-buttons button")
+    after = sp_state(page)
+    for key in ("things", "open", "night", "scene"):
+        if after[key] != before[key]:
+            problems.append(f"{label}: after a reload {key} is {after[key]}, was {before[key]}")
+    # the garden and the street: locked, only OK on the web, the child stays in the house
+    for place in ("tuin", "straat"):
+        sel = f"#sp-places .sp-place[data-place='{place}']"
+        if not page.locator(f"{sel} .sp-lock").count():
+            problems.append(f"{label}: {place} has no padlock")
+        page.locator(sel).tap()
+        page.wait_for_timeout(150)
+        if card_buttons(page) != [TEXT["nl"]["ok"]]:
+            problems.append(f"{label}: the locked {place} offers {card_buttons(page)}")
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        if where(page) != ["speelplek", False] or sp_state(page)["scene"] != "huis":
+            problems.append(f"{label}: after OK on {place}: {where(page)} {sp_state(page)['scene']}")
+    # Alles terugzetten, after its question
+    page.locator("#sp-reset").tap()
+    page.wait_for_timeout(150)
+    if len(card_buttons(page)) != 2:
+        problems.append(f"{label}: Alles terugzetten asks {card_buttons(page)}")
+    page.locator("#ov-buttons button >> nth=0").click()
+    page.wait_for_timeout(200)
+    st = sp_state(page)
+    if st["things"]["bol"] != {"x": 110, "y": 196, "on": None, "slot": 0} or st["things"]["appel"]["on"] != "bord" or any(st["open"].values()):
+        problems.append(f"{label}: after Alles terugzetten: {st['things']['bol']} {st['open']}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the Android back button went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def speelplek_full(browser, base, problems):
+    """The full version at 390x844: the garden and the street open; everything there opens and closes by a tap
+    (and says so); a friend into the car by tap-tap sits in it, behind the car's body; the letter into the open
+    letterbox; each place by day and by night in a screenshot; axe in both."""
+    label = "speelplek full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=SP_ON)
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if page.locator("#sp-places .sp-lock").count():
+        problems.append(f"{label}: a padlock in the full version")
+    for place in ("huis", "tuin", "straat"):
+        page.locator(f"#sp-places .sp-place[data-place='{place}']").tap()
+        page.wait_for_timeout(200)
+        st = sp_state(page)
+        if st["scene"] != place:
+            problems.append(f"{label}: the {place} button opens {st['scene']}")
+            continue
+        page.screenshot(path=str(SHOTS / f"speelplek-{place}-day-390x844.png"))
+        vm_axe(page, f"speelplek-{place}", problems)  # as the place first shows (what a child piles up later may overlap)
+        for fid in st["open"]:
+            sp_tap_free(page, sp_fix(fid), f"{label} {place}", problems)
+            if not sp_state(page)["open"][fid] or not page.inner_text("#sp-say").strip():
+                problems.append(f"{label}: {place}: a tap on {fid} does not open it")
+        small = page.eval_on_selector_all("#sp-things .sp-thing, #sp-fixed .sp-fix", "els => els.map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, a, b]) => a < 44 || b < 44)")
+        if small:
+            problems.append(f"{label}: {place}: under 44 px {small}")
+        page.screenshot(path=str(SHOTS / f"speelplek-{place}-open-390x844.png"))
+    # the street: Bol into the car by tap-tap, the letter into the open letterbox
+    page.locator(sp_thing("bol")).tap()
+    page.wait_for_timeout(100)
+    sp_tap_free(page, sp_fix("auto"), label, problems)
+    page.wait_for_timeout(150)
+    st = sp_state(page)
+    if st["things"]["bol"]["on"] != "auto":
+        problems.append(f"{label}: Bol into the car: {st['things']['bol']}")
+    z = page.evaluate("[...document.querySelectorAll('#sp-things > *')].map((e) => [e.dataset.id || e.className, Number(getComputedStyle(e).zIndex)])")
+    zd = dict(z)
+    if not (zd.get("bol", 999) < zd.get("sp-front", 0) < zd.get("blokje", 0)):
+        problems.append(f"{label}: Bol in the car is not behind the car's body: {z}")
+    page.evaluate("window.__bubbels.speelplek.drop('brief', 250, 400)")
+    page.locator(sp_thing("brief")).tap()
+    page.wait_for_timeout(100)
+    sp_tap_free(page, sp_fix("brievenbus"), label, problems)
+    page.wait_for_timeout(150)
+    if sp_state(page)["things"]["brief"]["on"] != "brievenbus":
+        problems.append(f"{label}: the letter into the letterbox: {sp_state(page)['things']['brief']}")
+    page.locator("#sp-night").tap()
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "speelplek-straat-night-390x844.png"))
+    page.locator("#sp-places .sp-place[data-place='tuin']").tap()
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "speelplek-tuin-night-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def speelplek_layouts(browser, base, problems):
+    """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
+    thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
+    digibord (1920x1080: the large-screen tier) and German and French too."""
+    for (w, h, lang) in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "de"), (768, 1024, "fr"), (1280, 800, "nl"), (1920, 1080, "nl")):
+        label = f"speelplek {w}x{h} {lang}"
+        ctx = browser.new_context(locale={"nl": "nl-NL", "en": "en-GB", "de": "de-DE", "fr": "fr-FR"}[lang], viewport={"width": w, "height": h}, device_scale_factor=1,
+                                  is_mobile=w < 1000, has_touch=True, reduced_motion="reduce")
+        ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on({**SP_ON, "taal-de": True, "taal-fr": True}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + "/index.html?test", "start")
+        page.evaluate("window.__bubbels.speelplek.open()")
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        for place in ("huis", "tuin", "straat"):
+            page.evaluate(f"window.__bubbels.speelplek.go('{place}')")
+            page.evaluate("window.__bubbels.speelplek.tapFixed(window.__bubbels.speelplek.state().scene === 'huis' ? 'kraan' : window.__bubbels.speelplek.state().scene === 'tuin' ? 'sproeier' : 'lantaarn')")
+            page.wait_for_timeout(200)
+            sb = page.locator("#sp-scene").bounding_box()
+            if not bz_on_screen(sb, w, h) or min(sb["width"], sb["height"]) < 200:
+                problems.append(f"{label} {place}: the place {sb}")
+            out = page.eval_on_selector_all("#sp-things .sp-thing", """(els) => { const g = document.querySelector('#sp-scene').getBoundingClientRect();
+              return els.map((e) => { const r = e.querySelector('.sp-art').getBoundingClientRect(); return [e.dataset.id, r.left < g.left - 1 || r.right > g.right + 1 || r.bottom > g.bottom + 1 || r.top < g.top - 1]; }).filter(([, o]) => o).map(([i]) => i); }""")
+            if out:
+                problems.append(f"{label} {place}: outside the place: {out}")
+            small = page.eval_on_selector_all("#sp-back, #sp-night, #sp-reset, #sp-places .sp-place, #sp-things .sp-thing, #sp-fixed .sp-fix", "els => els.map((e) => [e.dataset.id || e.dataset.place || e.id, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, a, b]) => a < 44 || b < 44)")
+            if small:
+                problems.append(f"{label} {place}: under 44 px: {small}")
+            hud = [page.locator(s).bounding_box() for s in ("#sp-back", "#sp-night", "#sp-reset", "#sp-places")]
+            if any(not bz_on_screen(b, w, h) for b in hud) or any(bz_overlap(b, sb) for b in hud):
+                problems.append(f"{label} {place}: the HUD or the places off screen or over the place")
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                problems.append(f"{label} {place}: the page scrolls sideways")
+            if page.evaluate("document.getAnimations().filter((a) => a.playState === 'running').length"):
+                problems.append(f"{label} {place}: something moves with reduced motion")
+            page.screenshot(path=str(SHOTS / f"speelplek-{place}-{w}x{h}.png"))
+        if errors:
+            problems.append(f"{label}: page errors {errors[:3]}")
+        ctx.close()
+
+
 # ---------- Lachspiegel (release flag lachspiegel, website only; docs/games/lachspiegel.md) ----------
 # Mark's mail of 12 Dec 2026: "Een speleltjes in Bazibo met een lachspeigel. Dus gebruik van camrea, geen foto's opslaan
 # nog." (#371). The fake camera shows our own drawn face (never a real child): a yellow face on stripes, so every bend shows.
@@ -31429,6 +31756,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "store": (store_links, home_targets, home_calm),
@@ -31647,6 +31975,10 @@ FULL_RUN = [
     ("kaart_nl", kaart_nl),
     ("kaart_de", kaart_de),
     ("kaart_layouts", kaart_layouts),
+    ("speelplek_hidden", speelplek_hidden),
+    ("speelplek_flow", speelplek_flow),
+    ("speelplek_full", speelplek_full),
+    ("speelplek_layouts", speelplek_layouts),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
     ("lsp_flow", lsp_flow),

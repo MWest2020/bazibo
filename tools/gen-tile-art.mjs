@@ -26,6 +26,7 @@ import { snakeSvg } from '../web/games/slang/art.js';
 import { tileMandalaSvg } from '../web/games/kleuren/tile.js';
 import { tileSvg as aankleden } from '../web/games/aankleden/art.js';
 import { tileSvg as tuintje } from '../web/games/tuintje/art.js';
+import { tileSvg as speelplek } from '../web/games/speelplek/art.js';
 import { tileSvg as klok } from '../web/games/klok/art.js';
 import { tileSvg as letters } from '../web/games/letters/art.js';
 import { tileSvg as verstop } from '../web/games/verstop/art.js';
@@ -107,6 +108,7 @@ function drawTilePictures() {
     kleuren: tileMandalaSvg(),
     aankleden: aankleden(),
     tuintje: tuintje(),
+    speelplek: speelplek(),
     klok: klok(),
     letters: letters(),
     verstop: verstop(),

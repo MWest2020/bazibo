@@ -1,0 +1,119 @@
+/* Speelplek (Play Spot): the home tile, the places' buttons and the place itself: its background, what opens
+   and closes (a drawing under a clear button), the things a child moves (buttons with their drawing standing
+   on the bottom edge) and the car's body in front of the friends in it. The HUD is Dogudoku's. */
+
+#tile-speelplek .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-speelplek .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+
+.sp-hud .sp-tool { width: 52px; height: 52px; padding: 0; justify-content: center; }
+.sp-hud .sp-tool svg { width: 26px; height: 26px; }
+.sp-hud .sp-tools { display: flex; gap: 8px; }
+.sp-hud .sp-tool[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); box-shadow: 0 0 0 3px var(--bz-group-acc, #c8508a); }
+html:lang(de) .sp-hud .dogu-title, html:lang(fr) .sp-hud .dogu-title, html:lang(es) .sp-hud .dogu-title { white-space: normal; text-align: center; }
+
+.sp-room { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 12px 10px; }
+.sp-room.side { flex-direction: row; }
+.sp-places { display: flex; gap: 8px; justify-content: center; flex: none; }
+.sp-room.side .sp-places { flex-direction: column; justify-content: flex-start; }
+.sp-place {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  min-width: 52px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--bz-radius-l, 14px);
+  background: var(--bz-surface, #ffffff);
+  color: var(--bz-ink, #28245c);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(40, 36, 92, 0.12);
+}
+.sp-place svg { width: 44px; height: 44px; flex: none; display: block; }
+.sp-place[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bz-group-acc, #c8508a); background: var(--bz-group-tint, #fae4ef); }
+.sp-place:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.sp-place .sp-lock { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--bz-surface, #ffffff); fill: var(--bz-ink, #28245c); box-shadow: 0 1px 2px rgba(40, 36, 92, 0.3); }
+/* phones: the names only where there is room */
+@media (max-width: 420px) {
+  .sp-place { padding: 4px; }
+  .sp-place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.sp-room.side .sp-place { padding: 4px; }
+.sp-room.side .sp-place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sp-stage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+#sp-scene {
+  position: relative;
+  border-radius: var(--bz-radius-xl, 20px);
+  background: #cdeefc;
+  touch-action: manipulation;
+  /* its own stacking context: a thing (picked or in hand) is only ever in front of the other things, never of a card */
+  isolation: isolate;
+  z-index: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#sp-scene.night { background: #26315f; }
+#sp-bg, #sp-bg svg, #sp-fixed-art, #sp-fixed-art svg, .sp-front, .sp-front svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the drawings are clipped to the place's round corners; the buttons are not (a plate's may reach below the floor) */
+#sp-bg, #sp-fixed-art { border-radius: var(--bz-radius-xl, 20px); overflow: hidden; }
+#sp-fixed, #sp-things { position: absolute; inset: 0; pointer-events: none; }
+.sp-front { z-index: 500; }
+#sp-things { z-index: 1; }
+#sp-scene.night #sp-things { filter: brightness(0.86) saturate(0.88); }
+
+.sp-fix, .sp-thing {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  pointer-events: auto; /* its layer lets taps through; the button takes them */
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp-fix:focus-visible, .sp-thing:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.sp-thing { display: flex; align-items: flex-end; justify-content: center; touch-action: none; cursor: grab; }
+.sp-thing.worn { align-items: flex-end; }
+.sp-thing[aria-pressed="true"] { outline: 3px dashed var(--bz-group-acc, #c8508a); outline-offset: 2px; background: rgba(255, 255, 255, 0.3); z-index: 1500 !important; }
+.sp-thing.moving { cursor: grabbing; z-index: 2000 !important; filter: drop-shadow(0 6px 6px rgba(40, 36, 92, 0.25)); }
+.sp-thing:focus-visible { z-index: 1600 !important; }
+.sp-art { display: block; flex: none; pointer-events: none; transform-origin: 50% 100%; }
+.sp-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* where a thing in hand would go: the plate, the pot, the friend, the open fridge glows */
+.sp-target { box-shadow: 0 0 0 4px var(--bz-group-acc, #c8508a); background: rgba(255, 255, 255, 0.35); }
+/* while a thing is picked, the place shows it can be tapped */
+#sp-scene.picking { cursor: crosshair; }
+
+/* calm life: a picked friend hops, a thing wiggles, the water runs; never with reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .sp-thing.kind-friend .sp-art.hop, .sp-thing.kind-animal .sp-art.hop { animation: sp-hop 0.6s ease-out; }
+  .sp-thing:not(.kind-friend):not(.kind-animal) .sp-art.hop { animation: sp-wiggle 0.5s ease-in-out; }
+  .sp-water { animation: sp-run 0.8s linear infinite; }
+}
+@keyframes sp-hop {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-18%); }
+  60% { transform: translateY(0); }
+  78% { transform: translateY(-6%); }
+}
+@keyframes sp-wiggle {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-6deg); }
+  65% { transform: rotate(5deg); }
+}
+@keyframes sp-run {
+  to { stroke-dashoffset: -20; }
+}
+
+.sp-say { flex: none; min-height: 1.4em; margin: 0; text-align: center; }
+
+/* short sideways phones: the HUD becomes a column on the left (Dogudoku's), the place beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-speelplek { flex-direction: row; }
+  .sp-hud .sp-tools { flex-direction: column; }
+  .sp-room { padding: 6px; }
+}
+.sp-stagebox { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

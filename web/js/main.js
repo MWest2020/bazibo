@@ -67,6 +67,7 @@ import '../games/weetjes/strings.js';
 import '../games/woordzoeker/strings.js';
 import '../games/aankleden/strings.js';
 import '../games/tuintje/strings.js';
+import '../games/speelplek/strings.js';
 import '../games/zweeds/strings.js';
 import '../games/kermis/strings.js';
 import '../games/keuken/strings.js';
@@ -901,6 +902,7 @@ function drawKleurenTile() {
 function drawAankledenTile() {
   tileArt('aankleden').innerHTML = TILE_ART.aankleden;
   tileArt('tuintje').innerHTML = TILE_ART.tuintje;
+  tileArt('speelplek').innerHTML = TILE_ART.speelplek;
 }
 
 function drawTekenenTile() {
@@ -1836,6 +1838,7 @@ async function boot() {
       zweeds: games.zweeds.testHook(),
       aankleden: games.aankleden.testHook(),
       tuintje: games.tuintje.testHook(),
+      speelplek: games.speelplek.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
       blokken: games.blokken.testHook(),
@@ -1945,6 +1948,7 @@ function onBack() {
   else if (action === 'aankleden-room') games.aankleden.leaveColour();
   else if (action === 'tuintje-leave') games.tuintje.leave();
   else if (action === 'tuintje-garden') games.tuintje.leaveColour();
+  else if (action === 'speelplek-leave') games.speelplek.leave();
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'lachspiegel-menu') games.lachspiegel.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
