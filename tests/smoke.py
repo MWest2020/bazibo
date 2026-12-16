@@ -9958,6 +9958,233 @@ def tafels_vraag(browser, base, problems):
         ctx.close()
 
 
+# ---------- Leren tekenen (web/games/tekenles/; flag 'tekenles') ----------
+
+TEKENLES_ON = {"tekenles": True}
+
+
+def tl_state(page):
+    return page.evaluate("window.__bubbels.tekenles.state()")
+
+
+def tl_drag(page, polys, step=2):
+    """A real finger (the mouse, pointer events) along these lines, 0-1 on the page."""
+    box = page.locator("#tl-canvas").bounding_box()
+    for poly in polys:
+        pts = [(box["x"] + x * box["width"], box["y"] + y * box["height"]) for x, y in poly]
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1::step] + [pts[-1]]:
+            page.mouse.move(*q)
+        page.mouse.up()
+    page.wait_for_timeout(150)
+
+
+def tekenles_hidden(browser, base, problems):
+    """Leren tekenen while its release flag is off ('test'; web/ as served here is no test build), at 390x844: no
+    tile, Creatief without it, no way in by #tekenles-menu or ?game=tekenles, and without ?test the smoke test's own
+    flags do nothing."""
+    label = "tekenles hidden"
+    off = flag_off("tekenles")
+    for url in ("/index.html?test", "/index.html#tekenles-menu", "/index.html?game=tekenles#tekenles", "/index.html?test#tekenles-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"tekenles": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(TEKENLES_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='tekenles']").count():
+            problems.append(f"{label} {url}: a Leren tekenen tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        creative = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        if "tekenles" in creative or "tekenen" not in creative:
+            problems.append(f"{label} {url}: Creatief shows {creative}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def tekenles_flow(browser, base, problems):
+    """Leren tekenen at 390x844 by real taps under the real CSP, the flag on: the tile in Creatief; the menu with six
+    drawings free and fourteen in the fold offering only OK on the web; Zon: the how-to card, the example drawing
+    itself; step 1 drawn by a real finger along the dotted line to "Mooi zo!" with Verder glowing; on step 2 a
+    scribble far away to "Probeer het nog eens" with the start dot glowing, undo; Stippellijn and Hulplijnen toggled
+    and kept after a reload (the lesson waiting under Verder tekenen until then); every step traced; colouring in
+    with the bucket by a real tap that colours the sun; Klaar, the end card, Bewaar bij mijn tekeningen and the
+    drawing in Tekenen's album; axe on the menu, a step and the colouring; no voice, nothing from outside."""
+    label = "tekenles"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=TEKENLES_ON)
+    bz_tile(page, "tekenles", "Leren tekenen", "Creatief", label, problems)
+    if where(page) != ["tekenles-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#tekenles-menu .tl-card", "els => els.map((e) => [e.dataset.lesson, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if len(cards) != 20 or [c[0] for c in cards if not c[1]] != ["zon", "mannetje", "huis", "vis", "kat", "panda"] or any(c[1] != c[2] for c in cards):
+        problems.append(f"{label}: the menu has {cards}")
+    for hh in page.eval_on_selector_all("#tekenles-menu .tl-card:not(.locked)", "els => els.map((e) => e.getBoundingClientRect().height)"):
+        if hh < 48:
+            problems.append(f"{label}: a card {hh} px high")
+    page.screenshot(path=str(SHOTS / "tekenles-menu-390x844.png"), full_page=True)
+    vm_axe(page, "tekenles-menu", problems)
+    bz_locked_offers_ok(page, "#tekenles-menu .tl-card[data-lesson='auto']", "tekenles-menu", label, problems)
+    page.locator("#tekenles-menu .tl-card[data-lesson='zon']").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["tekenles", True]:
+        problems.append(f"{label}: Zon opened {where(page)} (the how-to card first)")
+    else:
+        page.screenshot(path=str(SHOTS / "tekenles-how-390x844.png"))
+        page.click("#ov-buttons button")
+    page.wait_for_timeout(300)
+    st = tl_state(page)
+    if not st or st["id"] != "zon" or st["step"] != 0 or st["steps"] != 4 or not st["anim"]:
+        problems.append(f"{label}: after the how-to card {st}")
+    page.screenshot(path=str(SHOTS / "tekenles-example-390x844.png"))
+    if page.inner_text("#tl-status") != "Teken een groot rondje: de zon." or page.inner_text("#tl-sub") != "Stap 1 van 4":
+        problems.append(f"{label}: the step says {page.inner_text('#tl-sub')!r} {page.inner_text('#tl-status')!r}")
+    page.wait_for_timeout(2600)
+    tl_drag(page, page.evaluate("window.__bubbels.tekenles.guide()"))
+    st = tl_state(page)
+    if st["say"] != "good" or page.inner_text("#tl-cheer") != "Mooi zo! Tik op Verder." or "glow" not in page.get_attribute("#tl-next", "class"):
+        problems.append(f"{label}: a real circle along the dotted line: {st['say']} {page.inner_text('#tl-cheer')!r}")
+    page.screenshot(path=str(SHOTS / "tekenles-good-390x844.png"))
+    vm_axe(page, "tekenles-step", problems)
+    page.locator("#tl-next").tap()
+    page.wait_for_timeout(200)
+    tl_drag(page, [[[0.08, 0.9], [0.15, 0.95], [0.1, 0.85]]])
+    st = tl_state(page)
+    if st["step"] != 1 or st["say"] != "again" or not st["hint"] or "Probeer het nog eens" not in page.inner_text("#tl-cheer"):
+        problems.append(f"{label}: a scribble away from the rays: {st} {page.inner_text('#tl-cheer')!r}")
+    if page.evaluate("getComputedStyle(document.querySelector('#tl-cheer')).color") in ("rgb(229, 72, 77)", "rgb(255, 0, 0)"):
+        problems.append(f"{label}: the kind words are red")
+    page.screenshot(path=str(SHOTS / "tekenles-again-390x844.png"))
+    page.locator("#tl-undo").tap()
+    page.wait_for_timeout(120)
+    if tl_state(page)["strokes"] != 0 or page.inner_text("#tl-cheer"):
+        problems.append(f"{label}: undo left {tl_state(page)}")
+    page.locator("#tl-guide").tap()
+    page.locator("#tl-grid").tap()
+    page.wait_for_timeout(120)
+    st = tl_state(page)
+    if st["guide"] or not st["grid"]:
+        problems.append(f"{label}: Stippellijn and Hulplijnen: {st}")
+    page.screenshot(path=str(SHOTS / "tekenles-free-grid-390x844.png"))
+    tl_drag(page, [[[0.1, 0.1], [0.2, 0.15]]])
+    if tl_state(page)["say"] != "good" or page.inner_text("#tl-cheer") != "Mooi! Zo teken jij het.":
+        problems.append(f"{label}: with the dotted line off: {tl_state(page)['say']} {page.inner_text('#tl-cheer')!r}")
+    page.locator("#tekenles-back").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["tekenles-menu", False] or not page.locator("#tekenles-menu .tl-continue").count():
+        problems.append(f"{label}: Menu went to {where(page)} without Verder tekenen")
+    page.locator("#tekenles-menu .tl-continue").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["tekenles", False] or tl_state(page)["step"] != 1:
+        problems.append(f"{label}: Verder tekenen opened {where(page)} {tl_state(page)}")
+    page.locator("#tl-guide").tap()
+    page.locator("#tl-grid").tap()
+    page.wait_for_timeout(100)
+    page.evaluate("window.__bubbels.tekenles.undo()")
+    while tl_state(page)["phase"] == "draw":
+        page.evaluate("window.__bubbels.tekenles.trace()")
+        if tl_state(page)["say"] != "good":
+            problems.append(f"{label}: traced step {tl_state(page)['step'] + 1} says {tl_state(page)['say']}")
+        page.locator("#tl-next").tap()
+        page.wait_for_timeout(150)
+    st = tl_state(page)
+    if st["tool"] != "fill" or not page.is_visible("#tl-palette") or page.is_visible("#tl-example") or page.inner_text("#tl-next") != "Klaar":
+        problems.append(f"{label}: the colouring: {st}, Verder says {page.inner_text('#tl-next')!r}")
+    page.locator("#tl-palette .swatch[data-c='2']").tap()
+    box = page.locator("#tl-canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.42)
+    page.wait_for_timeout(400)
+    px = page.evaluate("window.__bubbels.tekenles.pixel(0.5, 0.42)")
+    if abs(px[0] - 0xFF) > 12 or abs(px[1] - 0xD2) > 12 or abs(px[2] - 0x3F) > 20:
+        problems.append(f"{label}: the sun's face after a yellow fill is {px}")
+    page.screenshot(path=str(SHOTS / "tekenles-colour-390x844.png"))
+    vm_axe(page, "tekenles-colour", problems)
+    before = page.evaluate("Object.keys(window.__bubbels.teken.drawings()).length")
+    page.locator("#tl-next").tap()
+    page.wait_for_timeout(300)
+    if where(page) != ["tekenles", True] or card_buttons(page) != ["Bewaar bij mijn tekeningen", "Verder kleuren", "Nog een tekening"]:
+        problems.append(f"{label}: Klaar shows {where(page)} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "tekenles-end-390x844.png"))
+    page.locator("#ov-buttons button").first.click()
+    page.wait_for_timeout(300)
+    after = page.evaluate("Object.keys(window.__bubbels.teken.drawings()).length")
+    if after != before + 1 or "Mijn tekeningen" not in page.inner_text("#overlay"):
+        problems.append(f"{label}: Bewaar: {before} -> {after} drawings, the card says {page.inner_text('#overlay')!r}")
+    page.screenshot(path=str(SHOTS / "tekenles-kept-390x844.png"))
+    page.locator("#ov-buttons button", has_text="Nog een tekening").click()
+    page.wait_for_timeout(200)
+    if where(page) != ["tekenles-menu", False] or not page.locator("#tekenles-menu .tl-card[data-lesson='zon'] .tl-stars").count():
+        problems.append(f"{label}: after Nog een tekening {where(page)}, Zon without its stars")
+    start_page(page, base + "/index.html?test", label)
+    page.locator("#tile-tekenles").scroll_into_view_if_needed()
+    page.locator("#tile-tekenles").tap()
+    page.wait_for_timeout(200)
+    page.locator("#tekenles-menu .tl-card[data-lesson='vis']").tap()
+    page.wait_for_timeout(300)
+    if where(page) != ["tekenles", False]:
+        problems.append(f"{label}: the second drawing opened {where(page)} (the how-to card only once)")
+    st = tl_state(page) or {}
+    if st.get("guide") is not True or st.get("grid") is not False:
+        problems.append(f"{label}: after a reload Stippellijn and Hulplijnen are {st}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def tekenles_layouts(browser, base, problems):
+    """Leren tekenen at 320x568, 360x640, 568x320, 844x390 and 768x1024, then German at 320x568 and the dark look:
+    a step and the colouring with the page square and as large as it is wide or high enough to draw (150 px or more),
+    every button 44 px or more and on screen, the words inside the panel, no sideways scroll; `shots/tekenles-*`."""
+    label = "tekenles layouts"
+    for w, h, lang, dark in ((320, 568, "nl", False), (360, 640, "nl", False), (568, 320, "nl", False), (844, 390, "nl", False), (768, 1024, "nl", False), (320, 568, "de", False), (390, 844, "nl", True)):
+        tag = f"{w}x{h}{'-' + lang if lang != 'nl' else ''}{'-dark' if dark else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang=lang, owned=True, release=TEKENLES_ON)
+        if dark:
+            page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+        page.locator("#tile-tekenles").scroll_into_view_if_needed()
+        page.locator("#tile-tekenles").tap()
+        page.wait_for_timeout(200)
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} {tag}: the menu scrolls sideways")
+        page.evaluate("window.__bubbels.tekenles.start('uil')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+        page.wait_for_timeout(300)
+        page.evaluate("window.__bubbels.tekenles.trace()")
+        for phase in ("step", "colour"):
+            if phase == "colour":
+                while tl_state(page)["phase"] == "draw":
+                    page.evaluate("window.__bubbels.tekenles.trace(); window.__bubbels.tekenles.next()")
+                page.wait_for_timeout(200)
+            lab = f"{label} {tag} {phase}"
+            pg = page.locator("#tl-page").bounding_box()
+            if abs(pg["width"] - pg["height"]) > 1 or pg["width"] < 150:
+                problems.append(f"{lab}: the page is {pg['width']:.0f}x{pg['height']:.0f}")
+            sels = ["#tekenles-back", "#tl-undo", "#tl-next", "#tl-page", "#tl-status"] + (["#tl-guide", "#tl-grid", "#tl-replay"] if phase == "step" else ["#tl-pen", "#tl-fill", "#tl-palette"])
+            for sel in sels:
+                r = page.locator(sel).bounding_box()
+                if not bz_on_screen(r, w, h):
+                    problems.append(f"{lab}: {sel} off screen ({r})")
+            for s in page.eval_on_selector_all("#screen-tekenles .btn.tool:not([hidden]), #tl-next, #tekenles-back, #tl-palette:not([hidden]) .swatch", "els => els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))"):
+                if s < 43.5:
+                    problems.append(f"{lab}: a button {s:.0f} px")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-tekenles').scrollWidth > innerWidth"):
+                problems.append(f"{lab}: sideways scroll")
+            if page.evaluate("(() => { const s = document.querySelector('#tl-status'); return s.scrollWidth > s.clientWidth + 1; })()"):
+                problems.append(f"{lab}: the words stick out of the panel")
+            page.screenshot(path=str(SHOTS / f"tekenles-{phase}-{tag}.png"))
+        if real_errors(page, errors):
+            problems.append(f"{label} {tag}: page errors {real_errors(page, errors)[:3]}")
+        ctx.close()
+
+
 def tafels_layouts(browser, base, problems):
     """Tafels with the full version at 320x568, 360x640, 390x844, sideways at 568x320 and 844x390, and on a tablet at
     768x1024 and 1024x768: the tables 3, 7, 8 and 9 (the biggest grids), a miss so the dots and Draai show; the sum,
@@ -30530,6 +30757,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
+         "tekenles": (tekenles_hidden, tekenles_flow, tekenles_layouts),
          "tafels": (tafels_hidden, tafels_flow, tafels_layouts, tafels_vraag, tafelbord_flow, tafelblik_flow),
          "tafels-layouts": (tafels_layouts,),
          "tafelbord": (tafelbord_flow,),
@@ -30752,6 +30980,9 @@ FULL_RUN = [
     ("tuintje_layouts", tuintje_layouts),
     ("kangoeroe_flow", kangoeroe_flow),
     ("kangoeroe_layouts", kangoeroe_layouts),
+    ("tekenles_hidden", tekenles_hidden),
+    ("tekenles_flow", tekenles_flow),
+    ("tekenles_layouts", tekenles_layouts),
     ("tafels_hidden", tafels_hidden),
     ("tafels_flow", tafels_flow),
     ("tafels_layouts", tafels_layouts),

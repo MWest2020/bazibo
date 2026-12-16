@@ -22,6 +22,7 @@ import { meta as kwartet } from '../games/kwartet/meta.js';
 import { meta as slang } from '../games/slang/meta.js';
 import { meta as kleuren } from '../games/kleuren/meta.js';
 import { meta as tekenen } from '../games/tekenen/meta.js';
+import { meta as tekenles } from '../games/tekenles/meta.js';
 import { meta as aankleden } from '../games/aankleden/meta.js';
 import { meta as tuintje } from '../games/tuintje/meta.js';
 import { meta as klok } from '../games/klok/meta.js';
@@ -122,6 +123,7 @@ export const GAMES = [
   { ...beweeg, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
+  { ...tekenles, status: 'ready' },
   { ...verf, status: 'ready' },
   { ...aankleden, status: 'ready' },
   { ...tuintje, status: 'ready' },

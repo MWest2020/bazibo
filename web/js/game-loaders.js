@@ -21,6 +21,7 @@ export const LOADERS = Object.freeze({
   slang: () => import('../games/slang/slang.js').then((m) => m.createSlang),
   kleuren: () => import('../games/kleuren/kleuren.js').then((m) => m.createKleuren),
   tekenen: () => import('../games/tekenen/tekenen.js').then((m) => m.createTekenen),
+  tekenles: () => import('../games/tekenles/tekenles.js').then((m) => m.createTekenles),
   klok: () => import('../games/klok/klok.js').then((m) => m.createKlok),
   letters: () => import('../games/letters/letters.js').then((m) => m.createLetters),
   verstop: () => import('../games/verstop/verstop.js').then((m) => m.createVerstop),

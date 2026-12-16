@@ -122,6 +122,7 @@ export const PLAY_LINES = Object.freeze({
   kralen: ['#kr-status'],
   gevoelens: ['#gv-status'],
   'gevoelens-teken': ['#gv-draw-status'],
+  tekenles: ['#tl-status', '#tl-cheer'], // Leren tekenen: the step's words, then the kind words after a line
   verf: ['#vm-status'],
   planeten: ['#pl-q', '#pl-status'],
   verhalen: ['#vh-text'],

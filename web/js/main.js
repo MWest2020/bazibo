@@ -48,6 +48,7 @@ import '../games/kwartet/strings.js';
 import '../games/slang/strings.js';
 import '../games/kleuren/strings.js';
 import '../games/tekenen/strings.js';
+import '../games/tekenles/strings.js';
 import { tileCanvas as tekenenTileCanvas } from '../games/tekenen/tile.js';
 import '../games/klok/strings.js';
 import '../games/letters/strings.js';
@@ -890,6 +891,7 @@ function drawTekenenTile() {
   const box = tileArt('tekenen');
   box.textContent = '';
   box.appendChild(tekenenTileCanvas());
+  tileArt('tekenles').innerHTML = TILE_ART.tekenles; // Leren tekenen (flag tekenles)
 }
 
 function drawLettersTile() {
@@ -1794,6 +1796,7 @@ async function boot() {
       slang: games.slang.testHook(),
       kleur: games.kleuren.testHook(),
       teken: games.tekenen.testHook(),
+      tekenles: games.tekenles.testHook(),
       klok: games.klok.testHook(),
       letters: games.letters.testHook(),
       verstop: games.verstop.testHook(),
@@ -1893,6 +1896,7 @@ function onBack() {
   else if (action === 'kleuren-list') games.kleuren.leave();
   else if (action === 'kleuren-foto-back') games.kleuren.fotoBack();
   else if (action === 'tekenen-list') games.tekenen.back();
+  else if (action === 'tekenles-menu') games.tekenles.leave();
   else if (action === 'klok-menu') games.klok.leave();
   else if (action === 'klok-menu-back') games.klok.menuBack();
   else if (action === 'letters-menu') games.letters.leave();
