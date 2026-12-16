@@ -36,6 +36,7 @@
     "zweeds": "every menu and random puzzle of every age and language: a clue square before every word, every run of letters a word, every letter on the keys, typed to the end, and Help alone always finishes"
   },
   "none": {
+    "speelplek": "free play without a goal: nothing to win or finish; every thing can be moved, put in a holder and taken out again, and every place can be put back as it started (tests/speelplek.test.js)",
     "baghchal": "a board game against a person or the computer; no shipped levels",
     "beweeg": "moving along to music; no goal to reach (folder added by PR #143)",
     "dammen": "a board game against a person or the computer; no shipped levels",

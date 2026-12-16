@@ -1,0 +1,95 @@
+# Speelplek / Play Spot
+
+A calm open place to play in, without a goal, in `web/games/speelplek/` (id `speelplek`, in Creatief, ages 3 to 8).
+From the competitor analysis of 12 Dec 2026 (lesson 4: "een open speelplek zonder doel", #369); Mark's "ja, laat
+maar een preview zien" (14 Dec 2026) and his "Hoe staat het met het idee van een vrije speelplek?" (16 Dec 2026).
+Only the concept was taken (free play in one world); the places, the art, the names and the way things work are
+our own. Free play: nothing to win, nothing wrong, no score, no timer, nothing spoken, no text needed to play.
+
+Behind the release flag `speelplek`: `'test'` (the acceptance site and PR previews only) until Mark's "live"
+([release flags](../reference/release-flags.md)).
+
+## Playing
+
+- **The places:** a house (free) with a kitchen, a living room and a bedroom upstairs; a garden and a street (the
+  full version). A row of three buttons with a picture of each switches between them; a locked one has a padlock and
+  offers the full version (on the website: only OK).
+- **The friends:** Blokje, Bol and Punt (Disco's and Aankleden's, drawn by `friendSvg`, so they look the same
+  everywhere) live in every place. Each place keeps its own things where they were left.
+- **Moving:** a finger drags a friend or a thing anywhere; let go, it lands on the floor, the table, the bed or the
+  windowsill below it (`land` in `rules.js`: the nearest surface at or below the finger). Or one finger, two taps: tap a
+  thing (it is picked: a dashed ring, a friend hops), then tap where it should go. Tap it again to let go. This also
+  works on the digibord and with a mouse.
+- **Putting things where they belong:** food on the plate or in the basket, a flower in a pot, a hat on a friend, food
+  or a cup in the open fridge, a hat or a toy in the open wardrobe, a friend in the car, the letter in the open
+  letterbox. A holder that would take the thing in hand glows while the finger is over it. What a holder holds moves
+  with it (the apple stays on the plate, the hat on Blokje). A hat on a friend can be pulled off again by its own button
+  on the friend's head.
+- **Opening and switching:** a tap opens or closes the fridge, the wardrobe, the front door, the curtains, the shed, the
+  letterbox and the car's doors, rolls the awning out or in, turns the lamps, the street lamp, the tap and the sprinkler
+  on and off. A closed fridge, wardrobe, shed or letterbox hides what is in it until it is opened again; the car does not
+  (the friends sit behind its body). Nothing opens or moves by itself.
+- **Day and night:** the sun-or-moon button in the bar. By night the sky and the windows are dark with stars and a moon,
+  the things a little darker, and a lamp that is on glows. Saved.
+- **Alles terugzetten:** the arrow button in the bar, after a card that asks first, puts the place shown back as it
+  started. The other places stay as they are.
+- **Sounds:** soft only, and only on a tap or a drop (a bell note when something lands, a lid for a door, a click for a
+  lamp, a hop); they follow the sound setting. No music, nothing by itself.
+- **Calm motion:** a picked friend or animal hops once, a picked thing wiggles once, running water flows. All are CSS
+  and still with reduced motion.
+
+## Screen readers and keyboard
+
+Every thing is a real button named after it ("Appel, op het bord"), `aria-pressed` while picked; every fixed thing is a
+button with its name and `aria-pressed` while open or on. The place is a group whose name says how to play. A live line
+(`#sp-say`) says each change ("Appel op het bord.", "De koelkast is open."). Keyboard: Enter or Space picks a thing,
+then Enter on a plate, a pot, a friend or an open fridge puts it there; the arrow keys move a focused thing left and
+right on its surface, up and down to the next surface; Escape lets go. No Voorlezen line (`NO_PLAY_LINE`): there is no
+text to play.
+
+## Rules and internals
+
+The rules are pure in `rules.js` (tested in `tests/speelplek.test.js`): a place is `W` x `H` units (400 x 440, the
+viewBox of its drawing). Each place lists its `surfaces` (`[y, x0, x1]`), its `fixed` things (`box`, and `holds`:
+the kinds it takes, its slots, and `hides` when it only shows them while open) and its `things` (a kind from `KINDS`,
+where it starts, maybe `on` a holder in a `slot`). `resolve` says where everything is now (a thing in a holder stands in
+its slot and moves with it; it is hidden while a holder that hides is closed); `targetAt` finds the holder a thing let
+go at a point goes into (one that takes its kind, is open, has room, is not the thing itself or inside it; a thing that
+moves before a fixed one, then the nearest); `dropAt` puts it there or on the surface below; `putInto` is the second
+tap; `step` the arrow keys; `toggle` opens and closes; `drawOrder` draws lower things in front and a thing in a holder
+just in front of its holder. The car's body is drawn in a layer in front of the things (`frontArt`), so a friend in it
+shows only through the windows.
+
+The drawings are in `art.js`: the three places by day and by night (`sceneSvg`), what opens (`fixedArt`, one svg over
+the whole place, under clear buttons of at least 44 px), the things (`thingSvg`: the food is Keukentje's
+`ingredientSvg`, the flowers and animals Mijn tuintje's `GARDEN_ART`, the hats Aankleden's `pieceSvg` and, on a friend,
+`accessoryOn` at the friend's head), the home tile and the how-to card. No ids, `url(#)`, styles or text (tested).
+
+## Free part
+
+The house, with everything in it. The full version adds the garden and the street (`meta.isLocked`). A place locked
+after a refund keeps its save; the game opens on the house.
+
+## Saved
+
+Under `games.speelplek`, through `saveGameOption`: per place its things (`huis`, `tuin`, `straat`: `{ id: 'x:y' }` or
+`'x:y:holder:slot'`, one option of at most 32 small values, so it travels through Voortgang overzetten as it is),
+what is open or on (`open-huis`, `open-tuin`, `open-straat`: `{ id: true }`), `scene` (the place played last), `night`,
+`howSeen`. A save is read with `decode`: every thing of the place, where it was kept when that is sound (a holder that
+is unknown, takes another kind, has no such slot or whose slot is taken leaves it on the surface under its kept spot),
+else where it starts. What a newer version saved that this one does not know (another thing, another fixed thing) is
+written back as it was (`unknownEntries`, `unknownOpen`), so a rollback never takes it away.
+
+## Completability
+
+No levels: `tests/completability.json` lists it as free play. `tests/speelplek.test.js` proves that every thing starts on
+a surface or in a holder that takes it, can be dropped on every surface, goes into every holder that takes it and comes
+out again, that random children (many seeds, many drops, taps and toggles) never reach a state that breaks a rule, and
+that every state survives the save and a transfer unchanged.
+
+## Smoke parts
+
+`speelplek` (`tests/smoke.py speelplek`): hidden while its flag is off; the tile in Creatief, the how-to card, a real
+finger dragging Bol and the apple onto the plate, the tap-tap way into the fridge, opening and closing, a hat on a
+friend and off again, night, the reload that keeps everything, the locked places offering only OK, Alles terugzetten,
+the Android back button, axe, and the layouts (320x568, sideways, a tablet, the digibord at 1920x1080).

@@ -65,6 +65,7 @@
 //   colouring an own piece in Aankleden -> the dressing room (the colours are kept)
 //   Mijn tuintje                       -> the home screen (the garden is kept)
 //   colouring an own flower            -> the garden (the colours are kept)
+//   Speelplek                          -> the home screen (every place is kept as it was left)
 //   Voortgang overzetten               -> the settings (a card there: cancel, or reload after "Klaar")
 //   Over Bazibo                        -> the settings
 //   a level or puzzle list, settings   -> the home screen
@@ -117,6 +118,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'aankleden-print') return 'aankleden-room';
   if (screen === 'tuintje') return 'tuintje-leave';
   if (screen === 'tuintje-kleur') return 'tuintje-garden';
+  if (screen === 'speelplek') return 'speelplek-leave';
   if (screen === 'sps') return 'sps-menu';
   if (screen === 'lachspiegel') return 'lachspiegel-menu';
   if (screen === 'mollen') return 'mollen-menu';

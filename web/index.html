@@ -113,6 +113,8 @@
   <link rel="modulepreload" href="games/aankleden/catalog.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/garden.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/speelplek/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/speelplek/rules.js" fetchpriority="low">
   <link rel="modulepreload" href="games/klok/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/letters/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kangoeroe/meta.js" fetchpriority="low">
@@ -219,6 +221,7 @@
   <link rel="modulepreload" href="games/woordzoeker/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/aankleden/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/speelplek/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/clues.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kermis/strings.js" fetchpriority="low">
@@ -282,6 +285,7 @@
   <link rel="stylesheet" href="games/zweeds/zweeds.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/tuintje/tuintje.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/speelplek/speelplek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
@@ -2030,6 +2034,36 @@
             <button id="tj-undo" class="btn icon tool" type="button" aria-label="Ongedaan maken"></button>
             <button id="tj-done" class="btn icon tool done" type="button" aria-label="Klaar, in de tuin"></button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Speelplek: free play in a house, a garden and a street (drag a thing, or tap it and then a spot; tap what opens) -->
+    <section id="screen-speelplek" class="screen" data-i18n-aria="games.speelplek" aria-label="Speelplek">
+      <header class="bar dogu-hud sp-hud">
+        <button id="sp-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="sp-title" class="dogu-title" data-i18n="speelplek.title">Speelplek</div>
+        </div>
+        <div class="sp-tools">
+          <button id="sp-night" class="btn secondary sp-tool" type="button" aria-label="Nacht" aria-pressed="false"></button>
+          <button id="sp-reset" class="btn secondary sp-tool" type="button" aria-label="Alles terugzetten"></button>
+        </div>
+      </header>
+      <div id="sp-room" class="sp-room">
+        <div id="sp-places" class="sp-places" role="group" aria-label="Plekken"></div>
+        <div class="sp-stagebox">
+          <div id="sp-stage" class="sp-stage">
+            <div id="sp-scene" role="group" aria-label="Huis">
+              <div id="sp-bg" aria-hidden="true"></div>
+              <div id="sp-fixed-art" aria-hidden="true"></div>
+              <div id="sp-fixed"></div>
+              <div id="sp-things"></div>
+            </div>
+          </div>
+          <p id="sp-say" class="ak-say sp-say" aria-live="polite"></p>
         </div>
       </div>
     </section>

@@ -3664,6 +3664,44 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tj-hud .tj-tools { flex-direction: column; } }
 :where(html.groot-scherm) .tj-own .keep-item, :where(html.groot-scherm) .ak-own .keep-item { flex: 1; min-height: 0; }
 :where(html.groot-scherm) .tj-catalog .ak-own .trash-btn { top: 0; right: 0; bottom: auto; }
+/* games/speelplek/speelplek.css */
+:where(html.groot-scherm) #tile-speelplek .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-hud .sp-tool { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); padding: 0; }
+:where(html.groot-scherm) .sp-hud .sp-tool svg { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-hud .sp-tools { gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-hud .sp-tool[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc, #c8508a); }
+:where(html.groot-scherm) .sp-room { flex: 1; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: 0 calc(12px * var(--bz-ui)) calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-room.side { flex-direction: row; }
+:where(html.groot-scherm) .sp-places { gap: calc(8px * var(--bz-ui)); flex: none; }
+:where(html.groot-scherm) .sp-room.side .sp-places { flex-direction: column; }
+:where(html.groot-scherm) .sp-place { gap: calc(6px * var(--bz-ui)); min-height: calc(52px * var(--bz-ui)); min-width: calc(52px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(4px * var(--bz-ui)) calc(4px * var(--bz-ui)); border-radius: var(--bz-radius-l, calc(14px * var(--bz-ui))); background: var(--bz-surface, #ffffff); font-weight: 700; box-shadow: 0 calc(2px * var(--bz-ui)) 0 rgba(40, 36, 92, 0.12); }
+:where(html.groot-scherm) .sp-place svg { width: calc(44px * var(--bz-ui)); height: calc(44px * var(--bz-ui)); flex: none; }
+:where(html.groot-scherm) .sp-place[aria-pressed="true"] { box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc, #c8508a); background: var(--bz-group-tint, #fae4ef); }
+:where(html.groot-scherm) .sp-place:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-place .sp-lock { top: calc(-4px * var(--bz-ui)); right: calc(-4px * var(--bz-ui)); width: calc(20px * var(--bz-ui)); height: calc(20px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface, #ffffff); box-shadow: 0 calc(1px * var(--bz-ui)) calc(2px * var(--bz-ui)) rgba(40, 36, 92, 0.3); }
+@media (max-width: 420px) { :where(html.groot-scherm) .sp-place { padding: calc(4px * var(--bz-ui)); } }
+@media (max-width: 420px) { :where(html.groot-scherm) .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
+:where(html.groot-scherm) .sp-room.side .sp-place { padding: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-room.side .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); }
+:where(html.groot-scherm) .sp-stage { flex: 1; min-height: 0; min-width: 0; }
+:where(html.groot-scherm) #sp-scene { border-radius: var(--bz-radius-xl, calc(20px * var(--bz-ui))); background: #cdeefc; -webkit-user-select: none; }
+:where(html.groot-scherm) #sp-scene.night { background: #26315f; }
+:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-bg svg, :where(html.groot-scherm) #sp-fixed-art, :where(html.groot-scherm) #sp-fixed-art svg, :where(html.groot-scherm) .sp-front, :where(html.groot-scherm) .sp-front svg { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-fixed-art { border-radius: var(--bz-radius-xl, calc(20px * var(--bz-ui))); }
+:where(html.groot-scherm) #sp-fixed, :where(html.groot-scherm) #sp-things { inset: 0; }
+:where(html.groot-scherm) #sp-scene.night #sp-things { filter: brightness(0.86) saturate(0.88); }
+:where(html.groot-scherm) .sp-fix, :where(html.groot-scherm) .sp-thing { border-radius: calc(12px * var(--bz-ui)); -webkit-tap-highlight-color: transparent; }
+:where(html.groot-scherm) .sp-fix:focus-visible, :where(html.groot-scherm) .sp-thing:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-thing[aria-pressed="true"] { outline: calc(3px * var(--bz-ui)) dashed var(--bz-group-acc, #c8508a); outline-offset: calc(2px * var(--bz-ui)); background: rgba(255, 255, 255, 0.3); }
+:where(html.groot-scherm) .sp-thing.moving { filter: drop-shadow(0 calc(6px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(40, 36, 92, 0.25)); }
+:where(html.groot-scherm) .sp-art { flex: none; transform-origin: 50% 100%; }
+:where(html.groot-scherm) .sp-art svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .sp-target { box-shadow: 0 0 0 calc(4px * var(--bz-ui)) var(--bz-group-acc, #c8508a); background: rgba(255, 255, 255, 0.35); }
+:where(html.groot-scherm) .sp-say { flex: none; min-height: 1.4em; margin: 0; }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-speelplek { flex-direction: row; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sp-hud .sp-tools { flex-direction: column; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sp-room { padding: calc(6px * var(--bz-ui)); } }
+:where(html.groot-scherm) .sp-stagebox { flex: 1; min-height: 0; min-width: 0; flex-direction: column; gap: calc(4px * var(--bz-ui)); }
 /* games/piano/piano.css */
 :where(html.groot-scherm) #tile-piano .piano-tile-svg { width: calc(92px * var(--bz-ui)); height: calc(92px * var(--bz-ui)); }
 :where(html.groot-scherm) .piano-hud { gap: calc(10px * var(--bz-ui)); }
