@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f9832a435e';
+const VERSION = 'bubbels-7b238d423a';
 const ASSETS = [
   './',
   'index.html',
@@ -726,12 +726,12 @@ const HASHES = {
   'games/tekenen/tile.js': '67bb4d7fdabf704f',
   'games/tekenles/art.js': '2f552491cd88f789',
   'games/tekenles/check.js': '84d8d6a83ebd385e',
-  'games/tekenles/drawings.js': '723d403e0be34838',
-  'games/tekenles/ids.js': '25d6fe325105ce87',
+  'games/tekenles/drawings.js': '08715c1175b26bd8',
+  'games/tekenles/ids.js': '58d66ae80e6beff8',
   'games/tekenles/lessons.js': '0a59922303bb9c7d',
   'games/tekenles/meta.js': '7ae1fd453d939500',
-  'games/tekenles/paths.js': 'aaa3e6396d3bf6e6',
-  'games/tekenles/strings.js': 'b4a29f6d6f264d15',
+  'games/tekenles/paths.js': '018715165510c64b',
+  'games/tekenles/strings.js': 'a0b4b55236ac9f0e',
   'games/tekenles/tekenles.css': '845a5bba7314625d',
   'games/tekenles/tekenles.js': '851d01a48f548c9c',
   'games/klok/art.js': '5e36b465e3a115bf',

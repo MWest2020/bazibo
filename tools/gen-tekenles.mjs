@@ -9,7 +9,8 @@ const OUT = new URL('../web/games/tekenles/drawings.js', import.meta.url);
 
 /** The module's text. */
 export function drawingsModule(drawings = DRAWINGS) {
-  const q = (v) => `'${String(v).replace(/[\\']/g, '\\$&')}'`;
+  // a quoted string: backslashes, quotes and line breaks escaped (the data is path text and plain words)
+  const q = (v) => `'${String(v).replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
   const lessons = drawings.map(
     (l) =>
       `  {\n    id: ${q(l.id)},\n    ink: ${q(l.ink)},\n    steps: [\n${l.steps.map((s) => `      { say: ${q(s.say)}, d: ${q(s.d)} },`).join('\n')}\n    ],\n  },`,

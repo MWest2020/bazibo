@@ -3,8 +3,9 @@
 //
 // A lesson's step is one `d` string in a page of 100 x 100 units (the drawing page is square). Only absolute
 // commands are used and read: M, L, H, V, C, Q and Z. A step may hold several pieces (two ears: two M's). The
-// helpers below write such strings (a circle, an ellipse, an arc, a line, a closed shape, a rounded box); the
-// lessons in lessons.js are built from them, so every lesson stays plain data: a list of `d` strings.
+// helpers below write such strings (a circle, an ellipse, an arc, a line, a closed shape, a rounded box, what shows
+// of a part behind another); the drawings are made with them in tools/tekenles-drawings.mjs and kept as plain data
+// (drawings.js), a list of `d` strings.
 //
 // Every circle starts at its top and goes round to the left first (counter-clockwise on the screen), the way
 // most children start one; the animated example and the hint dot (tekenles.js) follow that start.
@@ -126,6 +127,38 @@ export function mirror(d, axis = SIZE / 2) {
     .join('');
 }
 
+/**
+ * Pieces that meet end to end (what shows of a cloud of round bumps, cut by clip()) as one line: from the first
+ * piece on, the piece that starts or ends where the line is goes next (turned round if need be), so the child
+ * draws the outline round in one go, with one start dot. Closed (Z) when it comes back to its start.
+ */
+export function chain(d, near = 0.3) {
+  const left = flatten(d);
+  if (!left.length) return '';
+  const close = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= near;
+  let run = left.shift();
+  const out = [];
+  while (left.length) {
+    const end = run[run.length - 1];
+    const i = left.findIndex((p) => close(p[0], end) || close(p[p.length - 1], end));
+    if (i < 0) {
+      out.push(run);
+      run = left.shift();
+      continue;
+    }
+    const next = left.splice(i, 1)[0];
+    run = run.concat((close(next[0], end) ? next : next.slice().reverse()).slice(1));
+  }
+  out.push(run);
+  return out
+    .map((r) => {
+      const shut = r.length > 2 && close(r[0], r[r.length - 1]);
+      const pts = shut ? r.slice(0, -1) : r;
+      return `M${pts.map(([x, y]) => pt(x, y)).join('L')}${shut ? 'Z' : ''}`;
+    })
+    .join('');
+}
+
 /** A sausage from a to b, r thick on each side, round at both ends (an arm, a leg): closed, to clip(). */
 export function capsule([ax, ay], [bx, by], r) {
   const t = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
@@ -136,7 +169,8 @@ export function capsule([ax, ay], [bx, by], r) {
 
 /**
  * A band along the curve p0 -> p3 (a cubic, p1 and p2 its pulls), w0 wide at its start and w1 at its end, round at
- * the end: a trunk, a tail. Closed, its start meant to go behind something (clip()).
+ * the end: a trunk, a tail. Closed, its start meant to go behind something (clip()). Bend it gently: where the curve
+ * turns tighter than half its width, its inner side folds.
  */
 export function ribbon(p0, p1, p2, p3, w0, w1, n = 24) {
   const at = (t) => {
@@ -148,12 +182,13 @@ export function ribbon(p0, p1, p2, p3, w0, w1, n = 24) {
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const [x, y] = at(t);
-    const [x2, y2] = at(Math.min(1, t + 0.01));
-    const [x1, y1] = at(Math.max(0, t - 0.01));
-    const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const u = 1 - t;
+    // the curve's direction here: its derivative
+    const [dx, dy] = [0, 1].map((k) => 3 * u * u * (p1[k] - p0[k]) + 6 * u * t * (p2[k] - p1[k]) + 3 * t * t * (p3[k] - p2[k]));
+    const len = Math.hypot(dx, dy) || 1;
     const half = (w0 + (w1 - w0) * t) / 2;
-    const nx = -(y2 - y1) / len;
-    const ny = (x2 - x1) / len;
+    const nx = -dy / len;
+    const ny = dx / len;
     left.push([x + nx * half, y + ny * half]);
     right.push([x - nx * half, y - ny * half]);
   }
@@ -182,7 +217,7 @@ function insideShape(polys, [x, y]) {
  * front, each its own piece (`keep: 'inside'` keeps the parts inside one instead: a line across a shape, ending
  * on its edge). How a part behind another is drawn without crossing it: a dog's ear behind its head ends exactly on
  * the head's outline. The pieces come back as short straight bits (every curve flattened), their ends on the
- * fronts' outlines to within a hundredth of a unit. Pieces shorter than `min` units are left out.
+ * fronts' outlines to within a tenth of a unit (the page's rounding). Pieces shorter than `min` units are left out.
  */
 export function clip(d, fronts, { keep = 'outside', min = 1 } = {}) {
   const shapes = (Array.isArray(fronts) ? fronts : [fronts]).map((f) => {
@@ -194,7 +229,7 @@ export function clip(d, fronts, { keep = 'outside', min = 1 } = {}) {
     return keep === 'outside' ? inAny : !inAny;
   };
   const out = [];
-  const polys = flatten(d).map((p) => resample(p, 0.5));
+  const polys = flatten(d).map((p) => subdivide(p, 0.5));
   for (const poly of polys) {
     let run = [];
     const end = () => {
@@ -239,6 +274,19 @@ export function clip(d, fronts, { keep = 'outside', min = 1 } = {}) {
       return `M${pts.map(([x, y]) => pt(x, y)).join('L')}`;
     }),
   );
+}
+
+/** A polyline with points added on every bit longer than `gap`, its own corners kept exactly (a sharp tip stays sharp). */
+function subdivide(pts, gap) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / gap));
+    for (let k = 1; k < n; k++) out.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+    out.push(pts[i]);
+  }
+  return out;
 }
 
 /** A polyline with the points left out that lie within `tol` of the line past them (Douglas-Peucker). */

@@ -87,7 +87,7 @@ the head, dot eyes, paws peeking out under the body. The Ladybird has no Bazibo 
 `lessons.js`: `{ id, ink, steps: [{ d, say }] }`. `d` is SVG path data in a page of 100 x 100, absolute `M L H V
 C Q Z` only (`paths.js parsePath`). The drawings are made in `tools/tekenles-drawings.mjs` with the helpers in
 `paths.js` (`circle`, `ellipse` (also tilted), `onEllipse`, `arc`, `line`, `shape`, `rbox`, `spiral`, `star`,
-`capsule`, `ribbon`, `mirror`, `clip`, `join`) and written out as plain data in `web/games/tekenles/drawings.js` by
+`capsule`, `ribbon`, `mirror`, `clip`, `chain`, `join`) and written out as plain data in `web/games/tekenles/drawings.js` by
 `tools/gen-tekenles.mjs` (`npm run tekenles`, then `npm run stamp`): cutting the parts behind others takes a moment,
 too long for a phone, so the app only reads. `ids.js` holds the ids in order and which are free, all the shell needs
 (`meta.js`), so the home screen does not load the drawings. Every circle starts at its top and goes left first, as

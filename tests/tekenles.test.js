@@ -1,4 +1,4 @@
-// Leren tekenen / Learn to draw (flag tekenles): the lessons as data (every path read and inside the page, 4 to 8
+// Leren tekenen / Learn to draw (flag tekenles): the lessons as data (every path read and inside the page, 5 to 8
 // steps, twenty drawings, six free), the path reader and helpers, the gentle check (never "wrong"), the words in
 // every language, the pictures, the shell's wiring, the release flag 'test', and what is kept: only the child's own
 // drawing in Tekenen's album, by the child's choice.
@@ -96,9 +96,13 @@ test('the drawings as Mark asked: dogs have floppy ears (never a cat), cats poin
 
 // The lines of a drawing meet, they never cross (Mark, 16 Dec 2026: "let wel op sommige (lelijke) overlap, zoals de
 // oren van de hond en de lijnen van de auto, oren panda"): a part behind another (an ear behind a head) ends on the
-// other's outline. Two lines may only cross where one of them ends (a T, a corner). And a line that ends near
-// another line either touches it or stays clearly away from it, never a hair's breadth off (it looks like a slip).
+// other's outline. Two lines may only cross where one of them ends (a T, a corner), or as a window's cross (two
+// straight lines square across each other); no line crosses itself. A line that ends near another either touches it
+// or stays clearly away (never a hair's breadth off: it looks like a slip), and parts that do not touch keep a
+// line's width apart (else they run together in the menu's thick lines), unless both join a third (a mouth under a
+// nose).
 const JOIN = 0.9;
+const APART = 3;
 function crossing(a, b, c, d) {
   const r = [b[0] - a[0], b[1] - a[1]];
   const s = [d[0] - c[0], d[1] - c[1]];
@@ -116,7 +120,16 @@ function toSegment(p, a, b) {
   const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
-/** What looks wrong in a drawing: lines that cross, and line ends just off another line. */
+const toPoly = (p, poly) => poly.slice(1).reduce((m, q, i) => Math.min(m, toSegment(p, poly[i], q)), Infinity);
+const apart = (A, B) => Math.min(...A.map((p) => toPoly(p, B)), ...B.map((p) => toPoly(p, A)));
+/** Two straight lines square across each other (a window's cross). */
+function windowCross(A, B) {
+  if (A.length !== 2 || B.length !== 2) return false;
+  const u = [A[1][0] - A[0][0], A[1][1] - A[0][1]];
+  const v = [B[1][0] - B[0][0], B[1][1] - B[0][1]];
+  return Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v)) < 0.05;
+}
+/** What looks wrong in a drawing: lines that cross, line ends just off another line, parts that run together. */
 function untidy(lesson) {
   const pieces = lesson.steps.flatMap((s, si) =>
     flatten(s.d).map((p, k) => {
@@ -125,30 +138,39 @@ function untidy(lesson) {
     }),
   );
   const out = new Set();
+  const gap = pieces.map((A) => pieces.map((B) => (A === B ? 0 : apart(A.p, B.p))));
   for (let i = 0; i < pieces.length; i++) {
+    const A = pieces[i];
+    for (let a = 1; a < A.p.length; a++) {
+      for (let b = a + 2; b < A.p.length; b++) {
+        if (!A.ends.length && a === 1 && b === A.p.length - 1) continue;
+        if (crossing(A.p[a - 1], A.p[a], A.p[b - 1], A.p[b])) out.add(`${A.at} crosses itself`);
+      }
+    }
     for (let j = i + 1; j < pieces.length; j++) {
-      const A = pieces[i];
       const B = pieces[j];
       const ends = [...A.ends, ...B.ends];
       for (let a = 1; a < A.p.length; a++) {
         for (let b = 1; b < B.p.length; b++) {
           const x = crossing(A.p[a - 1], A.p[a], B.p[b - 1], B.p[b]);
-          if (x && !ends.some((e) => Math.hypot(e[0] - x[0], e[1] - x[1]) < JOIN)) out.add(`${A.at} crosses ${B.at}`);
+          if (x && !ends.some((e) => Math.hypot(e[0] - x[0], e[1] - x[1]) < JOIN) && !windowCross(A.p, B.p)) out.add(`${A.at} crosses ${B.at}`);
         }
       }
+      const g = gap[i][j];
+      const both = pieces.some((_, k) => k !== i && k !== j && gap[i][k] <= 0.6 && gap[j][k] <= 0.6);
+      if (g > 0.6 && g < APART && !both) out.add(`${A.at} runs into ${B.at} (${g.toFixed(1)} apart)`);
     }
   }
   for (const A of pieces) {
     for (const e of A.ends) {
-      let near = Infinity;
-      for (const B of pieces) if (B !== A) for (let b = 1; b < B.p.length; b++) near = Math.min(near, toSegment(e, B.p[b - 1], B.p[b]));
+      const near = Math.min(...pieces.filter((B) => B !== A).map((B) => toPoly(e, B.p)));
       if (near > 0.6 && near < 2.6) out.add(`${A.at} ends ${near.toFixed(1)} off a line`);
     }
   }
   return [...out];
 }
 
-test('every drawing is tidy: lines meet where they join, they never cross, and no line ends just short of another', () => {
+test('every drawing is tidy: lines meet where they join, they never cross, no line ends just short of another, parts keep apart', () => {
   for (const l of LESSONS) assert.deepEqual(untidy(l), [], l.id);
 });
 
@@ -158,6 +180,10 @@ test('untidy() sees a crossing and a slip (an ear through a head, a line stoppin
   assert.match(untidy({ steps: [{ d: head }, { d: circle(32, 32, 9) }] }).join(), /crosses/, 'an ear through the head');
   assert.match(untidy({ steps: [{ d: head }, { d: line([50, 28.5], [50, 10]) }] }).join(), /off a line/, 'a line 1.5 short of the head');
   assert.deepEqual(untidy({ steps: [{ d: head }, { d: line([50, 30], [50, 10]) }] }), [], 'a line from the head: tidy');
+  assert.match(untidy({ steps: [{ d: head }, { d: circle(50, 50, 17.5) }] }).join(), /runs into/, 'a ring just inside the head');
+  assert.match(untidy({ steps: [{ d: 'M10 10L40 40L40 10L10 40' }] }).join(), /crosses itself/, 'a line that crosses itself');
+  assert.deepEqual(untidy({ steps: [{ d: join(shape([10, 10], [30, 10], [30, 30], [10, 30]), line([20, 10], [20, 30]), line([10, 20], [30, 20])) }] }), [], 'a window with its cross: tidy');
+  assert.match(untidy({ steps: [{ d: join(line([10, 10], [30, 30]), line([10, 25], [30, 12])) }] }).join(), /crosses/, 'two lines across each other, not square');
 });
 
 // ---------- the path helpers and the reader ----------

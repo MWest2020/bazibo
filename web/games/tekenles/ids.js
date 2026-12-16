@@ -1,6 +1,6 @@
 // Leren tekenen's drawings by id, in their order, and which are free: all the shell needs (meta.js), without the
-// drawings themselves (drawings.js, loaded with the game). lessons.js checks its drawings are these, in this order
-// (tests/tekenles.test.js). An id never changes meaning (stars are kept under it); a new drawing goes at the end.
+// drawings themselves (drawings.js, loaded with the game). tests/tekenles.test.js checks that the drawings are these,
+// in this order. An id never changes meaning (stars are kept under it); a new drawing goes at the end.
 export const LESSON_IDS = Object.freeze([
   'zon', 'kind', 'huis', 'vis', 'kat', 'panda', 'auto', 'bloem', 'boom', 'hond',
   'vogel', 'schildpad', 'konijn', 'boot', 'raket', 'slak', 'uil', 'lieveheersbeestje', 'olifant', 'vlinder',
