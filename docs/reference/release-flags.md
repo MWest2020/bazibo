@@ -357,6 +357,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
   ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the
   last age, full version only, as before. Smoke part `kralen_willekeurig` (forces it on, and off once).
+  `'test'` since 15 Dec 2026, waiting for Mark's live (his mail of 15 Dec 2026: "nog gewerkt aan ... Bazibo Code!", and
+  the defaults of the analysis of 14 Dec 2026 he did not answer: in Bazibo, Egeltje, Volgorde free): the game `codeer`
+  (Code, in Puzzels right after Treintje): Egeltje walks the arrow cards a child lays, step by step; Herhaal and the
+  jump card (als-dan) in the later sets; four sets of twelve puzzles, Volgorde (3-5) free ([Code](../games/codeer.md);
+  smoke part `codeer`: `codeer_hidden` checks there is no tile and no way in while it is off, the other parts force it
+  on). Off: no tile, Puzzels as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
+  Puzzels has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
+  `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
+  is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
   `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
   proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
   free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example

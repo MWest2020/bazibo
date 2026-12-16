@@ -11,6 +11,7 @@ import { meta as memory } from '../games/memory/meta.js';
 import { meta as legpuzzel } from '../games/legpuzzel/meta.js';
 import { meta as verstop } from '../games/verstop/meta.js';
 import { meta as treintje } from '../games/treintje/meta.js';
+import { meta as codeer } from '../games/codeer/meta.js';
 import { meta as vier } from '../games/vier/meta.js';
 import { meta as dammen } from '../games/dammen/meta.js';
 import { meta as baghchal } from '../games/baghchal/meta.js';
@@ -105,6 +106,7 @@ export const GAMES = [
   { ...legpuzzel, status: 'ready' },
   { ...verstop, status: 'ready' },
   { ...treintje, status: 'ready' },
+  { ...codeer, status: 'ready' },
   { ...mollen, status: 'ready' },
   { ...schenken, status: 'ready' },
   { ...woordzoeker, status: 'ready' },

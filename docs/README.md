@@ -16,6 +16,7 @@ row in the README's games table.
 - [Legpuzzel / Jigsaw](games/legpuzzel.md) (`legpuzzel`)
 - [Verstoppertje / Hide and Seek](games/verstop.md) (`verstop`)
 - [Treintje / Train Tracks](games/treintje.md) (`treintje`)
+- [Code / Code](games/codeer.md) (`codeer`)
 - [Mollentuin / Mole Garden](games/mollen.md) (`mollen`)
 - [Vier op een rij / Four in a Row](games/vier.md) (`vier`)
 - [Dammen / Checkers](games/dammen.md) (`dammen`)
