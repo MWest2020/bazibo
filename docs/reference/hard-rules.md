@@ -18,7 +18,20 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   mail of 10 Dec 2026: "Mag, we tracken geen user-gebruik. codes voor unlock is een ander
   verhaal"): `web/js/app-csp.js` allows the app that one address, and while the flag is off main.js
   narrows the app to `connect-src 'self'` again (the app then checks a code offline only). No
-  device information, no advertising id, never at any other moment. The CSP names that one address, not the whole host. The only
+  device information, no advertising id, never at any other moment. The CSP names that one address, not the whole host.
+  One code for all our apps (Mark, 16 Dec 2026: "Ja bouwen. Straks moet een aankoop overal onze apps kunnen vrijgeven,
+  zolang het niet in strijd is met de T&C van de stores. En we moeten een mechanisme hebben dat een code niet x keer
+  gebruikt wordt, en daar moeten we duidelijk over zijn."): two more single addresses, both behind release flags that
+  are `'test'` (not live). Behind `'apparaten-vergeten'` (web and apps): a parent's "Andere apparaten vergeten" or
+  "Dit apparaat vergeten" (behind the gate) sends the code, the random device id, `"app": "bazibo"` and the scope to
+  api.westerweel.work/bazibo/devices/forget; the activation body then also carries `"app": "bazibo"`. Behind
+  `'app-code-ophalen'` (the apps only): a parent's tap on "Mijn code voor de website en andere apparaten" (Settings ›
+  Voor ouders, behind the gate) sends only the store's purchase proof (Google Play purchase token, or the App Store
+  `originalTransactionId`/`transactionId`, with the package and the product) to api.westerweel.work/bazibo/store-claim.
+  `index.html` and `app-csp.js` name the three addresses; main.js takes each away again while its flag is off, and the
+  store claim always on the website (`web/js/code-devices.js` `narrowConnect`). Neither flag turns `true` in an app before
+  Play Data safety and App Store App Privacy say it (`store/forms.md`); details in
+  [one code, all apps](one-code-all-apps.md). The only
   native additions are Capacitor, `@capacitor/preferences`, `@capacitor/app` (back button) and
   `cordova-plugin-purchase` (all MIT), with the store's own billing library. Never add a receipt server, RevenueCat or anything like it.
 - No CDN and no build step. Any library is vendored with its licence and listed in `CREDITS.md`.

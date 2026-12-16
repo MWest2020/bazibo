@@ -29,6 +29,7 @@
     <li>Geen analytics, geen trackers, geen software van derden die meekijkt.</li>
     <li>De app stuurt zelf niets over het internet: geen gegevens naar ons en niet naar anderen.</li>
     <li data-release="app-code-tellen" hidden>Eén uitzondering in de app: vul je een code voor de volledige versie in (of komt die mee met Voortgang overzetten), dan stuurt de app die code en een willekeurig nummer één keer naar onze server, om te tellen op hoeveel apparaten de code werkt. Niets over je kind. Dat nummer is bij toeval gekozen, zegt niets over je apparaat en blijft in de app bewaard. Lukt dat ene bericht niet (geen internet), dan gaat alles toch open en probeert de app het bij een volgende start nog één keer.</li>
+    <li data-release="app-code-ophalen" hidden>Heb je de volledige versie in Google Play of de App Store gekocht, dan kun je in de app bij Instellingen › Voor ouders (achter de vraag voor ouders) je Bazibo-code opvragen. Alleen als je daarop tikt, stuurt de app het aankoopbewijs van de winkel één keer naar onze server: bij Google Play het aankoopnummer (purchase token), in de App Store het transactienummer. Zo maken we de code bij je aankoop. Niets over je kind, geen apparaatgegevens, geen account; nog een keer vragen geeft dezelfde code.</li>
     <li data-web-only hidden>Op de website is er één uitzondering, alleen als een ouder een code voor de volledige versie invult: dan gaan de code en een willekeurig apparaatnummer één keer naar onze server (zie "De volledige versie op de website").</li>
   </ul>
 
@@ -79,7 +80,8 @@
     <li data-release-off="app-code-tellen">In de Android-app kun je een code ook invullen. Daar controleert de app de code alleen op het toestel zelf: de app stuurt niets naar onze server en telt geen apparaten.</li>
     <li data-release="app-code-tellen" hidden>Vul je een code in de app in (bijvoorbeeld in de Android-app), dan stuurt ook de app de code en zijn eigen willekeurige nummer één keer naar onze server: dat telt als een apparaat erbij. Niets over je kind.</li>
     <li data-release="app-code-ios-site" hidden>Ook in de iPhone- en iPad-app (vanaf versie 1.19.2) kun je een code invullen; daar geldt hetzelfde als in de Android-app.</li>
-    <li>We tellen op hoeveel apparaten een code wordt gebruikt. Een code werkt op hooguit 10 apparaten.</li>
+    <li data-release-off="apparaten-vergeten">We tellen op hoeveel apparaten een code wordt gebruikt. Een code werkt op hooguit 10 apparaten.</li>
+    <li data-release="apparaten-vergeten" hidden>We tellen op hoeveel apparaten een code wordt gebruikt, per app. Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. Bij Instellingen › Apparaten van je code (achter de vraag voor ouders) kun je de andere apparaten vergeten, of dit apparaat. Dan stuurt Bazibo de code, het willekeurige apparaatnummer en de naam van de app één keer naar onze server; die vergeet dan die apparaten. Niets over je kind.</li>
     <li>We bewaren daarbij geen naam, geen e-mailadres en geen IP-adres. Ons verkeer loopt via Cloudflare; Cloudflare ziet je IP-adres, zoals bij elke website. Onze server bewaart geen IP-adres bij de code.</li>
     <li>Daarna werkt Bazibo zonder internet. Lukte dat ene bericht niet (geen internet, of onze server was er even niet), dan gaat alles toch open en probeert Bazibo het bij een volgende start nog één keer.</li>
     <li>Een code die op grote schaal wordt gedeeld, blokkeren we.</li>

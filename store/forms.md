@@ -142,6 +142,22 @@ https://bazibo.nl/en/terms/ (Dutch: https://bazibo.nl/nl/voorwaarden/)
   https://bazibo.nl/en/terms/ (can go in the app description or as a custom EULA).
 - Trader status (EU DSA): **trader**, with the same business details and hallo@bazibo.nl.
 
+#### Before 'app-code-ophalen' or 'apparaten-vergeten' goes live (one code for all our apps, 16 Dec 2026)
+
+Both flags are `'test'` (behind `'app-code-ophalen'` ('test') and `'apparaten-vergeten'` ('test')): no store build sends
+any of this yet. Before either is `true` in a version that goes to a store, update Data safety here and App Privacy
+below ([one code, all apps](../docs/reference/one-code-all-apps.md)):
+
+- `'app-code-ophalen'`: on a parent's tap (Settings › Voor ouders, behind the gate), one HTTPS request to
+  `api.westerweel.work/bazibo/store-claim` with only the purchase token (Google Play) and the package and product id.
+  Purpose: issuing the Bazibo code for that purchase. Not linked to the child; no device information, no account.
+  Data safety: **Financial info › Purchase history** (already ticked for the code) now also covers the purchase token;
+  collected, not shared, users choose (only on that tap), purposes **App functionality** and **Fraud prevention**.
+- `'apparaten-vergeten'`: on a parent's tap, the code, the random install id and the app's name to
+  `api.westerweel.work/bazibo/devices/forget`, so the server forgets device rows. The same two data types as the count
+  above (Device or other IDs, Purchase history), the same answers; nothing new to tick, but say in the privacy policy
+  (done, behind the flag) that a parent can remove devices.
+
 #### When the iOS app takes and counts a code (#163, #174)
 
 With `'app-code-ios'` and `'app-code-tellen'` both `true` in the version that goes to review (so from
@@ -166,6 +182,11 @@ devices per code. Then, before that version is submitted:
   turned the flags on.
 - With `'app-code-ios'` on but `'app-code-tellen'` off the code is checked on the device only and
   the label stays **Data Not Collected**.
+- Behind `'app-code-ophalen'` ('test'): before it is `true` in a version for review, App Privacy's **Purchases ›
+  Purchase History** must also cover the App Store transaction id the app sends to `api.westerweel.work/bazibo/store-claim`
+  (purpose App Functionality, issuing the code; not used for tracking; not about the child), and `PrivacyInfo.xcprivacy`
+  keeps `NSPrivacyCollectedDataTypePurchaseHistory`. Behind `'apparaten-vergeten'` ('test'): the forget call sends the same
+  types as the count (Device ID, Purchase History); nothing new to declare.
 
 ### Age rating
 
