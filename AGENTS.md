@@ -460,6 +460,7 @@ npm run stamp                                           # after any change under
   [first-load](docs/reference/first-load.md), [save-data](docs/reference/save-data.md),
   [accessibility](docs/explanation/accessibility.md).
 - Purchase and codes: [full-version](docs/reference/full-version.md), [app-code](docs/how-to/app-code.md),
+  [store compliance](docs/reference/store-compliance.md) (one code for all apps vs. Play and App Store rules),
   [partner-apk](docs/how-to/partner-apk.md). Apps and stores: [apps](docs/reference/apps.md),
   [ios](docs/how-to/ios.md), [release](docs/release.md), [brand-assets](docs/reference/brand-assets.md).
 - Social: [social-post](docs/how-to/social-post.md), [social](docs/how-to/social.md).
