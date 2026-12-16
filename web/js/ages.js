@@ -9,6 +9,8 @@
 // level shows when its ages overlap a chosen band (Kangoeroe's 5-6 shows for 3-5 and for 6-7). No choice, or every
 // band, is no filter. At least one band always stays chosen: a parent can never empty the home screen.
 
+import { isOn } from './release.js';
+
 /** The bands a parent picks from, in order. `max` of the last: everything older (Kaartpuzzel's 9-12). */
 export const BANDS = Object.freeze([
   Object.freeze({ id: '3-5', min: 3, max: 5 }),
@@ -28,6 +30,20 @@ export const GAME_AGES = Object.freeze({
   tekenen: null, verf: [3, 10], tuintje: [3, 10], speelplek: [3, 8], aankleden: [3, 10], piano: [4, 10], drums: [4, 10], papegaai: null,
   lachspiegel: [3, 10], tekenles: [4, 8], disco: null, dj: null, bubbels: null, slang: [3, 10], blokken: [3, 10], beweeg: [3, 10],
 });
+
+/** Ages that change with a release flag: with the flag on, the game's ages are these instead of GAME_AGES's (which stay
+ *  README.md's, what players have now). Dogudoku from 6 ('dogudoku-6plus', Mark's chat of 16 Dec 2026: "Dogudoku is nu
+ *  vet verwarrend. Age 3+. Geen enkel kind snapt dat."): no 4×4 board, the game for 6-10. */
+export const FLAG_AGES = Object.freeze({
+  dogudoku: Object.freeze({ flag: 'dogudoku-6plus', ages: Object.freeze([6, 10]) }),
+});
+
+/** Game `id`'s ages now: FLAG_AGES's while its flag is on, else GAME_AGES's (null: for all; not listed: null). */
+export function gameAges(id, on = isOn) {
+  const f = Object.hasOwn(FLAG_AGES, id) ? FLAG_AGES[id] : null;
+  if (f && on(f.flag)) return f.ages;
+  return GAME_AGES[id] ?? null;
+}
 
 /** Whatever is stored, as a clean choice: known band ids, each once, in their order. Every band (or none) is []:
  *  no filter. */
@@ -56,8 +72,8 @@ export function rangeShown(range, chosen) {
   return BANDS.some((b) => pick.includes(b.id) && r[0] <= b.max && r[1] >= b.min);
 }
 
-/** Does game `id` show on the home screen for this choice? */
-export const gameShown = (id, chosen) => rangeShown(GAME_AGES[id] ?? null, chosen);
+/** Does game `id` show on the home screen for this choice? (`on`: a release flag's state, for FLAG_AGES) */
+export const gameShown = (id, chosen, on = isOn) => rangeShown(gameAges(id, on), chosen);
 
 /** Band `id` on or off: a new choice. The last chosen band cannot be switched off; switching on the last missing
  *  one is no filter again ([]). */

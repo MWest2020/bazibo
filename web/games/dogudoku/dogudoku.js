@@ -10,7 +10,7 @@
 // get an orange ring and the line says to take them
 // away (rules.js `stuckMarks`), until there is room again.
 import { meta } from './meta.js';
-import { conflicts, isSolved, attacked, nextHint, starsFor, regionGrid, bushSet, rulesOf, stuckMarks } from './rules.js';
+import { conflicts, isSolved, attacked, nextHint, starsFor, regionGrid, bushSet, rulesOf, stuckMarks, SIX_PLUS, ageOf, sizeOffered, shownPuzzles } from './rules.js';
 import { dogSvg, bushSvg, crossSvg, REGIONS, GARDEN, regionBackground } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -25,7 +25,7 @@ import { tagAges, levelShown } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 
-export const AGE = Object.freeze({ 4: 3, 5: 5, 6: 7, 7: 8, 8: 9 }); // board size -> from what age
+// board size -> from what age: rules.js ageOf (AGE, or AGE_6PLUS with the flag 'dogudoku-6plus')
 export const HINTS = Object.freeze({ tiny: Infinity, small: 3, full: 2 }); // hints per puzzle
 
 // Small pictures for the rule chips under the board.
@@ -47,7 +47,9 @@ export function createDogudoku(shell) {
   const autoOn = () => store.loadGameOption(meta.id, 'autoCross', false) === true;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
   let plays = 0; // counts boards opened, so a late win card never lands on a newer board
-  let puzzles = [];
+  let all = []; // every puzzle of puzzles.json
+  let puzzles = []; // the ones a child sees (rules.js shownPuzzles): all, or with 'dogudoku-6plus' from 5×5 up
+  let picked = null; // the flag's value `puzzles` was picked for
   let loadFailed = false;
   let current = null; // the puzzle on the board
   let marks = new Map(); // 'r,c' -> 'dog' | 'cross'
@@ -64,6 +66,14 @@ export function createDogudoku(shell) {
   const recent = []; // boards seen this session (4×4 has few), so a repeat is skipped
   let nav = 0; // counts screen changes: a random puzzle that arrives after the child left is dropped
 
+  // Dogudoku from 6 (flag 'dogudoku-6plus', Mark's chat of 16 Dec 2026): no 4×4, the free part from 5×5 up
+  const sixPlus = () => isOn(SIX_PLUS);
+  function pick() {
+    const on = sixPlus();
+    if (on === picked) return;
+    picked = on;
+    puzzles = shownPuzzles(all, on);
+  }
   const locked = (p) => !p.free && !shell.unlock.owned;
   // fresh puzzles of size n: the full version, or (flag 'doku-meer', #269) every free puzzle of that size has stars
   const freshOpen = (n) => shell.unlock.owned || (isOn('doku-meer') && freeSizeDone(puzzles, store.loadProgress(meta.id).stars, n));
@@ -96,12 +106,14 @@ export function createDogudoku(shell) {
     const box = $('#dogu-levels');
     box.textContent = '';
     refresh();
+    pick();
+    const six = sixPlus();
     const sizes = [...new Set(puzzles.map((p) => p.n))];
-    const nextOpen = puzzles.find((p) => !progress.stars[p.id] && !locked(p) && levelShown(AGE[p.n]));
+    const nextOpen = puzzles.find((p) => !progress.stars[p.id] && !locked(p) && levelShown(ageOf(p.n, six)));
     for (const n of sizes) {
-      const head = box.appendChild(menuHead(t('dogudoku.size', { n }), { age: t('dogudoku.age', { age: AGE[n] }) }));
+      const head = box.appendChild(menuHead(t('dogudoku.size', { n }), { age: t('dogudoku.age', { age: ageOf(n, six) }) }));
       const grid = document.createElement('div');
-      tagAges(AGE[n], head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
+      tagAges(ageOf(n, six), head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
       grid.className = 'level-grid dogu-grid';
       const tier = RANDOM_TIERS.find((x) => x.n === n);
       if (tier) {
@@ -149,7 +161,8 @@ export function createDogudoku(shell) {
   // ---------- playing ----------
 
   function play(id) {
-    const p = puzzles.find((q) => q.id === id);
+    pick();
+    const p = puzzles.find((q) => q.id === id); // with 'dogudoku-6plus' never a 4×4
     if (!p) return;
     if (locked(p)) {
       offer();
@@ -163,6 +176,8 @@ export function createDogudoku(shell) {
    * back first; `fresh` makes a new one, `seed` a given one (tests).
    */
   async function playRandom(key, { fresh = false, seed = null } = {}) {
+    pick();
+    if (!sizeOffered(sizeOf(key), sixPlus())) return; // 'dogudoku-6plus': no fresh 4×4 either
     if (!freshOpen(sizeOf(key))) {
       shell.offerUnlock(t('random.lead'));
       return;
@@ -537,7 +552,7 @@ export function createDogudoku(shell) {
       });
       return;
     }
-    const nextAny = puzzles[puzzles.indexOf(done) + 1];
+    const nextAny = puzzles[puzzles.findIndex((q) => q.id === done.id) + 1];
     const sameSize = nextAny && nextAny.n === done.n; // "Next" never jumps to a bigger board
     const buttons = [];
     let text = t('dogudoku.winText');
@@ -580,6 +595,7 @@ export function createDogudoku(shell) {
         shell.showOverlay({ title: t('error.title'), text: t('dogudoku.loadError'), buttons: [[t('error.retry'), 'big primary', () => location.reload()]] });
         return;
       }
+      pick();
       shell.show('dogudoku-levels');
     },
     leave,
@@ -588,7 +604,9 @@ export function createDogudoku(shell) {
       try {
         const res = await fetch(new URL('./puzzles.json', import.meta.url));
         if (!res.ok) throw new Error(`puzzles.json: HTTP ${res.status}`);
-        puzzles = await res.json();
+        all = await res.json();
+        picked = null;
+        pick();
         return true;
       } catch (err) {
         console.error(err);
@@ -605,8 +623,9 @@ export function createDogudoku(shell) {
         state: () => ({ solved, hintsUsed, marks: Object.fromEntries(marks), status: $('#dogu-status').textContent, stuck: solved ? [] : stuckMarks(current, marks) }),
         hint: () => hint(),
         tapCell: (r, c) => cycle(r, c),
-        count: () => puzzles.length,
-        free: () => puzzles.filter((p) => p.free).map((p) => p.id),
+        count: () => (pick(), puzzles.length),
+        free: () => (pick(), puzzles.filter((p) => p.free).map((p) => p.id)),
+        sizes: () => (pick(), [...new Set(puzzles.map((p) => p.n))]),
       };
     },
   };

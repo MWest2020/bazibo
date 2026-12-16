@@ -30739,7 +30739,7 @@ def lsp_more(browser, base, problems):
         httpd.shutdown()
 
 
-DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -30812,6 +30812,124 @@ def meer_overlay_ok(page):
     if where(page)[1] and len(card_buttons(page)) == 1:
         page.click("#ov-buttons button")
         page.wait_for_timeout(150)
+
+
+def dogudoku_6plus(browser, base, problems):
+    """Dogudoku from 6 (flag 'dogudoku-6plus', Mark's chat of 16 Dec 2026: "Age 3+. Geen enkel kind snapt dat."), 390x844
+    under the real CSP, a save with stars on two 4x4 puzzles. No full version, flag on: the list starts at 5x5 "vanaf 6
+    jaar", no 4x4 puzzle and four random cards (5x5-8x8), 10 free puzzles (five 5x5), the first 5x5 is marked next and
+    plays, and the 4x4 stars stay in the save; the full version: the first random card plays a 5x5. Leeftijden at 3-5:
+    no tile with the flag on, the tile with it off. Flag off: the list starts at 4x4 "vanaf 3 jaar" as before.
+    Screenshots `shots/dogudoku-6plus-*`."""
+    label = "dogudoku-6plus"
+
+    def save(ages=None, owned=False):
+        settings = {"muted": True, "lang": "nl"}
+        if ages:
+            settings["ages"] = ages
+        return {"version": 1, "games": {"dogudoku": {"stars": {"1": 3, "2": 2}}}, "settings": settings, "purchase": {"owned": owned}}
+
+    def open_page(flag, ages=None, owned=False):
+        ctx = browser.new_context(locale="nl-NL", bypass_csp=owned, **PHONE)  # the app stand-in: the app's CSP, not the site's
+        if owned:
+            ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on({"dogudoku-6plus": flag, "ouders-secties": True, "ouders-leeftijd": True}))
+        ctx.add_init_script(seeded(save(ages, owned)))
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page = ctx.new_page()
+        errors, foreign = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+        start_page(page, base + "/index.html?test", label)
+        return ctx, page, errors, foreign
+
+    def open_list(page):
+        page.locator("#tile-dogudoku").scroll_into_view_if_needed()
+        page.locator("#tile-dogudoku").tap()
+        page.wait_for_selector("#screen-dogudoku-levels.active")
+        page.wait_for_timeout(250)
+
+    heads_js = "[...document.querySelectorAll('#dogu-levels > .menu-head')].map((h) => h.querySelector('.menu-head-name').textContent + ' | ' + (h.querySelector('.menu-age')?.textContent || ''))"
+    for flag in (True, False):
+        ctx, page, errors, foreign = open_page(flag)
+        open_list(page)
+        heads = page.evaluate(heads_js)
+        ids = page.eval_on_selector_all("#dogu-levels .level-cell[data-puzzle]", "els => els.map((e) => +e.dataset.puzzle)")
+        free = page.eval_on_selector_all("#dogu-levels .level-cell[data-puzzle]:not(.locked)", "els => els.map((e) => +e.dataset.puzzle)")
+        cards = page.locator("#dogu-levels .random-btn").count()
+        if flag:
+            page.screenshot(path=str(SHOTS / "dogudoku-6plus-list.png"))
+            if heads[:1] != ["5 bij 5 | vanaf 6 jaar"] or len(heads) != 4:
+                problems.append(f"{label}: the list's sizes are {heads}")
+            if min(ids or [0]) != 13 or len(ids) != 48:
+                problems.append(f"{label}: puzzles {min(ids or [0])}.. ({len(ids)}) in the list, not 13.. (48)")
+            if sorted(free) != [13, 14, 15, 16, 17, 27, 28, 29, 39, 51]:
+                problems.append(f"{label}: free puzzles {sorted(free)}")
+            if cards != 4:
+                problems.append(f"{label}: {cards} random cards, not 4")
+            nxt = page.eval_on_selector_all("#dogu-levels .level-cell.next[data-puzzle]", "els => els.map((e) => +e.dataset.puzzle)")
+            if nxt != [13]:
+                problems.append(f"{label}: next is {nxt}")
+            if page.evaluate("window.__bubbels.dogu.sizes()") != [5, 6, 7, 8]:
+                problems.append(f"{label}: sizes {page.evaluate('window.__bubbels.dogu.sizes()')}")
+            # a 4x4 cannot be opened another way either
+            page.evaluate("window.__bubbels.dogu.play(1)")
+            page.wait_for_timeout(200)
+            if page.evaluate("window.__bubbels.dogu.puzzle()") is not None:
+                problems.append(f"{label}: puzzle 1 (4x4) opened")
+            choose(page, "#dogu-levels .level-cell[data-puzzle='13']")
+            page.wait_for_selector("#screen-dogudoku.active")
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(SHOTS / "dogudoku-6plus-how.png"))
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(200)
+            pz = page.evaluate("window.__bubbels.dogu.puzzle()")
+            if not pz or pz["n"] != 5:
+                problems.append(f"{label}: puzzle 13 opened {pz}")
+            page.screenshot(path=str(SHOTS / "dogudoku-6plus-5x5.png"))
+            stars = page.evaluate("window.__bubbels.save().games.dogudoku.stars")
+            if stars.get("1") != 3 or stars.get("2") != 2:
+                problems.append(f"{label}: the 4x4 stars are gone from the save {stars}")
+        else:
+            if heads[:1] != ["4 bij 4 | vanaf 3 jaar"] or len(heads) != 5 or len(ids) != 60 or cards != 5:
+                problems.append(f"{label}: flag off, the list is not as before {heads} {len(ids)} {cards}")
+            if sorted(free) != [1, 2, 3, 4, 13, 14, 15, 27, 39, 51]:
+                problems.append(f"{label}: flag off, free puzzles {sorted(free)}")
+        bz_done(f"{label} {flag}", page, errors, foreign, problems)
+        ctx.close()
+
+    # the full version, flag on: the first random card is a 5x5
+    ctx, page, errors, foreign = open_page(True, owned=True)
+    page.wait_for_function("window.__bubbels.full()", timeout=8000)
+    open_list(page)
+    page.locator("#dogu-levels .random-btn").first.tap()
+    try:
+        page.wait_for_function("window.__bubbels.dogu.puzzle() && window.__bubbels.dogu.puzzle().random", timeout=15000)
+        if page.evaluate("window.__bubbels.dogu.puzzle()")["random"] != "s5":
+            problems.append(f"{label}: the first random card played {page.evaluate('window.__bubbels.dogu.puzzle()')['random']}")
+    except Exception:
+        problems.append(f"{label}: the first random card played nothing")
+    page.evaluate("window.__bubbels.dogu.playRandom('s4', 1)")
+    page.wait_for_timeout(300)
+    if (page.evaluate("window.__bubbels.dogu.puzzle()") or {}).get("random") == "s4":
+        problems.append(f"{label}: a random 4x4 opened")
+    bz_done(f"{label} owned", page, errors, foreign, problems)
+    ctx.close()
+
+    # Leeftijden at 3-5: no tile with the flag on; with it off the tile is there as before
+    for flag in (True, False):
+        ctx, page, errors, foreign = open_page(flag, ages=["3-5"])
+        shown = page.locator("#tile-dogudoku").is_visible()
+        if flag:
+            page.screenshot(path=str(SHOTS / "dogudoku-6plus-ages-3-5.png"), full_page=True)
+        if shown == flag:
+            problems.append(f"{label}: ages 3-5, flag {flag}: the tile is {'there' if shown else 'gone'}")
+        if not page.locator("#tile-picturedoku").is_visible():
+            problems.append(f"{label}: ages 3-5, flag {flag}: Picturedoku's tile is gone")
+        bz_done(f"{label} 3-5 {flag}", page, errors, foreign, problems)
+        ctx.close()
 
 
 def doku_meer(browser, base, problems):
@@ -31745,6 +31863,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
          "doku-meer": (doku_meer,),
+         "dogudoku-6plus": (dogudoku_6plus,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -31935,6 +32054,7 @@ FULL_RUN = [
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),
     ("doku_meer", doku_meer),
+    ("dogudoku_6plus", dogudoku_6plus),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),
