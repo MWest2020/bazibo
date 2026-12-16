@@ -55,8 +55,10 @@ const PANDA_HEAD = ellipse(50, 36, 21, 19);
 const PANDA_BODY = ellipse(50, 70, 21, 19);
 // Hond
 const DOG_HEAD = ellipse(50, 34, 20, 18);
-const MUZZLE = [50, 42, 10, 6.5];
-const DOG_EAR = 'M39 22C27 16 18 24 20 40C21 52 26 61 32 61C38 60 39 47 37 37Z';
+const MUZZLE = [50, 41.5, 11, 7];
+const NOSE_FROM = onEllipse(...MUZZLE, 252);
+const NOSE_TO = onEllipse(...MUZZLE, 288);
+const DOG_EAR = 'M39 22C27 16 18 24 20 38C21 47 25 53 30 53C35 53 37 45 37 36Z';
 const DOG_BODY = ellipse(50, 69, 19, 19);
 // Vogel
 const BIRD_HEAD = circle(68, 34, 14);
@@ -80,14 +82,14 @@ const SNAIL_BODY = 'M8 81Q12 74 22 74L60 74L66 62C70 52 82 51 86 59C90 68 88 81 
 const OWL = 'M50 14C32 14 22 34 22 56C22 76 34 88 50 88C66 88 78 76 78 56C78 34 68 14 50 14Z';
 // Lieveheersbeestje
 const BUG = ellipse(50, 58, 26, 28);
-const BUG_HEAD = circle(50, 30, 12);
+const BUG_HEAD = circle(50, 28, 13);
 // Olifant
 const ELE_HEAD = circle(66, 38, 16);
 const ELE_BODY = ellipse(40, 56, 27, 19);
 // Vlinder
 const FLY_BODY = rbox(46, 36, 8, 42, 4);
-const FLY_HEAD = circle(50, 28.5, 7.5);
-const FLY_TOP = 'M50 48C38 22 12 15 12 35C12 50 32 57 50 57Z';
+const FLY_HEAD = circle(50, 27, 9);
+const FLY_TOP = 'M50 50C40 26 12 16 12 36C12 51 32 57 50 57Z';
 const FLY_BOTTOM = 'M50 57C34 56 20 66 24 78C27 88 40 85 50 71Z';
 // Boom
 const CROWN = [circle(50, 28, 16), circle(33, 37, 13), circle(67, 37, 13), circle(37, 52, 12), circle(63, 52, 12), circle(50, 54, 12)];
@@ -119,8 +121,7 @@ export const DRAWINGS = [
         { d: KID_HAIR, say: 'hair' },
         { d: KID_BODY, say: 'kidBody' },
         { d: both(clip(capsule([46.5, 49], [27, 60], 4), KID_BODY_SHAPE)), say: 'arms' },
-        { d: KID_SHOES, say: 'shoes' },
-        { d: both(clip(capsule([42, 66], [42, 85], 3.4), [KID_BODY_SHAPE, KID_SHOES])), say: 'legs' },
+        { d: join(both(clip(capsule([42, 66], [42, 85], 3.4), [KID_BODY_SHAPE, KID_SHOES])), KID_SHOES), say: 'legsShoes' },
         { d: eyes(26, 5, 1.8), say: 'eyes' },
         { d: arc(50, 31, 5, 3.6, 20, 160), say: 'smile' },
       ],
@@ -234,7 +235,8 @@ export const DRAWINGS = [
         { d: clip(ribbon([58, 76], [72, 78], [80, 70], [84, 60], 6.5, 4.5), DOG_BODY), say: 'tail' },
         { d: ellipse(...MUZZLE), say: 'muzzle' },
         { d: eyes(28.5, 7.5, 2.4), say: 'eyes' },
-        { d: join(`M${onEllipse(...MUZZLE, 250).join(' ')}Q46.6 40.5 50 40.5Q53.4 40.5 ${onEllipse(...MUZZLE, 290).join(' ')}`, nosey(50, 40.5, 4.5, 1.6)), say: 'noseMouth' },
+        // the nose hangs from the top of the snout (its top is the snout's line), the mouth under it
+        { d: join(`M${NOSE_FROM.join(' ')}Q${NOSE_FROM[0]} 40 50 40Q${NOSE_TO[0]} 40 ${NOSE_TO.join(' ')}`, nosey(50, 40, 4.5, 1.6)), say: 'noseMouth' },
       ],
     },
     {
@@ -350,7 +352,7 @@ export const DRAWINGS = [
         { d: clip(BUG_HEAD, BUG), say: 'bugHead' },
         { d: line([50, 30], [50, 86]), say: 'middleLine' },
         { d: join(circle(38, 47, 4), circle(62, 47, 4), circle(35, 63, 4), circle(65, 63, 4), circle(42, 76, 3.6), circle(58, 76, 3.6)), say: 'spots' },
-        { d: eyes(25, 4.5, 1.6), say: 'eyes' },
+        { d: eyes(22, 4.5, 1.6), say: 'eyes' },
         { d: both(join(clip('M47 22Q44 12 37 10', [BUG_HEAD, circle(35.5, 9.5, 2.2)]), circle(35.5, 9.5, 2.2))), say: 'feelers' },
         { d: both(join(...[[204, 12, 214], [180, 12, 181], [156, 12, 148]].map(([a, len, dir]) => clip(line(onEllipse(50, 58, 22, 24, a), onEllipse(50, 58, 26 + len, 28 + len, dir)), BUG)))), say: 'bugLegs' },
       ],
@@ -379,9 +381,9 @@ export const DRAWINGS = [
         { d: FLY_HEAD, say: 'smallHead' },
         { d: both(clip(FLY_TOP, FLY_BODY)), say: 'topWings' },
         { d: both(clip(FLY_BOTTOM, FLY_BODY)), say: 'bottomWings' },
-        { d: both(join(circle(27, 35, 5), circle(34, 73, 3.5))), say: 'dots' },
+        { d: both(join(circle(26, 36, 4.6), circle(34, 73, 3.5))), say: 'dots' },
         { d: both(join(clip('M47 23Q43 13 36 10', [FLY_HEAD, circle(34.5, 9.5, 2.2)]), circle(34.5, 9.5, 2.2))), say: 'feelers' },
-        { d: join(circle(47.2, 27, 1.1), circle(52.8, 27, 1.1), arc(50, 30.6, 2.6, 1.8, 20, 160)), say: 'happyFace' },
+        { d: join(circle(46.8, 25.5, 1.3), circle(53.2, 25.5, 1.3), arc(50, 30, 3, 2.2, 20, 160)), say: 'happyFace' },
       ],
     },
 ];
