@@ -51,11 +51,13 @@ export function tileSvg() {
 
 /** The how-to picture: the sun's clue, its arrow, the word typed letter by letter on big keys. */
 export function howSvg(lang = 'nl') {
-  const [a, b] = lang === 'en' ? ['s', 'u'] : ['z', 'o'];
-  const keys = ['m', 'n', 'p']; // "zon" and "sun" both end in n
+  const de = lang === 'de'; // German (woorden-de-2): SONNE in capitals, two more squares
+  const [a, b] = lang === 'en' ? ['s', 'u'] : de ? ['S', 'O'] : ['z', 'o'];
+  const keys = de ? ['M', 'N', 'P'] : ['m', 'n', 'p']; // "zon", "sun" and "Sonne" all go on with n
   const s = 40;
   let out = cell(20, 14, s, CLUE) + sun(40, 34, 10) + `<path d="M52 28l6 6-6 6" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
   out += cell(60, 14, s, PAPER, a, true) + cell(100, 14, s, PAPER, b, true) + cell(140, 14, s, PAPER, '');
+  if (de) out += cell(180, 14, s, PAPER, '') + cell(220, 14, s, PAPER, '');
   keys.forEach((ch, k) => {
     out += `<rect x="${170 + k * 42}" y="76" width="36" height="40" rx="8" fill="#ffffff" stroke="${INK}" stroke-width="2.5"/>` +
       `<text x="${188 + k * 42}" y="97" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="800" fill="${INK}" font-family="system-ui, sans-serif">${ch}</text>`;
