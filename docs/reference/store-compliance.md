@@ -24,7 +24,19 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
    No anchor to bazibo.nl on the code cards. Buying on the web is only mentioned outside the apps
    (website, mail).
 5. In the apps, the code cards, the store-claim button and "forget devices" sit behind the parental
-   gate (Apple 1.3, Google Families).
+   gate (required by Apple 1.3 for links and purchases; on Android a choice of ours that Google's
+   Families policy does not demand in this form, kept for one behaviour on both).
+6. **Cross-app and website wording only after a code is in.** Before a code is entered or a
+   purchase made (the paywall, the "Al een code?" field itself) the apps say nothing about where
+   else a code comes from or works; the "10 in Bazibo, 3 in each other app" lines and "Deze
+   Bazibo-code werkt op 3 apparaten in Zirabo" appear only on the card of an entered or claimed
+   code and on the limit message. That keeps them out of reach of "messaging … that lead users to
+   other payment methods" (Play section 4) and "encourage users to use a purchasing method other
+   than in-app purchase" (Apple 3.1.3).
+7. **The limits are for codes only.** The store's own purchase and "Aankoop herstellen" (restore)
+   are never counted or limited: a Play or App Store buyer keeps the full version on every device of
+   their store account however many code devices there are, and a revoked code never relocks a
+   store purchase.
 
 ## Google Play
 
@@ -37,15 +49,21 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
   and 9, alternative billing and external offers, need enrolment; we do not use them.)
 - **Understanding the Payments policy** (answer/10281818), "consumption-only": "Google Play allows
   any app to be consumption-only, even if it is part of a paid service", e.g. "a user could log in when
-  the app opens and access content paid for somewhere else." Entering a code bought elsewhere is that.
+  the app opens and access content paid for somewhere else." Our apps are not consumption-only (they
+  sell through Play Billing too), but the principle that content paid for elsewhere may be accessed
+  in the app is the same; what Play forbids is leading users to the other payment, not honouring it.
   The same page: no direct link to "a webpage that could lead to an alternate payment method";
   "Outside of your app, you are free to communicate with your users about alternative purchase
   options" (the mail, the website).
-- Giving a Play buyer a code for other platforms is not restricted by the policy (it governs how
-  users pay inside the app, and Play does not require parity across platforms: "We do not require
-  parity across platforms").
+- Giving a Play buyer a code for other platforms is not restricted by the policy: it governs how
+  users pay inside the app, not what a purchase gives outside it.
+- Refunds: a refunded or voided Play order's code is revoked (Voided Purchases API, daily on the
+  issuer: `netnl-admin bazibo store-voided`), and no code is given before the app has acknowledged
+  the purchase.
 - Data safety: the store-claim call sends the purchase token and product id to our server (purpose:
-  issuing the code; not linked to the child, no account). Play's Data safety form must say so
+  issuing the code; not linked to the child, no account). The activation and "forget devices" send
+  the code and a random install id made by the app (never a hardware or advertising id), already
+  declared for `'app-code-tellen'`. Play's Data safety form must say so
   **before** `'app-code-ophalen'` goes live (`store/forms.md`).
 
 ## Apple App Store
@@ -60,7 +78,16 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
   your web site, including consumable items in multi-platform games, provided those items are also
   available as in-app purchases within the app." The full version is also an in-app purchase in every
   iOS app that takes a code; giving an App Store buyer their code for our other platforms is the same
-  multiplatform access in the other direction.
+  multiplatform access in the other direction. This is our reading, not a quoted rule: 3.1.3(b)
+  speaks of access on "other platforms or your web site"; a code that also opens our *other* apps
+  goes a step further. Conditions we keep so it stays defensible: every iOS app that takes a code
+  sells the same full version as an in-app purchase (so a future Zirabo iOS app needs its own IAP
+  before it takes codes), no steering (rules 4 and 6), and App Review sees the code field in review
+  notes. If Review objects, the fallback is iOS apps that only take a code bought in that same app
+  or on the web.
+- **Family Sharing**: a family member's transaction (`inAppOwnershipType` `FAMILY_SHARED`) gets no
+  code of its own and a `REVOKE` for it never revokes the purchaser's code; the purchaser's code is
+  theirs to share.
 - **3.1.3 intro / 3.1.1(a)**: apps "cannot, within the app, encourage users to use a purchasing
   method other than in-app purchase" and, outside the United States storefront, may not include
   "buttons, external links, or other calls to action that direct customers to purchasing mechanisms
