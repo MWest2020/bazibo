@@ -351,3 +351,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
   ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the
   last age, full version only, as before. Smoke part `kralen_willekeurig` (forces it on, and off once).
+  `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
+  proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
+  free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example
+  line that draws itself, then a dotted line to draw over (or freely, or with a grid), kind words and never "wrong",
+  then colouring in with Tekenen's paint bucket and brush and keeping the drawing in Tekenen's album
+  ([Leren tekenen](../games/tekenles.md)). Off: no tile, its Plannen / Roadmap line hidden. Smoke parts
+  `tekenles_hidden`, `tekenles_flow` and `tekenles_layouts` (part `tekenles`, the flag forced on).

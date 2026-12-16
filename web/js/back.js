@@ -19,6 +19,7 @@
 //   a Kwartet game (or its pass card)  -> its menu (the game is kept: "keep playing")
 //   a Slangetje round                  -> its menu (the round is kept: "keep playing")
 //   a colouring page                   -> the list of pages (the page is saved)
+//   a Leren tekenen lesson (or a card) -> a card closes; else its menu (the lesson waits: "Verder tekenen")
 //   a drawing                          -> an open row of stamps or mirror choices closes; else
 //                                         "my drawings" (the drawing is saved, or a card asks first)
 //   a Klok kijken round (or its card)  -> its menu (the round is kept: "keep playing")
@@ -89,6 +90,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'kleuren') return 'kleuren-list';
   if (screen === 'kleuren-foto') return 'kleuren-foto-back'; // the print panel back to colouring, else the list
   if (screen === 'tekenen') return 'tekenen-list';
+  if (screen === 'tekenles') return 'tekenles-menu';
   if (screen === 'klok') return 'klok-menu';
   if (screen === 'klok-menu') return 'klok-menu-back';
   if (screen === 'letters') return 'letters-menu';
