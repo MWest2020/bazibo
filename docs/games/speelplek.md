@@ -6,7 +6,8 @@ maar een preview zien" (14 Dec 2026) and his "Hoe staat het met het idee van een
 Only the concept was taken (free play in one world); the places, the art, the names and the way things work are
 our own. Free play: nothing to win, nothing wrong, no score, no timer, nothing spoken, no text needed to play.
 
-Behind the release flag `speelplek`: `'test'` (the acceptance site and PR previews only) until Mark's "live"
+Behind the release flag `speelplek`: `true` (live on bazibo.nl and in the apps) since 16 Dec 2026, on Mark's "Zeker
+goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance only) before
 ([release flags](../reference/release-flags.md)).
 
 ## Playing
