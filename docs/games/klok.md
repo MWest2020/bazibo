@@ -107,3 +107,31 @@ proves every question of every kind can be finished.
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the bath's feet touch the bath.
+
+## Pictures ('klok-kunst')
+
+Mark, 16 Dec 2026, after playing it: "Die images zijn wat simplistisch. Kun je samen met agy kijken?" Behind the release
+flag `'klok-kunst'` (`'test'`, acceptance only) every picture of the game is redrawn in `web/games/klok/klok-kunst.js`;
+`art.js` hands each drawing to it while the flag is on and draws exactly what it always drew while it is off.
+
+- How: the pictures rendered (`tools/kunst_shots.py --only klok`, with and without `--flag klok-kunst`) and the play
+  screens at 390x844; Gemini (agy) gave a critique of the old ones and a reference sheet of scenes (concepts only, no
+  pixels taken), then judged the before/after sheet; its real defects were fixed (a spoon upside down, lines poking
+  out beside things, a moon badge too thin, a sandwich that did not read, sauce that looked like a face).
+- The clock: alarm bells on stems, feet, a light edge on the rim; dots for the minutes, pills for each five minutes,
+  12, 3, 6 and 9 a little bigger. The hands differ in shape and length as well as colour, so a colour-blind child tells
+  them apart: the hour hand a short, wide orange leaf whose tip (44 from the centre) stops before the numbers (56), the
+  minute hand a long, slim blue arrow that reaches the minute marks (79.5); `HANDS` in `klok-kunst.js`, inside
+  `HOUR_REACH` (55) in `time.js`, so dragging picks the hands as before. The numbers stay on top with a halo.
+- The small clocks (answers, the cards after a mistake): no bells, a bigger face, bigger numbers (all twelve, one
+  size), thicker hands, the sun or moon as a badge at the top right.
+- Dagritme: seven scenes on a disc coloured by the time of day: breakfast (porridge, a mug, the morning sun), school (a
+  school bag with a pencil and a notebook), lunch (a sandwich and an apple), playing outside (a ball over a hill, a
+  kite, daisies), dinner (spaghetti, broccoli, steam, a fork, the first stars), the bath (foam, a duck, the tap) and
+  bed (a bed under the moon and stars; the old "zzz" letters are gone: no words in a picture).
+- The menu pictures in one family (the mouse arrow of Zet de klok is a turning arrow now, the question mark is
+  drawn); the digital and alarm clocks with rounded segments, a bit of room around the digits and no unlit segments (at
+  a small size a 0 read as an 8); the strip of the day with hills, the rising and setting sun behind them and a frame
+  on the part asked about.
+- Same viewBoxes, ids and classes as before (`tests/klok-kunst.test.js`); the home tile stays the old clock until the
+  flag is live (`tools/gen-tile-art.mjs` draws it with the flag off). Smoke part `klok-kunst` (`klok_kunst`) plays it with the flag on.

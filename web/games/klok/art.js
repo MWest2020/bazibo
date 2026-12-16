@@ -4,6 +4,7 @@
 // them (setHands); the small clocks for answers and the home tile are plain strings.
 import { hourAngle, minuteAngle, isDay, DAY_PARTS } from './time.js';
 import { isOn } from '../../js/release.js';
+import { clockSvg2, dayPartSvg2, modeSvg2, SCENES, dayStripSvg2, digitalSvg2, alarmClockSvg2 } from './klok-kunst.js';
 
 const INK = '#2b2370';
 const RIM = '#5b4bdb';
@@ -11,6 +12,9 @@ const FACE = '#fffaf0';
 const HOUR = '#ff7a3d';
 const MINUTE = '#3b82f6';
 const GOLD = '#ffc531';
+// 'klok-kunst' (Mark, 16 Dec 2026: "Die images zijn wat simplistisch"): the clock, the hands, the daily rhythm's
+// scenes and the menu pictures redrawn (klok-kunst.js); off: every picture exactly as before
+const kunst = () => isOn('klok-kunst');
 
 function ticks() {
   let s = '';
@@ -57,6 +61,7 @@ function bells() {
  * where the hands never come.
  */
 export function dayPartSvg(day, cx = 100, cy = -5, r = 12) {
+  if (kunst()) return dayPartSvg2(day);
   const badge = `<circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="#fff" stroke="${INK}" stroke-width="3"/>`;
   if (day) {
     let rays = '';
@@ -91,6 +96,7 @@ const CAP = `<circle cx="100" cy="100" r="8" fill="${GOLD}" stroke="${INK}" stro
  * `dayPart` draws a sun or a moon, `numbers` false leaves the numbers off (tiny clocks).
  */
 export function clockSvg(t, { id = '', dayPart = false, small = false, cls = '' } = {}) {
+  if (kunst()) return clockSvg2(t, { id, dayPart, small, cls });
   return (
     `<svg class="klok-svg ${cls}" viewBox="-10 -24 220 238" aria-hidden="true">` +
     bells() +
@@ -127,6 +133,7 @@ export function tileSvg() {
 
 /** The pictures for the modes in the menu. */
 export function modeSvg(mode) {
+  if (kunst()) return modeSvg2(mode);
   if (mode === 'set') {
     return `<svg viewBox="0 0 70 52" aria-hidden="true"><circle cx="30" cy="27" r="22" fill="${FACE}" stroke="${RIM}" stroke-width="4"/><path d="M30 27 L30 13" stroke="${MINUTE}" stroke-width="4" stroke-linecap="round"/><path d="M30 27 L40 31" stroke="${HOUR}" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="27" r="3" fill="${GOLD}"/><path d="M52 14 l10 6 -5 2 4 8 -3 1 -4 -8 -4 4 z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   }
@@ -163,6 +170,7 @@ const ICONS = {
 };
 
 export function activitySvg(id) {
+  if (kunst()) return `<svg class="klok-activity" viewBox="0 0 80 72" aria-hidden="true">${SCENES[id] || ''}</svg>`;
   // 'kunst-polish' (Mark, 11 Dec 2026: "Iets meer refined images"): the bath's feet hung under it with a gap
   const art = isOn('kunst-polish') && id === 'bath' ? ICONS.bath.replace('M14 64 l-3 6 M66 64 l3 6', 'M16 57 l-4 11 M64 57 l4 11') : ICONS[id];
   return `<svg class="klok-activity" viewBox="0 0 80 72" aria-hidden="true">${art || ''}</svg>`;
@@ -233,6 +241,7 @@ function digitsInner(text, { off = true, colonCls = '' } = {}) {
  * the colon blink calmly (CSS, only on the big clock).
  */
 export function digitalSvg(text, { blink = false, cls = '', labels = null } = {}) {
+  if (kunst()) return digitalSvg2(text, { blink, cls, labels });
   const extra = labels ? 22 : 0; // a line under the digits: "uur" and "minuten"
   const words = labels
     ? `<text x="54" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[0]}</text>` +
@@ -254,6 +263,7 @@ export function digitalSvg(text, { blink = false, cls = '', labels = null } = {}
  * times to point at ({ t, text, good }).
  */
 export function dayStripSvg({ part = null, marks = [] } = {}) {
+  if (kunst()) return dayStripSvg2({ part, marks });
   const W = 288;
   const X = (t) => 6 + (t / 1440) * W;
   const fills = { night: '#3b3486', morning: '#ffe7a3', afternoon: '#bfe3ff', evening: '#ffb98a' };
@@ -320,6 +330,7 @@ function alarmBells(cx, cy, s = 1) {
  * (CSS class `ringing` on a parent; never with reduced motion).
  */
 export function alarmClockSvg(text, { labels = null, cls = '' } = {}) {
+  if (kunst()) return alarmClockSvg2(text, { labels, cls });
   const extra = labels ? 22 : 0;
   const words = labels
     ? `<text x="54" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[0]}</text>` +

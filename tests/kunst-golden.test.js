@@ -14,12 +14,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { RELEASE, useFlags } from '../web/js/release.js';
 import { catalog } from '../tools/kunst-catalog.js';
 
+// 'klok-kunst' (Klok kijken redrawn) pinned off: klok/act.bath here is the kunst-polish bath, whatever that flag says
 const DIR = new URL('./golden/kunst/', import.meta.url);
 const book = JSON.parse(readFileSync(new URL('kunst.json', DIR), 'utf8'));
 const hash = (svg) => createHash('sha256').update(svg).digest('hex').slice(0, 16);
 const file = (key) => `${key.replace('/', '.')}.png`;
 
-useFlags({ ...RELEASE, 'kunst-polish': true });
+useFlags({ ...RELEASE, 'kunst-polish': true, 'klok-kunst': false });
 const list = await catalog(new URL('../web', import.meta.url).href);
 const byKey = new Map(list.map((e) => [`${e.game}/${e.id}`, e]));
 
@@ -36,7 +37,7 @@ test('every redrawn picture has a golden PNG, made from the picture as it is now
 
 test('the list holds exactly the pictures the flag changes (a picture redrawn behind it and not listed fails here)', () => {
   const draw = (on) => {
-    useFlags({ ...RELEASE, 'kunst-polish': on });
+    useFlags({ ...RELEASE, 'kunst-polish': on, 'klok-kunst': false });
     return new Map(list.filter((e) => typeof e.fn === 'function').map((e) => [`${e.game}/${e.id}`, e.fn()]));
   };
   const off = draw(false);
@@ -46,9 +47,9 @@ test('the list holds exactly the pictures the flag changes (a picture redrawn be
 });
 
 test('every redrawn picture differs from what players see with the flag off, and nothing else is kept', () => {
-  useFlags({ ...RELEASE, 'kunst-polish': false });
+  useFlags({ ...RELEASE, 'kunst-polish': false, 'klok-kunst': false });
   const same = book.pictures.filter((key) => hash(byKey.get(key).fn()) === book.hashes[key]);
-  useFlags({ ...RELEASE, 'kunst-polish': true });
+  useFlags({ ...RELEASE, 'kunst-polish': true, 'klok-kunst': false });
   assert.deepEqual(same, [], 'a golden picture that the flag does not change belongs in no list');
   const pngs = readdirSync(DIR).filter((f) => f.endsWith('.png'));
   assert.deepEqual(pngs.filter((f) => !book.pictures.some((k) => file(k) === f)), []);
