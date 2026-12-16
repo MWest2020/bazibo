@@ -1,7 +1,8 @@
 # Leren tekenen / Learn to draw
 
 Draw a picture step by step, then colour it in. In `web/games/tekenles/`, in Creatief right after Tekenen.
-Behind the release flag `'tekenles'` (`'test'`: on the acceptance site and the PR previews only).
+Behind the release flag `'tekenles'`: `true` (live on bazibo.nl and in the apps) since 16 Dec 2026, on Mark's "ja, zet live";
+`'test'` (acceptance site and PR previews only) from 15 Dec 2026.
 
 Mark, 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the proposal of 14 Dec 2026 (Bazibo Draw, a separate
 drawing app "vooral leren tekenen. hoe teken je een mannetje, een panda, een auto ... en dan verschillende

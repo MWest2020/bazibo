@@ -371,7 +371,7 @@ test('a game in Creatief, next to Tekenen, loaded on demand; its screens in inde
   assert.deepEqual(PLAY_LINES.tekenles, ['#tl-status', '#tl-cheer'], 'Voorlezen reads the step and the kind words');
 });
 
-test('release flag: tekenles is a preview (test) until Mark says live; off for players and in the apps', () => {
+test('release flag: tekenles is live (true, or false after a kill; as a preview it was off for players and in the apps)', () => {
   assert.ok([true, false, 'test'].includes(RELEASE.tekenles));
   if (RELEASE.tekenles === 'test') {
     assert.equal(released('tekenles'), false, 'not on bazibo.nl or in the apps');

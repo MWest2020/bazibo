@@ -108,10 +108,10 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // 'test' (Mark, 6 Dec 2026: "ik zeg niets live voor ik niets ervan zie op de accept pages"): on in
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
-// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); tekenles (Leren tekenen)
-// is a preview (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!"); codeer (Code) a preview of 15 Dec 2026.
+// line that the iOS app takes a code waits for Apple's approval of the version that does (#163); codeer (Code) a
+// preview of 15 Dec 2026.
 // speelplek (Speelplek) a preview of 16 Dec 2026 (#369).
-const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'tekenles', 'codeer', 'speelplek'];
+const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'codeer', 'speelplek'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -173,8 +173,9 @@ const LIVE_15_DEC_BATCH2 = ['ouders-speeltijd', 'ouders-gratis', 'tafels-vraag',
 const LIVE_15_DEC_EVENING = ['tafels', 'taal-fr', 'taal-es'];
 
 // Live on 16 Dec 2026: the rest of the word games in German (#456, #457) on Mark's "woorden-de-2 live" (mail of 16 Dec 2026),
-// Leeftijden for parents (#454) on his "ouders-leeftijd live" (mail of 16 Dec 2026, 10:51).
-const LIVE_16_DEC = ['woorden-de-2', 'ouders-leeftijd'];
+// Leeftijden for parents (#454) on his "ouders-leeftijd live" (mail of 16 Dec 2026, 10:51), Leren tekenen (#452, its
+// drawings redrawn in #461) on his "ja, zet live" (16 Dec 2026).
+const LIVE_16_DEC = ['woorden-de-2', 'ouders-leeftijd', 'tekenles'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15 and 16 Dec 2026 are true (or false after a kill)", () => {
   for (const f of [...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);

@@ -379,7 +379,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
-  `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
+  `true` since 16 Dec 2026 (Mark's "ja, zet live", with the drawings redrawn in #461), `'test'` from 15 Dec 2026 (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
   proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
   free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example
   line that draws itself, then a dotted line to draw over (or freely, or with a grid), kind words and never "wrong",
