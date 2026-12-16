@@ -45,7 +45,7 @@ export const FLAG_AGES = Object.freeze({
 export function gameAges(id, on = isOn) {
   const f = Object.hasOwn(FLAG_AGES, id) ? FLAG_AGES[id] : null;
   if (f && on(f.flag)) return f.ages;
-  if (f?.off) return f.off;
+  if (f && Object.hasOwn(f, 'off')) return f.off;
   return GAME_AGES[id] ?? null;
 }
 

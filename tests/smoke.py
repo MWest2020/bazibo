@@ -30928,6 +30928,8 @@ def dogudoku_6plus(browser, base, problems):
         shown = page.locator("#tile-dogudoku").is_visible()
         if flag:
             page.screenshot(path=str(SHOTS / "dogudoku-6plus-ages-3-5.png"), full_page=True)
+        if not page.locator("#tile-picturedoku").is_visible():
+            problems.append(f"{label}: ages 3-5, flag {flag}: Picturedoku's tile is gone")
         if not shown:
             problems.append(f"{label}: ages 3-5, flag {flag}: the tile is gone")
         else:
@@ -30936,8 +30938,6 @@ def dogudoku_6plus(browser, base, problems):
             want = ["5 bij 5"] if flag else ["4 bij 4", "5 bij 5"]
             if vis != want:
                 problems.append(f"{label}: ages 3-5, flag {flag}: the list shows {vis}, not {want}")
-        if not page.locator("#tile-picturedoku").is_visible():
-            problems.append(f"{label}: ages 3-5, flag {flag}: Picturedoku's tile is gone")
         bz_done(f"{label} 3-5 {flag}", page, errors, foreign, problems)
         ctx.close()
 
