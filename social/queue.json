@@ -253,6 +253,30 @@
       "posted_at": null
     },
     {
+      "id": "dec-16-appstore",
+      "title": "Bazibo nu in de App Store",
+      "kind": "release",
+      "not_before": "2026-12-16",
+      "status": "draft",
+      "lint_allow": [
+        "price or buying"
+      ],
+      "note": "Akkoord van Mark op 16 december 2026, in de codeersessie: \"doe de insta post. ik zie bazibo in de store\". Bazibo staat sinds de goedkeuring van Apple (DSA, aanbiedersgegevens) in de App Store in Nederland en België, versie 1.19.2 (https://apps.apple.com/nl/app/bazibo-kids-learning-games/id6842174422). Het bijschrift is de tekst die Mark goedkeurde, letterlijk; daarom mag de prijs erin (€ 1), net als in 03-ouders. Carrousel van 2 op donkerblauw (de post ervoor, dec-14-kerstsfeer, was crème): een zelf getekende telefoon met het beginscherm en een zelf getekende tablet met Mijn tuintje, geen foto's of logo's van Apple en geen App Store-badge. De schermafbeeldingen zijn van een kopie van productie 2dafa9e8, lokaal geserveerd, als gratis versie in de iPhone-app (dus met slotjes op wat je met € 1 opent); de kerstsneeuw staat erop, want die zit ook in versie 1.19.2. Geplaatst met post-now op Marks woord, niet in de ronde.",
+      "caption": "Bazibo staat nu ook in de App Store, voor iPhone en iPad.\n\nDezelfde rustige spelletjes als op bazibo.nl, nu als app: zonder reclame, zonder account en zonder tracking. Elk spel heeft een gratis deel. Met € 1, één keer, gaat alles open.\n\nHeb je al een Bazibo-code van de website? Die werkt ook in de app (Instellingen › Al een code?).\n\nZoek \"Bazibo\" in de App Store, of kijk op bazibo.nl.\n\nWe horen graag hoe het bevalt. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #appstore #iphone #ipad #leerspelletjes #kinderspelletjes #zonderreclame #spelenderwijsleren",
+      "images": [
+        {
+          "file": "dec-16-appstore/1.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop Nu in de App Store. Daaronder: Voor iPhone en iPad. Dezelfde rustige spelletjes als op bazibo.nl, nu als app. Rechts een getekende telefoon met het beginscherm van de Bazibo-app: een kerstslinger met gekleurde lampjes, het logo met een sneeuwkapje, de regel Spelen en leren, zonder reclame, de knop Mijn spelletjes kiezen en speltegels onder Leren, zoals Klok kijken, Letters, Egeltje, Tafels en Winkeltje, met vallende sneeuwvlokjes. Onderaan: Zoek Bazibo in de App Store, en bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-16-appstore/2.jpg",
+          "alt": "Donkerblauwe afbeelding met de kop € 1 voor alles, geen reclame. Daaronder: Elk spel heeft een gratis deel. Met € 1, één keer, gaat alles open. Zonder account en zonder tracking. In het midden een getekende tablet met Mijn tuintje in de Bazibo-app: een tuin met een pad en een hek met sneeuw, een tulp, een madeliefje, een zonnebloem, een struik, een merel en een egel, en de zin De egel staat in de tuin. Daaronder diertjes om te kiezen, zoals Egel, Vlinder en Konijn; een paar hebben een slotje. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",

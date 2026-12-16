@@ -379,14 +379,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
-  `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
+  `true` since 16 Dec 2026 (Mark's "ja, zet live", with the drawings redrawn in #461), `'test'` from 15 Dec 2026 (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
   proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
   free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example
   line that draws itself, then a dotted line to draw over (or freely, or with a grid), kind words and never "wrong",
   then colouring in with Tekenen's paint bucket and brush and keeping the drawing in Tekenen's album
   ([Leren tekenen](../games/tekenles.md)). Off: no tile, its Plannen / Roadmap line hidden. Smoke parts
   `tekenles_hidden`, `tekenles_flow` and `tekenles_layouts` (part `tekenles`, the flag forced on).
-  `'test'` since 16 Dec 2026, waiting for Mark's "live" (#369, lesson 4 of the competitor analysis of 12 Dec 2026; his
+  `true` since 16 Dec 2026 (Mark's "Zeker goed voor nu … Mag live.", mail of 16 Dec 2026, 18:01), `'test'` from 16 Dec 2026 (#369, lesson 4 of the competitor analysis of 12 Dec 2026; his
   "ja, laat maar een preview zien", 14 Dec 2026, and "Hoe staat het met het idee van een vrije speelplek?", 16 Dec 2026):
   `'speelplek'`, the game Speelplek / Play Spot in Creatief: a calm open place without a goal where Blokje, Bol and Punt
   and the things are dragged or tapped into place, put on a plate, in a pot, in the fridge or on a friend's head, what
@@ -404,3 +404,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   ([Klok kijken](../games/klok.md#pictures-klok-kunst)). Off: every picture exactly as before; the home tile stays
   the old clock either way (`tools/gen-tile-art.mjs` draws it with the flag off). `tests/klok-kunst.test.js`; smoke
   part `klok-kunst` (`klok_kunst`, the flag forced on).
+  `'test'` since 16 Dec 2026, waiting for Mark's "live" (his chat of 16 Dec 2026: "Dogudoku is nu vet verwarrend. Age 3+.
+  Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker niet weghalen."):
+  `'dogudoku-6plus'`, Dogudoku from 6: the game for 6-10 (`FLAG_AGES` in `web/js/ages.js`: hidden for a parent's 3-5),
+  the 4×4 with bushes no longer offered (no 4×4 puzzle or random card in the list, none opens), the list from 5×5
+  ("vanaf 6 jaar"), the 5×5 to 8×8 boards exactly as they were, and still 10 free puzzles from 5×5 up (five 5×5, three
+  6×6, one 7×7, one 8×8: `free6plus` in `puzzles.json`, from `npm run puzzles`); stars earned on a 4×4 stay in the save
+  ([Dogudoku](../games/dogudoku.md#from-6-dogudoku-6plus)). Off: everything as before (3-10, the 4×4, the old free
+  ten). Tests `tests/dogudoku-6plus.test.js`; smoke part `dogudoku-6plus` (on and off); the other Dogudoku parts run
+  with it off (`DEFAULTS_OFF` in `tests/smoke.py`). Going live also needs README.md's ages 6-10 with `GAME_AGES`, the
+  store texts' "60 puzzels" as 48 and the website's 4×4 screenshot (the list on the game's page).

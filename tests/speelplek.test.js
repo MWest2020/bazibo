@@ -341,13 +341,13 @@ test('a broken or strange save still opens the place sound', () => {
 
 // ---------- the shell, the flag, the art, the strings ----------
 
-test('the shell knows it: in GAMES, a loader, back to home, no Voorlezen line, behind a release flag on acceptance only', () => {
+test('the shell knows it: in GAMES, a loader, back to home, no Voorlezen line, behind a release flag (live since 16 Dec 2026)', () => {
   assert.ok(GAMES.some((g) => g.id === 'speelplek'));
   assert.equal(typeof LOADERS.speelplek, 'function');
   assert.equal(backAction({ screen: 'speelplek' }), 'speelplek-leave');
   assert.equal(backAction({ screen: 'speelplek', overlay: 'card' }), 'close');
   assert.ok(NO_PLAY_LINE.includes('speelplek'));
-  assert.ok(RELEASE.speelplek === 'test' || RELEASE.speelplek === true || RELEASE.speelplek === false);
+  assert.ok(RELEASE.speelplek === true || RELEASE.speelplek === false, 'live on Mark\'s "Mag live." (16 Dec 2026): true, or false after a kill');
 });
 
 test('no score, no timer, no network, no browser storage, nothing spoken: the code never reaches for them', () => {
