@@ -21,6 +21,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, levelCell } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges, levelShown } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -94,15 +95,17 @@ export function createCodeer(shell) {
     const got = stars();
     let nextFound = false;
     for (const set of SET_IDS) {
-      box.appendChild(menuHead(t(`codeer.set.${set}`), { art: setSvg(set), age: t('codeer.age', { age: SETS[set].age }), cls: 'cd-head' }));
+      const head = menuHead(t(`codeer.set.${set}`), { art: setSvg(set), age: t('codeer.age', { age: SETS[set].age }), cls: 'cd-head' });
+      box.appendChild(head);
       const grid = document.createElement('div');
+      tagAges(SETS[set].age, head, grid); // Leeftijden (ages.js): a set outside a parent's ages hides
       grid.className = 'level-grid cd-grid';
       grid.dataset.set = set;
       for (let n = 1; n <= PUZZLES_PER_SET; n++) {
         const id = `${set}-${n}`;
         const isLocked = locked(set);
         const s = isLocked ? 0 : got[id] || 0;
-        const next = !isLocked && !s && !nextFound;
+        const next = !isLocked && !s && !nextFound && levelShown(SETS[set].age);
         if (next) nextFound = true;
         const b = levelCell({ num: n, stars: s, locked: isLocked, next });
         b.dataset.puzzle = id;

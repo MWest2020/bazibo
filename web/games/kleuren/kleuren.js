@@ -16,6 +16,7 @@ import { renderPalette as renderPaletteButtons } from './colour-in.js';
 import { createFoto, FOTO_FLAG, CAMERA_ART } from './foto.js';
 import { isOn } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -85,10 +86,11 @@ export function createKleuren(shell) {
     return b;
   }
 
-  function section(title, age, cls = '') {
+  function section(title, age, cls = '', from = null) {
     const head = menuHead(title, { age }); // "my pictures" has no age
     const grid = document.createElement('div');
     grid.className = `level-grid kleur-grid ${cls}`;
+    if (from !== null) tagAges(from, head, grid); // Leeftijden (ages.js): a section for older children than a parent's ages hides
     $('#kleur-list').append(head, grid);
     return grid;
   }
@@ -123,12 +125,12 @@ export function createKleuren(shell) {
           );
       }
     }
-    const pics = section(t('kleur.pictures'), t('kleur.picturesAge'));
+    const pics = section(t('kleur.pictures'), t('kleur.picturesAge'), '', 3);
     for (const pic of pictureList()) {
       const key = pictureKey(pic.id);
       pics.appendChild(card(pageFor(key), art[key], () => openPage(key)));
     }
-    const mand = section(t('kleur.mandalas'), t('kleur.mandalasAge'));
+    const mand = section(t('kleur.mandalas'), t('kleur.mandalasAge'), '', 7);
     for (const key of FREE_MANDALA_KEYS) mand.appendChild(card(pageFor(key), art[key], () => openPage(key)));
     const solved = store.loadRandomSolved(meta.id);
     for (const tier of Object.keys(MANDALA_TIERS)) {
@@ -145,6 +147,7 @@ export function createKleuren(shell) {
       });
       c.setAttribute('aria-label', `${t(age === 7 ? 'kleur.newMandala7' : 'kleur.newMandala9')}${owned() ? '' : `, ${t('random.full')}`}`);
       c.dataset.tier = tier;
+      tagAges(age, c); // from 7 or from 9
       mand.appendChild(c);
     }
     if (isOn(FOTO_FLAG)) {

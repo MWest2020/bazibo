@@ -17,6 +17,7 @@ import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
+import { tagAges } from '../../js/ages.js';
 import { isOn } from '../../js/release.js';
 import { getLang } from '../../js/i18n.js';
 
@@ -102,8 +103,9 @@ export function createAfval(shell) {
     box.appendChild(head);
     const got = stars();
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('afval.tierLine', { age: TIERS[tier].age, what: t(`afval.tier.${tier}`) })));
+      const line = box.appendChild(menuLine(t('afval.tierLine', { age: TIERS[tier].age, what: t(`afval.tier.${tier}`) })));
       const grid = document.createElement('div');
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       grid.className = 'level-grid af-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = t('afval.tierLine', { age: TIERS[tier].age, what: t(`afval.tier.${tier}`) });

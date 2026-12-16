@@ -23,6 +23,7 @@ import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges, shownOr } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -135,7 +136,7 @@ export function createDoolhof(shell) {
     }
     const mode = menuMode;
     const got = stars();
-    const rtier = TIER_IDS.includes(lastTier()[mode]) ? lastTier()[mode] : 't1';
+    const rtier = shownOr(TIER_IDS.includes(lastTier()[mode]) ? lastTier()[mode] : 't1', TIER_IDS, (k) => AGES[k]); // Leeftijden: never a level outside a parent's ages
     const rgrid = document.createElement('div');
     rgrid.className = 'level-grid klok-grid';
     rgrid.appendChild(
@@ -152,10 +153,11 @@ export function createDoolhof(shell) {
     );
     box.appendChild(rgrid);
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('doolhof.tierLine', { age: AGES[tier], what: t(`doolhof.tier.${mode}.${tier}`) })));
+      const line = box.appendChild(menuLine(t('doolhof.tierLine', { age: AGES[tier], what: t(`doolhof.tier.${mode}.${tier}`) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = `${mode}-${tier}`;
+      tagAges(AGES[tier], line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${mode}-${tier}-${r}`;
         const isLocked = locked(mode, tier);

@@ -87,6 +87,8 @@ Ages 3-10, in Puzzels right after Treintje.
   the orange ring, then to the win card; a drag into the row; axe), `codeer_sets` (in the full version: a Herhalen
   puzzle and an Als-dan puzzle laid by taps, the count by taps on its number, walked to the win card; every set at
   320x568, 390x844 and sideways; the dark look).
+- Leeftijden (`'ouders-leeftijd'`, `web/js/ages.js`): each set's heading and grid are tagged with its ages (`tagAges`), so
+  a parent's age choice hides the sets outside it; `GAME_AGES.codeer` is 3-10 (README's row).
 - Saved under `games.codeer`: stars per puzzle (`recordStars`, only ever raised), `howSeen` (`how`, `loop`, `hop`)
   and `lastSet`; all shapes `sanitizePayload` already knows. A puzzle in progress is kept in memory only (Verder
   spelen), like Limonade.

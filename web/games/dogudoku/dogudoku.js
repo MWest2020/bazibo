@@ -20,6 +20,7 @@ import { RANDOM_TIERS } from './generate.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges, levelShown } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -96,10 +97,11 @@ export function createDogudoku(shell) {
     box.textContent = '';
     refresh();
     const sizes = [...new Set(puzzles.map((p) => p.n))];
-    const nextOpen = puzzles.find((p) => !progress.stars[p.id] && !locked(p));
+    const nextOpen = puzzles.find((p) => !progress.stars[p.id] && !locked(p) && levelShown(AGE[p.n]));
     for (const n of sizes) {
-      box.appendChild(menuHead(t('dogudoku.size', { n }), { age: t('dogudoku.age', { age: AGE[n] }) }));
+      const head = box.appendChild(menuHead(t('dogudoku.size', { n }), { age: t('dogudoku.age', { age: AGE[n] }) }));
       const grid = document.createElement('div');
+      tagAges(AGE[n], head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
       grid.className = 'level-grid dogu-grid';
       const tier = RANDOM_TIERS.find((x) => x.n === n);
       if (tier) {

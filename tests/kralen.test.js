@@ -150,7 +150,7 @@ test("Willekeurig per age: 'test' until Mark's live; a card per age, 3-5 free li
   assert.match(src, /const WILLEKEURIG = 'kralen-willekeurig';/);
   assert.match(src, /const perAge = \(\) => isOn\(WILLEKEURIG\);/);
   assert.match(src, /if \(perAge\(\) \? locked\(tier\) : !owned\(\)\)/, 'per age as open as the rounds of that age; before, full version only');
-  assert.match(src, /if \(!perAge\(\)\) \{\n\s+const rtier = lastTier\(\);/, 'off: the one card of before');
+  assert.match(src, /if \(!perAge\(\)\) \{\n\s+const rtier = (?:lastTier\(\)|shownOr\(lastTier\(\), TIER_IDS, [^;]+\));/, 'off: the one card of before (with Leeftijden: the last age that shows, ages.js shownOr)');
   assert.match(src, /title: `\$\{t\('kralen\.random'\)\} · \$\{t\(`kralen\.short\.\$\{tier\}`\)\}`,\n\s+locked: locked\(tier\),/);
   assert.equal(meta.isLocked({ tier: 't1' }, false), false, 'Willekeurig 3-5 free, like its rounds');
   assert.equal(meta.isLocked({ tier: 't2' }, false), true);

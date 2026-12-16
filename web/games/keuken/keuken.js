@@ -26,6 +26,7 @@ import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
 import { PEUTERREGEL } from '../../js/peuter.js';
+import { tagAges, shownOr } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -109,7 +110,7 @@ export function createKeuken(shell) {
     box.appendChild(head);
     const got = stars();
     const done = randomDone();
-    const rtier = lastTier();
+    const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
     const rgrid = document.createElement('div');
     rgrid.className = 'level-grid klok-grid';
     rgrid.appendChild(
@@ -126,10 +127,11 @@ export function createKeuken(shell) {
     );
     box.appendChild(rgrid);
     for (const tier of TIER_IDS) {
-      box.appendChild(menuLine(t('keuken.tierLine', { age: TIERS[tier].age, what: t(`keuken.tier.${tier}`) })));
+      const line = box.appendChild(menuLine(t('keuken.tierLine', { age: TIERS[tier].age, what: t(`keuken.tier.${tier}`) })));
       const grid = document.createElement('div');
       grid.className = 'level-grid klok-grid';
       grid.dataset.tier = tier;
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
       for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
         const id = `${tier}-${r}`;
         const isLocked = locked(tier);

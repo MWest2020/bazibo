@@ -28,6 +28,7 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
+import { tagAges } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -190,10 +191,11 @@ export function createKaart(shell) {
         const rounds = roundsOf(pack, tier);
         if (!rounds.length) continue;
         const what = tier === 't3' ? `kaart.tier.t3.${pack.points?.kind === 'sea' ? 'seas' : 'cities'}` : `kaart.tier.${tier}`;
-        tiers.appendChild(menuLine(t('kaart.tierLine', { age: TIERS[tier].age, what: t(what) })));
+        const line = tiers.appendChild(menuLine(t('kaart.tierLine', { age: TIERS[tier].age, what: t(what) })));
         const grid = document.createElement('div');
         grid.className = 'level-grid klok-grid';
         grid.dataset.tier = tier;
+        tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
         rounds.forEach((rd, k) => {
           const r = k + 1;
           const id = roundId(packId, tier, r);
