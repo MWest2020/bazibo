@@ -20,6 +20,8 @@
 import { wordsOf, buildWords, bankRows, BLOCKLIST, BLOCKED_PARTS } from '../letters/bank.js';
 import { olderWordsOf, OLDER_DE_ACCENT } from '../letters/older.js';
 import { DE_PICTURE_WORDS } from '../letters/words-de.js';
+import { FR_PICTURE_WORDS, FR_BUILD, FR_WRITTEN } from '../letters/words-fr.js';
+import { BLOCKLIST_FR, BLOCKED_PARTS_FR } from '../letters/lexicon-fr.js';
 import { alphabetOf, spellableIn, PLAIN } from '../letters/alphabet.js';
 
 /** The eight directions as [row step, column step]. */
@@ -60,7 +62,7 @@ export function dirsFor(tier, round = null) {
   const fresh = { t1: ['S'], t2: ['S'], t3: ['SE', 'NE'], t4: ['W', 'N', 'NW', 'SW'] }[tier];
   return { dirs: T.dirs, fresh };
 }
-export const LANGS = Object.freeze(['nl', 'en', 'de']); // German only with the release flag woorden-de (woordzoeker.js)
+export const LANGS = Object.freeze(['nl', 'en', 'de', 'fr']); // German only with the release flag woorden-de, French with woorden-fr (woordzoeker.js)
 
 /** Stars by the help asked (never time, never a drag that found nothing). */
 export const starsFor = (hints) => (hints === 0 ? 3 : hints === 1 ? 2 : 1);
@@ -136,13 +138,27 @@ export const GRID_BLOCK_DE = Object.freeze([
   // with an umlaut or ß, which a grid only has with 'woorden-de-2' (the language's own letters, alphabet.js)
   'blöd', 'scheiß', 'hölle', 'mörder', 'schädel', 'kötz', 'tötet', 'töten',
 ]);
+/**
+ * On top of GRID_BLOCK in a French puzzle only (release flag woorden-fr), so the Dutch, English and German puzzles
+ * stay exactly as they were: French swearing, rude and teasing words, slurs and scary words a run of letters could
+ * spell, with and without their accents.
+ */
+export const GRID_BLOCK_FR = Object.freeze([
+  'merde', 'pute', 'putain', 'con', 'conne', 'cul', 'bite', 'chier', 'caca', 'pipi', 'zizi', 'nichon', 'salop', 'connard', 'encul', 'nazi',
+  'nègre', 'negre', 'pédé', 'pede', 'foutre', 'nique', 'niqu', 'baise', 'branl', 'couille', 'crotte', 'prout', 'mort', 'tuer', 'sang', 'tombe',
+  'débile', 'debile', 'idiot', 'moche', 'gros', 'vomi', 'diable', 'enfer', 'fesse',
+]);
 const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
+// and the French lexicon's own blocklist and hurtful parts (words of three letters or more; nul and nue are left
+// to whole words, or lune, which reads enul backwards, could not be hidden)
+const GRID_BLOCKED_FR = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_FR, ...BLOCKED_PARTS_FR,
+  ...BLOCKLIST_FR.filter((w) => w.length >= 3 && !['nul', 'nue', 'pet'].includes(w))])];
 const GRID_BLOCKED_DE = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_DE])];
 
 /** Every place in `s` where a GRID_BLOCK word (in German GRID_BLOCK_DE too, or a bank-blocked word) starts, as [index, length]. */
 export function blockedAt(s, lang = 'nl') {
   const out = [];
-  for (const b of lang === 'de' ? GRID_BLOCKED_DE : GRID_BLOCKED) for (let i = s.indexOf(b); i >= 0; i = s.indexOf(b, i + 1)) out.push([i, b.length]);
+  for (const b of lang === 'de' ? GRID_BLOCKED_DE : lang === 'fr' ? GRID_BLOCKED_FR : GRID_BLOCKED) for (let i = s.indexOf(b); i >= 0; i = s.indexOf(b, i + 1)) out.push([i, b.length]);
   for (const p of BLOCKED_PARTS) for (let i = s.indexOf(p); i >= 0; i = s.indexOf(p, i + 1)) out.push([i, p.length]);
   for (let i = 0; i < s.length; i++) {
     for (let n = 3; n <= BLOCK_MAX && i + n <= s.length; n++) if (BLOCKED.has(s.slice(i, i + n))) out.push([i, n]);
@@ -154,7 +170,7 @@ export function blockedAt(s, lang = 'nl') {
  * Does a puzzle in `lang` have the language's accented letters (alphabet.js)? German only with the release
  * flag woorden-de-2 (`accents`; with woorden-de alone a-z exactly as before).
  */
-export const hasAccents = (lang, accents = false) => lang === 'de' && accents === true;
+export const hasAccents = (lang, accents = false) => lang === 'fr' || (lang === 'de' && accents === true); // French always (woorden-fr)
 /** The letters a grid of `lang` may hold: a-z, or with `accents` the language's own (ä ö ü ß). */
 export const gridLetters = (lang, accents = false) => (hasAccents(lang, accents) ? alphabetOf(lang) : PLAIN);
 
@@ -184,15 +200,16 @@ export function wordPool(tier, lang, more = false, accents = false) {
   const fits = (w) => w.length >= T.minLen && w.length <= T.maxLen && w.length <= T.size && usable(w, lang, accents);
   // [word, pic]; German with woorden-de-2 also the pictures whose word has an umlaut or ß (from 6-7 on: 4-5's
   // words are the build list, plain letters for the youngest)
-  const bank = acc ? [...wordsOf(lang, more), ...accentWordsDe(more)] : wordsOf(lang, more);
+  const bank = lang === 'fr' ? FR_PICTURE_WORDS : acc ? [...wordsOf(lang, more), ...accentWordsDe(more)] : wordsOf(lang, more);
   const picOf = new Map(bank.map(([w, p]) => [w, p]));
   let out;
-  if (tier === 't1') out = buildWords(lang, 't2', more).map((w) => ({ word: w, pic: picOf.get(w) }));
+  // French 4-5: the build words without an accent (plain letters for the youngest, and none in the filler)
+  if (tier === 't1') out = (lang === 'fr' ? FR_BUILD.t2.filter((w) => /^[a-z]+$/.test(w)) : buildWords(lang, 't2', more)).map((w) => ({ word: w, pic: picOf.get(w) }));
   else out = bank.map(([w, p]) => ({ word: w, pic: p }));
   if (T.clue === 'word') {
     const known = new Set(out.map((x) => x.word));
-    for (const w of olderWordsOf(lang)) if (!known.has(w)) out.push({ word: w, pic: null });
-    if (acc) for (const w of Object.values(OLDER_DE_ACCENT)) if (!known.has(w)) out.push({ word: w, pic: null });
+    for (const w of lang === 'fr' ? FR_WRITTEN : olderWordsOf(lang)) if (!known.has(w)) out.push({ word: w, pic: null });
+    if (acc && lang === 'de') for (const w of Object.values(OLDER_DE_ACCENT)) if (!known.has(w)) out.push({ word: w, pic: null });
   }
   return out.filter((x) => fits(x.word) && (T.clue === 'word' || x.pic));
 }
@@ -353,10 +370,11 @@ const FILL = {
   nl: 'aaaabbcddeeeeeffgghhiiijkkllmmnnnooopprrrsssttttuuvwz',
   en: 'aaaabbccddeeeeeffgghhiiijkllmmnnnooopprrrsssttttuuvwy',
   de: 'aaaabbcddeeeeeeffgghhhiiiikllmmnnnnooprrrsssstttuuuwz', // no q, x, y, j or v
+  fr: 'aaaabccddeeeeeeffggiiiijllmmnnnoooprrrrsssstttuuuuv', // no h, k, q, w, x, y or z
 };
 // German with woorden-de-2, from 6-7 on: an ä, ö and ü now and then, so the umlaut of a word (KÄSE) is not the
 // one in the grid; never at 4-5, whose words have none
-const FILL_ACCENTS = { de: `${FILL.de}äöü` };
+const FILL_ACCENTS = { de: `${FILL.de}äöü`, fr: `${FILL.fr}ééèàçê` };
 
 /**
  * The direction to try for the k-th word laid: the puzzle's newest direction first (so every puzzle

@@ -27,6 +27,7 @@ import { ALPHABET, buildFor, similar, lookalike, pictureOf, alphabetFor } from '
 import { LONG_WORDS } from '../letters/bank.js';
 import { siblings } from '../letters/alphabet.js';
 import { DE_LONG } from '../letters/words-de.js';
+import { FR_LONG } from '../letters/words-fr.js';
 
 export { hashSeed, starsFor };
 export const MODES = Object.freeze(['abc', 'word', 'count']);
@@ -78,6 +79,7 @@ const PLAIN_NUMBERS = ['6', '0', '10', '20'];
 export function wordList(lang, tier, more = false) {
   if (tier === 't1' || tier === 't2') return [...buildFor(lang, tier, more)];
   if (lang === 'de') return [...DE_LONG]; // German (woorden-de-2): letters/words-de.js
+  if (lang === 'fr') return [...FR_LONG]; // French (woorden-fr): letters/words-fr.js
   return [...(LONG_WORDS[lang] || LONG_WORDS.nl)];
 }
 

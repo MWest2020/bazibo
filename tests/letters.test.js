@@ -446,7 +446,9 @@ test('tap: every letter a-z has a drawn example or is traced, in both languages 
   assert.equal(exampleOf('en', 's').word, 'sun');
   // every letter a tap round can ask is covered; an unknown language falls back to Dutch
   for (const tier of TIER_IDS) for (const l of LETTER_SETS[tier]) assert.ok(l in EXAMPLES.nl && l in EXAMPLES.en);
-  assert.deepEqual(exampleOf('fr', 's'), exampleOf('nl', 's'));
+  assert.deepEqual(exampleOf('es', 's'), exampleOf('nl', 's'));
+  // French has its own (woorden-fr, letters/words-fr.js EXAMPLES_FR)
+  assert.equal(exampleOf('fr', 's').word, 'soleil');
   // German has its own (woorden-de-2, letters/words-de.js EXAMPLES_DE)
   assert.equal(exampleOf('de', 's').word, 'sonne');
 });

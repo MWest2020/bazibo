@@ -98,7 +98,8 @@ export function createWoordzoeker(shell) {
   });
 
   // German words with the release flag woorden-de (#261); without it a German app never shows this game
-  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de') ? 'de' : 'nl');
+  // French words with the release flag woorden-fr (letters/lexicon-fr.js)
+  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de') ? 'de' : getLang() === 'fr' && isOn('woorden-fr') ? 'fr' : 'nl');
   // German nouns are written with a capital: the grid and the words in capitals (HUND, KÄSE; the ß stays ß,
   // letters/alphabet.js), said with one (Hund)
   const big = (x) => (game && wordsInCaps(game.lang) ? caps(x) : x);

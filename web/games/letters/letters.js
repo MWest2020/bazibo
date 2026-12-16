@@ -81,7 +81,7 @@ export function createLetters(shell) {
   const howSeenKey = (mode, up = upper()) => (f45() && mode === 'tap' ? `tap45${up ? 'Up' : ''}` : `${mode}2`);
   /** The picture of a kind of round; letters-45's Kleine letter zoeken shows a capital over small tiles (or the other way round). */
   const artOf = (mode, up = upper()) =>
-    f45() && mode === 'tap' ? modeSvg(mode, up ? { big: 'a', tiles: ['B', 'A', 'K'] } : { big: 'A' }) : modeSvg(mode, { de: getLang() === 'de' && isOn('woorden-de-2') });
+    f45() && mode === 'tap' ? modeSvg(mode, up ? { big: 'a', tiles: ['B', 'A', 'K'] } : { big: 'A' }) : modeSvg(mode, { de: getLang() === 'de' && isOn('woorden-de-2'), fr: getLang() === 'fr' && isOn('woorden-fr') });
   /** Every round of this kind and tier has stars: from then on a menu round is a fresh one (letters-meer). */
   const tierDone = (mode, tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
   const wordsOfRound = (qs) => qs.map((x) => x.word).filter(Boolean);
@@ -281,7 +281,8 @@ export function createLetters(shell) {
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     // German words only with the release flag woorden-de-2 (games.js hiddenForLang hides the game without it)
-    const lang = getLang() === 'de' && !isOn('woorden-de-2') ? 'nl' : getLang();
+    // French words only with the release flag woorden-fr (the same way)
+    const lang = (getLang() === 'de' && !isOn('woorden-de-2')) || (getLang() === 'fr' && !isOn('woorden-fr')) ? 'nl' : getLang();
     const caps = upper() || capsDe(lang, mode); // the case is fixed for the round (tap's tier 3 depends on it)
     // with letters-meer the bigger word lists, and a fresh or random round deals the session's words last
     const key = `${mode}-${tier}:${lang}`;

@@ -217,7 +217,7 @@ test('the flag: woorden-de-2 shows Letters, Zweedse puzzel, Slangetje\'s letters
   for (const id of DE_WORDS_READY_2) {
     assert.equal(hiddenForLang(id, 'de', on), false, id);
     assert.equal(hiddenForLang(id, 'de', () => false), true, id);
-    assert.equal(hiddenForLang(id, 'fr', () => true), true, id);
+    assert.equal(hiddenForLang(id, 'fr', (f) => f !== 'woorden-fr'), true, id);
   }
   assert.equal(hiddenForLang('woordzoeker', 'de', on), true, 'Woordzoeker stays on its own flag');
 });

@@ -19068,7 +19068,7 @@ def secties_fav(browser, base, problems):
 def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
     """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
     turns release flags on for this page (web/js/release.js; main.js reads it only with ?test)."""
-    ctx = browser.new_context(bypass_csp=not csp, locale={"nl": "nl-NL", "de": "de-DE"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+    ctx = browser.new_context(bypass_csp=not csp, locale={"nl": "nl-NL", "de": "de-DE", "fr": "fr-FR", "es": "es-ES"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
                               device_scale_factor=2, is_mobile=touch, has_touch=touch)
     if owned:
         ctx.add_init_script(OWNED_APP)
@@ -27016,6 +27016,84 @@ def woorden_de_2(browser, base, problems):
     ctx.close()
 
 
+def woorden_fr(browser, base, problems):
+    """The word games in French (flag woorden-fr, our own French lexicon, docs/reference/words-fr.md): on a fr-FR
+    device in French with the flag on, Letters, Woordzoeker and Zweedse puzzel have their tiles; Letters' Beginletter
+    and Woordje maken, Woordzoeker's 6-7, Zweedse puzzel's 4-5 and 8-10 (a French written clue in the bar), Slangetje's
+    first letters level (BUS for the egg) and Egeltje's Woordjes each start with French words from the lists, in small
+    letters (Slangetje in capitals as always); an accented tile has its name for screen readers; with the flag off
+    the tiles are gone in French as before. Screenshots shots/woorden-fr-*."""
+    label = "woorden-fr"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="fr", owned=True, release={"woorden-fr": True})
+    shown = page.evaluate(DE_TILES)
+    for g in ("letters", "zweeds", "woordzoeker"):
+        if g not in shown:
+            problems.append(f"{label}: no {g} tile in French with the flag on: {shown}")
+    french = set(page.evaluate("import('./games/letters/words-fr.js').then((m) => m.FR_PICTURE_WORDS.map(([w]) => w))"))
+    lexicon = set(page.evaluate("import('./games/letters/lexicon-fr.js').then((m) => m.LEXICON_FR.map((r) => r[0]))"))
+
+    def card():
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+
+    for rid in ("first-t2-1", "build-t1-1", "middle-t3-1"):
+        page.evaluate(f"window.__bubbels.letters.start('{rid}')")
+        card()
+        st = page.evaluate("window.__bubbels.letters.state()")
+        if st["lang"] != "fr" or any(w not in french for w in st["words"]):
+            problems.append(f"{label} letters {rid}: {st['lang']} {st['words']}")
+        tiles = page.eval_on_selector_all("#letters-options .letters-tile", "els => els.map((e) => [e.textContent.trim(), e.getAttribute('aria-label')])")
+        if not tiles or any(x != x.lower() for x, _ in tiles):
+            problems.append(f"{label} letters {rid}: the tiles are not in small letters: {tiles}")
+        for x, name in tiles:
+            if x in "éèêëàâçùûôîï" and "accent" not in (name or "") and "cédille" not in (name or "") and "tréma" not in (name or ""):
+                problems.append(f"{label} letters {rid}: the tile {x} is named {name!r}")
+        page.screenshot(path=str(SHOTS / f"woorden-fr-letters-{rid}-390x844.png"))
+    for rid in ("t1-1", "t3-1"):
+        page.evaluate(f"window.__bubbels.zweeds.start('{rid}')")
+        card()
+        st = page.evaluate("window.__bubbels.zweeds.state()")
+        words = [w["word"] for w in st["words"]]
+        if st["lang"] != "fr" or any(w not in french and w not in lexicon for w in words):
+            problems.append(f"{label} zweeds {rid}: {st['lang']} {words}")
+        keys = page.eval_on_selector_all("#zw-keys .zw-key[data-ch]", "els => els.map((e) => e.textContent)")
+        if not keys or any(k != k.lower() for k in keys):
+            problems.append(f"{label} zweeds {rid}: the keys are not in small letters: {keys[:8]}")
+        if rid == "t3-1":
+            texts = [k for k, w in enumerate(st["words"]) if not w["pic"]]
+            if texts:
+                page.locator(f"#zw-grid .zw-clue[data-i='{texts[0]}']").tap()
+                page.wait_for_timeout(150)
+                bar = page.inner_text("#zw-bar")
+                if not bar.strip() or "zweeds.clue" in bar:
+                    problems.append(f"{label} zweeds {rid}: the clue bar says {bar!r}")
+        page.screenshot(path=str(SHOTS / f"woorden-fr-zweeds-{rid}-390x844.png"))
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    page.evaluate("window.__bubbels.slang.start(13)")
+    card()
+    st = page.evaluate("window.__bubbels.slang.state()")
+    if st.get("mode") != "letters" or st.get("expected") != "B":
+        problems.append(f"{label} slang 13: {st.get('mode')} expects {st.get('expected')!r} (BUS)")
+    page.screenshot(path=str(SHOTS / "woorden-fr-slang-13-390x844.png"))
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    page.evaluate("window.__bubbels.doolhof.start('word-t1-1')")
+    card()
+    st = page.evaluate("window.__bubbels.doolhof.state()")
+    if st["lang"] != "fr" or st["mode"] != "word":
+        problems.append(f"{label} doolhof word-t1-1: {st['lang']} {st['mode']}")
+    page.screenshot(path=str(SHOTS / "woorden-fr-doolhof-word-t1-1-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="fr", release={"woorden-fr": False})
+    shown = page.evaluate(DE_TILES)
+    if any(g in shown for g in ("letters", "zweeds", "woordzoeker")):
+        problems.append(f"{label}: with the flag off a word game is in the French app: {shown}")
+    ctx.close()
+
 def woordzoeker_flow(browser, base, problems):
     """Woordzoeker at 390x844 by real touch: the tile in Puzzels, 6-7 and older and the random card in
     the fold offering only OK on the web; t1-1 after the how-to card: a drag that finds nothing (only
@@ -31333,7 +31411,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "verhalen-esopet": (verhalen_esopet,),
          "verhalen-omusubi2": (verhalen_omusubi,),
          "verhalen-turns": (verhalen_turns,),
-         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,), "woorden-de-2": (woorden_de_2,),
+         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,), "woorden-de-2": (woorden_de_2,), "woorden-fr": (woorden_fr,),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
          "doku-meer": (doku_meer,),
@@ -31521,6 +31599,7 @@ FULL_RUN = [
     ("woordzoeker_groter", woordzoeker_groter),
     ("woorden_de", woorden_de),
     ("woorden_de_2", woorden_de_2),
+    ("woorden_fr", woorden_fr),
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),

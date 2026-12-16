@@ -41,7 +41,9 @@ word sticks out of its box on the home screen, Settings, Over Bazibo, every game
   letter levels and Egeltje's word rounds are hidden inside those games: their words are Dutch or English, and a
   child learning to read would learn the wrong spelling (the same reasoning as German, `hiddenForLang` in
   `web/js/games.js`, `NO_WORDS_LANGS`). Egeltje's alphabet and counting gardens are the Dutch ones (the same 26
-  letters). Their UI and clue strings are translated already, for when word lists come.
+  letters). Their UI and clue strings are translated already. **French** has its own words since 16 Dec 2026, behind
+  `'woorden-fr'` (`'test'`, `FR_WORDS_READY`): our own French lexicon with French letters (é è ê à ç ...), small
+  letters, French clues ([French words](words-fr.md)). Spanish still waits (what it needs is at the end of that page).
 - **The parents' pages** (privacy, terms, questions, roadmap, the website's game pages) are Dutch and English;
   French and Spanish link the English ones, like German. No search-engine address (`SEO_LANGS` stays nl, en). The
   website names the languages that are on (`siteLangs` in `tools/gen-site.mjs`, by the `taal-*` flags): every game

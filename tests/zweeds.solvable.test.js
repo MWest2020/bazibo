@@ -10,12 +10,12 @@
 //     every word right: nobody is ever stuck.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, PUZZLE_LANGS, ROUNDS_PER_TIER, makePuzzle, menuSeed, rememberWords, emptyFill, typeLetter, helpFor, wordRight, allRight, cellKey, rng } from '../web/games/zweeds/rules.js';
+import { TIERS, tierOf, TIER_IDS, PUZZLE_LANGS, ROUNDS_PER_TIER, makePuzzle, menuSeed, rememberWords, emptyFill, typeLetter, helpFor, wordRight, allRight, cellKey, rng } from '../web/games/zweeds/rules.js';
 
 const SOLVABLE_SEEDS = 200;
 
 function check(p, where) {
-  const T = TIERS[p.tier];
+  const T = tierOf(p.tier, p.lang);
   assert.equal(p.words.length, T.count, where);
   assert.ok(p.w <= T.maxW && p.h <= T.maxH, `${where}: ${p.w}x${p.h}`);
   const grid = Array.from({ length: p.h }, () => Array(p.w).fill(''));

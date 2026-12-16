@@ -241,13 +241,15 @@ test('numbers in words, French and Spanish (the gate in Tafels)', () => {
 });
 
 test('the word games wait for French and Spanish words: no tile, no word rounds', () => {
+  // French has its own words behind woorden-fr (docs/reference/words-fr.md): with every other flag on, still hidden
+  const allBut = (l) => (l === 'fr' ? (f) => f !== 'woorden-fr' : () => true);
   for (const l of NEW) {
-    for (const id of WORD_GAMES) assert.equal(hiddenForLang(id, l, () => true), true, `${l} ${id}`);
-    for (const part of ['slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(part, l, () => true), true, `${l} ${part}`);
+    for (const id of WORD_GAMES) assert.equal(hiddenForLang(id, l, allBut(l)), true, `${l} ${id}`);
+    for (const part of ['slang-letters', 'doolhof-word']) assert.equal(hiddenForLang(part, l, allBut(l)), true, `${l} ${part}`);
     for (const g of GAMES.filter((x) => !WORD_GAMES.includes(x.id))) assert.equal(hiddenForLang(g.id, l), false, `${l} ${g.id}`);
   }
   // German's own words (woorden-de) never show a word game in French or Spanish
-  assert.equal(hiddenForLang('woordzoeker', 'fr', () => true), true);
+  assert.equal(hiddenForLang('woordzoeker', 'fr', (f) => f !== 'woorden-fr'), true);
   assert.equal(hiddenForLang('woordzoeker', 'es', () => true), true);
 });
 

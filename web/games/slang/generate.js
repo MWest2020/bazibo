@@ -30,6 +30,14 @@ export const WORDS_BY_TIER_DE = Object.freeze({
   small: Object.freeze(WITH_DE.filter((w) => lengthDe(w) <= 6)),
   big: Object.freeze(WITH_DE),
 });
+// French (woorden-fr): the same by the French word's length
+const lengthFr = (w) => WORDS[w].fr.length;
+const WITH_FR = Object.keys(WORDS).filter((w) => WORDS[w].fr);
+export const WORDS_BY_TIER_FR = Object.freeze({
+  tiny: Object.freeze(WITH_FR.filter((w) => lengthFr(w) <= 4)),
+  small: Object.freeze(WITH_FR.filter((w) => lengthFr(w) <= 6)),
+  big: Object.freeze(WITH_FR),
+});
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -46,9 +54,9 @@ const pick = (arr, rand) => arr[Math.floor(rand() * arr.length)];
 const between = (lo, hi, rand) => lo + Math.floor(rand() * (hi - lo + 1));
 const longest = (w) => Math.max(WORDS[w].nl.length, WORDS[w].en.length);
 
-function words(tier, rand, de = false) {
-  const byTier = de ? WORDS_BY_TIER_DE : WORDS_BY_TIER;
-  const size = de ? lengthDe : longest;
+function words(tier, rand, lang = 'nl') {
+  const byTier = lang === 'de' ? WORDS_BY_TIER_DE : lang === 'fr' ? WORDS_BY_TIER_FR : WORDS_BY_TIER;
+  const size = lang === 'de' ? lengthDe : lang === 'fr' ? lengthFr : longest;
   const want = tier === 'tiny' ? 1 : tier === 'small' ? between(1, 2, rand) : between(1, 3, rand);
   const out = [];
   let letters = 0;
@@ -88,7 +96,7 @@ export function randomLevel(mode, tier, seed, lang = 'nl') {
   const speed = Math.round((lo + rand() * (hi - lo)) * 10) / 10;
   const level = { id: `r-${mode}-${tier}-${seed >>> 0}`, mode, tier, size: SIZE[tier].slice(), speed, free: false, seed: seed >>> 0 };
   if (mode === 'count') Object.assign(level, counting(tier, rand));
-  else if (mode === 'letters') level.words = words(tier, rand, lang === 'de');
+  else if (mode === 'letters') level.words = words(tier, rand, lang === 'de' || lang === 'fr' ? lang : 'nl');
   else Object.assign(level, colours(tier, rand));
   if (tier === 'big') {
     const layout = between(0, 2, rand); // 0: open board, 1-2: one of the fixed wall layouts
