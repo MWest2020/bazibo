@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c823443df0';
+const VERSION = 'bubbels-9eef47ea3e';
 const ASSETS = [
   './',
   'index.html',
@@ -692,7 +692,7 @@ const HASHES = {
   'games/slang/levels.json': 'dfb60690233cf07e',
   'games/slang/meta.js': '6c9f5bf875e29426',
   'games/slang/generate.js': 'f1691bf08a35d31d',
-  'games/slang/rules.js': '7eaba2fcc3498566',
+  'games/slang/rules.js': 'e4b01b9a5932daf5',
   'games/slang/slang.css': '02adfbdec165ad1e',
   'games/slang/slang.js': 'a77bb54f0d19c40b',
   'games/slang/strings.js': 'c5e3bb8759d36a86',
@@ -738,7 +738,7 @@ const HASHES = {
   'games/klok/time.js': 'df6f28cc0b89a03f',
   'games/letters/alphabet.js': 'f64ec173104d76e5',
   'games/letters/art.js': '76dc1ddb22ee8ca8',
-  'games/letters/bank.js': '29821d33d4da9415',
+  'games/letters/bank.js': '9c705d1400bf3e7a',
   'games/letters/letters.css': '5b880b5f69f7bd24',
   'games/letters/letters.js': '9558c03bf7c120aa',
   'games/letters/lexicon-de.js': 'fc4ba8ca077daa6f',
@@ -747,7 +747,7 @@ const HASHES = {
   'games/letters/older.js': 'd2782c67d87690dc',
   'games/letters/pairs.js': 'ad8dc714b08d063f',
   'games/letters/pairs-de.js': 'aff1536413f912e8',
-  'games/letters/pairs-fr.js': 'e3ed3469a7b6024c',
+  'games/letters/pairs-fr.js': 'eb91f5cffc2a225c',
   'games/letters/pictures.js': '83c643b3d492b177',
   'games/letters/pictures-more.js': 'ad04da4500e9c4a9',
   'games/letters/round.js': 'b02fb945f6f72486',
@@ -843,7 +843,7 @@ const HASHES = {
   'games/verf/verf.js': '1f9d9a9eddc56b6d',
   'games/woordzoeker/art.js': '2f5c68af14f3ce32',
   'games/woordzoeker/meta.js': '663b24ac0ad01dcf',
-  'games/woordzoeker/rules.js': 'd5aea4f1ce43c25e',
+  'games/woordzoeker/rules.js': '6792d82160e0be91',
   'games/woordzoeker/strings.js': '1a5d0ca57fdc784d',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
   'games/woordzoeker/woordzoeker.js': '76fef406936d6a2c',

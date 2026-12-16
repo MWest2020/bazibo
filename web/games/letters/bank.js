@@ -385,9 +385,9 @@ function gapsDe(word) {
 }
 
 // French (the release flag woorden-fr, docs/reference/words-fr.md): letter groups that make one sound together:
-// eau, ou, oi, ai, ei, au, eu, œu, ch, ph, gn, qu, gu, th, ill, the nasal vowels (a vowel before n or m that is
+// euil, ouil, tion, eau, ou, oi, oê, ai, ay, oy, uy, ei, ie, au, eu, œu, ch, ph, gn, qu, gu, th, ill, the nasal vowels (a vowel before n or m that is
 // not followed by a vowel: on, an, en, in, un, ain, ein, oin, ien) and the é of -er and -ez at the end
-const FR_GROUPS = ['eau', 'ill', 'ou', 'oi', 'ai', 'ei', 'au', 'eu', 'œu', 'ch', 'ph', 'gn', 'qu', 'gu', 'th'];
+const FR_GROUPS = ['euil', 'ouil', 'tion', 'eau', 'ill', 'ou', 'oi', 'oê', 'ai', 'ay', 'oy', 'uy', 'ei', 'ie', 'au', 'eu', 'œu', 'ch', 'ph', 'gn', 'qu', 'gu', 'th'];
 
 /** French: the indexes of `word` that may be a gap (never a group above, a doubled letter, a soft c or g, an s between vowels, h, x, y, w, the e before a silent ending). */
 function gapsFr(word) {
@@ -402,11 +402,18 @@ function gapsFr(word) {
       for (let j = k; j >= 0 && (j === k || V.includes(word[j])); j--) out.delete(j);
     }
     if ('cg'.includes(word[k]) && word[k + 1] && 'eiyéèê'.includes(word[k + 1])) out.delete(k);
+    // the e that only softens a g before a, o or u (nageoire, orangeade)
+    if (word[k] === 'g' && word[k + 1] === 'e' && word[k + 2] && 'aouàâôû'.includes(word[k + 2])) out.delete(k + 1);
     if (word[k] === 's' && k > 0 && V.includes(word[k - 1]) && word[k + 1] && V.includes(word[k + 1])) out.delete(k);
     if ('hxyw'.includes(word[k])) out.delete(k);
   }
   // the e before a silent ending (poulet, pieds: the e of -et, -es, -er, -ez) and the e of -ent
   if (/e[tsrzd]$/.test(word)) out.delete(word.length - 2);
+  // the same before a plural s (pieds, poulets), the silent e of -es (pâtes), a silent consonant before a plural
+  // s (dents, gants, doigts) and the g of -gt (doigt)
+  if (/e[trdz]s$/.test(word)) out.delete(word.length - 3);
+  if (/[tdpgcx]s$|es$|gt$/.test(word)) out.delete(word.length - 2);
+  if (/gts$/.test(word)) out.delete(word.length - 3);
   return [...out].sort((a, b) => a - b);
 }
 
@@ -473,7 +480,11 @@ export function plainVowel(lang, word, k) {
   // German: a vowel letter sounds as itself, long or short, except before an r (Tor) or a lengthening h (Kuh)
   if (lang === 'de') return !'rh'.includes(word[k + 1] ?? '#') && !(word[k] === 'e' && k === word.length - 2 && 'lnr'.includes(word.at(-1)));
   // French: only a, i, o and u (an e can sound e, é or è), never before an n or m that makes it nasal, never the u of qu or gu
-  if (lang === 'fr') return 'aiou'.includes(word[k]) && !('nm'.includes(word[k + 1] ?? '#') && !'aeiouéèê'.includes(word[k + 2] ?? '#')) && !'qg'.includes(word[k - 1]);
+  if (lang === 'fr') {
+    const accented = (c) => 'àâçéèêëîïôûù'.includes(c ?? '#');
+    return 'aiou'.includes(word[k]) && !('nm'.includes(word[k + 1] ?? '#') && word[k + 2] !== word[k + 1] && !'aeiouéèê'.includes(word[k + 2] ?? '#')) &&
+      !(word[k] === 'u' && 'qg'.includes(word[k - 1] ?? '#')) && word[k + 1] !== 'y' && !accented(word[k - 1]) && !accented(word[k + 1]);
+  }
   if ('rlwy'.includes(word[k + 1] ?? '#')) return false;
   if (lang === 'en' && (word.endsWith('e') || word === 'bush')) return false;
   if (lang === 'nl' && word.length >= 4 && k === word.length - 2 && word[k] === 'e' && 'lnr'.includes(word.at(-1))) return false;

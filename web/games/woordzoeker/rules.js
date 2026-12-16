@@ -21,6 +21,7 @@ import { wordsOf, buildWords, bankRows, BLOCKLIST, BLOCKED_PARTS } from '../lett
 import { olderWordsOf, OLDER_DE_ACCENT } from '../letters/older.js';
 import { DE_PICTURE_WORDS } from '../letters/words-de.js';
 import { FR_PICTURE_WORDS, FR_BUILD, FR_WRITTEN } from '../letters/words-fr.js';
+import { BLOCKLIST_FR, BLOCKED_PARTS_FR } from '../letters/lexicon-fr.js';
 import { alphabetOf, spellableIn, PLAIN } from '../letters/alphabet.js';
 
 /** The eight directions as [row step, column step]. */
@@ -148,7 +149,10 @@ export const GRID_BLOCK_FR = Object.freeze([
   'débile', 'debile', 'idiot', 'moche', 'gros', 'vomi', 'diable', 'enfer', 'fesse',
 ]);
 const GRID_BLOCKED = [...new Set(GRID_BLOCK)];
-const GRID_BLOCKED_FR = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_FR])];
+// and the French lexicon's own blocklist and hurtful parts (words of three letters or more; nul and nue are left
+// to whole words, or lune, which reads enul backwards, could not be hidden)
+const GRID_BLOCKED_FR = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_FR, ...BLOCKED_PARTS_FR,
+  ...BLOCKLIST_FR.filter((w) => w.length >= 3 && !['nul', 'nue', 'pet'].includes(w))])];
 const GRID_BLOCKED_DE = [...new Set([...GRID_BLOCK, ...GRID_BLOCK_DE])];
 
 /** Every place in `s` where a GRID_BLOCK word (in German GRID_BLOCK_DE too, or a bank-blocked word) starts, as [index, length]. */
@@ -199,7 +203,8 @@ export function wordPool(tier, lang, more = false, accents = false) {
   const bank = lang === 'fr' ? FR_PICTURE_WORDS : acc ? [...wordsOf(lang, more), ...accentWordsDe(more)] : wordsOf(lang, more);
   const picOf = new Map(bank.map(([w, p]) => [w, p]));
   let out;
-  if (tier === 't1') out = (lang === 'fr' ? FR_BUILD.t2 : buildWords(lang, 't2', more)).map((w) => ({ word: w, pic: picOf.get(w) }));
+  // French 4-5: the build words without an accent (plain letters for the youngest, and none in the filler)
+  if (tier === 't1') out = (lang === 'fr' ? FR_BUILD.t2.filter((w) => /^[a-z]+$/.test(w)) : buildWords(lang, 't2', more)).map((w) => ({ word: w, pic: picOf.get(w) }));
   else out = bank.map(([w, p]) => ({ word: w, pic: p }));
   if (T.clue === 'word') {
     const known = new Set(out.map((x) => x.word));
@@ -365,7 +370,7 @@ const FILL = {
   nl: 'aaaabbcddeeeeeffgghhiiijkkllmmnnnooopprrrsssttttuuvwz',
   en: 'aaaabbccddeeeeeffgghhiiijkllmmnnnooopprrrsssttttuuvwy',
   de: 'aaaabbcddeeeeeeffgghhhiiiikllmmnnnnooprrrsssstttuuuwz', // no q, x, y, j or v
-  fr: 'aaaabccddeeeeeeffgghiiiijllmmnnnoooprrrrsssstttuuuuv', // no h, k, q, w, x, y or z
+  fr: 'aaaabccddeeeeeeffggiiiijllmmnnnoooprrrrsssstttuuuuv', // no h, k, q, w, x, y or z
 };
 // German with woorden-de-2, from 6-7 on: an ä, ö and ü now and then, so the umlaut of a word (KÄSE) is not the
 // one in the grid; never at 4-5, whose words have none

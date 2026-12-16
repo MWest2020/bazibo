@@ -103,7 +103,10 @@ English keep exactly a-z: every Dutch and English round, puzzle and garden is by
   letters that sound alike, `confusable`), and never in the easiest tier of any game (Egeltje's tier 1,
   Zweedse puzzel's 4-7 keys, Woordzoeker's 4-5 grid has no umlaut at all). Only the older tiers put one next to the
   other as a look-alike: Kleine letter zoeken's tier 3, Egeltje's tiers 2-3, Zweedse puzzel's 8-10 keys (Käse:
-  an a key next to the ä). ß also looks like a B, so ß and b are look-alikes too.
+  an a key next to the ä). ß also looks like a B, so ß and b are look-alikes too. ä also sounds like e (Käse, Fächer) and ß
+  like s, z or c, so those are never offered for each other in a word either (`CONFUSABLE_DE`, the review of #457).
+  The capital-ß choice was checked with agy as a German primary-school teacher (the review of #457): FUß is the
+  least harmful for Grundschule children; SS teaches the wrong ss/ß rule, ẞ is not taught and looks like a B.
 - **Capitals and ß.** German words are in capitals, and **ß stays ß** in them (FUß, STRAßE, KÄSE), never SS or
   ẞ. Why: German primary schools teach ß as a letter of its own that has no capital partner (it never starts a
   word, so the school alphabet and the sound charts show it as a small letter only); the capital ẞ is allowed in

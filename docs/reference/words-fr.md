@@ -85,10 +85,12 @@ branches):
   ph, gn, qu, gu, th, a silent h (hibou), ou, oi, ai, au, eau, eu, œ, a nasal start (enfant, ongle), a soft c or g
   (cerise, girafe), an e that sounds è (escargot), x, y, w, k. Letters a child cannot hear apart at the start are
   never offered side by side (`CONFUSABLE_FR`: c/k/q, s/c/ç, z/s, g/j, f/v, b/p, d/t, i/y, and every accent sibling).
-- **Middenletter** never leaves out half of a group that makes one sound (`gapsOf`: eau, ill, ou, oi, ai, ei, au, eu,
-  œu, ch, ph, gn, qu, gu, th, a nasal vowel with its n or m), a doubled letter, a soft c or g, an s between vowels
-  (it sounds z), h, x, y, w, or the e before a silent ending (poulet, -es, -er, -ez). The last letter is never a gap,
-  so a silent ending is never asked. Tier 1 only a plain a, i, o or u (an e can sound e, é or è).
+- **Middenletter** never leaves out half of a group that makes one sound (`gapsOf`: euil, ouil, tion, eau, ill, ou,
+  oi, oê, ai, ay, oy, uy, ei, ie, au, eu, œu, ch, ph, gn, qu, gu, th, a nasal vowel with its n or m), a doubled letter,
+  a soft c or g and the e that softens a g (nageoire), an s between vowels (it sounds z), h, x, y, w, the e before a
+  silent ending (poulet, -es, -er, -ez, also before a plural s: pieds), a silent consonant before a plural s (dents,
+  doigts) or the g of -gt (doigt). The last letter is never a gap, so a silent ending is never asked. Tier 1 only a
+  plain a, i, o or u (an e can sound e, é or è), never next to an accented vowel, never the u of qu or gu.
 - **Pairs:** a letter that would spell another word is never offered (pomme: no g for gomme; poule: no b for
   boule; sac: no l for lac). [`pairs-fr.js`](../../web/games/letters/pairs-fr.js) is written by
   [`tools/gen-word-pairs-fr.mjs`](../../tools/gen-word-pairs-fr.mjs) (`--check` in `npm test`) from words that are all

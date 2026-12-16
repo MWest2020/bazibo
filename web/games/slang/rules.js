@@ -67,7 +67,8 @@ export const WORDS = Object.freeze({
  * letters each heard; every other language and picture as the level has them.
  */
 export const SWAP_FR = Object.freeze({ egg: 'bus' });
-export const levelWords = (level, lang) => (lang === 'fr' ? (level.words || []).map((w) => (SWAP_FR[w] && !WORDS[w]?.fr ? SWAP_FR[w] : w)) : level.words || []);
+export const levelWords = (level, lang) =>
+  lang === 'fr' ? (level.words || []).map((w) => (SWAP_FR[w] && !WORDS[w]?.fr && !(level.words || []).includes(SWAP_FR[w]) ? SWAP_FR[w] : w)) : level.words || [];
 export const spellable = (level, lang) => !['de', 'fr'].includes(lang) || levelWords(level, lang).every((w) => WORDS[w]?.[lang]);
 
 export const tierOf = (level) => TIERS[level.tier] || TIERS.tiny;

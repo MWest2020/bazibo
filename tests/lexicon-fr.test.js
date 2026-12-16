@@ -151,6 +151,10 @@ test('French phonics: starts, gaps and tier-1 vowels', () => {
   assert.deepEqual(gapsOf('fr', 'vache'), [1]);
   assert.deepEqual(gapsOf('fr', 'rose'), [1]);
   assert.ok(gapsOf('fr', 'château').includes(2), 'â is a sound of its own');
+  // silent endings, also before a plural s, and the groups the review of #458 named
+  for (const w of ['pieds', 'dents', 'gants', 'doigt', 'doigts', 'poêle', 'noyau']) assert.deepEqual(gapsOf('fr', w).filter((k) => 'tdgpeoêiy'.includes(w[k]) && k >= w.length - 3), [], w);
+  assert.ok(!gapsOf('fr', 'écureuil').includes(6) && !gapsOf('fr', 'station').includes(4), 'euil, tion');
+  assert.ok(plainVowel('fr', 'gomme', 1) && !plainVowel('fr', 'poêle', 1), 'a doubled m is no nasal; never next to an accented vowel');
   assert.ok(plainVowel('fr', 'sac', 1) && plainVowel('fr', 'lune', 1) && !plainVowel('fr', 'sel', 1) && !plainVowel('fr', 'lapin', 3));
   assert.ok(confusable('fr', 'e').includes('é') && confusable('fr', 'c').includes('ç') && confusable('fr', 's').includes('ç'));
 });
