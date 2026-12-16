@@ -1,0 +1,188 @@
+# Everyday French words that are not in the lexicon (lexicon-fr.js), written by us for Bazibo (CC0 1.0): function
+# words, verbs and their common forms, adjectives, short nouns and names of things. Lowercase, French's letters with
+# their accents. Only used by tools/gen-word-pairs-fr.mjs to find the other words a wrong letter would spell (sac: no
+# l for lac); never shipped. Add a word when a reviewer finds a pair that is missing.
+le la les un une des de du au aux et ou où à en dans sur sous par pour avec sans chez vers entre contre avant après
+je tu il elle on nous vous ils elles me te se lui leur moi toi soi eux ce cet cette ces mon ton son ma ta sa mes tes ses
+nos vos notre votre qui que quoi dont quel quelle quels quelles ne pas plus rien jamais oui non si bien mal très trop peu
+tout tous toute toutes même autre autres car mais donc or ni comme quand puis alors aussi encore déjà ici là voici voilà
+est sont suis es sommes êtes était été être ai as avons avez ont avait eu avoir va vais vas allons allez vont aller
+fait fais faire dit dis dire vu vois voir voit mis met mettre pris prend prendre peut peux pouvoir veut veux vouloir
+sait sais savoir doit dois devoir vient viens venir tient tiens part pars partir sort sors sortir dort dors dormir
+court cours courir rit ris rire lit lis lire boit bois boire mange manger joue jouer saute sauter chante chanter
+danse danser parle parler pense penser aime aimer donne donner porte porter tire tirer pousse pousser tombe tomber
+monte monter passe passer reste rester trouve trouver cherche chercher compte compter colle coller coupe couper
+lave laver range ranger cache cacher ferme fermer ouvre ouvrir mord mordre perd perdre rend rendre vend vendre
+pond pondre fond fondre sent sentir ment mentir sert servir bout bouillir peint peindre joint plaint craint
+bat battre bu pu su lu vu nu mû dû cru crue cru vécu né née nés mort
+beau belle bon bonne bas basse haut haute gros grosse gras grasse long longue court courte large fin fine
+dur dure mou molle doux douce chaud chaude froid froide sec sèche mouillé vide plein pleine neuf neuve vieux vieille
+jeune joli jolie laid laide grand grande petit petite lent lente vite rapide fort forte faible lourd léger
+blanc blanche noir noire rouge vert verte bleu bleue jaune gris grise brun brune rose roux rousse violet violette
+clair claire sombre propre sale riche pauvre seul seule fou folle sage gentil gentille méchant drôle triste gai
+un deux trois quatre cinq six sept huit neuf dix onze douze cent mille zéro premier première dernier
+mer mère maire père paire pair perd air aire terre taire verre vers vert ver lait laid les lai sel selle celle
+sol sole col colle bol bal balle bas bât mal malle mâle male pal pale pâle sale salle seul saule sou sous
+pot peau pou pu pur mur mûr dur sur sûr bus but bu buse ruse muse rue roue rose rosé ose osé dose
+lac laque sac bac tac tic tac zig zag pic pique sec bec bic cap cape car cas chas tas pas bas las
+lit lin lis lie lié nid nie ni rit riz ris prix pris gris cri crie bis vis vie vit dit fit fil fils mil cil
+chat chaud chou chouette chut chat chas chant champ chef cher chère chair chaise chasse chausse
+rat rats rate raté rame rampe rang ange orange ancre encre entre ventre centre dentelle
+lune dune une prune brune lune lunes jupe dupe huppe soupe loupe coupe poupe
+tarte carte charte parte porte sorte morte forte
+pain bain main nain gain vain saint sain daim faim fin vin lin pin tin
+lion pion scion lien bien rien sien tien chien
+poire foire boire voire noire gloire
+pomme somme comme homme gomme tomme
+poule boule foule moule roule soûle coule saoule
+vache cache tache tâche lâche mâche hache sache gâche
+noix poix voix croix choix
+jus pus bus dus vus lus nus
+seau beau peau veau eau sot pot mot lot rot dos gros
+fleur pleur peur leur heur sœur cœur
+livre vivre givre libre lièvre
+arbre marbre sabre
+train grain frein crin bain brin
+stylo
+gomme
+tasse masse passe basse casse lasse tasse classe
+lampe rampe campe
+fusée musée rusée
+nuage plage cage page rage sage âge mage
+crabe arabe
+taupe jupe soupe
+tente vente pente rente lente fente dente
+oie joie soie foie voie proie
+ballon salon talon wallon
+crayon rayon
+maison raison saison poison prison
+soleil sommeil oreille
+mouton bouton
+lapin sapin
+cochon bouchon
+château bateau gâteau râteau marteau manteau couteau poteau plateau
+chapeau drapeau
+toupie
+poupée
+fraise braise chaise frise
+carotte calotte culotte
+banane cabane
+tomate
+citron
+poisson boisson
+oiseau ciseau roseau
+renard canard
+cerise
+abeille oreille bouteille corbeille
+poussin coussin cousin
+girafe carafe agrafe
+étoile toile voile
+tortue
+escargot
+fromage
+papillon
+hérisson
+éléphant
+cloche poche roche moche broche
+dé thé né pré blé clé gué été
+os
+lit
+bol col sol vol fol
+sel ciel miel fiel
+lait
+pain
+carte
+jupe
+sac lac bac
+bus
+lune
+nounours
+porte
+os pas
+filet
+bascule
+écharpe
+bavoir avoir savoir
+poubelle
+robinet
+peigne
+marron
+dessin bassin
+journal
+enveloppe
+manteau
+casquette
+chaussette
+tonneau anneau panneau
+portail portait
+cercle couvercle
+carré
+triangle
+bûche ruche niche
+foin coin soin loin moins
+laine reine peine veine
+goutte route croûte joute
+branche blanche manche tranche planche hanche
+feuille
+caillou bijou genou chou
+buisson
+coquillage
+voiture
+camionnette
+cuisinier
+charrette
+myrtille
+pastèque
+brocoli
+concombre
+oignon
+poireau
+ail bail mail rail
+biscuit
+sucette
+soupe
+salade balade malade
+crêpes
+pâtes
+cacahuète
+raisin
+tasse
+mug
+carafe
+casserole
+poêle
+bocal local vocal
+conserve
+boîte
+bouteille
+téléphone
+épingle
+éventail
+serpillière
+seau
+gomme
+stylo
+dé
+cubes tubes
+mouton
+fourmi
+taupe
+moustique
+agneau
+chèvre lèvre fièvre
+perroquet
+flamant
+chien
+souris
+vache
+poule
+cochon
+porcelet
+écureuil
+crabe
+grenouille
+hibou
+lion
+# one-letter neighbours of the picture words (checked by hand, 16 Dec 2026)
+houle joule mie latin lupin lopin crade taule nomme moire gel tel potes pâles soude soute tarde juge jure jute perte ponte
+boite focal sente mente tenue nasse fasse tisse bug litre gamme gemme caste carpe ambre gaine haine naine saine vaine barré soc

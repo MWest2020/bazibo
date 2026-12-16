@@ -50,7 +50,7 @@ export function scenePictureSvg(picture, { cls = '' } = {}) {
 }
 
 /** The kinds of round, as menu pictures. */
-export function modeSvg(mode, { big = 'a', tiles = ['b', 'a', 'k'], de = false } = {}) {
+export function modeSvg(mode, { big = 'a', tiles = ['b', 'a', 'k'], de = false, fr = false } = {}) {
   const tile = (x, y, ch, fill) =>
     `<rect x="${x}" y="${y}" width="30" height="30" rx="8" fill="${fill}" stroke="#3a2f6b" stroke-width="2.4"/>` +
     `<text x="${x + 15}" y="${y + 16}" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="800" fill="#3a2f6b">${ch}</text>`;
@@ -60,15 +60,16 @@ export function modeSvg(mode, { big = 'a', tiles = ['b', 'a', 'k'], de = false }
       ${tile(4, 36, tiles[0], '#c9f0d8')}${tile(35, 36, tiles[1], '#9be15d')}${tile(66, 36, tiles[2], '#d8e6ff')}</svg>`;
   }
   if (mode === 'first') {
-    return `<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(2 6) scale(.29)">${(wordPictureSvg('sun').match(/<g[\s\S]*<\/g>/) || [''])[0]}</g>${tile(64, 20, de ? 'S' : 'z', '#ffe9a8')}</svg>`;
+    return `<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(2 6) scale(.29)">${(wordPictureSvg('sun').match(/<g[\s\S]*<\/g>/) || [''])[0]}</g>${tile(64, 20, de ? 'S' : fr ? 's' : 'z', '#ffe9a8')}</svg>`;
   }
   if (mode === 'middle') {
     // a word with an empty box in the middle, the missing letter above it
     return `<svg viewBox="0 0 100 70" aria-hidden="true"><text x="50" y="12" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="900" fill="#5b4bd6">${de ? 'U' : 'a'}</text>
-      ${tile(4, 30, de ? 'H' : 'k', '#d8e6ff')}<rect x="35" y="30" width="30" height="30" rx="8" fill="#fff" stroke="#5b4bd6" stroke-width="2.4" stroke-dasharray="5 4"/>${tile(66, 30, de ? 'T' : 't', '#d8e6ff')}</svg>`;
+      ${tile(4, 30, de ? 'H' : fr ? 's' : 'k', '#d8e6ff')}<rect x="35" y="30" width="30" height="30" rx="8" fill="#fff" stroke="#5b4bd6" stroke-width="2.4" stroke-dasharray="5 4"/>${tile(66, 30, de ? 'T' : fr ? 'c' : 't', '#d8e6ff')}</svg>`;
   }
   // German (woorden-de-2): its words in capitals, SONNE, H_T and HUT instead of zon, k_t and kat
-  const [a, b, c] = de ? ['H', 'U', 'T'] : ['k', 'a', 't'];
+  // French (woorden-fr): soleil's s, s_c and sac
+  const [a, b, c] = de ? ['H', 'U', 'T'] : fr ? ['s', 'a', 'c'] : ['k', 'a', 't'];
   return `<svg viewBox="0 0 100 70" aria-hidden="true">${tile(4, 20, a, '#ffd9c2')}${tile(35, 20, b, '#ffd9c2')}${tile(66, 20, c, '#ffd9c2')}
     <path d="M10 60h80" stroke="#3a2f6b" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/></svg>`;
 }

@@ -50,7 +50,8 @@ export function createZweeds(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   // German with the release flag woorden-de-2 (the words of letters/lexicon-de.js; without it a German app never shows this game)
-  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de-2') ? 'de' : 'nl');
+  // French with the release flag woorden-fr (letters/lexicon-fr.js), the same way
+  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de-2') ? 'de' : getLang() === 'fr' && isOn('woorden-fr') ? 'fr' : 'nl');
   // a written clue: the German lexicon's own sentence, else the strings' clue of an older word
   const clueText = (w) => w.text || t(`zweeds.clue.${w.clue}`);
   // German nouns are written with a capital: the German crossword shows its words in capitals (HUND, KÄSE; the

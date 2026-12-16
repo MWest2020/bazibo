@@ -149,6 +149,12 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   leaves out half of sch, ch, ck, tz, ng, pf, ei, ie, au, eu, a lengthening h or a doubled letter; Woordje maken tier 1
   builds 16 words spelled as they sound (Hut, Ast, Hase, Igel, Dose ...), tiers 2-3 41 (with Käse and Löwe); the pairs from
   `pairs-de.js` (Hund: no M for Mund). Kleine letter zoeken keeps the aA option; its example reads "Apfel".
+- **In French** (release flag `woorden-fr`, `'test'`, 16 Dec 2026; [French words](../reference/words-fr.md)): the 146
+  picture words of our own French lexicon (`letters/words-fr.js`), in small letters with their accents (éléphant,
+  fusée); Beginletter never asks a word starting with ch, ph, gn, qu, ou, oi, au, a silent h, a nasal or a soft c/g;
+  Middenletter never splits a letter group or a nasal vowel, tier 1 only a plain a, i, o or u; Woordje maken tier 1
+  builds sac, bol, bus, sel, lune, jupe, tarte, carte, tiers 2-3 37 words; never an accent against its plain letter for a
+  sound; the pairs from `pairs-fr.js` (pomme: no g for gomme); the how-to pictures read soleil and sac.
 - Free: every round of the first tier, in all four kinds. The other tiers and random practice are
   in the full version (`meta.js`).
 - Saved under `games.letters`: stars per round, random rounds done, how-to cards seen, the last

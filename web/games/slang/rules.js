@@ -13,6 +13,7 @@
 
 import { BANK } from '../letters/bank.js';
 import { SLANG_DE } from '../letters/words-de.js';
+import { SLANG_FR } from '../letters/words-fr.js';
 
 export const DIRS = Object.freeze({ up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] });
 export const OPPOSITE = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
@@ -50,7 +51,8 @@ export const MORE_WORDS = Object.freeze(['cat', 'bus', 'bed', 'box', 'cow', 'hen
   'rocket', 'tomato', 'pizza', 'balloon', 'pencil', 'peanut', 'pasta', 'chick']);
 // German (the release flag woorden-de-2): the word of the same picture from our own lexicon
 // (letters/words-de.js SLANG_DE), where it has one of at most 7 letters a-z (no LÖWE, KÄSE, KÜKEN, SCHNECKE).
-const withDe = (id, w) => Object.freeze(SLANG_DE[id] ? { ...w, de: SLANG_DE[id] } : w);
+// French (woorden-fr) the same from our own French lexicon (SLANG_FR, accents kept: FUSÉE)
+const withDe = (id, w) => Object.freeze({ ...w, ...(SLANG_DE[id] ? { de: SLANG_DE[id] } : {}), ...(SLANG_FR[id] ? { fr: SLANG_FR[id] } : {}) });
 export const WORDS = Object.freeze({
   ...Object.fromEntries(Object.entries(FIRST_WORDS).map(([id, w]) => [id, withDe(id, w)])),
   ...Object.fromEntries(MORE_WORDS.map((id) => {
@@ -59,7 +61,14 @@ export const WORDS = Object.freeze({
   })),
 });
 /** Whether every word of a letters level can be spelled in `lang` (German has no word for a few pictures). */
-export const spellable = (level, lang) => lang !== 'de' || (level.words || []).every((w) => WORDS[w]?.de);
+/**
+ * A fixed letters level's pictures in `lang`: French has no word for the egg that can be eaten letter by letter
+ * (œuf: œ is no tile, docs/reference/words-fr.md), so in French the egg's levels take the bus, BUS, three
+ * letters each heard; every other language and picture as the level has them.
+ */
+export const SWAP_FR = Object.freeze({ egg: 'bus' });
+export const levelWords = (level, lang) => (lang === 'fr' ? (level.words || []).map((w) => (SWAP_FR[w] && !WORDS[w]?.fr ? SWAP_FR[w] : w)) : level.words || []);
+export const spellable = (level, lang) => !['de', 'fr'].includes(lang) || levelWords(level, lang).every((w) => WORDS[w]?.[lang]);
 
 export const tierOf = (level) => TIERS[level.tier] || TIERS.tiny;
 export const wrapOf = (level) => (typeof level.wrap === 'boolean' ? level.wrap : tierOf(level).wrap);
@@ -77,12 +86,12 @@ export function countSequence({ from = 1, to, step = 1 }) {
 
 /** The letters of a letters level in one language, word after word. */
 export function letterSequence(level, lang) {
-  return level.words.flatMap((w) => [...(WORDS[w]?.[lang] || WORDS[w]?.nl || '')]);
+  return levelWords(level, lang).flatMap((w) => [...(WORDS[w]?.[lang] || WORDS[w]?.nl || '')]);
 }
 
 /** For each letter of the sequence: which word it belongs to. */
 export function wordIndexes(level, lang) {
-  return level.words.flatMap((w, i) => [...(WORDS[w]?.[lang] || '')].map(() => i));
+  return levelWords(level, lang).flatMap((w, i) => [...(WORDS[w]?.[lang] || '')].map(() => i));
 }
 
 /** The colour to eat for every fruit of a colours level: one colour, or a new one every `switchEvery`. */
@@ -189,7 +198,7 @@ export function currentWord(state) {
   const w = state.words[Math.min(state.idx, state.words.length - 1)];
   const start = state.words.indexOf(w);
   const end = state.words.lastIndexOf(w) + 1;
-  return { index: w, id: state.level.words[w], letters: state.seq.slice(start, end), done: Math.min(state.idx, end) - start };
+  return { index: w, id: levelWords(state.level, state.lang)[w], letters: state.seq.slice(start, end), done: Math.min(state.idx, end) - start };
 }
 
 /** The values that should lie on the board now. */

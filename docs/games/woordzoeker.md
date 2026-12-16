@@ -95,6 +95,10 @@ and in the list a tick, that colour and a line through it.
   file in the PR). With the flag off a German app hides the game as before. The other word games (Letters,
   Zweedse puzzel, Slangetje's letters, Egeltje's words) wait for their German words
   (`DE_WORDS_READY` in `web/js/games.js`).
+- **In French** (release flag `woorden-fr`, `'test'`, 16 Dec 2026; [French words](../reference/words-fr.md)): 4-5 the
+  short French build words (no accent in the grid), 6-7 the picture words, 8-10 and 9-10 also written words of the
+  French lexicon (`FR_WRITTEN`), in small letters with their accents, an accented letter in the filler now and then;
+  `GRID_BLOCK_FR` keeps French rude words out of every line of a French puzzle only.
 - **Never stuck**: a drag that finds nothing only says "Daar staat geen woord" (never counted); after
   three in a row the Help button glows. Help shows the first letter of a word still to find, then
   the whole word. Stars count only the help asked (none 3, one 2, more 1), never time.

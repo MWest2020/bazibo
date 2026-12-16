@@ -71,6 +71,10 @@ device's keyboard.
   needed umlaut (Käse: a next to ä); a device keyboard's ä, ö, ü, ß type; screen readers name the keys and squares
   ("A-Umlaut"). Every menu puzzle and 200 random ones per age are proven
   in German too (`tests/zweeds.solvable.test.js`, `PUZZLE_LANGS`).
+- **In French** (release flag `woorden-fr`, `'test'`, 16 Dec 2026; [French words](../reference/words-fr.md)): 4-5 two
+  words of 3-5 letters in a grid of 6 by 6 (`TIERS_FR`: sac, bol, lune, jupe, tarte ...); 6-7 46 picture words; 8-10 605
+  words, 520 with a French written clue (`clues-fr.js`); small letters with their accents, the keys in French order
+  (e é è ê ë), a device keyboard's é, è, à, ç type; every menu puzzle and random ones proven (`tests/lexicon-fr.test.js`).
 - **Gentle checking**: a word turns green as soon as it is right and keeps its letters; a full word
   that is not right only says "Bijna! Kijk nog eens, of tik op Help." Help (on the word picked)
   marks the letters that are not right yet with a soft orange ring; tapped again with all of those

@@ -23,6 +23,10 @@ import { DE_PICTURE_WORDS, DE_BUILD, DE_LONG, DE_CROSS } from '../letters/words-
 import { LEXICON_DE, BLOCKLIST_DE, pictureWordOf } from '../letters/lexicon-de.js';
 import { BLOCKLIST } from '../letters/bank.js';
 import { CLUES_DE } from './clues-de.js';
+// French (the release flag woorden-fr): the words from our own French lexicon, the clues written for it
+import { FR_PICTURE_WORDS, FR_BUILD, FR_LONG, FR_CROSS } from '../letters/words-fr.js';
+import { LEXICON_FR, BLOCKLIST_FR, pictureWordOf as pictureWordOfFr } from '../letters/lexicon-fr.js';
+import { CLUES_FR } from './clues-fr.js';
 import { alphabetFor, ALPHABET as PLAIN } from '../letters/words.js';
 import { siblings, spellableIn } from '../letters/alphabet.js';
 
@@ -39,14 +43,19 @@ export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const ROUNDS_PER_TIER = 6;
 export const LANGS = Object.freeze(['nl', 'en']);
 /** The languages a puzzle is made in: German only reaches the game with the release flag woorden-de-2 (games.js hiddenForLang). */
-export const PUZZLE_LANGS = Object.freeze([...LANGS, 'de']);
+export const PUZZLE_LANGS = Object.freeze([...LANGS, 'de', 'fr']);
 /**
  * German's tiers: the same, but 4-5 lays two words of three or four letters (German has few three-letter
  * nouns with a picture: Hut, Ast, Bus, Tor), still in a grid of 5 by 5.
  */
 export const TIERS_DE = Object.freeze({ ...TIERS, t1: Object.freeze({ ...TIERS.t1, maxLen: 4 }) });
+/**
+ * French's tiers: 4-5 lays two words of three to five letters in a grid of 6 by 6 (French's words where every
+ * letter is heard but a final e: sac, bol, lune, jupe, tarte).
+ */
+export const TIERS_FR = Object.freeze({ ...TIERS, t1: Object.freeze({ ...TIERS.t1, maxLen: 5, maxW: 6, maxH: 6 }) });
 /** The tier's rules in a language. */
-export const tierOf = (tier, lang) => (lang === 'de' ? TIERS_DE : TIERS)[tier];
+export const tierOf = (tier, lang) => (lang === 'de' ? TIERS_DE : lang === 'fr' ? TIERS_FR : TIERS)[tier];
 export const ALPHABET = Object.freeze('abcdefghijklmnopqrstuvwxyz'.split(''));
 
 /** Stars by the help asked (never time, never a letter typed wrong). */
@@ -98,6 +107,7 @@ export const CROSSWORD_SKIP = Object.freeze(['tractor']);
  */
 export function wordPool(tier, lang, more = false) {
   if (lang === 'de') return wordPoolDe(tier);
+  if (lang === 'fr') return wordPoolFr(tier);
   const T = TIERS[tier];
   const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
   const picOf = new Map(wordsOf(lang, more).map(([w, p]) => [w, p]));
@@ -140,6 +150,31 @@ function wordPoolDe(tier) {
       if (known.has(w) || (row[6] && known.has(pictureWordOf(row))) || blocked.has(w) || CROSSWORD_SKIP_DE.includes(w) || !CLUES_DE[row[0]]) continue;
       known.add(w);
       out.push({ word: w, pic: null, clue: null, text: CLUES_DE[row[0]] });
+    }
+  }
+  return out.filter((x) => ok(x.word) && (x.pic || x.text));
+}
+
+/**
+ * French's words (woorden-fr), as wordPoolDe: 4-5 the picture words to build (words-fr.js FR_BUILD.t1), 6-7
+ * also the long picture words (FR_LONG, FR_CROSS), 8-10 also every single word of the lexicon with 4-7 of
+ * French's letters (accents too: école, fusée; never œ, a space or a hyphen) and its written clue (clues-fr.js).
+ */
+function wordPoolFr(tier) {
+  const T = TIERS_FR[tier];
+  const ok = (w) => spellableIn('fr', w) && w.length >= T.minLen && w.length <= T.maxLen;
+  const picOf = new Map(FR_PICTURE_WORDS.map(([w, p]) => [w, p]));
+  const plain = tier === 't1' ? FR_BUILD.t1 : [...new Set([...FR_BUILD.t2, ...FR_LONG, ...FR_CROSS])];
+  const out = plain.map((w) => ({ word: w, pic: picOf.get(w), clue: null }));
+  if (T.text) {
+    const known = new Set([...out.map((x) => x.word), ...picOf.keys()]);
+    const blocked = new Set([...BLOCKLIST, ...BLOCKLIST_FR]);
+    for (const row of LEXICON_FR) {
+      const w = row[0];
+      // a word whose picture is in the pool already (cerises) never comes again as a written clue (cerise)
+      if (known.has(w) || (row[6] && known.has(pictureWordOfFr(row))) || blocked.has(w) || !CLUES_FR[w]) continue;
+      known.add(w);
+      out.push({ word: w, pic: null, clue: null, text: CLUES_FR[w] });
     }
   }
   return out.filter((x) => ok(x.word) && (x.pic || x.text));
@@ -397,7 +432,7 @@ export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
     const p = { tier, lang: L, seed, ...laid, keys: keysFor(r, T, laid.words, L) };
     // German (woorden-de-2): its big 8-10 pool can still lay a word of the puzzle just played in a tight spot, so
     // a puzzle with one is tried again (the newest words of `avoid`); Dutch and English exactly as before
-    if (L === 'de' && avoid.length && p.words.some((w) => avoid.slice(-T.count).includes(w.word))) continue;
+    if ((L === 'de' || L === 'fr') && avoid.length && p.words.some((w) => avoid.slice(-T.count).includes(w.word))) continue;
     if (!problems(p).length) return p;
   }
   throw new Error(`no puzzle for ${tier} ${L} ${seed}`);

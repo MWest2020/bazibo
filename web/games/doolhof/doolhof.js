@@ -83,7 +83,8 @@ export function createDoolhof(shell) {
   // (KÄSE; the ß stays ß: letters/alphabet.js)
   const cs = (x) => (game && wordsInCaps(game.lang) && game.mode === 'word' ? caps(x) : x);
   const named = (w) => (game ? nounOf(game.lang, w) : w);
-  const langOf = (mode) => (mode === 'word' && getLang() === 'de' && isOn('woorden-de-2') ? 'de' : gardenLang());
+  // French Woordjes with the release flag woorden-fr (letters/words-fr.js), in small letters with their accents
+  const langOf = (mode) => (mode === 'word' && getLang() === 'de' && isOn('woorden-de-2') ? 'de' : mode === 'word' && getLang() === 'fr' && isOn('woorden-fr') ? 'fr' : gardenLang());
 
   shell.unlock.onChange(() => {
     if (onScreen('doolhof-menu')) renderMenu();

@@ -18,6 +18,7 @@ const SHARED = Object.freeze({
   // the word games in German (#261; games.js DE_WORDS_READY: Woordzoeker first, the others as their German words come)
   'woorden-de': ['woordzoeker', 'letters', 'zweeds', 'slang', 'doolhof'],
   'woorden-de-2': ['letters', 'zweeds', 'slang', 'doolhof'],
+  'woorden-fr': ['letters', 'woordzoeker', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share

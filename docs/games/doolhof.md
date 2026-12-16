@@ -57,6 +57,10 @@ picture words with Küken and Würfel, `DE_LONG`), letters and word in capitals 
 next to its plain vowel (`plainOk` counts them as look-alikes; `letters/alphabet.js`); the ABC and number gardens
 stay the Dutch ones in German.
 
+**In French** (release flag `woorden-fr`, `'test'`, 16 Dec 2026; [French words](../reference/words-fr.md)): the Woordjes
+rounds take French words in small letters (tiers 1-2 Letters' French build lists, tier 3 `FR_LONG`); tier 1 never lays
+an accented letter next to its plain one.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

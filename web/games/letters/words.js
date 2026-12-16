@@ -8,6 +8,9 @@ import { FIRST, MIDDLE_PAIRS } from './pairs.js';
 // German (the release flag woorden-de-2): the words from our own lexicon (words-de.js), their pairs from pairs-de.js
 import { DE_PICTURE_WORDS, DE_BUILD, EXAMPLES_DE, CONFUSABLE_DE } from './words-de.js';
 import { FIRST_DE, MIDDLE_DE } from './pairs-de.js';
+// French (the release flag woorden-fr): the words from our own lexicon (words-fr.js), their pairs from pairs-fr.js
+import { FR_PICTURE_WORDS, FR_BUILD, EXAMPLES_FR, CONFUSABLE_FR } from './words-fr.js';
+import { FIRST_FR, MIDDLE_FR } from './pairs-fr.js';
 import { alphabetOf, siblings, isAccented } from './alphabet.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
@@ -29,9 +32,9 @@ export const LETTER_SETS = Object.freeze({
  * [word, picture] per language, from the word bank (bank.js). The picture names one drawing in
  * pictures.js, shared by both languages (the Dutch "hond" and the English "dog" are the same puppy).
  */
-export const WORDS = Object.freeze({ nl: Object.freeze(wordsOf('nl')), en: Object.freeze(wordsOf('en')), de: DE_PICTURE_WORDS });
+export const WORDS = Object.freeze({ nl: Object.freeze(wordsOf('nl')), en: Object.freeze(wordsOf('en')), de: DE_PICTURE_WORDS, fr: FR_PICTURE_WORDS });
 /** The same with the bank's BANK_MORE (release flag letters-meer): the words a round takes with `more`. */
-export const WORDS_MORE = Object.freeze({ nl: Object.freeze(wordsOf('nl', true)), en: Object.freeze(wordsOf('en', true)), de: DE_PICTURE_WORDS });
+export const WORDS_MORE = Object.freeze({ nl: Object.freeze(wordsOf('nl', true)), en: Object.freeze(wordsOf('en', true)), de: DE_PICTURE_WORDS, fr: FR_PICTURE_WORDS });
 /** The [word, picture] list of a language, with `more` the bigger one. */
 export const wordsFor = (lang, more = false) => ((more ? WORDS_MORE : WORDS)[lang] || (more ? WORDS_MORE : WORDS).nl);
 
@@ -45,10 +48,13 @@ export const BUILD = Object.freeze({
   nl: Object.freeze({ t1: BUILD_WORDS.nl.t1, t2: BUILD_WORDS.nl.t2, t3: BUILD_WORDS.nl.t2 }),
   en: Object.freeze({ t1: BUILD_WORDS.en.t1, t2: BUILD_WORDS.en.t2, t3: BUILD_WORDS.en.t2 }),
   de: Object.freeze({ t1: DE_BUILD.t1, t2: DE_BUILD.t2, t3: DE_BUILD.t2 }),
+  fr: Object.freeze({ t1: FR_BUILD.t1, t2: FR_BUILD.t2, t3: FR_BUILD.t2 }),
 });
+/** The languages whose words come from a lexicon of their own (words-de.js, words-fr.js), not the word bank. */
+export const LEXICON_LANGS = Object.freeze(['de', 'fr']);
 /** The words to build in a tier, with `more` (letters-meer) also the bank's BUILD_MORE (tier 3 builds tier 2's). */
 export const buildFor = (lang, tier, more = false) =>
-  lang === 'de' ? BUILD.de[tier] : more ? buildWords(lang, tier === 't3' ? 't2' : tier, true) : (BUILD[lang] || BUILD.nl)[tier];
+  LEXICON_LANGS.includes(lang) ? BUILD[lang][tier] : more ? buildWords(lang, tier === 't3' ? 't2' : tier, true) : (BUILD[lang] || BUILD.nl)[tier];
 
 /**
  * Letters that sound alike at the start of a word, per language. In "first letter" they are never
@@ -59,6 +65,7 @@ export const CONFUSABLE = Object.freeze({
   nl: { k: ['c', 'q'], c: ['k', 's'], q: ['k'], v: ['f'], f: ['v'], z: ['s'], s: ['z', 'c'] },
   en: { c: ['k', 's'], k: ['c'], s: ['c'], g: ['j'], j: ['g'] },
   de: CONFUSABLE_DE,
+  fr: CONFUSABLE_FR,
 });
 /**
  * The letters that sound like `letter` at the start of a word, and its accent siblings (é for e, a for ä:
@@ -126,7 +133,7 @@ export const caseClash = (letter) => CASE_CLASH[letter] || [];
  * Those letters are never offered for that word, or a wrong tap would be a fair answer. Every
  * listed word differs from its key in the first letter only (tested).
  */
-export const ALSO_A_WORD = Object.freeze({ ...FIRST, de: FIRST_DE });
+export const ALSO_A_WORD = Object.freeze({ ...FIRST, de: FIRST_DE, fr: FIRST_FR });
 /** The letters that would turn `word` into another word on the list. */
 export const alsoAWord = (lang, word) => ((ALSO_A_WORD[lang] || ALSO_A_WORD.nl)[word] || []).map((w) => w[0]);
 
@@ -138,7 +145,7 @@ export const alsoAWord = (lang, word) => ((ALSO_A_WORD[lang] || ALSO_A_WORD.nl)[
  * rocket), so the gap is always a sound of its own. Words without such a letter are left out.
  * Every listed word differs from its key in that one letter only (tested).
  */
-export const MIDDLE = Object.freeze({ ...MIDDLE_PAIRS, de: MIDDLE_DE });
+export const MIDDLE = Object.freeze({ ...MIDDLE_PAIRS, de: MIDDLE_DE, fr: MIDDLE_FR });
 
 /**
  * "Middle letter" by tier, as [word, gaps]: tier 1 the short words (up to 4 letters) with a plain
@@ -194,6 +201,7 @@ export const EXAMPLES = Object.freeze({
     s: 'sun', t: 'train', u: null, v: null, w: 'water', x: null, y: null, z: null,
   }),
   de: EXAMPLES_DE,
+  fr: EXAMPLES_FR,
 });
 
 /** The example for `letter` (small) in `lang`: { word, picture }, or null (the letter is traced). */

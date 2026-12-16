@@ -53,6 +53,11 @@ length (`WORDS_BY_TIER_DE`), with LÖWE, KÄSE and KÜKEN since the letters are 
 leaving out only the pictures without a German word of 7 letters or fewer (Schnecke);
 a round with such a word is dropped on a switch to German (`spellable`). Dutch and English rounds are unchanged.
 
+**In French** (release flag `woorden-fr`, `'test'`, 16 Dec 2026; [French words](../reference/words-fr.md)): the letters
+levels spell the French word of the same picture in capitals with accents (`SLANG_FR`: SOLEIL, BALLON ...); the egg has
+no French word to eat letter by letter (œuf), so its two levels take the bus in French (BUS, `SWAP_FR`, `levelWords`);
+random rounds by the French length (`WORDS_BY_TIER_FR`).
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

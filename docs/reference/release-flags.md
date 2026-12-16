@@ -93,6 +93,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   with an umlaut or ß from 6-7 on); Zweedse puzzel's 8-10 with German written clues. Off: those games and parts hidden in
   German exactly as before (Woordzoeker stays on `'woorden-de'`, a-z only). Smoke part `woorden-de-2`; the `deutsch` parts and
   `woorden-de` force it off.
+  `'test'` since 16 Dec 2026 (Mark's assignment of that day: "French lexicon ... wire French into the word games behind a
+  new flag woorden-fr = 'test'"): `'woorden-fr'`, the word games in French, shared by Letters, Woordzoeker, Zweedse
+  puzzel, Slangetje and Egeltje (`SHARED` in `tests/release.test.js`; `FR_WORDS_READY` in `web/js/games.js`): their
+  French words from our own French lexicon ([French words](words-fr.md)), in small letters with their accents, French
+  written clues for the 8-10 crossword. Off: those games and parts hidden in French exactly as before. Smoke part
+  `woorden-fr`. Goes live on Mark's "woorden-fr live".
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is
   exactly `de-DE` or `de`, and in Ander land… ([Kaartpuzzel](../games/kaart.md)); off: no Germany anywhere, the packs
