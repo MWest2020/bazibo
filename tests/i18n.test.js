@@ -37,6 +37,8 @@ import '../web/games/verstop/strings.js';
 import { SCENE_IDS as VZ_SCENES, ANIMAL_IDS as VZ_ANIMALS, CREATURE_IDS as VZ_CREATURES, FEATURE_IDS as VZ_FEATURES, SPOT_KINDS as VZ_SPOTS, TIER_IDS as VZ_TIERS } from '../web/games/verstop/rules.js';
 import '../web/games/kangoeroe/strings.js';
 import '../web/games/tafels/strings.js';
+import '../web/games/tekenles/strings.js';
+import { LESSON_IDS as TEKENLES_IDS, SAYS as TEKENLES_SAYS } from '../web/games/tekenles/lessons.js';
 import { TIER_IDS as KANGOEROE_TIERS } from '../web/games/kangoeroe/hops.js';
 import '../web/games/winkel/strings.js';
 import { TIER_IDS as WINKEL_TIERS, ITEM_IDS as WINKEL_ITEMS, LINE_KEYS as WINKEL_LINES } from '../web/games/winkel/rules.js';
@@ -252,6 +254,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of KANGOEROE_TIERS) used.add(`kangoeroe.tier.${id}`).add(`kangoeroe.short.${id}`).add(`kangoeroe.how.${id}`);
   for (const k of ['count', 'add', 'land', 'missing', 'skipOn', 'skipBack']) used.add(`kangoeroe.lead.${k}`);
   for (const n of [1, 2, 3]) used.add(`kangoeroe.win${n}`);
+  // Leren tekenen: built as t(`tekenles.l.${id}`), t(`tekenles.do.${say}`), t(`tekenles.say.${kind}`)
+  for (const id of TEKENLES_IDS) used.add(`tekenles.l.${id}`);
+  for (const k of TEKENLES_SAYS) used.add(`tekenles.do.${k}`);
+  for (const k of ['good', 'more', 'again', 'free']) used.add(`tekenles.say.${k}`);
   // Tafels: built as t(`tafels.support.${kind}`), t(`tafels.win${n}`), and the chosen line by number
   for (const k of ['swap', 'plus', 'minus', 'double', 'half', 'ten', 'one']) used.add(`tafels.support.${k}`);
   for (const n of [1, 2, 3]) used.add(`tafels.win${n}`);

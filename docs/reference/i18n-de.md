@@ -141,6 +141,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | beweeg | Beweegdisco | Bewegungsdisco |
 | kleuren | Kleurplaten | Ausmalbilder |
 | tekenen | Tekenen | Malen |
+| tekenles | Leren tekenen | Zeichnen lernen |
 | verf | Verf mengen | Farben mischen |
 | aankleden | Aankleden | Anziehen |
 | tuintje | Mijn tuintje | Mein Garten |

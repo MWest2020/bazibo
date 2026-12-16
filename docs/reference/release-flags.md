@@ -360,3 +360,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Puzzels has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
+  `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
+  proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
+  free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example
+  line that draws itself, then a dotted line to draw over (or freely, or with a grid), kind words and never "wrong",
+  then colouring in with Tekenen's paint bucket and brush and keeping the drawing in Tekenen's album
+  ([Leren tekenen](../games/tekenles.md)). Off: no tile, its Plannen / Roadmap line hidden. Smoke parts
+  `tekenles_hidden`, `tekenles_flow` and `tekenles_layouts` (part `tekenles`, the flag forced on).

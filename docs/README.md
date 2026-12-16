@@ -32,6 +32,7 @@ row in the README's games table.
 - [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
+- [Leren tekenen / Learn to draw](games/tekenles.md) (`tekenles`)
 - [Verf mengen / Mixing Paint](games/verf.md) (`verf`)
 - [Aankleden / Dress Up](games/aankleden.md) (`aankleden`)
 - [Mijn tuintje / My Garden](games/tuintje.md) (`tuintje`)

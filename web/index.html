@@ -107,6 +107,9 @@
   <link rel="modulepreload" href="games/slang/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kleuren/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tekenen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenles/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenles/lessons.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenles/paths.js" fetchpriority="low">
   <link rel="modulepreload" href="games/aankleden/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/aankleden/catalog.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/meta.js" fetchpriority="low">
@@ -197,6 +200,7 @@
   <link rel="modulepreload" href="games/slang/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kleuren/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tekenen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/tekenles/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tekenen/tile.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tekenen/render.js" fetchpriority="low">
   <link rel="modulepreload" href="games/klok/strings.js" fetchpriority="low">
@@ -252,6 +256,7 @@
   <link rel="stylesheet" href="games/slang/slang.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/kleuren/kleuren.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/tekenen/tekenen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/tekenles/tekenles.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/klok/klok.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/letters/letters.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/kangoeroe/kangoeroe.css" media="print" data-app-styles>
@@ -1149,6 +1154,54 @@
       </div>
       <!-- Meer kleuren: the sheet of big swatches (tekenen.js builds it; flag tekenen-kleurwiel) -->
       <div id="teken-colours" class="teken-colours" role="dialog" aria-modal="true" aria-labelledby="teken-colours-title" hidden></div>
+    </section>
+
+    <!-- Leren tekenen: the twenty drawings (flag tekenles) -->
+    <section id="screen-tekenles-menu" class="screen" data-i18n-aria="games.tekenles" aria-label="Leren tekenen">
+      <header class="bar">
+        <button id="tekenles-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="tekenles.menu">Leren tekenen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="tekenles-menu" class="menu tl-menu"></div></div>
+    </section>
+
+    <!-- Leren tekenen: a drawing step by step, then colouring it in (tekenles.js) -->
+    <section id="screen-tekenles" class="screen" data-i18n-aria="games.tekenles" aria-label="Leren tekenen">
+      <header class="bar dogu-hud tl-hud">
+        <button id="tekenles-back" class="btn icon" type="button" data-i18n-aria="tekenles.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tl-sub" class="hud-level"></div>
+          <div id="tl-title" class="dogu-title"></div>
+        </div>
+        <button id="tl-replay" class="btn icon" type="button" data-i18n-aria="tekenles.replay" aria-label="Kijk nog eens"></button>
+      </header>
+      <div id="tl-stage">
+        <div id="tl-page" class="kleur-page tl-page">
+          <canvas id="tl-canvas" role="img" data-i18n-aria="tekenles.page" aria-label="Tekenblad: teken met je vinger"></canvas>
+          <canvas id="tl-over" aria-hidden="true"></canvas>
+        </div>
+        <div class="kleur-side tl-side">
+          <p id="tl-status" class="tl-status" aria-live="polite"></p>
+          <p id="tl-cheer" class="tl-cheer" aria-live="polite"></p>
+          <div class="tl-row">
+            <canvas id="tl-example" class="tl-example" role="img" aria-label="Voorbeeld"></canvas>
+            <div id="tl-palette" class="kleur-palette tl-palette" role="group" data-i18n-aria="tekenles.palette" aria-label="Kleuren" hidden></div>
+          </div>
+          <div class="kleur-tools tl-tools" role="group" data-i18n-aria="tekenles.tools" aria-label="Gereedschap">
+            <button id="tl-undo" class="btn icon tool" type="button" data-i18n-aria="tekenles.undo" aria-label="Ongedaan maken"></button>
+            <button id="tl-guide" class="btn icon tool" type="button" data-i18n-aria="tekenles.guide" aria-label="Stippellijn" aria-pressed="true"></button>
+            <button id="tl-grid" class="btn icon tool" type="button" data-i18n-aria="tekenles.grid" aria-label="Hulplijnen" aria-pressed="false"></button>
+            <button id="tl-pen" class="btn icon tool" type="button" data-i18n-aria="tekenles.pen" aria-label="Kwast" aria-pressed="false" hidden></button>
+            <button id="tl-fill" class="btn icon tool" type="button" data-i18n-aria="tekenles.fill" aria-label="Verfemmer" aria-pressed="true" hidden></button>
+            <button id="tl-next" class="btn tl-next" type="button"><span data-i18n="tekenles.next">Verder</span></button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Klok kijken: choose a round (set the clock, what time is it, daily rhythm) -->
