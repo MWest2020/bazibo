@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9eef47ea3e';
+const VERSION = 'bubbels-ac5c05eca8';
 const ASSETS = [
   './',
   'index.html',
@@ -527,8 +527,8 @@ const HASHES = {
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '87a54488f4d1416e',
-  'js/games.js': '7f35d1ec47316202',
-  'js/release.js': '39109d94d171c34a',
+  'js/games.js': '0f6454bdb691e496',
+  'js/release.js': '9bcc64c50d5358e2',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -772,7 +772,7 @@ const HASHES = {
   'games/codeer/art.js': 'cea3b951bbb4972b',
   'games/codeer/codeer.css': '1465d1706fca9121',
   'games/codeer/codeer.js': '0ecc12e1f378c9cd',
-  'games/codeer/meta.js': '7ab2ec5d31cb4f00',
+  'games/codeer/meta.js': 'c4225de02e5e65f2',
   'games/codeer/puzzles.js': '098db31bee7b5ff3',
   'games/codeer/rules.js': '63a826fbe9b4e6a0',
   'games/codeer/strings.js': '06b621344e1fad19',
@@ -1017,8 +1017,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '59135ea2c1da298d',
-  'en/roadmap/index.html': 'b1952780e08cc5c8',
+  'nl/plannen/index.html': '3c894b646df05bf3',
+  'en/roadmap/index.html': '2fdad0fa095a5182',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

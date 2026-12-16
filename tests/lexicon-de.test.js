@@ -211,8 +211,8 @@ test('Egeltje in German: Woordjes take the German build lists and long words, ea
   }
 });
 
-test('the flag: woorden-de-2 shows Letters, Zweedse puzzel, Slangetje\'s letters and Egeltje\'s words in German, test builds only', () => {
-  assert.equal(RELEASE['woorden-de-2'], 'test');
+test('the flag: woorden-de-2 shows Letters, Zweedse puzzel, Slangetje\'s letters and Egeltje\'s words in German; live on Mark\'s "woorden-de-2 live" (16 Dec 2026)', () => {
+  assert.ok(RELEASE['woorden-de-2'] === true || RELEASE['woorden-de-2'] === false, 'true, or false after a kill');
   const on = (f) => f === 'woorden-de-2';
   for (const id of DE_WORDS_READY_2) {
     assert.equal(hiddenForLang(id, 'de', on), false, id);

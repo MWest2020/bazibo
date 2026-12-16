@@ -51,7 +51,7 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
   seen and the last tier per kind. A round in progress is kept while the app stays open ("keep
   playing"); the garden then waits for the next step.
 
-**In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the
+**In German** (release flag `woorden-de-2`, true since Mark's "woorden-de-2 live" of 16 Dec 2026; [German words](../reference/words-de.md)): the
 Woordjes rounds take German words (tiers 1-2 Letters' German build lists, Käse and Löwe from tier 2, tier 3 31 long
 picture words with Küken and Würfel, `DE_LONG`), letters and word in capitals (KÄSE); tier 1 never lays an umlaut
 next to its plain vowel (`plainOk` counts them as look-alikes; `letters/alphabet.js`); the ABC and number gardens

@@ -183,15 +183,15 @@ test('stars count misses and the help asked for, never time or cards; the help c
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /Date\.now|performance\.now|setInterval/, 'no clock');
 });
 
-test('meta: in Puzzels, Volgorde free, the rest in the full version; the flag', () => {
+test('meta: in Leren (Mark, 16 Dec 2026: "learning of actie, niet echt een puzzel"), Volgorde free, the rest in the full version; the flag', () => {
   assert.equal(meta.id, 'codeer');
-  assert.equal(meta.group, 'puzzles');
+  assert.equal(meta.group, 'learning');
   assert.equal(meta.isLocked({ set: 't1' }, false), false);
   for (const set of ['t2', 't3', 't4']) assert.equal(meta.isLocked({ set }, false), true, set);
   assert.equal(meta.isLocked({ set: 't4' }, true), false);
   assert.ok([true, false, 'test'].includes(RELEASE.codeer));
   const ids = GAMES.map((g) => g.id);
-  assert.equal(ids.indexOf('codeer'), ids.indexOf('treintje') + 1, 'next to Treintje');
+  assert.equal(ids.indexOf('codeer'), ids.indexOf('doolhof') + 1, 'right after Egeltje, the same hedgehog');
   assert.ok(!('code' in RELEASE), "never the id 'code': the shell's code.* strings are the unlock code's");
 });
 

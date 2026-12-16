@@ -61,7 +61,7 @@ device's keyboard.
   ones, which take the same bag). `tests/zweeds.solvable.test.js` proves every menu and 200 random
   puzzles per age and language with both pools, and 60 fresh ones in a row per age and language.
   Smoke part `woorden-meer`.
-- **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): 4-5
+- **In German** (release flag `woorden-de-2`, true since Mark's "woorden-de-2 live" of 16 Dec 2026; [German words](../reference/words-de.md)): 4-5
   two words of 3 or 4 letters (`TIERS_DE`; German has few three-letter nouns with a picture), 16 words spelled as
   they sound; 6-7 78 picture words (Käse, Löwe, Tür, Küken, Mücke with an umlaut); 8-10 617 words, 513 of them from
   our own German lexicon with a written German clue (`clues-de.js`, the word's `text`, shown in the clue bar like
