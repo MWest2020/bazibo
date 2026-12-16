@@ -27,7 +27,6 @@
     "codeer": "every puzzle of every set can be finished with the cards it offers in the places it has (the solver gives the fewest cards; its way is laid by taps and walked to the last apple), and after misses the footprints and then the whole way show",
     "schenken": "every level and every random seed can be poured to the end, and from any position the undo count leads back to a way through",
     "slang": "every level and every random round can be eaten up, and every round a random child plays ends (won, or a bump with the try-again card)",
-    "speelplek": "free play without a goal: nothing to win or finish; every thing can be moved, put in a holder and taken out again, and every place can be put back as it started (tests/speelplek.test.js)",
     "tuintje": "no level to win: every thing goes into the garden by a tap or a drop, moves and comes out again, a full garden always has something to take away, and from any garden a random child reaches everything can be taken away",
     "treintje": "every puzzle of every age has a way through past every fence, and from any track the ring shows where it can still get round",
     "verf": "every goal card has its two pots on the table, every target colour can be mixed within the palette from wherever a child is, every brown and wheel question has its answer among the options",
@@ -37,6 +36,7 @@
     "zweeds": "every menu and random puzzle of every age and language: a clue square before every word, every run of letters a word, every letter on the keys, typed to the end, and Help alone always finishes"
   },
   "none": {
+    "speelplek": "free play without a goal: nothing to win or finish; every thing can be moved, put in a holder and taken out again, and every place can be put back as it started (tests/speelplek.test.js)",
     "baghchal": "a board game against a person or the computer; no shipped levels",
     "beweeg": "moving along to music; no goal to reach (folder added by PR #143)",
     "dammen": "a board game against a person or the computer; no shipped levels",
