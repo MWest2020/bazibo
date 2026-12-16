@@ -19,13 +19,14 @@
 // Every answer that is not a clear yes or no is "try later": our server being away never closes anything.
 // Never logs a code, a token or an id.
 import { ACTIVATE_URL, ACTIVATE_TIMEOUT_MS, parseCode } from './unlock-code.js';
+import { CLAIM_PRODUCT, TOKEN_RE, TRANSACTION_RE, purchaseProof } from './store-proof.js';
+
+export { CLAIM_PRODUCT, purchaseProof };
 
 /** This app's name for the issuer (Zirabo says 'zirabo'). */
 export const APP_ID = 'bazibo';
 /** The Android package and the iOS bundle id (the same string in both stores). */
 export const APP_PACKAGE = 'work.westerweel.bazibo';
-/** The one in-app product (unlock.js PRODUCT_ID; repeated so this module stays free of the shell). */
-export const CLAIM_PRODUCT = 'unlock_all';
 /** The two new addresses, each a single address (the CSP never names a whole host). */
 export const FORGET_URL = 'https://api.westerweel.work/bazibo/devices/forget';
 export const CLAIM_URL = 'https://api.westerweel.work/bazibo/store-claim';
@@ -37,10 +38,6 @@ export const OTHER_APP_LIMIT = 3;
 const HOME_RE = /^[a-z][a-z0-9-]{1,19}$/; // an app id of ours ('bazibo', 'zirabo', later more)
 export const SCOPES = Object.freeze(['others', 'this']);
 
-const TOKEN_RE = /^[A-Za-z0-9._:-]{8,1024}$/; // a Google Play purchase token
-const TRANSACTION_RE = /^[A-Za-z0-9._-]{1,64}$/; // an App Store transaction id (digits)
-const SKIP_STATES = new Set(['initiated', 'pending', 'cancelled']);
-const VIRTUAL_IOS = 'appstore.application'; // StoreKit 1's whole-app receipt, not a purchase
 
 /** One JSON POST with a timeout. Resolves { status, json } (json null when unreadable) or null (no network,
  *  a timeout, no fetch). Never throws. */
@@ -128,34 +125,6 @@ export async function forgetDevices(code, device, scope, { app = APP_ID, fetchFn
 
 // ---------- the code of a store purchase ('app-code-ophalen') ----------
 
-/**
- * The store's proof of the full version, read from cordova-plugin-purchase's local receipts (`store.localReceipts`):
- *   'play'  { store: 'play', token }        the purchase token (GooglePlay receipt `purchaseToken`, or the
- *                                            transaction's `nativePurchase.purchaseToken`)
- *   'apple' { store: 'apple', transaction } the transaction's `originalTransactionId`, else its `transactionId`
- *                                            (StoreKit 1; never the whole-app receipt's virtual transaction)
- * Only a transaction of CLAIM_PRODUCT that is not pending or cancelled. Null when there is none. Nothing else
- * of the receipt is read.
- */
-export function purchaseProof(receipts, platform) {
-  if (!Array.isArray(receipts) || (platform !== 'play' && platform !== 'apple')) return null;
-  for (const receipt of receipts) {
-    const list = Array.isArray(receipt?.transactions) ? receipt.transactions : [];
-    for (const tx of list) {
-      if (!tx || !Array.isArray(tx.products) || !tx.products.some((p) => p?.id === CLAIM_PRODUCT)) continue;
-      if (SKIP_STATES.has(tx.state) || tx.isPending === true) continue;
-      if (platform === 'play') {
-        const token = [tx.nativePurchase?.purchaseToken, tx.parentReceipt?.purchaseToken, receipt.purchaseToken].find((v) => typeof v === 'string' && TOKEN_RE.test(v));
-        if (token) return { store: 'play', token };
-      } else {
-        if (tx.transactionId === VIRTUAL_IOS) continue;
-        const id = [tx.originalTransactionId, tx.transactionId].find((v) => typeof v === 'string' && TRANSACTION_RE.test(v));
-        if (id) return { store: 'apple', transaction: id };
-      }
-    }
-  }
-  return null;
-}
 
 /** The claim's body, exactly these keys (the issuer's contract), or null for anything that is not a proof. */
 export function claimBody(proof) {

@@ -4,7 +4,7 @@
 // here makes a network request of its own; the plugin's JS is injected by the native shell, so
 // on the web this file finds no plugin and the game uses `noBilling` from unlock.js.
 import { PRODUCT_ID } from './unlock.js';
-import { purchaseProof } from './code-devices.js';
+import { purchaseProof } from './store-proof.js'; // no imports of its own: code-devices.js would make a cycle through store-links.js
 
 export function isNativeApp(win = window) {
   return !!win?.Capacitor?.isNativePlatform?.();

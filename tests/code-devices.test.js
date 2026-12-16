@@ -247,6 +247,15 @@ test('the CSP names exactly the single new addresses, and main.js takes each awa
   assert.ok(main.indexOf('const NARROW') < main.indexOf('async function boot('), 'narrowed before anything starts');
 });
 
+test('no import cycle: billing-native.js reaches the proof through a module that imports nothing', () => {
+  // store-links.js imports billing-native.js, and unlock-code.js imports store-links.js: billing-native.js importing
+  // code-devices.js made a cycle that broke the app's start on the emulator (CI, PR #467)
+  const imports = (f) => [...read(f).matchAll(/^import [^;]*? from '([^']+)'/gm)].map((m) => m[1]);
+  assert.deepEqual(imports('js/billing-native.js').sort(), ['./store-proof.js', './unlock.js']);
+  assert.deepEqual(imports('js/store-proof.js'), []);
+  assert.deepEqual(imports('js/unlock.js'), ['./partner-build.js']);
+});
+
 // ---------- main.js: flags off, nothing ----------
 
 test('main.js: flags off, no block, no call, the activation body as before', () => {

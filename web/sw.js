@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-96a8c709ed';
+const VERSION = 'bubbels-4be25f93cd';
 const ASSETS = [
   './',
   'index.html',
@@ -35,6 +35,7 @@ const ASSETS = [
   'js/voorlezen-ui.js',
   'js/code-devices.js',
   'js/code-devices-ui.js',
+  'js/store-proof.js',
   'js/favorites.js',
   'js/home-favorites.js',
   'js/bubble-art.js',
@@ -525,8 +526,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '38b9aeec54db4a9a',
-  'index.html': '38b9aeec54db4a9a',
+  './': '8194e8c739ce24ac',
+  'index.html': '8194e8c739ce24ac',
   'css/style.css': '753b0efa84ad649e',
   'css/groot.css': '797444e708db3695',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -555,8 +556,9 @@ const HASHES = {
   'js/voorlezen.js': '78782a47b217d18a',
   'js/voorlezen-clips.js': '4fc22724f63b63d4',
   'js/voorlezen-ui.js': 'b5a1225dd58d9504',
-  'js/code-devices.js': '6a83f48cf1db94f9',
+  'js/code-devices.js': 'e31bdba53dcfc337',
   'js/code-devices-ui.js': '5653f4b5b2a8d710',
+  'js/store-proof.js': '4c598d8920fac9a3',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
@@ -565,7 +567,7 @@ const HASHES = {
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': 'cf7cedd9387106fd',
   'js/unlock.js': '1be01c6a0ac678ae',
-  'js/billing-native.js': '2c879cd06cfd8541',
+  'js/billing-native.js': 'b05eff1f9935ab71',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': 'eb6482a4cafdc782',
   'js/back.js': '7bb325eb2d62313b',
