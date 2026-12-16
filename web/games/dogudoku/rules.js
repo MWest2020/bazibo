@@ -270,8 +270,9 @@ export function starsFor(hintsUsed) {
 export const SIX_PLUS = 'dogudoku-6plus';
 /** Board size -> from what age (the size's line in the list, and Leeftijden's tag). */
 export const AGE = Object.freeze({ 4: 3, 5: 5, 6: 7, 7: 8, 8: 9 });
-/** The same with the flag on: the first board says 6, the game's own lowest age. */
-export const AGE_6PLUS = Object.freeze({ 5: 6, 6: 7, 7: 8, 8: 9 });
+/** The same with the flag on: the first board says 5, the game's own lowest age (Mark, 16 Dec 2026: "Goed maar 5x5
+ *  mag vanaf 5. Mag live"), as it always said with the flag off. */
+export const AGE_6PLUS = Object.freeze({ 5: 5, 6: 7, 7: 8, 8: 9 });
 /** The smallest board offered with the flag on. */
 export const MIN_N_6PLUS = 5;
 

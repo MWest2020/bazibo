@@ -80,22 +80,24 @@ test('on: the free part is still 10 puzzles (meta.free, "10 gratis"), from 5×5 
   }
 });
 
-test('ages: 6-10 with the flag on (hidden for a parent\'s 3-5), 3-10 as in README.md with it off', () => {
-  assert.deepEqual(GAME_AGES.dogudoku, [3, 10], "README.md's table: what players have now");
-  assert.deepEqual(FLAG_AGES.dogudoku, { flag: SIX_PLUS, ages: [6, 10] });
-  assert.deepEqual(gameAges('dogudoku', on), [6, 10]);
+test('ages: 5-10 with the flag on (live: README.md\'s table), 3-10 again with it off (a kill)', () => {
+  assert.equal(RELEASE[SIX_PLUS], true, 'live on Mark\'s "Goed maar 5x5 mag vanaf 5. Mag live" (16 Dec 2026)');
+  assert.deepEqual(GAME_AGES.dogudoku, [5, 10], "README.md's table: what players have now");
+  assert.deepEqual(FLAG_AGES.dogudoku, { flag: SIX_PLUS, ages: [5, 10], off: [3, 10] });
+  assert.deepEqual(gameAges('dogudoku', on), [5, 10]);
   assert.deepEqual(gameAges('dogudoku', off), [3, 10]);
-  assert.deepEqual(gameAges('dogudoku'), RELEASE[SIX_PLUS] === true ? [6, 10] : [3, 10], 'RELEASE as it is');
-  assert.equal(gameShown('dogudoku', ['3-5'], on), false);
+  assert.deepEqual(gameAges('dogudoku'), [5, 10], 'RELEASE as it is');
+  // a parent's 3-5 shows it (its 5×5 is for 5), like Klok kijken's 5-10
+  assert.equal(gameShown('dogudoku', ['3-5'], on), true);
   assert.equal(gameShown('dogudoku', ['6-7'], on), true);
   assert.equal(gameShown('dogudoku', ['8-10'], on), true);
   assert.equal(gameShown('dogudoku', ['3-5'], off), true);
   assert.equal(gameShown('dogudoku', [], on), true, 'no choice: no filter');
   // Picturedoku is not touched
   assert.deepEqual(gameAges('picturedoku', on), [3, 10]);
-  // the sizes' lines: the first board says 6, the game's own lowest age; the rest as before
-  assert.deepEqual(AGE_6PLUS, { 5: 6, 6: 7, 7: 8, 8: 9 });
-  assert.equal(ageOf(5, true), 6);
+  // the sizes' lines: the first board says 5, the game's own lowest age; the rest as before
+  assert.deepEqual(AGE_6PLUS, { 5: 5, 6: 7, 7: 8, 8: 9 });
+  assert.equal(ageOf(5, true), 5);
   for (const n of [6, 7, 8]) assert.equal(ageOf(n, true), AGE[n]);
   assert.equal(Math.min(...Object.values(AGE_6PLUS)), FLAG_AGES.dogudoku.ages[0]);
 });

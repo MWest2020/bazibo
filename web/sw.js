@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d78c81bb17';
+const VERSION = 'bubbels-8ebfb9338e';
 const ASSETS = [
   './',
   'index.html',
@@ -540,7 +540,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '69daa7725b605f52',
   'js/games.js': 'f8a6db5c25604cf3',
-  'js/release.js': '3e75a292132c9a6f',
+  'js/release.js': 'c7524e04bc1c3e25',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -551,7 +551,7 @@ const HASHES = {
   'js/home-grid.js': '09d1597b992ef8e7',
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '0a2f2dc08ae6311e',
-  'js/ages.js': '20839226dfb35e9f',
+  'js/ages.js': '573ee1216b67d4a4',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/voorlezen.js': '78782a47b217d18a',
@@ -610,7 +610,7 @@ const HASHES = {
   'games/dogudoku/meta.js': '7f2fa0ff5672f280',
   'games/dogudoku/generate.js': '19272a7348304bbf',
   'games/dogudoku/puzzles.json': '8064e01aa6a5e51c',
-  'games/dogudoku/rules.js': '16b4b2ce5ac3faec',
+  'games/dogudoku/rules.js': '9094bf0456d4f200',
   'games/dogudoku/strings.js': 'dcc90a3e246cd321',
   'games/picturedoku/art.js': '3f6662d0ccfb6f3c',
   'games/picturedoku/input.js': 'd1217699199c74c0',
