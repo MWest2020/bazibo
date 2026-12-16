@@ -327,6 +327,7 @@ addStrings({
     // One code for all our apps (code-devices-ui.js; flags 'apparaten-vergeten' and 'app-code-ophalen', Mark 16 Dec 2026)
     'code.devicesLine': 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.',
     'code.devicesLineOther': 'Deze {home}-code werkt op {limit} apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.',
+    'code.devicesNeutral': 'Je kunt oude apparaten zelf weghalen.',
     'myCode.title': 'Bazibo-code',
     'myCode.get': 'Mijn code voor de website en andere apparaten',
     'myCode.tile': 'Mijn code',
@@ -623,6 +624,7 @@ addStrings({
     // One code for all our apps (code-devices-ui.js; flags 'apparaten-vergeten' and 'app-code-ophalen', Mark 16 Dec 2026)
     'code.devicesLine': 'Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself.',
     'code.devicesLineOther': 'This {home} code works on {limit} devices in Bazibo. You can remove old devices yourself.',
+    'code.devicesNeutral': 'You can remove old devices yourself.',
     'myCode.title': 'Bazibo code',
     'myCode.get': 'My code for the website and other devices',
     'myCode.tile': 'My code',
@@ -921,6 +923,7 @@ addStrings({
     // One code for all our apps (code-devices-ui.js; flags 'apparaten-vergeten' and 'app-code-ophalen', Mark 16 Dec 2026)
     'code.devicesLine': 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Zirabo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.',
     'code.devicesLineOther': 'Dieser {home}-Code funktioniert auf {limit} Geräten in Bazibo. Alte Geräte kannst du selbst entfernen.',
+    'code.devicesNeutral': 'Alte Geräte kannst du selbst entfernen.',
     'myCode.title': 'Bazibo-Code',
     'myCode.get': 'Mein Code für die Website und andere Geräte',
     'myCode.tile': 'Mein Code',
@@ -1212,6 +1215,7 @@ addStrings({
     // One code for all our apps (code-devices-ui.js; flags 'apparaten-vergeten' and 'app-code-ophalen', Mark 16 Dec 2026)
     'code.devicesLine': 'Fonctionne sur 10 appareils dans Bazibo. Dans nos autres apps, comme Zirabo, sur 3 appareils par app. Tu peux retirer toi-même les anciens appareils.',
     'code.devicesLineOther': 'Ce code {home} fonctionne sur {limit} appareils dans Bazibo. Tu peux retirer toi-même les anciens appareils.',
+    'code.devicesNeutral': 'Tu peux retirer toi-même les anciens appareils.',
     'myCode.title': 'Code Bazibo',
     'myCode.get': 'Mon code pour le site web et les autres appareils',
     'myCode.tile': 'Mon code',
@@ -1507,6 +1511,7 @@ addStrings({
     // One code for all our apps (code-devices-ui.js; flags 'apparaten-vergeten' and 'app-code-ophalen', Mark 16 Dec 2026)
     'code.devicesLine': 'Funciona en 10 dispositivos en Bazibo. En nuestras otras apps, como Zirabo, en 3 dispositivos por app. Los dispositivos antiguos los puedes quitar tú.',
     'code.devicesLineOther': 'Este código de {home} funciona en {limit} dispositivos en Bazibo. Los dispositivos antiguos los puedes quitar tú.',
+    'code.devicesNeutral': 'Los dispositivos antiguos los puedes quitar tú.',
     'myCode.title': 'Código de Bazibo',
     'myCode.get': 'Mi código para la web y otros dispositivos',
     'myCode.tile': 'Mi código',

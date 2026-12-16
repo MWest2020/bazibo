@@ -7,8 +7,11 @@ we duidelijk over zijn."
 One Bazibo code (the existing `BZB1.` code, the same format whether it came from the website, Google Play or the App
 Store) opens all our apps (Bazibo, Zirabo, later more). This page is Bazibo's side. The issuer (`api.westerweel.work`,
 MWest2020/internetnl-cli) keeps the counts and decides; why this fits the stores' rules is in
-the compliance note `docs/reference/store-compliance.md` (written in its own PR; a plain path here until it has landed,
-so the link check stays green).
+the compliance note `docs/reference/store-compliance.md` (PR #466; a plain path here until it has landed, so the link
+check stays green). Its rule here: inside the apps the other apps and the website are named only once a code is there
+(the code card, the limit message, the claimed code), never on the paywall or the empty "Al een code?" card, which say
+only "Je kunt oude apparaten zelf weghalen."; the device limits are for codes only, never for the store purchase or
+"Aankoop herstellen".
 
 Both parts are behind release flags that are `'test'`: on the acceptance site and the PR previews only, never in a
 store build (an app feature ships only once its flag is `true`). Nothing here is live.
@@ -27,9 +30,10 @@ Bazibo has home `bazibo`. The code's format does not change (the product byte st
 - At 50 activations in total the server revokes the code (server side only).
 - A parent removes old devices himself (below).
 
-The wording, everywhere a code is shown while `'apparaten-vergeten'` is on (the code entry card, the devices card, the
-limit message, the card with the store purchase's code, and on the website's terms, Vragen en klachten and privacy
-pages in Dutch and English, the Bazibo-code version):
+The wording, everywhere a code is shown while `'apparaten-vergeten'` is on (the devices card, the limit message, the card
+with the store purchase's code, the website's code entry card, and on the website's terms, Vragen en klachten and privacy
+pages in Dutch and English, the Bazibo-code version). The apps' empty code entry card says only the neutral half, "Je
+kunt oude apparaten zelf weghalen." (`code.devicesNeutral`):
 
 | | Bazibo code (or the server did not say) | A code from another app (`home` e.g. `zirabo`) |
 | --- | --- | --- |

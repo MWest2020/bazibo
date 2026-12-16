@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-bb168d83b6';
+const VERSION = 'bubbels-96a8c709ed';
 const ASSETS = [
   './',
   'index.html',
@@ -533,10 +533,10 @@ const HASHES = {
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '1366180859d1a229',
+  'js/main.js': 'd7ae8b54803cc268',
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': 'd324b83387d13410',
+  'js/i18n.js': '69daa7725b605f52',
   'js/games.js': 'f8a6db5c25604cf3',
   'js/release.js': 'b679175c36bb5044',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -556,7 +556,7 @@ const HASHES = {
   'js/voorlezen-clips.js': '4fc22724f63b63d4',
   'js/voorlezen-ui.js': 'b5a1225dd58d9504',
   'js/code-devices.js': '6a83f48cf1db94f9',
-  'js/code-devices-ui.js': 'b04af22ea53ad235',
+  'js/code-devices-ui.js': '5653f4b5b2a8d710',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',

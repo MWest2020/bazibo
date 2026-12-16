@@ -1311,7 +1311,7 @@ function askAppCode(lead = '') {
   const ios = isIosApp();
   input = showOverlay({
     title: t('code.title'),
-    text: [lead, t(ios ? 'appCode.textIos' : 'appCode.text'), codeDevices?.line()].filter(Boolean).join(' '),
+    text: [lead, t(ios ? 'appCode.textIos' : 'appCode.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
     field: { label: t('appCode.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1372,7 +1372,7 @@ function askCode(lead = '') {
   const submit = () => redeemCode(input.value, { again: () => askCode() });
   input = showOverlay({
     title: t('code.title'),
-    text: [lead, t('code.text'), codeDevices?.line()].filter(Boolean).join(' '),
+    text: [lead, t('code.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
     field: { label: t('code.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1769,6 +1769,7 @@ async function boot() {
       device: () => deviceId(),
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       afterChange: () => renderSettings(),
+      inApp: inApp(window),
     });
     if (earlyCount) codeDevices.setCount(...earlyCount);
     earlyCount = null;

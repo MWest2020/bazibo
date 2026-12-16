@@ -319,6 +319,7 @@ function setup(opts = {}) {
       device: () => DEVICE,
       verify: async () => ({ ok: true, code: CODE }),
       fetchFn,
+      inApp: opts.inApp ?? false,
     });
     const block = els['#setting-parents'].next;
     const [, , mine, devices] = block.children;
@@ -432,6 +433,14 @@ test('the wording follows the code\'s home: Bazibo by default, the other app\'s 
   assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Zirabo","limit":10}');
   s.ui.setCount({ devices: 2, limit: 10, home: 'bazibo' }, CODE);
   assert.equal(s.ui.line(CODE), 'code.devicesLine');
+  // the empty entry card (store-compliance.md): in the apps only the neutral half, never the other apps or the website
+  assert.equal(s.ui.entryLine(), 'code.devicesLine', 'the website: the whole line');
+  const app = await setup({ forgetOn: true, inApp: true });
+  assert.equal(app.ui.entryLine(), 'code.devicesNeutral');
+  assert.equal((await setup({ inApp: true })).ui.entryLine(), '', 'flag off: nothing');
+  const main = read('js/main.js');
+  assert.equal(main.match(/codeDevices\?\.entryLine\(\)/g).length, 2, 'both entry cards (website and apps)');
+  assert.doesNotMatch(main, /codeDevices\?\.line\(\)/);
 });
 
 // ---------- the words ----------
@@ -444,6 +453,8 @@ test('every new string in all five languages; the store card never names a price
   setLang('nl');
   assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
   assert.equal(t('code.devicesLineOther', { home: 'Zirabo', limit: 3 }), 'Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('code.devicesNeutral'), 'Je kunt oude apparaten zelf weghalen.');
+  for (const l of LANGS) assert.doesNotMatch(tables[l]['code.devicesNeutral'], /Zirabo|Bazibo|web|site|10|3/i, l);
   assert.equal(t('myCode.notPaid'), 'We konden je aankoop nog niet bevestigen. Probeer het later nog eens.');
   setLang('en');
   assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself.');

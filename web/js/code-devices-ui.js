@@ -22,12 +22,15 @@ import { claimCode, forgetDevices, appName, APP_ID, DEVICE_LIMIT, OTHER_APP_LIMI
  *   device()                   this device's random id (unlock-code.js deviceId)
  *   verify(code)               the offline check of a code (unlock-code.js verifyCode with the key)
  *   afterChange()              Settings drawn again (a dropped code, a new count)
+ *   inApp                      inside the Android or iOS app: the other apps and the website are named only once a code is
+ *                              there (the code card, the limit message, the claimed code), never on the empty entry card
+ *                              (store-compliance.md)
  *   fetchFn                    for the tests only
- * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), forget(scope, code, then), fetchMine(),
+ * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), entryLine(), forget(scope, code, then), fetchMine(),
  *   canForget() }.
  */
 export function setupCodeDevices(deps) {
-  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn } = deps;
+  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
   // what the server last said about one code this session (never stored): { code, devices?, limit?, home? }; the home is
   // the code's home app ('bazibo', 'zirabo', ...; unknown: Bazibo's wording). Only used for that same code.
   let known = null;
@@ -60,7 +63,8 @@ export function setupCodeDevices(deps) {
 
   function render() {
     head.textContent = t('myCode.title');
-    text.textContent = line(kept()?.code);
+    const c = kept()?.code;
+    text.textContent = c ? line(c) : '';
     mine.textContent = t('myCode.get');
     devices.textContent = t('devices.open');
     mine.hidden = !showMine();
@@ -88,6 +92,9 @@ export function setupCodeDevices(deps) {
     if (!k?.home || k.home === APP_ID) return t('code.devicesLine');
     return t('code.devicesLineOther', { home: appName(k.home), limit: k.limit ?? OTHER_APP_LIMIT });
   }
+  /** The line on the empty code entry card: in the apps only the neutral half (no other app, no website, before a code is
+   *  there); on the website the whole line. */
+  const entryLine = () => (!forgetOn ? '' : inApp ? t('code.devicesNeutral') : t('code.devicesLine'));
   const countLine = (c) => {
     const k = about(c);
     return k && Number.isInteger(k.devices) && k.devices >= 1 ? t('devices.count', { n: k.devices, limit: k.limit }) : '';
@@ -236,5 +243,5 @@ export function setupCodeDevices(deps) {
   }
 
   render();
-  return { render, setCount, limitCard, line, forget, fetchMine, canForget: () => forgetOn && canForget() };
+  return { render, setCount, limitCard, line, entryLine, forget, fetchMine, canForget: () => forgetOn && canForget() };
 }
