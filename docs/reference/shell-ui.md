@@ -103,7 +103,7 @@ owned. Kept as `settings.onlyFree`
 ([save data](save-data.md)), never in a transfer; with the flag off nothing of it is built and a stored choice does
 nothing (`tests/ouders-gratis.test.js`, smoke `gratis_flow`).
 
-Leeftijden (flag `'ouders-leeftijd'`, `'test'`; EduMilo's wish for after-school groups, Mark's mail of 15 Dec 2026: "in de
+Leeftijden (flag `'ouders-leeftijd'`, live since Mark's "ouders-leeftijd live" of 16 Dec 2026; EduMilo's wish for after-school groups, Mark's mail of 15 Dec 2026: "in de
 ouder/gezag-setting van Bazibo een filter toepassen op leeftijd, zodat ze bij een BSO-groep de juiste content kunnen
 serveren"; it shows with `'ouders-secties'`): one more block on that screen, between the sections and Alleen gratis spellen,
 with a toggle per age band, Bazibo's own levels: **3-5 jaar**, **6-7 jaar**, **8 jaar en ouder** (several at once). A

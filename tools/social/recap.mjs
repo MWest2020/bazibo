@@ -55,6 +55,9 @@ export const FLAG_TOPICS = {
   'donker-instelling': { title: 'Licht of donker', text: 'Bij Instellingen kies je nu Licht, Automatisch of Donker. Donker is rustig voor de ogen, bijvoorbeeld in de avond.', shot: 'dark', group: 'books' },
   'taal-de': { title: 'Nu ook in het Duits', text: 'Bazibo spreekt nu ook Duits: kies Deutsch bij Instellingen, onder Taal.', shot: 'german', group: 'books' },
   'instellingen-tegels': { title: 'Instellingen in tegels', text: 'Instellingen staan nu in overzichtelijke tegels, net als de spelletjes.', shot: 'settings', group: 'books' },
+  // Mark, 16 Dec 2026: no post of its own for the German word games, the Sunday recap tells it (woorden-de, Woordzoeker, came the day before)
+  'woorden-de-2': { title: 'Woordspelletjes in het Duits', text: 'In het Duits zijn nu ook Woordzoeker, Letters en Zweedse puzzel er, en de letters van Slangetje en de woordjes van Egeltje, met Duitse woorden en ä, ö, ü en ß.', shot: 'german', group: 'learning' },
+  'ouders-leeftijd': { title: 'Leeftijden voor ouders', text: 'Bij Instellingen, Voor ouders, kies je nu leeftijden: dan zie je alleen de spellen en niveaus voor die leeftijden, bijvoorbeeld voor een groep op de bso.', shot: 'settings', group: 'books' },
   'groot-scherm': { title: 'Grote schermen', text: 'Op een groot scherm in de klas is alles nu groter en goed te zien.', shot: null, group: 'books' },
   eindbord: { game: 'schaak', title: 'Het bord blijft staan', text: 'Bij Schaken, Dammen, Vier op een rij en Tijgers en geitjes blijft het bord na de laatste zet in beeld, zodat je kind rustig kan nakijken hoe het ging.' },
   'schaak-terug': { game: 'schaak', text: 'Een zet terugnemen kan nu ook na het einde.' },
