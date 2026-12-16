@@ -367,7 +367,7 @@ const ODD = Object.freeze({
 
 // German (the release flag woorden-de-2, docs/reference/words-de.md): sch, ch, ck, tz, ng, nk, pf, ph, qu, the
 // vowel pairs ei, ai, ie, eu, au and a vowel with the h that only makes it long (Kuh, Huhn) each make one sound
-const DE_GROUPS = ['tsch', 'sch', 'ch', 'ck', 'tz', 'ng', 'nk', 'pf', 'ph', 'qu', 'ei', 'ai', 'ie', 'eu', 'au', 'aa', 'ee', 'oo', 'ah', 'eh', 'ih', 'oh', 'uh'];
+const DE_GROUPS = ['tsch', 'sch', 'chs', 'ch', 'ck', 'tz', 'dt', 'th', 'sh', 'ng', 'nk', 'pf', 'ph', 'qu', 'ei', 'ai', 'ie', 'eu', 'au', 'aa', 'ee', 'oo', 'ah', 'eh', 'ih', 'oh', 'uh'];
 
 /** German: the indexes of `word` that may be a gap (the same idea as gapsOf; never c, v, x or y, never the e of an unstressed -el, -en, -er or -e). */
 function gapsDe(word) {
@@ -425,7 +425,7 @@ export function gapsOf(lang, word) {
  */
 export function oddStart(lang, word) {
   // German: sch, ch, the sp and st that sound "schp" and "scht", ei, eu, au, ie, qu, pf, ph, a v that sounds like f, c, x, y
-  if (lang === 'de') return /^(sch|ch|sp|st|ei|eu|au|ie|qu|pf|ph|[cvxy])/.test(word);
+  if (lang === 'de') return /^(sch|ch|sh|sp|st|th|ei|ai|eu|au|ie|aa|ee|oo|qu|pf|ph|[cvxy])/.test(word);
   if (lang === 'en') return /^(ow|ou|oi|ch|sh|th|wh|ph|kn|wr|gi|ge|c[eiy]|onion)/.test(word);
   return /^(au|ui|ei|ij|eu|ou|ch|ie|aa|ee|oo|uu|oe|c[eiy])/.test(word) || word === 'giraf';
 }

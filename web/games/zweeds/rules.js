@@ -20,7 +20,7 @@ import { wordsOf, buildWords, LONG_WORDS } from '../letters/bank.js';
 import { OLDER_WORDS } from '../letters/older.js';
 // German (the release flag woorden-de-2): the words from our own lexicon, the clues written for it
 import { DE_PICTURE_WORDS, DE_BUILD, DE_LONG, DE_CROSS } from '../letters/words-de.js';
-import { LEXICON_DE, BLOCKLIST_DE } from '../letters/lexicon-de.js';
+import { LEXICON_DE, BLOCKLIST_DE, pictureWordOf } from '../letters/lexicon-de.js';
 import { BLOCKLIST } from '../letters/bank.js';
 import { CLUES_DE } from './clues-de.js';
 
@@ -124,7 +124,7 @@ export const CROSSWORD_SKIP_DE = Object.freeze(['wagen', 'henne']);
  */
 function wordPoolDe(tier) {
   const T = TIERS_DE[tier];
-  const ok = (w) => /^[a-z]+$/.test(w) && w.length >= T.minLen && w.length <= T.maxLen;
+  const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
   const picOf = new Map(DE_PICTURE_WORDS.map(([w, p]) => [w, p]));
   const plain = tier === 't1' ? DE_BUILD.t1 : [...new Set([...DE_BUILD.t2, ...DE_LONG, ...DE_CROSS])];
   const out = plain.map((w) => ({ word: w, pic: picOf.get(w), clue: null }));
@@ -133,7 +133,8 @@ function wordPoolDe(tier) {
     const blocked = new Set([...BLOCKLIST, ...BLOCKLIST_DE]);
     for (const row of LEXICON_DE) {
       const w = row[0].toLowerCase();
-      if (known.has(w) || blocked.has(w) || CROSSWORD_SKIP_DE.includes(w) || !CLUES_DE[row[0]]) continue;
+      // a word whose picture is in the pool already (Trauben) never comes again as a written clue (Traube)
+      if (known.has(w) || (row[6] && known.has(pictureWordOf(row))) || blocked.has(w) || CROSSWORD_SKIP_DE.includes(w) || !CLUES_DE[row[0]]) continue;
       known.add(w);
       out.push({ word: w, pic: null, clue: null, text: CLUES_DE[row[0]] });
     }
@@ -380,6 +381,9 @@ export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
     // in reading order: by clue cell, top to bottom, then left to right
     laid.words.sort((a, b) => a.clueAt[0] - b.clueAt[0] || a.clueAt[1] - b.clueAt[1]);
     const p = { tier, lang: L, seed, ...laid, keys: keysFor(r, T, laid.words) };
+    // German (woorden-de-2): its big 8-10 pool can still lay a word of the puzzle just played in a tight spot, so
+    // a puzzle with one is tried again (the newest words of `avoid`); Dutch and English exactly as before
+    if (L === 'de' && avoid.length && p.words.some((w) => avoid.slice(-T.count).includes(w.word))) continue;
     if (!problems(p).length) return p;
   }
   throw new Error(`no puzzle for ${tier} ${L} ${seed}`);

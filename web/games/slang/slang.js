@@ -15,6 +15,7 @@ import { MODES, TIERS, OPPOSITE, tierOf, createRound, turn, step, expected, tota
 import { snakeSvg, modeSvg, wordPictureSvg, numberFruitSvg, colorFruitSvg, drawBoard, drawNumberFruit, drawLetterTile, drawColorFruit, drawHelpRing, drawSnake, ITEM_R, glyphSizes, FRUIT_COLORS } from './art.js';
 import { getLang } from '../../js/i18n.js';
 import { hiddenForLang } from '../../js/games.js';
+import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import { makeRandom, newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -77,6 +78,8 @@ export function createSlang(shell) {
     if (game && game.state.mode === 'letters' && hiddenForLang('slang-letters', getLang())) game = null;
     // German has no word for a few pictures (Löwe, Käse): a round with one of them is dropped too (woorden-de-2)
     if (game && game.state.mode === 'letters' && !spellable(game.level, getLang())) game = null;
+    // a random letters round was picked by the length of its language's words: to or from German it is dropped
+    if (game && game.state.mode === 'letters' && String(game.level.id).startsWith('r-') && (getLang() === 'de') !== (game.state.lang === 'de')) game = null;
     if (game && game.state.mode === 'letters' && !game.state.over && getLang() !== game.state.lang) {
       game = { ...game, state: createRound(game.level, { lang: getLang(), landscape: game.landscape, compact: game.state.compact }), prev: null };
       setStatus(t('slang.goOn'));
@@ -196,7 +199,7 @@ export function createSlang(shell) {
     let level = null;
     try {
       const token = nav;
-      level = await makeRandom(shell, 'slang', 'randomLevel', [mode, tier, seed ?? newSeed(), getLang()], { stillWanted: () => nav === token && shell.unlock.owned });
+      level = await makeRandom(shell, 'slang', 'randomLevel', [mode, tier, seed ?? newSeed(), getLang() === 'de' && isOn('woorden-de-2') ? 'de' : 'nl'], { stillWanted: () => nav === token && shell.unlock.owned });
     } finally {
       randomBusy = false;
     }

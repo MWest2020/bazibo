@@ -52,7 +52,7 @@ export function createZweeds(shell) {
   // a written clue: the German lexicon's own sentence, else the strings' clue of an older word
   const clueText = (w) => w.text || t(`zweeds.clue.${w.clue}`);
   // German nouns are written with a capital: the German crossword shows its words in capitals (HUND)
-  const shown = (word) => (game?.lang === 'de' ? word.toUpperCase() : word);
+  const shown = (word) => (game?.lang === 'de' ? String(word ?? '').toUpperCase() : word);
   // and names a word in a sentence the way German writes a noun (Hund)
   const named = (word) => (game?.lang === 'de' ? word.charAt(0).toUpperCase() + word.slice(1) : word);
 

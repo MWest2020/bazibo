@@ -65,11 +65,12 @@ The Dutch game asks for sounds through letters (no voice), and the same works fo
 far more regularly than English. What changes (`bank.js`, the `lang === 'de'` branches):
 
 - **Beginletter** never asks a word that does not start with the plain sound of its letter (`oddStart`): sch,
-  ch, sp and st (they sound "schp", "scht"), ei, eu, au, ie, qu, pf, ph, and c, v (Vogel sounds like f), x, y.
+  ch, sh, th, sp and st (they sound "schp", "scht"), ei, ai, eu, au, ie, aa, ee, oo, qu, pf, ph, and c, v (Vogel
+  sounds like f), x, y.
   Letters a child cannot hear apart at the start are never offered side by side (`CONFUSABLE_DE`: f/v, k/c/q/g,
   d/t, b/p, z/c/s).
-- **Middenletter** never leaves out half of a group that makes one sound (`gapsOf`: sch, ch, ck, tz, ng, nk, pf,
-  ph, qu, ei, ai, ie, eu, au, aa, ee, oo, a vowel with a lengthening h as in Kuh), a doubled letter, c, v, x, y,
+- **Middenletter** never leaves out half of a group that makes one sound (`gapsOf`: sch, chs, ch, ck, tz, dt, th,
+  sh, ng, nk, pf, ph, qu, ei, ai, ie, eu, au, aa, ee, oo, a vowel with a lengthening h as in Kuh), a doubled letter, c, v, x, y,
   the e of an unstressed -el, -en, -er, or the p/t of an sp/st at the start. Tier 1 only a vowel between two
   consonants, never before an r (Tor) or an h (`plainVowel`): a German vowel letter sounds as itself, long or short.
 - **Pairs:** a letter that would spell another word is never offered (Hund: no M for Mund; H_nd: no a for

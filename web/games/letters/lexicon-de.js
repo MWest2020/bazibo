@@ -71,6 +71,9 @@ export const BLOCKLIST_DE = Object.freeze([
   'neger', 'mohr', 'zigeuner', 'indianer', 'eskimo', 'hitler', 'nazi',
 ]);
 
+/** Hurtful words that are never part of a word either (the rest of BLOCKLIST_DE is whole words only). */
+export const BLOCKED_PARTS_DE = Object.freeze(['neger', 'mohr', 'zigeuner', 'nazi', 'hitler', 'fick', 'porno', 'arsch', 'scheiß', 'scheiss']);
+
 /** The game word of a row: its picture's word (the plural when the drawing shows several), lowercase; null without a picture. */
 export const pictureWordOf = (row) => (row[6] ? (row[7] ? row[2] : row[0]).toLowerCase() : null);
 

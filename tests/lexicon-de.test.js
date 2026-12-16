@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { LEXICON_DE, CATEGORIES_DE, AGES_DE, BLOCKLIST_DE, LOANWORDS_DE, spellTierDe, pictureWordOf } from '../web/games/letters/lexicon-de.js';
+import { LEXICON_DE, CATEGORIES_DE, AGES_DE, BLOCKLIST_DE, BLOCKED_PARTS_DE, LOANWORDS_DE, spellTierDe, pictureWordOf } from '../web/games/letters/lexicon-de.js';
 import { CLUES_DE } from '../web/games/zweeds/clues-de.js';
 import { DE_PICTURE_WORDS, DE_BUILD, DE_LONG, EXAMPLES_DE, CONFUSABLE_DE, SLANG_DE } from '../web/games/letters/words-de.js';
 import { BANK, BANK_MORE, DE_BANK, DE_BANK_MORE, BLOCKLIST, BLOCKED_PARTS, gapsOf, oddStart } from '../web/games/letters/bank.js';
@@ -24,7 +24,7 @@ const ROOT = new URL('..', import.meta.url);
 const PICTURES = new Set([...BANK, ...BANK_MORE].map(([pic]) => pic));
 const blocked = new Set([...BLOCKLIST, ...BLOCKLIST_DE]);
 // the hurtful words that are never part of a word either (the rest are whole words only)
-const PARTS = [...BLOCKED_PARTS, 'neger', 'mohr', 'zigeuner', 'nazi', 'hitler', 'fick', 'porno', 'arsch', 'scheiß', 'scheiss'];
+const PARTS = [...BLOCKED_PARTS, ...BLOCKED_PARTS_DE];
 
 test('every row: a German noun, its article, plural, age, spelling tier, category and picture', () => {
   for (const r of LEXICON_DE) {

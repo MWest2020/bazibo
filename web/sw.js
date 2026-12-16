@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-e9b8bce1bf';
+const VERSION = 'bubbels-567a9a813d';
 const ASSETS = [
   './',
   'index.html',
@@ -689,7 +689,7 @@ const HASHES = {
   'games/slang/generate.js': 'b6b0952f3ee2cdb9',
   'games/slang/rules.js': 'e7ebb852919de4b5',
   'games/slang/slang.css': '02adfbdec165ad1e',
-  'games/slang/slang.js': 'e896b2a7bc943b26',
+  'games/slang/slang.js': 'bca25dd6b1c487d3',
   'games/slang/strings.js': 'c5e3bb8759d36a86',
   'games/kleuren/art.js': 'fbecf158fcf6d4b3',
   'games/kleuren/kleuren.css': '24c1459d44b339bf',
@@ -732,14 +732,14 @@ const HASHES = {
   'games/klok/strings.js': 'bba0334c6aad3857',
   'games/klok/time.js': 'df6f28cc0b89a03f',
   'games/letters/art.js': 'b59fc0385be46ace',
-  'games/letters/bank.js': '4d6eb61f59488518',
+  'games/letters/bank.js': '969c8ccd034ae4ba',
   'games/letters/letters.css': '5b880b5f69f7bd24',
-  'games/letters/letters.js': '73d9b40f9c55026f',
-  'games/letters/lexicon-de.js': '3f431d0f55bd239e',
+  'games/letters/letters.js': '257fda6d0010df7c',
+  'games/letters/lexicon-de.js': 'fc4ba8ca077daa6f',
   'games/letters/meta.js': 'a6b8e00892af3959',
   'games/letters/older.js': '782b33211c537dfe',
   'games/letters/pairs.js': 'ad8dc714b08d063f',
-  'games/letters/pairs-de.js': '7a232aad062a25e0',
+  'games/letters/pairs-de.js': 'bc639083197f7895',
   'games/letters/pictures.js': '83c643b3d492b177',
   'games/letters/pictures-more.js': 'ad04da4500e9c4a9',
   'games/letters/round.js': '3421e92fceb85ec6',
@@ -859,10 +859,10 @@ const HASHES = {
   'games/zweeds/clues.js': 'be0892194d9ab747',
   'games/zweeds/clues-de.js': '8b7333f9706c8e98',
   'games/zweeds/meta.js': '5d12475de05f8506',
-  'games/zweeds/rules.js': '56d78e60342013d6',
+  'games/zweeds/rules.js': '0b749d353158466b',
   'games/zweeds/strings.js': '650efa850565266c',
   'games/zweeds/zweeds.css': 'ad8c360ec1f259db',
-  'games/zweeds/zweeds.js': '76ac7aa6c088f829',
+  'games/zweeds/zweeds.js': '6a775dc0b7ef6f1c',
   'games/kermis/art.js': '05fad2f46bd2bbb5',
   'games/kermis/colours.js': 'a1b265ca701130dc',
   'games/kermis/kermis.css': '7c0d68391bca49f4',

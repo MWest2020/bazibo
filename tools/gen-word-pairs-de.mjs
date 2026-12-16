@@ -13,8 +13,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCKLIST, gapsOf } from '../web/games/letters/bank.js';
-import { LEXICON_DE, BLOCKLIST_DE } from '../web/games/letters/lexicon-de.js';
+import { BLOCKLIST, BLOCKED_PARTS, gapsOf } from '../web/games/letters/bank.js';
+import { LEXICON_DE, BLOCKLIST_DE, BLOCKED_PARTS_DE } from '../web/games/letters/lexicon-de.js';
 import { DE_PICTURE_WORDS } from '../web/games/letters/words-de.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -25,10 +25,11 @@ const known = new Set();
 for (const r of LEXICON_DE) for (const w of [r[0], r[2]]) if (w) known.add(w.toLowerCase());
 for (const w of [...BLOCKLIST, ...BLOCKLIST_DE]) known.add(w);
 for (const line of readFileSync(join(ROOT, 'tools/de-words-extra.txt'), 'utf8').split('\n')) {
-  if (!line.startsWith('#')) for (const w of line.split(/\s+/)) if (w) known.add(w);
+  if (!line.startsWith('#')) for (const w of line.split(/\s+/)) if (w) known.add(w.toLowerCase());
 }
 const words = [...known].filter(plain);
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
+const PARTS = [...BLOCKED_PARTS, ...BLOCKED_PARTS_DE];
 
 /** The known words that differ from `word` in position `at` only. */
 function swaps(word, at) {
@@ -36,7 +37,8 @@ function swaps(word, at) {
   for (const ch of ABC) {
     if (ch === word[at]) continue;
     const w = word.slice(0, at) + ch + word.slice(at + 1);
-    if (known.has(w)) out.push(w);
+    // a known word, or any string with a hurtful part in it (never spelled, word or not)
+    if (known.has(w) || PARTS.some((p) => w.includes(p))) out.push(w);
   }
   return out.sort();
 }

@@ -278,7 +278,8 @@ export function createLetters(shell) {
     clearTimer();
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
-    const lang = getLang();
+    // German words only with the release flag woorden-de-2 (games.js hiddenForLang hides the game without it)
+    const lang = getLang() === 'de' && !isOn('woorden-de-2') ? 'nl' : getLang();
     const caps = upper() || capsDe(lang, mode); // the case is fixed for the round (tap's tier 3 depends on it)
     // with letters-meer the bigger word lists, and a fresh or random round deals the session's words last
     const key = `${mode}-${tier}:${lang}`;
@@ -435,7 +436,7 @@ export function createLetters(shell) {
       const word = game.lang === 'de' && !game.upper ? ex.word[0].toUpperCase() + ex.word.slice(1) : cs(ex.word);
       box.style.setProperty('--n', String(word.length));
       box.innerHTML = `${wordPictureSvg(ex.picture)}<span class="letters-exword" aria-hidden="true"><span class="letters-exfirst">${word[0]}</span>${word.slice(1)}</span>`;
-      label = t('letters.example', { l: cs(letter), word: ex.word });
+      label = t('letters.example', { l: cs(letter), word: game.lang === 'de' ? ex.word[0].toUpperCase() + ex.word.slice(1) : ex.word });
     } else {
       const l = cs(letter);
       const text = (cls) => `<text class="${cls}" x="50" y="48" text-anchor="middle" dominant-baseline="central">${l}</text>`;
