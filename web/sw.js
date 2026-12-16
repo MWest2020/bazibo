@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-af39954e2c';
+const VERSION = 'bubbels-f9832a435e';
 const ASSETS = [
   './',
   'index.html',
@@ -572,7 +572,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': 'c06bdbec53dc9879',
-  'js/tile-art.js': '8b811b8c7c26ecd3',
+  'js/tile-art.js': '4700678221c76fde',
   'js/game-loaders.js': '99b54d8066f5f180',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -724,7 +724,7 @@ const HASHES = {
   'games/tekenen/tekenen.css': '13a93847adf83e2f',
   'games/tekenen/tekenen.js': '12c533d394d9ad58',
   'games/tekenen/tile.js': '67bb4d7fdabf704f',
-  'games/tekenles/art.js': 'ffe2671ac594a6b8',
+  'games/tekenles/art.js': '2f552491cd88f789',
   'games/tekenles/check.js': '84d8d6a83ebd385e',
   'games/tekenles/drawings.js': '723d403e0be34838',
   'games/tekenles/ids.js': '25d6fe325105ce87',
