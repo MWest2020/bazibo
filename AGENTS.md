@@ -92,7 +92,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   French and Spanish (an `fr`/`es` block in every strings file) show only while `'taal-fr'` / `'taal-es'` is on, always
   "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)); a new string needs all five.
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
-  behind `'woorden-de'`, `DE_WORDS_READY`; only words without ä, ö, ü or ß, shown in capitals). The one
+  behind `'woorden-de'`, `DE_WORDS_READY`; Letters, Zweedse puzzel, Slangetje's letters and Egeltje's words behind
+  `'woorden-de-2'`, `DE_WORDS_READY_2`, from our own CC0 lexicon `lexicon-de.js` ([German words](docs/reference/words-de.md));
+  only words without ä, ö, ü or ß, shown in capitals). The one
   exception to `t()`: the three lines of the "Opnieuw proberen" card of `herstart.js`.
 - Short, friendly words. Brand name and tagline only in `web/js/brand.js`.
 - Search engines ([seo](docs/reference/seo.md)): the home's title and description go through `t()`
@@ -389,7 +391,7 @@ board or artwork:
   ([everyday changes](docs/how-to/everyday-changes.md)).
 - Rules live in pure, tested modules. Levels, puzzles, maps and word pairs come
   only from their generators (`npm run puzzles`, `tools/gen-levels.mjs`, `tools/gen-schenken.mjs`,
-  `tools/gen-kaart.mjs`, `tools/gen-word-pairs.mjs`), never hand-edited; keep a tool's output byte for
+  `tools/gen-kaart.mjs`, `tools/gen-word-pairs.mjs`, `tools/gen-word-pairs-de.mjs`), never hand-edited; keep a tool's output byte for
   byte the same when you change it, and `tests/random.test.js` green. Never commit raw GeoJSON; a map
   pack stays under 80 KB, all under 200 KB.
 - Large screens (`'groot-scherm'`): `web/css/groot.css` is generated from every stylesheet by

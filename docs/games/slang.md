@@ -46,6 +46,12 @@ snake on a grass board, everything drawn in code.
 - Leaving a round for the menu keeps it while the app stays open ("keep playing"); it is not saved.
   A kept letters round spells the new language's word after a language switch.
 
+**In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the
+letters levels spell the German word of the same picture (`WORDS[id].de` from `letters/words-de.js`: EI, SONNE,
+BALL, FISCH, HUND, BIRNE, APFEL, BLUME, TRAUBEN, BANANE, KAROTTE), and German random rounds pick by the German
+length (`WORDS_BY_TIER_DE`), leaving out the pictures without a short a-z German word (Löwe, Käse, Küken, Schnecke);
+a round with such a word is dropped on a switch to German (`spellable`). Dutch and English rounds are unchanged.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

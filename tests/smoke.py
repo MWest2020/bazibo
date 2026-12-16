@@ -26885,7 +26885,7 @@ def woorden_de(browser, base, problems):
     and the word list in capitals; with the flag off the tile is gone in German as before. Screenshots
     shots/woorden-de-*."""
     label = "woorden-de"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", owned=True, release={"woorden-de": True, **MEER_OFF})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", owned=True, release={"woorden-de": True, "woorden-de-2": False, **MEER_OFF})
     if page.evaluate("document.documentElement.lang") != "de":
         problems.append(f"{label}: the app speaks {page.evaluate('document.documentElement.lang')}")
     shown = page.evaluate(DE_TILES)
@@ -26931,6 +26931,83 @@ def woorden_de(browser, base, problems):
     ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", release={"woorden-de": False})
     if "woordzoeker" in page.evaluate(DE_TILES):
         problems.append(f"{label}: with the flag off Woordzoeker is in the German app")
+    ctx.close()
+
+
+def woorden_de_2(browser, base, problems):
+    """The rest of the word games in German (flag woorden-de-2, our own German lexicon, docs/reference/words-de.md):
+    on a de-DE device in German with the flag on, Letters and Zweedse puzzel have their tiles; Letters' Beginletter
+    and Woordje maken, Zweedse puzzel's 4-5 and 8-10 (a German written clue in the bar), Slangetje's first letters
+    level and Egeltje's Woordjes each start with German words from the lists, the letters in capitals; with the
+    flag off the tiles are gone in German as before. Screenshots shots/woorden-de-2-*."""
+    label = "woorden-de-2"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", owned=True, release={"woorden-de-2": True})
+    shown = page.evaluate(DE_TILES)
+    if "letters" not in shown or "zweeds" not in shown:
+        problems.append(f"{label}: the tiles in German with the flag on: {shown}")
+    german = set(page.evaluate("import('./games/letters/words-de.js').then((m) => m.DE_PICTURE_WORDS.map(([w]) => w))"))
+    lexicon = set(page.evaluate("import('./games/letters/lexicon-de.js').then((m) => m.LEXICON_DE.map((r) => r[0].toLowerCase()))"))
+
+    def card():
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+
+    for rid in ("first-t1-1", "build-t1-1"):
+        page.evaluate(f"window.__bubbels.letters.start('{rid}')")
+        card()
+        st = page.evaluate("window.__bubbels.letters.state()")
+        if st["lang"] != "de" or any(w not in german for w in st["words"]):
+            problems.append(f"{label} letters {rid}: {st['lang']} {st['words']}")
+        tiles = page.eval_on_selector_all("#letters-options .letters-tile", "els => els.map((e) => e.textContent.trim())")
+        if not tiles or any(x != x.upper() for x in tiles):
+            problems.append(f"{label} letters {rid}: the tiles are not in capitals: {tiles}")
+        page.screenshot(path=str(SHOTS / f"woorden-de-2-letters-{rid}-390x844.png"))
+    for rid in ("t1-1", "t3-1"):
+        page.evaluate(f"window.__bubbels.zweeds.start('{rid}')")
+        card()
+        st = page.evaluate("window.__bubbels.zweeds.state()")
+        words = [w["word"] for w in st["words"]]
+        if st["lang"] != "de" or any(w not in german and w not in lexicon for w in words):
+            problems.append(f"{label} zweeds {rid}: {st['lang']} {words}")
+        keys = page.eval_on_selector_all("#zw-keys .zw-key[data-ch]", "els => els.map((e) => e.textContent)")
+        if not keys or any(k != k.upper() for k in keys):
+            problems.append(f"{label} zweeds {rid}: the keys are not in capitals: {keys[:8]}")
+        if rid == "t3-1":
+            texts = [k for k, w in enumerate(st["words"]) if not w["pic"]]
+            if not texts:
+                problems.append(f"{label} zweeds {rid}: no written clue among {words}")
+            else:
+                page.locator(f"#zw-grid .zw-clue[data-i='{texts[0]}']").tap()
+                page.wait_for_timeout(150)
+                bar = page.inner_text("#zw-bar")
+                if not bar.strip() or "zweeds.clue" in bar:
+                    problems.append(f"{label} zweeds {rid}: the clue bar says {bar!r}")
+        page.screenshot(path=str(SHOTS / f"woorden-de-2-zweeds-{rid}-390x844.png"))
+    page.evaluate("window.__bubbels.slang.start(13)")
+    card()
+    st = page.evaluate("window.__bubbels.slang.state()")
+    if st.get("mode") != "letters" or st.get("expected") != "E":
+        problems.append(f"{label} slang 13: {st.get('mode')} expects {st.get('expected')!r} (EI)")
+    page.screenshot(path=str(SHOTS / "woorden-de-2-slang-13-390x844.png"))
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    page.evaluate("window.__bubbels.doolhof.start('word-t1-1')")
+    card()
+    st = page.evaluate("window.__bubbels.doolhof.state()")
+    if st["lang"] != "de" or st["mode"] != "word":
+        problems.append(f"{label} doolhof word-t1-1: {st['lang']} {st['mode']}")
+    slots = page.eval_on_selector_all(".doolhof-slot", "els => els.map((e) => e.textContent)")
+    if any(x != x.upper() for x in slots):
+        problems.append(f"{label} doolhof word-t1-1: the word is not in capitals: {slots}")
+    page.screenshot(path=str(SHOTS / "woorden-de-2-doolhof-word-t1-1-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, lang="de", release={"woorden-de-2": False})
+    shown = page.evaluate(DE_TILES)
+    if "letters" in shown or "zweeds" in shown:
+        problems.append(f"{label}: with the flag off Letters or Zweedse puzzel is in the German app: {shown}")
     ctx.close()
 
 
@@ -30588,7 +30665,7 @@ DE_ON = {"taal-de": True}
 FR_ES_LIVE = [l for l in ("fr", "es") if not flag_off(f"taal-{l}")]
 # step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
 # as a kill leaves them, so every word game still waits here; woorden_de checks them on
-DE_FLAGS = {**DE_ON, "woorden-de": False}
+DE_FLAGS = {**DE_ON, "woorden-de": False, "woorden-de-2": False}
 DE_WORD_GAMES = ("letters", "woordzoeker", "zweeds")
 # what sticks out: a box with text whose content is wider than the box (the innermost one), anything
 # with text past the screen's edge (not inside a sideways scroller), and sideways scroll of the page
@@ -31251,7 +31328,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "verhalen-esopet": (verhalen_esopet,),
          "verhalen-omusubi2": (verhalen_omusubi,),
          "verhalen-turns": (verhalen_turns,),
-         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,),
+         "woordzoeker": (woordzoeker_flow, woordzoeker_layouts, woordzoeker_groter, woorden_de), "woorden-de": (woorden_de,), "woorden-de-2": (woorden_de_2,),
          "woordzoeker-groter": (woordzoeker_groter,),
          "woorden-meer": (woorden_meer,),
          "doku-meer": (doku_meer,),
@@ -31438,6 +31515,7 @@ FULL_RUN = [
     ("woordzoeker_layouts", woordzoeker_layouts),
     ("woordzoeker_groter", woordzoeker_groter),
     ("woorden_de", woorden_de),
+    ("woorden_de_2", woorden_de_2),
     ("zweeds_flow", zweeds_flow),
     ("zweeds_layouts", zweeds_layouts),
     ("woorden_meer", woorden_meer),

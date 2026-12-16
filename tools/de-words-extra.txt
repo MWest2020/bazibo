@@ -1,0 +1,101 @@
+# Everyday German words that are not in the lexicon (lexicon-de.js), written by us for Bazibo (CC0 1.0):
+# function words, verbs and their common forms, adjectives, names of things. Lowercase, a-z only (no ä, ö,
+# ü, ß: a wrong a-z letter can never spell those). Only used by tools/gen-word-pairs-de.mjs to find the
+# other words a wrong letter would spell (Hund: no M for Mund); never shipped. Add a word when a
+# reviewer finds a pair that is missing; the native-quality check added its one-letter neighbours of the
+# picture words (agy, 16 Dec 2026).
+der die das den dem des ein eine einen einem einer eines und oder aber auch noch nur mit von bei aus nach vor
+hin her ins im am an auf um zu zum zur bis seit ohne durch gegen unter neben hinter zwischen
+ich du er sie es wir ihr mir mich dir dich ihm ihn uns euch sich mein dein sein kein nein ja nicht nie
+wer was wie wo wann warum hier da dort dann denn doch mal man so sehr viel mehr gut alt neu
+rot blau gelb grau braun rosa lila bunt hell dunkel warm kalt nass leer voll klein lang kurz weit
+hoch tief breit dicht spitz rund weich hart leise laut lieb nett froh fein satt wach still
+bin bist ist sind seid war hat habe hast haben hatte wird werden kann kannst will willst muss darf soll
+geht gehen ging kommt kommen kam sagt sagen sah sieht sehen gab gibt geben nimmt nehmen nahm tut tun
+rennt rennen rannte lief laufen liegt liegen lag legt legen sitzt sitzen setzt steht stehen stand
+fand findet finden macht machen malt malen baut bauen rollt rollen holt holen hol
+singt singen sang tanzt tanzen lacht lachen weint weinen ruft rufen rief spielt spielen springt springen
+isst essen trinkt trinken trank schlafen schlief lernt lernen liest lesen las schreibt
+fliegt fliegen flog schwimmt schwimmen fallen fiel wirft werfen warf zieht ziehen zog schiebt
+kocht kochen backt backen packt packen wackelt wackeln wedelt bellt bellen
+hupt hupen hupe huhu hallo danke bitte
+tag nacht jahr zeit welt land dorf mann frau mensch leute name kopf herr dame
+tante onkel sohn tochter vater mutter eltern
+bau band bund rand sand wand land hand mund pfund grund rund wund
+hut gut mut wut rot not tot brot boot mut
+haus laus maus raus saus aus
+ball fall hall knall stall wall all
+baum saum raum kaum traum
+bett fett nett
+topf kopf zopf knopf tropf
+dose hose rose lose pose
+hase nase vase phase base
+igel egel nagel kegel riegel siegel spiegel
+mond bond
+kuh schuh muh
+huhn
+auto
+rock bock dock lock stock
+kamm damm lamm schlamm stamm
+netz
+fass hass lass nass pass bass
+nuss muss kuss bus plus
+koch loch noch doch hoch
+zelt welt geld held feld
+saft haft kraft
+ast hast fast last mast rast bast
+tor ohr rohr moor chor tor vor
+pilz filz
+salz
+keks
+gans ganz hans
+glas gras las
+herz scherz
+burg
+zug bug flug klug
+buch tuch fluch
+eule beule keule
+lamm
+# the one-letter neighbours of the picture words the native-quality check named (agy, 16 Dec 2026)
+aase abt act ai akt amt appel art ase asi aso ass aug axt bach backe
+bald balg balkon ballen balz banale banne bappe barg barren barte bauch baud baue baume baun
+baus beat bebt beet bell belt berg beta bete beut bi biege biene biere biese biete
+bill bind birg birke birne birschen bitt blas blast blaut blocke bluse blute blutt bocke bogt
+boll bolle bonne boom bor borg borne bort bost boxt brachen brat breis brom bros brut
+bst bua bub buchen bucher buchs buh buk bull bun bure butt call case cock cut
+dappe darren darte dass daus decher diene dimer dippe dirne docke doge dole dolle dome dope
+dost drange drosch dudeln dus dusch edle eh eider eifer eile eiter ekle elegant elle emmer
+erbten erle eure ex ey fachs fakete falz fans farren fasche fase fasse fasser fauch faum
+ferz fesch fetz firne fiste flesche flocke flusche fock fond forkel frisch fudeln fug fund fuschel
+fuss fut gags gams gang gant garotte garte gase gass gasse gauch gaus gelt gens gins
+glatt glos glucke gor gose greis gucke gurkt gurre gurte gusch guss hacke hage hags hahn
+hais hake hals happe haps harren harte harz hasche hasi hasse hasser hate hau hauch haue
+haun haut haze heb heg heh hei hej herb herd hero hetz heus hex hey hi
+hippe hirne hirschen hirz hit hock hocke hohn hot hub huch huchen hudeln huf huh hui
+huld hum hunt hup hur husch huschel ius jappe jass jasse jecke jett jeu joch jolle
+juch juchen juchs jucke juppe jus kacke kahm kahne kalotte kalte kamp kampe kamt kante kapotte
+kappt kapre karden karette karge kargen karre karten karts kasse kaste kaute keas kees kegs kenne
+kess kilch kimm kinne kippe kirne kirren kitte kitze kogel koks kolke komm koppe kor kose
+koste kotze krachen krebs kreisen kreises kreiset krochen kropfen kucken kund kuppe kur kurren kurte kusch
+kuschel kutscher kux lacke lahm laich lall lama lappe lasch lasche lasse latscher latze leitung leks
+letz leu liege lippe lisch liste locke loot luch luchs lug lund luppe lutschen macke madel
+mais mall malz manne mappe marotte mars masche mass masse matze maul maut mauz mett miene
+mild milz mimer misch miste mogel molch molke molle mono mord mulch mule mus nabel nadeln
+narren nasche nasse nasser naus nerz nidel nippe niste nock nocke nonne nudel nudelt nuschel nuseln
+nut nutz oase orangs ost out packe padel pakete panne pappe parte pasche passe passer patze
+pecher pelz peppe petz pfande pi pils pinza pirschen piste pizze platt poch pocke polle pond
+poppe prange preis pst pudeln puh pule pumpe puppe puppt pupse pus puschel put qi rack
+racke radel raft ramm rappe rasche rase rasse ratze rauch recher reck reu rick riege rippe
+riste roch rocke rolle root ruch ruchs ruck rudeln ruh ruhn ruschel russ rutscher saat sacke
+safe saht salam salbt sale sali salm salut salzt samt sappe sass sasse satz satze saut
+schab schabe schad schade schaf schafe schah schake schal schalk schall schalt scham schar schare schas
+schase schau schaue schlecke schmecke schnacke schnicke schnucke schrecke schrein schuf schul schule schweif schweig schweiz
+seift senne setz shift sicke siege sild sinne sippe sock sockt soft sohne solle sonde sonnt
+spein sst steif steig steil stein stere stern sterz stint stirn stuft such suchen sudeln sulz
+sund suppe suppt sus tadel taft tanne tappe tarse tarte taste tatze tauch tauche taus terz
+timer tippe tisch tische tob tod toddy toff toi tolle ton tonne top topi tops torf
+tos tose traufen trauten troffen tuchen tuchs tupf tusch tusche tuschel tusse ui vans volke volle
+wacke wadel walke walle walz wanne warte wasche wasserbahn weitung welke welle werkel wett wetz wiege
+wild wille wippt wisch wisser wohle wolfe wolke wolle wollt wonne wrange wuchs wudeln wuppe wusch
+wuschel xi zacke zag zamm zappe zarte zaum zaus zecher zent zett ziehe ziele zieme ziepe
+ziere zig zippe zisch ziste zoch zock zocke zolle zwiesel

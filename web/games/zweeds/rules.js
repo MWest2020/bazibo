@@ -18,6 +18,11 @@
 // letter, so a child is never stuck. Stars count only the help asked.
 import { wordsOf, buildWords, LONG_WORDS } from '../letters/bank.js';
 import { OLDER_WORDS } from '../letters/older.js';
+// German (the release flag woorden-de-2): the words from our own lexicon, the clues written for it
+import { DE_PICTURE_WORDS, DE_BUILD, DE_LONG, DE_CROSS } from '../letters/words-de.js';
+import { LEXICON_DE, BLOCKLIST_DE, pictureWordOf } from '../letters/lexicon-de.js';
+import { BLOCKLIST } from '../letters/bank.js';
+import { CLUES_DE } from './clues-de.js';
 
 export const TIERS = Object.freeze({
   // 4-5: two three-letter words that share a letter, pictures only, the letters needed and two more
@@ -31,6 +36,15 @@ export const TIERS = Object.freeze({
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const ROUNDS_PER_TIER = 6;
 export const LANGS = Object.freeze(['nl', 'en']);
+/** The languages a puzzle is made in: German only reaches the game with the release flag woorden-de-2 (games.js hiddenForLang). */
+export const PUZZLE_LANGS = Object.freeze([...LANGS, 'de']);
+/**
+ * German's tiers: the same, but 4-5 lays two words of three or four letters (German has few three-letter
+ * nouns with a picture: Hut, Ast, Bus, Tor), still in a grid of 5 by 5.
+ */
+export const TIERS_DE = Object.freeze({ ...TIERS, t1: Object.freeze({ ...TIERS.t1, maxLen: 4 }) });
+/** The tier's rules in a language. */
+export const tierOf = (tier, lang) => (lang === 'de' ? TIERS_DE : TIERS)[tier];
 export const ALPHABET = Object.freeze('abcdefghijklmnopqrstuvwxyz'.split(''));
 
 /** Stars by the help asked (never time, never a letter typed wrong). */
@@ -81,6 +95,7 @@ export const CROSSWORD_SKIP = Object.freeze(['tractor']);
  * zweeds-meer): the build lists with the bank's BUILD_MORE, so 4-5 has 39 or 40 words instead of 12 or 14.
  */
 export function wordPool(tier, lang, more = false) {
+  if (lang === 'de') return wordPoolDe(tier);
   const T = TIERS[tier];
   const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
   const picOf = new Map(wordsOf(lang, more).map(([w, p]) => [w, p]));
@@ -94,6 +109,37 @@ export function wordPool(tier, lang, more = false) {
     }
   }
   return out.filter((x) => ok(x.word) && (x.pic || x.clue));
+}
+
+/**
+ * Lexicon words never asked in the German crossword: their clue fits another word of the same length a
+ * child would rightly try first.
+ */
+export const CROSSWORD_SKIP_DE = Object.freeze(['wagen', 'henne']);
+
+/**
+ * German's words (woorden-de-2), as wordPool: 4-5 and 6-7 the picture words to build (words-de.js
+ * DE_BUILD), 6-7 and 8-10 also the long picture words (DE_LONG, DE_CROSS), 8-10 also every word of the lexicon with
+ * 4-7 letters a-z (no ä, ö, ü or ß: the keys are a-z) and its written clue (clues-de.js, `text`).
+ */
+function wordPoolDe(tier) {
+  const T = TIERS_DE[tier];
+  const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
+  const picOf = new Map(DE_PICTURE_WORDS.map(([w, p]) => [w, p]));
+  const plain = tier === 't1' ? DE_BUILD.t1 : [...new Set([...DE_BUILD.t2, ...DE_LONG, ...DE_CROSS])];
+  const out = plain.map((w) => ({ word: w, pic: picOf.get(w), clue: null }));
+  if (T.text) {
+    const known = new Set([...out.map((x) => x.word), ...picOf.keys()]);
+    const blocked = new Set([...BLOCKLIST, ...BLOCKLIST_DE]);
+    for (const row of LEXICON_DE) {
+      const w = row[0].toLowerCase();
+      // a word whose picture is in the pool already (Trauben) never comes again as a written clue (Traube)
+      if (known.has(w) || (row[6] && known.has(pictureWordOf(row))) || blocked.has(w) || CROSSWORD_SKIP_DE.includes(w) || !CLUES_DE[row[0]]) continue;
+      known.add(w);
+      out.push({ word: w, pic: null, clue: null, text: CLUES_DE[row[0]] });
+    }
+  }
+  return out.filter((x) => ok(x.word) && (x.pic || x.text));
 }
 
 const STEP = { A: [0, 1], D: [1, 0] };
@@ -208,7 +254,7 @@ function lay(r, T, pool, avoid = []) {
   return {
     w: bb.w,
     h: bb.h,
-    words: words.map((w) => ({ word: w.word, pic: w.pic || null, clue: w.clue || null, dir: w.dir, cells: w.cells.map(shift), clueAt: shift(w.clueAt) })),
+    words: words.map((w) => ({ word: w.word, pic: w.pic || null, clue: w.clue || null, ...(w.text ? { text: w.text } : {}), dir: w.dir, cells: w.cells.map(shift), clueAt: shift(w.clueAt) })),
   };
 }
 
@@ -247,7 +293,7 @@ const same = (a, b) => a.length === b.length && a.every(([r, c], k) => r === b[k
 /** What is wrong with a puzzle (an empty list for a good one). The generator keeps only those. */
 export function problems(p) {
   const out = [];
-  const T = TIERS[p.tier];
+  const T = tierOf(p.tier, p.lang);
   if (p.words.length !== T.count) out.push(`${p.words.length} words, not ${T.count}`);
   if (p.w > T.maxW || p.h > T.maxH) out.push(`the grid is ${p.w}x${p.h}`);
   if (new Set(p.words.map((w) => w.word)).size !== p.words.length) out.push('a word twice');
@@ -257,8 +303,8 @@ export function problems(p) {
   for (const w of p.words) {
     if (!/^[a-z]+$/.test(w.word) || w.word.includes('ij')) out.push(`${w.word}: not plain letters`);
     if (w.word.length < T.minLen || w.word.length > T.maxLen) out.push(`${w.word}: length`);
-    if (!w.pic && !w.clue) out.push(`${w.word}: no clue`);
-    if (w.clue && !T.text) out.push(`${w.word}: a written clue at ${T.age}`);
+    if (!w.pic && !w.clue && !w.text) out.push(`${w.word}: no clue`);
+    if ((w.clue || w.text) && !T.text) out.push(`${w.word}: a written clue at ${T.age}`);
     const want = layWord(w.cells[0][0], w.cells[0][1], w.dir, w.word.length);
     if (!same(want.cells, w.cells)) out.push(`${w.word}: its cells are not a line ${w.dir}`);
     if (!same([want.clue], [w.clueAt])) out.push(`${w.word}: its clue is not right before it`);
@@ -324,9 +370,9 @@ function keysFor(r, T, words) {
  * seed, so the same puzzle every time) until it is right.
  */
 export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
-  const T = TIERS[tier];
+  const L = PUZZLE_LANGS.includes(lang) ? lang : 'nl';
+  const T = tierOf(tier, L);
   if (!T) throw new Error(`unknown tier ${tier}`);
-  const L = LANGS.includes(lang) ? lang : 'nl';
   const r = rng(seed);
   const pool = wordPool(tier, L, more);
   for (let attempt = 0; attempt < 500; attempt++) {
@@ -335,6 +381,9 @@ export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
     // in reading order: by clue cell, top to bottom, then left to right
     laid.words.sort((a, b) => a.clueAt[0] - b.clueAt[0] || a.clueAt[1] - b.clueAt[1]);
     const p = { tier, lang: L, seed, ...laid, keys: keysFor(r, T, laid.words) };
+    // German (woorden-de-2): its big 8-10 pool can still lay a word of the puzzle just played in a tight spot, so
+    // a puzzle with one is tried again (the newest words of `avoid`); Dutch and English exactly as before
+    if (L === 'de' && avoid.length && p.words.some((w) => avoid.slice(-T.count).includes(w.word))) continue;
     if (!problems(p).length) return p;
   }
   throw new Error(`no puzzle for ${tier} ${L} ${seed}`);
@@ -379,7 +428,7 @@ export function menuSeed(id, lang, more = false) {
  * kept at most the pool less two puzzles' worth, so the next puzzle always has fresh words to take.
  */
 export function rememberWords(tier, lang, recent, words, more = false) {
-  const keep = Math.max(0, wordPool(tier, lang, more).length - 2 * TIERS[tier].count);
+  const keep = Math.max(0, wordPool(tier, lang, more).length - 2 * tierOf(tier, lang).count);
   const out = [...recent.filter((w) => !words.includes(w)), ...words];
   return out.slice(Math.max(0, out.length - keep));
 }

@@ -365,8 +365,27 @@ const ODD = Object.freeze({
   en: { cheese: [4], castle: [3], onion: [1, 2, 3], lettuce: [4, 5], biscuit: [3], orange: [4], tortoise: [6] },
 });
 
+// German (the release flag woorden-de-2, docs/reference/words-de.md): sch, ch, ck, tz, ng, nk, pf, ph, qu, the
+// vowel pairs ei, ai, ie, eu, au and a vowel with the h that only makes it long (Kuh, Huhn) each make one sound
+const DE_GROUPS = ['tsch', 'sch', 'chs', 'ch', 'ck', 'tz', 'dt', 'th', 'sh', 'ng', 'nk', 'pf', 'ph', 'qu', 'ei', 'ai', 'ie', 'eu', 'au', 'aa', 'ee', 'oo', 'ah', 'eh', 'ih', 'oh', 'uh'];
+
+/** German: the indexes of `word` that may be a gap (the same idea as gapsOf; never c, v, x or y, never the e of an unstressed -el, -en, -er or -e). */
+function gapsDe(word) {
+  const out = new Set();
+  for (let k = 1; k < word.length - 1; k++) out.add(k);
+  for (let k = 0; k < word.length; k++) {
+    for (const g of DE_GROUPS) if (word.startsWith(g, k)) for (let j = k; j < k + g.length; j++) out.delete(j);
+    if (k > 0 && word[k] === word[k - 1]) [k, k - 1].forEach((j) => out.delete(j));
+    if ('cvxy'.includes(word[k])) out.delete(k);
+  }
+  if (/e[lnr]$/.test(word)) out.delete(word.length - 2);
+  if (/^s[pt]/.test(word)) out.delete(1); // the sp and st at the start sound "schp" and "scht" (Stern)
+  return [...out].sort((a, b) => a - b);
+}
+
 /** The indexes of `word` (in `lang`) that may be left out as a gap. */
 export function gapsOf(lang, word) {
+  if (lang === 'de') return gapsDe(word);
   const groups = lang === 'en' ? EN_GROUPS : NL_GROUPS;
   const out = new Set();
   for (let k = 1; k < word.length - 1; k++) out.add(k);
@@ -405,6 +424,8 @@ export function gapsOf(lang, word) {
  * the c of circle): never in "first letter".
  */
 export function oddStart(lang, word) {
+  // German: sch, ch, the sp and st that sound "schp" and "scht", ei, eu, au, ie, qu, pf, ph, a v that sounds like f, c, x, y
+  if (lang === 'de') return /^(sch|ch|sh|sp|st|th|ei|ai|eu|au|ie|aa|ee|oo|qu|pf|ph|[cvxy])/.test(word);
   if (lang === 'en') return /^(ow|ou|oi|ch|sh|th|wh|ph|kn|wr|gi|ge|c[eiy]|onion)/.test(word);
   return /^(au|ui|ei|ij|eu|ou|ch|ie|aa|ee|oo|uu|oe|c[eiy])/.test(word) || word === 'giraf';
 }
@@ -418,6 +439,8 @@ export function oddStart(lang, word) {
 export function plainVowel(lang, word, k) {
   const V = 'aeiou';
   if (!V.includes(word[k]) || V.includes(word[k - 1] ?? '#') || V.includes(word[k + 1] ?? '#')) return false;
+  // German: a vowel letter sounds as itself, long or short, except before an r (Tor) or a lengthening h (Kuh)
+  if (lang === 'de') return !'rh'.includes(word[k + 1] ?? '#') && !(word[k] === 'e' && k === word.length - 2 && 'lnr'.includes(word.at(-1)));
   if ('rlwy'.includes(word[k + 1] ?? '#')) return false;
   if (lang === 'en' && (word.endsWith('e') || word === 'bush')) return false;
   if (lang === 'nl' && word.length >= 4 && k === word.length - 2 && word[k] === 'e' && 'lnr'.includes(word.at(-1))) return false;

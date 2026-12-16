@@ -51,6 +51,10 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
   seen and the last tier per kind. A round in progress is kept while the app stays open ("keep
   playing"); the garden then waits for the next step.
 
+**In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the
+Woordjes rounds take German words (tiers 1-2 Letters' German build lists, tier 3 29 long picture words,
+`DE_LONG`), letters and word in capitals; the ABC and number gardens stay the Dutch ones in German.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

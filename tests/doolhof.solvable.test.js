@@ -24,7 +24,7 @@ import * as R from '../web/games/doolhof/rules.js';
 import { DIR_NAMES } from '../web/games/doolhof/maze.js';
 
 const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 24;
-const LANGS = ['nl', 'en'];
+const LANGS = ['nl', 'en', 'de']; // German: the words of the release flag woorden-de-2 (letters/words-de.js)
 
 function rand32(seed) {
   let a = seed >>> 0 || 1;
