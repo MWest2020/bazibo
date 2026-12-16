@@ -455,6 +455,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/speelplek/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/play-spot/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/piano/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/piano/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/piano/"/>

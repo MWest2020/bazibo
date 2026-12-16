@@ -386,7 +386,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   then colouring in with Tekenen's paint bucket and brush and keeping the drawing in Tekenen's album
   ([Leren tekenen](../games/tekenles.md)). Off: no tile, its Plannen / Roadmap line hidden. Smoke parts
   `tekenles_hidden`, `tekenles_flow` and `tekenles_layouts` (part `tekenles`, the flag forced on).
-  `'test'` since 16 Dec 2026, waiting for Mark's "live" (#369, lesson 4 of the competitor analysis of 12 Dec 2026; his
+  `true` since 16 Dec 2026 (Mark's "Zeker goed voor nu … Mag live.", mail of 16 Dec 2026, 18:01), `'test'` from 16 Dec 2026 (#369, lesson 4 of the competitor analysis of 12 Dec 2026; his
   "ja, laat maar een preview zien", 14 Dec 2026, and "Hoe staat het met het idee van een vrije speelplek?", 16 Dec 2026):
   `'speelplek'`, the game Speelplek / Play Spot in Creatief: a calm open place without a goal where Blokje, Bol and Punt
   and the things are dragged or tapped into place, put on a plate, in a pot, in the fridge or on a friend's head, what
