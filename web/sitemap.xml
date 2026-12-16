@@ -407,6 +407,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/drawing/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/leren-tekenen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/leren-tekenen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/learn-to-draw/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/learn-to-draw/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/learn-to-draw/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/leren-tekenen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/learn-to-draw/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/learn-to-draw/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/verf-mengen/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verf-mengen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/mixing-paint/"/>
@@ -441,6 +453,18 @@
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mijn-tuintje/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/my-garden/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/speelplek/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/play-spot/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/piano/</loc>

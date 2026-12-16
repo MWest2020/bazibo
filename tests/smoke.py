@@ -9981,12 +9981,14 @@ def tl_drag(page, polys, step=2):
 
 
 def tekenles_hidden(browser, base, problems):
-    """Leren tekenen while its release flag is off ('test'; web/ as served here is no test build), at 390x844: no
-    tile, Creatief without it, no way in by #tekenles-menu or ?game=tekenles, and without ?test the smoke test's own
-    flags do nothing."""
+    """Leren tekenen while its release flag is off ('test' or false; web/ as served here is no test build), at 390x844:
+    no tile, Creatief without it, no way in by #tekenles-menu or ?game=tekenles, and without ?test the smoke test's own
+    flags do nothing. Live (true since 16 Dec 2026): forced off by ?test, as a kill leaves it."""
     label = "tekenles hidden"
     off = flag_off("tekenles")
     for url in ("/index.html?test", "/index.html#tekenles-menu", "/index.html?game=tekenles#tekenles", "/index.html?test#tekenles-menu"):
+        if not off and "test" not in url:
+            continue  # live: only ?test can force it off (a kill writes false into release.js itself)
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"tekenles": False}))  # forced off, as a kill leaves it
