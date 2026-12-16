@@ -171,7 +171,8 @@ if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 const APP_COUNTS = isOn('app-code-tellen');
 const FORGET_ON = isOn('apparaten-vergeten');
 const CLAIM_ON = isOn('app-code-ophalen');
-const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON, claim: CLAIM_ON });
+// (the partner build has its full version built in: no code, no claim, so none of the new addresses)
+const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL });
 if (NARROW) {
   const meta = document.createElement('meta');
   meta.httpEquiv = 'Content-Security-Policy';
@@ -795,6 +796,7 @@ let voorlezen = null;
 let codeDevices = null;
 let nativeBilling = null;
 let codeAdapter = null;
+let earlyCount = null; // [count, code] the activation answered before codeDevices was set up
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 /** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
 function presentSections() {
@@ -1634,7 +1636,8 @@ async function boot() {
   // never keeps a child out (it opens, and is tried once more on a later start)
   const counted = {
     // 'apparaten-vergeten': the body says which app ("app": "bazibo"), and the server's count is shown in Settings
-    activate: (code) => activate(code, deviceId(), FORGET_ON ? { app: APP_ID, onCount: (c) => codeDevices?.setCount(c) } : {}),
+    // (a count that comes before the Settings block exists, at a start's late count, is kept for it)
+    activate: (code) => activate(code, deviceId(), FORGET_ON ? { app: APP_ID, onCount: (c) => (codeDevices ? codeDevices.setCount(c, code) : (earlyCount = [c, code])) } : {}),
     online: () => navigator.onLine !== false,
     onRefused: (reason, code) => whenReady(() => refusedLater(reason, code)),
   };
@@ -1747,7 +1750,7 @@ async function boot() {
   }
   // One code for all our apps (Mark, 16 Dec 2026; code-devices-ui.js): the store purchase's code (flag 'app-code-ophalen',
   // the apps only) and the devices of a code (flag 'apparaten-vergeten'); only with a flag on is any of it built
-  if (FORGET_ON || (CLAIM_ON && inApp(window) && !PARTNER_FULL)) {
+  if (!PARTNER_FULL && (FORGET_ON || (CLAIM_ON && inApp(window)))) {
     codeDevices = setupCodeDevices({
       $,
       t,
@@ -1756,7 +1759,7 @@ async function boot() {
       hideOverlay,
       tap,
       starting,
-      claimOn: CLAIM_ON && inApp(window) && !PARTNER_FULL,
+      claimOn: CLAIM_ON && inApp(window),
       forgetOn: FORGET_ON,
       native: () => nativeBilling,
       code: () => codeAdapter,
@@ -1767,6 +1770,8 @@ async function boot() {
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       afterChange: () => renderSettings(),
     });
+    if (earlyCount) codeDevices.setCount(...earlyCount);
+    earlyCount = null;
     onLangChange(() => codeDevices.render());
   }
   renderLanguage();

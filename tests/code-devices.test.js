@@ -124,7 +124,9 @@ test('the code adapter: drop() takes the code off and closes it; counted() marks
   const seen = [];
   const billing = createCodeBilling({ load: () => entry, keep: (e) => (entry = e), verify: async () => ({ ok: true, code: CODE }), activate: async () => 'ok' });
   billing.onOwnedChange((o) => seen.push(o));
-  billing.counted();
+  billing.counted('BZB1.someone-else');
+  assert.equal(entry.activated, false, 'only the kept code');
+  billing.counted(CODE);
   assert.deepEqual(entry, { code: CODE, activated: true, retried: false });
   billing.drop();
   assert.equal(entry, null);
@@ -241,7 +243,7 @@ test('the CSP names exactly the single new addresses, and main.js takes each awa
   assert.equal(narrowConnect({ app: true, counts: false, forget: true }), "connect-src 'self'", 'no counting: nothing outside');
   assert.equal(narrowConnect({ app: true, counts: false, claim: true }), `connect-src 'self' ${CLAIM_URL}`);
   const main = read('js/main.js');
-  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON, claim: CLAIM_ON \}\);\s*if \(NARROW\) \{/);
+  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL \}\);\s*if \(NARROW\) \{/);
   assert.ok(main.indexOf('const NARROW') < main.indexOf('async function boot('), 'narrowed before anything starts');
 });
 
@@ -251,9 +253,10 @@ test('main.js: flags off, no block, no call, the activation body as before', () 
   const main = read('js/main.js');
   assert.match(main, /const FORGET_ON = isOn\('apparaten-vergeten'\);/);
   assert.match(main, /const CLAIM_ON = isOn\('app-code-ophalen'\);/);
-  assert.match(main, /if \(FORGET_ON \|\| \(CLAIM_ON && inApp\(window\) && !PARTNER_FULL\)\) \{\s*codeDevices = setupCodeDevices\(/);
+  assert.match(main, /if \(!PARTNER_FULL && \(FORGET_ON \|\| \(CLAIM_ON && inApp\(window\)\)\)\) \{\s*codeDevices = setupCodeDevices\(/);
   assert.equal(main.match(/setupCodeDevices\(/g).length, 1);
-  assert.match(main, /activate\(code, deviceId\(\), FORGET_ON \? \{ app: APP_ID, onCount: [^}]+\} : \{\}\)/);
+  assert.match(main, /activate\(code, deviceId\(\), FORGET_ON \? \{ app: APP_ID, onCount: \(c\) => \(codeDevices \? codeDevices\.setCount\(c, code\) : \(earlyCount = \[c, code\]\)\) \} : \{\}\)/);
+  assert.match(main, /if \(earlyCount\) codeDevices\.setCount\(\.\.\.earlyCount\);/);
   // the claim and forget calls live only in code-devices.js, called only from code-devices-ui.js
   assert.doesNotMatch(main, /claimCode|forgetDevices/);
   assert.doesNotMatch(read('js/billing-native.js'), /fetch\(|XMLHttpRequest|sendBeacon/, 'the store adapter only reads the proof');
@@ -385,6 +388,14 @@ test('forget others / this from Settings; the done cards; this device takes the 
   await g.ui.forget('this', CODE);
   assert.equal(g.entry(), null, 'never counted: forgotten all the same');
   assert.equal(g.cards.at(-1).text, 'devices.thisDone');
+  const revoked = await setup({ forgetOn: true, fetchFn: fakeFetch([403, { error: 'revoked' }]) });
+  await revoked.ui.forget('this', CODE);
+  assert.equal(revoked.entry(), null, 'forget this device of a revoked code: the code comes off all the same');
+  assert.equal(revoked.cards.at(-1).text, 'code.revoked');
+  // another code's "forget others" never marks the kept code as counted
+  const other = await setup({ forgetOn: true, fetchFn: fakeFetch([200, { status: 'ok', forgotten: 1 }]), entry: { code: CODE, activated: false, retried: false, pending: true } });
+  await other.ui.forget('others', 'BZB1.another');
+  assert.deepEqual(other.entry(), { code: CODE, activated: false, retried: false, pending: true });
   const later = await setup({ forgetOn: true, fetchFn: fakeFetch([503, { error: 'off' }]) });
   await later.ui.forget('this', CODE);
   assert.equal(later.entry().code, CODE, 'our server away: nothing changes');
@@ -412,11 +423,15 @@ test('the limit message (409) offers to forget the other devices, then enters th
 
 test('the wording follows the code\'s home: Bazibo by default, the other app\'s with its own limit', async () => {
   const s = await setup({ forgetOn: true });
-  assert.equal(s.ui.line(), 'code.devicesLine');
-  s.ui.setCount({ devices: 2, limit: 3, home: 'zirabo' });
-  assert.equal(s.ui.line(), 'code.devicesLineOther{"home":"Zirabo","limit":3}');
-  s.ui.setCount({ devices: 2, limit: 10, home: 'bazibo' });
-  assert.equal(s.ui.line(), 'code.devicesLine');
+  assert.equal(s.ui.line(CODE), 'code.devicesLine');
+  s.ui.setCount({ devices: 2, limit: 3, home: 'zirabo' }, CODE);
+  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Zirabo","limit":3}');
+  assert.equal(s.ui.line('BZB1.other'), 'code.devicesLine', "another code never gets this one's home");
+  assert.equal(s.ui.line(), 'code.devicesLine', 'the entry card (no code yet): Bazibo\'s line');
+  s.ui.setCount({ devices: 2, limit: 10 }, CODE); // a reply without home keeps what the server said of this code
+  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Zirabo","limit":10}');
+  s.ui.setCount({ devices: 2, limit: 10, home: 'bazibo' }, CODE);
+  assert.equal(s.ui.line(CODE), 'code.devicesLine');
 });
 
 // ---------- the words ----------

@@ -67,6 +67,10 @@ owned:
 - App Store (StoreKit 1 in this plugin version): the transaction's `originalTransactionId`, else its `transactionId`;
   never StoreKit's whole-app receipt (`appstore.application`).
 
+To check on a real iPhone before `'app-code-ophalen'` goes live: whether StoreKit 1's local receipts carry the
+`unlock_all` transaction after a cold start without "Aankoop herstellen" (independent review, PR #467). If not, the card
+says "nog niet bevestigd" and a restore first is the way.
+
 ## In the apps: the code of the store purchase
 
 Only for a parent whose full version comes from the store purchase (`ownedByStore()`: Google Play or the App Store
@@ -108,9 +112,11 @@ vergeten** too, then enters the code again (behind the gate when it came without
 ## Network and CSP
 
 `web/index.html` (also shipped in the apps) and `web/js/app-csp.js` name exactly three addresses: `/bazibo/activate`,
-`/bazibo/devices/forget`, `/bazibo/store-claim`. main.js adds a narrowing policy (`narrowConnect`): with
+`/bazibo/devices/forget`, `/bazibo/store-claim`. main.js adds a narrowing policy (`narrowConnect`; in the partner build none of the new addresses): with
 `'apparaten-vergeten'` off the forget address goes; the store claim always on the website and with `'app-code-ophalen'`
-off in the apps; everything with `'app-code-tellen'` off in the apps (as before).
+off in the apps; everything with `'app-code-tellen'` off in the apps (as before). The narrowing comes with main.js, so
+for the moments before it runs (app-csp.js, herstart.js) the static list holds the three addresses; nothing there calls
+them.
 
 ## Before a flag goes live
 

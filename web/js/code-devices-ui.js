@@ -23,12 +23,15 @@ import { claimCode, forgetDevices, appName, APP_ID, DEVICE_LIMIT, OTHER_APP_LIMI
  *   verify(code)               the offline check of a code (unlock-code.js verifyCode with the key)
  *   afterChange()              Settings drawn again (a dropped code, a new count)
  *   fetchFn                    for the tests only
- * Returns { render, setCount, limitCard(code, retry, { gate }), line(), forget(scope, code, then), fetchMine(), canForget() }.
+ * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), forget(scope, code, then), fetchMine(),
+ *   canForget() }.
  */
 export function setupCodeDevices(deps) {
   const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn } = deps;
-  let count = null; // the server's last { devices, limit } this session (never stored)
-  let home = null; // the code's home app as the server last said ('bazibo', 'zirabo', ...; unknown: Bazibo's wording)
+  // what the server last said about one code this session (never stored): { code, devices?, limit?, home? }; the home is
+  // the code's home app ('bazibo', 'zirabo', ...; unknown: Bazibo's wording). Only used for that same code.
+  let known = null;
+  const about = (c) => (c && known?.code === c ? known : null);
   const net = fetchFn ? { fetchFn } : {};
 
   // ---------- the block in Settings ----------
@@ -57,7 +60,7 @@ export function setupCodeDevices(deps) {
 
   function render() {
     head.textContent = t('myCode.title');
-    text.textContent = line();
+    text.textContent = line(kept()?.code);
     mine.textContent = t('myCode.get');
     devices.textContent = t('devices.open');
     mine.hidden = !showMine();
@@ -79,17 +82,25 @@ export function setupCodeDevices(deps) {
   /** The line about devices, shown wherever a code is (Mark: "daar moeten we duidelijk over zijn"): a Bazibo code (or
    *  one whose home the server did not name) 10 devices in Bazibo and 3 per app in our other apps; a code from
    *  another app of ours only how many devices it has here. */
-  function line() {
+  function line(c = null) {
     if (!forgetOn) return '';
-    if (!home || home === APP_ID) return t('code.devicesLine');
-    return t('code.devicesLineOther', { home: appName(home), limit: count?.limit ?? OTHER_APP_LIMIT });
+    const k = about(c);
+    if (!k?.home || k.home === APP_ID) return t('code.devicesLine');
+    return t('code.devicesLineOther', { home: appName(k.home), limit: k.limit ?? OTHER_APP_LIMIT });
   }
-  const countLine = () => (count && count.devices >= 1 ? t('devices.count', { n: count.devices, limit: count.limit }) : '');
+  const countLine = (c) => {
+    const k = about(c);
+    return k && Number.isInteger(k.devices) && k.devices >= 1 ? t('devices.count', { n: k.devices, limit: k.limit }) : '';
+  };
   const join = (...parts) => parts.filter(Boolean).join(' ');
 
-  function setCount(c) {
-    if (c && Number.isInteger(c.devices) && Number.isInteger(c.limit)) count = { devices: c.devices, limit: c.limit };
-    if (typeof c?.home === 'string' && c.home) home = c.home;
+  /** What the server said about `code`: its count ({ devices, limit }) and its home app, when it sent them. */
+  function setCount(c, codeOf) {
+    if (!c || typeof codeOf !== 'string' || !codeOf) return;
+    const next = known?.code === codeOf ? { ...known } : { code: codeOf };
+    if (Number.isInteger(c.devices) && Number.isInteger(c.limit)) Object.assign(next, { devices: c.devices, limit: c.limit });
+    if (typeof c.home === 'string' && c.home) next.home = c.home;
+    known = next;
   }
 
   // ---------- the code of the store purchase ----------
@@ -114,7 +125,7 @@ export function setupCodeDevices(deps) {
       showOverlay({ title: t('code.problem'), text: t(key), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
       return r;
     }
-    if (r.home) home = r.home;
+    if (r.home) setCount({ home: r.home }, r.code);
     showCode(r.code);
     return r;
   }
@@ -131,12 +142,13 @@ export function setupCodeDevices(deps) {
         input?.focus();
         input?.select();
       }
-      $('#ov-note').textContent = t(copied ? 'myCode.copied' : 'myCode.copyHand');
+      // only while this card still shows (a parent may have closed it before the clipboard answered)
+      if (input?.isConnected !== false && input?.value === value) $('#ov-note').textContent = t(copied ? 'myCode.copied' : 'myCode.copyHand');
     };
     input = showOverlay({
       title: t('myCode.shownTitle'),
       text: t('myCode.shown'),
-      note: line(),
+      note: line(value),
       field: { label: t('appCode.label'), kind: 'code', onEnter: copy },
       buttons: [
         [t('myCode.copy'), 'big primary', copy],
@@ -157,7 +169,7 @@ export function setupCodeDevices(deps) {
     if (!c) return hideOverlay();
     showOverlay({
       title: t('devices.title'),
-      text: join(line(), countLine()),
+      text: join(line(c), countLine(c)),
       note: t('devices.explain'),
       buttons: [
         [t('devices.others'), 'big primary', () => forget('others', c)],
@@ -183,21 +195,21 @@ export function setupCodeDevices(deps) {
   async function forget(scope, c, then = null) {
     showOverlay({ title: t('busy.title'), text: t('devices.busy'), buttons: [] });
     const r = await forgetDevices(c, device(), scope, { app: APP_ID, ...net });
-    if (r.count) setCount(r.count);
+    if (r.count) setCount(r.count, c);
     const ok = r.result === 'ok' || (scope === 'this' && r.result === 'unknown');
-    if (ok && scope === 'this') {
-      count = null;
-      home = null;
-      code()?.drop?.();
+    if (scope === 'this' && (ok || r.result === 'revoked')) {
+      // the parent asked to forget this device: the code comes off it (also when the server says it was revoked)
+      if (known?.code === c) known = null;
+      if (kept()?.code === c) code()?.drop?.();
     } else if (ok) {
-      code()?.counted?.();
+      code()?.counted?.(c);
     }
     afterChange();
     if (ok && then) return then();
     if (ok) {
       showOverlay({
         title: t('devices.title'),
-        text: scope === 'this' ? t('devices.thisDone') : join(t('devices.othersDone'), countLine()),
+        text: scope === 'this' ? t('devices.thisDone') : join(t('devices.othersDone'), countLine(c)),
         buttons: [[t('common.ok'), 'big primary', hideOverlay]],
       });
       return r;
@@ -215,7 +227,7 @@ export function setupCodeDevices(deps) {
     const go = () => forget('others', c, retry);
     showOverlay({
       title: t('code.problem'),
-      text: join(t('devices.limit', { limit: count?.limit ?? DEVICE_LIMIT }), line()),
+      text: join(t('devices.limit', { limit: about(c)?.limit ?? DEVICE_LIMIT }), line(c)),
       buttons: [
         [t('devices.others'), 'big primary', gate ? () => askParent(go) : go],
         [t('common.cancel'), 'big secondary', hideOverlay],

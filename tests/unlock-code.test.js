@@ -363,7 +363,7 @@ test('the app\'s own CSP: app-csp.js allows only the activation address, exactly
   // with 'app-code-tellen' off, main.js narrows the app to its own origin again (#174)
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   // (one code for all our apps, 16 Dec 2026: code-devices.js narrowConnect, tests/code-devices.test.js)
-  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON, claim: CLAIM_ON \}\);\s*if \(NARROW\) \{\s*const meta = document\.createElement\('meta'\);\s*meta\.httpEquiv = 'Content-Security-Policy';\s*meta\.content = NARROW;/);
+  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL \}\);\s*if \(NARROW\) \{\s*const meta = document\.createElement\('meta'\);\s*meta\.httpEquiv = 'Content-Security-Policy';\s*meta\.content = NARROW;/);
   assert.equal(narrowConnect({ app: true, counts: false }), "connect-src 'self'");
   assert.ok(main.indexOf('const APP_COUNTS') < main.indexOf('async function boot('), 'narrowed before anything starts');
   const html = readFileSync(join(WEB, 'index.html'), 'utf8');

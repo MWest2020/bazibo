@@ -397,10 +397,11 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
       keep(null);
       for (const fn of listeners) fn(false);
     },
-    /** 'Andere apparaten vergeten' answered ok: the server counts this device now, so no late retry is needed. */
-    counted() {
+    /** 'Andere apparaten vergeten' answered ok for `code`: the server counts this device now, so no late retry is
+     *  needed. Only for the code kept here (another code's forget says nothing about it). */
+    counted(code) {
       const entry = load();
-      if (entry?.code) keep({ code: entry.code, activated: true, retried: entry.retried === true });
+      if (entry?.code && entry.code === code) keep({ code: entry.code, activated: true, retried: entry.retried === true });
     },
     price() {
       return WEB_PRICE;
