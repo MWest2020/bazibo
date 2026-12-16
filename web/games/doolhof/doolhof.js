@@ -16,6 +16,7 @@ import { hogSvg, crowSvg, modeSvg, drawGarden, drawStone, drawHog, drawCrow, gly
 import { wordPictureSvg } from '../letters/pictures.js';
 import { getLang } from '../../js/i18n.js';
 import { hiddenForLang } from '../../js/games.js';
+import { upper as caps, wordsInCaps, named as nounOf } from '../letters/alphabet.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -79,8 +80,9 @@ export function createDoolhof(shell) {
   // a Woordjes round in German has German words (the release flag woorden-de-2, letters/words-de.js); the
   // other kinds keep the Dutch gardens, so nothing changes for them
   // German words in capitals, as German writes a noun's first letter and the other word games show them (HUND)
-  const cs = (x) => (game?.lang === 'de' && game.mode === 'word' ? String(x).toUpperCase() : x);
-  const named = (w) => (game?.lang === 'de' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+  // (KÄSE; the ß stays ß: letters/alphabet.js)
+  const cs = (x) => (game && wordsInCaps(game.lang) && game.mode === 'word' ? caps(x) : x);
+  const named = (w) => (game ? nounOf(game.lang, w) : w);
   const langOf = (mode) => (mode === 'word' && getLang() === 'de' && isOn('woorden-de-2') ? 'de' : gardenLang());
 
   shell.unlock.onChange(() => {

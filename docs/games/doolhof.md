@@ -52,8 +52,10 @@ with hedges between the cells, no chomping, no arcade sounds, no ghosts, no dyin
   playing"); the garden then waits for the next step.
 
 **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the
-Woordjes rounds take German words (tiers 1-2 Letters' German build lists, tier 3 29 long picture words,
-`DE_LONG`), letters and word in capitals; the ABC and number gardens stay the Dutch ones in German.
+Woordjes rounds take German words (tiers 1-2 Letters' German build lists, Käse and Löwe from tier 2, tier 3 31 long
+picture words with Küken and Würfel, `DE_LONG`), letters and word in capitals (KÄSE); tier 1 never lays an umlaut
+next to its plain vowel (`plainOk` counts them as look-alikes; `letters/alphabet.js`); the ABC and number gardens
+stay the Dutch ones in German.
 
 ## Rules and internals (from AGENTS.md)
 

@@ -26934,6 +26934,11 @@ def woorden_de(browser, base, problems):
     ctx.close()
 
 
+def caps_de(s):
+    """German capitals as the games draw them (web/games/letters/alphabet.js upper): ß stays ß (FUß)."""
+    return "".join(ch if ch == "ß" else ch.upper() for ch in s)
+
+
 def woorden_de_2(browser, base, problems):
     """The rest of the word games in German (flag woorden-de-2, our own German lexicon, docs/reference/words-de.md):
     on a de-DE device in German with the flag on, Letters and Zweedse puzzel have their tiles; Letters' Beginletter
@@ -26961,7 +26966,7 @@ def woorden_de_2(browser, base, problems):
         if st["lang"] != "de" or any(w not in german for w in st["words"]):
             problems.append(f"{label} letters {rid}: {st['lang']} {st['words']}")
         tiles = page.eval_on_selector_all("#letters-options .letters-tile", "els => els.map((e) => e.textContent.trim())")
-        if not tiles or any(x != x.upper() for x in tiles):
+        if not tiles or any(x != caps_de(x) for x in tiles):
             problems.append(f"{label} letters {rid}: the tiles are not in capitals: {tiles}")
         page.screenshot(path=str(SHOTS / f"woorden-de-2-letters-{rid}-390x844.png"))
     for rid in ("t1-1", "t3-1"):
@@ -26972,7 +26977,7 @@ def woorden_de_2(browser, base, problems):
         if st["lang"] != "de" or any(w not in german and w not in lexicon for w in words):
             problems.append(f"{label} zweeds {rid}: {st['lang']} {words}")
         keys = page.eval_on_selector_all("#zw-keys .zw-key[data-ch]", "els => els.map((e) => e.textContent)")
-        if not keys or any(k != k.upper() for k in keys):
+        if not keys or any(k != caps_de(k) for k in keys):
             problems.append(f"{label} zweeds {rid}: the keys are not in capitals: {keys[:8]}")
         if rid == "t3-1":
             texts = [k for k, w in enumerate(st["words"]) if not w["pic"]]
@@ -26999,7 +27004,7 @@ def woorden_de_2(browser, base, problems):
     if st["lang"] != "de" or st["mode"] != "word":
         problems.append(f"{label} doolhof word-t1-1: {st['lang']} {st['mode']}")
     slots = page.eval_on_selector_all(".doolhof-slot", "els => els.map((e) => e.textContent)")
-    if any(x != x.upper() for x in slots):
+    if any(x != caps_de(x) for x in slots):
         problems.append(f"{label} doolhof word-t1-1: the word is not in capitals: {slots}")
     page.screenshot(path=str(SHOTS / "woorden-de-2-doolhof-word-t1-1-390x844.png"))
     bz_done(label, page, errors, foreign, problems)

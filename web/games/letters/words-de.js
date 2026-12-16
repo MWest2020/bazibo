@@ -5,16 +5,18 @@
 // so with the flag off nothing here is used. Woordzoeker keeps its own German words (bank.js DE_BANK,
 // the flag woorden-de), unchanged.
 //
-// The games' letters are a-z, so only words without ä, ö, ü or ß (and no hyphen) are used: writing
-// "Kuken" or "Fussball" would teach a wrong spelling. German nouns are written with a capital, so
-// every German word is shown in capitals (HUND), as in Woordzoeker and Slangetje.
+// The games' letters are German's own (alphabet.js: a-z with ä, ö, ü and ß), so a word with an umlaut or ß
+// is played as it is spelled (Löwe, Käse, Küken); only a word with a hyphen is left out (T-Shirt). German
+// nouns are written with a capital, so every German word is shown in capitals (HUND, KÄSE; the ß stays ß:
+// FUß), as in Woordzoeker and Slangetje.
 import { LEXICON_DE, BLOCKLIST_DE, pictureWordOf } from './lexicon-de.js';
 import { BLOCKLIST } from './bank.js';
+import { spellableIn, upper } from './alphabet.js';
 
-const plain = (w) => /^[a-z]+$/.test(w);
+const plain = (w) => spellableIn('de', w);
 const blocked = new Set([...BLOCKLIST, ...BLOCKLIST_DE]);
 
-/** [word, picture] for every lexicon row with a picture whose game word is plain a-z, in the lexicon's order. */
+/** [word, picture] for every lexicon row with a picture whose game word is spelled with German's letters (no hyphen), in the lexicon's order. */
 export const DE_PICTURE_WORDS = Object.freeze(
   LEXICON_DE.map((r) => [pictureWordOf(r), r[6]]).filter(([w]) => w && plain(w) && !blocked.has(w)).map((x) => Object.freeze(x)),
 );
@@ -34,7 +36,7 @@ export const DE_BUILD = Object.freeze({
   t1: listed(['hut', 'ast', 'bus', 'tor', 'hase', 'igel', 'dose', 'keks', 'pilz', 'salz', 'saft', 'zelt', 'gans', 'glas', 'brot', 'herz']),
   t2: listed(['hut', 'ast', 'bus', 'tor', 'hase', 'igel', 'dose', 'keks', 'pilz', 'salz', 'saft', 'zelt', 'gans', 'glas', 'brot', 'herz',
     'hund', 'haus', 'ball', 'boot', 'baum', 'maus', 'lamm', 'eule', 'bett', 'topf', 'zug', 'buch', 'mond', 'burg', 'kuh', 'huhn', 'auto',
-    'rock', 'kamm', 'netz', 'fass', 'nuss', 'koch']),
+    'rock', 'kamm', 'netz', 'fass', 'nuss', 'koch', 'käse', 'löwe']),
 });
 
 /**
@@ -43,7 +45,7 @@ export const DE_BUILD = Object.freeze({
  */
 export const DE_LONG = listed(['blume', 'vogel', 'apfel', 'rakete', 'karotte', 'banane', 'elefant', 'frosch', 'papagei', 'tomate', 'pizza',
   'salat', 'erdbeere', 'zitrone', 'ballon', 'telefon', 'flamingo', 'muschel', 'giraffe', 'kirschen', 'trauben', 'schnecke', 'sonne', 'katze',
-  'birne', 'wolke', 'stern', 'fisch', 'schwein']);
+  'birne', 'wolke', 'stern', 'fisch', 'schwein', 'küken', 'würfel']);
 
 /**
  * More picture words for the crossword's 6-7 and 8-10 (Zweedse puzzel): its squares give the length, so a
@@ -51,7 +53,8 @@ export const DE_LONG = listed(['blume', 'vogel', 'apfel', 'rakete', 'karotte', '
  */
 export const DE_CROSS = listed(['fuchs', 'biene', 'tasse', 'socke', 'jacke', 'puppe', 'kanne', 'schaf', 'ziege', 'gurke', 'kiste', 'eimer',
   'stift', 'stein', 'blatt', 'milch', 'suppe', 'wolle', 'schal', 'karte', 'busch', 'kappe', 'nadel', 'knochen', 'tasche', 'glocke', 'flasche',
-  'pfanne', 'melone', 'tropfen', 'zwiebel', 'kuchen', 'wasser', 'orange', 'ferkel', 'krabbe', 'ameise', 'kreisel', 'karren', 'zeitung']);
+  'pfanne', 'melone', 'tropfen', 'zwiebel', 'kuchen', 'wasser', 'orange', 'ferkel', 'krabbe', 'ameise', 'kreisel', 'karren', 'zeitung',
+  'tür', 'mücke', 'fächer', 'lätzchen']);
 
 /**
  * "Tap the letter"'s drawn example in German: a picture word that starts with the plain sound of its letter
@@ -70,15 +73,17 @@ export const EXAMPLES_DE = Object.freeze({
  * z with c and s.
  */
 export const CONFUSABLE_DE = Object.freeze({
-  f: ['v'], v: ['f', 'w'], w: ['v'], k: ['c', 'q', 'g'], c: ['k', 'z'], q: ['k'], g: ['k'], d: ['t'], t: ['d'], b: ['p'], p: ['b'],
-  z: ['c', 's'], s: ['z'],
+  f: ['v'], v: ['f', 'w'], w: ['v'], k: ['c', 'q', 'g'], c: ['k', 'z', 'ß'], q: ['k'], g: ['k'], d: ['t'], t: ['d'], b: ['p'], p: ['b'],
+  z: ['c', 's', 'ß'], s: ['z'], ß: ['s', 'z', 'c'],
+  // ä sounds like e (Käse, Fächer), so the two are never offered for each other either (the review of #457)
+  ä: ['e'], e: ['ä'],
 });
 
 /**
  * Slangetje's German words by the bank's picture ids (rules.js WORDS): every id a fixed level or the random
- * rounds use, in capitals, at most 7 letters a-z. Ids whose German word has ä, ö, ü or ß, or is longer
- * (Löwe, Käse, Küken, Schnecke), have none: German random rounds leave them out (generate.js).
+ * rounds use, in capitals (LÖWE, KÄSE, KÜKEN), at most 7 letters. Ids whose German word is longer
+ * (Schnecke) have none: German random rounds leave them out (generate.js).
  */
 export const SLANG_DE = Object.freeze(Object.fromEntries(
-  DE_PICTURE_WORDS.filter(([w]) => w.length <= 7).map(([w, pic]) => [pic, w.toUpperCase()]),
+  DE_PICTURE_WORDS.filter(([w]) => w.length <= 7).map(([w, pic]) => [pic, upper(w)]),
 ));

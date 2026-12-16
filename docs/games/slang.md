@@ -49,7 +49,8 @@ snake on a grass board, everything drawn in code.
 **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the
 letters levels spell the German word of the same picture (`WORDS[id].de` from `letters/words-de.js`: EI, SONNE,
 BALL, FISCH, HUND, BIRNE, APFEL, BLUME, TRAUBEN, BANANE, KAROTTE), and German random rounds pick by the German
-length (`WORDS_BY_TIER_DE`), leaving out the pictures without a short a-z German word (Löwe, Käse, Küken, Schnecke);
+length (`WORDS_BY_TIER_DE`), with LÖWE, KÄSE and KÜKEN since the letters are German's own (`letters/alphabet.js`),
+leaving out only the pictures without a German word of 7 letters or fewer (Schnecke);
 a round with such a word is dropped on a switch to German (`spellable`). Dutch and English rounds are unchanged.
 
 ## Rules and internals (from AGENTS.md)

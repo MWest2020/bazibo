@@ -8,8 +8,15 @@ import { FIRST, MIDDLE_PAIRS } from './pairs.js';
 // German (the release flag woorden-de-2): the words from our own lexicon (words-de.js), their pairs from pairs-de.js
 import { DE_PICTURE_WORDS, DE_BUILD, EXAMPLES_DE, CONFUSABLE_DE } from './words-de.js';
 import { FIRST_DE, MIDDLE_DE } from './pairs-de.js';
+import { alphabetOf, siblings, isAccented } from './alphabet.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
+/**
+ * The letters a round in `lang` may offer (alphabet.js): Dutch and English exactly ALPHABET (the same
+ * letters in the same order, so their rounds are what they were), German and French with their accented
+ * letters, each after its plain one.
+ */
+export const alphabetFor = (lang) => (lang === 'nl' || lang === 'en' || !lang ? ALPHABET : [...alphabetOf(lang)]);
 
 /** Letters by tier: the first two sets are the letters children meet first, then the rest. */
 export const LETTER_SETS = Object.freeze({
@@ -53,7 +60,16 @@ export const CONFUSABLE = Object.freeze({
   en: { c: ['k', 's'], k: ['c'], s: ['c'], g: ['j'], j: ['g'] },
   de: CONFUSABLE_DE,
 });
-export const confusable = (lang, letter) => (CONFUSABLE[lang] || CONFUSABLE.nl)[letter] || [];
+/**
+ * The letters that sound like `letter` at the start of a word, and its accent siblings (é for e, a for ä:
+ * alphabet.js `siblings`), which are never a wrong choice for a sound in a word. Dutch and English have no
+ * siblings: their lists are exactly CONFUSABLE's.
+ */
+export const confusable = (lang, letter) => {
+  const base = (CONFUSABLE[lang] || CONFUSABLE.nl)[letter] || [];
+  const sib = siblings(lang, letter);
+  return sib.length ? [...base, ...sib.filter((x) => !base.includes(x))] : base;
+};
 
 /**
  * Small letters that are the same shape turned or mirrored. "Tap the letter" in tier 3 puts one of
@@ -87,8 +103,16 @@ export const SIMILAR_UPPER = Object.freeze({
   s: ['z', 'c'], t: ['f', 'i'], u: ['v', 'j'], v: ['u', 'y'], w: ['v', 'm'], x: ['k', 'y'],
   y: ['v', 'x'], z: ['s', 'n'],
 });
-/** Look-alikes of `letter` as it is drawn on the tiles: small letters or capitals. */
-export const similar = (letter, upper = false) => (upper ? SIMILAR_UPPER : SIMILAR)[letter] || [];
+/**
+ * Look-alikes of `letter` as it is drawn on the tiles: small letters or capitals. An accented letter looks
+ * like its plain letter and the other accents on it (é: e, è, ê, ë in French; ä: a), and ß like a b (ẞ and
+ * B): only `lang`'s letters. A plain letter's look-alikes stay those of SIMILAR in every language.
+ */
+export const similar = (letter, upper = false, lang = null) => {
+  if (!isAccented(letter) && letter !== 'ß') return (upper ? SIMILAR_UPPER : SIMILAR)[letter] || [];
+  const L = lang || ['de', 'fr', 'es'].find((x) => alphabetOf(x).includes(letter));
+  return [...(letter === 'ß' ? ['b'] : []), ...siblings(L, letter)];
+};
 
 /**
  * Letters that cannot be told apart once one is a capital and the other is not: a capital I and a

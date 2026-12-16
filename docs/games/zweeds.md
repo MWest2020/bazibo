@@ -63,9 +63,13 @@ device's keyboard.
   Smoke part `woorden-meer`.
 - **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): 4-5
   two words of 3 or 4 letters (`TIERS_DE`; German has few three-letter nouns with a picture), 16 words spelled as
-  they sound; 6-7 73 picture words; 8-10 560 words, 462 of them from our own German lexicon with a written German
-  clue (`clues-de.js`, the word's `text`, shown in the clue bar like the Dutch and English ones). Grid, keys and
-  labels in capitals; only a-z words, so no ä, ö, ü or ß. Every menu puzzle and 200 random ones per age are proven
+  they sound; 6-7 78 picture words (Käse, Löwe, Tür, Küken, Mücke with an umlaut); 8-10 617 words, 513 of them from
+  our own German lexicon with a written German clue (`clues-de.js`, the word's `text`, shown in the clue bar like
+  the Dutch and English ones), 61 with an umlaut or ß (Brücke, Straße). Grid, keys and labels in capitals, ß kept
+  (STRAßE); the keys are German's letters in German order (a ä b ...; `letters/alphabet.js`): at 4-7 never an
+  umlaut key next to its plain vowel unless both are needed, at 8-10 an extra key can be the plain sibling of a
+  needed umlaut (Käse: a next to ä); a device keyboard's ä, ö, ü, ß type; screen readers name the keys and squares
+  ("A-Umlaut"). Every menu puzzle and 200 random ones per age are proven
   in German too (`tests/zweeds.solvable.test.js`, `PUZZLE_LANGS`).
 - **Gentle checking**: a word turns green as soon as it is right and keeps its letters; a full word
   that is not right only says "Bijna! Kijk nog eens, of tik op Help." Help (on the word picked)

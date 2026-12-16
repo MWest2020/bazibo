@@ -94,7 +94,7 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
   behind `'woorden-de'`, `DE_WORDS_READY`; Letters, Zweedse puzzel, Slangetje's letters and Egeltje's words behind
   `'woorden-de-2'`, `DE_WORDS_READY_2`, from our own CC0 lexicon `lexicon-de.js` ([German words](docs/reference/words-de.md));
-  only words without ä, ö, ü or ß, shown in capitals). The one
+  shown in capitals, with ä, ö, ü and ß (ß stays ß: FUß) only with `'woorden-de-2'`). The one
   exception to `t()`: the three lines of the "Opnieuw proberen" card of `herstart.js`.
 - Short, friendly words. Brand name and tagline only in `web/js/brand.js`.
 - Search engines ([seo](docs/reference/seo.md)): the home's title and description go through `t()`
@@ -359,6 +359,9 @@ board or artwork:
   tier's 6 rounds.
 - Letters: a tier is harder by what must be told apart, never by the number of tiles. The word bank is
   a-z only with no lange ij to build; Slangetje's words: capitals, at most 7 letters, no lange ij. Zweedse puzzel: a written clue never holds its answer.
+- The word games' letters are the round's language's own (`letters/alphabet.js`): Dutch and English exactly a-z,
+  byte for byte as before (`tests/words-golden.test.js`); an accented letter is never offered against its plain one
+  (é/e, ä/a) for a sound in a word or in a game's easiest tier, and a screen reader hears it by its name (`letterName`).
 - Klok kijken: options never show the same clock twice; analogue and digital always agree.
 - Ludo/Pachisi: the smoke test taps where a pawn is drawn, never a hit centre.
 

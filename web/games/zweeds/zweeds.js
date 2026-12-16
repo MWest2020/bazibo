@@ -13,6 +13,8 @@ import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuSeed, rememberWords, firstWord, emptyFill, wordRight, allRight, wordsAt, typeLetter, wipeLetter, helpFor, nextOpen, cellKey } from './rules.js';
 import { tileSvg, howSvg, arrowSvg, bubbleSvg } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
+import { upper as caps, lower, wordsInCaps, named as nounOf, letterName } from '../letters/alphabet.js';
+import { alphabetFor } from '../letters/words.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -51,10 +53,11 @@ export function createZweeds(shell) {
   const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de-2') ? 'de' : 'nl');
   // a written clue: the German lexicon's own sentence, else the strings' clue of an older word
   const clueText = (w) => w.text || t(`zweeds.clue.${w.clue}`);
-  // German nouns are written with a capital: the German crossword shows its words in capitals (HUND)
-  const shown = (word) => (game?.lang === 'de' ? String(word ?? '').toUpperCase() : word);
+  // German nouns are written with a capital: the German crossword shows its words in capitals (HUND, KÄSE; the
+  // ß stays ß, letters/alphabet.js)
+  const shown = (word) => (game && wordsInCaps(game.lang) ? caps(word) : word);
   // and names a word in a sentence the way German writes a noun (Hund)
-  const named = (word) => (game?.lang === 'de' ? word.charAt(0).toUpperCase() + word.slice(1) : word);
+  const named = (word) => (game ? nounOf(game.lang, word) : word);
 
   // { tier, roundId, seed, lang, p, fill, given (Set of "r,c"), marks (Set), right (Set of word index),
   //   sel (word index), k (cursor in the word), hints, said, sayArgs, done }
@@ -343,7 +346,7 @@ export function createZweeds(shell) {
           b.classList.toggle('off', game.marks.has(k));
           b.tabIndex = k === cur ? 0 : -1;
           const label = !ch ? 'zweeds.cellEmpty' : rightCells.has(k) ? 'zweeds.cellRight' : game.marks.has(k) ? 'zweeds.cellOff' : 'zweeds.cell';
-          b.setAttribute('aria-label', t(label, { r: r + 1, c: c + 1, ch }));
+          b.setAttribute('aria-label', t(label, { r: r + 1, c: c + 1, ch: ch && letterName(game.lang, shown(ch)) }));
           box.appendChild(b);
         } else {
           const d = document.createElement('div');
@@ -385,6 +388,7 @@ export function createZweeds(shell) {
       b.className = 'zw-key';
       b.dataset.ch = ch;
       b.textContent = shown(ch);
+      if (letterName(game.lang, ch) !== ch) b.setAttribute('aria-label', letterName(game.lang, shown(ch))); // an accented key by its name (e accent aigu)
       box.appendChild(b);
     }
     const wipe = document.createElement('button');
@@ -629,10 +633,11 @@ export function createZweeds(shell) {
   // the device's keyboard: letters, Backspace, the arrows (along or across to the next square)
   document.addEventListener('keydown', (e) => {
     if (!playing() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    if (/^[a-zA-Z]$/.test(e.key)) {
+    // a-z, and the language's accented letters on a keyboard that has them (ä, é; letters/alphabet.js)
+    if (/^[a-zA-Z]$/.test(e.key) || (e.key.length === 1 && alphabetFor(game.lang).includes(lower(e.key)))) {
       e.preventDefault();
       keyboardUsed = true;
-      typeCh(e.key.toLowerCase());
+      typeCh(lower(e.key));
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete') {
