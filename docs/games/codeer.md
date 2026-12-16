@@ -5,13 +5,15 @@ the solver in `rules.js` (pure), the 48 menu puzzles in `puzzles.js` (written by
 hand), the garden, the cards and the tile drawn as SVG in `art.js`, the screens in `codeer.js`, the strings in
 `strings.js`. Mark's mail of 15 Dec 2026: "nog gewerkt aan ... Bazibo Code!", after the analysis of 14 Dec 2026
 (programmeren voor kinderen: what exists, what is missing); he did not answer its four questions, so their defaults
-hold: inside Bazibo (Puzzels, next to Treintje), Egeltje as the lead, the whole set Volgorde free, and concepts only
+hold: inside Bazibo, Egeltje as the lead, the whole set Volgorde free, and concepts only
 (no name, level, picture or text of another coding app). Behind the release flag `codeer`: `'test'` (the acceptance
 site only) until Mark says live ([release flags](../reference/release-flags.md)).
 
 The id is `codeer`, not `code`: the shell's `code.*` strings, `#btn-code` and the code screens are the unlock code's.
 
-Ages 3-10, in Puzzels right after Treintje.
+Ages 3-10, in Leren right after Egeltje (the same hedgehog). It was in Puzzels after Treintje until Mark's mail of
+16 Dec 2026: "top, maar kan het naar actie? of een nieuw segment? Het is voor mij learning of actie, niet echt een
+puzzel." Leren, his first word, is where Egeltje's own maze already is; a new section for one game was not needed.
 
 ## How it plays
 
@@ -83,7 +85,7 @@ Ages 3-10, in Puzzels right after Treintje.
   an apple. `tests/codeer.test.js`: the rules, the editing, stars and help, the pictures (no ids, `url(#)`, `<use>`,
   style or text), the strings in five languages, the shell's wiring, no clock, no red, no network.
 - Smoke parts (`tests/smoke.py codeer`): `codeer_hidden` (no tile and no way in while the flag is off), `codeer_flow`
-  (the tile in Puzzels, the menu, the how-to card, a Volgorde puzzle by real taps with a miss, the footprints and
+  (the tile in Leren right after Egeltje, none in Puzzels, the menu, the how-to card, a Volgorde puzzle by real taps with a miss, the footprints and
   the orange ring, then to the win card; a drag into the row; axe), `codeer_sets` (in the full version: a Herhalen
   puzzle and an Als-dan puzzle laid by taps, the count by taps on its number, walked to the win card; every set at
   320x568, 390x844 and sideways; the dark look).

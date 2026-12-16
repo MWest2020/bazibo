@@ -86,7 +86,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   app speaks German ([Woordzoeker](../games/woordzoeker.md), [Deutsch](i18n-de.md#the-word-games-in-step-2)); off: the word
   games hidden in German exactly as before. Smoke part `woorden-de`; the `deutsch` parts force it off (`DE_FLAGS`: every
   word game still waits there).
-  `'test'` since 16 Dec 2026 (Mark's assignment of that day): `'woorden-de-2'`, the rest of the word games in German,
+  `true` since 16 Dec 2026 (Mark's "woorden-de-2 live", mail of that day; `'test'` from his assignment that morning): `'woorden-de-2'`, the rest of the word games in German,
   shared by Letters, Zweedse puzzel, Slangetje and Egeltje (`SHARED` in `tests/release.test.js`; `DE_WORDS_READY_2` in
   `web/js/games.js`): their German words from our own German lexicon ([German words](words-de.md)), in capitals,
   with ä, ö, ü and ß since the per-language alphabets (`letters/alphabet.js`, 16 Dec 2026; also Woordzoeker's words
@@ -372,11 +372,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   last age, full version only, as before. Smoke part `kralen_willekeurig` (forces it on, and off once).
   `'test'` since 15 Dec 2026, waiting for Mark's live (his mail of 15 Dec 2026: "nog gewerkt aan ... Bazibo Code!", and
   the defaults of the analysis of 14 Dec 2026 he did not answer: in Bazibo, Egeltje, Volgorde free): the game `codeer`
-  (Code, in Puzzels right after Treintje): Egeltje walks the arrow cards a child lays, step by step; Herhaal and the
+  (Code, in Leren right after Egeltje; in Puzzels after Treintje until Mark's mail of 16 Dec 2026: "Het is voor mij learning of actie, niet echt een puzzel"): Egeltje walks the arrow cards a child lays, step by step; Herhaal and the
   jump card (als-dan) in the later sets; four sets of twelve puzzles, Volgorde (3-5) free ([Code](../games/codeer.md);
   smoke part `codeer`: `codeer_hidden` checks there is no tile and no way in while it is off, the other parts force it
-  on). Off: no tile, Puzzels as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
-  Puzzels has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
+  on). Off: no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On:
+  Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
   `'test'` since 15 Dec 2026, waiting for his "live" (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the

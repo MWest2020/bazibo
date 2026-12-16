@@ -51,7 +51,7 @@ back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md
 With the shared release flag `woorden-de` on (live since Mark's "alles mag live" (15 Dec 2026)), the word games that have German words come
 back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
 written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). With the
-shared release flag `woorden-de-2` (`'test'`, 16 Dec 2026; `DE_WORDS_READY_2`) **Letters, Zweedse puzzel,
+shared release flag `woorden-de-2` (live since Mark's "woorden-de-2 live", 16 Dec 2026; `DE_WORDS_READY_2`) **Letters, Zweedse puzzel,
 Slangetje's letter levels and Egeltje's Woordjes** come back in German too, with words from our own German
 lexicon (no German word list we may use exists, so we wrote about a thousand words ourselves, CC0): German build
 lists by sound, German pairs from our own words, and German written clues for the crossword
